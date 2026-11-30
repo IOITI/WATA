@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, DateRangePicker, formatNumber, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, DateRangePicker, FilterBar, formatNumber, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { Ruler } from 'lucide-react'
 import { useState } from 'react'
@@ -96,7 +96,7 @@ export function TurboModelPanel() {
             <AlertDescription>{state}</AlertDescription>
           </Alert>
         )}
-        <div className="flex flex-wrap items-center gap-3">
+        <FilterBar>
           {/* Its end empty until it is picked: given back with one, the calendar would start a range again. */}
           <DateRangePicker
             value={range}
@@ -118,7 +118,7 @@ export function TurboModelPanel() {
             {model.measure ? 'Measure them again' : 'Measure them'}
           </Button>
           <span className="text-xs text-muted-foreground">{model.max_days} days at most, one measure at a time.</span>
-        </div>
+        </FilterBar>
         {measure.error && (
           <p role="alert" className="text-sm text-negative">
             {measure.error.message}

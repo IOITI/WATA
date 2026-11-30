@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Columns,
   DependencyTrace,
   formatDateTime,
   formatNumber,
@@ -225,14 +226,14 @@ export function SystemPage() {
 
       {/* The queues and the watchlist, from the health read above: its loading and its error are said there. */}
       {health && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <Columns density="compact">
           <Panel title="Queues" bodyClassName="pt-2">
             <Queues health={health} />
           </Panel>
           <Panel title="Watchlist manager">
             <Watchlist health={health} timeZone={timezone} />
           </Panel>
-        </div>
+        </Columns>
       )}
 
       <SaxoPanel />

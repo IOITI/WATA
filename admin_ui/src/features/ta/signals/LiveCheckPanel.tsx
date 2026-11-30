@@ -10,6 +10,7 @@ import {
   Button,
   ButtonLink,
   cn,
+  FilterBar,
   formatDateTime,
   formatDay,
   formatPercent,
@@ -245,7 +246,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
       ) : (
         <p className="text-xs text-muted-foreground">Nothing measured: no backtest is linked, or the database cannot be read.</p>
       )}
-      <div className="flex flex-wrap items-center gap-3 text-xs">
+      <FilterBar className="text-xs">
         <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
         {run && (
           <RunPeekLink id={run} className="underline-offset-2 hover:underline">
@@ -257,7 +258,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
             Make a run with them
           </ButtonLink>
         )}
-      </div>
+      </FilterBar>
       {check.calibration.history.length > 0 && (
         <details className="text-xs">
           <summary className="cursor-pointer text-muted-foreground">What the evenings measured ({check.calibration.history.length})</summary>

@@ -2,7 +2,7 @@
 // with the script's plots and alerts, every alert of the day (a click brings it
 // into view), the plots' last values and what PineTS warned of.
 
-import { Panel } from 'ioiti-ui'
+import { Columns, Panel } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 
 import { ChartAttribution } from '@/features/prices/ChartAttribution'
@@ -75,7 +75,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <Columns density="compact">
           <div>
             <h3 className="mb-1 font-medium">
               Alerts on {run.day} ({alertsOfDay.length})
@@ -121,7 +121,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
               </tbody>
             </table>
           </div>
-        </div>
+        </Columns>
 
         {response.warnings.length > 0 && (
           <div>

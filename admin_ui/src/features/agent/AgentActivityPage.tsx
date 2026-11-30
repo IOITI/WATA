@@ -10,6 +10,7 @@ import {
   Badge,
   Button,
   ButtonLink,
+  Columns,
   formatDateTime,
   KpiGrid,
   KpiTile,
@@ -196,14 +197,14 @@ export function AgentActivityPage() {
               <KpiTile label="Claude API key" value={data.key ? 'Set' : data.key === false ? 'Missing' : 'Unknown'}
                 hint={data.model_label ?? data.model} />
             </KpiGrid>
-            <div className="grid gap-6 xl:grid-cols-2">
+            <Columns from="xl">
               <Panel title="Ask" description="A conversation about anything WATA records. Attach runs, scripts, rules, positions, signals, days or files with the paperclip, or drop a file on the field.">
                 <AgentComposer onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
               </Panel>
               <Panel title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">
                 <TaskForm onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
               </Panel>
-            </div>
+            </Columns>
             <QueryState isPending={list.isPending} error={list.error} hasData={!!list.data}>
               <AdvancedDataTable<AgentConversationListed>
                 title="Conversations"

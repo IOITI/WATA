@@ -4,7 +4,7 @@
 // the page's (`draft`): another tab keeps it, and leaving the page asks first.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Button, ButtonLink, formatDateTime, Hint, Panel, QueryState, Textarea, useToast } from 'ioiti-ui'
+import { Alert, AlertTitle, Button, ButtonLink, Columns, formatDateTime, Hint, Panel, QueryState, Textarea, useToast } from 'ioiti-ui'
 import { BookOpen, History, Pencil, RotateCcw, Save, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -247,7 +247,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
               {save.error.message}
             </p>
           )}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <Columns density="compact">
             <div className="flex flex-col gap-1 text-xs">
               <label htmlFor={fieldId} className="text-text-secondary">Its text, in Markdown</label>
               <Textarea
@@ -275,7 +275,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
                 <p className="text-sm text-muted-foreground">Saved empty, the script has no How it works.</p>
               )}
             </section>
-          </div>
+          </Columns>
         </div>
       </Panel>
     )

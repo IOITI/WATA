@@ -8,6 +8,7 @@ import {
   Combobox,
   DateRangePicker,
   DropdownMenu,
+  FilterBar,
   formatDay,
   formatMoney,
   formatNumber,
@@ -683,7 +684,7 @@ function SweepAxes({
           </div>
         )
       })}
-      <div className="flex flex-wrap items-center gap-3">
+      <FilterBar>
         {draft.axes.length < options.sweep.axes && (
           <Button
             variant="outline"
@@ -709,7 +710,7 @@ function SweepAxes({
         <span className="text-xs text-muted-foreground">
           {cells} combination{cells === 1 ? '' : 's'}, {options.sweep.cells} at most.
         </span>
-      </div>
+      </FilterBar>
     </div>
   )
 }

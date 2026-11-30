@@ -1,4 +1,4 @@
-import { formatBytes, formatDateTime, formatDay, formatNumber, Panel } from 'ioiti-ui'
+import { Columns, formatBytes, formatDateTime, formatDay, formatNumber, Panel } from 'ioiti-ui'
 import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 
@@ -29,7 +29,7 @@ export function DetailsTab({ details, timeZone }: { details: AssetDetails; timeZ
   const recording = details.recording
 
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <Columns from="xl">
       <Panel title="The asset">
         <dl>
           <Row label="Name">{instrumentLabel(asset)}</Row>
@@ -82,7 +82,7 @@ export function DetailsTab({ details, timeZone }: { details: AssetDetails; timeZ
           )}
         </dl>
       </Panel>
-    </div>
+    </Columns>
   )
 }
 

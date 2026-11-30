@@ -15,6 +15,7 @@ import {
   ButtonLink,
   CheckList,
   DescriptionList,
+  FilterBar,
   formatDateTime,
   formatDay,
   Hint,
@@ -156,7 +157,7 @@ function TestAsItRuns({ rule }: { rule: TaRule }) {
   const testing = testingOf(checked.data?.state, { rule: rule.id })
   const report = checked.data?.report
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+    <FilterBar className="text-xs text-muted-foreground">
       <Button size="sm" variant="outline" disabled={testing !== null || checked.data?.state.available === false}
         pending={ask.isPending} onClick={() => ask.mutate({})}>
         {testing ? TESTING_SAID[testing] : 'Test its script as it runs it'}
@@ -167,7 +168,7 @@ function TestAsItRuns({ rule }: { rule: TaRule }) {
           Its script as a rule
         </Link>
       </span>
-    </div>
+    </FilterBar>
   )
 }
 

@@ -1,7 +1,7 @@
 // The parts of the Engine monitor that read a period: the rules' runs, the charts over time, the
 // delivery of the live signals and their results.
 
-import { AdvancedDataTable, Badge, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -505,7 +505,7 @@ export function DeliveryPanel({ period, timeZone }: { period: TaMonitor; timeZon
           </table>
         </div>
       )}
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
+      <Columns from="md" className="mt-6">
         <Counts
           title="What the engine did with the signals"
           items={[
@@ -517,7 +517,7 @@ export function DeliveryPanel({ period, timeZone }: { period: TaMonitor; timeZon
           title="What the trader made of those sent"
           items={delivery.trader.map((outcome) => ({ ...outcome, detail: outcome.reason }))}
         />
-      </div>
+      </Columns>
       <SlowestSignals signals={delivery.slowest ?? []} timeZone={timeZone} oneRule={Boolean(delivery.rule)} />
       {delivery.shadow_late > 0 && (
         <p className="mt-4 text-xs text-muted-foreground">

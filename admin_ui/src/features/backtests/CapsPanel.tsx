@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, FilterBar, Panel, QueryState } from 'ioiti-ui'
 
 import { api } from '@/lib/api'
 
@@ -33,12 +33,12 @@ export function CapsPanel({ runId }: { runId: string }) {
         {answer && (
           <div className="flex flex-col gap-4">
             {!found && !answer.making && (
-              <div className="flex flex-wrap items-center gap-3">
+              <FilterBar>
                 <Button size="sm" pending={make.isPending} onClick={() => make.mutate()}>
                   Make it again without the day&apos;s caps
                 </Button>
                 <span className="text-xs text-muted-foreground">The same days and signals, its random entries as they were.</span>
-              </div>
+              </FilterBar>
             )}
             {answer.making && (
               <p className="text-sm">

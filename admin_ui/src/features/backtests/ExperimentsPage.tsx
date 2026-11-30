@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  FilterBar,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -231,7 +232,7 @@ function LockboxPanel({ box }: { box: ResearchLockbox | null }) {
             </span>
           )}
         </p>
-        <div className="flex flex-wrap items-end gap-3">
+        <FilterBar align="end">
           <FormItem className="w-full sm:w-48">
             <FormLabel htmlFor="lockbox-from">From</FormLabel>
             <Input id="lockbox-from" type="date" value={start} onChange={(event) => setStart(event.target.value)} />
@@ -253,7 +254,7 @@ function LockboxPanel({ box }: { box: ResearchLockbox | null }) {
               Clear it
             </Button>
           )}
-        </div>
+        </FilterBar>
         {saveMutation.error && (
           <Alert tone="danger">
             <AlertDescription>{saveMutation.error.message}</AlertDescription>

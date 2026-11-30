@@ -29,6 +29,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  Columns,
 } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -200,7 +201,7 @@ function DaysPanel({ overview }: { overview: DiskOverview }) {
   }
   return (
     <Panel id="days" title="The last 14 days" description="The free space at each hourly sample, against the two levels; and what each group took at the end of each day.">
-      <div className="grid gap-6 xl:grid-cols-2">
+      <Columns from="xl">
         <LineChart
           data={freePoints(overview.series)}
           series={[{ key: 'free', label: 'Free' }]}
@@ -220,7 +221,7 @@ function DaysPanel({ overview }: { overview: DiskOverview }) {
           formatTick={gbTick}
           aria-label="What each group took at the end of each day"
         />
-      </div>
+      </Columns>
     </Panel>
   )
 }

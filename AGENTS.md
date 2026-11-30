@@ -574,7 +574,11 @@ have been written before the component was, and is no model to copy.
 - **Two to five choices, one chosen**: `SegmentedControl`. One thing on or off: a `Switch`.
 - **What a control means, or why it is disabled**: a `Hint` (`IconButton` has its own, `hint`), never a `title`.
 - **What leads to a page**: `ButtonLink`, `TextLink`, an `href` on a tab or a menu entry. Only actions are buttons.
-- **Data that is fetched**: `QueryState` around it (loading, failed, nothing), an `EmptyState` where there is nothing.
+- **Data that is fetched**: `QueryState query={…}` (loading, failed, an earlier answer dimmed, `empty`), its data
+  to a function child; an action, `useAction` (`ioiti-ui/react-query`), its error `ErrorText error={…}`.
+- **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
+- **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
+  `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).
 - **A number, an amount, a percentage, a moment**: `useFormat()` (`formatNumber`, `formatMoney`… outside React),
   never written by hand.
 
@@ -597,10 +601,13 @@ have been written before the component was, and is no model to copy.
 - **A component**: `admin_ui/node_modules/ioiti-ui/dist/guide/components/<Name>.md`, its guidelines, its props and its examples. Read it before using
   a component for the first time.
 - **An example's code**: `admin_ui/node_modules/ioiti-ui/dist/guide/examples/`, a file per example, each written as an application would write it.
+- **A page of a given shape**: `admin_ui/node_modules/ioiti-ui/dist/guide/patterns/`: figures (`DashboardPattern`), a list (`ListPattern`), a record
+  (`RecordPattern`), a board of panels (`BoardPattern`), an editor (`SettingsPattern`), a tool (`ToolPattern`).
 - **What a version changed, and what to do about it**: `admin_ui/node_modules/ioiti-ui/CHANGELOG.md`, under Upgrading.
   `npx ioiti-ui-codemod` rewrites the names a version changed.
 - **What this application wrote by hand that the package has**: `npx ioiti-ui doctor` says where, and what to read;
-  `npx ioiti-ui doctor --fix` writes a table or a grid of tiles as the component, no class moving.
+  `npx ioiti-ui doctor --fix` writes a table, a grid of tiles, a bar of controls or columns as the component, no class
+  moving.
 
 ### The components
 
@@ -622,6 +629,8 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 - `PageHeader`: The title of a page and what it does, with its actions on the right; it names the browser tab and ends the top bar's trail.
 - `Panel`: The box every section of a page sits in.
+- `FilterBar`: The controls that govern what is under them, in one row that wraps.
+- `Columns`: Parts of a page side by side from a wide screen, one under the other below it.
 - `ResizablePanels`, `ResizablePanel`, `ResizableHandle`: Panels side by side or one over the other, each sized by the handle between them.
 - `Disclosure`: More, shown on demand.
 - `Accordion`: Questions and their answers, opened one at a time or several.
@@ -699,7 +708,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Loader`: A wait without a known end: a press, a short request.
 - `Skeleton`: Content on its way, drawn as high as it will be.
 - `ProgressBar`: Work whose progress is known, said in words beside the bar. How much of a limit is used is a Meter.
-- `QueryState`: Data a page fetches: its loading, its failure and a failed refresh, in one.
+- `QueryState`: Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.
 - `EmptyState`: A page, a panel or a table with nothing to show yet, and the way to something.
 - `EmptyText`, `ErrorText`: Nothing to show, in one quiet line; what went wrong with an action, under its button (`ErrorText`).
 - `ErrorState`, `ErrorBoundary`: A page, or a part of one, that failed: what went wrong, and the way on.

@@ -26,6 +26,8 @@ import {
   Select,
   Dialog,
   useToast,
+  FilterBar,
+  Columns,
 } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { ExternalLink, FileDown } from 'lucide-react'
@@ -169,7 +171,7 @@ function OnAChart({ indicator, source, signedIn }: {
         {whole && source.data?.source ? (
           <div className="space-y-3">
             {assets.length > 0 && (
-              <div className="flex flex-wrap items-end gap-3">
+              <FilterBar align="end">
                 <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs sm:w-56 sm:flex-none">
                   <span className="text-text-secondary">Asset</span>
                   <Select value={symbol} onChange={(event) => setChosen(event.target.value)}
@@ -179,7 +181,7 @@ function OnAChart({ indicator, source, signedIn }: {
                   <span className="text-text-secondary">Bars</span>
                   <Select value={timeframe} onChange={(event) => setTimeframe(event.target.value)} options={PREVIEW_TIMEFRAMES} />
                 </label>
-              </div>
+              </FilterBar>
             )}
             {/* Built once the assets are known: the asset it opens on is the Charts page's. */}
             {!assetsQuery.isPending && (
@@ -460,7 +462,7 @@ export function LuxAlgoIndicatorPage() {
         {found && (
           <div className="space-y-6">
             <OnAChart indicator={found} source={source} signedIn={signedIn} />
-            <div className="grid gap-6 lg:grid-cols-3">
+            <Columns layout="thirds">
               <div className="min-w-0 space-y-4 lg:col-span-2">
                 <Tabs
                   tabs={tabs}
@@ -494,7 +496,7 @@ export function LuxAlgoIndicatorPage() {
               </div>
               <AtAGlance indicator={found} source={source.data} compat={compat} asRule={asRule} families={families.data?.families}
                 picture={takeable} />
-            </div>
+            </Columns>
           </div>
         )}
       </QueryState>

@@ -3,7 +3,7 @@
 // whether it is made again each evening; opened, its newest runs. A basket compares their latest results or removes
 // their runs.
 
-import { AdvancedDataTable, Badge, ButtonLink, formatDateTime, formatDay, formatPercent, formatSpan, Hint, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, ButtonLink, FilterBar, formatDateTime, formatDay, formatPercent, formatSpan, Hint, SignedValue } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Columns3, Moon, Trash2 } from 'lucide-react'
@@ -210,7 +210,7 @@ function OpenedConfiguration({ item, timezone }: { item: BacktestConfiguration; 
           <ConfigurationRunLine key={run.id} run={run} timezone={timezone} />
         ))}
       </ul>
-      <div className="flex flex-wrap items-center gap-3">
+      <FilterBar>
         <ButtonLink href={configurationHref(item.id)} size="sm" variant="outline">
           Open the configuration
         </ButtonLink>
@@ -219,7 +219,7 @@ function OpenedConfiguration({ item, timezone }: { item: BacktestConfiguration; 
             The newest {item.runs.length} of its {item.count} runs: its page lists every one.
           </span>
         )}
-      </div>
+      </FilterBar>
     </div>
   )
 }

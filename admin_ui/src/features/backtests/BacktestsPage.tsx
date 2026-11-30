@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Tabs, Button, ButtonLink, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog } from 'ioiti-ui'
+import { Tabs, Button, ButtonLink, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { FlaskConical, Newspaper, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -65,7 +65,7 @@ function RunFilters({
     </label>
   )
   return (
-    <div role="group" aria-label="Narrow the list" className="flex flex-wrap items-end gap-3">
+    <FilterBar align="end" label="Narrow the list">
       {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((name) => field(name, FILTERS[name].label, FILTERS[name].options))}
       {experiments.length > 0 &&
         field('experiment', 'Experiment', [['', 'Any'], ...experiments.map((entry): [string, string] => [entry.id, entry.title])])}
@@ -77,7 +77,7 @@ function RunFilters({
           Clear filters
         </ButtonLink>
       )}
-    </div>
+    </FilterBar>
   )
 }
 

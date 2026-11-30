@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, Hint, Input, Panel, QueryState, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, FilterBar, Hint, Input, Panel, QueryState, Select } from 'ioiti-ui'
 import { Scale } from 'lucide-react'
 import { useState } from 'react'
 
@@ -117,7 +117,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
                 {figures.notes.map((note) => <li key={note}>{note}.</li>)}
               </ul>
             )}
-            <div className="flex flex-wrap items-end gap-3">
+            <FilterBar align="end">
               <label className="flex w-40 flex-col gap-1 text-xs">
                 <span className="text-text-secondary">Risk a trade (% of the balance)</span>
                 <Input type="number" inputMode="decimal" min={RISK_PERCENT.min} max={RISK_PERCENT.max} step={0.1} value={risk}
@@ -133,7 +133,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
                   options={ACCOUNT_SCOPES.map((entry) => ({ value: entry.value, label: entry.label }))} />
               </label>
               {typeof asked === 'string' ? <Hint content={asked} wrap>{button}</Hint> : button}
-            </div>
+            </FilterBar>
             <p className="text-xs text-muted-foreground">
               {sentSaid(figures)}
               {check.isPending && ' LuxAlgo screens each challenge with thousands of paths: up to a minute for 40 of them.'}

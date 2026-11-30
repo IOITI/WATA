@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -215,10 +215,10 @@ export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
       {days.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">No day traded.</p>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <Columns>
           <CumulativeProfitChart days={days} unit={unit} />
           <DailyProfitChart days={days} unit={unit} />
-        </div>
+        </Columns>
       )}
     </Panel>
   )

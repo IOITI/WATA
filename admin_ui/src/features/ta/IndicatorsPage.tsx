@@ -18,6 +18,7 @@ import {
   QueryState,
   Select,
   Dialog,
+  FilterBar,
 } from 'ioiti-ui'
 import type { ColumnDef, UploadFileItem, UploadResult } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -319,7 +320,7 @@ function ScriptFilters({ address, families }: { address: IndicatorsAddress; fami
   const family = address.family ? (families.find((entry) => entry.toLocaleLowerCase() === named) ?? address.family) : null
   const offered = family && !families.includes(family) ? [...families, family] : families
   return (
-    <div role="group" aria-label="Narrow the list" className="flex flex-wrap items-end gap-3">
+    <FilterBar align="end" label="Narrow the list">
       <label className="flex flex-col gap-1 text-xs">
         <span className="text-text-secondary">Favourites</span>
         <Select
@@ -343,7 +344,7 @@ function ScriptFilters({ address, families }: { address: IndicatorsAddress; fami
           Every script
         </ButtonLink>
       )}
-    </div>
+    </FilterBar>
   )
 }
 

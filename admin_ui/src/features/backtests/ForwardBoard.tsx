@@ -5,6 +5,7 @@ import {
   AlertDescription,
   Badge,
   Button,
+  FilterBar,
   formatDay,
   formatNumber,
   formatPercent,
@@ -135,7 +136,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
       title="Judge a conclusion on later days"
       description="A kept conclusion starts its forward check by itself. One concluded before, or stopped, can be judged here: its run asked again each evening on the days after the latest its family had seen."
     >
-      <div className="flex flex-wrap items-end gap-3">
+      <FilterBar align="end">
         <label className="flex w-full flex-col gap-1 text-xs sm:w-72">
           <span className="text-text-secondary">Experiment</span>
           <Select
@@ -164,7 +165,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
         >
           Start its forward check
         </Button>
-      </div>
+      </FilterBar>
       {full && <p className="mt-2 text-xs text-muted-foreground">Ten checks run already: one must end, or be stopped, first.</p>}
       {start.error && (
         <Alert tone="danger" className="mt-3">

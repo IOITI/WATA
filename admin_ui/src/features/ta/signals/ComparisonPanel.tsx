@@ -3,7 +3,7 @@
 // tolerance, listed, and marked on the day's prices.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, formatDateTime, Input, Panel, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Badge, Button, FilterBar, formatDateTime, Input, Panel, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -90,7 +90,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
         ) : null
       }
     >
-      <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+      <FilterBar align="end" className="mb-4 text-sm">
         {!fixed && (
           <label className="flex w-64 flex-col gap-1">
             <span className="text-xs text-text-secondary">Rule</span>
@@ -129,7 +129,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
             onChange={(event) => setTolerance(event.target.value)}
           />
         </label>
-      </div>
+      </FilterBar>
       <QueryState isPending={comparisonQuery.isPending} error={comparisonQuery.error} hasData={!!comparison}>
         {comparison && rule && (
           <div className="space-y-4">

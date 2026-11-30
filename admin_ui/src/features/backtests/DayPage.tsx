@@ -5,6 +5,7 @@ import {
   Badge,
   ButtonLink,
   cn,
+  Columns,
   formatDay,
   formatMoney,
   formatNumber,
@@ -127,7 +128,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
       description={trade.turbo.description ?? undefined}
     >
       <div className="flex flex-col gap-6">
-        <div className="grid gap-6 lg:grid-cols-3">
+        <Columns layout="thirds">
           <dl className="flex flex-col gap-1.5">
             <Measure label="Turbo">
               {trade.turbo.symbol} · {trade.turbo.issuer}
@@ -176,7 +177,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
               {trade.entry.asset_price ?? '-'}, {trade.exit.asset_price ?? '-'}
             </Measure>
           </dl>
-        </div>
+        </Columns>
 
         {trade.notes.length > 0 && (
           <Alert tone="warning">
@@ -225,7 +226,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
           </p>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <Columns>
           <section className="min-w-0 space-y-2">
             <h3 className="text-xs font-medium text-muted-foreground">The turbos the trader looked at</h3>
             {candidates.length === 0 ? (
@@ -278,7 +279,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
               <Measure label="Sold by">{soldBy(trade, closer)}</Measure>
             </dl>
           </section>
-        </div>
+        </Columns>
       </div>
     </Panel>
   )

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Button, cn, formatDateTime, Input, PageHeader, QueryState, SelectMenu } from 'ioiti-ui'
+import { Badge, Button, cn, FilterBar, formatDateTime, Input, PageHeader, QueryState, SelectMenu } from 'ioiti-ui'
 import type { BadgeTone } from 'ioiti-ui'
 import { Pause, Play, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
@@ -69,7 +69,7 @@ export function LogsPage() {
         description="The end of each service's log file. Timestamps are the server's own clock, as written by the service."
       />
 
-      <div className="flex flex-wrap items-end gap-3">
+      <FilterBar align="end">
         <SelectMenu className="w-56" label="Service" options={serviceOptions} value={service} onChange={setService} />
         <SelectMenu className="w-48" label="Level" options={levelOptions} value={level} onChange={setLevel} />
         <div className="min-w-[14rem] flex-1">
@@ -90,7 +90,7 @@ export function LogsPage() {
           {/* Not "Pause" alone: elsewhere that word stops new entries. */}
           {following ? 'Pause updates' : 'Resume updates'}
         </Button>
-      </div>
+      </FilterBar>
 
       <QueryState isPending={tailQuery.isPending} error={tailQuery.error} hasData={!!tail}>
         {tail && (

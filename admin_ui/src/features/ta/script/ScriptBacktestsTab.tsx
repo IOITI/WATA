@@ -2,7 +2,7 @@
 // Backtests page with its verdicts. A run of the newest version is asked from the page's header.
 
 import { useQuery } from '@tanstack/react-query'
-import { QueryState, Select } from 'ioiti-ui'
+import { FilterBar, QueryState, Select } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -53,7 +53,7 @@ export function ScriptBacktestsTab({ script }: { script: TaScriptSummary }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
+      <FilterBar align="end">
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-text-secondary">Version</span>
           <Select
@@ -68,7 +68,7 @@ export function ScriptBacktestsTab({ script }: { script: TaScriptSummary }) {
             ]}
           />
         </label>
-      </div>
+      </FilterBar>
       <QueryState isPending={runsQuery.isPending} error={runsQuery.error} hasData={Boolean(runs)}>
         {runs && (
           <RunsTable

@@ -19,6 +19,7 @@ import {
   toneOf,
   useNow,
   KpiGrid,
+  Columns,
 } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
@@ -417,18 +418,18 @@ export function DashboardPage() {
             >
               <OpenPositions positions={overview.open_positions} timeZone={timezone} actionsEnabled={actionsEnabled} />
               {overview.open_positions.length > 0 && (
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <Columns density="compact" className="mt-4">
                   {overview.open_positions.map((position) => (
                     <LivePositionChart key={position.position_id} position={position} />
                   ))}
-                </div>
+                </Columns>
               )}
             </Panel>
           </>
         )}
       </QueryState>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Columns density="compact">
         <Panel
           title="Latest signals"
           description="The most recent signal per indice held by the web server."
@@ -452,7 +453,7 @@ export function DashboardPage() {
         >
           <Services />
         </Panel>
-      </div>
+      </Columns>
     </>
   )
 }

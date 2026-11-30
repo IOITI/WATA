@@ -4,7 +4,7 @@
 // first; "Take as picture" keeps what it shows as the script's picture in the Indicators list.
 
 import { useQuery } from '@tanstack/react-query'
-import { Button, Hint, Panel, Select } from 'ioiti-ui'
+import { Button, Columns, FilterBar, Hint, Panel, Select } from 'ioiti-ui'
 import { Camera, ImageOff } from 'lucide-react'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 
@@ -97,7 +97,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <Columns from="xl" density="compact">
       <Panel
         title="On a chart"
         description="Drawn by WATA on its own bars, nothing saved."
@@ -122,7 +122,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
       >
         <div className="flex flex-col gap-3">
           {assets.length > 0 && (
-            <div className="flex flex-wrap items-end gap-3">
+            <FilterBar align="end">
               <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs sm:w-56 sm:flex-none">
                 <span className="text-text-secondary">Asset</span>
                 <Select value={symbol} onChange={(event) => setChosenSymbol(event.target.value)}
@@ -133,7 +133,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
                 <Select value={bars.value} onChange={(event) => setChosenBars(event.target.value)}
                   options={offered.map((entry) => ({ value: entry.value, label: entry.label }))} />
               </label>
-            </div>
+            </FilterBar>
           )}
           {known ? (
             <Suspense fallback={<div className={`${CHART_HEIGHT} rounded-xl border border-border`} />}>
@@ -170,6 +170,6 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
           <DiagnosticsList diagnostics={diagnostics} checking={checking} />
         </div>
       </Panel>
-    </div>
+    </Columns>
   )
 }

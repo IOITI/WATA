@@ -3,7 +3,7 @@
 // trader made of them.
 
 import { useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Badge, DateRangeFilter, formatDateTime, formatNumber, lastDays, Panel, QueryState, rangeParams, Select } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, DateRangeFilter, FilterBar, formatDateTime, formatNumber, lastDays, Panel, QueryState, rangeParams, Select } from 'ioiti-ui'
 import type { BadgeTone, ColumnDef, DateRange } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -144,7 +144,7 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
       title="Signals"
       description="Each alert of a rule that became a signal: journaled in shadow, sent to the trader when the rule is live."
     >
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <FilterBar className="mb-3">
         <DateRangeFilter value={range} onChange={setRange} />
         {!fixed && (
           <div className="w-56">
@@ -156,7 +156,7 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
             />
           </div>
         )}
-      </div>
+      </FilterBar>
       <QueryState isPending={signalsQuery.isPending} error={signalsQuery.error} hasData={!!signalsQuery.data}>
         <AdvancedDataTable<TaSignal>
           searchPlaceholder="Search…"

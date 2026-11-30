@@ -4,6 +4,7 @@ import {
   AlertDescription,
   Badge,
   Button,
+  Columns,
   formatBytes,
   formatDateTime,
   formatDay,
@@ -121,7 +122,7 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
 
       <GapsPanel gaps={provider.gaps_today} timeZone={timezone} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <Columns from="xl">
         <Panel
           title="Settings"
           description="trade.config.price_recorder, as the file holds it now."
@@ -175,7 +176,7 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
             account, and prints the entry to add.
           </p>
         </Panel>
-      </div>
+      </Columns>
 
       <RecorderSettingsDialog open={editing !== null} start={editing ?? 'edit'} onClose={() => setEditing(null)} />
     </>
@@ -416,7 +417,7 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
 
       <GapsPanel gaps={provider.gaps_today} timeZone={timezone} hours="the markets’ opening hours" />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <Columns from="xl">
         <Panel
           title="Instruments"
           description="Capital.com's epic, and the label WATA gives it: the indice of the rules, the folder of its day files."
@@ -496,7 +497,7 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
             <Row label="Said to have stopped after">{formatNumber(settings.alert_after_seconds)} s</Row>
           </dl>
         </Panel>
-      </div>
+      </Columns>
 
       <Panel
         title="Day files for backtests"
