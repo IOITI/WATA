@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, cn, formatDay, formatNumber, formatPercent, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, formatDay, formatNumber, formatPercent, Matrix, Panel, QueryState } from 'ioiti-ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import type { BacktestField, BacktestNoiseLevel, BacktestSummary, BacktestSweep } from '@/lib/types'
 
 import { choiceTrust, daysRange, NOISE_AXES, noiseSentences, STRESS_AXES, stressVerdict, walkForwardCurves, walkForwardSentence } from './robustness'
-import { axisName, heat, METRICS, sweepGrid, sweepVerdict } from './sweep'
+import { axisName, METRICS, sweepGrid, sweepVerdict } from './sweep'
 import type { Metric, Part } from './sweep'
 import { plateauSentences } from './why'
 
@@ -18,13 +18,17 @@ const PARTS: { id: Part; label: string }[] = [
   { id: 'whole', label: 'All days' },
 ]
 
-/** A sweep's cells as a table tinted by their value; a cell is a button when it can be picked. */
+/**
+ * A sweep's cells as the package's matrix: each its figure, tinted by it, a button when it can be picked. A sweep of
+ * one setting has one column, named by the figure shown.
+ */
 export function SweepTable({
   sweep,
   metric,
   part,
   labels,
   marked,
+  markedLabel = 'Best',
   onPick,
   disabled,
 }: {
@@ -34,72 +38,33 @@ export function SweepTable({
   labels: Record<string, string>
   /** The cell outlined: the one chosen, or the run as it was. */
   marked?: number | null
+  /** Why it is outlined, in a word a screen reader hears too. */
+  markedLabel?: string
   onPick?: (cell: number) => void
   disabled?: boolean
 }) {
   const grid = sweepGrid(sweep, metric, part)
-  const all = grid.cells.flat().map((cell) => cell.value)
   const [first, second] = sweep.axes
+  const width = grid.columns.length
+  // A row and a column are asked for by their place: a value may be there twice, and a cell is its place in the sweep.
+  const rows = grid.rows.map((row, index) => ({ id: String(index), label: String(row) }))
+  const columns = grid.columns.map((column, index) => ({ id: String(index), label: second ? String(column) : metric.label }))
+  const rowsName = axisName(first, labels)
   return (
-    <div className="overflow-x-auto">
-      <table className="text-sm">
-        <thead>
-          <tr>
-            <th scope="col" className="p-2 text-left text-xs font-medium text-muted-foreground">
-              {axisName(first, labels)}
-              {second ? ` ↓ · ${axisName(second, labels)} →` : ''}
-            </th>
-            {grid.columns.map((column) => (
-              <th key={String(column)} scope="col" className="p-2 text-right text-xs font-medium tabular-nums">
-                {String(column)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.rows.map((row, rowIndex) => (
-            <tr key={String(row)}>
-              <th scope="row" className="p-2 text-left text-xs font-medium tabular-nums">
-                {String(row)}
-              </th>
-              {grid.cells[rowIndex].map((cell) => {
-                const tint = heat(cell.value, all, metric.signed)
-                const shown = cell.value === null ? '-' : metric.percent ? formatPercent(cell.value, metric.signed) : formatNumber(cell.value)
-                const style = {
-                  backgroundColor:
-                    tint.tone === 'positive'
-                      ? `color-mix(in oklab, var(--chart-positive) ${Math.round(tint.strength * 40)}%, transparent)`
-                      : tint.tone === 'negative'
-                        ? `color-mix(in oklab, var(--chart-negative) ${Math.round(tint.strength * 40)}%, transparent)`
-                        : `color-mix(in oklab, var(--foreground) ${Math.round(tint.strength * 12)}%, transparent)`,
-                }
-                const look = cn('block w-24 rounded-lg px-2 py-1.5 text-right tabular-nums ring-1 ring-border/50', marked === cell.index && 'ring-2 ring-foreground/60')
-                return (
-                  <td key={cell.index} className="p-1">
-                    {onPick ? (
-                      <button
-                        type="button"
-                        title="Make this combination a run of its own"
-                        disabled={disabled}
-                        onClick={() => onPick(cell.index)}
-                        className={cn(look, 'hover:ring-foreground/40')}
-                        style={style}
-                      >
-                        {shown}
-                      </button>
-                    ) : (
-                      <span className={look} style={style}>
-                        {shown}
-                      </span>
-                    )}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Matrix
+      aria-label={`${metric.label} by ${(second ? `${rowsName} and ${axisName(second, labels)}` : rowsName).toLowerCase()}`}
+      rows={rows}
+      columns={columns}
+      value={(row, column) => grid.cells[Number(row)]?.[Number(column)]?.value}
+      format={(value) => (metric.percent ? formatPercent(value, metric.signed) : formatNumber(value))}
+      scale={metric.signed ? 'signed' : 'unsigned'}
+      corner={second ? `${rowsName} ↓ · ${axisName(second, labels)} →` : rowsName}
+      marked={
+        marked == null ? undefined : { row: String(Math.floor(marked / width)), column: String(marked % width), label: markedLabel }
+      }
+      onCellPress={onPick && ((row, column) => onPick(Number(row) * width + Number(column)))}
+      pending={disabled}
+    />
   )
 }
 
@@ -214,6 +179,7 @@ export function SweepPanel({
                   part={part}
                   labels={labels}
                   marked={stress ? 0 : choosing ? verdict?.best : undefined}
+                  markedLabel={stress ? 'As it was' : 'Best on the days to choose on'}
                   onPick={(cell) => cellRun.mutate(cell)}
                   disabled={cellRun.isPending}
                 />

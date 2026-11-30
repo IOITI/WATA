@@ -127,6 +127,9 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
           emptyTitle="No signal handled yet"
           emptyDescription="The journal starts with the first signal the trader receives after this version is installed."
           data={entries}
+          // The latest are loaded: where there are more, the table says how many of how many.
+          total={journalQuery.data?.total}
+          totalNote="The latest ones: what is searched and sorted here."
           columns={columns}
           getRowId={(row) => row.signal_uuid}
           defaultPageSize={10}

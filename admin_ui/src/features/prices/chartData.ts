@@ -255,14 +255,6 @@ export function chartTimeIso(time: number): string {
   return new Date(time * 1000).toISOString().slice(0, 19).replace('T', ' ')
 }
 
-/** A "#rrggbb" colour made see-through. The canvas the chart draws on knows no CSS variable. */
-export function withAlpha(hex: string, alpha: number): string {
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  if (!match) return hex
-  const [red, green, blue] = match.slice(1).map((part) => Number.parseInt(part, 16))
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
-}
-
 /** The bar shown at each chart time, for the readout that follows the pointer. */
 export function barsByChartTime(bars: readonly PriceBarRow[], timeZone: string): Map<number, PriceBarRow> {
   const byTime = new Map<number, PriceBarRow>()

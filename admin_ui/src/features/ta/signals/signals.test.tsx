@@ -145,6 +145,8 @@ let sent: { method: string; path: string; body: unknown }[] = []
 
 // Where the version a rule pins came from: LuxAlgo's Library, in the test that says so.
 let pinnedOrigin: ScriptOrigin | undefined
+// How many signals the period holds, where the server gives fewer (its limit).
+let signalsTotal: number | undefined
 
 function serve({ modeError }: { modeError?: { status: number; detail: string } } = {}) {
   sent = []
@@ -189,7 +191,7 @@ function serve({ modeError }: { modeError?: { status: number; detail: string } }
         return json({ ...CROSS.versions[0], source: SOURCE, ...(pinnedOrigin ? { origin: pinnedOrigin } : {}) })
       }
       if (url.pathname === '/api/ta/engine') return json(ENGINE)
-      if (url.pathname === '/api/ta/signals') return json({ items: [SIGNAL] })
+      if (url.pathname === '/api/ta/signals') return json({ items: [SIGNAL], total: signalsTotal ?? 1 })
       if (url.pathname.endsWith('/comparison')) {
         return json({ day: '2026-10-19', indice: 'us100', tolerance_seconds: 120, rows: [], paired: 0, only_wata: 0, only_tradingview: 0 })
       }
@@ -261,6 +263,7 @@ function renderPage(session: Session = SESSION, address = '/ta/signals') {
 beforeEach(() => {
   rules = [rule()]
   paper = { rules: {} }
+  signalsTotal = undefined
   worker.inputs = [FAST]
   serve()
 })
@@ -281,6 +284,21 @@ describe('the Signal rules page', () => {
     expect(screen.getByText('PineTS 0.11.1, Node v24.21.0')).toBeInTheDocument()
     // The journal: the signal sent, and what the trader made of it.
     expect(await screen.findByText('Max trades per day reached')).toBeInTheDocument()
+  })
+
+  it('says how many signals the period holds where the journal shows the latest of them only', async () => {
+    signalsTotal = 742
+    renderPage()
+
+    await screen.findByText('Max trades per day reached')
+    expect(screen.getByText(/1 of 742 are loaded\. The latest ones\. Narrow the date range to see older ones\./)).toBeInTheDocument()
+  })
+
+  it('says nothing of it where the journal holds every signal of the period', async () => {
+    renderPage()
+
+    await screen.findByText('Max trades per day reached')
+    expect(screen.queryByText(/are loaded/)).not.toBeInTheDocument()
   })
 
   it('leads to the Engine monitor, for the engine and for each rule it runs', async () => {

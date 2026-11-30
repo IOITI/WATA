@@ -252,10 +252,12 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   )
 }
 
-function query(params: Record<string, string | number | null | undefined>): string {
+function query(params: Record<string, string | number | readonly string[] | null | undefined>): string {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
-    if (value !== null && value !== undefined && value !== '') search.set(key, String(value))
+    // Several values of one name: given once for each (`action=long&action=short`).
+    if (typeof value === 'object' && value !== null) for (const entry of value) search.append(key, entry)
+    else if (value !== null && value !== undefined && value !== '') search.set(key, String(value))
   }
   const text = search.toString()
   return text ? `?${text}` : ''
@@ -286,6 +288,19 @@ export interface DateRangeParams {
   to?: string | null
 }
 
+/** What a list of positions is asked by: its status and days, then its page, its sort, its search, its directions. */
+export interface PositionsParams extends DateRangeParams {
+  status?: 'open' | 'closed'
+  limit?: number
+  offset?: number
+  /** A field of a position the server sorts by (`position_profit_loss`); the latest changed first without it. */
+  sort?: string
+  direction?: 'asc' | 'desc'
+  /** Kept: those whose instrument, id or orders' ids hold this text. */
+  q?: string
+  action?: readonly string[]
+}
+
 export interface PricePeriod {
   from: string
   to: string
@@ -311,8 +326,12 @@ export const api = {
   overview: () => request<Overview>('GET', '/api/overview'),
   /** Every day the trader takes no entry, or fewer: US holidays and early closes, closed dates, release windows. */
   marketCalendar: () => request<MarketCalendar>('GET', '/api/market-calendar'),
-  positions: (params: DateRangeParams & { status?: 'open' | 'closed' } = {}) =>
-    request<Page<Position>>('GET', `/api/positions${query({ ...params, limit: 2000 })}`),
+  /**
+   * The positions: the latest 2,000 of the period, or a page of them (`limit` after the first `offset`), sorted,
+   * searched and held to some directions by the server. The open ones come whole, whatever page is asked.
+   */
+  positions: (params: PositionsParams = {}) =>
+    request<Page<Position>>('GET', `/api/positions${query({ ...params, limit: params.limit ?? 2000 })}`),
   position: (positionId: string) =>
     request<PositionDetail>('GET', `/api/positions/${encodeURIComponent(positionId)}`),
   /** What a position is drawn on: its recorded turbo, the index below, its day and the signal that opened it. */
@@ -330,8 +349,9 @@ export const api = {
   report: (day?: string) => request<Report>('GET', `/api/report${query({ day })}`),
   /** One signal's way to WATA and what it gave: by its uuid, or `engine-<id>`. */
   signalTrace: (ref: string) => request<SignalTrace>('GET', `/api/signals/${encodeURIComponent(ref)}`),
+  /** The latest 500 signals the trader dealt with in the period, and how many it dealt with in all (`total`). */
   journal: (params: DateRangeParams = {}) =>
-    request<{ items: JournalEntry[] }>('GET', `/api/journal${query({ ...params, limit: 500 })}`),
+    request<Page<JournalEntry>>('GET', `/api/journal${query({ ...params, limit: 500 })}`),
   watchlist: () => request<Watchlist>('GET', '/api/watchlist'),
   executionTimings: (days: number) => request<ExecutionTimings>('GET', `/api/execution-timing${query({ days })}`),
 
@@ -661,8 +681,9 @@ export const api = {
   /** How many bars the TA engine would run a rule of this asset, side, bars and days of history on. */
   taHistory: (params: { epic: string; side: 'bid' | 'ask'; timeframe?: string; ticks?: number; days?: number }) =>
     request<TaHistory>('GET', `/api/ta/history${query(params)}`),
+  /** The latest 500 signals the TA engine raised in the period, and how many it raised in all (`total`). */
   taSignals: (params: DateRangeParams & { rule?: string } = {}) =>
-    request<{ items: TaSignal[] }>('GET', `/api/ta/signals${query({ ...params, limit: 500 })}`),
+    request<Page<TaSignal>>('GET', `/api/ta/signals${query({ ...params, limit: 500 })}`),
   taEngine: () => request<TaEngine>('GET', '/api/ta/engine'),
   /** The Engine monitor: the last minutes and their checks, and a period of what the engine measured. */
   taMonitorNow: () => request<TaMonitorNow>('GET', '/api/ta/monitor/now'),

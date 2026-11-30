@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from src.admin.auth import require_session
 from src.admin.blocked_days import blocked_days, early_close_times
 from src.admin.paper import index_asset
+from src.admin.queries import POSITION_SORTS
 from src.heartbeat import HEARTBEAT_STALE_SECONDS
 from src.trade.account_guard import AccountGuard
 from src.trade.day_breakers import DayBreakers, best_and_now, losses_in_a_row
@@ -199,7 +200,18 @@ async def list_positions(
     start: date | None = Query(None, alias="from"),
     end: date | None = Query(None, alias="to"),
     limit: int = Query(500, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+    sort: str | None = Query(None, pattern=f"^({'|'.join(POSITION_SORTS)})$"),
+    direction: str = Query("desc", pattern="^(asc|desc)$"),
+    q: str | None = Query(None, max_length=100),
+    action: list[str] | None = Query(None, max_length=8),
 ):
+    """
+    The positions, a page at a time: ``limit`` of them after the first ``offset``, the latest changed first or by
+    ``sort`` and ``direction``; ``q`` keeps those whose instrument or ids hold it, ``action`` (given once for each)
+    those of these directions. ``total`` counts what they leave. The open ones come whole, whatever is asked: they
+    are few, and carry their live value.
+    """
     queries = request.app.state.ctx.queries
     if status == "open":
         # Whatever the date range: they are open now, and come with their live value.
@@ -210,6 +222,11 @@ async def list_positions(
         start=start,
         end=end,
         limit=limit,
+        offset=offset,
+        sort=sort,
+        descending=direction == "desc",
+        search=q,
+        actions=action,
     )
 
 
@@ -299,8 +316,12 @@ async def signal_journal(
     end: date | None = Query(None, alias="to"),
     limit: int = Query(200, ge=1, le=2000),
 ):
-    """What the trader did with each signal it received."""
-    return {"items": await request.app.state.ctx.queries.signal_journal(start=start, end=end, limit=limit)}
+    """What the trader did with each signal it received, the latest first; ``total``: how many there are in the period."""
+    queries = request.app.state.ctx.queries
+    return {
+        "items": await queries.signal_journal(start=start, end=end, limit=limit),
+        "total": await queries.signal_journal_total(start=start, end=end),
+    }
 
 
 @router.get("/exits")

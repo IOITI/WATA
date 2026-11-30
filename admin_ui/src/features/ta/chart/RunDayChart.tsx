@@ -10,7 +10,7 @@
 import { BarStore, MultiProviderFeed, Vela } from '@luxalgo/vela'
 import type { IndicatorHandle } from '@luxalgo/vela'
 import { PineWorkerEngine } from '@luxalgo/vela-pinets'
-import { Alert, AlertDescription, cn, formatDay, formatNumber, useTheme } from 'ioiti-ui'
+import { Alert, AlertDescription, cn, formatDay, formatNumber, readChartColours, useTheme } from 'ioiti-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import velaWorkerUrl from 'virtual:vela-pine-worker'
@@ -51,26 +51,22 @@ function layerOf(layer: LayerOf | undefined, signals: readonly BacktestSignal[],
   return layer ?? ((rows, colors, dayStart) => runLayer(signals, trades, rows, colors, dayStart))
 }
 
-/** A token of the theme, as a colour the canvas takes: it knows no CSS variable. */
-function token(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback
-}
-
-/** The run's marks in the tones of the day page's chart (PriceChart's palette). */
+/** The run's marks in the tones of the day page's chart (PriceChart's palette): the design's, as values (ioiti-ui). */
 function runColors(): RunColors {
+  const { tones } = readChartColours()
   return {
-    entry: token('--info', '#38bdf8'),
-    profit: token('--positive', '#34d399'),
-    loss: token('--negative', '#f87171'),
-    neutral: token('--text-secondary', '#a1a1a6'),
-    warning: token('--warning', '#fbbf24'),
+    entry: tones.info,
+    profit: tones.positive,
+    loss: tones.negative,
+    neutral: tones.neutral,
+    warning: tones.warning,
     warmUp: 'rgba(128, 128, 128, 0.12)',
   }
 }
 
 function tradeColors() {
-  return { long: token('--positive', '#34d399'), short: token('--negative', '#f87171'), exit: token('--info', '#38bdf8') }
+  const { tones } = readChartColours()
+  return { long: tones.positive, short: tones.negative, exit: tones.info }
 }
 
 /** The script's libraries at the versions it ran with, by the names it imports them by. */

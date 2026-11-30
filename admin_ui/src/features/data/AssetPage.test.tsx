@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ThemeProvider, ThemeToggle } from 'ioiti-ui'
+import { readChartColours, ThemeProvider, ThemeToggle } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 
@@ -913,7 +913,7 @@ describe('range bars', () => {
 })
 
 describe('another theme', () => {
-  it('rebuilds the chart, which drew with the colours it read when it was made', async () => {
+  it('keeps the chart, which takes the colours of the theme where it stands', async () => {
     serve()
     stubSystemTheme(true)
     const user = userEvent.setup()
@@ -934,14 +934,17 @@ describe('another theme', () => {
     )
     await waitFor(() => expect(seriesOf(theChart(), 'Line')?.data).toHaveLength(3))
     const first = theChart()
+    const before = first.options.layout.textColor
 
     await user.click(screen.getByRole('button', { name: /^Theme:/ }))
 
-    await waitFor(() => expect(first.removed).toBe(true))
-    // The new one has the same bars, the index under them included.
-    await waitFor(() => expect(seriesOf(theChart(), 'Candlestick')?.data).toHaveLength(3))
-    expect(seriesOf(theChart(), 'Line')?.data).toHaveLength(3)
-    expect(charts).toHaveLength(2)
+    await waitFor(() => expect(first.options.layout.textColor).not.toBe(before))
+    expect(first.options.layout.textColor).toBe(readChartColours().text)
+    // The same chart, its bars and the index under them as they were.
+    expect(first.removed).toBe(false)
+    expect(charts).toHaveLength(1)
+    expect(seriesOf(first, 'Candlestick')?.data).toHaveLength(3)
+    expect(seriesOf(first, 'Line')?.data).toHaveLength(3)
   })
 })
 

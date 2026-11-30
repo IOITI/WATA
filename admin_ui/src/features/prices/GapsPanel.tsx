@@ -1,4 +1,4 @@
-import { formatDateTime, formatDuration, formatTime, Panel, Skeleton } from 'ioiti-ui'
+import { formatDateTime, formatDuration, formatTime, Panel, Skeleton, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import { CircleCheck } from 'lucide-react'
 import { useMemo } from 'react'
 
@@ -67,28 +67,27 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
           Recorded without interruption during trading hours.
         </p>
       ) : (
-        <div className="max-h-64 overflow-y-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-4 font-medium">From</th>
-                <th className="py-2 pr-4 font-medium">To</th>
-                <th className="py-2 pr-4 text-right font-medium">Lasted</th>
-                <th className="py-2 font-medium">Why</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              {gaps.map((gap) => (
-                <tr key={`${gap.start}|${gap.reason}`}>
-                  <td className="py-2.5 pr-4 tabular-nums">{formatDateTime(gap.start, timeZone)}</td>
-                  <td className="py-2.5 pr-4 tabular-nums">{formatTime(gap.end, timeZone)}</td>
-                  <td className="py-2.5 pr-4 text-right tabular-nums">{formatDuration(gap.seconds * 1000)}</td>
-                  <td className="py-2.5">{REASONS[gap.reason] ?? gap.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        // No taller than sixteen rem: its rows scroll in its frame, under headings that stay in sight.
+        <Table density="compact" maxHeight="16rem" aria-label="Recording gaps">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>From</TableHeaderCell>
+              <TableHeaderCell>To</TableHeaderCell>
+              <TableHeaderCell numeric>Lasted</TableHeaderCell>
+              <TableHeaderCell>Why</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {gaps.map((gap) => (
+              <TableRow key={`${gap.start}|${gap.reason}`}>
+                <TableCell className="tabular-nums">{formatDateTime(gap.start, timeZone)}</TableCell>
+                <TableCell className="tabular-nums">{formatTime(gap.end, timeZone)}</TableCell>
+                <TableCell numeric>{formatDuration(gap.seconds * 1000)}</TableCell>
+                <TableCell>{REASONS[gap.reason] ?? gap.reason}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       {own && own.frozen_stretches.length > 0 && (
         <section aria-label="Frozen quotes" className="mt-4">

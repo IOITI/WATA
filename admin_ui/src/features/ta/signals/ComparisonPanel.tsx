@@ -3,7 +3,7 @@
 // tolerance, listed, and marked on the day's prices.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, formatDateTime, Input, Panel, QueryState, Select, useTheme } from 'ioiti-ui'
+import { Badge, Button, formatDateTime, Input, Panel, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -30,7 +30,6 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
   const [today] = useState(() => dayIn(Date.now(), timeZone))
   const [day, setDay] = useState(today)
   const [tolerance, setTolerance] = useState('')
-  const { theme } = useTheme()
   const rule = rules.find((entry) => entry.id === ruleId) ?? null
   const toleranceSeconds = tolerance.trim() === '' ? undefined : Number(tolerance)
 
@@ -147,8 +146,6 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
               <div className="space-y-1">
                 <div className="h-80">
                   <PriceChart
-                    // The chart draws with the colours it read when it was made: another theme, another chart.
-                    key={theme}
                     candles={chart.candles}
                     markers={chart.markers}
                     decimals={chart.decimals}
@@ -166,50 +163,48 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
             {comparison.rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">No signal on either side that day.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-text-secondary">
-                    <tr>
-                      <th className="py-2 pr-3 font-medium">Bar</th>
-                      <th className="py-2 pr-3 font-medium">Signal</th>
-                      <th className="py-2 pr-3 font-medium">WATA</th>
-                      <th className="py-2 pr-3 font-medium">TradingView</th>
-                      <th className="py-2 font-medium">Apart</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {comparison.rows.map((row, index) => (
-                      <tr key={index}>
-                        <td className="whitespace-nowrap py-2 pr-3">{formatDateTime(row.at, timeZone)}</td>
-                        <td className="py-2 pr-3">
-                          <ActionBadge action={row.action} />
-                        </td>
-                        <td className="py-2 pr-3">
-                          {row.wata ? (
-                            <span>
-                              {row.wata.alert_title ?? 'alert()'}{' '}
-                              <span className="text-xs text-muted-foreground">({row.wata.outcome})</span>
-                            </span>
-                          ) : (
-                            <span className="text-xs text-warning">none</span>
-                          )}
-                        </td>
-                        <td className="py-2 pr-3">
-                          {row.tradingview ? (
-                            <span>
-                              {formatDateTime(row.tradingview.signal_timestamp, timeZone)}{' '}
-                              <span className="text-xs text-muted-foreground">({row.tradingview.outcome ?? 'not decided'})</span>
-                            </span>
-                          ) : (
-                            <span className="text-xs text-warning">none</span>
-                          )}
-                        </td>
-                        <td className="py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table>
+                <TableHead className="text-left text-text-secondary">
+                  <TableRow>
+                    <TableHeaderCell className="pr-3">Bar</TableHeaderCell>
+                    <TableHeaderCell className="pr-3">Signal</TableHeaderCell>
+                    <TableHeaderCell className="pr-3">WATA</TableHeaderCell>
+                    <TableHeaderCell className="pr-3">TradingView</TableHeaderCell>
+                    <TableHeaderCell>Apart</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody className="divide-border">
+                  {comparison.rows.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="whitespace-nowrap py-2 pr-3">{formatDateTime(row.at, timeZone)}</TableCell>
+                      <TableCell className="py-2 pr-3">
+                        <ActionBadge action={row.action} />
+                      </TableCell>
+                      <TableCell className="py-2 pr-3">
+                        {row.wata ? (
+                          <span>
+                            {row.wata.alert_title ?? 'alert()'}{' '}
+                            <span className="text-xs text-muted-foreground">({row.wata.outcome})</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-warning">none</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 pr-3">
+                        {row.tradingview ? (
+                          <span>
+                            {formatDateTime(row.tradingview.signal_timestamp, timeZone)}{' '}
+                            <span className="text-xs text-muted-foreground">({row.tradingview.outcome ?? 'not decided'})</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-warning">none</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </div>
         )}

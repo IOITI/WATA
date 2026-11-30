@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { QueryState, useTheme } from 'ioiti-ui'
+import { QueryState } from 'ioiti-ui'
 import { useMemo } from 'react'
 
 import { ChartAttribution } from '@/features/prices/ChartAttribution'
@@ -15,7 +15,6 @@ import { positionFocus, positionMarkers, positionOverlays, reasonLevel } from '.
  * that opened it, where it was bought and sold, and its levels while it was held. As a backtest's trade is drawn.
  */
 export function PositionChart({ position }: { position: Position }) {
-  const { theme } = useTheme()
   const refsQuery = useQuery({
     queryKey: ['position-chart', position.position_id],
     queryFn: () => api.positionChart(position.position_id),
@@ -54,8 +53,6 @@ export function PositionChart({ position }: { position: Position }) {
       {chart && (
         <div className="flex flex-col gap-2">
           <PriceChart
-            // The chart draws with the colours it read when it was made: another theme, another chart.
-            key={theme}
             candles={chart.candles}
             markers={markers}
             decimals={Math.max(chart.decimals, 2)}

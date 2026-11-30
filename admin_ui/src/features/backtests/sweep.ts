@@ -49,25 +49,6 @@ export function sweepGrid(sweep: BacktestSweep, metric: Metric, part: Part): Gri
   return { rows: first.values, columns, cells }
 }
 
-export interface Heat {
-  tone: 'positive' | 'negative' | 'neutral'
-  strength: number
-}
-
-/** How strongly a cell is tinted among the values of its grid. */
-export function heat(value: number | null, all: readonly (number | null)[], signed: boolean): Heat {
-  const known = all.filter((entry): entry is number => entry !== null)
-  if (value === null || known.length === 0) return { tone: 'neutral', strength: 0 }
-  if (signed) {
-    const furthest = Math.max(...known.map(Math.abs))
-    if (furthest === 0 || value === 0) return { tone: 'neutral', strength: 0 }
-    return { tone: value > 0 ? 'positive' : 'negative', strength: Math.abs(value) / furthest }
-  }
-  const least = Math.min(...known)
-  const most = Math.max(...known)
-  return { tone: 'neutral', strength: most === least ? 0 : (value - least) / (most - least) }
-}
-
 export function axisName(axis: BacktestSweepAxis, labels: Record<string, string> = {}): string {
   return labels[axis.name] ?? (axis.kind === 'input' ? `input ${axis.name}` : axis.name.replace(/_/g, ' '))
 }

@@ -66,6 +66,16 @@ _ORDER_COLUMNS = """
 
 # When a position last changed: its close, or its open while it is still open.
 _POSITION_ACTIVITY_TIME = "COALESCE(execution_time_close, execution_time_open)"
+# What the list of positions may be sorted by, as its rows name them: names written into the SQL, so never
+# anything else than these. The worst result is sorted by its name among the columns read (_WORST).
+POSITION_SORTS = (
+    "instrument_name", "action", "position_amount", "position_open_price", "position_close_price",
+    "position_close_reason", "position_profit_loss", "position_total_performance_percent",
+    "position_max_performance_percent", "position_min_performance_percent", "position_status",
+    "execution_time_open", "execution_time_close",
+)
+# Where a search of the positions looks: an instrument by its name or its symbol, a position or its orders by their id.
+_POSITION_SEARCHED = ("instrument_name", "instrument_symbol", "position_id", "order_id", "related_order_id")
 
 # What became of an order (order_execution), absent for the orders placed before it was kept.
 _ORDER_EXECUTION_COLUMNS = (
@@ -1071,6 +1081,17 @@ class AdminQueries:
         )
         return [_raised_signal(row) for row in rows]
 
+    async def ta_signals_total(self, start: date | None = None, end: date | None = None, rule_id: str | None = None) -> int:
+        """How many signals the TA engine raised between two days (both included): what a list cut at its limit is of."""
+        args: list[Any] = []
+        conditions = self._date_range_conditions("s.raised_at", start, end, args)
+        if rule_id is not None:
+            args.append(rule_id)
+            conditions.append(f"s.rule_id = ${len(args)}")
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        rows = await self._fetch_optional(f"SELECT COUNT(*) AS total FROM ta_signal s {where}", *args)
+        return rows[0]["total"] if rows else 0
+
     async def rule_signals(self, rule_id: str, start: date, end: date, limit: int = MAX_REPLAYED_ROWS) -> list[dict]:
         """
         What a paper run of a rule replays: the signals it raised with an action, between two days (both
@@ -1551,6 +1572,14 @@ class AdminQueries:
         )
         return [_clean_row(row) for row in rows]
 
+    async def signal_journal_total(self, start: date | None = None, end: date | None = None) -> int:
+        """How many signals the trader dealt with between two days (both included): what a list cut at its limit is of."""
+        args: list[Any] = []
+        conditions = self._date_range_conditions("decided_at", start, end, args)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        rows = await self._fetch_optional(f"SELECT COUNT(*) AS total FROM signal_journal {where}", *args)
+        return rows[0]["total"] if rows else 0
+
     async def journal_between(self, start: date | None = None, end: date | None = None) -> list[dict]:
         """Every signal the trader dealt with between two days (both included), oldest first: what a backtest replays."""
         args: list[Any] = []
@@ -1710,13 +1739,40 @@ class AdminQueries:
         start: date | None = None,
         end: date | None = None,
         limit: int = 500,
+        offset: int = 0,
+        sort: str | None = None,
+        descending: bool = True,
+        search: str | None = None,
+        actions: list[str] | None = None,
     ) -> dict:
+        """
+        A page of the positions: ``limit`` of them after the first ``offset``, the latest changed first, or sorted by
+        ``sort`` (one of POSITION_SORTS; those without a value last, either way). ``search`` keeps those whose
+        instrument or ids hold its text, ``actions`` those of these directions; ``total`` counts what they all leave.
+        """
         args: list[Any] = []
         conditions = self._date_range_conditions(_POSITION_ACTIVITY_TIME, start, end, args)
         if status is not None:
             args.append(status)
             conditions.append(f"position_status = ${len(args)}")
+        if search and search.strip():
+            # Its place in the text, not a pattern: a "%" or a "_" typed is looked for as it is.
+            args.append(search.strip().lower())
+            conditions.append(
+                "(" + " OR ".join(
+                    f"strpos(lower(COALESCE({column}::text, '')), ${len(args)}) > 0" for column in _POSITION_SEARCHED
+                ) + ")"
+            )
+        if actions:
+            args.append([str(action) for action in actions])
+            conditions.append(f"action = ANY(${len(args)}::text[])")
         where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+        order = f"{_POSITION_ACTIVITY_TIME} DESC NULLS LAST, position_id DESC"
+        if sort is not None:
+            if sort not in POSITION_SORTS:
+                raise ValueError(f"Positions are not sorted by {sort!r}")
+            order = f"{sort} {'DESC' if descending else 'ASC'} NULLS LAST, position_id DESC"
 
         total = await self.db.fetchval(f"SELECT COUNT(*) FROM turbo_data_position {where}", *args)
         rows = await self.db.fetch(
@@ -1724,8 +1780,8 @@ class AdminQueries:
             SELECT {_POSITION_COLUMNS}
             FROM turbo_data_position
             {where}
-            ORDER BY {_POSITION_ACTIVITY_TIME} DESC NULLS LAST, position_id DESC
-            LIMIT {min(max(limit, 1), MAX_ROWS)}
+            ORDER BY {order}
+            LIMIT {min(max(limit, 1), MAX_ROWS)} OFFSET {max(int(offset), 0)}
             """,
             *args,
         )

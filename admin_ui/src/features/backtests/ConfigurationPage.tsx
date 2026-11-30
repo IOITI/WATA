@@ -20,6 +20,12 @@ import {
   QueryState,
   SignedValue,
   Sparkline,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
 } from 'ioiti-ui'
 import { CalendarClock, Moon, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -95,39 +101,37 @@ function HistoryPanel({ page, timezone }: { page: PageAnswer; timezone: string }
         ) : null
       }
     >
-      <div className="relative overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="py-1 pr-4 font-medium">Made</th>
-              <th className="py-1 pr-4 font-medium">Days</th>
-              <th className="py-1 pr-4 text-right font-medium">Trades</th>
-              <th className="py-1 pr-4 text-right font-medium">All days</th>
-              <th className="py-1 pr-4 text-right font-medium">Worst drawdown</th>
-              <th className="py-1 text-right font-medium">Beats random</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.history.map((line) => (
-              <tr key={line.run} className="border-t border-border">
-                <td className="py-1 pr-4 whitespace-nowrap">{formatDateTime(line.made_at, timezone, false)}</td>
-                <td className="py-1 pr-4 whitespace-nowrap">
-                  {formatDay(line.from, false)} to {formatDay(line.to, false)}
-                  {line.days !== null && <span className="text-muted-foreground"> · {line.days} traded</span>}
-                </td>
-                <td className="py-1 pr-4 text-right">{line.trades ?? '-'}</td>
-                <td className="py-1 pr-4 text-right">
-                  <SignedValue value={line.total_percent} kind="percent" />
-                </td>
-                <td className="py-1 pr-4 text-right">
-                  <SignedValue value={line.worst_drawdown} kind="percent" />
-                </td>
-                <td className="py-1 text-right">{formatPercent(line.beaten, false, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table density="tight">
+        <TableHead className="text-left">
+          <TableRow>
+            <TableHeaderCell>Made</TableHeaderCell>
+            <TableHeaderCell>Days</TableHeaderCell>
+            <TableHeaderCell numeric>Trades</TableHeaderCell>
+            <TableHeaderCell numeric>All days</TableHeaderCell>
+            <TableHeaderCell numeric>Worst drawdown</TableHeaderCell>
+            <TableHeaderCell numeric>Beats random</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {page.history.map((line) => (
+            <TableRow key={line.run} className="border-border">
+              <TableCell className="whitespace-nowrap">{formatDateTime(line.made_at, timezone, false)}</TableCell>
+              <TableCell className="whitespace-nowrap">
+                {formatDay(line.from, false)} to {formatDay(line.to, false)}
+                {line.days !== null && <span className="text-muted-foreground"> · {line.days} traded</span>}
+              </TableCell>
+              <TableCell className="text-right">{line.trades ?? '-'}</TableCell>
+              <TableCell className="text-right">
+                <SignedValue value={line.total_percent} kind="percent" />
+              </TableCell>
+              <TableCell className="text-right">
+                <SignedValue value={line.worst_drawdown} kind="percent" />
+              </TableCell>
+              <TableCell className="text-right">{formatPercent(line.beaten, false, 0)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Panel>
   )
 }

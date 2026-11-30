@@ -33,7 +33,6 @@ import {
   toLine,
   tradeMarkers,
   valueDecimals,
-  withAlpha,
   zoneOffsetSeconds,
 } from './chartData'
 
@@ -210,11 +209,6 @@ describe('what is drawn', () => {
 
     expect(formatChartTime(time)).toBe('12 Oct, 10:00:10')
     expect(chartTimeIso(time)).toBe('2026-10-12 10:00:10')
-  })
-
-  it('makes a colour see-through for the canvas, and leaves alone what it does not know', () => {
-    expect(withAlpha('#059669', 0.25)).toBe('rgba(5, 150, 105, 0.25)')
-    expect(withAlpha('transparent', 0.25)).toBe('transparent')
   })
 })
 

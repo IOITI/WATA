@@ -1,4 +1,4 @@
-import { Button, cn, ExportButton, Hint, Panel, QueryState, Skeleton, Switch, useTheme } from 'ioiti-ui'
+import { Button, cn, ExportButton, Hint, Panel, QueryState, Skeleton, Switch } from 'ioiti-ui'
 import { Maximize2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -209,7 +209,6 @@ export function AssetChart({
   availability,
   coverage,
 }: AssetChartProps) {
-  const { theme } = useTheme()
   const { timezone } = useSession()
   const full = variant === 'full'
   // Capital.com's prices come as a stream: the chart moves with each quote.
@@ -393,9 +392,6 @@ export function AssetChart({
             )}
           </div>
           <PriceChart
-            // The chart draws on a canvas with the colours it read when it was made:
-            // another theme means another chart (only the zoom is lost).
-            key={theme}
             candles={chart.candles}
             markers={markers}
             decimals={chart.decimals}

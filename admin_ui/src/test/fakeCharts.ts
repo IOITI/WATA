@@ -102,6 +102,16 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
         },
       }
     },
+    // As the library: the options given go into those it has, part by part (a look applied where the chart stands).
+    applyOptions(changes: Record<string, any>) {
+      const merge = (into: Record<string, any>, from: Record<string, any>) => {
+        for (const [key, value] of Object.entries(from)) {
+          if (value && typeof value === 'object' && !Array.isArray(value)) merge((into[key] ??= {}), value)
+          else into[key] = value
+        }
+      }
+      merge(chart.options, changes)
+    },
     removeSeries(api: { fake: FakeSeries }) {
       api.fake.removed = true
       chart.calls.push(`remove ${api.fake.type}`)

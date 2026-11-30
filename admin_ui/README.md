@@ -87,11 +87,12 @@ matter of screen and room, not of operator.
   package's components do: a card drawn here on the page is glass under the glass material as a `Panel` is
   (its utility, `glass-card`), and what is chosen, current or a progress takes the accent (the `accent:`
   variant and the `--brand` tokens). A field drawn here shows its focus by its own border, or by its frame's
-  (the Pine editor's): since ioiti-ui 0.5.3 a field that takes text has no focus ring. The price chart reads
-  the accent's line colour (`--chart-series`) as it reads the others, once, and is made again when the accent or
-  the material changes: the menu is on every page, a chart's too.
+  (the Pine editor's): since ioiti-ui 0.5.3 a field that takes text has no focus ring. The price chart is given
+  the design's colours as values by ioiti-ui's `useChartColours`, again at each change of theme, accent or
+  material, and applies them where it stands: it is not made again for a look, and keeps its zoom.
 - Tests stand in for the system setting with `src/test/systemTheme.ts` (jsdom has no `matchMedia`). A
-  component rendered without a `ThemeProvider` is shown dark.
+  component rendered without a `ThemeProvider` is shown dark. A canvas chart's colours follow `<html>` itself: the light
+  theme's design values where no test set `dark` there (no stylesheet is read in jsdom).
 
 The admin answers with a strict Content-Security-Policy (own origin only), so nothing may be loaded from
 another origin or inlined as a `data:` URI. Fonts come from `@fontsource-variable/*` and

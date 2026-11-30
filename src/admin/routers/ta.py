@@ -842,9 +842,15 @@ async def list_signals(
     rule: str | None = Query(None, pattern=r"^[0-9a-f]{12}$"),
     limit: int = Query(500, ge=1, le=2000),
 ):
-    """The signals the TA engine raised, newest first, with what the trader made of the ones sent."""
+    """
+    The signals the TA engine raised, newest first, with what the trader made of the ones sent; ``total``: how many
+    there are in the period, for the rule asked.
+    """
     queries = request.app.state.ctx.queries
-    return {"items": await queries.ta_signals(start=start, end=end, rule_id=rule, limit=limit)}
+    return {
+        "items": await queries.ta_signals(start=start, end=end, rule_id=rule, limit=limit),
+        "total": await queries.ta_signals_total(start=start, end=end, rule_id=rule),
+    }
 
 
 @router.get("/engine")

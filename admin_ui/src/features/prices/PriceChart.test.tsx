@@ -1,5 +1,5 @@
-import { act, render } from '@testing-library/react'
-import { ThemeProvider, useTheme } from 'ioiti-ui'
+import { act, render, waitFor } from '@testing-library/react'
+import { readChartColours, ThemeProvider, useTheme, withAlpha } from 'ioiti-ui'
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,6 +33,9 @@ function props(changes: Partial<PriceChartProps> = {}): PriceChartProps {
 
 beforeEach(resetCharts)
 
+// The design's colours for a chart, as the package gives them where no stylesheet is read: the light theme's here.
+const COLOURS = readChartColours()
+
 describe('the price chart', () => {
   it('draws the candles it is given, hollow when the price rose and filled when it fell', () => {
     render(<PriceChart {...props()} />)
@@ -40,10 +43,10 @@ describe('the price chart', () => {
     const candles = seriesOf(theChart(), 'Candlestick')
     expect(candles?.data).toEqual(CANDLES)
     expect(candles?.options).toMatchObject({
-      upColor: 'rgba(5, 150, 105, 0.25)',
-      borderUpColor: '#059669',
-      downColor: '#ef4444',
-      borderDownColor: '#ef4444',
+      upColor: withAlpha(COLOURS.positive, 0.25),
+      borderUpColor: COLOURS.positive,
+      downColor: COLOURS.negative,
+      borderDownColor: COLOURS.negative,
     })
     expect(candles?.options.priceFormat).toEqual({ type: 'price', precision: 2, minMove: 0.01 })
   })
@@ -60,26 +63,48 @@ describe('the price chart', () => {
     expect(theChart().options.layout.attributionLogo).toBe(true)
   })
 
-  it('is made again in the accent chosen while it is on screen: the library takes its colours once', () => {
-    let choose: (accent: 'violet') => void = () => {}
+  it('takes the colours of the look chosen while it is on screen, where it stands: the same chart, its zoom kept', async () => {
+    let choose: (theme: 'dark') => void = () => {}
     function Chooser() {
-      const { setAccent } = useTheme()
+      const { setPreference } = useTheme()
       useEffect(() => {
-        choose = setAccent
-      }, [setAccent])
+        choose = setPreference
+      }, [setPreference])
       return null
     }
+    const VWAP: ChartOverlay = { id: 'vwap', tone: 'reference', points: [point(100, 8.4), point(110, 8.41)] }
+    const bought: ChartMarker = { id: 'in', time: 100, position: 'atPriceBottom', price: 8.42, shape: 'arrowUp', tone: 'entry', text: 'Buy' }
     render(
       <ThemeProvider>
         <Chooser />
-        <PriceChart {...props()} />
+        <PriceChart {...props({ indexLine: LINE, overlays: [VWAP], markers: [bought] })} />
       </ThemeProvider>,
     )
     const first = theChart()
-    act(() => choose('violet'))
-    expect(first.removed).toBe(true)
-    expect(theChart()).not.toBe(first)
-    expect(charts.filter((chart) => !chart.removed)).toHaveLength(1)
+    const fits = first.fits
+    expect(first.options.layout.textColor).toBe(COLOURS.text)
+
+    act(() => choose('dark'))
+    const dark = await waitFor(() => {
+      const colours = readChartColours()
+      expect(first.options.layout.textColor).toBe(colours.text)
+      return colours
+    })
+    // The next test starts in the light theme again.
+    document.documentElement.classList.remove('dark')
+    localStorage.clear()
+
+    expect(dark.text).not.toBe(COLOURS.text)
+    expect(first.removed).toBe(false)
+    expect(charts).toHaveLength(1)
+    // Nothing brought back into view: where the reader had zoomed stays.
+    expect(first.fits).toBe(fits)
+    expect(first.options.grid.horzLines.color).toBe(dark.grid)
+    expect(first.options.timeScale.borderColor).toBe(dark.axis)
+    expect(seriesOf(first, 'Candlestick')?.options).toMatchObject({ downColor: dark.negative, borderUpColor: dark.positive })
+    expect(seriesOf(first, 'Candlestick')?.markers).toEqual([{ ...bought, color: dark.tones.info }])
+    const lines = first.series.filter((series) => series.type === 'Line')
+    expect(lines.map((line) => line.options.color)).toEqual([dark.series, dark.series])
   })
 
   it('leaves vertical swipes to the page, so a phone can scroll past the chart', () => {
@@ -136,7 +161,7 @@ describe('the index under a turbo', () => {
     const line = seriesOf(theChart(), 'Line')
     expect(line?.pane).toBe(1)
     expect(line?.data).toEqual(LINE)
-    expect(line?.options).toMatchObject({ color: '#3b82f6', priceLineVisible: false })
+    expect(line?.options).toMatchObject({ color: COLOURS.series, priceLineVisible: false })
   })
 
   it('is not there for an index shown by itself', () => {
@@ -196,15 +221,15 @@ describe('markers', () => {
     render(<PriceChart {...props({ markers: [bought, sold] })} />)
 
     expect(seriesOf(theChart(), 'Candlestick')?.markers).toEqual([
-      { ...bought, color: '#38bdf8' },
-      { ...sold, color: '#f87171' },
+      { ...bought, color: COLOURS.tones.info },
+      { ...sold, color: COLOURS.tones.negative },
     ])
   })
 
   it('of the index go on its line', () => {
     render(<PriceChart {...props({ markers: [bought], indexLine: LINE, indexMarkers: [signal] })} />)
 
-    expect(seriesOf(theChart(), 'Line')?.markers).toEqual([{ ...signal, color: '#fbbf24' }])
+    expect(seriesOf(theChart(), 'Line')?.markers).toEqual([{ ...signal, color: COLOURS.tones.warning }])
     expect(seriesOf(theChart(), 'Candlestick')?.markers).toHaveLength(1)
   })
 
@@ -254,7 +279,7 @@ describe('lines over the prices', () => {
     render(<PriceChart {...props({ overlays: [BAND, VWAP] })} />)
     const [band, vwap] = lines()
 
-    expect(vwap.options).toMatchObject({ color: '#3b82f6', lineWidth: 2 })
+    expect(vwap.options).toMatchObject({ color: COLOURS.series, lineWidth: 2 })
     expect(band.options).toMatchObject({ lineWidth: 1, lineStyle: 2 })
     // Four more labels on the price scale would bury the last price.
     expect(vwap.options).toMatchObject({ lastValueVisible: false, priceLineVisible: false })
@@ -265,8 +290,8 @@ describe('lines over the prices', () => {
 
     expect(lines()[0].data).toEqual([
       { time: 100 },
-      { time: 110, value: 8.43, color: '#059669' },
-      { time: 120, value: 8.41, color: '#ef4444' },
+      { time: 110, value: 8.43, color: COLOURS.positive },
+      { time: 120, value: 8.41, color: COLOURS.negative },
     ])
   })
 

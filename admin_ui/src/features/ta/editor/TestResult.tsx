@@ -2,7 +2,7 @@
 // with the script's plots and alerts, every alert of the day (a click brings it
 // into view), the plots' last values and what PineTS warned of.
 
-import { Panel, useTheme } from 'ioiti-ui'
+import { Panel } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 
 import { ChartAttribution } from '@/features/prices/ChartAttribution'
@@ -22,7 +22,6 @@ function formatValue(value: number | boolean | string | null): string {
 
 export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scriptName: string; timeZone: string }) {
   const response = run.response
-  const { theme } = useTheme()
   const chart = useMemo(
     () =>
       testChart(
@@ -48,8 +47,6 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
         {chart.candles.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <PriceChart
-              // The chart draws with the colours it read when it was made: another theme, another chart.
-              key={theme}
               candles={chart.candles}
               markers={chart.markers}
               overlays={chart.overlays}

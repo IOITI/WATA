@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, ALL_TIME, Tabs, cn, DateRangeFilter, ExportButton, PageHeader, QueryState, rangeParams } from 'ioiti-ui'
-import type { DateRange } from 'ioiti-ui'
+import { AdvancedDataTable, ALL_TIME, Tabs, DateRangeFilter, ExportButton, PageHeader, QueryState, rangeParams } from 'ioiti-ui'
+import type { DataTableState, DateRange } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { AgentSheet } from '@/features/agent/AgentSheet'
@@ -10,9 +10,13 @@ import { AgentVerdict } from '@/features/agent/AgentVerdict'
 import { AskAgentLink } from '@/features/agent/AskAgentLink'
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
+import type { PositionsParams } from '@/lib/api'
+import { tableStateOf, withTableState } from '@/lib/tableAddress'
 import type { Position } from '@/lib/types'
+import { useDebounced } from '@/lib/useDebounced'
 
 import { POSITION_CSV, positionColumns } from './columns'
+import { ExportPositions } from './ExportPositions'
 import { LivePositionChart } from './LivePositionChart'
 import { PositionChart } from './PositionChart'
 import { PositionOrders } from './PositionOrders'
@@ -42,6 +46,12 @@ const TABLE_TEXT: Record<StatusFilter, { title: string; emptyTitle: string; empt
   all: { title: 'Open and closed positions', emptyTitle: 'No position in this range' },
 }
 
+const PAGE_SIZE = 20
+// The column that filters: its values are in the address under its name, and asked of the server by it.
+const FILTERS = ['action']
+// What is typed in the search asks the server once the typing pauses.
+const SEARCH_PAUSE_MS = 250
+
 export function PositionsPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -50,16 +60,42 @@ export function PositionsPage() {
   const status = STATUSES.find((candidate) => candidate === searchParams.get('status')) ?? (find ? 'all' : 'open')
   const [range, setRange] = useState<DateRange>(ALL_TIME)
   const params = rangeParams(range)
+  const columns = useMemo(() => positionColumns(timezone, status, { canClose: actionsEnabled }), [timezone, status, actionsEnabled])
+
+  // The table's search, filter, sort and page are in the address: a reload or the browser's Back shows the same rows.
+  const address = useMemo(() => ({ filters: FILTERS, pageSize: PAGE_SIZE, search: find }), [find])
+  const state = useMemo(() => tableStateOf(searchParams, address), [searchParams, address])
+  const setState = useCallback(
+    (next: DataTableState) => setSearchParams((current) => withTableState(current, next, address), { replace: true }),
+    [setSearchParams, address],
+  )
+
+  // The open positions are few and come whole, with their live value: the table pages them itself. The closed ones
+  // are every trade ever made: the server gives a page of them, sorted, searched and filtered there.
+  const served = status !== 'open'
+  // While something is being typed, the server is asked what it was asked before (the page the search will leave
+  // included); a page, a sort or a filter chosen asks at once.
+  const settled = useDebounced(state, SEARCH_PAUSE_MS)
+  const wanted = state.search === settled.search ? state : settled
+  const size = wanted.pageSize ?? PAGE_SIZE
+  const sortedBy = columns.find((column) => column.id === wanted.sort?.column)?.accessorKey
+  const listed: PositionsParams = {
+    ...params,
+    status: status === 'all' ? undefined : status,
+    q: wanted.search,
+    action: wanted.filters.action,
+    sort: sortedBy === undefined ? undefined : String(sortedBy),
+    direction: sortedBy === undefined ? undefined : wanted.sort?.direction,
+  }
+  const asked: PositionsParams = served ? { ...listed, limit: size, offset: (wanted.page - 1) * size } : { status: 'open' }
 
   const positionsQuery = useQuery({
-    queryKey: ['positions', status, params.from, params.to],
-    queryFn: () => api.positions({ ...params, status: status === 'all' ? undefined : status }),
+    queryKey: ['positions', asked],
+    queryFn: () => api.positions(asked),
     // Open positions carry a live value that the monitor publishes every few seconds.
     refetchInterval: status === 'open' ? 5_000 : 15_000,
     placeholderData: keepPreviousData,
   })
-
-  const columns = useMemo(() => positionColumns(timezone, status, { canClose: actionsEnabled }), [timezone, status, actionsEnabled])
   const page = positionsQuery.data
 
   return (
@@ -80,45 +116,47 @@ export function PositionsPage() {
         />
         <div className="flex flex-wrap items-center gap-2">
           {status !== 'open' && <DateRangeFilter value={range} onChange={setRange} />}
-          <ExportButton name={`wata-positions-${status}`} rows={page?.items ?? []} columns={POSITION_CSV} />
+          {served ? (
+            // Every position the days, the search and the filter leave, not the page shown alone.
+            <ExportPositions name={`wata-positions-${status}`} params={listed} disabled={!page || page.total === 0} />
+          ) : (
+            <ExportButton name={`wata-positions-${status}`} rows={page?.items ?? []} columns={POSITION_CSV} />
+          )}
         </div>
       </div>
 
       <QueryState isPending={positionsQuery.isPending} error={positionsQuery.error} hasData={!!page}>
         {page && (
-          // While another filter loads, the previous rows stay in place, dimmed.
-          <div className={cn('space-y-2 transition-opacity', positionsQuery.isPlaceholderData && 'opacity-60')}>
-            <AdvancedDataTable<Position>
-              // Sorting and paging start over when the filter changes the columns.
-              key={`${status}:${find}`}
-              title={TABLE_TEXT[status].title}
-              emptyTitle={TABLE_TEXT[status].emptyTitle}
-              emptyDescription={TABLE_TEXT[status].emptyDescription}
-              searchPlaceholder="Search instrument, id…"
-              data={page.items}
-              columns={columns}
-              getRowId={(row) => row.position_id}
-              defaultPageSize={20}
-              selectable={false}
-              initialSearch={find}
-              initialExpandedRowIds={find ? [find] : undefined}
-              renderSubComponent={(row) => (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <AgentVerdict about={`position:${row.position_id}`} />
-                    <AskAgentLink subject={{ kind: 'position', id: row.position_id }} />
-                  </div>
-                  {row.position_status === 'Open' ? <LivePositionChart position={row} /> : <PositionChart position={row} />}
-                  <PositionOrders positionId={row.position_id} />
+          <AdvancedDataTable<Position>
+            // The columns change with the tab, and a link that looks for a position opens its row.
+            key={`${status}:${find}`}
+            title={TABLE_TEXT[status].title}
+            emptyTitle={TABLE_TEXT[status].emptyTitle}
+            emptyDescription={TABLE_TEXT[status].emptyDescription}
+            searchPlaceholder="Search instrument, id…"
+            data={page.items}
+            columns={columns}
+            getRowId={(row) => row.position_id}
+            defaultPageSize={PAGE_SIZE}
+            selectable={false}
+            state={state}
+            onStateChange={setState}
+            paging={served ? 'server' : 'client'}
+            total={served ? page.total : undefined}
+            // While another page, another sort or another tab comes, the rows there stay in place, dimmed.
+            refreshing={positionsQuery.isPlaceholderData}
+            initialExpandedRowIds={find ? [find] : undefined}
+            renderSubComponent={(row) => (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <AgentVerdict about={`position:${row.position_id}`} />
+                  <AskAgentLink subject={{ kind: 'position', id: row.position_id }} />
                 </div>
-              )}
-            />
-            {page.total > page.items.length && (
-              <p className="text-xs text-muted-foreground">
-                Showing the {page.items.length} most recent of {page.total}. Narrow the date range to see older ones.
-              </p>
+                {row.position_status === 'Open' ? <LivePositionChart position={row} /> : <PositionChart position={row} />}
+                <PositionOrders positionId={row.position_id} />
+              </div>
             )}
-          </div>
+          />
         )}
       </QueryState>
       <AgentSheet />

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { BacktestFigures, BacktestSweep, BacktestSweepCell } from '@/lib/types'
 import { SUMMARY } from '@/test/backtests'
 
-import { axisName, cellName, heat, METRICS, sweepGrid, sweepVerdict } from './sweep'
+import { axisName, cellName, METRICS, sweepGrid, sweepVerdict } from './sweep'
 
 function figures(total: number, days: number, trades = 4): BacktestFigures {
   return { ...SUMMARY.figures!, total_percent: total, days, trades }
@@ -50,15 +50,6 @@ describe('a sweep as a grid', () => {
     const grid = sweepGrid(one, METRICS.find((metric) => metric.id === 'trades')!, 'tuning')
     expect(grid.columns).toEqual([''])
     expect(grid.cells).toEqual([[{ index: 0, value: 4 }], [{ index: 1, value: 4 }]])
-  })
-
-  it('tints gains and losses by how far they go, and other figures from the least to the most', () => {
-    expect(heat(3, [3, -6, null], true)).toEqual({ tone: 'positive', strength: 0.5 })
-    expect(heat(-6, [3, -6], true)).toEqual({ tone: 'negative', strength: 1 })
-    expect(heat(0, [3, -6], true)).toEqual({ tone: 'neutral', strength: 0 })
-    expect(heat(null, [3], true)).toEqual({ tone: 'neutral', strength: 0 })
-    expect(heat(5, [0, 5, 10], false)).toEqual({ tone: 'neutral', strength: 0.5 })
-    expect(heat(5, [5, 5], false)).toEqual({ tone: 'neutral', strength: 0 })
   })
 
   it('names axes and cells by the labels of their settings', () => {

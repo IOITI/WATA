@@ -13,7 +13,8 @@ sys.modules.setdefault("asyncpg", asyncpg_stub)
 
 from src.admin.errors import DatabaseUnavailable
 from src.admin.queries import (
-    _WORST as WORST, MAX_REPLAYED_ROWS, MAX_ROWS, SLOWEST_SIGNALS, AdminQueries, LazyDatabase, summarise_trades,
+    _WORST as WORST, MAX_REPLAYED_ROWS, MAX_ROWS, POSITION_SORTS, SLOWEST_SIGNALS, AdminQueries, LazyDatabase,
+    summarise_trades,
 )
 from src.admin.ta_monitor import DELIVERY_STEPS
 from src.ta_engine.signals import CLOSE_WITH_ENTRY
@@ -173,6 +174,76 @@ def test_filter_values_are_bound_parameters_never_part_of_the_sql():
     for query, args in db.calls:
         assert "DROP TABLE" not in query
         assert hostile in args
+
+
+def test_a_page_of_positions_is_sorted_searched_and_filtered_in_sql():
+    db = FakeDb(rows=[{"position_id": "1", "action": "long"}], value=12)
+    queries = AdminQueries(db, "Europe/Paris")
+
+    result = asyncio.run(queries.list_positions(
+        status="Closed", limit=20, offset=40, sort="position_profit_loss", descending=False,
+        search="  Turbo_24%  ", actions=["long"],
+    ))
+
+    (count_query, count_args), (list_query, list_args) = db.calls
+    # The search is bound, trimmed and lowered: looked for as it is, never a pattern.
+    assert count_args == list_args == ("Closed", "turbo_24%", ["long"])
+    assert "strpos(lower(COALESCE(instrument_name::text, '')), $2) > 0" in list_query
+    assert "strpos(lower(COALESCE(position_id::text, '')), $2) > 0" in list_query
+    assert "LIKE" not in list_query
+    assert "action = ANY($3::text[])" in list_query and "action = ANY($3::text[])" in count_query
+    assert "ORDER BY position_profit_loss ASC NULLS LAST, position_id DESC" in list_query
+    assert "LIMIT 20 OFFSET 40" in list_query
+    # Counted over the same status, search and directions as the page is read.
+    assert result["total"] == 12 and "strpos(" in count_query
+
+
+def test_positions_without_a_search_or_a_sort_start_at_the_first_the_latest_changed_first():
+    db = FakeDb()
+
+    asyncio.run(AdminQueries(db, "Europe/Paris").list_positions(search="   ", offset=-5))
+
+    # A search of spaces is no search; a place before the first is the first.
+    assert db.calls[1][1] == () and "strpos" not in db.calls[1][0]
+    assert "OFFSET 0" in db.calls[1][0]
+    assert "ORDER BY COALESCE(execution_time_close, execution_time_open) DESC NULLS LAST, position_id DESC" in db.calls[1][0]
+
+
+def test_positions_are_sorted_by_a_column_of_the_list_and_by_nothing_else():
+    db = FakeDb()
+    queries = AdminQueries(db, "Europe/Paris")
+
+    for column in POSITION_SORTS:
+        asyncio.run(queries.list_positions(sort=column))
+    with pytest.raises(ValueError):
+        asyncio.run(queries.list_positions(sort="position_id; DROP TABLE turbo_data_position"))
+
+    assert all("DROP TABLE" not in query for query, _ in db.calls)
+
+
+def test_the_journal_and_the_signals_are_counted_over_the_period_asked():
+    db = FakeDb(rows=[{"total": 1234}])
+    queries = AdminQueries(db, "Europe/Paris")
+
+    assert asyncio.run(queries.signal_journal_total(start=DAY_1, end=DAY_2)) == 1234
+    assert asyncio.run(queries.ta_signals_total(start=DAY_1, rule_id="0123456789ab")) == 1234
+
+    (journal_query, journal_args), (signals_query, signals_args) = db.calls
+    assert "COUNT(*)" in journal_query and "FROM signal_journal" in journal_query
+    assert journal_args == ("Europe/Paris", DAY_1, DAY_2)
+    assert "FROM ta_signal s" in signals_query and "s.rule_id = $3" in signals_query
+    assert signals_args == ("Europe/Paris", DAY_1, "0123456789ab")
+
+
+def test_a_journal_or_signals_never_written_count_as_none():
+    class NoTable(FakeDb):
+        async def fetch(self, query, *args):
+            raise DatabaseUnavailable('relation "ta_signal" does not exist')
+
+    queries = AdminQueries(NoTable(), "Europe/Paris")
+
+    assert asyncio.run(queries.signal_journal_total()) == 0
+    assert asyncio.run(queries.ta_signals_total()) == 0
 
 
 def test_the_journal_of_a_period_is_read_oldest_first_for_a_replay():

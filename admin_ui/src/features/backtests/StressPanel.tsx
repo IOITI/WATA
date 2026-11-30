@@ -107,7 +107,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
                           <AlertDescription>{verdict.sentence}</AlertDescription>
                         </Alert>
                       )}
-                      <SweepTable sweep={sweepQuery.data} metric={METRICS[0]} part="whole" labels={STRESS_AXES} marked={0} />
+                      <SweepTable sweep={sweepQuery.data} metric={METRICS[0]} part="whole" labels={STRESS_AXES} marked={0} markedLabel="As it was" />
                     </>
                   )}
                 </QueryState>

@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { formatDay, formatNumber, formatPercent, formatTime, Panel, QueryState } from 'ioiti-ui'
+import { formatDay, formatNumber, formatPercent, formatTime, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 
 import { Coverage } from '@/features/data/HistoryPanel'
 import { availabilityOf, instrumentFacts } from '@/features/prices/availability'
@@ -43,34 +43,32 @@ function CoverageByDay({ asset, from, to, limits, timeZone }: Omit<QualityTabPro
           {days.length === 0 ? (
             <p className="text-sm text-muted-foreground">No bar of this asset in the period.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[32rem] text-left text-sm tabular-nums">
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th className="py-1.5 pr-4 font-medium">Day</th>
-                    <th className="py-1.5 pr-4 text-right font-medium">Covered</th>
-                    <th className="py-1.5 pr-4 text-right font-medium">Bars</th>
-                    <th className="py-1.5 pr-4 text-right font-medium">Without an ask</th>
-                    <th className="py-1.5 pr-4 font-medium">First bar</th>
-                    <th className="py-1.5 font-medium">Last bar</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((day) => (
-                    <tr key={day.day} className="border-t border-border/50">
-                      <td className="py-1.5 pr-4">{formatDay(day.day)}</td>
-                      <td className="py-1.5 pr-4 text-right">
-                        {day.covered === null ? '—' : formatPercent(Math.floor(day.covered * 1000) / 10, false, 1)}
-                      </td>
-                      <td className="py-1.5 pr-4 text-right">{formatNumber(day.bars)}</td>
-                      <td className="py-1.5 pr-4 text-right">{formatNumber(day.without_ask)}</td>
-                      <td className="py-1.5 pr-4">{formatTime(day.first, timeZone)}</td>
-                      <td className="py-1.5">{formatTime(day.last, timeZone)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table density="tight" className="min-w-[32rem] tabular-nums">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell className="py-1.5">Day</TableHeaderCell>
+                  <TableHeaderCell numeric className="py-1.5">Covered</TableHeaderCell>
+                  <TableHeaderCell numeric className="py-1.5">Bars</TableHeaderCell>
+                  <TableHeaderCell numeric className="py-1.5">Without an ask</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5">First bar</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5">Last bar</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {days.map((day) => (
+                  <TableRow key={day.day} className="border-border/50">
+                    <TableCell className="py-1.5">{formatDay(day.day)}</TableCell>
+                    <TableCell className="py-1.5 text-right">
+                      {day.covered === null ? '—' : formatPercent(Math.floor(day.covered * 1000) / 10, false, 1)}
+                    </TableCell>
+                    <TableCell className="py-1.5 text-right">{formatNumber(day.bars)}</TableCell>
+                    <TableCell className="py-1.5 text-right">{formatNumber(day.without_ask)}</TableCell>
+                    <TableCell className="py-1.5">{formatTime(day.first, timeZone)}</TableCell>
+                    <TableCell className="py-1.5">{formatTime(day.last, timeZone)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </QueryState>
       )}

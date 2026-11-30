@@ -1,6 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ThemeProvider } from 'ioiti-ui'
+import { readChartColours, ThemeProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { charts, resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
@@ -56,7 +56,7 @@ describe('the result of a test', () => {
     // The plot near the prices, in the first of the colours runs compared on one chart take.
     const line = seriesOf(chart, 'Line')
     expect(line?.data).toHaveLength(10)
-    expect(line?.options.color).toBe('#3b82f6')
+    expect(line?.options.color).toBe(readChartColours().compare[0])
     const plots = screen.getByRole('list', { name: 'Plots' })
     expect(within(plots).getByText('Fast EMA')).toBeInTheDocument()
     expect(within(plots).getByText('Not drawn over the prices: RSI.')).toBeInTheDocument()
@@ -75,7 +75,7 @@ describe('the result of a test', () => {
     expect(theChart().range).toEqual({ from: candles[0].time, to: candles[9].time })
   })
 
-  it('draws the chart again in another theme, its colours read when it was made', () => {
+  it('keeps its chart in another theme, which takes that theme\'s colours where it stands', async () => {
     // The theme followed is the system's, which goes light.
     const system = stubSystemTheme(true)
     render(
@@ -84,12 +84,15 @@ describe('the result of a test', () => {
       </ThemeProvider>,
     )
     const first = theChart()
+    const dark = first.options.layout.textColor
 
     act(() => system.set(false))
 
-    expect(first.removed).toBe(true)
-    expect(charts).toHaveLength(2)
-    expect(seriesOf(theChart(), 'Candlestick')?.data).toHaveLength(10)
-    expect(seriesOf(theChart(), 'Line')?.data).toHaveLength(10)
+    await waitFor(() => expect(first.options.layout.textColor).toBe(readChartColours().text))
+    expect(first.options.layout.textColor).not.toBe(dark)
+    expect(first.removed).toBe(false)
+    expect(charts).toHaveLength(1)
+    expect(seriesOf(first, 'Line')?.options.color).toBe(readChartColours().compare[0])
+    expect(seriesOf(first, 'Candlestick')?.data).toHaveLength(10)
   })
 })

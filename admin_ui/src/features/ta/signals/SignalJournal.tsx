@@ -163,6 +163,9 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
           emptyTitle="No signal in this period"
           emptyDescription="The engine journals one each time an alert of a rule becomes a signal."
           data={signalsQuery.data?.items ?? []}
+          // The latest are loaded: where the period holds more, the table says how many of how many.
+          total={signalsQuery.data?.total}
+          totalNote="The latest ones. Narrow the date range to see older ones."
           columns={shown}
           getRowId={(row) => String(row.id)}
           defaultPageSize={20}

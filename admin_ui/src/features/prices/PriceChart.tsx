@@ -1,4 +1,5 @@
-import { cn, useTheme } from 'ioiti-ui'
+import { cn, readChartColours, useChartColours, withAlpha } from 'ioiti-ui'
+import type { ChartColours } from 'ioiti-ui'
 import {
   CandlestickSeries,
   ColorType,
@@ -18,10 +19,9 @@ import type {
   Time,
   UTCTimestamp,
 } from 'lightweight-charts'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 
-import { withAlpha } from './chartData'
 import type { Candle, ChartMarker, ChartOverlay, EmptyPoint, LinePoint, MarkerTone } from './chartData'
 import { groundOf, onGround } from './chartSnapshot'
 import type { ChartSnapshot } from './chartSnapshot'
@@ -32,14 +32,11 @@ import type { LiveChart, LiveUpdate } from './liveTail'
  * given is already in chart time (see chartData.ts), and it only draws.
  *
  * The chart is made once and kept; new data goes into its series. Making it
- * again at each refresh would lose the zoom.
+ * again at each refresh would lose the zoom. Its colours are the design's, as
+ * values (ioiti-ui's `useChartColours`: a canvas knows no CSS variable), given
+ * again when the theme, the accent or the material changes and applied where
+ * the chart stands: it is not made again for a look either.
  */
-
-/** A token of the theme, as a colour the canvas takes: it knows no CSS variable. */
-function token(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback
-}
 
 interface Palette {
   text: string
@@ -53,27 +50,22 @@ interface Palette {
   tones: Record<MarkerTone, string>
 }
 
-function readPalette(): Palette {
+function paletteOf(colours: ChartColours): Palette {
   return {
-    text: token('--text-secondary', '#a1a1a6'),
-    grid: token('--chart-grid', '#27272a'),
-    axis: token('--chart-axis', '#3f3f46'),
-    up: token('--chart-positive', '#059669'),
-    down: token('--chart-negative', '#ef4444'),
-    line: token('--chart-series', '#3b82f6'),
-    series: [
-      token('--chart-compare-1', '#3b82f6'),
-      token('--chart-compare-2', '#d95926'),
-      token('--chart-compare-3', '#199e70'),
-      token('--chart-compare-4', '#d936d9'),
-    ],
+    text: colours.text,
+    grid: colours.grid,
+    axis: colours.axis,
+    up: colours.positive,
+    down: colours.negative,
+    line: colours.series,
+    series: colours.compare,
     // A marker is mostly its label: the steps made for text, not the ones for filled marks.
     tones: {
-      entry: token('--info', '#38bdf8'),
-      profit: token('--positive', '#34d399'),
-      loss: token('--negative', '#f87171'),
-      neutral: token('--text-secondary', '#a1a1a6'),
-      warning: token('--warning', '#fbbf24'),
+      entry: colours.tones.info,
+      profit: colours.tones.positive,
+      loss: colours.tones.negative,
+      neutral: colours.tones.neutral,
+      warning: colours.tones.warning,
     },
   }
 }
@@ -156,17 +148,7 @@ export interface PriceChartProps {
   snapshotRef?: RefObject<ChartSnapshot | null>
 }
 
-/**
- * The chart, made again when the look's accent or material changes: the library takes its colours once, as it is
- * made (`--chart-series` is the accent's), and the Operator menu changes the look with a chart on screen. The theme
- * is its callers' key (`PriceChart` keyed by it).
- */
-export function PriceChart(props: PriceChartProps) {
-  const { accent, material } = useTheme()
-  return <DrawnPriceChart key={`${accent}-${material}`} {...props} />
-}
-
-function DrawnPriceChart({
+export function PriceChart({
   candles,
   markers,
   decimals,
@@ -186,7 +168,9 @@ function DrawnPriceChart({
 }: PriceChartProps) {
   const container = useRef<HTMLDivElement>(null)
   const chart = useRef<IChartApi | null>(null)
-  const palette = useRef<Palette | null>(null)
+  // The design's colours as the page has them, given again when its look changes.
+  const colours = useChartColours()
+  const colors = useMemo(() => paletteOf(colours), [colours])
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const candleMarkers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const lineSeries = useRef<ISeriesApi<'Line'> | null>(null)
@@ -215,7 +199,8 @@ function DrawnPriceChart({
   useEffect(() => {
     const element = container.current
     if (!element) return
-    const colors = readPalette()
+    // As it is made; the effect after this one keeps them the page's.
+    const colors = paletteOf(readChartColours())
 
     const created = createChart(element, {
       autoSize: true,
@@ -259,7 +244,6 @@ function DrawnPriceChart({
     created.subscribeCrosshairMove(onCrosshairMove)
 
     chart.current = created
-    palette.current = colors
     candleSeries.current = series
     candleMarkers.current = createSeriesMarkers(series, [])
     const lines = overlaySeries.current
@@ -277,6 +261,25 @@ function DrawnPriceChart({
     }
   }, [])
 
+  // Another look (the theme, the accent, the material): its colours applied where the chart stands. What the series
+  // of the effects below hold of them (a line, an overlay, the volume, the markers) follows there, with their data.
+  useEffect(() => {
+    chart.current?.applyOptions({
+      layout: { textColor: colors.text, panes: { separatorColor: colors.axis } },
+      grid: { horzLines: { color: colors.grid } },
+      rightPriceScale: { borderColor: colors.axis },
+      timeScale: { borderColor: colors.axis },
+    })
+    candleSeries.current?.applyOptions({
+      upColor: withAlpha(colors.up, 0.25),
+      borderUpColor: colors.up,
+      wickUpColor: colors.up,
+      downColor: colors.down,
+      borderDownColor: colors.down,
+      wickDownColor: colors.down,
+    })
+  }, [colors])
+
   const drawLive = useCallback((update: LiveUpdate) => {
     for (const candle of update.candles) updated(candleSeries.current, candle)
     for (const point of update.volume) updated(volumeSeries.current, point)
@@ -289,9 +292,8 @@ function DrawnPriceChart({
   // The data of both panels goes in here, in one place and in this order.
   useEffect(() => {
     const created = chart.current
-    const colors = palette.current
     const prices = candleSeries.current
-    if (!created || !colors || !prices) return
+    if (!created || !prices) return
 
     if (!indexLine && lineSeries.current) {
       // Removing its only series removes the panel with it.
@@ -320,6 +322,9 @@ function DrawnPriceChart({
       index?.setStretchFactor(1)
     }
 
+    // The index line there already takes the look's colour, as one made now would.
+    lineSeries.current?.applyOptions({ color: colors.line })
+
     // The lines over the prices: those no longer asked for go, the new ones join.
     const lines = overlaySeries.current
     const alone = () => lines.size === 0 && !lineSeries.current && !volumeSeries.current
@@ -330,7 +335,11 @@ function DrawnPriceChart({
       lines.delete(id)
     }
     for (const [id, overlay] of wanted) {
-      if (lines.has(id)) continue
+      const line = lines.get(id)
+      if (line) {
+        line.applyOptions(overlayOptions(overlay.tone, colors))
+        continue
+      }
       // A second series joining the prices: emptied first, for the same reason as above.
       if (alone()) prices.setData([])
       lines.set(id, created.addSeries(LineSeries, overlayOptions(overlay.tone, colors)))
@@ -352,6 +361,8 @@ function DrawnPriceChart({
       })
       series.priceScale().applyOptions({ scaleMargins: { top: VOLUME_TOP_MARGIN, bottom: 0 } })
       volumeSeries.current = series
+    } else {
+      volumeSeries.current?.applyOptions({ color: withAlpha(colors.line, 0.35) })
     }
 
     prices.setData(timed(candles))
@@ -364,7 +375,7 @@ function DrawnPriceChart({
     // The bars read are older than what the stream moved since: put back on them.
     const moving = liveChart.current?.current()
     if (moving) drawLive(moving)
-  }, [candles, indexLine, overlays, volume, drawLive])
+  }, [candles, indexLine, overlays, volume, drawLive, colors])
 
   // What the stream moves, drawn as it comes: no render of the page for a quote.
   useEffect(() => {
@@ -387,11 +398,9 @@ function DrawnPriceChart({
 
   // After the bars they sit on.
   useEffect(() => {
-    const colors = palette.current
-    if (!colors) return
     candleMarkers.current?.setMarkers(seriesMarkers(markers, colors.tones))
     lineMarkers.current?.setMarkers(seriesMarkers(indexMarkers ?? [], colors.tones))
-  }, [markers, indexMarkers, hasIndex])
+  }, [markers, indexMarkers, hasIndex, colors])
 
   // After the data of the new view went in (effects run in order).
   const focusFrom = focus?.from

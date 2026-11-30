@@ -399,6 +399,7 @@ function serve() {
               ? json({ detail: "TradingView's alerts made this run's signals: no script of WATA to draw" }, 409)
               : json({ ...indicatorOf(found), ...indicatorChanges })
           default:
+            if (method === 'POST' && /^cells\/\d+\/run$/.test(match[2] ?? '')) return json({ detail: 'Not made in this test' }, 409)
             return json({ detail: `Not served: ${route}` }, 404)
         }
       }
@@ -1488,6 +1489,13 @@ describe('a sweep', () => {
     expect(await screen.findByText(/As it was run: \+5\.21%\. Each order 2 s later and 0\.01 € dearer a turbo: \+3\.81%\./)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'The run it stresses' })).toHaveAttribute('href', `/backtests/${RUN_ID}`)
     expect(screen.getByText('Order to fill (s) ↓ · Worse price a turbo (€) →')).toBeInTheDocument()
+    // The combinations, each its figure in a cell named by it, its row and its column; the run as it was, said so.
+    const grid = screen.getByRole('table', { name: 'All days by order to fill (s) and worse price a turbo (€)' })
+    expect(within(grid).getAllByRole('button')).toHaveLength(16)
+    expect(within(grid).getByRole('button', { name: '+5.21%, As it was: 3, 0' })).toBeInTheDocument()
+    // A combination pressed is made a run of its own: the sixth of the sweep (the second row, the second column).
+    await userEvent.setup().click(within(grid).getByRole('button', { name: '+3.81%: 5, 0.01' }))
+    await waitFor(() => expect(sent.some((request) => request.method === 'POST' && request.path === `/api/backtests/${STRESS_ID}/cells/5/run`)).toBe(true))
     // Nothing is chosen among worse fills.
     expect(screen.queryByText('Would choosing have worked')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Days shown' })).not.toBeInTheDocument()

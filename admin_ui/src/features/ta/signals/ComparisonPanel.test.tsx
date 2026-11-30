@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ThemeProvider } from 'ioiti-ui'
+import { readChartColours, ThemeProvider } from 'ioiti-ui'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -109,16 +109,19 @@ describe('the comparison with TradingView', () => {
     expect(screen.getByRole('button', { name: 'The weekday after' })).toBeDisabled()
   })
 
-  it('draws the day again in another theme, its chart drawn with the colours it read when it was made', async () => {
+  it('keeps the day\'s chart in another theme, which takes that theme\'s colours where it stands', async () => {
     const system = stubSystemTheme(true)
     renderPanel()
     await waitFor(() => expect(seriesOf(charts[0], 'Candlestick')?.data).toHaveLength(3))
     const first = charts[0]
+    const dark = first.options.layout.textColor
 
     act(() => system.set(false))
 
-    expect(first.removed).toBe(true)
-    await waitFor(() => expect(seriesOf(charts[charts.length - 1], 'Candlestick')?.data).toHaveLength(3))
-    expect(charts.filter((chart) => !chart.removed)).toHaveLength(1)
+    await waitFor(() => expect(first.options.layout.textColor).toBe(readChartColours().text))
+    expect(first.options.layout.textColor).not.toBe(dark)
+    expect(first.removed).toBe(false)
+    expect(charts).toHaveLength(1)
+    expect(seriesOf(first, 'Candlestick')?.data).toHaveLength(3)
   })
 })

@@ -737,6 +737,9 @@ class FakeQueries:
     async def ta_signals(self, start=None, end=None, rule_id=None, limit=500):
         return self.ta_engine.signals(start, end, rule_id, limit) if self.ta_engine else []
 
+    async def ta_signals_total(self, start=None, end=None, rule_id=None):
+        return len(self.ta_engine.signals(start, end, rule_id, 10 ** 9)) if self.ta_engine else 0
+
     async def rule_signals(self, rule_id, start, end, limit=20_000):
         found = self.ta_engine.signals(start, end, rule_id, limit) if self.ta_engine else []
         return [signal for signal in reversed(found) if signal.get("action")]
@@ -811,6 +814,9 @@ class FakeQueries:
     async def signal_journal(self, start=None, end=None, limit=200):
         entries = [entry for entry in self.journal if in_range(entry["decided_at"], start, end)]
         return entries[:limit]
+
+    async def signal_journal_total(self, start=None, end=None):
+        return sum(1 for entry in self.journal if in_range(entry["decided_at"], start, end))
 
     async def journal_between(self, start=None, end=None):
         return sorted(
@@ -1057,11 +1063,25 @@ class FakeQueries:
     async def last_loss_timestamp(self):
         return datetime.now(timezone.utc) - timedelta(minutes=4)
 
-    async def list_positions(self, status=None, start=None, end=None, limit=500):
+    async def list_positions(self, status=None, start=None, end=None, limit=500, offset=0, sort=None,
+                             descending=True, search=None, actions=None):
+        """As the real one: a page of what the status, the days, the search and the directions leave, sorted."""
         rows = [p for p in self.positions if status is None or p["position_status"] == status]
         rows = [p for p in rows if in_range(activity_time(p), start, end)]
-        rows.sort(key=activity_time, reverse=True)
-        return {"items": rows[:limit], "total": len(rows)}
+        text = (search or "").strip().lower()
+        if text:
+            searched = ("instrument_name", "instrument_symbol", "position_id", "order_id", "related_order_id")
+            rows = [p for p in rows if any(text in str(p.get(column) or "").lower() for column in searched)]
+        if actions:
+            rows = [p for p in rows if p["action"] in actions]
+        rows.sort(key=lambda p: p["position_id"], reverse=True)
+        if sort is None:
+            rows.sort(key=activity_time, reverse=True)
+        else:
+            # Those without a value last, either way.
+            known = sorted((p for p in rows if p.get(sort) is not None), key=lambda p: p[sort], reverse=descending)
+            rows = known + [p for p in rows if p.get(sort) is None]
+        return {"items": rows[offset:offset + limit], "total": len(rows)}
 
     async def position_chart(self, position_id):
         position = next((p for p in self.positions if p["position_id"] == position_id), None)

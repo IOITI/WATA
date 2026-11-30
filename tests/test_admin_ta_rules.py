@@ -654,8 +654,11 @@ def test_the_signals_are_read_with_their_filters(api):
 
     response = client.get("/api/ta/signals?from=2026-10-13&to=2026-10-14&rule=0123456789ab&limit=20")
 
-    assert response.json() == {"items": ctx.queries.ta_signal_rows}
-    assert ctx.queries.calls[-1][0] == "ta_signals" and ctx.queries.calls[-1][3:] == ("0123456789ab", 20)
+    # With how many there are in the period for the rule, counted with the same filters.
+    assert response.json() == {"items": ctx.queries.ta_signal_rows, "total": 1}
+    assert ctx.queries.calls[-2][0] == "ta_signals" and ctx.queries.calls[-2][3:] == ("0123456789ab", 20)
+    assert ctx.queries.calls[-1][0] == "ta_signals_total" and ctx.queries.calls[-1][3] == "0123456789ab"
+    assert [day.isoformat() for day in ctx.queries.calls[-1][1:3]] == ["2026-10-13", "2026-10-14"]
     assert client.get("/api/ta/signals?rule=../x").status_code == 422
 
 

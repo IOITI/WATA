@@ -386,9 +386,9 @@ class FakeQueries:
     async def last_loss_timestamp(self):
         return self.last_loss_at
 
-    async def list_positions(self, status=None, start=None, end=None, limit=500):
+    async def list_positions(self, status=None, start=None, end=None, limit=500, **page):
         self._check()
-        self.calls.append(("list_positions", status, start, end, limit))
+        self.calls.append(("list_positions", status, start, end, limit, page))
         return {"items": [POSITION], "total": 1}
 
     async def position_chart(self, position_id):
@@ -438,6 +438,10 @@ class FakeQueries:
     async def signal_journal(self, start=None, end=None, limit=200):
         self.calls.append(("signal_journal", start, end, limit))
         return self.journal
+
+    async def signal_journal_total(self, start=None, end=None):
+        self.calls.append(("signal_journal_total", start, end))
+        return len(self.journal) + 40
 
     async def journal_between(self, start=None, end=None):
         self._check()
@@ -578,6 +582,11 @@ class FakeQueries:
         self._check()
         self.calls.append(("ta_signals", start, end, rule_id, limit))
         return self.ta_signal_rows
+
+    async def ta_signals_total(self, start=None, end=None, rule_id=None):
+        self._check()
+        self.calls.append(("ta_signals_total", start, end, rule_id))
+        return len(self.ta_signal_rows)
 
     async def rule_signals(self, rule_id, start, end, limit=20_000):
         self._check()
@@ -1197,9 +1206,34 @@ def test_positions_filters_are_passed_to_the_query(client, ctx):
     call = ctx.queries.calls[-1]
     assert call[1] == "Closed"
     assert (call[2].isoformat(), call[3].isoformat(), call[4]) == ("2026-10-01", "2026-10-11", 50)
+    # Nothing more asked: the first page, the latest changed first.
+    assert call[5] == {"offset": 0, "sort": None, "descending": True, "search": None, "actions": None}
 
 
-@pytest.mark.parametrize("query", ["status=deleted", "from=yesterday", "limit=0", "limit=100000"])
+def test_a_page_of_the_positions_is_asked_with_its_sort_its_search_and_its_directions(client, ctx):
+    response = client.get(
+        "/api/positions?status=closed&limit=20&offset=40&sort=position_profit_loss&direction=asc&q=24150&action=long&action=short"
+    )
+
+    assert response.status_code == 200
+    assert ctx.queries.calls[-1][4:] == (20, {
+        "offset": 40, "sort": "position_profit_loss", "descending": False, "search": "24150",
+        "actions": ["long", "short"],
+    })
+
+
+def test_the_open_positions_come_whole_whatever_page_is_asked(client, ctx):
+    response = client.get("/api/positions?status=open&offset=40&sort=action&q=nothing")
+
+    assert response.status_code == 200 and response.json()["total"] == 1
+    assert ctx.queries.calls[-1] == ("open_positions",)
+
+
+@pytest.mark.parametrize("query", [
+    "status=deleted", "from=yesterday", "limit=0", "limit=100000",
+    # A sort is a name written into the SQL: one of those the list is sorted by, nothing else.
+    "offset=-1", "sort=position_id;DROP", "sort=order_id", "direction=sideways", "q=" + "x" * 101,
+])
 def test_invalid_position_filters_are_refused(client, query):
     assert client.get(f"/api/positions?{query}").status_code == 422
 
@@ -2054,8 +2088,12 @@ def test_journal_exits_and_report_pass_their_filters(client, ctx):
     report = client.get("/api/report").json()
 
     assert journal["items"] == [JOURNAL_ENTRY]
-    assert ctx.queries.calls[-3][0] == "signal_journal"
-    assert (ctx.queries.calls[-3][1].isoformat(), ctx.queries.calls[-3][3]) == ("2026-10-01", 50)
+    listed = next(call for call in ctx.queries.calls if call[0] == "signal_journal")
+    assert (listed[1].isoformat(), listed[3]) == ("2026-10-01", 50)
+    # How many there are in the period, more than the list holds: counted over the same days.
+    assert journal["total"] == 41
+    counted = next(call for call in ctx.queries.calls if call[0] == "signal_journal_total")
+    assert (counted[1].isoformat(), counted[2]) == ("2026-10-01", None)
     assert (exits["from"], exits["to"], exits["timezone"]) == ("2026-09-01", "2026-09-30", "Europe/Paris")
     assert report["report_date"] == "2026-10-12"
     assert ctx.queries.calls[-1] == ("report", None)
