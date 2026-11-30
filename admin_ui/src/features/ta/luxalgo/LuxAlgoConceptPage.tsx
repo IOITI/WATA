@@ -30,7 +30,7 @@ export function LuxAlgoConceptPage() {
   }
   const found = concept.data
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title={found?.name ?? 'Concept'}
         description={
@@ -67,6 +67,6 @@ export function LuxAlgoConceptPage() {
           </div>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

@@ -4,7 +4,7 @@
 // (src/admin/ta_monitor.py); monitorModel.ts says them, monitorPanels.tsx draws a period of them.
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Tabs, CheckList, cn, KpiTile, Meter, PageHeader, Panel, QueryState, Select, StatusBadge } from 'ioiti-ui'
+import { Alert, AlertDescription, Tabs, CheckList, KpiTile, Meter, PageHeader, Panel, QueryState, Select, StatusBadge } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Link, useSearchParams } from 'react-router'
 
@@ -105,7 +105,7 @@ export function MonitorPage() {
   ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title="Engine monitor"
         description="How fast the TA engine runs each rule, how late its signals are, and what became of them."
@@ -147,13 +147,13 @@ export function MonitorPage() {
         </Alert>
       )}
 
-      <QueryState isPending={nowQuery.isPending} error={nowQuery.error} hasData={!!now}>
-        {now && <NowPanel now={now} />}
+      <QueryState query={nowQuery}>
+        {(now) => <NowPanel now={now} />}
       </QueryState>
 
-      <QueryState isPending={periodQuery.isPending} error={periodQuery.error} hasData={!!period}>
-        {period && (
-          <div className={cn('flex flex-col gap-6 transition-opacity', periodQuery.isPlaceholderData && 'opacity-60')}>
+      <QueryState query={periodQuery}>
+        {(period) => (
+          <>
             <RulesPanel period={period} timeZone={timezone} />
             <ChartsPanel period={period} timeZone={timezone} />
             <DeliveryPanel period={period} timeZone={timezone} />
@@ -161,9 +161,9 @@ export function MonitorPage() {
               rows={resultRows(period.rules, period.results, paperQuery.data, period.start, timezone)}
               backtestsEnabled={backtestsEnabled}
             />
-          </div>
+          </>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

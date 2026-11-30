@@ -1,6 +1,6 @@
 // A rule's deletion, asked first: the Signal rules page's and a rule's own page's (useRuleActions' `deleting`).
 
-import { Alert, AlertDescription, Button, Dialog } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Dialog, useDescribeError } from 'ioiti-ui'
 
 import type { TaRule } from '@/lib/types'
 
@@ -14,6 +14,7 @@ export function DeleteRuleDialog({ rule, pending, error, onCancel, onDelete }: {
   onCancel: () => void
   onDelete: (rule: TaRule) => void
 }) {
+  const describe = useDescribeError()
   return (
     <Dialog
       open={rule !== null}
@@ -36,7 +37,7 @@ export function DeleteRuleDialog({ rule, pending, error, onCancel, onDelete }: {
       </p>
       {error && (
         <Alert tone="danger" role="alert" className="mt-3">
-          <AlertDescription>{conflictText(error)}</AlertDescription>
+          <AlertDescription>{conflictText(error) ?? describe(error)}</AlertDescription>
         </Alert>
       )}
     </Dialog>

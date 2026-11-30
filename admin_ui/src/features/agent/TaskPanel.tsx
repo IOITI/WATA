@@ -2,8 +2,8 @@
 // for an answer to (its choices, or the operator's own words), how it ended (the agent's conclusion, the runs it
 // kept, what to try next), and its stop.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, Field, formatDateTime, Meter, Panel, Textarea, useNow } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, Field, formatDateTime, Meter, Panel, Textarea, useDescribeError, useNow } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { MessageCircleQuestion, Square } from 'lucide-react'
 import { useState } from 'react'
 
@@ -30,15 +30,13 @@ function Spent({ label, said, share }: { label: string; said: string; share: num
 /** The question the task waits on: a choice to click, or the operator's own words. */
 function Question({ conversation, question }: { conversation: AgentConversation; question: AgentQuestion }) {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [own, setOwn] = useState('')
-  const answer = useMutation({
+  const answer = useAction({
     mutationFn: (said: string) => api.answerAgentTask(conversation.id, said),
-    onSuccess: () => {
-      setOwn('')
-      void queryClient.invalidateQueries({ queryKey: conversationKey(conversation.id) })
-      void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
-    },
+    invalidates: [conversationKey(conversation.id), ['agent-conversations']],
+    failure: 'inline',
+    onSuccess: () => setOwn(''),
   })
   return (
     <section aria-label="Its question" className="space-y-3 rounded-lg border border-border bg-surface p-3 text-sm accent:border-(--brand)">
@@ -66,21 +64,19 @@ function Question({ conversation, question }: { conversation: AgentConversation;
         Asked {formatDateTime(question.asked_at, timezone, false)}. Its hours do not count while it waits; unanswered for
         two days, it ends.
       </p>
-      {answer.error && <Alert tone="danger" role="alert"><AlertDescription>{answer.error.message}</AlertDescription></Alert>}
+      {answer.error && <Alert tone="danger" role="alert"><AlertDescription>{describe(answer.error)}</AlertDescription></Alert>}
     </section>
   )
 }
 
 export function TaskPanel({ conversation, task }: { conversation: AgentConversation; task: AgentTask }) {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const now = useNow(30_000)
-  const stop = useMutation({
+  const stop = useAction({
     mutationFn: () => api.stopAgentTask(conversation.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: conversationKey(conversation.id) })
-      void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
-    },
+    invalidates: [conversationKey(conversation.id), ['agent-conversations']],
+    failure: 'inline',
   })
   const shares = taskShares(task, now)
   const conclusion = task.conclusion
@@ -127,7 +123,7 @@ export function TaskPanel({ conversation, task }: { conversation: AgentConversat
           </div>
         )}
         {stop.error && (
-          <Alert tone="danger" role="alert"><AlertDescription>{stop.error.message}</AlertDescription></Alert>
+          <Alert tone="danger" role="alert"><AlertDescription>{describe(stop.error)}</AlertDescription></Alert>
         )}
       </div>
     </Panel>

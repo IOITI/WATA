@@ -23,8 +23,10 @@ import {
   Dialog,
   Textarea,
   UndoToast,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, UserCheck } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -51,25 +53,24 @@ import { useAgentState } from './useConversation'
 
 const UNDO_MS = 8000
 
-function errorText(error: Error | null): string | null {
+function errorText(error: Error | null, describe: (error: unknown) => string): string | null {
   if (error instanceof ApiError && error.status === 409) return `${error.message}.`
-  return error?.message ?? null
+  return error ? describe(error) : null
 }
 
 /** A hypothesis of the operator's, filed last of theirs. */
 function NewHypothesisDialog({ onClose }: { onClose: () => void }) {
   const id = useId()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [draft, setDraft] = useState<QueueDraft>(emptyDraft)
   const [days, setDays] = useState('')
   const filled = { ...draft, motivated_by: parseDays(days) }
   const problem = draftProblem(filled)
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.addHypothesis(filled),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['research-queue'] })
-      onClose()
-    },
+    invalidates: [['research-queue']],
+    failure: 'inline',
+    onSuccess: () => onClose(),
   })
   const change = (part: Partial<QueueDraft>) => setDraft((before) => ({ ...before, ...part }))
   return (
@@ -129,7 +130,7 @@ function NewHypothesisDialog({ onClose }: { onClose: () => void }) {
         {problem && filled.title && <p className="text-xs text-muted-foreground">{problem}</p>}
         {save.error && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{errorText(save.error)}</AlertDescription>
+            <AlertDescription>{errorText(save.error, describe)}</AlertDescription>
           </Alert>
         )}
       </form>
@@ -164,6 +165,7 @@ function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
 export function ResearchQueuePage() {
   const { timezone } = useSession()
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const state = useAgentState()
   const queue = useQuery({ queryKey: ['research-queue'], queryFn: api.researchQueue })
   const [adding, setAdding] = useState(false)
@@ -232,9 +234,8 @@ export function ResearchQueuePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [revision])
 
-  const autopilot = queue.data?.autopilot
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="Research queue"
         description="Hypotheses waiting to be tried, in the order the research autopilot takes them: yours first, then those research tasks left."
@@ -244,8 +245,8 @@ export function ResearchQueuePage() {
           </Button>
         }
       />
-      <QueryState isPending={queue.isPending} error={queue.error} hasData={!!queue.data}>
-        {queue.data && (
+      <QueryState query={queue}>
+        {(data) => (
           <div className="space-y-4">
             {state.data && !state.data.enabled ? (
               <Alert tone="neutral">
@@ -253,31 +254,31 @@ export function ResearchQueuePage() {
                   The AI agent is off: hypotheses are kept here, and tried once it is on with its research autopilot.
                 </AlertDescription>
               </Alert>
-            ) : !autopilot ? (
+            ) : !data.autopilot ? (
               <Alert tone="neutral">
                 <AlertDescription>
                   <span>No research autopilot yet: make it from a template on Routines. Each trading day once the market is closed, it takes the next hypothesis here.</span>{' '}
                   <ButtonLink href="/agent/routines" size="sm" variant="outline" className="ml-1">Routines</ButtonLink>
                 </AlertDescription>
               </Alert>
-            ) : !autopilot.enabled ? (
+            ) : !data.autopilot.enabled ? (
               <Alert tone="neutral">
-                <AlertDescription>{autopilot.name} is switched off: nothing here is tried until it is on again (Routines).</AlertDescription>
+                <AlertDescription>{data.autopilot.name} is switched off: nothing here is tried until it is on again (Routines).</AlertDescription>
               </Alert>
             ) : null}
-            {queue.data.tired.length > 0 && (
+            {data.tired.length > 0 && (
               <p className="text-sm text-text-secondary">
-                Tried long with nothing that held on later days, these families wait behind the others: {queue.data.tired.join(', ')}.
+                Tried long with nothing that held on later days, these families wait behind the others: {data.tired.join(', ')}.
               </p>
             )}
             {change.error && (
               <Alert tone="danger" role="alert">
-                <AlertDescription>{errorText(change.error)}</AlertDescription>
+                <AlertDescription>{errorText(change.error, describe)}</AlertDescription>
               </Alert>
             )}
             <Panel
               title="Waiting"
-              description={`Research tasks keep ${queue.data.limits.agent_waiting} of theirs waiting at most, ${queue.data.limits.per_conversation} from one task.`}
+              description={`Research tasks keep ${data.limits.agent_waiting} of theirs waiting at most, ${data.limits.per_conversation} from one task.`}
             >
               {waiting.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
@@ -369,6 +370,6 @@ export function ResearchQueuePage() {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

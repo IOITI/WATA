@@ -15,8 +15,10 @@ import {
   PageHeader,
   QueryState,
   UndoToast,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { ChevronDown, Pause, Pencil, Play, Plus, Trash2, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -36,6 +38,7 @@ export function RoutinesPage() {
   const { timezone } = useSession()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const state = useAgentState()
   const list = useQuery({ queryKey: ['agent-routines'], queryFn: api.agentRoutines, enabled: !!state.data?.enabled })
   // Ready-made routines: the LuxAlgo scout while the agent has LuxAlgo's tools.
@@ -45,12 +48,11 @@ export function RoutinesPage() {
   const [hidden, setHidden] = useState<AgentRoutine | null>(null)
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['agent-routines'] })
   const revision = list.data?.revision ?? ''
-  const run = useMutation({
+  const run = useAction({
     mutationFn: (routine: AgentRoutine) => api.runAgentRoutine(routine.id),
-    onSuccess: ({ conversation }) => {
-      refresh()
-      navigate(`/agent/${encodeURIComponent(conversation)}`)
-    },
+    invalidates: [['agent-routines']],
+    failure: 'inline',
+    onSuccess: ({ conversation }) => navigate(`/agent/${encodeURIComponent(conversation)}`),
   })
   const toggle = useMutation({
     mutationFn: (routine: AgentRoutine) => api.saveAgentRoutine({ ...draftOf(routine), enabled: !routine.enabled }, revision, routine.id),
@@ -154,7 +156,7 @@ export function RoutinesPage() {
   ], [timezone, hidden, revision])
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="Routines"
         description="Research tasks that come back by themselves, each trading day or each week, the market closed."
@@ -185,13 +187,13 @@ export function RoutinesPage() {
           </div>
         )}
       />
-      <QueryState isPending={state.isPending} error={state.error} hasData={!!state.data}>
-        {state.data && !state.data.enabled ? (
+      <QueryState query={state}>
+        {(data) => !data.enabled ? (
           <Alert tone="neutral">
             <AlertDescription>The AI agent is off: switch it on in Configuration › AI agent, then restart the admin.</AlertDescription>
           </Alert>
         ) : (
-          <QueryState isPending={list.isPending} error={list.error} hasData={!!list.data}>
+          <QueryState query={list}>
             <div className="space-y-3">
               {routines.length > 0 && (
                 <p className="text-sm text-text-secondary">
@@ -201,7 +203,7 @@ export function RoutinesPage() {
               )}
               {(run.error || toggle.error || remove.error) && (
                 <Alert tone="danger" role="alert">
-                  <AlertDescription>{(run.error ?? toggle.error ?? remove.error)!.message}</AlertDescription>
+                  <AlertDescription>{describe(run.error ?? toggle.error ?? remove.error)}</AlertDescription>
                 </Alert>
               )}
               <AdvancedDataTable<AgentRoutine>
@@ -238,6 +240,6 @@ export function RoutinesPage() {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

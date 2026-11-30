@@ -21,7 +21,6 @@ function Result({ value, word }: { value: number | null; word?: string | null })
  */
 export function LivePaperPanel({ enabled }: { enabled: boolean }) {
   const query = useQuery({ queryKey: ['live-paper'], queryFn: api.livePaper, enabled, staleTime: 60_000 })
-  const live = query.data
   if (!enabled) return null
 
   return (
@@ -30,8 +29,8 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
       description="Each finished weekday, the signals WATA received replayed under the live settings, beside what WATA really made."
       bodyClassName="pt-2"
     >
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!live}>
-        {live && (
+      <QueryState query={query}>
+        {(live) => (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">{referenceText(live.reference)}</p>
             {live.report && (

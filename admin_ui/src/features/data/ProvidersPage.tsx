@@ -263,7 +263,7 @@ export function ProvidersPage() {
         }
       />
 
-      <QueryState isPending={providersQuery.isPending} error={providersQuery.error} hasData={!!answer}>
+      <QueryState query={providersQuery}>
         {listed.length === 0 ? (
           <Panel title="No provider is switched on yet">
             <div className="max-w-2xl space-y-3 text-sm text-muted-foreground">

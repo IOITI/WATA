@@ -292,19 +292,15 @@ function OpenPositionsTable({ positions, timeZone, actionsEnabled }: OpenPositio
 
 function LatestSignals({ timeZone, now }: { timeZone: string; now: number }) {
   const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: 5_000 })
-  const signals = signalsQuery.data?.items
 
   return (
     <QueryState
-      isPending={signalsQuery.isPending}
-      error={signalsQuery.error}
-      hasData={!!signals}
+      query={signalsQuery}
       skeleton={<Skeleton className="h-20 w-full" />}
+      isEmpty={({ items }) => items.length === 0}
+      empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
     >
-      {signals && signals.length === 0 && (
-        <p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>
-      )}
-      {signals && signals.length > 0 && (
+      {({ items: signals }) => (
         <ul className="divide-y divide-border/40 text-xs">
           {signals.slice(0, 6).map((signal) => (
             <li key={signal.signal_uuid} className="flex items-center justify-between gap-3 py-2.5">
@@ -326,16 +322,10 @@ function LatestSignals({ timeZone, now }: { timeZone: string; now: number }) {
 function Services() {
   // Same query as the status in the top bar: one request serves both.
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
-  const health = healthQuery.data
 
   return (
-    <QueryState
-      isPending={healthQuery.isPending}
-      error={healthQuery.error}
-      hasData={!!health}
-      skeleton={<Skeleton className="h-32 w-full" />}
-    >
-      {health && (
+    <QueryState query={healthQuery} skeleton={<Skeleton className="h-32 w-full" />}>
+      {(health) => (
         <ul className="divide-y divide-border/40 text-xs">
           {health.services.map((service) => (
             <li key={service.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -376,9 +366,7 @@ export function DashboardPage() {
       />
 
       <QueryState
-        isPending={overviewQuery.isPending}
-        error={overviewQuery.error}
-        hasData={!!overview}
+        query={overviewQuery}
         skeleton={
           <KpiGrid>
             {[0, 1, 2, 3].map((index) => (
@@ -387,7 +375,7 @@ export function DashboardPage() {
           </KpiGrid>
         }
       >
-        {overview && (
+        {(overview) => (
           <>
             {overview.entries_paused_since !== null && (
               <PauseControl

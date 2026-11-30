@@ -21,13 +21,14 @@ export const rulePath = (id: string) => `/ta/signals/${encodeURIComponent(id)}`
 export const notReadyRefusal = (error: Error | null) =>
   error instanceof ApiError && error.status === 409 && error.message.startsWith('Not ready to go live')
 
-/** What a refusal of a rule's change says to the operator. */
+/**
+ * What a refusal of a rule's change says to the operator where the page knows more than the server's words (the rules
+ * changed since it read them); null otherwise: the error is said as the application says it (useDescribeError).
+ */
 export const conflictText = (error: Error | null) =>
   error instanceof ApiError && error.status === 409 && error.message.includes('changed meanwhile')
     ? 'The rules changed since this page read them: they are read again, try once more.'
-    : error instanceof ApiError && error.status === 403
-      ? 'Operator actions are disabled in the configuration (admin.actions_enabled): no rule goes live.'
-      : error?.message ?? null
+    : null
 
 /** What the TA engine says of a rule it runs (its state in ta_engine_state), in words and a tone. */
 export const ENGINE_STATE: Record<string, { label: string; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {

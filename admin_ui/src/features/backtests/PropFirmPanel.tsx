@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, FilterBar, Hint, Input, Panel, QueryState, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, FilterBar, Hint, Input, Panel, QueryState, Select, useDescribeError } from 'ioiti-ui'
 import { Scale } from 'lucide-react'
 import { useState } from 'react'
 
@@ -81,6 +81,7 @@ function Screened({ kept }: { kept: PropFirmKept }) {
  * them (keeping their streaks) and screens the challenges it knows against a bar. Only the run's figures leave.
  */
 export function PropFirmPanel({ run }: { run: BacktestRun }) {
+  const describe = useDescribeError()
   const queryClient = useQueryClient()
   const key = ['backtest-propfirms', run.id]
   const state = useQuery({ queryKey: key, queryFn: () => api.propFirms(run.id) })
@@ -106,7 +107,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
       title="Funded challenges (LuxAlgo)"
       description="Would a funded-account challenge pass with these trades? LuxAlgo's simulator draws many paths from the run's results, keeping their streaks, and screens the challenges it knows against a pass per attempt of one in two. A screen of distributions, not a ranking."
     >
-      <QueryState isPending={state.isPending} error={state.error} hasData={!!state.data}>
+      <QueryState query={state}>
         {state.data?.refused ? (
           <p className="text-sm text-text-secondary">Not checkable: {state.data.refused}.</p>
         ) : figures && (
@@ -140,7 +141,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
             </p>
             {check.error && (
               <Alert tone="danger" role="alert">
-                <AlertDescription>{check.error.message}</AlertDescription>
+                <AlertDescription>{describe(check.error)}</AlertDescription>
               </Alert>
             )}
             {kept && <Screened kept={kept} />}

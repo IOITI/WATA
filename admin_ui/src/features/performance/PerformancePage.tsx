@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
-  cn,
   DateRangeFilter,
   ExportButton,
   formatDay,
@@ -9,7 +8,6 @@ import {
   formatPercent,
   KpiGrid,
   KpiTile,
-  lastDays,
   PageHeader,
   Panel,
   QueryState,
@@ -22,8 +20,9 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'ioiti-ui'
-import type { ColumnDef, CsvColumn, DateRange } from 'ioiti-ui'
-import { useMemo, useState } from 'react'
+import type { ColumnDef, CsvColumn } from 'ioiti-ui'
+import { useAddressRange } from 'ioiti-ui/react-router'
+import { useMemo } from 'react'
 
 import { DayCalendar } from '@/components/charts/Heatmaps'
 import { CumulativeProfitChart, DailyProfitChart, ProfitLossLegend } from '@/components/charts/PerformanceCharts'
@@ -186,7 +185,8 @@ function ByDirection({ performance }: { performance: Performance }) {
 
 export function PerformancePage() {
   const { timezone, backtests_enabled: backtestsEnabled } = useSession()
-  const [range, setRange] = useState<DateRange>(() => lastDays(90))
+  // The days, in the address (`?period=30`, `?period=2026-10-01..2026-10-31`): the last 90 by default.
+  const [range, setRange] = useAddressRange('period', { default: 90 })
   const params = rangeParams(range)
 
   const performanceQuery = useQuery({
@@ -215,10 +215,10 @@ export function PerformancePage() {
         }
       />
 
-      <QueryState isPending={performanceQuery.isPending} error={performanceQuery.error} hasData={!!performance}>
-        {performance && (
-          // A new range keeps the previous figures in place, dimmed, until its own arrive.
-          <div className={cn('flex flex-col gap-6 transition-opacity', performanceQuery.isPlaceholderData && 'opacity-60')}>
+      {/* A new range keeps the previous figures in place, dimmed, until its own arrive. */}
+      <QueryState query={performanceQuery}>
+        {(performance) => (
+          <>
             <Summary performance={performance} />
 
             {/* Broken, or just unlucky: the live trades against the live reference. */}
@@ -286,7 +286,7 @@ export function PerformancePage() {
               defaultPageSize={10}
               selectable={false}
             />
-          </div>
+          </>
         )}
       </QueryState>
     </>

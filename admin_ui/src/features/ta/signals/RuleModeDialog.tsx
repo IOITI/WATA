@@ -5,9 +5,10 @@
 // under a non-commercial licence, or one WATA could not read, goes live only once its licence is said to be checked:
 // "Go live anyway" does not skip that, and the server refuses it otherwise.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Checkbox, CheckList, useToast } from 'ioiti-ui'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, AlertDescription, Checkbox, CheckList, useDescribeError } from 'ioiti-ui'
 import type { Check } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -38,34 +39,34 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
   /** The AI agent's verdict on the rule (its go-live dossier), shown going live. */
   verdict?: ReactNode
 }) {
-  const toast = useToast()
+  const describe = useDescribeError()
   const queryClient = useQueryClient()
   // "Go live anyway", ticked in the confirmation of a rule not ready.
   const [anyway, setAnyway] = useState(false)
   // "I checked the terms of its licence", for a script of LuxAlgo's under a licence that asks it.
   const [licenceChecked, setLicenceChecked] = useState(false)
   const refresh = () => Promise.all([['ta-rules'], ['ta-engine']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-  const mutation = useMutation({
+  const mutation = useAction({
     mutationFn: ({ force, checked }: { force: boolean; checked: boolean }) =>
       api.setTaRuleMode(change!.rule.id, change!.mode, revision!, force, proposal, checked),
-    onSuccess: async (saved, { force }) => {
+    invalidates: [['ta-rules'], ['ta-engine']],
+    success: (saved, { force }) => ({
+      title: `${saved.rule.name}: ${MODE_LABEL[saved.rule.mode].toLowerCase()}`,
+      description:
+        saved.rule.mode === 'live'
+          ? `Its signals go to the trader from its next bar.${force ? ' Gone live without its readiness, as the audit trail records.' : ''}`
+          : saved.rule.mode === 'shadow'
+            ? 'Its signals are journaled, never sent.'
+            : 'The engine stops running it.',
+    }),
+    failure: 'inline',
+    onSuccess: () => {
       close()
       onDone?.()
-      toast({
-        title: `${saved.rule.name}: ${MODE_LABEL[saved.rule.mode].toLowerCase()}`,
-        description:
-          saved.rule.mode === 'live'
-            ? `Its signals go to the trader from its next bar.${force ? ' Gone live without its readiness, as the audit trail records.' : ''}`
-            : saved.rule.mode === 'shadow'
-              ? 'Its signals are journaled, never sent.'
-              : 'The engine stops running it.',
-        tone: 'success',
-      })
-      await refresh()
     },
     onError: (error) => {
       void refresh()
-      onRefused?.(conflictText(error) ?? error.message)
+      onRefused?.(conflictText(error) ?? describe(error))
     },
   })
   const close = () => {
@@ -97,7 +98,7 @@ export function RuleModeDialog({ change, revision, readiness, onClose, proposal,
       doneLabel={goingLive ? 'Live' : 'Done'}
       pending={mutation.isPending}
       blocked={(notReady && !anyway) || (goingLive && pinned.isPending) || (!!licence && !licenceChecked)}
-      error={conflictText(mutation.error)}
+      error={conflictText(mutation.error) ?? mutation.error}
       warning={
         goingLive
           ? `The web server keeps one signal per indice, whoever sends it: switch TradingView's alerts for ${change?.rule.indice} off first, or both will trade it.`

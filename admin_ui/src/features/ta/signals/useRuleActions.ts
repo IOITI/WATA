@@ -2,8 +2,8 @@
 // at once, live and leaving it through RuleModeDialog's confirmation (`changing`), a deletion through DeleteRuleDialog
 // (`deleting`). Each names the rules' revision the page read: refused (409) once the rules changed meanwhile.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useToast } from 'ioiti-ui'
+import { useQueryClient } from '@tanstack/react-query'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -19,36 +19,36 @@ export interface ModeChange {
 }
 
 export function useRuleActions(revision: string | undefined, { onDeleted }: { onDeleted?: (rule: TaRule) => void } = {}) {
-  const toast = useToast()
   const queryClient = useQueryClient()
   const [changing, setChanging] = useState<ModeChange | null>(null)
   const [deleting, setDeleting] = useState<TaRule | null>(null)
 
   const refresh = () => Promise.all([['ta-rules'], ['ta-engine']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 
-  const modeMutation = useMutation({
+  const modeMutation = useAction({
     mutationFn: ({ rule, mode, force }: ModeChange) => api.setTaRuleMode(rule.id, mode, revision!, force),
-    onSuccess: async (saved, { force }) => {
-      setChanging(null)
-      toast({
-        title: `${saved.rule.name}: ${MODE_LABEL[saved.rule.mode].toLowerCase()}`,
-        description:
-          saved.rule.mode === 'live'
-            ? `Its signals go to the trader from its next bar.${force ? ' Gone live without its readiness, as the audit trail records.' : ''}`
-            : saved.rule.mode === 'shadow'
-              ? 'Its signals are journaled, never sent.'
-              : 'The engine stops running it.',
-        tone: 'success',
-      })
-      await refresh()
-    },
+    invalidates: [['ta-rules'], ['ta-engine']],
+    success: (saved, { force }) => ({
+      title: `${saved.rule.name}: ${MODE_LABEL[saved.rule.mode].toLowerCase()}`,
+      description:
+        saved.rule.mode === 'live'
+          ? `Its signals go to the trader from its next bar.${force ? ' Gone live without its readiness, as the audit trail records.' : ''}`
+          : saved.rule.mode === 'shadow'
+            ? 'Its signals are journaled, never sent.'
+            : 'The engine stops running it.',
+    }),
+    failure: 'inline',
+    onSuccess: () => setChanging(null),
     onError: () => void refresh(),
   })
-  const deleteMutation = useMutation({
+  // The rules read again once the page has gone where the deletion leads: a rule's own page, read again first, would
+  // say for a moment that there is no such rule.
+  const deleteMutation = useAction({
     mutationFn: (rule: TaRule) => api.deleteTaRule(rule.id, revision!),
+    success: { title: 'Signal rule deleted' },
+    failure: 'inline',
     onSuccess: async (_, rule) => {
       setDeleting(null)
-      toast({ title: 'Signal rule deleted', tone: 'success' })
       onDeleted?.(rule)
       await refresh()
     },

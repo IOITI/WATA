@@ -174,8 +174,8 @@ export function SignalPage() {
           description={trace ? `${sourceSaid(trace)}: every moment recorded of it, from its bar to its position.` : undefined}
           actions={trace ? <WhereNext trace={trace} timeZone={timezone} /> : undefined}
         />
-        <QueryState isPending={query.isPending} error={query.error} hasData={Boolean(trace)}>
-          {trace && (
+        <QueryState query={query}>
+          {(trace) => (
             <div className="flex flex-col gap-6">
               <Identity trace={trace} timeZone={timezone} />
               {figures.length > 0 && (

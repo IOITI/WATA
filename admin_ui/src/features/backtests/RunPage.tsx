@@ -8,6 +8,7 @@ import {
   Button,
   ButtonLink,
   cn,
+  ErrorText,
   formatDay,
   formatMoney,
   formatPercent,
@@ -22,6 +23,7 @@ import {
   useToast,
 } from 'ioiti-ui'
 import type { SplitButtonOption } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Flag, Moon, Pencil, Radar, RotateCcw, SlidersHorizontal, Sparkles, Square, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -192,25 +194,24 @@ export function RunPage() {
   const tradesQuery = useQuery({ queryKey: ['backtest-trades', runId], queryFn: () => api.backtestTrades(runId), enabled: single, staleTime: Infinity })
   const signalsQuery = useQuery({ queryKey: ['backtest-signals', runId], queryFn: () => api.backtestSignals(runId), enabled: single, staleTime: Infinity })
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['backtest', runId] })
-  const cancel = useMutation({ mutationFn: () => api.cancelBacktest(runId), onSuccess: refresh })
+  const cancel = useAction({ mutationFn: () => api.cancelBacktest(runId), invalidates: [['backtest', runId]] })
   const reference = useMutation({
     mutationFn: () => api.setBacktestReference(runId),
     onSuccess: (paper) => queryClient.setQueryData(['backtest-paper'], paper),
   })
-  const rename = useMutation({
+  const rename = useAction({
     mutationFn: () => api.renameBacktest(runId, { name, tags }),
-    onSuccess: () => {
-      void refresh()
-      setRenaming(false)
-    },
+    invalidates: [['backtest', runId]],
+    failure: 'inline',
+    onSuccess: () => setRenaming(false),
   })
   // Among the favourites, or out of them: the list's filter keeps them.
   const { mutate: favour } = useSetFavourites()
   // Made again on today's code, one at a time once no other run waits: followed through the list of runs.
-  const remake = useMutation({
+  const remake = useAction({
     mutationFn: () => api.remakeBacktests({ runs: [runId] }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['backtests'] }),
+    invalidates: [['backtests']],
+    failure: 'inline',
   })
   const listQuery = useQuery({ queryKey: ['backtests'], queryFn: api.backtests, enabled })
   // The run making this one again, while it waits or runs.
@@ -409,8 +410,8 @@ export function RunPage() {
       {!enabled ? (
         <BacktestsDisabled />
       ) : (
-        <QueryState isPending={runQuery.isPending} error={runQuery.error} hasData={!!run}>
-          {run && (
+        <QueryState query={runQuery}>
+          {(run) => (
             <div className="flex flex-col gap-6">
               <div className="flex flex-wrap items-center gap-2">
                 <StateBadge status={run.status} />
@@ -497,11 +498,7 @@ export function RunPage() {
                 </p>
               )}
 
-              {reference.error && (
-                <p role="alert" className="text-sm text-negative">
-                  {reference.error.message}
-                </p>
-              )}
+              <ErrorText error={reference.error} />
               {isActive(run.status.state) && <Progress run={run} />}
               {(run.status.state === 'failed' || run.status.state === 'interrupted') && (
                 <Alert tone="danger" role="alert">
@@ -618,18 +615,18 @@ export function RunPage() {
                     />
                     <div className="mt-4">
                       {tab === 'trades' && (
-                        <QueryState isPending={tradesQuery.isPending} error={tradesQuery.error} hasData={!!tradesQuery.data}>
-                          {tradesQuery.data && <TradesTable runId={run.id} trades={tradesQuery.data.items} timezone={timezone} />}
+                        <QueryState query={tradesQuery}>
+                          {({ items }) => <TradesTable runId={run.id} trades={items} timezone={timezone} />}
                         </QueryState>
                       )}
                       {tab === 'signals' && (
-                        <QueryState isPending={signalsQuery.isPending} error={signalsQuery.error} hasData={!!signalsQuery.data}>
-                          {signalsQuery.data && <SignalsTable runId={run.id} signals={signalsQuery.data.items} timezone={timezone} />}
+                        <QueryState query={signalsQuery}>
+                          {({ items }) => <SignalsTable runId={run.id} signals={items} timezone={timezone} />}
                         </QueryState>
                       )}
                       {tab === 'days' && (
-                        <QueryState isPending={daysQuery.isPending} error={daysQuery.error} hasData={!!daysQuery.data}>
-                          {daysQuery.data && <DaysTable runId={run.id} days={daysQuery.data.items} turbos={run.turbos} />}
+                        <QueryState query={daysQuery}>
+                          {({ items }) => <DaysTable runId={run.id} days={items} turbos={run.turbos} />}
                         </QueryState>
                       )}
                     </div>
@@ -670,11 +667,7 @@ export function RunPage() {
             <span className="text-xs text-text-secondary">Tags</span>
             <TagsField value={tags} onChange={setTags} limits={optionsQuery.data?.limits} />
           </div>
-          {rename.error && (
-            <p role="alert" className="text-sm text-negative">
-              {rename.error.message}
-            </p>
-          )}
+          <ErrorText error={rename.error} />
         </div>
       </Dialog>
     </>
@@ -726,11 +719,7 @@ function RemadeLine({
             <Button variant="outline" size="sm" leftIcon={<RotateCcw className="size-3.5" />} pending={asking.isPending} onClick={() => asking.mutate()}>
               Make it again
             </Button>
-            {asking.error && (
-              <span role="alert" className="text-negative">
-                {asking.error.message}
-              </span>
-            )}
+            <ErrorText error={asking.error} />
           </div>
         )
       )}

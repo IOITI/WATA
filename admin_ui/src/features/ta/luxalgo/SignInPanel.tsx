@@ -2,7 +2,8 @@
 // which comes back to the admin by itself; the address it landed on pasted when it could not.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, FormControl, FormDescription, FormItem, FormLabel, Hint, Input, Panel } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, FormControl, FormDescription, FormItem, FormLabel, Hint, Input, Panel, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
@@ -15,14 +16,13 @@ const TONE = { positive: 'success', neutral: 'neutral', warning: 'warning' } as 
 
 export function SignInPanel({ status, editable }: { status: LuxAlgoStatus; editable: boolean }) {
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [pasting, setPasting] = useState(false)
   const [address, setAddress] = useState('')
   const said = signInSaid(status)
-  const settled = (next: LuxAlgoStatus) => {
-    queryClient.setQueryData(['luxalgo', 'status'], next)
-    // Sources read signed out were cut: read them again.
-    void queryClient.invalidateQueries({ queryKey: ['luxalgo', 'source'] })
-  }
+  // Sources read signed out were cut: read them again.
+  const changed = [['luxalgo', 'source']]
+  const settled = (next: LuxAlgoStatus) => queryClient.setQueryData(['luxalgo', 'status'], next)
   const begin = useMutation({
     mutationFn: api.beginLuxalgoSignIn,
     onSuccess: ({ url }) => {
@@ -30,15 +30,17 @@ export function SignInPanel({ status, editable }: { status: LuxAlgoStatus; edita
       setPasting(true)
     },
   })
-  const paste = useMutation({
+  const paste = useAction({
     mutationFn: () => api.pasteLuxalgoSignIn(address.trim()),
+    invalidates: changed,
+    failure: 'inline',
     onSuccess: (next) => {
       setAddress('')
       setPasting(false)
       settled(next)
     },
   })
-  const signOut = useMutation({ mutationFn: api.luxalgoSignOut, onSuccess: settled })
+  const signOut = useAction({ mutationFn: api.luxalgoSignOut, invalidates: changed, failure: 'inline', onSuccess: settled })
   const failed = begin.error ?? paste.error ?? signOut.error
   const locked = editable ? null : 'Configuration editing is switched off (admin.config_edit_enabled): the sign-in is a credential.'
 
@@ -113,7 +115,7 @@ export function SignInPanel({ status, editable }: { status: LuxAlgoStatus; edita
         )}
         {failed && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{failed.message}</AlertDescription>
+            <AlertDescription>{describe(failed)}</AlertDescription>
           </Alert>
         )}
       </div>

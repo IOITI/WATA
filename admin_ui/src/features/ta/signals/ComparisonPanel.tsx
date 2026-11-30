@@ -130,8 +130,8 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
           />
         </label>
       </FilterBar>
-      <QueryState isPending={comparisonQuery.isPending} error={comparisonQuery.error} hasData={!!comparison}>
-        {comparison && rule && (
+      <QueryState query={comparisonQuery}>
+        {(comparison) => rule && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge tone="success">{comparison.paired} paired</Badge>

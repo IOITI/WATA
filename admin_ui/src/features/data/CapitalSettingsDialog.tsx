@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -11,8 +11,9 @@ import {
   FormLabel,
   QueryState,
   Dialog,
-  useToast,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -22,7 +23,8 @@ import { useDraft } from '@/features/config/draft-context'
 import { DraftProvider, NumberField, SwitchField } from '@/features/config/fields'
 import { RowsField } from '@/features/config/listFields'
 import type { RowColumn } from '@/features/config/listFields'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { CapitalConfig, JsonObject } from '@/lib/types'
 
 import { capitalDraft, capitalInstrumentProblems, capitalSectionToSave, capitalWarnings } from './providers'
@@ -92,7 +94,6 @@ export function CapitalSettingsDialog({ open, start = 'edit', onClose }: Capital
     refetchOnWindowFocus: false,
     staleTime: 0,
   })
-  const config = configQuery.data
 
   return (
     <Dialog
@@ -103,16 +104,15 @@ export function CapitalSettingsDialog({ open, start = 'edit', onClose }: Capital
       size="xl"
       closeOnBackdrop={false}
     >
-      <QueryState isPending={configQuery.isPending} error={configQuery.error} hasData={!!config}>
-        {config && open && <CapitalForm key={`${config.revision}|${start}`} config={config} start={start} onClose={onClose} />}
+      <QueryState query={configQuery}>
+        {(config) => open && <CapitalForm key={`${config.revision}|${start}`} config={config} start={start} onClose={onClose} />}
       </QueryState>
     </Dialog>
   )
 }
 
 function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start: CapitalDialogStart; onClose: () => void }) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const section = useMemo(() => config.section ?? {}, [config.section])
   const opened = useMemo(() => capitalDraft(section, config.defaults), [section, config.defaults])
   const [draft, setDraft] = useState<JsonObject>(() => (start === 'enable' ? { ...opened, enabled: true } : opened))
@@ -133,23 +133,17 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
   const warnings = capitalWarnings(opened, draft)
   const disabled = !config.editable
 
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.saveCapitalConfig(capitalSectionToSave(section, draft, config.defaults), config.revision),
-    onSuccess: async (saved) => {
-      toast({
-        title: 'Capital.com feed settings saved',
-        description: `Previous version kept as ${saved.backup}. The feed applies them at its next start.`,
-        tone: 'success',
-      })
-      await Promise.all(
-        ['config', 'config-backups', 'session', 'data-capital-config', 'data-providers', 'data-provider'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      )
-      onClose()
-    },
+    invalidates: [['config'], ['config-backups'], ['session'], ['data-capital-config'], ['data-providers'], ['data-provider']],
+    success: (saved) => ({
+      title: 'Capital.com feed settings saved',
+      description: `Previous version kept as ${saved.backup}. The feed applies them at its next start.`,
+    }),
+    failure: 'inline',
+    onSuccess: () => onClose(),
   })
-  const conflict = save.error instanceof ApiError && save.error.status === 409
+  const conflict = isConfigSavedMeanwhile(save.error)
 
   if (reviewing) {
     return (
@@ -177,7 +171,7 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
             <AlertDescription>
               {conflict
                 ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
-                : save.error.message}
+                : describe(save.error)}
             </AlertDescription>
           </Alert>
         )}

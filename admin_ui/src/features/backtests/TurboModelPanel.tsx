@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, DateRangePicker, FilterBar, formatNumber, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, AlertDescription, Button, DateRangePicker, ErrorText, FilterBar, formatNumber, Panel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, toIsoDay } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Ruler } from 'lucide-react'
 import { useState } from 'react'
 
@@ -23,11 +24,12 @@ export function TurboModelPanel() {
     queryFn: api.turboModel,
     refetchInterval: (query) => (query.state.data?.state === 'running' ? 3_000 : false),
   })
-  const measure = useMutation({
+  const measure = useAction({
     mutationFn: () => api.measureTurbos(period),
-    onSuccess: async (model) => {
+    invalidates: [['backtest-options']],
+    failure: 'inline',
+    onSuccess: (model) => {
       queryClient.setQueryData(['turbo-model'], model)
-      await queryClient.invalidateQueries({ queryKey: ['backtest-options'] })
     },
   })
   const model = modelQuery.data
@@ -119,11 +121,7 @@ export function TurboModelPanel() {
           </Button>
           <span className="text-xs text-muted-foreground">{model.max_days} days at most, one measure at a time.</span>
         </FilterBar>
-        {measure.error && (
-          <p role="alert" className="text-sm text-negative">
-            {measure.error.message}
-          </p>
-        )}
+        <ErrorText error={measure.error} />
       </div>
     </Panel>
   )

@@ -3,8 +3,8 @@
 // things and files, useAttachments). It goes on whether the page stays open or not; it is followed, and stopped,
 // from its conversation, and its end said on Telegram when asked.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Field, Hint, NumberInput, Textarea } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Field, Hint, NumberInput, Textarea, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 
@@ -23,7 +23,7 @@ import { useAgentState } from './useConversation'
 const MAX_GOAL = 8000
 
 export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const state = useAgentState()
   const limits = state.data?.tasks
   const defaults = taskDefaults(limits)
@@ -36,15 +36,15 @@ export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
   const attachments = useAttachments()
   const choice = chosen ?? choiceOf(state.data, null)
   const model = state.data?.models?.find((candidate) => candidate.id === choice?.model)
-  const start = useMutation({
+  const start = useAction({
     mutationFn: () => api.startAgentTask({
       goal: goal.trim(), budget: { usd: usd ?? 0, backtests: backtests ?? 0, hours: hours ?? 0 },
       model: choice?.model, effort: choice?.effort, tell, attach: attachments.attach.length ? attachments.attach : undefined,
     }),
+    invalidates: [['agent'], ['agent-conversations']],
+    failure: 'inline',
     onSuccess: (made) => {
       attachments.clear()
-      void queryClient.invalidateQueries({ queryKey: ['agent'] })
-      void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
       onStarted(made.id)
     },
   })
@@ -94,7 +94,7 @@ export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
         month within its budget. What it proposes waits for you.
       </p>
       {start.error && (
-        <Alert tone="danger" role="alert"><AlertDescription>{start.error.message}</AlertDescription></Alert>
+        <Alert tone="danger" role="alert"><AlertDescription>{describe(start.error)}</AlertDescription></Alert>
       )}
     </form>
   )

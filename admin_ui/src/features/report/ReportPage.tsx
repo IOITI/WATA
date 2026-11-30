@@ -257,8 +257,8 @@ export function ReportPage() {
         ) : undefined}
       />
       {shown && <AgentVerdict about={`day:${shown}`} className="mb-4" />}
-      <QueryState isPending={reportQuery.isPending} error={reportQuery.error} hasData={!!report}>
-        {report && <ReportContent report={report} past={!!day} />}
+      <QueryState query={reportQuery}>
+        {(report) => <ReportContent report={report} past={!!day} />}
       </QueryState>
       <AgentSheet />
     </>

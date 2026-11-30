@@ -6,7 +6,8 @@
 // in the header, as the Indicators list shows them.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Tabs, Button, ButtonLink, formatDateTime, Hint, Input, PageHeader, QueryState } from 'ioiti-ui'
+import { Alert, AlertTitle, Tabs, Button, ButtonLink, ErrorText, formatDateTime, Hint, Input, PageHeader, QueryState } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLeaveGuard, RouterLink } from 'ioiti-ui/react-router'
 import { ChartSpline, FlaskConical, History, Radar, Save, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -155,18 +156,18 @@ function ScriptEditor({ id }: { id: string | undefined }) {
     },
   })
 
-  const saveMutation = useMutation({
+  const saveMutation = useAction({
     mutationFn: async (): Promise<TaScript> => {
       if (!draft) throw new Error('Nothing to save')
       const name = draft.name.trim() || declaredTitle(draft.source) || `Untitled ${KIND_LABEL[kind].toLowerCase()}`
       if (!id) return api.createTaScript({ name, source: draft.source, description: draft.description })
       return api.saveTaScript(id, { base_version: draft.base, source: draft.source, name, description: draft.description })
     },
+    invalidates: [['ta-scripts'], ['ta-library']],
+    failure: 'inline',
     onSuccess: (saved) => {
       setConflict(null)
       queryClient.setQueryData(['ta-script', saved.id], saved)
-      void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
-      void queryClient.invalidateQueries({ queryKey: ['ta-library'] })
       setDraft(fromScript(saved))
       if (!id) setLeavingTo(saved.id)
     },
@@ -177,7 +178,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
     },
   })
 
-  const copyMutation = useMutation({
+  const copyMutation = useAction({
     mutationFn: () => {
       if (!draft) throw new Error('Nothing to save')
       return api.createTaScript({
@@ -186,8 +187,8 @@ function ScriptEditor({ id }: { id: string | undefined }) {
         description: draft.description,
       })
     },
+    invalidates: [['ta-scripts']],
     onSuccess: (copy) => {
-      void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
       setConflict(null)
       setLeavingTo(copy.id)
     },
@@ -355,11 +356,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                 </div>
               </Alert>
             )}
-            {saveMutation.error && !conflict && (
-              <p role="alert" className="text-sm text-negative">
-                {saveMutation.error.message}
-              </p>
-            )}
+            {!conflict && <ErrorText error={saveMutation.error} />}
 
             {/* Kept while another tab is shown: its draft, its undo and the test's choices stay. */}
             <div hidden={tab !== 'editor'} className="flex flex-col gap-4">

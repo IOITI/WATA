@@ -5,8 +5,8 @@
 // works on it whether the page stays open or not. Under the field, beside the limits, the size of the context window
 // the conversation fills. Floating, it stands over what scrolls under it, at a page's foot.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, PromptComposer } from 'ioiti-ui'
+import { Alert, AlertDescription, PromptComposer, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -38,7 +38,7 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
   floating?: boolean
   className?: string
 }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const state = useAgentState()
   const [value, setValue] = useState('')
   // A choice made here, for the conversation open (or a new one): sent with its requests, kept by the admin.
@@ -60,30 +60,27 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
   const models = state.data?.models ?? []
   const model = models.find((candidate) => candidate.id === choice?.model)
   const choose = (next: AgentChoice) => setChoices((current) => ({ ...current, [key]: next }))
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['agent'] })
-    void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
-  }
-  const send = useMutation({
+  const send = useAction({
     mutationFn: (prompt: string) => conversation
       ? api.askAgent(conversation.id, prompt, choice ?? undefined, tell, attachments.attach)
       : api.startAgentConversation(prompt, fixed ? {
         kind: fixed.kind, id: fixed.id, version: fixed.version ?? undefined, day: fixed.day ?? undefined,
         at: fixed.at ?? undefined,
       } : undefined, choice ?? undefined, tell, attachments.attach),
+    invalidates: (made) => [['agent'], ['agent-conversations'], conversationKey(made.id)],
+    failure: 'inline',
     onSuccess: (made) => {
       setValue('')
       setTell(false)
       attachments.clear()
-      refresh()
-      void queryClient.invalidateQueries({ queryKey: conversationKey(made.id) })
       if (!conversation) onStarted?.(made.id)
       onSent?.()
     },
   })
-  const stop = useMutation({
+  const stop = useAction({
     mutationFn: () => api.stopAgent(conversation!.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: conversationKey(conversation!.id) }),
+    invalidates: () => [conversationKey(conversation!.id)],
+    failure: 'inline',
   })
   const busy = !!conversation && isUnderWay(conversation.status)
   const refusal = askRefusal(state.data)
@@ -144,7 +141,7 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
       {said && <p role="status" className="mt-1.5 text-xs text-muted-foreground">{said}</p>}
       {(send.error || stop.error) && (
         <Alert tone="danger" role="alert" className="mt-2">
-          <AlertDescription>{(send.error ?? stop.error)!.message}</AlertDescription>
+          <AlertDescription>{describe(send.error ?? stop.error)}</AlertDescription>
         </Alert>
       )}
     </div>

@@ -48,7 +48,6 @@ export function ScriptRuleTab({
     .filter((rule) => rule.script.id === script.id && rule.script.version === version)
     .sort((a, b) => MODE_ORDER[a.mode] - MODE_ORDER[b.mode])[0] ?? null
   const ask = useAskRuleTest((body) => (pinning ? api.testRuleAsItRuns(pinning.id) : api.testScriptAsRule(script.id, version, body)))
-  const report = query.data?.report ?? null
   const state = query.data?.state
   const testing = testingOf(state, { script: { id: script.id, version } }) ?? (pinning ? testingOf(state, { rule: pinning.id }) : null)
   const newest = version === script.version
@@ -73,8 +72,8 @@ export function ScriptRuleTab({
           </AlertDescription>
         </Alert>
       )}
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!report}>
-        {report && (
+      <QueryState query={query}>
+        {({ report }) => report && (
           <RuleCheckPanel
             report={report}
             testing={testing}

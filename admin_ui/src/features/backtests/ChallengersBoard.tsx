@@ -91,7 +91,7 @@ export function ChallengersBoard() {
   const checksQuery = useQuery({ queryKey: ['forward-checks'], queryFn: api.forwardChecks, refetchInterval: 60_000 })
   const board = checksQuery.data?.board ?? []
   return (
-    <QueryState isPending={checksQuery.isPending} error={checksQuery.error} hasData={!!checksQuery.data}>
+    <QueryState query={checksQuery}>
       <Panel
         title="Against the live configuration"
         description="Each kept conclusion's candidate on its later days, set against the live configuration traded on paper on the same days: which day each did better, an exact sign test of those days, a 90 % interval of the mean daily difference with the days drawn again, and both compounded. A few days say little."

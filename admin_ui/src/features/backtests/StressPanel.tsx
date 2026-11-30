@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Panel, QueryState } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, Button, ErrorText, Panel, QueryState } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Dices, Gauge } from 'lucide-react'
 
 import { api } from '@/lib/api'
@@ -30,7 +31,6 @@ function Latest({ latest }: { latest: BacktestRunListed }) {
  * moved at random (a fill-noise stress), the newest of each shown.
  */
 export function StressPanel({ run }: { run: BacktestRun }) {
-  const queryClient = useQueryClient()
   const listQuery = useQuery({
     queryKey: ['backtests'],
     queryFn: api.backtests,
@@ -54,9 +54,10 @@ export function StressPanel({ run }: { run: BacktestRun }) {
     enabled: noisy?.status.state === 'done',
     staleTime: Infinity,
   })
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: (kind: 'fills' | 'noise') => api.stressBacktest(run.id, kind),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['backtests'] }),
+    invalidates: [['backtests']],
+    failure: 'inline',
   })
   const verdict = sweepQuery.data ? stressVerdict(sweepQuery.data) : null
   const levels = noiseQuery.data?.summary?.noise ?? []
@@ -91,7 +92,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
         </div>
       }
     >
-      <QueryState isPending={listQuery.isPending} error={listQuery.error} hasData={!!listQuery.data}>
+      <QueryState query={listQuery}>
         <div className="flex flex-col gap-6">
           {!latest ? (
             <p className="text-sm text-muted-foreground">Not stressed yet: sixteen combinations, one replay of the script.</p>
@@ -99,15 +100,15 @@ export function StressPanel({ run }: { run: BacktestRun }) {
             <div className="flex flex-col gap-4">
               <Latest latest={latest} />
               {done && (
-                <QueryState isPending={sweepQuery.isPending} error={sweepQuery.error} hasData={!!sweepQuery.data}>
-                  {sweepQuery.data && (
+                <QueryState query={sweepQuery}>
+                  {(sweep) => (
                     <>
                       {verdict && (
                         <Alert tone={verdict.holds === false ? 'warning' : 'neutral'}>
                           <AlertDescription>{verdict.sentence}</AlertDescription>
                         </Alert>
                       )}
-                      <SweepTable sweep={sweepQuery.data} metric={METRICS[0]} part="whole" labels={STRESS_AXES} marked={0} markedLabel="As it was" />
+                      <SweepTable sweep={sweep} metric={METRICS[0]} part="whole" labels={STRESS_AXES} marked={0} markedLabel="As it was" />
                     </>
                   )}
                 </QueryState>
@@ -125,7 +126,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
               <>
                 <Latest latest={noisy} />
                 {noisy.status.state === 'done' && (
-                  <QueryState isPending={noiseQuery.isPending} error={noiseQuery.error} hasData={!!noiseQuery.data}>
+                  <QueryState query={noiseQuery}>
                     {levels.length > 0 ? (
                       <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
                         {noiseSentences(levels, own).map((sentence) => (
@@ -141,11 +142,7 @@ export function StressPanel({ run }: { run: BacktestRun }) {
             )}
           </section>
         </div>
-        {ask.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {ask.error.message}
-          </p>
-        )}
+        <ErrorText error={ask.error} className="mt-2" />
       </QueryState>
     </Panel>
   )

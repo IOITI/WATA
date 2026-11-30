@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
   AlertDescription,
-  Tabs,
   Badge,
   Button,
+  FilterBar,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -15,9 +15,11 @@ import {
   PageHeader,
   Panel,
   QueryState,
-  FilterBar,
+  Tabs,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -204,13 +206,14 @@ function ReviewLine({ review }: { review: ExperimentReview }) {
 }
 
 function LockboxPanel({ box }: { box: ResearchLockbox | null }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [start, setStart] = useState(box?.from ?? '')
   const [end, setEnd] = useState(box?.to ?? '')
-  const saveMutation = useMutation({
+  const saveMutation = useAction({
     mutationFn: api.setLockbox,
+    invalidates: [['experiments']],
+    failure: 'inline',
     onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: ['experiments'] })
       setStart(saved.lockbox?.from ?? '')
       setEnd(saved.lockbox?.to ?? '')
     },
@@ -257,7 +260,7 @@ function LockboxPanel({ box }: { box: ResearchLockbox | null }) {
         </FilterBar>
         {saveMutation.error && (
           <Alert tone="danger">
-            <AlertDescription>{saveMutation.error.message}</AlertDescription>
+            <AlertDescription>{describe(saveMutation.error)}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -306,25 +309,29 @@ export function ExperimentsPage() {
         linkComponent={RouterLink}
         renderContent={false}
       />
-      <QueryState isPending={experimentsQuery.isPending} error={experimentsQuery.error} hasData={!!found}>
-        {found && tab === 'forward' && <ForwardBoard experiments={found.experiments} />}
-        {found && tab === 'challengers' && <ChallengersBoard />}
-        {found && tab === 'record' && found.track_record && <TrackRecordPanel record={found.track_record} />}
-        {found && tab === 'journal' && (
-          <div className="flex flex-col gap-6">
-            <LockboxPanel key={`${found.lockbox?.from ?? ''}-${found.lockbox?.to ?? ''}`} box={found.lockbox} />
-            <AdvancedDataTable<Experiment>
-              title="Experiments"
-              searchPlaceholder="Search an idea…"
-              emptyTitle="No experiment yet"
-              emptyDescription="Claude opens one before each backtest it asks for (exp_new), and concludes it when it is done."
-              data={found.experiments}
-              columns={columns}
-              getRowId={(row) => row.id}
-              defaultPageSize={10}
-              selectable={false}
-            />
-          </div>
+      <QueryState query={experimentsQuery}>
+        {(found) => (
+          <>
+            {tab === 'forward' && <ForwardBoard experiments={found.experiments} />}
+            {tab === 'challengers' && <ChallengersBoard />}
+            {tab === 'record' && found.track_record && <TrackRecordPanel record={found.track_record} />}
+            {tab === 'journal' && (
+              <div className="flex flex-col gap-6">
+                <LockboxPanel key={`${found.lockbox?.from ?? ''}-${found.lockbox?.to ?? ''}`} box={found.lockbox} />
+                <AdvancedDataTable<Experiment>
+                  title="Experiments"
+                  searchPlaceholder="Search an idea…"
+                  emptyTitle="No experiment yet"
+                  emptyDescription="Claude opens one before each backtest it asks for (exp_new), and concludes it when it is done."
+                  data={found.experiments}
+                  columns={columns}
+                  getRowId={(row) => row.id}
+                  defaultPageSize={10}
+                  selectable={false}
+                />
+              </div>
+            )}
+          </>
         )}
       </QueryState>
     </>

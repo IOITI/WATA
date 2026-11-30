@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Hint } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
-import { ApiError, api } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { RestartPlan, ServicesState, WataService } from '@/lib/types'
 
 import {
@@ -46,7 +46,6 @@ export function RestartDialog({
   /** What the server answered when it refused it. */
   onRefused?: (message: string) => void
 }) {
-  const queryClient = useQueryClient()
   const [anyway, setAnyway] = useState(false)
   // Those held back left out: the others restarted now, they once nothing holds them back.
   const [leftOut, setLeftOut] = useState(false)
@@ -56,11 +55,12 @@ export function RestartDialog({
   const held = leftOut ? [] : heldNow
   const others = asked.length - heldNow.length
   const tradingPath = services.some((service) => service.trading_path)
-  const mutation = useMutation({
+  const mutation = useAction({
     mutationFn: () => api.restartServices(services.map((service) => service.id), held.length > 0 && anyway, proposal),
-    onSuccess: async ({ plan }) => {
+    invalidates: [['services'], ['session']],
+    failure: 'inline',
+    onSuccess: ({ plan }) => {
       onStarted?.(plan)
-      await Promise.all([['services'], ['session']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       close()
     },
     onError: (error) => onRefused?.(error.message),
@@ -83,11 +83,7 @@ export function RestartDialog({
       doneLabel="Asked"
       pending={mutation.isPending}
       blocked={held.length > 0 && !anyway}
-      error={
-        mutation.error instanceof ApiError && mutation.error.status === 403
-          ? 'Operator actions are disabled in the configuration (admin.actions_enabled).'
-          : (mutation.error?.message ?? null)
-      }
+      error={mutation.error}
       warning={
         tradingPath
           ? 'A service of the trading path stops for seconds to a minute: no signal is taken and no exit decided by it meanwhile.'

@@ -3,7 +3,7 @@
 // indicators, the admin's sign-in to a LuxAlgo account for whole sources, what WATA knows of each indicator (its
 // cards' badges) and whether it runs on WATA (the checks, and the view of those checked).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -19,8 +19,8 @@ import {
   Panel,
   QueryState,
   Select,
-  useToast,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -62,19 +62,16 @@ function useKnown() {
 
 /** "Check this page": its indicators asked to be checked for running on WATA, each once. */
 function CheckPage({ slugs }: { slugs: string[] }) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
   const checks = useLuxAlgoChecks()
   const available = !!checks.data?.checks.available
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: () => api.checkLuxalgo(slugs),
-    onSuccess: (said) => {
-      void queryClient.invalidateQueries({ queryKey: ['luxalgo', 'compat'] })
-      toast({
-        title: said.added ? `${said.added} indicator${said.added === 1 ? '' : 's'} to check` : 'Already waiting for their check',
-        description: 'One at a time, while no Pine study runs: each card says what came of it, and "Checked by WATA" lists them.',
-      })
-    },
+    invalidates: [['luxalgo', 'compat']],
+    success: (said) => ({
+      title: said.added ? `${said.added} indicator${said.added === 1 ? '' : 's'} to check` : 'Already waiting for their check',
+      description: 'One at a time, while no Pine study runs: each card says what came of it, and "Checked by WATA" lists them.',
+      tone: 'neutral',
+    }),
   })
   const button = (
     <Button variant="outline" size="sm" disabled={!available || slugs.length === 0} pending={ask.isPending} onClick={() => ask.mutate()}>
@@ -119,25 +116,29 @@ function Catalog({ families, family, concept, page, onPage, known }: {
       }
       density="compact"
     >
-      <QueryState isPending={listed.isPending} error={listed.error} hasData={!!listed.data}>
-        {listed.data && listed.data.indicators.length === 0 && <EmptyText>No indicator here.</EmptyText>}
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {listed.data?.indicators.map((indicator) => (
-            <IndicatorCard key={indicator.slug} indicator={indicator} families={families} badges={cardBadges(known.get(indicator.slug))} />
-          ))}
-        </ul>
-        {pages > 1 && (
-          <nav aria-label="Pages of the indicators" className="mt-4 flex items-center justify-between gap-3 text-sm">
-            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPage(page - 1)}>
-              Newer
-            </Button>
-            <span className="text-muted-foreground">
-              Page {page + 1} of {pages}
-            </span>
-            <Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>
-              Older
-            </Button>
-          </nav>
+      <QueryState query={listed}>
+        {({ indicators }) => (
+          <>
+            {indicators.length === 0 && <EmptyText>No indicator here.</EmptyText>}
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {indicators.map((indicator) => (
+                <IndicatorCard key={indicator.slug} indicator={indicator} families={families} badges={cardBadges(known.get(indicator.slug))} />
+              ))}
+            </ul>
+            {pages > 1 && (
+              <nav aria-label="Pages of the indicators" className="mt-4 flex items-center justify-between gap-3 text-sm">
+                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPage(page - 1)}>
+                  Newer
+                </Button>
+                <span className="text-muted-foreground">
+                  Page {page + 1} of {pages}
+                </span>
+                <Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>
+                  Older
+                </Button>
+              </nav>
+            )}
+          </>
         )}
       </QueryState>
     </Panel>
@@ -158,7 +159,7 @@ function SearchResults({ query, family, families, known }: {
   const group = (kind: LuxAlgoSearchResult['kind']) => results.filter((result) => result.kind === kind)
   return (
     <Panel title={`Found for “${query}”`} description="Concepts explain an idea; indicators carry a Pine script." density="compact">
-      <QueryState isPending={found.isPending} error={found.error} hasData={!!found.data}>
+      <QueryState query={found}>
         {results.length === 0 && <EmptyText>Nothing in LuxAlgo&apos;s Library: try other words.</EmptyText>}
         {group('concept').length > 0 && (
           <section className="mb-4">
@@ -218,7 +219,7 @@ function Checked() {
       }
       density="compact"
     >
-      <QueryState isPending={listed.isPending} error={listed.error} hasData={!!listed.data}>
+      <QueryState query={listed}>
         {items.length === 0 && <EmptyText>None yet: an indicator is checked once WATA reads it whole, or when asked.</EmptyText>}
         <ul className="flex flex-col divide-y divide-border">
           {items.map((item) => (
@@ -324,7 +325,7 @@ export function LuxAlgoPage() {
     setParams(next, { replace: true })
   }
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="LuxAlgo Library"
         description="LuxAlgo's trading concepts and indicators with their Pine source, read through the admin. An indicator taken becomes one of your scripts, its header and licence kept."
@@ -334,34 +335,38 @@ export function LuxAlgoPage() {
           <AlertDescription>{returned.text}</AlertDescription>
         </Alert>
       )}
-      <QueryState isPending={status.isPending} error={status.error} hasData={!!status.data}>
-        {status.data && !status.data.enabled && (
-          <Panel title="LuxAlgo's tools are switched off">
-            <p className="text-sm text-text-secondary">
-              Switch <code>admin.luxalgo_enabled</code> on (Configuration, Technical Analysis, LuxAlgo): this page and the AI agent then read
-              LuxAlgo&apos;s Library, market trackers and prop-firm tools through the admin. It applies at the admin&apos;s next start.
-            </p>
-            <div className="mt-3">
-              <ButtonLink href="/config" variant="outline" size="sm">
-                Configuration
-              </ButtonLink>
-            </div>
-          </Panel>
-        )}
-        {status.data?.enabled && (
-          <div className="space-y-6">
-            <SignInPanel status={status.data} editable={editable} />
-            <Tabs
-              tabs={VIEWS}
-              value={view}
-              onChange={(next) => setParams(next === 'checked' ? { view: 'checked' } : {})}
-              linkComponent={RouterLink}
-              renderContent={false}
-            />
-            {view === 'checked' ? <Checked /> : <Library status={status.data} />}
-          </div>
+      <QueryState query={status}>
+        {(luxalgo) => (
+          <>
+            {!luxalgo.enabled && (
+              <Panel title="LuxAlgo's tools are switched off">
+                <p className="text-sm text-text-secondary">
+                  Switch <code>admin.luxalgo_enabled</code> on (Configuration, Technical Analysis, LuxAlgo): this page and the AI agent then read
+                  LuxAlgo&apos;s Library, market trackers and prop-firm tools through the admin. It applies at the admin&apos;s next start.
+                </p>
+                <div className="mt-3">
+                  <ButtonLink href="/config" variant="outline" size="sm">
+                    Configuration
+                  </ButtonLink>
+                </div>
+              </Panel>
+            )}
+            {luxalgo.enabled && (
+              <div className="space-y-6">
+                <SignInPanel status={luxalgo} editable={editable} />
+                <Tabs
+                  tabs={VIEWS}
+                  value={view}
+                  onChange={(next) => setParams(next === 'checked' ? { view: 'checked' } : {})}
+                  linkComponent={RouterLink}
+                  renderContent={false}
+                />
+                {view === 'checked' ? <Checked /> : <Library status={luxalgo} />}
+              </div>
+            )}
+          </>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

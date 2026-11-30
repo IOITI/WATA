@@ -192,8 +192,8 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
         )}
 
         {linked ? (
-          <QueryState isPending={chartQuery.isPending} error={chartQuery.error} hasData={!!chart}>
-            {chart && (
+          <QueryState query={chartQuery}>
+            {(chart) => (
               <div className="flex flex-col gap-2">
                 <PriceChart
                   candles={chart.candles}
@@ -316,7 +316,6 @@ export function DayPage() {
     staleTime: Infinity,
     retry: false,
   })
-  const indicator = indicatorQuery.data
   // Today's chart for TradingView's signals, and for a script that cannot be drawn.
   const plain = Boolean(run) && (!scripted || indicatorQuery.isError)
   const chartQuery = useDayChart(plain ? run?.request.chart : undefined, day)
@@ -411,8 +410,8 @@ export function DayPage() {
       {!enabled ? (
         <BacktestsDisabled />
       ) : (
-        <QueryState isPending={runQuery.isPending} error={runQuery.error} hasData={!!run}>
-          {run && (
+        <QueryState query={runQuery}>
+          {(run) => (
             <div className="flex flex-col gap-6">
               {record && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -437,12 +436,8 @@ export function DayPage() {
                 }
               >
                 {!plain ? (
-                  <QueryState
-                    isPending={indicatorQuery.isPending || signalsQuery.isPending || tradesQuery.isPending}
-                    error={signalsQuery.error ?? tradesQuery.error}
-                    hasData={!!indicator && !!signalsQuery.data && !!tradesQuery.data}
-                  >
-                    {indicator &&
+                  <QueryState queries={[indicatorQuery, signalsQuery, tradesQuery]}>
+                    {([indicator]) =>
                       (indicator.bars.length > 0 ? (
                         <Suspense fallback={<p className="py-6 text-center text-sm text-muted-foreground">Loading the chart…</p>}>
                           <RunDayChart
@@ -461,8 +456,8 @@ export function DayPage() {
                       ))}
                   </QueryState>
                 ) : (
-                  <QueryState isPending={chartQuery.isPending} error={chartQuery.error} hasData={!!chart}>
-                    {chart && (
+                  <QueryState query={chartQuery}>
+                    {(chart) => (
                       <div className="flex flex-col gap-2">
                         {chart.hasCandles ? (
                           <PriceChart
@@ -497,13 +492,13 @@ export function DayPage() {
               )}
 
               <Panel title="Trades of the day" description="A click on a trade shows it on the chart and opens it on its turbo's.">
-                <QueryState isPending={tradesQuery.isPending} error={tradesQuery.error} hasData={!!tradesQuery.data}>
+                <QueryState query={tradesQuery}>
                   <TradesTable runId={runId} trades={trades} timezone={timezone} onShow={(trade) => show(trade.id === selected?.id ? null : trade)} withDay={false} />
                 </QueryState>
               </Panel>
 
               <Panel title="Signals of the day">
-                <QueryState isPending={signalsQuery.isPending} error={signalsQuery.error} hasData={!!signalsQuery.data}>
+                <QueryState query={signalsQuery}>
                   <SignalsTable runId={runId} signals={signals} timezone={timezone} withDay={false} onTrade={(id) => show(id)} />
                 </QueryState>
               </Panel>

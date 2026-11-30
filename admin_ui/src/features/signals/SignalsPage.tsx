@@ -193,7 +193,6 @@ function SendSignal() {
 export function SignalsPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
   const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: 5_000 })
-  const signals = signalsQuery.data?.items
   const notes = sourceNotes(signalsQuery.data?.webhook, timezone)
 
   return (
@@ -209,11 +208,12 @@ export function SignalsPage() {
             <AlertDescription>{note.text}</AlertDescription>
           </Alert>
         ))}
-        <QueryState isPending={signalsQuery.isPending} error={signalsQuery.error} hasData={!!signals}>
-          {signals && signals.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>
-          )}
-          {signals && signals.length > 0 && (
+        <QueryState
+          query={signalsQuery}
+          isEmpty={({ items }) => items.length === 0}
+          empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
+        >
+          {({ items: signals }) => (
             <Table density="compact" className="min-w-[36rem]">
               <TableHead>
                 <TableRow>

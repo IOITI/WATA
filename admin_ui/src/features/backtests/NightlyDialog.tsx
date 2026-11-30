@@ -1,8 +1,9 @@
 // A configuration's nightly re-run switched on or off (src/admin/backtest_nightly.py): its first day, the days it
 // covers tonight, what replaces what, and whether its result is said on Telegram. Not audited: nothing here trades.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, Checkbox, Hint, Input, Dialog } from 'ioiti-ui'
+import { useQueryClient } from '@tanstack/react-query'
+import { Button, Checkbox, ErrorText, Hint, Input, Dialog } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -35,11 +36,12 @@ export function NightlyDialog({
   const [on, setOn] = useState(nightly?.on ?? false)
   const [first, setFirst] = useState(nightly?.from ?? item.latest?.from ?? '')
   const [tell, setTell] = useState(nightly?.telegram ?? false)
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.changeBacktestConfiguration(item.id, { nightly: { on, from: first || undefined, telegram: tell } }),
+    invalidates: [['backtests']],
+    failure: 'inline',
     onSuccess: (page) => {
       queryClient.setQueryData(['backtests', 'configurations', item.id], page)
-      void queryClient.invalidateQueries({ queryKey: ['backtests'] })
       onClose()
     },
   })
@@ -107,11 +109,7 @@ export function NightlyDialog({
         ) : (
           tellBox
         )}
-        {save.error && (
-          <p role="alert" className="text-negative">
-            {save.error.message}
-          </p>
-        )}
+        <ErrorText error={save.error} />
       </div>
     </Dialog>
   )

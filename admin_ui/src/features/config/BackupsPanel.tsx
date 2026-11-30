@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -9,13 +9,14 @@ import {
   QueryState,
   RecoveryLedger,
   Skeleton,
-  useToast,
 } from 'ioiti-ui'
 import type { LedgerEntry } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { ConfigDocument } from '@/lib/types'
 
 import { keyChanges } from './keyChanges'
@@ -36,8 +37,6 @@ interface BackupsPanelProps {
  * infrastructure, the admin's own settings) alone.
  */
 export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
   const [selected, setSelected] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
 
@@ -60,43 +59,33 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
     [configDoc.config, configDoc.editable_paths, configDoc.protected_paths, backup],
   )
 
-  const restoreMutation = useMutation({
+  const restoreMutation = useAction({
     mutationFn: () => api.restoreConfigBackup(selected ?? '', configDoc.revision),
-    onSuccess: async (restored) => {
+    invalidates: [['config'], ['config-backups'], ['config-history'], ['session']],
+    success: (restored) => ({
+      title: 'Trading parameters restored',
+      description: `The version it replaced is kept as ${restored.backup}.`,
+    }),
+    failure: 'inline',
+    onSuccess: () => {
       setConfirming(false)
       setSelected(null)
-      toast({
-        title: 'Trading parameters restored',
-        description: `The version it replaced is kept as ${restored.backup}.`,
-        tone: 'success',
-      })
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['config'] }),
-        queryClient.invalidateQueries({ queryKey: ['config-backups'] }),
-        queryClient.invalidateQueries({ queryKey: ['config-history'] }),
-        queryClient.invalidateQueries({ queryKey: ['session'] }),
-      ])
     },
   })
-  const conflict = restoreMutation.error instanceof ApiError && restoreMutation.error.status === 409
+  const conflict = isConfigSavedMeanwhile(restoreMutation.error)
   const changeCount = `${changes.length} change${changes.length === 1 ? '' : 's'}`
 
-  // What the version opened shows under its entry.
+  // What the version opened shows under its entry: a column whose gap reaches QueryState's parts (a margin would not).
   const details = (
-    <div className="space-y-3">
-      <QueryState
-        isPending={backupQuery.isPending}
-        error={backupQuery.error}
-        hasData={!!backup}
-        skeleton={<Skeleton className="h-16 w-full" />}
-      >
-        {backup && changes.length === 0 && (
+    <div className="flex flex-col gap-3">
+      <QueryState query={backupQuery} skeleton={<Skeleton className="h-16 w-full" />}>
+        {changes.length === 0 && (
           <p className="text-sm text-muted-foreground">
             The trading parameters of this version are the same as the current ones: restoring it would change
             nothing.
           </p>
         )}
-        {backup && changes.length > 0 && (
+        {changes.length > 0 && (
           <>
             <p className="text-sm text-text-secondary">
               Restoring this version would make {changeCount} (current value → restored value):
@@ -104,7 +93,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
             <ChangeList label="What restoring changes" className="max-h-64 overflow-y-auto" changes={keyChanges(changes)} />
           </>
         )}
-        {backup && !configDoc.editable && (
+        {!configDoc.editable && (
           <Alert tone="neutral">
             <AlertDescription>
               Editing is switched off in the configuration (<code>admin.config_edit_enabled</code>).
@@ -137,19 +126,18 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
       title="Previous versions"
       description="Each save keeps the file it replaced. The twenty most recent are kept. Open one to see what restoring it would change: only its trading parameters come back, nothing else."
     >
-      <QueryState isPending={backupsQuery.isPending} error={backupsQuery.error} hasData={!!backups}>
-        {backups && backups.length === 0 && (
+      <QueryState query={backupsQuery}>
+        {({ items }) => items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             Nothing yet: the first version is kept the first time the configuration is saved from here.
           </p>
-        )}
-        {backups && backups.length > 0 && (
+        ) : (
           <RecoveryLedger
             entries={entries}
             currentEntryId={IN_USE}
             currentLabel="In use"
             title="Versions"
-            countLabel={`${backups.length} kept`}
+            countLabel={`${items.length} kept`}
             expandedId={selected}
             onExpandedChange={(name) => {
               restoreMutation.reset()
@@ -174,7 +162,7 @@ export function BackupsPanel({ configDoc, timeZone }: BackupsPanelProps) {
         error={
           conflict
             ? 'The file changed on the server since this page loaded it. Close this dialog and reload the page.'
-            : restoreMutation.error?.message
+            : restoreMutation.error
         }
         onConfirm={() => restoreMutation.mutate()}
         onClose={() => setConfirming(false)}

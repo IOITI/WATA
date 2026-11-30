@@ -4,6 +4,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { useToast } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 
 import { api } from '@/lib/api'
 import type { TaScript, TaScriptSummary } from '@/lib/types'
@@ -40,33 +41,29 @@ export function useFavouriteScripts() {
 
 export function useScriptFamily() {
   const queryClient = useQueryClient()
-  const toast = useToast()
-  return useMutation({
+  return useAction({
     mutationFn: ({ id, family }: { id: string; family: string | null }) => api.setTaScriptFamily(id, family),
     onSuccess: (script) => shownEverywhere(queryClient, script),
-    onError: (error) => toast({ title: 'The family was not changed', description: said(error), tone: 'danger' }),
+    failureTitle: 'The family was not changed',
   })
 }
 
 /** A script's picture set (a file chosen, a chart taken) or removed. */
 export function useScriptPicture() {
   const queryClient = useQueryClient()
-  const toast = useToast()
-  const set = useMutation({
+  const set = useAction({
     mutationFn: ({ id, picture, name }: { id: string; picture: Blob; name?: string }) => api.setTaScriptPicture(id, picture, name),
-    onSuccess: (script) => {
-      shownEverywhere(queryClient, script)
-      toast({ title: `The picture of ${script.name} was kept`, tone: 'success' })
-    },
-    onError: (error) => toast({ title: 'The picture was not kept', description: said(error), tone: 'danger' }),
+    success: (script) => ({ title: `The picture of ${script.name} was kept` }),
+    onSuccess: (script) => shownEverywhere(queryClient, script),
+    failureTitle: 'The picture was not kept',
   })
-  const drop = useMutation({
+  const drop = useAction({
     mutationFn: (id: string) => api.dropTaScriptPicture(id),
     onSettled: (_answer, _error, id) => {
       void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
       void queryClient.invalidateQueries({ queryKey: ['ta-script', id] })
     },
-    onError: (error) => toast({ title: 'The picture was not removed', description: said(error), tone: 'danger' }),
+    failureTitle: 'The picture was not removed',
   })
   return { set, drop }
 }

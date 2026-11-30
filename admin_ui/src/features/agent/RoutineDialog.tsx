@@ -2,8 +2,8 @@
 // weekday and time of the trading timezone), its budget (each part at most what a task may be given), its model and
 // effort, whether its end is told on Telegram, and whether it is on. Saved at the revision the page read.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Field, Hint, Input, NumberInput, Select, Dialog, Switch, Textarea } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Field, Hint, Input, NumberInput, Select, Dialog, Switch, Textarea, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
 import { ApiError, api } from '@/lib/api'
@@ -23,7 +23,7 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
   state: AgentState | undefined
   onClose: () => void
 }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const limits = state?.tasks
   const [draft, setDraft] = useState<AgentRoutineDraft>(() => (
     routine ? draftOf(routine) : template ? fromTemplate(template) : routineDefaults(limits)))
@@ -32,12 +32,11 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
   const choice: AgentChoice | null = draft.model && draft.effort
     ? { model: draft.model, effort: draft.effort }
     : fallback
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.saveAgentRoutine(draft, revision, routine?.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['agent-routines'] })
-      onClose()
-    },
+    invalidates: [['agent-routines']],
+    failure: 'inline',
+    onSuccess: () => onClose(),
   })
   const problem = routineProblem(draft)
   const schedule = draft.schedule
@@ -123,7 +122,7 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
             <AlertDescription>
               {save.error instanceof ApiError && save.error.status === 409
                 ? 'The routines changed since this page read them: close this, and make the change again.'
-                : save.error.message}
+                : describe(save.error)}
             </AlertDescription>
           </Alert>
         )}

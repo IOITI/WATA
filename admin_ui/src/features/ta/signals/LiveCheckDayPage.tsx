@@ -198,7 +198,7 @@ export function LiveCheckDayPage() {
 
   const tracks: LiveCheckTrack[] = found ? TRACKS.filter((track) => found.present.includes(track)) : []
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title={`${formatDay(day)}: live, paper and backtest`}
         description="Each signal and each trade of the day on each track, and where the day’s result went between them."
@@ -214,8 +214,8 @@ export function LiveCheckDayPage() {
           The backtests are switched off (<code>admin.backtests_enabled</code>): nothing is set beside its live days.
         </p>
       ) : (
-        <QueryState isPending={query.isPending} error={query.error} hasData={Boolean(found)}>
-          {found && (
+        <QueryState query={query}>
+          {(found) => (
             <div className="flex flex-col gap-6">
               <KpiStrip
                 items={tracks.map((track) => {
@@ -237,11 +237,11 @@ export function LiveCheckDayPage() {
                 </Panel>
               )}
               <Panel title="The day drawn" description="The rule’s script on its bars that day, each track’s purchases (arrows) and sales (dots): B backtest, C calibrated, P paper, L live.">
-                <QueryState isPending={chartQuery.isPending} error={chartQuery.error} hasData={Boolean(chartQuery.data)}>
-                  {chartQuery.data && (
+                <QueryState query={chartQuery}>
+                  {(answer) => (
                     <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
                       <RunDayChart
-                        answer={chartQuery.data}
+                        answer={answer}
                         day={day}
                         signals={[]}
                         trades={[]}
@@ -264,6 +264,6 @@ export function LiveCheckDayPage() {
           )}
         </QueryState>
       )}
-    </div>
+    </>
   )
 }

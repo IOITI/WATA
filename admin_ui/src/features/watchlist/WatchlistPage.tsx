@@ -30,7 +30,6 @@ function StateBadge({ item }: { item: WatchlistItem }) {
 
 export function WatchlistPage() {
   const watchlistQuery = useQuery({ queryKey: ['watchlist'], queryFn: api.watchlist, refetchInterval: 10_000 })
-  const watchlist = watchlistQuery.data
   // Re-rendered on a timer so "3 s ago" keeps counting between two refreshes.
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -44,8 +43,10 @@ export function WatchlistPage() {
         title="Watchlist"
         description="The turbo the trader would buy right now for each allowed indice and direction, kept ready by the watchlist manager."
       />
-      <QueryState isPending={watchlistQuery.isPending} error={watchlistQuery.error} hasData={!!watchlist}>
-        {watchlist && !watchlist.enabled && (
+      <QueryState query={watchlistQuery}>
+        {(watchlist) => (
+          <>
+        {!watchlist.enabled && (
           <Alert tone="neutral">
             <AlertDescription>
               The watchlist manager is disabled in the configuration: the trader searches for a turbo when a signal
@@ -53,12 +54,12 @@ export function WatchlistPage() {
             </AlertDescription>
           </Alert>
         )}
-        {watchlist?.error && (
+        {watchlist.error && (
           <Alert tone="danger" role="alert">
             <AlertDescription>The watchlist manager did not answer: {watchlist.error}</AlertDescription>
           </Alert>
         )}
-        {watchlist?.enabled && !watchlist.error && (
+        {watchlist.enabled && !watchlist.error && (
           <Panel bodyClassName="pt-2">
             {watchlist.items.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
@@ -112,6 +113,8 @@ export function WatchlistPage() {
               </Table>
             )}
           </Panel>
+        )}
+          </>
         )}
       </QueryState>
     </>

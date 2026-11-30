@@ -45,7 +45,7 @@ export function PaperTradingPage() {
       {!enabled ? (
         <BacktestsDisabled />
       ) : (
-        <QueryState isPending={paperQuery.isPending || rulesQuery.isPending} error={paperQuery.error ?? rulesQuery.error} hasData={drawn}>
+        <QueryState queries={[paperQuery, rulesQuery]}>
           <div className="flex flex-col gap-6">
             <p className="text-sm text-muted-foreground">
               A day on paper is a run of its own, from an account of its own. A report is one run of every day since its rule was made

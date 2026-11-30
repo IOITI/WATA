@@ -1,10 +1,11 @@
 // A rule's paper trading, as Backtests › Paper trading and a rule's own page draw it (SignalRulePage.tsx): its report
 // since it began, the run of reference its days are set against, and its days on paper one by one.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Button,
   ButtonLink,
+  ErrorText,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -20,6 +21,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { FileText, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -47,11 +49,12 @@ export function PaperReport({
 }) {
   const { timezone } = useSession()
   const queryClient = useQueryClient()
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: () => api.askPaperReport(owner),
+    invalidates: [['live-paper']],
+    failure: 'inline',
     onSuccess: (paper) => {
       queryClient.setQueryData(['backtest-paper'], paper)
-      void queryClient.invalidateQueries({ queryKey: ['live-paper'] })
     },
   })
   const report = entry?.report ?? null
@@ -88,11 +91,7 @@ export function PaperReport({
           </ButtonLink>
         </div>
       </div>
-      {ask.error && (
-        <p role="alert" className="text-sm text-negative">
-          {ask.error.message}
-        </p>
-      )}
+      <ErrorText error={ask.error} />
       {report && (
         <KpiGrid columns={4}>
           <KpiTile

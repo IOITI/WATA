@@ -3,8 +3,9 @@
 // revision, none written again: the history lists them, any one put back as a new one. The text being written is
 // the page's (`draft`): another tab keeps it, and leaving the page asks first.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Button, ButtonLink, Columns, formatDateTime, Hint, Panel, QueryState, Textarea, useToast } from 'ioiti-ui'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, AlertTitle, Button, ButtonLink, Columns, ErrorText, formatDateTime, Hint, Panel, QueryState, Textarea } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { BookOpen, History, Pencil, RotateCcw, Save, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -64,42 +65,44 @@ function HowHistory({ script, current, onRestore, restoring }: {
   const [open, setOpen] = useState<number | null>(null)
   return (
     <Panel title="Its revisions" description="Every save is kept: one put back becomes the newest." density="compact">
-      <QueryState isPending={history.isPending} error={history.error} hasData={!!history.data}>
-        <ul aria-label="Its revisions" className="divide-y divide-border/60">
-          {(history.data?.items ?? []).map((entry) => (
-            <li key={entry.revision} className="flex flex-col gap-2 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">
-                    Revision {entry.revision}
-                    {entry.revision === current ? ' · now' : ''}
-                    {!entry.text ? ' · emptied' : ''}
-                  </p>
-                  <Byline meta={entry} timeZone={timezone} revision={false} />
+      <QueryState query={history}>
+        {({ items }) => (
+          <ul aria-label="Its revisions" className="divide-y divide-border/60">
+            {items.map((entry) => (
+              <li key={entry.revision} className="flex flex-col gap-2 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      Revision {entry.revision}
+                      {entry.revision === current ? ' · now' : ''}
+                      {!entry.text ? ' · emptied' : ''}
+                    </p>
+                    <Byline meta={entry} timeZone={timezone} revision={false} />
+                  </div>
+                  <div className="flex gap-2">
+                    {entry.text && (
+                      <Button variant="ghost" size="sm" aria-expanded={open === entry.revision}
+                        onClick={() => setOpen(open === entry.revision ? null : entry.revision)}>
+                        {open === entry.revision ? 'Hide it' : 'Show it'}
+                      </Button>
+                    )}
+                    {entry.revision !== current && (
+                      <Button variant="outline" size="sm" leftIcon={<RotateCcw className="size-3.5" />} pending={restoring}
+                        onClick={() => onRestore(entry)}>
+                        Put this one back
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  {entry.text && (
-                    <Button variant="ghost" size="sm" aria-expanded={open === entry.revision}
-                      onClick={() => setOpen(open === entry.revision ? null : entry.revision)}>
-                      {open === entry.revision ? 'Hide it' : 'Show it'}
-                    </Button>
-                  )}
-                  {entry.revision !== current && (
-                    <Button variant="outline" size="sm" leftIcon={<RotateCcw className="size-3.5" />} pending={restoring}
-                      onClick={() => onRestore(entry)}>
-                      Put this one back
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {open === entry.revision && (
-                <div className="rounded-xl border border-border/70 p-4">
-                  <WriteUp markdown={howShown(entry.text, entry.from)} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                {open === entry.revision && (
+                  <div className="rounded-xl border border-border/70 p-4">
+                    <WriteUp markdown={howShown(entry.text, entry.from)} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </QueryState>
     </Panel>
   )
@@ -113,7 +116,6 @@ export function ScriptHowTab({ script, draft, onDraft }: {
   const { timezone } = useSession()
   const [params] = useSearchParams()
   const queryClient = useQueryClient()
-  const toast = useToast()
   const how = useQuery({ queryKey: howKey(script.id), queryFn: () => api.taScriptHow(script.id) })
   const agentOn = !!useAgentState().data?.enabled
   const luxalgoOn = !!useLuxAlgoStatus().data?.enabled
@@ -122,16 +124,14 @@ export function ScriptHowTab({ script, draft, onDraft }: {
   const [conflict, setConflict] = useState<string | null>(null)
   const fieldId = useId()
 
-  /** A revision saved: the tab, the list's and the page's scripts, and the history read again. */
-  const saved = (answer: TaScriptHow) => {
-    queryClient.setQueryData(howKey(script.id), answer)
-    void queryClient.invalidateQueries({ queryKey: historyKey(script.id) })
-    void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
-    void queryClient.invalidateQueries({ queryKey: ['ta-script', script.id] })
-  }
+  /** A revision saved: the list's and the page's scripts, and the history read again; then the tab shows it. */
+  const savedKeys = [historyKey(script.id), ['ta-scripts'], ['ta-script', script.id]]
+  const saved = (answer: TaScriptHow) => queryClient.setQueryData(howKey(script.id), answer)
 
-  const save = useMutation({
+  const save = useAction({
     mutationFn: ({ text, revision }: { text: string; revision: number }) => api.saveTaScriptHow(script.id, text, revision),
+    invalidates: savedKeys,
+    failure: 'inline',
     onSuccess: (answer) => {
       setConflict(null)
       saved(answer)
@@ -149,28 +149,24 @@ export function ScriptHowTab({ script, draft, onDraft }: {
     save.mutate({ text: draft.text, revision: fresh.revision })
   }
 
-  const restore = useMutation({
+  const restore = useAction({
     mutationFn: (entry: TaScriptHow) => api.saveTaScriptHow(script.id, entry.text, how.data?.revision ?? 0),
-    onSuccess: (answer, entry) => {
-      saved(answer)
-      toast({ title: `Revision ${entry.revision} put back, as revision ${answer.revision}`, tone: 'success' })
-    },
-    onError: (error) => toast({ title: 'It was not put back', description: error.message, tone: 'danger' }),
+    invalidates: savedKeys,
+    success: (answer, entry) => ({ title: `Revision ${entry.revision} put back, as revision ${answer.revision}` }),
+    failureTitle: 'It was not put back',
+    onSuccess: (answer) => saved(answer),
   })
 
-  const take = useMutation({
+  const take = useAction({
     mutationFn: () => api.takeLuxAlgoDetails(script.id, true),
-    onSuccess: (answer) => {
-      void queryClient.invalidateQueries({ queryKey: howKey(script.id) })
-      void queryClient.invalidateQueries({ queryKey: historyKey(script.id) })
-      void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
-      queryClient.setQueryData<TaScript>(['ta-script', script.id], (before) => (before ? { ...before, ...answer.script } : before))
-      toast({
-        title: answer.filled.includes('how') ? "LuxAlgo's write-up taken" : 'LuxAlgo gave no write-up of it',
-        tone: answer.filled.includes('how') ? 'success' : 'neutral',
-      })
-    },
-    onError: (error) => toast({ title: "LuxAlgo's write-up was not taken", description: error.message, tone: 'danger' }),
+    invalidates: [howKey(script.id), historyKey(script.id), ['ta-scripts']],
+    success: (answer) => ({
+      title: answer.filled.includes('how') ? "LuxAlgo's write-up taken" : 'LuxAlgo gave no write-up of it',
+      tone: answer.filled.includes('how') ? 'success' : 'neutral',
+    }),
+    failureTitle: "LuxAlgo's write-up was not taken",
+    onSuccess: (answer) =>
+      queryClient.setQueryData<TaScript>(['ta-script', script.id], (before) => (before ? { ...before, ...answer.script } : before)),
   })
 
   const edit = () => {
@@ -242,11 +238,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
               </div>
             </Alert>
           )}
-          {save.error && !conflict && (
-            <p role="alert" className="text-sm text-negative">
-              {save.error.message}
-            </p>
-          )}
+          {!conflict && <ErrorText error={save.error} />}
           <Columns density="compact">
             <div className="flex flex-col gap-1 text-xs">
               <label htmlFor={fieldId} className="text-text-secondary">Its text, in Markdown</label>
@@ -284,21 +276,23 @@ export function ScriptHowTab({ script, draft, onDraft }: {
   return (
     <div className="flex flex-col gap-4">
       <Panel title="How it works" action={editButton || undefined}>
-        <QueryState isPending={how.isPending} error={how.error} hasData={!!how.data}>
-          <div className="flex flex-col gap-3">
-            {(agentOn || (fromLuxAlgo && luxalgoOn) || (how.data?.revision ?? 0) > 0) && actions}
-            {how.data?.text ? (
-              <>
-                <Byline meta={how.data} timeZone={timezone} />
-                <WriteUp markdown={howShown(how.data.text, how.data.from)} />
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Nothing says yet what {script.name} does: write it, or ask the AI agent to.
-                {fromLuxAlgo ? " LuxAlgo's write-up of the indicator it was taken from can be taken as it." : ''}
-              </p>
-            )}
-          </div>
+        <QueryState query={how}>
+          {(written) => (
+            <div className="flex flex-col gap-3">
+              {(agentOn || (fromLuxAlgo && luxalgoOn) || written.revision > 0) && actions}
+              {written.text ? (
+                <>
+                  <Byline meta={written} timeZone={timezone} />
+                  <WriteUp markdown={howShown(written.text, written.from)} />
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Nothing says yet what {script.name} does: write it, or ask the AI agent to.
+                  {fromLuxAlgo ? " LuxAlgo's write-up of the indicator it was taken from can be taken as it." : ''}
+                </p>
+              )}
+            </div>
+          )}
         </QueryState>
       </Panel>
       {showHistory && (

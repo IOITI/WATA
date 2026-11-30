@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -16,7 +16,9 @@ import {
   QueryState,
   StepPanels,
   Stepper,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -93,7 +95,7 @@ function RedirectAddress({ status }: { status: SaxoStatus }) {
 }
 
 function Authorisation({ status, actionsEnabled }: { status: SaxoStatus; actionsEnabled: boolean }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [step, setStep] = useState(0)
   const [input, setInput] = useState('')
   const code = extractAuthorizationCode(input)
@@ -112,12 +114,13 @@ function Authorisation({ status, actionsEnabled }: { status: SaxoStatus; actions
       setStep(1)
     },
   })
-  const submit = useMutation({
+  const submit = useAction({
     mutationFn: () => api.submitSaxoAuthCode(code, extractAuthorizationState(input)),
+    invalidates: [['saxo']],
+    failure: 'inline',
     onSuccess: () => {
       setInput('')
       setStep(2)
-      void queryClient.invalidateQueries({ queryKey: ['saxo'] })
     },
   })
 
@@ -147,7 +150,7 @@ function Authorisation({ status, actionsEnabled }: { status: SaxoStatus; actions
           </div>
           {authorize.isError && (
             <Alert tone="danger" role="alert">
-              <AlertDescription>{authorize.error.message}</AlertDescription>
+              <AlertDescription>{describe(authorize.error)}</AlertDescription>
             </Alert>
           )}
           <RedirectAddress status={status} />
@@ -179,7 +182,7 @@ function Authorisation({ status, actionsEnabled }: { status: SaxoStatus; actions
           </FormItem>
           {submit.isError && (
             <Alert tone="danger" role="alert">
-              <AlertDescription>{submit.error.message}</AlertDescription>
+              <AlertDescription>{describe(submit.error)}</AlertDescription>
             </Alert>
           )}
           {!actionsEnabled && (
@@ -277,8 +280,8 @@ export function SaxoPanel() {
       }
     >
       <div className="space-y-4">
-        <QueryState isPending={saxoQuery.isPending} error={saxoQuery.error} hasData={!!status}>
-          {status && (
+        <QueryState query={saxoQuery}>
+          {(status) => (
             <div className="space-y-4">
               {!known && (
                 <Alert tone="warning">

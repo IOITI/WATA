@@ -4,7 +4,7 @@
 // source's part read here, its run test on recorded bars asked of the server) and what WATA knows of it, beside the
 // facts at a glance; and its taking as one of the operator's scripts, whole, its origin kept.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -25,10 +25,11 @@ import {
   QueryState,
   Select,
   Dialog,
-  useToast,
+  useDescribeError,
   FilterBar,
   Columns,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { ExternalLink, FileDown } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
@@ -84,18 +85,15 @@ const nothing = () => undefined
 
 function TakeDialog({ indicator, source, onClose }: { indicator: LuxAlgoIndicator; source: LuxAlgoSource; onClose: () => void }) {
   const navigate = useNavigate()
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [name, setName] = useState(indicator.name)
   const terms = licenceTerms(source.licence)
-  const take = useMutation({
+  const take = useAction({
     mutationFn: () => api.takeLuxalgoIndicator(indicator.slug, name.trim()),
-    onSuccess: (made) => {
-      void queryClient.invalidateQueries({ queryKey: ['ta', 'scripts'] })
-      void queryClient.invalidateQueries({ queryKey: ['luxalgo', 'indicator', indicator.slug] })
-      toast({ title: 'Taken as your script', description: `${made.name}, version ${made.version}` })
-      void navigate(`/ta/indicators/${made.id}`)
-    },
+    invalidates: [['ta-scripts'], ['luxalgo', 'indicator', indicator.slug]],
+    success: (made) => ({ title: 'Taken as your script', description: `${made.name}, version ${made.version}`, tone: 'neutral' }),
+    failure: 'inline',
+    onSuccess: (made) => void navigate(`/ta/indicators/${made.id}`),
   })
   return (
     <Dialog
@@ -130,7 +128,7 @@ function TakeDialog({ indicator, source, onClose }: { indicator: LuxAlgoIndicato
         </Alert>
         {take.isError && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{take.error.message}</AlertDescription>
+            <AlertDescription>{describe(take.error)}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -427,7 +425,7 @@ export function LuxAlgoIndicatorPage() {
   }
   const asRule = found?.known?.rule_check ?? sourceCheck
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title={found?.name ?? 'Indicator'}
         description={found
@@ -486,8 +484,10 @@ export function LuxAlgoIndicatorPage() {
                 )}
                 {tab === 'source' && (
                   <Panel>
-                    <QueryState isPending={source.isPending} error={source.error} hasData={!!source.data}>
-                      <SourceTab indicator={found} source={source.data} signedIn={signedIn} check={sourceCheck} line={lineOf(params.get('line'))} />
+                    <QueryState query={source}>
+                      {(read) => (
+                        <SourceTab indicator={found} source={read} signedIn={signedIn} check={sourceCheck} line={lineOf(params.get('line'))} />
+                      )}
                     </QueryState>
                   </Panel>
                 )}
@@ -502,6 +502,6 @@ export function LuxAlgoIndicatorPage() {
       </QueryState>
       {taking && found && source.data && <TakeDialog indicator={found} source={source.data} onClose={() => setTaking(false)} />}
       {found && <AgentSheet subject={{ kind: 'luxalgo', id: slug, label: `LuxAlgo's ${found.name}` }} />}
-    </div>
+    </>
   )
 }

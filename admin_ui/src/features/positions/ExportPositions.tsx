@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Button, downloadCsv, toCsv, toIsoDay, useMessages } from 'ioiti-ui'
+import { Button, downloadCsv, ErrorText, toCsv, toIsoDay, useMessages } from 'ioiti-ui'
 import { Download } from 'lucide-react'
 
 import { api } from '@/lib/api'
@@ -20,11 +20,7 @@ export function ExportPositions({ name, params, disabled }: { name: string; para
   })
   return (
     <div className="flex items-center gap-2">
-      {exported.error && (
-        <p role="alert" className="text-xs text-negative">
-          {exported.error.message}
-        </p>
-      )}
+      <ErrorText error={exported.error} className="text-xs" />
       <Button
         variant="outline"
         size="sm"

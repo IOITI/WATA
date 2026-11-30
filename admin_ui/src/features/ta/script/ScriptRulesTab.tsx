@@ -70,7 +70,7 @@ export function ScriptRulesTab({ script }: { script: TaScriptSummary }) {
             : 'The rules that run this script, each at the version it pins: its own page says how ready it is to go live.'
         }
       >
-        <QueryState isPending={rulesQuery.isPending} error={rulesQuery.error} hasData={Boolean(rulesQuery.data)}>
+        <QueryState query={rulesQuery}>
           {rules.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {script.kind === 'library' ? 'No rule runs a script that imports it.' : 'No rule runs it yet.'}

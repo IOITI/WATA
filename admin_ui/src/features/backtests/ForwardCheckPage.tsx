@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -16,6 +16,7 @@ import {
   QueryState,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -62,18 +63,14 @@ function historyColumns(timezone: string): ColumnDef<ForwardCheckLine>[] {
 export function ForwardCheckPage() {
   const { checkId = '' } = useParams()
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
   const [stopping, setStopping] = useState(false)
   const checkQuery = useQuery({ queryKey: ['forward-check', checkId], queryFn: () => api.forwardCheck(checkId), refetchInterval: 60_000 })
   const check = checkQuery.data
-  const stop = useMutation({
+  const stop = useAction({
     mutationFn: () => api.stopForwardCheck(checkId),
-    onSuccess: () => {
-      setStopping(false)
-      void queryClient.invalidateQueries({ queryKey: ['forward-check', checkId] })
-      void queryClient.invalidateQueries({ queryKey: ['forward-checks'] })
-      void queryClient.invalidateQueries({ queryKey: ['experiments'] })
-    },
+    invalidates: [['forward-check', checkId], ['forward-checks'], ['experiments']],
+    failure: 'inline',
+    onSuccess: () => setStopping(false),
   })
 
   if (isNotFound(checkQuery.error)) return <NotFoundState {...FORWARD_CHECK_NOT_FOUND} />
@@ -93,8 +90,8 @@ export function ForwardCheckPage() {
           )
         }
       />
-      <QueryState isPending={checkQuery.isPending} error={checkQuery.error} hasData={!!check}>
-        {check && (
+      <QueryState query={checkQuery}>
+        {(check) => (
           <div className="flex flex-col gap-6">
             <Panel title="On later days">
               <div className="flex flex-col gap-4">
@@ -195,7 +192,7 @@ export function ForwardCheckPage() {
         gesture="button"
         confirmLabel="Stop it"
         pending={stop.isPending}
-        error={stop.error?.message ?? null}
+        error={stop.error}
         onConfirm={() => stop.mutate()}
         onClose={() => setStopping(false)}
       />

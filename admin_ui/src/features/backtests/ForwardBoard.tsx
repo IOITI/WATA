@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -12,8 +12,10 @@ import {
   Panel,
   QueryState,
   Select,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -115,17 +117,17 @@ function startable(experiments: Experiment[], checks: ForwardCheck[]): Experimen
 
 /** A concluded experiment's run judged on the days after it, at the operator's word: one concluded before forward checks, or stopped. */
 function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; checks: ForwardCheck[]; full: boolean }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const offered = useMemo(() => startable(experiments, checks), [experiments, checks])
   const [experimentId, setExperimentId] = useState('')
   const [candidate, setCandidate] = useState('')
   const chosen = offered.find((entry) => entry.id === experimentId) ?? null
   const runs = (chosen?.runs ?? []).filter((run) => run.kind === 'run')
-  const start = useMutation({
+  const start = useAction({
     mutationFn: api.startForwardCheck,
+    invalidates: [['forward-checks'], ['experiments']],
+    failure: 'inline',
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['forward-checks'] })
-      void queryClient.invalidateQueries({ queryKey: ['experiments'] })
       setExperimentId('')
       setCandidate('')
     },
@@ -169,7 +171,7 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
       {full && <p className="mt-2 text-xs text-muted-foreground">Ten checks run already: one must end, or be stopped, first.</p>}
       {start.error && (
         <Alert tone="danger" className="mt-3">
-          <AlertDescription>{start.error.message}</AlertDescription>
+          <AlertDescription>{describe(start.error)}</AlertDescription>
         </Alert>
       )}
     </Panel>
@@ -179,10 +181,9 @@ function StartCheck({ experiments, checks, full }: { experiments: Experiment[]; 
 /** Every forward check: each kept conclusion judged on the days after it, which no run of its family had seen. */
 export function ForwardBoard({ experiments }: { experiments: Experiment[] }) {
   const checksQuery = useQuery({ queryKey: ['forward-checks'], queryFn: api.forwardChecks, refetchInterval: 60_000 })
-  const found = checksQuery.data
   return (
-    <QueryState isPending={checksQuery.isPending} error={checksQuery.error} hasData={!!found}>
-      {found && (
+    <QueryState query={checksQuery}>
+      {(found) => (
         <div className="flex flex-col gap-6">
           <p className="text-sm text-muted-foreground">
             {found.active} running of {found.most} at most. Each kept conclusion&apos;s candidate is asked again each evening

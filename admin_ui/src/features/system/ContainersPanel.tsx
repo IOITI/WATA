@@ -126,10 +126,11 @@ export function ContainersPanel({ timeZone }: { timeZone: string }) {
           />
         )
       }
-      bodyClassName="space-y-4 pt-2"
+      // A column's gap, not a margin: it reaches QueryState's parts.
+      bodyClassName="flex flex-col gap-4 pt-2"
     >
-      <QueryState isPending={servicesQuery.isPending} error={servicesQuery.error} hasData={!!state}>
-        {state && (
+      <QueryState query={servicesQuery}>
+        {(state) => (
           <>
             {!state.available && (
               <Alert tone="neutral">

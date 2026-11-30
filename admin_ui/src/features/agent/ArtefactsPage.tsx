@@ -85,21 +85,23 @@ export function ArtefactsPage() {
   ], [timezone])
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader title="Artefacts" description="What the AI agent made: its backtests, its scripts, its experiments, what it proposed and what it kept in its memory." />
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}>
-        <AdvancedDataTable<AgentArtefact>
-          title="Artefacts"
-          searchPlaceholder="Search…"
-          emptyTitle="Nothing made yet"
-          emptyDescription="Runs, scripts and proposals appear here as the agent makes them."
-          data={query.data?.items ?? []}
-          columns={columns}
-          getRowId={(row) => `${row.kind}-${row.id}-${row.at}`}
-          defaultPageSize={25}
-          selectable={false}
-        />
+      <QueryState query={query}>
+        {(data) => (
+          <AdvancedDataTable<AgentArtefact>
+            title="Artefacts"
+            searchPlaceholder="Search…"
+            emptyTitle="Nothing made yet"
+            emptyDescription="Runs, scripts and proposals appear here as the agent makes them."
+            data={data.items}
+            columns={columns}
+            getRowId={(row) => `${row.kind}-${row.id}-${row.at}`}
+            defaultPageSize={25}
+            selectable={false}
+          />
+        )}
       </QueryState>
-    </div>
+    </>
   )
 }

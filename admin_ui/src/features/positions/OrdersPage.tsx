@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
-  ALL_TIME,
   cn,
   DateRangeFilter,
   ExportButton,
@@ -9,14 +8,12 @@ import {
   formatTime,
   formatWait,
   KpiTile,
-  lastDays,
   PageHeader,
   QueryState,
   rangeParams,
 } from 'ioiti-ui'
-import type { DateRange } from 'ioiti-ui'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useAddress, useAddressRange } from 'ioiti-ui/react-router'
+import { useMemo } from 'react'
 
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { useSession } from '@/features/auth/auth-context'
@@ -100,10 +97,11 @@ function tableTitle(orders: number, runs: number): string {
 
 export function OrdersPage() {
   const { timezone } = useSession()
-  const [searchParams] = useSearchParams()
+  const [address] = useAddress()
   // A link from a position: its orders, whenever they were placed.
-  const find = searchParams.get('find') ?? ''
-  const [range, setRange] = useState<DateRange>(() => (find ? ALL_TIME : lastDays(30)))
+  const find = address.get('find') ?? ''
+  // The days, in the address (`?period=90`): the last 30 by default, all of them for a link that looks for one.
+  const [range, setRange] = useAddressRange('period', { default: find ? 'all' : 30 })
   const params = rangeParams(range)
 
   const ordersQuery = useQuery({
@@ -132,9 +130,9 @@ export function OrdersPage() {
         <ExportButton name="wata-orders" rows={rows} columns={ORDER_CSV} />
       </div>
 
-      <QueryState isPending={ordersQuery.isPending} error={ordersQuery.error} hasData={!!page}>
-        {page && (
-          <div className={cn('space-y-4 transition-opacity', ordersQuery.isPlaceholderData && 'opacity-60')}>
+      <QueryState query={ordersQuery}>
+        {(page) => (
+          <div className="space-y-4">
             <EntryTiles figures={figures} refused={refused} timeZone={timezone} />
             <ExecutionLedgerPanel params={params} />
             <div className="space-y-2">

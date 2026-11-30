@@ -4,7 +4,7 @@
 // engine (src/ta_engine) runs them; this page makes and switches them, and shows
 // what the engine did.
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -20,9 +20,10 @@ import {
   Select,
   Dialog,
   StatusBadge,
-  useToast,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Eye, Pencil, Plus, PowerOff, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -133,7 +134,7 @@ function rulesCounted(count: number): string {
 
 export function SignalRulesPage() {
   const { timezone, actions_enabled: actionsEnabled, backtests_enabled: backtestsEnabled } = useSession()
-  const toast = useToast()
+  const describe = useDescribeError()
   const rulesQuery = useQuery({ queryKey: ['ta-rules'], queryFn: api.taRules, refetchOnWindowFocus: false })
   const scriptsQuery = useQuery({ queryKey: ['ta-scripts'], queryFn: api.taScripts })
   const engineQuery = useQuery({ queryKey: ['ta-engine'], queryFn: api.taEngine, refetchInterval: 10_000 })
@@ -185,7 +186,7 @@ export function SignalRulesPage() {
     setDialog(null)
     if (askedScript || askedRun) setParams({}, { replace: true })
   }
-  const { changing, setChanging, deleting, setDeleting, askMode, askDelete, modeMutation, deleteMutation, refresh } =
+  const { changing, setChanging, deleting, setDeleting, askMode, askDelete, modeMutation, deleteMutation } =
     useRuleActions(rules?.revision)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   // The rules the deletion of several is about, while it is asked.
@@ -198,7 +199,7 @@ export function SignalRulesPage() {
    * The rules chosen, one after the other, each with the revision the last change left (a deletion answers none:
    * the rules are read again). Stops at the first refusal, and says how far it went.
    */
-  const bulkMutation = useMutation({
+  const bulkMutation = useAction({
     mutationFn: async ({ action, targets }: { action: BulkAction; targets: TaRule[] }): Promise<BulkOutcome> => {
       let revision = rules!.revision
       let done = 0
@@ -218,22 +219,21 @@ export function SignalRulesPage() {
         return { action, done, asked: targets.length, error: error instanceof Error ? error : new Error(String(error)) }
       }
     },
-    onSuccess: async (outcome, { targets }) => {
+    invalidates: [['ta-rules'], ['ta-engine']],
+    success: (outcome) =>
+      outcome.error ? null : { title: `${rulesCounted(outcome.done)} ${BULK_DONE[outcome.action].verb}`, description: BULK_DONE[outcome.action].description },
+    onSuccess: (outcome, { targets }) => {
       if (outcome.error && outcome.action === 'delete') {
         // The dialog stays, on what is left, with why.
         setDeletingMany(targets.slice(outcome.done))
       } else {
         setDeletingMany(null)
       }
-      if (!outcome.error) {
-        setSelected(new Set())
-        toast({ title: `${rulesCounted(outcome.done)} ${BULK_DONE[outcome.action].verb}`, description: BULK_DONE[outcome.action].description, tone: 'success' })
-      }
-      await refresh()
+      if (!outcome.error) setSelected(new Set())
     },
   })
   const bulkError = bulkMutation.data?.error
-    ? `Stopped after ${bulkMutation.data.done} of ${bulkMutation.data.asked}: ${conflictText(bulkMutation.data.error)}`
+    ? `Stopped after ${bulkMutation.data.done} of ${bulkMutation.data.asked}: ${conflictText(bulkMutation.data.error) ?? describe(bulkMutation.data.error)}`
     : null
   const allIn = (mode: TaRuleMode) => chosen.length > 0 && chosen.every((rule) => rule.mode === mode)
 
@@ -440,7 +440,7 @@ export function SignalRulesPage() {
       : []
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title="Signal rules"
         description="WATA's own signals: a script run on each bar of an asset as it closes, its alerts turned into signals for the trader."
@@ -458,8 +458,8 @@ export function SignalRulesPage() {
 
       {engineQuery.data && <EnginePanel engine={engineQuery.data} timeZone={timezone} />}
 
-      <QueryState isPending={rulesQuery.isPending} error={rulesQuery.error} hasData={!!rules}>
-        {rules && (
+      <QueryState query={rulesQuery}>
+        {(rules) => (
           <AdvancedDataTable<TaRule>
             title="Rules"
             searchPlaceholder="Search…"
@@ -515,7 +515,7 @@ export function SignalRulesPage() {
       )}
       {modeMutation.error && !changing && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{conflictText(modeMutation.error)}</AlertDescription>
+          <AlertDescription>{conflictText(modeMutation.error) ?? describe(modeMutation.error)}</AlertDescription>
         </Alert>
       )}
 
@@ -583,6 +583,6 @@ export function SignalRulesPage() {
         onCancel={() => setDeleting(null)}
         onDelete={(rule) => deleteMutation.mutate(rule)}
       />
-    </div>
+    </>
   )
 }

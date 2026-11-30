@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Panel, QueryState } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Button, ErrorText, Panel, QueryState } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Scale } from 'lucide-react'
 
 import { api } from '@/lib/api'
@@ -39,7 +40,6 @@ function CheckResult({ run }: { run: BacktestRun }) {
  * check), the newest shown with what its trades say beside these.
  */
 function CheckAction({ run }: { run: BacktestRun }) {
-  const queryClient = useQueryClient()
   const optionsQuery = useQuery({ queryKey: ['backtest-options'], queryFn: api.backtestOptions, staleTime: 60_000 })
   const listQuery = useQuery({
     queryKey: ['backtests'],
@@ -49,9 +49,10 @@ function CheckAction({ run }: { run: BacktestRun }) {
   const latest = (listQuery.data?.items ?? []).find((item) => item.model_check_of === run.id)
   const done = latest?.status.state === 'done'
   const checkQuery = useQuery({ queryKey: ['backtest', latest?.id], queryFn: () => api.backtest(latest?.id ?? ''), enabled: done })
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: () => api.modelCheckBacktest(run.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['backtests'] }),
+    invalidates: [['backtests']],
+    failure: 'inline',
   })
   const measured = Boolean(optionsQuery.data?.turbo_model)
   const asking = latest && isActive(latest.status.state)
@@ -74,7 +75,7 @@ function CheckAction({ run }: { run: BacktestRun }) {
         </Button>
       }
     >
-      <QueryState isPending={listQuery.isPending} error={listQuery.error} hasData={!!listQuery.data}>
+      <QueryState query={listQuery}>
         {!latest ? (
           <p className="text-sm text-muted-foreground">
             {measured || optionsQuery.isPending
@@ -92,11 +93,7 @@ function CheckAction({ run }: { run: BacktestRun }) {
             {done && found && <Sentences found={found} />}
           </div>
         )}
-        {ask.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {ask.error.message}
-          </p>
-        )}
+        <ErrorText error={ask.error} className="mt-2" />
       </QueryState>
     </Panel>
   )

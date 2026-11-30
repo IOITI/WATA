@@ -21,6 +21,7 @@ import {
   UndoToast,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Pause, Play, Settings, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -121,9 +122,9 @@ export function AgentActivityPage() {
     // While it works, its states change without an event: read again now and then.
     refetchInterval: (query) => (query.state.data?.items.some((item) => isUnderWay(item.status)) ? 5000 : false),
   })
-  const pause = useMutation({
+  const pause = useAction({
     mutationFn: (paused: boolean) => api.pauseAgent(paused),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['agent'] }),
+    invalidates: [['agent']],
   })
   // Hidden at once, removed once the Undo's time is over: nothing is sent before. ``hidden`` is the removal
   // still waiting: an Undo shows the row again. The toast calls the onDismiss of its last render.
@@ -143,10 +144,9 @@ export function AgentActivityPage() {
   const rows = useMemo(() => (list.data?.items ?? []).filter((item) => item.id !== hidden), [list.data, hidden])
   const tableColumns = useMemo(() => columns(timezone, startRemoval), [timezone, startRemoval])
   const data = state.data
-  const month = data?.month
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="AI agent"
         description="Claude, from these pages: what it was asked, what it did, what it proposed and what it cost."
@@ -164,61 +164,66 @@ export function AgentActivityPage() {
           </>
         }
       />
-      <QueryState isPending={state.isPending} error={state.error} hasData={!!data}>
-        {data && !data.enabled && (
-          <Alert tone="neutral">
-            <AlertDescription>
-              The AI agent is off. Set the Claude API key and switch it on in Configuration › AI agent, then restart the
-              admin (System).
-            </AlertDescription>
-          </Alert>
-        )}
-        {data?.enabled && (
-          <div className="space-y-6">
-            {data.broken && (
-              <Alert tone="danger" role="alert"><AlertDescription>{data.broken}</AlertDescription></Alert>
-            )}
-            {data.pause && (
-              <Alert tone="warning">
+      <QueryState query={state}>
+        {(data) => (
+          <>
+            {!data.enabled && (
+              <Alert tone="neutral">
                 <AlertDescription>
-                  Paused since {formatDateTime(data.pause.since, timezone, false)}: no new request starts; those under way go on to their end.
+                  The AI agent is off. Set the Claude API key and switch it on in Configuration › AI agent, then restart the
+                  admin (System).
                 </AlertDescription>
               </Alert>
             )}
-            <KpiGrid columns={4}>
-              <KpiTile label="This month" value={costText(month?.spent_usd)} hint={`of ${costText(month?.budget_usd)}, estimated`}>
-                {month && (
-                  <Meter ratio={Math.min(1, month.spent_usd / month.budget_usd)} label="This month's budget used"
-                    tone={month.spent_usd >= month.budget_usd ? 'danger' : month.spent_usd >= 0.8 * month.budget_usd ? 'warning' : 'neutral'} />
+            {data.enabled && (
+              <div className="space-y-6">
+                {data.broken && (
+                  <Alert tone="danger" role="alert"><AlertDescription>{data.broken}</AlertDescription></Alert>
                 )}
-              </KpiTile>
-              <KpiTile label="Working on" value={data.under_way?.length ?? 0} hint={`${data.limits?.running ?? 1} at once at most`} />
-              <KpiTile label="Conversations" value={data.conversations ?? 0} hint="kept a year unless set otherwise" />
-              <KpiTile label="Claude API key" value={data.key ? 'Set' : data.key === false ? 'Missing' : 'Unknown'}
-                hint={data.model_label ?? data.model} />
-            </KpiGrid>
-            <Columns from="xl">
-              <Panel title="Ask" description="A conversation about anything WATA records. Attach runs, scripts, rules, positions, signals, days or files with the paperclip, or drop a file on the field.">
-                <AgentComposer onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
-              </Panel>
-              <Panel title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">
-                <TaskForm onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
-              </Panel>
-            </Columns>
-            <QueryState isPending={list.isPending} error={list.error} hasData={!!list.data}>
-              <AdvancedDataTable<AgentConversationListed>
-                title="Conversations"
-                searchPlaceholder="Search a conversation…"
-                emptyTitle="No conversation yet"
-                emptyDescription="Ask the agent from a run, a script or the field above."
-                data={rows}
-                columns={tableColumns}
-                getRowId={(row) => row.id}
-                defaultPageSize={20}
-                selectable={false}
-              />
-            </QueryState>
-          </div>
+                {data.pause && (
+                  <Alert tone="warning">
+                    <AlertDescription>
+                      Paused since {formatDateTime(data.pause.since, timezone, false)}: no new request starts; those under way go on to their end.
+                    </AlertDescription>
+                  </Alert>
+                )}
+                <KpiGrid columns={4}>
+                  <KpiTile label="This month" value={costText(data.month?.spent_usd)} hint={`of ${costText(data.month?.budget_usd)}, estimated`}>
+                    {data.month && (
+                      <Meter ratio={Math.min(1, data.month.spent_usd / data.month.budget_usd)} label="This month's budget used"
+                        tone={data.month.spent_usd >= data.month.budget_usd ? 'danger'
+                          : data.month.spent_usd >= 0.8 * data.month.budget_usd ? 'warning' : 'neutral'} />
+                    )}
+                  </KpiTile>
+                  <KpiTile label="Working on" value={data.under_way?.length ?? 0} hint={`${data.limits?.running ?? 1} at once at most`} />
+                  <KpiTile label="Conversations" value={data.conversations ?? 0} hint="kept a year unless set otherwise" />
+                  <KpiTile label="Claude API key" value={data.key ? 'Set' : data.key === false ? 'Missing' : 'Unknown'}
+                    hint={data.model_label ?? data.model} />
+                </KpiGrid>
+                <Columns from="xl">
+                  <Panel title="Ask" description="A conversation about anything WATA records. Attach runs, scripts, rules, positions, signals, days or files with the paperclip, or drop a file on the field.">
+                    <AgentComposer onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
+                  </Panel>
+                  <Panel title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">
+                    <TaskForm onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
+                  </Panel>
+                </Columns>
+                <QueryState query={list}>
+                  <AdvancedDataTable<AgentConversationListed>
+                    title="Conversations"
+                    searchPlaceholder="Search a conversation…"
+                    emptyTitle="No conversation yet"
+                    emptyDescription="Ask the agent from a run, a script or the field above."
+                    data={rows}
+                    columns={tableColumns}
+                    getRowId={(row) => row.id}
+                    defaultPageSize={20}
+                    selectable={false}
+                  />
+                </QueryState>
+              </div>
+            )}
+          </>
         )}
       </QueryState>
       {shown && (
@@ -237,6 +242,6 @@ export function AgentActivityPage() {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

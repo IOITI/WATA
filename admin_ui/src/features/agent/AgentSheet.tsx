@@ -95,10 +95,10 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
             ))}
           </nav>
           {chosen ? (
-            <QueryState isPending={conversation.isPending} error={conversation.error} hasData={!!conversation.data}>
-              {conversation.data && (
+            <QueryState query={conversation}>
+              {(data) => (
                 <div ref={drawn}>
-                  <ConversationView conversation={conversation.data} blockedFor={blockedFor} onApplied={onApplied} />
+                  <ConversationView conversation={data} blockedFor={blockedFor} onApplied={onApplied} />
                 </div>
               )}
             </QueryState>

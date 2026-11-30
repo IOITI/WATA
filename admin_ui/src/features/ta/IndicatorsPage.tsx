@@ -3,7 +3,7 @@
 // with its star, its family and its picture (src/admin/script_details.py), the list
 // narrowed to the favourites or a family by its address, as a table or as cards.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   FileUpload,
@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   ButtonLink,
+  ErrorText,
   formatDateTime,
   Hint,
   Input,
@@ -21,6 +22,7 @@ import {
   FilterBar,
 } from 'ioiti-ui'
 import type { ColumnDef, UploadFileItem, UploadResult } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { ChartSpline, Copy, Download, FileUp, FlaskConical, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
@@ -454,27 +456,26 @@ export function IndicatorsPage() {
     void queryClient.invalidateQueries({ queryKey: ['ta-library'] })
   }
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useAction({
     mutationFn: (script: TaScriptSummary) => api.deleteTaScript(script.id),
-    onSuccess: () => {
-      refresh()
-      setDeleting(null)
-    },
+    invalidates: [['ta-scripts'], ['ta-library']],
+    failure: 'inline',
+    onSuccess: () => setDeleting(null),
   })
-  const copyMutation = useMutation({
+  const copyMutation = useAction({
     mutationFn: ({ script, name }: { script: TaScriptSummary; name: string }) => api.duplicateTaScript(script.id, name),
+    invalidates: [['ta-scripts'], ['ta-library']],
+    failure: 'inline',
     onSuccess: (copy) => {
-      refresh()
       setCopying(null)
       navigate(`/ta/indicators/${copy.id}`)
     },
   })
-  const importMutation = useMutation({
+  const importMutation = useAction({
     mutationFn: importScript,
-    onSuccess: (created) => {
-      refresh()
-      navigate(`/ta/indicators/${created.id}`)
-    },
+    invalidates: [['ta-scripts'], ['ta-library']],
+    failure: 'inline',
+    onSuccess: (created) => navigate(`/ta/indicators/${created.id}`),
     onError: (error) => setImportError(error instanceof Error ? error.message : String(error)),
   })
   // Files dropped: one opens in the editor, as the button's does; several stay listed, each with its outcome.
@@ -566,48 +567,46 @@ export function IndicatorsPage() {
         uploadHandler={importDropped}
       />
 
-      <QueryState isPending={scriptsQuery.isPending} error={scriptsQuery.error} hasData={!!scripts}>
-        {scripts && (
-          // A row as tall as its longest cell: the others start at its top, not halfway down.
-          <div className="flex flex-col gap-3 [&_td]:align-top">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <ScriptFilters address={address} families={families} />
-              <Tabs
-                label="How the list is shown"
-                tabs={(['table', 'cards'] as const).map((view) => ({ id: view, label: VIEW_LABEL[view], href: indicatorsHref({ ...address, view }) }))}
-                value={address.view}
-                onChange={(view) => navigate(indicatorsHref({ ...address, view: view as IndicatorsView }), { replace: true })}
-                linkComponent={RouterLink}
-                renderContent={false}
-              />
-            </div>
-            {address.view === 'cards' ? (
-              <ScriptCards scripts={shown} uses={uses} backtests={backtests} onFavourite={toggleFavourite} />
-            ) : (
-              <AdvancedDataTable<TaScriptSummary>
-                title="Scripts"
-                searchPlaceholder="Search…"
-                emptyTitle={narrowed(address) ? 'No script here' : 'No script yet'}
-                emptyDescription={
-                  narrowed(address)
-                    ? 'Change what narrows the list, or show every script.'
-                    : 'Write one with “New indicator”, or import a .pine file from TradingView.'
-                }
-                data={shown}
-                columns={columns}
-                getRowId={(row) => row.id}
-                defaultPageSize={20}
-                selectable={false}
-              />
-            )}
-            <p className="text-xs text-muted-foreground">
-              Every save keeps the version before it. A script's backtests are counted among the newest {MAX_LISTED_RUNS} runs.
-              A script imports a library of WATA with{' '}
-              <code className="font-mono">import user/Name/1 as alias</code>, Name being what the library declares in{' '}
-              <code className="font-mono">library("Name")</code>.
-            </p>
+      <QueryState query={scriptsQuery}>
+        {/* A row as tall as its longest cell: the others start at its top, not halfway down. */}
+        <div className="flex flex-col gap-3 [&_td]:align-top">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <ScriptFilters address={address} families={families} />
+            <Tabs
+              label="How the list is shown"
+              tabs={(['table', 'cards'] as const).map((view) => ({ id: view, label: VIEW_LABEL[view], href: indicatorsHref({ ...address, view }) }))}
+              value={address.view}
+              onChange={(view) => navigate(indicatorsHref({ ...address, view: view as IndicatorsView }), { replace: true })}
+              linkComponent={RouterLink}
+              renderContent={false}
+            />
           </div>
-        )}
+          {address.view === 'cards' ? (
+            <ScriptCards scripts={shown} uses={uses} backtests={backtests} onFavourite={toggleFavourite} />
+          ) : (
+            <AdvancedDataTable<TaScriptSummary>
+              title="Scripts"
+              searchPlaceholder="Search…"
+              emptyTitle={narrowed(address) ? 'No script here' : 'No script yet'}
+              emptyDescription={
+                narrowed(address)
+                  ? 'Change what narrows the list, or show every script.'
+                  : 'Write one with “New indicator”, or import a .pine file from TradingView.'
+              }
+              data={shown}
+              columns={columns}
+              getRowId={(row) => row.id}
+              defaultPageSize={20}
+              selectable={false}
+            />
+          )}
+          <p className="text-xs text-muted-foreground">
+            Every save keeps the version before it. A script's backtests are counted among the newest {MAX_LISTED_RUNS} runs.
+            A script imports a library of WATA with{' '}
+            <code className="font-mono">import user/Name/1 as alias</code>, Name being what the library declares in{' '}
+            <code className="font-mono">library("Name")</code>.
+          </p>
+        </div>
       </QueryState>
 
       <Dialog
@@ -635,13 +634,11 @@ export function IndicatorsPage() {
           It leaves the list with all its versions. They are moved to the trash folder on the server, where they can be
           found by hand.
         </p>
-        {deleteMutation.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {deleteMutation.error instanceof ApiError && deleteMutation.error.status === 409
-              ? `It cannot be deleted: ${deleteMutation.error.message}.`
-              : deleteMutation.error.message}
-          </p>
-        )}
+        <ErrorText error={deleteMutation.error} className="mt-2">
+          {deleteMutation.error instanceof ApiError && deleteMutation.error.status === 409
+            ? `It cannot be deleted: ${deleteMutation.error.message}.`
+            : undefined}
+        </ErrorText>
       </Dialog>
 
       <Dialog
@@ -669,11 +666,7 @@ export function IndicatorsPage() {
           <span className="text-xs font-medium text-text-secondary">Name of the copy</span>
           <Input value={copyName} onChange={(event) => setCopyName(event.target.value)} autoFocus />
         </label>
-        {copyMutation.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {copyMutation.error.message}
-          </p>
-        )}
+        <ErrorText error={copyMutation.error} className="mt-2" />
       </Dialog>
     </>
   )

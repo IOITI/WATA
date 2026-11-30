@@ -19,8 +19,10 @@ import {
   PageHeader,
   QueryState,
   UndoToast,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Download, History, Lock, LockOpen, Pause, Pencil, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -84,10 +86,11 @@ function EntryDetails({ entry, timezone, onEdit, onForget }: {
   onEdit: () => void
   onForget: () => void
 }) {
-  const queryClient = useQueryClient()
-  const lock = useMutation({
+  const describe = useDescribeError()
+  const lock = useAction({
     mutationFn: (locked: boolean) => api.lockAgentMemory(entry.name, locked),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['agent-memory'] }),
+    invalidates: [['agent-memory']],
+    failure: 'inline',
   })
   const reader = readerSaid(entry.read_by)
   const readIn = conversationOfReader(entry.read_by)
@@ -128,7 +131,7 @@ function EntryDetails({ entry, timezone, onEdit, onForget }: {
         </Button>
       </div>
       {lock.error && (
-        <Alert tone="danger" role="alert"><AlertDescription>{lock.error.message}</AlertDescription></Alert>
+        <Alert tone="danger" role="alert"><AlertDescription>{describe(lock.error)}</AlertDescription></Alert>
       )}
     </div>
   )
@@ -304,6 +307,7 @@ function Notices({ data, timezone }: { data: AgentMemoryState; timezone: string 
 export function MemoryPage() {
   const { timezone } = useSession()
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = parseTab(searchParams.get('tab'))
   const find = searchParams.get('find') ?? ''
@@ -314,8 +318,12 @@ export function MemoryPage() {
     enabled: tab === 'history',
   })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['agent-memory'] })
-  const pause = useMutation({ mutationFn: (paused: boolean) => api.pauseAgentMemory(paused), onSuccess: refresh })
-  const restore = useMutation({ mutationFn: (seq: number) => api.restoreAgentMemory(seq), onSuccess: refresh })
+  const pause = useAction({
+    mutationFn: (paused: boolean) => api.pauseAgentMemory(paused), invalidates: [['agent-memory']], failure: 'inline',
+  })
+  const restore = useAction({
+    mutationFn: (seq: number) => api.restoreAgentMemory(seq), invalidates: [['agent-memory']], failure: 'inline',
+  })
   // The dialog: a new entry (null) or one changed; absent while closed.
   const [editing, setEditing] = useState<AgentMemoryEntry | null | undefined>(undefined)
   // Hidden at once, forgotten once the Undo's time is over: nothing is sent before, as for conversations.
@@ -343,7 +351,7 @@ export function MemoryPage() {
   const changeColumns = useMemo(() => historyColumns(timezone), [timezone])
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="Memory"
         description="What the AI agent keeps between conversations: its list is shared at each one's start, and it reads, saves and forgets entries as it works. Yours start locked."
@@ -368,14 +376,14 @@ export function MemoryPage() {
           )
         }
       />
-      <QueryState isPending={memory.isPending} error={memory.error} hasData={!!data}>
-        {data && (
+      <QueryState query={memory}>
+        {(data) => (
           <div className="space-y-6">
             <Notices data={data} timezone={timezone} />
             {(pause.error || restore.error || forget.error) && (
               <Alert tone="danger" role="alert">
                 <AlertDescription>
-                  {forget.error ? `Not forgotten: ${forget.error.message}` : (pause.error ?? restore.error)?.message}
+                  {forget.error ? `Not forgotten: ${describe(forget.error)}` : describe(pause.error ?? restore.error)}
                 </AlertDescription>
               </Alert>
             )}
@@ -415,27 +423,29 @@ export function MemoryPage() {
               />
             )}
             {tab === 'history' && (
-              <QueryState isPending={history.isPending} error={history.error} hasData={!!history.data}>
-                <AdvancedDataTable<AgentMemoryChange>
-                  key={`history:${find}`}
-                  title="History"
-                  searchPlaceholder="Search a change…"
-                  emptyTitle="No change yet"
-                  emptyDescription="Each entry saved, changed, locked or forgotten, by you or by the agent, is kept here."
-                  data={history.data?.items ?? []}
-                  columns={changeColumns}
-                  getRowId={(row) => String(row.seq)}
-                  defaultPageSize={20}
-                  selectable={false}
-                  initialSearch={find || undefined}
-                  expandOnRowClick
-                  singleExpand
-                  rowLabel={(row) => changeSentence(row)}
-                  renderSubComponent={(row) => (
-                    <ChangeDetails line={row} restoring={restore.isPending && restore.variables === row.seq}
-                      onRestore={() => restore.mutate(row.seq)} />
-                  )}
-                />
+              <QueryState query={history}>
+                {(changes) => (
+                  <AdvancedDataTable<AgentMemoryChange>
+                    key={`history:${find}`}
+                    title="History"
+                    searchPlaceholder="Search a change…"
+                    emptyTitle="No change yet"
+                    emptyDescription="Each entry saved, changed, locked or forgotten, by you or by the agent, is kept here."
+                    data={changes.items}
+                    columns={changeColumns}
+                    getRowId={(row) => String(row.seq)}
+                    defaultPageSize={20}
+                    selectable={false}
+                    initialSearch={find || undefined}
+                    expandOnRowClick
+                    singleExpand
+                    rowLabel={(row) => changeSentence(row)}
+                    renderSubComponent={(row) => (
+                      <ChangeDetails line={row} restoring={restore.isPending && restore.variables === row.seq}
+                        onRestore={() => restore.mutate(row.seq)} />
+                    )}
+                  />
+                )}
               </QueryState>
             )}
           </div>
@@ -467,6 +477,6 @@ export function MemoryPage() {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

@@ -3,7 +3,8 @@
 // belongs, "writing" says a tool call's input growing. The admin works on it whether a page follows or not.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEventStream } from 'ioiti-ui'
+import { useEffect, useRef } from 'react'
 
 import { api } from '@/lib/api'
 import type { AgentConversation } from '@/lib/types'
@@ -26,44 +27,46 @@ export function useConversation(id: string | null) {
     enabled: !!id,
   })
 
-  useEffect(() => {
-    if (!id || typeof EventSource === 'undefined') return
-    const key = conversationKey(id)
-    const source = new EventSource(`/api/agent/conversations/${encodeURIComponent(id)}/stream`)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const refresh = () => {
-      if (timer !== undefined) return
-      timer = setTimeout(() => {
-        timer = undefined
-        void queryClient.invalidateQueries({ queryKey: key })
-      }, REFRESH_AFTER_MS)
-    }
-    const onDelta = (event: MessageEvent<string>) => {
-      const delta = JSON.parse(event.data) as Delta
-      let stale = false
-      queryClient.setQueryData<AgentConversation>(key, (current) => {
-        if (!current) return current
-        const folded = foldDelta(current.pending, delta)
-        stale = folded.stale
-        return { ...current, pending: folded.pending }
-      })
-      if (stale) refresh()
-    }
-    const onWriting = (event: MessageEvent<string>) => {
-      const writing = JSON.parse(event.data) as { request: number; tool: string; chars: number }
-      queryClient.setQueryData<AgentConversation>(key, (current) =>
-        current ? { ...current, pending: foldWriting(current.pending, writing.request, writing.tool, writing.chars) } : current)
-    }
-    // Connected again after a cut: what was missed is read whole.
-    source.addEventListener('connected', refresh)
-    source.addEventListener('changed', refresh)
-    source.addEventListener('delta', onDelta)
-    source.addEventListener('writing', onWriting)
-    return () => {
-      source.close()
-      if (timer !== undefined) clearTimeout(timer)
-    }
-  }, [id, queryClient])
+  // Several steps in a row are read once: the read waiting, if any, for this conversation.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) clearTimeout(timer.current)
+      timer.current = undefined
+    },
+    [id],
+  )
+  const key = conversationKey(id)
+  const refresh = () => {
+    if (timer.current !== undefined) return
+    timer.current = setTimeout(() => {
+      timer.current = undefined
+      void queryClient.invalidateQueries({ queryKey: key })
+    }, REFRESH_AFTER_MS)
+  }
+
+  // ioiti-ui's useEventStream: each event's data parsed (one that is no JSON passed over), closed when the page goes.
+  useEventStream<{ connected: unknown; changed: unknown; delta: Delta; writing: { request: number; tool: string; chars: number } }>(
+    id ? `/api/agent/conversations/${encodeURIComponent(id)}/stream` : null,
+    {
+      // Connected, again after a cut too: what was missed is read whole.
+      connected: refresh,
+      changed: refresh,
+      delta: (delta) => {
+        let stale = false
+        queryClient.setQueryData<AgentConversation>(key, (current) => {
+          if (!current) return current
+          const folded = foldDelta(current.pending, delta)
+          stale = folded.stale
+          return { ...current, pending: folded.pending }
+        })
+        if (stale) refresh()
+      },
+      writing: (writing) =>
+        queryClient.setQueryData<AgentConversation>(key, (current) =>
+          current ? { ...current, pending: foldWriting(current.pending, writing.request, writing.tool, writing.chars) } : current),
+    },
+  )
 
   return query
 }

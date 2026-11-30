@@ -577,22 +577,22 @@ export function ProviderPage() {
 
   if (providerId === 'saxo') {
     return (
-      <QueryState isPending={saxoQuery.isPending} error={saxoQuery.error} hasData={!!saxoQuery.data}>
-        {saxoQuery.data && <SaxoProvider provider={saxoQuery.data} />}
+      <QueryState query={saxoQuery}>
+        {(provider) => <SaxoProvider provider={provider} />}
       </QueryState>
     )
   }
   if (providerId === 'dukascopy') {
     return (
-      <QueryState isPending={dukascopyQuery.isPending} error={dukascopyQuery.error} hasData={!!dukascopyQuery.data}>
-        {dukascopyQuery.data && <DukascopyProvider provider={dukascopyQuery.data} />}
+      <QueryState query={dukascopyQuery}>
+        {(provider) => <DukascopyProvider provider={provider} />}
       </QueryState>
     )
   }
   if (providerId === 'capital') {
     return (
-      <QueryState isPending={capitalQuery.isPending} error={capitalQuery.error} hasData={!!capitalQuery.data}>
-        {capitalQuery.data && <CapitalProvider provider={capitalQuery.data} />}
+      <QueryState query={capitalQuery}>
+        {(provider) => <CapitalProvider provider={provider} />}
       </QueryState>
     )
   }

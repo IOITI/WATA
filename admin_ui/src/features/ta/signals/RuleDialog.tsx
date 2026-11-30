@@ -3,8 +3,9 @@
 // page's worker) and what each alert becomes, then what the save changes,
 // reviewed before it is made.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Button, DragToConfirm, Input, Select, Dialog, StepPanels, Stepper, useToast } from 'ioiti-ui'
+import { useMutation } from '@tanstack/react-query'
+import { Alert, AlertDescription, AlertTitle, Button, DragToConfirm, ErrorText, Input, Select, Dialog, StepPanels, Stepper, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useMemo, useState } from 'react'
 
 import { useAgentState } from '@/features/agent/useConversation'
@@ -107,8 +108,7 @@ function RuleForm({
   scripts: TaScriptSummary[]
   onClose: () => void
 }) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const runnable = useMemo(() => scripts.filter((script) => script.kind !== 'library'), [scripts])
   const [draft, setDraft] = useState<RuleDraft>(() => {
     if (!rule) return startedFrom ?? newDraft(runnable[0], rules.instruments[0], rules.indices)
@@ -139,22 +139,20 @@ function RuleForm({
   // Nothing wrong left, and for a rule that exists, something to save.
   const ready = problems.length === 0 && (rule === null || changes.length > 0 || refreshLibraries)
 
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () =>
       rule
         ? api.saveTaRule(rule.id, { ...fields, revision: rules.revision, refresh_libraries: refreshLibraries })
         : api.createTaRule({ ...fields, revision: rules.revision, mode: 'shadow' }),
-    onSuccess: async (saved) => {
-      toast({
-        title: rule ? 'Signal rule saved' : 'Signal rule made, in shadow',
-        description: rule
-          ? `${saved.rule.name} runs ${scriptName(saved.rule.script.id)} v${saved.rule.script.version}.`
-          : 'Its signals are journaled, never sent, until it is switched to live.',
-        tone: 'success',
-      })
-      await queryClient.invalidateQueries({ queryKey: ['ta-rules'] })
-      onClose()
-    },
+    invalidates: [['ta-rules']],
+    success: (saved) => ({
+      title: rule ? 'Signal rule saved' : 'Signal rule made, in shadow',
+      description: rule
+        ? `${saved.rule.name} runs ${scriptName(saved.rule.script.id)} v${saved.rule.script.version}.`
+        : 'Its signals are journaled, never sent, until it is switched to live.',
+    }),
+    failure: 'inline',
+    onSuccess: () => onClose(),
   })
   // The change reviewed by the AI agent before it is saved, in a tab of its own: this dialog keeps the draft.
   const agentOn = !!useAgentState().data?.enabled
@@ -164,9 +162,7 @@ function RuleForm({
   const saveError =
     save.error instanceof ApiError && save.error.status === 409 && save.error.message.includes('changed meanwhile')
       ? 'The rules changed since this dialog read them. Close it and open it again: the change will have to be made again.'
-      : save.error instanceof ApiError && save.error.status === 403
-        ? 'This rule is live, and operator actions are disabled in the configuration: it cannot be changed.'
-        : save.error?.message
+      : save.error && describe(save.error)
 
   return (
     <div className="space-y-5 text-sm">
@@ -305,7 +301,7 @@ function RuleForm({
       </StepPanels>
 
       {step === REVIEW && agentOn && ready && (
-        <p className="text-xs text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {askAgent.data ? (
             <>The AI agent reviews it:{' '}
               <a className="underline" href={`/agent/${encodeURIComponent(askAgent.data.id)}`} target="_blank" rel="noreferrer">
@@ -319,8 +315,8 @@ function RuleForm({
               It tests the change against the rule as it runs. Nothing is saved.
             </>
           )}
-          {askAgent.error && <span className="block text-danger" role="alert">{askAgent.error.message}</span>}
-        </p>
+          <ErrorText error={askAgent.error} className="text-xs" />
+        </div>
       )}
 
       <div className="flex justify-end gap-2">

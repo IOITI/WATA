@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AdvancedDataTable, Alert, AlertDescription, Badge, Button, formatNumber, Hint, Panel, QueryState } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { AdvancedDataTable, Alert, AlertDescription, Badge, Button, formatNumber, Hint, Panel, QueryState, useDescribeError } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Check, ListPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -56,14 +57,13 @@ function FileHypothesis({ held, autopsy, run }: {
   autopsy: BacktestAutopsy
   run: { id: string; name: string | null; family: string | null }
 }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [filed, setFiled] = useState(false)
-  const file = useMutation({
+  const file = useAction({
     mutationFn: () => api.addHypothesis(hypothesisFromAutopsy(held, autopsy, run)),
-    onSuccess: () => {
-      setFiled(true)
-      void queryClient.invalidateQueries({ queryKey: ['research-queue'] })
-    },
+    invalidates: [['research-queue']],
+    failure: 'inline',
+    onSuccess: () => setFiled(true),
   })
   if (filed) {
     return (
@@ -73,7 +73,7 @@ function FileHypothesis({ held, autopsy, run }: {
     )
   }
   return (
-    <Hint content={file.error ? file.error.message : 'A hypothesis to test on other days, in an experiment of its own: the research autopilot takes it in its turn'}>
+    <Hint content={file.error ? describe(file.error) : 'A hypothesis to test on other days, in an experiment of its own: the research autopilot takes it in its turn'}>
       <Button variant="ghost" size="sm" pending={file.isPending} leftIcon={<ListPlus className="size-3.5" />}
         aria-label={`Add “${held.said}” to the research queue`} onClick={() => file.mutate()}>
         Add to the research queue
@@ -84,14 +84,13 @@ function FileHypothesis({ held, autopsy, run }: {
 
 export function AutopsyPanel({ runId, runName = null, family = null }: { runId: string; runName?: string | null; family?: string | null }) {
   const autopsyQuery = useQuery({ queryKey: ['backtest-autopsy', runId], queryFn: () => api.backtestAutopsy(runId), staleTime: Infinity })
-  const found = autopsyQuery.data
   return (
     <Panel
       title="Winners and losers"
       description="What separated its winning trades from its losing ones, known at entry: each cut chosen on its first days, then tested on the later ones, with a bootstrap of whole days and a false discovery rate of 10 %. What held is a hypothesis to test in an experiment, never a result."
     >
-      <QueryState isPending={autopsyQuery.isPending} error={autopsyQuery.error} hasData={!!found}>
-        {found && (
+      <QueryState query={autopsyQuery}>
+        {(found) => (
           <div className="flex flex-col gap-4">
             {found.too_few ? (
               <p className="text-sm text-muted-foreground">Too few to test: {found.too_few}.</p>

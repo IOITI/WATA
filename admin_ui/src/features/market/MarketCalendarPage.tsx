@@ -363,13 +363,13 @@ export function MarketCalendarPage() {
   const newsHref = calendar?.news.link ? configKeyHref(calendar.news.link) : '/config'
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title="Market calendar"
         description="Every day the trader takes no entry, or fewer: the US market's holidays and early closes, the closed dates of config.json, and the windows around US releases."
       />
-      <QueryState isPending={query.isPending} error={query.error} hasData={Boolean(calendar)}>
-        {calendar && year !== null && view && (
+      <QueryState query={query}>
+        {(calendar) => year !== null && view && (
           <>
             <Notices calendar={calendar} />
             <Tiles calendar={calendar} year={year} days={daysOfYear(calendar, year)} />
@@ -427,6 +427,6 @@ export function MarketCalendarPage() {
           </>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

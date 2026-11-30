@@ -104,11 +104,13 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
   )
 
   return (
-    <QueryState isPending={journalQuery.isPending} error={journalQuery.error} hasData={!!entries}>
-      {entries && funnel && (
+    <QueryState query={journalQuery}>
+      {({ items, total }) => (
+        <>
+      {funnel && (
         <Panel
           title="Where the entry signals went"
-          description={`The long and short signals the trader decided, counted over the ${formatNumber(entries.length)} decisions read: from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}.`}
+          description={`The long and short signals the trader decided, counted over the ${formatNumber(items.length)} decisions read: from ${formatDateTime(funnel.from, timeZone)} to ${formatDateTime(funnel.to, timeZone)}.`}
         >
           <FunnelChart
             className="max-w-2xl"
@@ -120,21 +122,21 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
           />
         </Panel>
       )}
-      {entries && (
-        <AdvancedDataTable<JournalEntry>
+      <AdvancedDataTable<JournalEntry>
           title="Signal journal"
           searchPlaceholder="Search signal, reason…"
           emptyTitle="No signal handled yet"
           emptyDescription="The journal starts with the first signal the trader receives after this version is installed."
-          data={entries}
+          data={items}
           // The latest are loaded: where there are more, the table says how many of how many.
-          total={journalQuery.data?.total}
+          total={total}
           totalNote="The latest ones: what is searched and sorted here."
           columns={columns}
           getRowId={(row) => row.signal_uuid}
           defaultPageSize={10}
           selectable={false}
         />
+        </>
       )}
     </QueryState>
   )

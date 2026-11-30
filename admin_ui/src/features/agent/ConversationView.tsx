@@ -3,7 +3,6 @@
 // tools gave (what it looked at), what it is doing while nothing of its answer is written, its answer as it streams
 // (AIResponse), the charts it drew and the verdicts it set, what it proposed, how it ended.
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AIAgentActivity,
   AIResponse,
@@ -17,7 +16,9 @@ import {
   Button,
   formatDateTime,
   formatTime,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -62,18 +63,20 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
   onApplied?: (proposal: AgentProposal) => void
 }) {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: conversationKey(conversation.id) })
+  const describe = useDescribeError()
   // Asked again as it was: on its model, at its effort.
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: (prompt: string) => api.askAgent(conversation.id, prompt,
       request.model && request.effort ? { model: request.model, effort: request.effort } : undefined),
-    onSuccess: refresh,
+    invalidates: [conversationKey(conversation.id)],
+    failure: 'inline',
   })
   const models = useAgentState().data?.models ?? []
   const labelOf = (id: string | null | undefined) => (id ? models.find((candidate) => candidate.id === id)?.label ?? id : undefined)
-  const retry = useMutation({ mutationFn: () => api.retryAgent(conversation.id), onSuccess: refresh })
-  const feedback = useMutation({
+  const retry = useAction({
+    mutationFn: () => api.retryAgent(conversation.id), invalidates: [conversationKey(conversation.id)], failure: 'inline',
+  })
+  const feedback = useAction({
     mutationFn: (value: 'like' | 'dislike' | null) => api.agentFeedback(conversation.id, request.index, value),
   })
   const pending = last ? conversation.pending : null
@@ -177,7 +180,7 @@ function RequestView({ conversation, request, last, open, onOpenChange, blockedF
       )}
       {(ask.error || retry.error) && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{(ask.error ?? retry.error)!.message}</AlertDescription>
+          <AlertDescription>{describe(ask.error ?? retry.error)}</AlertDescription>
         </Alert>
       )}
       {proposals.map((proposal) => (

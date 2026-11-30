@@ -4,7 +4,7 @@
 // checks (src/admin/agent/proposals.py); settings are previewed and saved as the Configuration page saves
 // them, slid to confirm, and apply at the services' next start. Nothing live moves otherwise.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import type { Change } from 'ioiti-ui'
 import {
   Alert,
@@ -17,8 +17,9 @@ import {
   Hint,
   Loader,
   QueryState,
-  useToast,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Check, Eye, FileCode2, FilePlus2, ListChecks, ListPlus, SlidersHorizontal, X, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -33,6 +34,7 @@ import { LuxAlgoBadge } from '@/features/ta/luxalgo/LuxAlgoBadge'
 import { licenceTerms, originSaid } from '@/features/ta/luxalgo/luxalgoModel'
 import { barsLabel, rulePath } from '@/features/ta/signals/ruleModel'
 import { api, ApiError } from '@/lib/api'
+import { isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { AgentInputChange, AgentProposal, ScriptOrigin } from '@/lib/types'
 
 import { ActionProposal } from './ActionProposal'
@@ -59,15 +61,15 @@ function ScriptChange({ proposal }: { proposal: AgentProposal }) {
     staleTime: Infinity,
   })
   return (
-    <QueryState isPending={before.isPending || after.isPending} error={before.error ?? after.error} hasData={!!before.data && !!after.data}>
-      {before.data && after.data && (
+    <QueryState queries={[before, after]}>
+      {([was, proposed]) => (
         <div className="space-y-1.5">
           <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
             <p>{script.name} v{script.base_version}, as it is</p>
             <p>As proposed</p>
           </div>
-          <ScriptDiff before={before.data.source} after={after.data.source} className="max-h-[28rem] min-h-40" />
-          {after.data.origin && <OriginLine origin={after.data.origin} />}
+          <ScriptDiff before={was.source} after={proposed.source} className="max-h-[28rem] min-h-40" />
+          {proposed.origin && <OriginLine origin={proposed.origin} />}
         </div>
       )}
     </QueryState>
@@ -82,12 +84,12 @@ function NewScript({ proposal }: { proposal: AgentProposal }) {
     staleTime: Infinity,
   })
   return (
-    <QueryState isPending={source.isPending} error={source.error} hasData={!!source.data}>
-      {source.data && (
+    <QueryState query={source}>
+      {(data) => (
         <div className="space-y-1.5">
-          <CodeBlock code={source.data.source} language="text" lineNumbers maxHeight="28rem" copyable
+          <CodeBlock code={data.source} language="text" lineNumbers maxHeight="28rem" copyable
             label={`${proposal.new_script?.name ?? draft.name}, from ${draft.name} v${draft.version}`} />
-          {source.data.origin && <OriginLine origin={source.data.origin} />}
+          {data.origin && <OriginLine origin={data.origin} />}
         </div>
       )}
     </QueryState>
@@ -232,21 +234,19 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   intoEditor?: boolean
 }) {
   const { timezone, config_edit_enabled: configEditable } = useSession()
-  const queryClient = useQueryClient()
-  const toast = useToast()
+  const describe = useDescribeError()
   const [shown, setShown] = useState(false)
   const [reviewing, setReviewing] = useState(false)
+  // What a proposal settled changes: its conversation, the artefacts, the scripts and the rules.
+  const settledKeys = [conversationKey(conversationId), ['agent-artefacts'], ['ta-script'], ['ta-scripts'], ['ta-rules']]
   const settled = (proposal: AgentProposal) => {
     if (proposal.status === 'applied') onApplied?.(proposal)
-    void queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) })
-    void queryClient.invalidateQueries({ queryKey: ['agent-artefacts'] })
-    void queryClient.invalidateQueries({ queryKey: ['ta-script'] })
-    void queryClient.invalidateQueries({ queryKey: ['ta-scripts'] })
-    void queryClient.invalidateQueries({ queryKey: ['ta-rules'] })
   }
-  const settle = useMutation({
+  const settle = useAction({
     mutationFn: (apply: boolean) =>
       api.settleAgentProposal(conversationId, proposal.id, apply, apply && intoEditor && proposal.kind === 'script'),
+    invalidates: settledKeys,
+    failure: 'inline',
     onSuccess: settled,
   })
   // A change of settings: checked as a save would be, then saved at the revision it was checked at.
@@ -254,15 +254,14 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   const catalog = useQuery({
     queryKey: ['config-catalog'], queryFn: api.configCatalog, staleTime: Infinity, enabled: reviewing,
   })
-  const save = useMutation({
+  const save = useAction({
     mutationFn: (revision: string) => api.saveAgentSettings(conversationId, proposal.id, revision),
-    onSuccess: async (saved) => {
+    invalidates: [...settledKeys, ['config'], ['config-backups'], ['config-history'], ['session']],
+    success: { title: 'Configuration saved', description: `From the agent's proposal: ${proposal.title}.` },
+    failure: 'inline',
+    onSuccess: (saved) => {
       setReviewing(false)
       settled(saved)
-      toast({ title: 'Configuration saved', description: `From the agent's proposal: ${proposal.title}.`, tone: 'success' })
-      await Promise.all(
-        ['config', 'config-backups', 'config-history', 'session'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      )
     },
   })
   const review = () => {
@@ -278,7 +277,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
     : kind === 'new_script' ? 'Create the script'
       : kind === 'new_rule' ? `Create the rule (${proposal.new_rule!.mode === 'shadow' ? 'in shadow' : 'off'})` : 'Change the rule'
   const conflict = settle.error instanceof ApiError && settle.error.status === 409
-  const savedConflict = save.error instanceof ApiError && save.error.status === 409
+  const savedConflict = isConfigSavedMeanwhile(save.error)
   const Icon = KIND_ICON[kind]
 
   return (
@@ -373,7 +372,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
       {settle.error && (
         <Alert tone="danger" role="alert">
           <AlertDescription>
-            {settle.error.message}
+            {describe(settle.error)}
             {conflict && isScript && ' Ask the agent to make its change on the version saved since.'}
           </AlertDescription>
         </Alert>
@@ -390,7 +389,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
           error={
             savedConflict
               ? 'The configuration was saved by someone else since this preview: close this dialog and preview it again.'
-              : (save.error?.message ?? (preview.isError ? preview.error.message : null))
+              : (save.error ?? (preview.isError ? preview.error : null))
           }
           onConfirm={() => preview.data && save.mutate(preview.data.revision)}
           onClose={() => setReviewing(false)}

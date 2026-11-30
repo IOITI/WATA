@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Select } from 'ioiti-ui'
+import { Button, ErrorText, Select } from 'ioiti-ui'
 
 import { api } from '@/lib/api'
 
@@ -39,11 +39,7 @@ export function ResearchFiles() {
       <Button variant="ghost" size="sm" pending={change.isPending} onClick={() => change.mutate({ enabled: !status.enabled })}>
         {status.enabled ? 'Stop writing them' : 'Write them'}
       </Button>
-      {(status.error || change.error) && (
-        <span role="alert" className="text-negative">
-          {change.error?.message ?? status.error}
-        </span>
-      )}
+      <ErrorText error={[change.error, status.error]} className="text-xs" />
     </div>
   )
 }

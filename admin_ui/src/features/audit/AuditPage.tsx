@@ -62,14 +62,14 @@ export function AuditPage() {
         description={`Every sign-in and every action taken through this interface. Times are in ${timezone}.`}
         actions={<ExportButton name="wata-audit" rows={entries ?? []} columns={AUDIT_CSV} />}
       />
-      <QueryState isPending={auditQuery.isPending} error={auditQuery.error} hasData={!!entries}>
-        {entries && (
+      <QueryState query={auditQuery}>
+        {({ items }) => (
           <AdvancedDataTable<AuditEntry>
             title="Actions"
             searchPlaceholder="Search action, detail, address…"
             emptyTitle="Nothing recorded yet"
             emptyDescription="Sign-ins and actions taken from this interface are listed here."
-            data={entries}
+            data={items}
             columns={columns}
             getRowId={(row) => `${row.at}-${row.action}`}
             defaultPageSize={20}

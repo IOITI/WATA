@@ -1,4 +1,18 @@
-import { formatDateTime, formatDuration, formatTime, Panel, Skeleton, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import {
+  ErrorText,
+  formatDateTime,
+  formatDuration,
+  formatTime,
+  Panel,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  useDescribeError,
+} from 'ioiti-ui'
 import { CircleCheck } from 'lucide-react'
 import { useMemo } from 'react'
 
@@ -33,6 +47,7 @@ interface GapsPanelProps {
  * instrument has, and those of the instrument shown.
  */
 export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'trading hours' }: GapsPanelProps) {
+  const describe = useDescribeError()
   const gaps = useMemo<(PriceGap | PriceStretch)[] | null | undefined>(
     () => recorded && [...recorded, ...(own?.stretches ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
     [recorded, own],
@@ -54,9 +69,7 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
       bodyClassName="pt-3"
     >
       {gaps === undefined && error ? (
-        <p role="alert" className="text-sm text-negative">
-          The gaps, and the trades and signals on the chart, could not be loaded: {error.message}
-        </p>
+        <ErrorText>The gaps, and the trades and signals on the chart, could not be loaded: {describe(error)}</ErrorText>
       ) : gaps === undefined ? (
         <Skeleton className="h-5 w-64" />
       ) : gaps === null ? (

@@ -157,21 +157,23 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
           </div>
         )}
       </FilterBar>
-      <QueryState isPending={signalsQuery.isPending} error={signalsQuery.error} hasData={!!signalsQuery.data}>
-        <AdvancedDataTable<TaSignal>
-          searchPlaceholder="Search…"
-          emptyTitle="No signal in this period"
-          emptyDescription="The engine journals one each time an alert of a rule becomes a signal."
-          data={signalsQuery.data?.items ?? []}
-          // The latest are loaded: where the period holds more, the table says how many of how many.
-          total={signalsQuery.data?.total}
-          totalNote="The latest ones. Narrow the date range to see older ones."
-          columns={shown}
-          getRowId={(row) => String(row.id)}
-          defaultPageSize={20}
-          // Records: nothing to do with several at once.
-          selectable={false}
-        />
+      <QueryState query={signalsQuery}>
+        {(signals) => (
+          <AdvancedDataTable<TaSignal>
+            searchPlaceholder="Search…"
+            emptyTitle="No signal in this period"
+            emptyDescription="The engine journals one each time an alert of a rule becomes a signal."
+            data={signals.items}
+            // The latest are loaded: where the period holds more, the table says how many of how many.
+            total={signals.total}
+            totalNote="The latest ones. Narrow the date range to see older ones."
+            columns={shown}
+            getRowId={(row) => String(row.id)}
+            defaultPageSize={20}
+            // Records: nothing to do with several at once.
+            selectable={false}
+          />
+        )}
       </QueryState>
     </Panel>
   )

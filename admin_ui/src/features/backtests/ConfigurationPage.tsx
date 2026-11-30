@@ -26,6 +26,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  useDescribeError,
 } from 'ioiti-ui'
 import { CalendarClock, Moon, RotateCcw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -137,6 +138,7 @@ function HistoryPanel({ page, timezone }: { page: PageAnswer; timezone: string }
 }
 
 export function ConfigurationPage() {
+  const describe = useDescribeError()
   const { configId = '' } = useParams()
   const { timezone, backtests_enabled: enabled } = useSession()
   const queryClient = useQueryClient()
@@ -224,7 +226,7 @@ export function ConfigurationPage() {
       {!enabled ? (
         <BacktestsDisabled />
       ) : (
-        <QueryState isPending={pageQuery.isPending} error={pageQuery.error} hasData={!!page}>
+        <QueryState query={pageQuery}>
           {page && item && (
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
@@ -242,9 +244,9 @@ export function ConfigurationPage() {
                     </Button>
                   )}
                 </p>
-                {(rename.error || extend.error) && (
+                {(rename.error ?? extend.error) && (
                   <Alert tone="danger" role="alert">
-                    <AlertDescription>{(rename.error ?? extend.error)?.message}</AlertDescription>
+                    <AlertDescription>{describe(rename.error ?? extend.error)}</AlertDescription>
                   </Alert>
                 )}
               </div>

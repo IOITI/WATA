@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Button, ChangeList, DragToConfirm, QueryState, Dialog, useToast } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, AlertTitle, Button, ChangeList, DragToConfirm, QueryState, Dialog, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useCallback, useMemo, useState } from 'react'
 
 import { diffConfigs, setAt } from '@/features/config/configModel'
@@ -7,7 +8,8 @@ import { DraftProvider, NumberField, SwitchField } from '@/features/config/field
 import { keyChanges } from '@/features/config/keyChanges'
 import { RowsField } from '@/features/config/listFields'
 import type { RowColumn } from '@/features/config/listFields'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { JsonObject, RecorderConfig } from '@/lib/types'
 
 import { instrumentProblems, recorderDraft, recorderWarnings, sectionToSave } from './providers'
@@ -43,7 +45,6 @@ export function RecorderSettingsDialog({ open, start = 'edit', onClose }: Record
     refetchOnWindowFocus: false,
     staleTime: 0,
   })
-  const config = configQuery.data
 
   return (
     <Dialog
@@ -54,17 +55,17 @@ export function RecorderSettingsDialog({ open, start = 'edit', onClose }: Record
       size="xl"
       closeOnBackdrop={false}
     >
-      <QueryState isPending={configQuery.isPending} error={configQuery.error} hasData={!!config}>
-        {/* Another revision read, another draft: what was typed against the old one is not kept. */}
-        {config && open && <RecorderForm key={`${config.revision}|${start}`} config={config} start={start} onClose={onClose} />}
+      <QueryState query={configQuery}>
+        {(config) =>
+          // Another revision read, another draft: what was typed against the old one is not kept.
+          open && <RecorderForm key={`${config.revision}|${start}`} config={config} start={start} onClose={onClose} />}
       </QueryState>
     </Dialog>
   )
 }
 
 function RecorderForm({ config, start, onClose }: { config: RecorderConfig; start: RecorderDialogStart; onClose: () => void }) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const opened = useMemo(() => recorderDraft(config.section, config.defaults), [config])
   const [draft, setDraft] = useState<JsonObject>(() => {
     if (start === 'enable') return { ...opened, enabled: true }
@@ -91,24 +92,18 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
   const warnings = recorderWarnings(opened, draft, config.indices)
   const disabled = !config.editable
 
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.saveRecorderConfig(sectionToSave(config.section, draft, config.defaults), config.revision),
-    onSuccess: async (saved) => {
-      toast({
-        title: 'Price recorder settings saved',
-        description: `Previous version kept as ${saved.backup}. The recorder applies them at its next start.`,
-        tone: 'success',
-      })
-      await Promise.all(
-        // The configuration page holds the file's revision: it must read the new one, or its next save is refused.
-        ['config', 'config-backups', 'session', 'data-recorder-config', 'data-providers', 'data-provider'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      )
-      onClose()
-    },
+    // The configuration page holds the file's revision: it must read the new one, or its next save is refused.
+    invalidates: [['config'], ['config-backups'], ['session'], ['data-recorder-config'], ['data-providers'], ['data-provider']],
+    success: (saved) => ({
+      title: 'Price recorder settings saved',
+      description: `Previous version kept as ${saved.backup}. The recorder applies them at its next start.`,
+    }),
+    failure: 'inline',
+    onSuccess: () => onClose(),
   })
-  const conflict = save.error instanceof ApiError && save.error.status === 409
+  const conflict = isConfigSavedMeanwhile(save.error)
 
   if (reviewing) {
     return (
@@ -140,7 +135,7 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
             <AlertDescription>
               {conflict
                 ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
-                : save.error.message}
+                : describe(save.error)}
             </AlertDescription>
           </Alert>
         )}

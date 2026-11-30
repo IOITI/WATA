@@ -21,7 +21,6 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   })
-  const ledger = query.data
 
   return (
     <Panel
@@ -29,12 +28,13 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
       description="Each closed trade of the period, from its signal to its fills: points of its result lost on the way, a cost positive."
       bodyClassName="pt-2"
     >
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!ledger}>
-        {ledger &&
-          (ledger.summary.trades === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No trade was closed in this period.</p>
-          ) : (
-            <div className={cn('space-y-4 transition-opacity', query.isPlaceholderData && 'opacity-60')}>
+      <QueryState
+        query={query}
+        isEmpty={(ledger) => ledger.summary.trades === 0}
+        empty={<p className="py-6 text-center text-sm text-muted-foreground">No trade was closed in this period.</p>}
+      >
+        {(ledger) => (
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {ledgerTiles(ledger).map((tile) => (
                   <KpiTile key={tile.key} label={tile.label} value={<span className={TONES[tile.tone]}>{tile.value}</span>} hint={tile.hint} />
@@ -71,7 +71,7 @@ export function ExecutionLedgerPanel({ params }: { params: DateRangeParams }) {
                 known from v0.85.0 on.
               </p>
             </div>
-          ))}
+        )}
       </QueryState>
     </Panel>
   )

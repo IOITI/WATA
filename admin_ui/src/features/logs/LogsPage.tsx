@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Button, cn, FilterBar, formatDateTime, Input, PageHeader, QueryState, SelectMenu } from 'ioiti-ui'
+import { Badge, Button, FilterBar, formatDateTime, Input, PageHeader, QueryState, SelectMenu } from 'ioiti-ui'
 import type { BadgeTone } from 'ioiti-ui'
 import { Pause, Play, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
@@ -50,7 +50,6 @@ export function LogsPage() {
     refetchInterval: following ? 3_000 : false,
     placeholderData: keepPreviousData,
   })
-  const tail = tailQuery.data
 
   const serviceOptions = (servicesQuery.data?.services ?? [{ id: service, name: service }]).map((entry) => ({
     value: entry.id,
@@ -92,14 +91,10 @@ export function LogsPage() {
         </Button>
       </FilterBar>
 
-      <QueryState isPending={tailQuery.isPending} error={tailQuery.error} hasData={!!tail}>
-        {tail && (
-          <section
-            className={cn(
-              'overflow-hidden rounded-2xl border border-border/70 bg-surface/50 transition-opacity dark:bg-surface/25 glass-card',
-              tailQuery.isPlaceholderData && 'opacity-60',
-            )}
-          >
+      {/* Another service, level or search keeps the lines there, dimmed, until its own arrive. */}
+      <QueryState query={tailQuery}>
+        {(tail) => (
+          <section className="overflow-hidden rounded-2xl border border-border/70 bg-surface/50 dark:bg-surface/25 glass-card">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 text-xs text-muted-foreground">
               <span>
                 {tail.exists

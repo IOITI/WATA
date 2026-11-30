@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, cn, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiTile, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiTile, Panel, QueryState } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import { useMemo } from 'react'
 
@@ -182,99 +182,95 @@ export function StatisticsTab({ asset, from, to, limits, timeZone }: StatisticsT
   }
 
   return (
-    <QueryState isPending={query.isPending} error={query.error} hasData={!!statistics}>
-      {statistics && (
-        <div className={cn('flex flex-col gap-6 transition-opacity', query.isPlaceholderData && 'opacity-60')}>
-          {days.length === 0 ? (
-            <Panel title="Statistics">
-              <p className="text-sm text-muted-foreground">No bar of this asset in the period.</p>
+    <QueryState query={query}>
+      {(statistics) => days.length === 0 ? (
+        <Panel title="Statistics">
+          <p className="text-sm text-muted-foreground">No bar of this asset in the period.</p>
+        </Panel>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiTile
+              label="Change over the period"
+              value={signed(figures.change, decimals)}
+              hint={`${formatPercent(figures.changePercent, true)} from the first open to the last close`}
+            />
+            <KpiTile
+              label="Range of a day, on average"
+              value={figures.averageRange === null ? '—' : formatNumber(figures.averageRange, decimals)}
+              hint={`${formatPercent(figures.averageRangePercent)} of its open, over ${figures.days} day${figures.days === 1 ? '' : 's'}`}
+            />
+            <KpiTile
+              label="Spread, on average"
+              value={figures.spreadAverage === null ? '—' : formatNumber(figures.spreadAverage, decimals)}
+              hint={
+                statistics.spread
+                  ? `Widest ${figures.spreadWidest === null ? '—' : formatNumber(figures.spreadWidest, decimals)}${
+                      asset.provider === 'dukascopy'
+                        ? ': Dukascopy’s, not Saxo’s'
+                        : asset.provider === 'capital'
+                          ? ': Capital.com’s CFD, not Saxo’s turbos'
+                          : ''
+                    }`
+                  : 'Saxo quotes the index with one price'
+              }
+            />
+            <KpiTile
+              label="Trading time covered"
+              value={figures.covered === null ? '—' : formatPercent(Math.floor(figures.covered * 1000) / 10, false, 1)}
+              hint={`${formatNumber(figures.updates)} quote changes${figures.volume === null ? '' : `, volume ${formatNumber(figures.volume)}`}`}
+            />
+          </div>
+
+          <AdvancedDataTable<AssetDayStatistics>
+            title="Day by day"
+            data={days}
+            columns={columns}
+            getRowId={(row) => row.day}
+            selectable={false}
+            defaultPageSize={10}
+            searchPlaceholder="Search a day…"
+          />
+          <div className="-mt-3 flex justify-end">
+            <ExportButton name={`wata-statistics-${asset.key}`} rows={days} columns={DAY_CSV} />
+          </div>
+
+          {statistics.spread && statistics.spread_by_time.length > 0 && (
+            <Panel
+              title="Spread through the day"
+              description={`The average spread of each half hour, ${timeZone} time.${
+                dearest ? ` Dearest from ${dearest.slot}.` : ''
+              }`}
+            >
+              <SpreadByTimeChart slots={statistics.spread_by_time} decimals={decimals} />
+              <details className="mt-3 text-xs text-muted-foreground">
+                <summary className="w-fit cursor-pointer rounded text-foreground/80 hover:text-foreground">
+                  The figures
+                </summary>
+                <table className="mt-2 w-full max-w-xl text-left tabular-nums">
+                  <thead>
+                    <tr>
+                      <th className="py-1 pr-4 font-medium">From</th>
+                      <th className="py-1 pr-4 text-right font-medium">Average</th>
+                      <th className="py-1 pr-4 text-right font-medium">Widest</th>
+                      <th className="py-1 text-right font-medium">Bars</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {statistics.spread_by_time.map((slot) => (
+                      <tr key={slot.slot} className="border-t border-border/50 text-foreground/80">
+                        <td className="py-1 pr-4">{slot.slot}</td>
+                        <td className="py-1 pr-4 text-right">{slot.spread_average === null ? '—' : formatNumber(slot.spread_average, decimals)}</td>
+                        <td className="py-1 pr-4 text-right">{slot.spread_widest === null ? '—' : formatNumber(slot.spread_widest, decimals)}</td>
+                        <td className="py-1 text-right">{formatNumber(slot.bars)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
             </Panel>
-          ) : (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiTile
-                  label="Change over the period"
-                  value={signed(figures.change, decimals)}
-                  hint={`${formatPercent(figures.changePercent, true)} from the first open to the last close`}
-                />
-                <KpiTile
-                  label="Range of a day, on average"
-                  value={figures.averageRange === null ? '—' : formatNumber(figures.averageRange, decimals)}
-                  hint={`${formatPercent(figures.averageRangePercent)} of its open, over ${figures.days} day${figures.days === 1 ? '' : 's'}`}
-                />
-                <KpiTile
-                  label="Spread, on average"
-                  value={figures.spreadAverage === null ? '—' : formatNumber(figures.spreadAverage, decimals)}
-                  hint={
-                    statistics.spread
-                      ? `Widest ${figures.spreadWidest === null ? '—' : formatNumber(figures.spreadWidest, decimals)}${
-                          asset.provider === 'dukascopy'
-                            ? ': Dukascopy’s, not Saxo’s'
-                            : asset.provider === 'capital'
-                              ? ': Capital.com’s CFD, not Saxo’s turbos'
-                              : ''
-                        }`
-                      : 'Saxo quotes the index with one price'
-                  }
-                />
-                <KpiTile
-                  label="Trading time covered"
-                  value={figures.covered === null ? '—' : formatPercent(Math.floor(figures.covered * 1000) / 10, false, 1)}
-                  hint={`${formatNumber(figures.updates)} quote changes${figures.volume === null ? '' : `, volume ${formatNumber(figures.volume)}`}`}
-                />
-              </div>
-
-              <AdvancedDataTable<AssetDayStatistics>
-                title="Day by day"
-                data={days}
-                columns={columns}
-                getRowId={(row) => row.day}
-                selectable={false}
-                defaultPageSize={10}
-                searchPlaceholder="Search a day…"
-              />
-              <div className="-mt-3 flex justify-end">
-                <ExportButton name={`wata-statistics-${asset.key}`} rows={days} columns={DAY_CSV} />
-              </div>
-
-              {statistics.spread && statistics.spread_by_time.length > 0 && (
-                <Panel
-                  title="Spread through the day"
-                  description={`The average spread of each half hour, ${timeZone} time.${
-                    dearest ? ` Dearest from ${dearest.slot}.` : ''
-                  }`}
-                >
-                  <SpreadByTimeChart slots={statistics.spread_by_time} decimals={decimals} />
-                  <details className="mt-3 text-xs text-muted-foreground">
-                    <summary className="w-fit cursor-pointer rounded text-foreground/80 hover:text-foreground">
-                      The figures
-                    </summary>
-                    <table className="mt-2 w-full max-w-xl text-left tabular-nums">
-                      <thead>
-                        <tr>
-                          <th className="py-1 pr-4 font-medium">From</th>
-                          <th className="py-1 pr-4 text-right font-medium">Average</th>
-                          <th className="py-1 pr-4 text-right font-medium">Widest</th>
-                          <th className="py-1 text-right font-medium">Bars</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {statistics.spread_by_time.map((slot) => (
-                          <tr key={slot.slot} className="border-t border-border/50 text-foreground/80">
-                            <td className="py-1 pr-4">{slot.slot}</td>
-                            <td className="py-1 pr-4 text-right">{slot.spread_average === null ? '—' : formatNumber(slot.spread_average, decimals)}</td>
-                            <td className="py-1 pr-4 text-right">{slot.spread_widest === null ? '—' : formatNumber(slot.spread_widest, decimals)}</td>
-                            <td className="py-1 text-right">{formatNumber(slot.bars)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </details>
-                </Panel>
-              )}
-            </>
           )}
-        </div>
+        </>
       )}
     </QueryState>
   )

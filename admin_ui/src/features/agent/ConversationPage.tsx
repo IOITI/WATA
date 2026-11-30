@@ -2,8 +2,8 @@
 // the next request. It goes on when the page is closed; the bell says when it is done. While it works, the page
 // follows its newest step (useFollowLatest).
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, ButtonLink, Hint, InlineEdit, PageHeader, QueryState, useMainScroll } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, ButtonLink, Hint, InlineEdit, PageHeader, QueryState, useDescribeError, useMainScroll } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useRef } from 'react'
 import { useParams } from 'react-router'
@@ -22,14 +22,12 @@ import { useFollowLatest } from './useFollowLatest'
 
 export function ConversationPage() {
   const { conversationId = '' } = useParams()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const conversation = useConversation(conversationId)
-  const rename = useMutation({
+  const rename = useAction({
     mutationFn: (title: string) => api.renameAgentConversation(conversationId, title),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) })
-      void queryClient.invalidateQueries({ queryKey: ['agent-conversations'] })
-    },
+    invalidates: [conversationKey(conversationId), ['agent-conversations']],
+    failure: 'inline',
   })
   const data = conversation.data
   const drawn = useRef<HTMLDivElement>(null)
@@ -47,7 +45,7 @@ export function ConversationPage() {
   const last = data?.requests[data.requests.length - 1]
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title={data?.title ?? 'Conversation'}
         description={
@@ -77,8 +75,8 @@ export function ConversationPage() {
           )
         }
       />
-      <QueryState isPending={conversation.isPending} error={conversation.error} hasData={!!data}>
-        {data && (
+      <QueryState query={conversation}>
+        {(data) => (
           <div className="mx-auto max-w-4xl space-y-6">
             <InlineEdit label="Title" value={data.title} onSave={(title) => rename.mutateAsync(title).then(() => undefined)} />
             {data.task && <TaskPanel conversation={data} task={data.task} />}
@@ -92,11 +90,11 @@ export function ConversationPage() {
               <AgentComposer conversation={data} floating onSent={follow.follow} />
             </div>
             {rename.error && (
-              <Alert tone="danger" role="alert"><AlertDescription>{rename.error.message}</AlertDescription></Alert>
+              <Alert tone="danger" role="alert"><AlertDescription>{describe(rename.error)}</AlertDescription></Alert>
             )}
           </div>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

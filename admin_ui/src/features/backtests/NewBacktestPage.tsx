@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Button, PageHeader, Panel, QueryState, StepPanels, Stepper } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, AlertTitle, Button, PageHeader, Panel, QueryState, StepPanels, Stepper, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -52,7 +53,7 @@ function initialDraft(
 export function NewBacktestPage() {
   const { timezone, backtests_enabled: enabled } = useSession()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [params] = useSearchParams()
   const againId = params.get('again')
   const ruleId = params.get('rule')
@@ -100,12 +101,11 @@ export function NewBacktestPage() {
     staleTime: 60_000,
   })
 
-  const create = useMutation({
+  const create = useAction({
     mutationFn: () => api.createBacktest(requestOf(draft!, options!, inputs.meta)),
-    onSuccess: async (run) => {
-      await queryClient.invalidateQueries({ queryKey: ['backtests'] })
-      navigate(`/backtests/${run.id}`)
-    },
+    invalidates: [['backtests']],
+    failure: 'inline',
+    onSuccess: (run) => void navigate(`/backtests/${run.id}`),
   })
 
   const problems = draft && options ? [
@@ -159,7 +159,7 @@ export function NewBacktestPage() {
                 {create.error && (
                   <Alert tone="danger" role="alert">
                     <AlertTitle>Not asked for</AlertTitle>
-                    <AlertDescription>{create.error.message}</AlertDescription>
+                    <AlertDescription>{describe(create.error)}</AlertDescription>
                   </Alert>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">

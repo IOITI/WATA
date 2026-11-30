@@ -183,8 +183,8 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
       }
       action={track ? <Badge tone={VERDICT_TONE[track.verdict]}>{VERDICT_LABEL[track.verdict]}</Badge> : undefined}
     >
-      <QueryState isPending={query.isPending} error={query.error} hasData={query.data !== undefined}>
-        {owner === null || !owner || !track ? (
+      <QueryState query={query}>
+        {() => (owner === null || !owner || !track ? (
           <p className="text-sm text-muted-foreground">
             {live ? (
               <>
@@ -237,7 +237,7 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
             )}
             <Guard owner={owner} />
           </div>
-        )}
+        ))}
       </QueryState>
     </Panel>
   )

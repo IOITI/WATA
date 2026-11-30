@@ -4,7 +4,7 @@
 // downloaded for pinets-cli or an agent: `pinets run <script> --data <bars>`.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, Checkbox, Combobox, Input, Panel, Select } from 'ioiti-ui'
+import { Button, Checkbox, Combobox, ErrorText, Input, Panel, Select } from 'ioiti-ui'
 import { ChartSpline, Download, Play } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -303,16 +303,8 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
       </div>
       {!prepared && <p className="text-xs text-muted-foreground">The script runs once it compiles.</p>}
 
-      {runMutation.error && (
-        <p role="alert" className="text-sm text-negative">
-          {runMutation.error.message}
-        </p>
-      )}
-      {response && !response.ok && (
-        <p role="alert" className="whitespace-pre-wrap text-sm text-negative">
-          {response.error.message}
-        </p>
-      )}
+      <ErrorText error={runMutation.error} />
+      {response && !response.ok && <ErrorText error={response.error} className="whitespace-pre-wrap" />}
       {response?.ok && response.op === 'run' && run && (
         <p className="text-xs text-muted-foreground">
           Ran on {response.bars} bars of {tickerText(run.ticker)} in {response.milliseconds} ms: what it found is under the editor.

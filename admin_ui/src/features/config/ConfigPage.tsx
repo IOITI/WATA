@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Button, Loader, PageHeader, QueryState, SaveBar, useToast } from 'ioiti-ui'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, AlertTitle, Button, ErrorText, Loader, PageHeader, QueryState, SaveBar, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLeaveGuard } from 'ioiti-ui/react-router'
 import { useCallback, useMemo, useState } from 'react'
 import { Outlet, useNavigate, useSearchParams } from 'react-router'
@@ -9,7 +10,8 @@ import { AgentSheet } from '@/features/agent/AgentSheet'
 import { withAgent } from '@/features/agent/model'
 import { useAgentState } from '@/features/agent/useConversation'
 import { isSignIn } from '@/features/auth/returnPath'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { ConfigCatalog, ConfigDocument, ConfigHistoryEntry, ConfigSaved, JsonObject, JsonValue } from '@/lib/types'
 
 import { changedParams } from './catalog'
@@ -35,8 +37,7 @@ interface EditorProps {
  * the server finds the change reaches, said before it is written.
  */
 function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved }: EditorProps) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [draft, setDraft] = useState<JsonObject>(doc.config)
   // Bumped to remount the fields (which hold what is being typed) when the draft is replaced.
   const [formVersion, setFormVersion] = useState(0)
@@ -65,15 +66,14 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
       navigate(withAgent(searchParams, made.id))
     },
   })
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => api.saveConfig(draft, doc.revision),
-    onSuccess: async (saved) => {
+    invalidates: [['config'], ['config-backups'], ['config-history'], ['session']],
+    success: (saved) => ({ title: 'Configuration saved', description: `Previous version kept as ${saved.backup}.` }),
+    failure: 'inline',
+    onSuccess: (saved) => {
       setReviewing(false)
       onSaved(saved)
-      toast({ title: 'Configuration saved', description: `Previous version kept as ${saved.backup}.`, tone: 'success' })
-      await Promise.all(
-        ['config', 'config-backups', 'config-history', 'session'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      )
     },
   })
 
@@ -113,7 +113,7 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
     lastSaved,
     dismissSaved,
   }
-  const conflict = save.error instanceof ApiError && save.error.status === 409
+  const conflict = isConfigSavedMeanwhile(save.error)
 
   return (
     <ConfigEditorContext.Provider value={editor}>
@@ -137,7 +137,7 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
       {!reviewing && preview.isError && (
         <Alert tone="danger" role="alert">
           <AlertTitle>This configuration is refused</AlertTitle>
-          <AlertDescription>{preview.error.message}</AlertDescription>
+          <AlertDescription>{describe(preview.error)}</AlertDescription>
         </Alert>
       )}
 
@@ -194,7 +194,7 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
         error={
           conflict
             ? 'The file changed on the server since this page loaded it. Close this dialog and reload the page: your changes will have to be made again.'
-            : (save.error?.message ?? (preview.isError ? preview.error.message : null))
+            : (save.error ?? (preview.isError ? preview.error : null))
         }
         onConfirm={() => save.mutate()}
         onClose={() => setReviewing(false)}
@@ -219,7 +219,7 @@ function ConfigEditor({ catalog, doc, history, lastSaved, onSaved, dismissSaved 
                     It tests what a backtest can test against the live values and says whether the data supports the
                     change. Nothing is saved; your changes stay here.
                   </p>
-                  {askAgent.error && <p className="text-xs text-danger" role="alert">{askAgent.error.message}</p>}
+                  <ErrorText error={askAgent.error} className="text-xs" />
                 </div>
               )}
             </div>
@@ -258,12 +258,8 @@ export function ConfigPage() {
   return (
     <>
       {!(catalog && doc) && <PageHeader title="Configuration" description="Every parameter of config.json." />}
-      <QueryState
-        isPending={catalogQuery.isPending || configQuery.isPending}
-        error={catalogQuery.error ?? configQuery.error}
-        hasData={!!catalog && !!doc}
-      >
-        {catalog && doc && (
+      <QueryState queries={[catalogQuery, configQuery]}>
+        {([catalog, doc]) => (
           <ConfigEditor
             key={doc.revision}
             catalog={catalog}

@@ -2,7 +2,6 @@
 // typed), kind, line and text, and whether the agent may only read it. A change is sent with the revision the page
 // showed: one the agent made meanwhile is never written over unread (409).
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -15,7 +14,9 @@ import {
   Dialog,
   Switch,
   Textarea,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useId, useState } from 'react'
 
 import { ApiError, api } from '@/lib/api'
@@ -23,11 +24,11 @@ import type { AgentMemoryDraft, AgentMemoryEntry, AgentMemoryKind } from '@/lib/
 
 import { draftOf, draftProblem, KIND_HINT, KIND_LABEL, KINDS, MAX_NAME, nameFrom, nameProblem } from './memoryModel'
 
-function errorText(error: Error | null): string | null {
+function errorText(error: Error | null, describe: (error: unknown) => string): string | null {
   if (error instanceof ApiError && error.status === 409) {
     return `${error.message}. Close this and open the entry again to see what it says now.`
   }
-  return error?.message ?? null
+  return error ? describe(error) : null
 }
 
 export function MemoryEntryDialog({ entry, limits, open, onClose, onSaved }: {
@@ -38,20 +39,19 @@ export function MemoryEntryDialog({ entry, limits, open, onClose, onSaved }: {
   onClose: () => void
   onSaved: (saved: AgentMemoryEntry) => void
 }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const id = useId()
   const [draft, setDraft] = useState<AgentMemoryDraft>(() => draftOf(entry))
   // A new entry's name follows its description until it is typed.
   const [named, setNamed] = useState(entry !== null)
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => {
       const sent = { ...draft, description: draft.description.trim(), body: draft.body.trim() }
       return entry ? api.changeAgentMemory(entry.name, { ...sent, revision: entry.revision }) : api.createAgentMemory(sent)
     },
-    onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: ['agent-memory'] })
-      onSaved(saved)
-    },
+    invalidates: [['agent-memory']],
+    failure: 'inline',
+    onSuccess: (saved) => onSaved(saved),
   })
   const change = (part: Partial<AgentMemoryDraft>) => setDraft((current) => ({ ...current, ...part }))
   const problem = draftProblem(draft, limits)
@@ -149,7 +149,7 @@ export function MemoryEntryDialog({ entry, limits, open, onClose, onSaved }: {
         />
         {save.error && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{errorText(save.error)}</AlertDescription>
+            <AlertDescription>{errorText(save.error, describe)}</AlertDescription>
           </Alert>
         )}
       </form>

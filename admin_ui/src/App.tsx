@@ -32,6 +32,7 @@ import { TimingPage } from '@/features/timing/TimingPage'
 import { WatchlistPage } from '@/features/watchlist/WatchlistPage'
 import { ApiError } from '@/lib/api'
 import { errorReporter } from '@/lib/clientErrors'
+import { describeError } from '@/lib/errorWords'
 
 // Pages of charts, loaded when they are opened.
 const PerformancePage = lazy(() =>
@@ -427,7 +428,7 @@ export default function App() {
           script (`ioiti({ themeStorageKey })` in vite.config.ts); animations as the system's
           "reduce motion" setting says; the name ending every tab's title; what a page failed
           with, to the admin's log. */}
-      <IoitiProvider appName={APP_NAME} onError={reportError}>
+      <IoitiProvider appName={APP_NAME} onError={reportError} describeError={describeError}>
         <RouterProvider router={router} />
       </IoitiProvider>
     </QueryClientProvider>

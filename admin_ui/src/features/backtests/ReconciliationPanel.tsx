@@ -28,7 +28,7 @@ export function ReconciliationPanel({ runId }: { runId: string }) {
       title="Against real trades"
       description="Each trade of the replay beside WATA's real position of the same signal, and the trades only one side made: how far a backtest's figures are from what WATA does."
     >
-      <QueryState isPending={reconciliationQuery.isPending} error={reconciliationQuery.error} hasData={!!reconciliationQuery.data}>
+      <QueryState query={reconciliationQuery}>
         {!found || !verdict ? (
           <p className="text-sm text-muted-foreground">Not set beside WATA’s positions: the run was made before they were kept with it.</p>
         ) : (

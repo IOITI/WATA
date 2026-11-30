@@ -29,6 +29,7 @@ import {
   ScrollProgressNav,
   Select,
   Skeleton,
+  useDescribeError,
   useMainScroll,
 } from 'ioiti-ui'
 import { ChartSpline, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
@@ -202,6 +203,7 @@ export function SignalRulePage() {
   )
   const [editing, setEditing] = useState(false)
   const scroller = useMainScroll()
+  const describe = useDescribeError()
 
   // The day drawn: the address's (?day=), else today, or the last weekday.
   const [now] = useState(() => Date.now())
@@ -256,7 +258,7 @@ export function SignalRulePage() {
     : null
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title={rule?.name ?? 'Signal rule'}
         description={rule
@@ -279,8 +281,8 @@ export function SignalRulePage() {
         )}
       />
 
-      <QueryState isPending={rulesQuery.isPending} error={rulesQuery.error} hasData={Boolean(rule)}>
-        {rule && rules && (
+      <QueryState query={rulesQuery}>
+        {(rules) => rule && (
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={MODE_TONE[rule.mode]} dot={rule.mode === 'live'} pulse={rule.mode === 'live'}>
@@ -304,7 +306,7 @@ export function SignalRulePage() {
             </div>
             {modeMutation.error && !changing && (
               <Alert tone="danger" role="alert">
-                <AlertDescription>{conflictText(modeMutation.error)}</AlertDescription>
+                <AlertDescription>{conflictText(modeMutation.error) ?? describe(modeMutation.error)}</AlertDescription>
               </Alert>
             )}
             <AgentVerdict about={`rule:${rule.id}`} changedAt={rule.run_changed_at} />
@@ -399,12 +401,12 @@ export function SignalRulePage() {
               ) : (
                 <div className="space-y-3">
                   <DayStepper day={day} first={first} last={opening} onDay={toDay} />
-                  <QueryState isPending={dayQuery.isPending} error={dayQuery.error} hasData={Boolean(dayQuery.data)}>
-                    {dayQuery.data && (
+                  <QueryState query={dayQuery}>
+                    {(answer) => (
                       <div className="space-y-2">
                         <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
                           <RunDayChart
-                            answer={dayQuery.data}
+                            answer={answer}
                             day={day}
                             signals={[]}
                             trades={[]}
@@ -415,13 +417,13 @@ export function SignalRulePage() {
                           />
                         </Suspense>
                         <p className="text-xs text-muted-foreground">
-                          {dayQuery.data.signals.length === 0
+                          {answer.signals.length === 0
                             ? 'No signal that engine day.'
-                            : `${dayQuery.data.signals.length} signal${dayQuery.data.signals.length === 1 ? '' : 's'} that engine day, on the bar each was raised on.`}
+                            : `${answer.signals.length} signal${answer.signals.length === 1 ? '' : 's'} that engine day, on the bar each was raised on.`}
                         </p>
-                        {dayQuery.data.notes.length > 0 && (
+                        {answer.notes.length > 0 && (
                           <Alert tone="neutral">
-                            <AlertDescription>{dayQuery.data.notes.join(' ')}</AlertDescription>
+                            <AlertDescription>{answer.notes.join(' ')}</AlertDescription>
                           </Alert>
                         )}
                       </div>
@@ -447,7 +449,7 @@ export function SignalRulePage() {
                   The backtests are switched off (<code>admin.backtests_enabled</code>): nothing is traded on paper.
                 </p>
               ) : (
-                <QueryState isPending={paperQuery.isPending} error={paperQuery.error} hasData={Boolean(paperQuery.data)}>
+                <QueryState query={paperQuery}>
                   <div className="flex flex-col gap-5">
                     <PaperReport owner={rule.id} name={rule.name} entry={paper} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
                     <section aria-label={`Days on paper of ${rule.name}`} className="space-y-2">
@@ -490,7 +492,7 @@ export function SignalRulePage() {
               title="History"
               description="What it ran over time: its making, each change of what it runs, and its switches into and out of live, as the audit trail recorded them."
             >
-              <QueryState isPending={historyQuery.isPending} error={historyQuery.error} hasData={Boolean(historyQuery.data)}>
+              <QueryState query={historyQuery}>
                 {items.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Nothing kept of it yet.</p>
                 ) : (
@@ -526,6 +528,6 @@ export function SignalRulePage() {
         onDelete={(target) => deleteMutation.mutate(target)}
       />
       {rule && <AgentSheet subject={{ kind: 'rule', id: rule.id, label: rule.name }} />}
-    </div>
+    </>
   )
 }

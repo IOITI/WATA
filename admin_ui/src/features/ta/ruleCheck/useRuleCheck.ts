@@ -2,8 +2,8 @@
 // server when first asked, a run test waits for the Pine studies. While one is waiting or
 // under way, or reports are being made, they are read again every few seconds.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useToast } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { useAction } from 'ioiti-ui/react-query'
 
 import { api } from '@/lib/api'
 import type { RuleChecksState, RuleTestAsked } from '@/lib/types'
@@ -52,15 +52,9 @@ export function useLuxalgoRuleCheck(slug: string, enabled: boolean) {
 
 /** A run test asked: said when refused, the reports read again so the page follows it. */
 export function useAskRuleTest(ask: (body: RuleTestAsked) => Promise<RuleChecksState>) {
-  const queryClient = useQueryClient()
-  const toast = useToast()
-  return useMutation({
+  return useAction({
     mutationFn: ask,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['rule-check'] })
-      void queryClient.invalidateQueries({ queryKey: ['rule-checks'] })
-    },
-    onError: (error) =>
-      toast({ title: 'The run test was not asked', description: error instanceof Error ? error.message : String(error), tone: 'danger' }),
+    invalidates: [['rule-check'], ['rule-checks']],
+    failureTitle: 'The run test was not asked',
   })
 }

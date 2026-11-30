@@ -122,8 +122,8 @@ export function AssetPage() {
     return <NotFound refused={detailsQuery.error.message.endsWith('.') ? detailsQuery.error.message : `${detailsQuery.error.message}.`} />
   }
   return (
-    <QueryState isPending={detailsQuery.isPending} error={detailsQuery.error} hasData={!!detailsQuery.data}>
-      {detailsQuery.data && <AssetView details={detailsQuery.data} />}
+    <QueryState query={detailsQuery}>
+      {(data) => <AssetView details={data} />}
     </QueryState>
   )
 }

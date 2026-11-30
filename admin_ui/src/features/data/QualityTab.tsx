@@ -6,7 +6,7 @@ import { availabilityOf, instrumentFacts } from '@/features/prices/availability'
 import { daysBetween } from '@/features/prices/chartData'
 import { GapsPanel } from '@/features/prices/GapsPanel'
 import { api } from '@/lib/api'
-import type { AssetDayStatistics, AssetLimits, DataAsset } from '@/lib/types'
+import type { AssetLimits, DataAsset } from '@/lib/types'
 
 import { Facts } from './Facts'
 
@@ -28,7 +28,6 @@ function CoverageByDay({ asset, from, to, limits, timeZone }: Omit<QualityTabPro
     queryFn: tooLong ? skipToken : () => api.assetStatistics(asset.ref, { from, to }),
     placeholderData: keepPreviousData,
   })
-  const days: AssetDayStatistics[] = query.data?.days ?? []
   return (
     <Panel
       title="Trading time covered, day by day"
@@ -39,8 +38,8 @@ function CoverageByDay({ asset, from, to, limits, timeZone }: Omit<QualityTabPro
           Worked out for {limits.statistics} days at most: choose a shorter period above.
         </p>
       ) : (
-        <QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}>
-          {days.length === 0 ? (
+        <QueryState query={query}>
+          {({ days }) => days.length === 0 ? (
             <p className="text-sm text-muted-foreground">No bar of this asset in the period.</p>
           ) : (
             <Table density="tight" className="min-w-[32rem] tabular-nums">
@@ -103,7 +102,7 @@ function RecordedQuality({ asset, from, to, limits, timeZone }: Omit<QualityTabP
             : 'From every bar of the period, in trading hours and outside the recorder’s own gaps.'
         }
       >
-        <QueryState isPending={availabilityQuery.isPending} error={availabilityQuery.error} hasData={!!availability}>
+        <QueryState query={availabilityQuery}>
           <Facts facts={facts} />
         </QueryState>
       </Panel>
@@ -141,8 +140,8 @@ function HistoryQuality({ asset, from, to, limits, timeZone, downloads }: Qualit
         description="Dukascopy's files are by day of UTC. A day is written only once every one of its hours was fetched."
       >
         {downloads ? (
-          <QueryState isPending={coverageQuery.isPending} error={coverageQuery.error} hasData={!!coverageQuery.data}>
-            {coverageQuery.data && <Coverage days={coverageQuery.data.days} />}
+          <QueryState query={coverageQuery}>
+            {(coverage) => <Coverage days={coverage.days} />}
           </QueryState>
         ) : (
           <p className="text-sm text-muted-foreground">

@@ -11,7 +11,9 @@ import {
   Dialog,
   SelectMenu,
   Switch,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -32,6 +34,7 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
   const [symbol, setSymbol] = useState(offered[0]?.symbol ?? '')
   const chosen = offered.find((entry) => entry.symbol === symbol)
   const [label, setLabel] = useState(chosen?.label ?? '')
+  const describe = useDescribeError()
   const add = useMutation({ mutationFn: () => api.addHistoryInstrument({ symbol, label }), onSuccess: onAdded })
 
   if (offered.length === 0) {
@@ -63,7 +66,7 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
       </p>
       {add.error && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{add.error.message}</AlertDescription>
+          <AlertDescription>{describe(add.error)}</AlertDescription>
         </Alert>
       )}
     </div>
@@ -73,10 +76,13 @@ function AddInstrument({ offered, onAdded }: { offered: HistoryOffer[]; onAdded:
 function Settings({ provider }: { provider: DukascopyProviderDetails }) {
   const { timezone } = useSession()
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const refresh = (keys: string[] = CHANGED) =>
     Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
-  const keepMutation = useMutation({ mutationFn: api.keepHistory, onSuccess: () => refresh() })
-  const removeMutation = useMutation({ mutationFn: api.removeHistoryInstrument, onSuccess: () => refresh(REMOVED) })
+  const keepMutation = useAction({ mutationFn: api.keepHistory, invalidates: CHANGED.map((key) => [key]), failure: 'inline' })
+  const removeMutation = useAction({
+    mutationFn: api.removeHistoryInstrument, invalidates: REMOVED.map((key) => [key]), failure: 'inline',
+  })
   const keep = provider.keep
   // Never more days kept up to date than kept on the disk: those would be fetched again as soon as removed.
   const keepDays = (keep ? [...new Set([...KEEP_DAYS, keep.days])].sort((a, b) => a - b) : KEEP_DAYS).filter(
@@ -181,7 +187,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
 
       {failure && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{failure.message}</AlertDescription>
+          <AlertDescription>{describe(failure)}</AlertDescription>
         </Alert>
       )}
     </div>
@@ -208,8 +214,8 @@ export function HistorySettingsDialog({ open, onClose }: { open: boolean; onClos
         </Button>
       }
     >
-      <QueryState isPending={providerQuery.isPending} error={providerQuery.error} hasData={!!providerQuery.data}>
-        {providerQuery.data && <Settings provider={providerQuery.data} />}
+      <QueryState query={providerQuery}>
+        {(provider) => <Settings provider={provider} />}
       </QueryState>
     </Dialog>
   )

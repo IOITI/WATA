@@ -1,10 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, formatDateTime, Hint, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Rocket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
-import { ApiError, api } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { ReleaseApply, ReleaseContainer, ReleaseState } from '@/lib/types'
 
 import {
@@ -72,17 +72,17 @@ function ApplyDialog({
   onClose: () => void
   onAsked: (requestId: string) => void
 }) {
-  const queryClient = useQueryClient()
   const [anyway, setAnyway] = useState(false)
   const entries = waitingContainers(state).filter((entry) => ids?.includes(entry.container))
   const held = entries.filter((entry) => state.held[entry.container])
   const careful = entries.some(isCareful)
   const newest = state.status.newest
-  const mutation = useMutation({
+  const mutation = useAction({
     mutationFn: () => api.applyRelease(entries.map((entry) => entry.container), held.length > 0 && anyway),
-    onSuccess: async ({ request }) => {
+    invalidates: [['release']],
+    failure: 'inline',
+    onSuccess: ({ request }) => {
       onAsked(request.id)
-      await queryClient.invalidateQueries({ queryKey: ['release'] })
       close()
     },
   })
@@ -100,11 +100,7 @@ function ApplyDialog({
       doneLabel="Asked"
       pending={mutation.isPending}
       blocked={held.length > 0 && !anyway}
-      error={
-        mutation.error instanceof ApiError && mutation.error.status === 403
-          ? 'Operator actions are disabled in the configuration (admin.actions_enabled).'
-          : (mutation.error?.message ?? null)
-      }
+      error={mutation.error}
       warning={
         careful
           ? 'A container that trades or records stops for seconds to a minute while it is recreated: no signal is taken, no exit decided, no bar recorded by it meanwhile.'
@@ -285,15 +281,15 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
           </Hint>
         )
       }
-      bodyClassName="space-y-4 pt-2"
+      // A column's gap, not a margin: it reaches QueryState's parts.
+      bodyClassName="flex flex-col gap-4 pt-2"
     >
-      <QueryState isPending={releaseQuery.isPending} error={releaseQuery.error} hasData={!!state}>
-        {state && !state.available && (
+      <QueryState query={releaseQuery}>
+        {(state) => !state.available ? (
           <Alert tone="neutral">
             <AlertDescription>{state.error}</AlertDescription>
           </Alert>
-        )}
-        {state?.available && (
+        ) : (
           <>
             <p className="text-sm">
               {releaseSaid(state)}

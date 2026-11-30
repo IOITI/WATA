@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, cn, formatNumber, KpiTile, QueryState, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, formatNumber, KpiTile, QueryState, SignedValue } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
@@ -51,8 +51,8 @@ export function TradesTab({ asset, from, to, timeZone }: TradesTabProps) {
   const index = asset.role === 'underlying'
 
   return (
-    <QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}>
-      <div className={cn('flex flex-col gap-6 transition-opacity', query.isPlaceholderData && 'opacity-60')}>
+    <QueryState query={query}>
+      <>
         <div className="grid gap-4 sm:grid-cols-3">
           <KpiTile
             label="Positions"
@@ -80,7 +80,7 @@ export function TradesTab({ asset, from, to, timeZone }: TradesTabProps) {
               : undefined
           }
         />
-      </div>
+      </>
     </QueryState>
   )
 }

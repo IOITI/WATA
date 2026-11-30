@@ -69,8 +69,8 @@ export function ScriptBacktestsTab({ script }: { script: TaScriptSummary }) {
           />
         </label>
       </FilterBar>
-      <QueryState isPending={runsQuery.isPending} error={runsQuery.error} hasData={Boolean(runs)}>
-        {runs && (
+      <QueryState query={runsQuery}>
+        {({ items: runs }) => (
           <RunsTable
             rows={rows}
             all={runs}

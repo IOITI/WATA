@@ -111,8 +111,8 @@ export function ContextWindow({ conversation, model, models }: {
           <p className="text-sm font-semibold text-foreground">Context window</p>
           {model && <p className="text-xs text-muted-foreground">{model.label}</p>}
         </div>
-        <QueryState isPending={view.isPending} error={view.error} hasData={!!view.data}>
-          {view.data && <Details view={view.data} models={models} />}
+        <QueryState query={view}>
+          {(data) => <Details view={data} models={models} />}
         </QueryState>
       </div>
     </Popover>

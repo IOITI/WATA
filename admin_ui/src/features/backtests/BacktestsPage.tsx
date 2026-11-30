@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Tabs, Button, ButtonLink, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Tabs, Button, ButtonLink, ErrorText, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { FlaskConical, Newspaper, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -94,18 +95,15 @@ function RemakeLine({
   remaking: BacktestRemaking | null
   byId: ReadonlyMap<string, BacktestRunListed>
 }) {
-  const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const preview = useQuery({ queryKey: ['backtests-remake'], queryFn: api.remakePreview, enabled: asking })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['backtests'] })
-  const ask = useMutation({
+  const ask = useAction({
     mutationFn: () => api.remakeBacktests({ stale: true }),
-    onSuccess: () => {
-      setAsking(false)
-      void refresh()
-    },
+    invalidates: [['backtests']],
+    failure: 'inline',
+    onSuccess: () => setAsking(false),
   })
-  const stop = useMutation({ mutationFn: api.stopRemaking, onSuccess: () => void refresh() })
+  const stop = useAction({ mutationFn: api.stopRemaking, invalidates: [['backtests']] })
   const active = remaking !== null && (remaking.waiting > 0 || remaking.under_way.length > 0)
 
   let line = null
@@ -179,8 +177,8 @@ function RemakeLine({
           </>
         }
       >
-        <QueryState isPending={preview.isPending} error={preview.error} hasData={Boolean(found)}>
-          {found && (
+        <QueryState query={preview}>
+          {(found) => (
             <div className="flex flex-col gap-2 text-sm leading-relaxed text-text-secondary">
               <p>
                 {found.runs} run{found.runs === 1 ? '' : 's'}
@@ -195,11 +193,7 @@ function RemakeLine({
             </div>
           )}
         </QueryState>
-        {ask.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {ask.error.message}
-          </p>
-        )}
+        <ErrorText error={ask.error} className="mt-2" />
       </Dialog>
     </>
   )
@@ -207,7 +201,6 @@ function RemakeLine({
 
 export function BacktestsPage() {
   const { backtests_enabled: enabled } = useSession()
-  const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const view: View = params.get('view') === 'runs' ? 'runs' : 'configurations'
   const filter = configurationFilterOf(params)
@@ -294,13 +287,11 @@ export function BacktestsPage() {
     [params],
   )
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['backtests'] })
-  const clearMutation = useMutation({
+  const clearMutation = useAction({
     mutationFn: api.removeFormerBacktests,
-    onSuccess: () => {
-      void refresh()
-      setClearing(false)
-    },
+    invalidates: [['backtests']],
+    failure: 'inline',
+    onSuccess: () => setClearing(false),
   })
 
   return (
@@ -329,7 +320,7 @@ export function BacktestsPage() {
         <BacktestsDisabled />
       ) : (
         <div className="flex flex-col gap-6">
-          <QueryState isPending={runsQuery.isPending} error={runsQuery.error} hasData={!!runs}>
+          <QueryState query={runsQuery}>
             {runs && (
               <div className="flex flex-col gap-2">
                 <Tabs
@@ -357,7 +348,7 @@ export function BacktestsPage() {
                 )}
                 <RemakeLine stale={runs.filter(remakable).length} remaking={runsQuery.data?.remaking ?? null} byId={byId} />
                 {view === 'configurations' ? (
-                  <QueryState isPending={configurationsQuery.isPending} error={configurationsQuery.error} hasData={!!configurations}>
+                  <QueryState query={configurationsQuery}>
                     <ConfigurationsTable
                       rows={shownConfigurations}
                       judged={judgedConfigurations}
@@ -440,11 +431,7 @@ export function BacktestsPage() {
           The runs of the backtester this one replaced, on a model of the turbo, and its measures of the turbo. Nothing
           reads them any more. The prices downloaded from Dukascopy are kept.
         </p>
-        {clearMutation.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {clearMutation.error.message}
-          </p>
-        )}
+        <ErrorText error={clearMutation.error} className="mt-2" />
       </Dialog>
     </>
   )

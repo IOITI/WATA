@@ -2,7 +2,7 @@
 // calibrated run (src/admin/live_check.py): day by day, where the result went between them (the bridge, in points of the
 // turbo, which adds up), and what the live trades measure for the next backtest. GET /api/ta/rules/{id}/live-check.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -24,7 +24,9 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -90,7 +92,7 @@ export function BridgeSegment({ segment }: { segment: LiveCheckSegment }) {
 
 /** The configuration linked as the rule's backtest, whether it plays its strategy, and its nightly; or a way to link one. */
 function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [choosing, setChoosing] = useState(false)
   const [chosen, setChosen] = useState('')
   const candidates = useQuery({
@@ -98,22 +100,20 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
     queryFn: () => api.liveCheckCandidates(rule.id),
     enabled: choosing,
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['live-check', rule.id] })
-  const link = useMutation({
+  const link = useAction({
     mutationFn: (configuration: string) => api.linkLiveCheck(rule.id, configuration),
-    onSuccess: async () => {
-      setChoosing(false)
-      await refresh()
-    },
+    invalidates: [['live-check', rule.id]],
+    failure: 'inline',
+    onSuccess: () => setChoosing(false),
   })
-  const unlink = useMutation({ mutationFn: () => api.unlinkLiveCheck(rule.id), onSuccess: refresh })
-  const nightly = useMutation({
+  const unlink = useAction({ mutationFn: () => api.unlinkLiveCheck(rule.id), invalidates: [['live-check', rule.id]], failure: 'inline' })
+  const nightly = useAction({
     mutationFn: (configuration: string) => api.changeBacktestConfiguration(configuration, { nightly: { on: true } }),
-    onSuccess: refresh,
+    invalidates: [['live-check', rule.id]],
+    failure: 'inline',
   })
 
   if (!check.link || choosing) {
-    const items = candidates.data?.items ?? []
     return (
       <div className="space-y-2 text-sm">
         <p className="text-muted-foreground">
@@ -126,8 +126,8 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
             Link a backtest
           </Button>
         ) : (
-          <QueryState isPending={candidates.isPending} error={candidates.error} hasData={Boolean(candidates.data)}>
-            {items.length === 0 ? (
+          <QueryState query={candidates}>
+            {({ items }) => items.length === 0 ? (
               <p className="text-muted-foreground">No configuration plays its strategy: make a backtest from the rule first.</p>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
@@ -154,7 +154,7 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
         )}
         {link.error && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{link.error.message}</AlertDescription>
+            <AlertDescription>{describe(link.error)}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -203,7 +203,7 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
       </div>
       {(nightly.error || unlink.error) && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{(nightly.error ?? unlink.error)?.message}</AlertDescription>
+          <AlertDescription>{describe(nightly.error ?? unlink.error)}</AlertDescription>
         </Alert>
       )}
     </div>
@@ -280,7 +280,6 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
 export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; enabled: boolean; className?: string }) {
   const { timezone } = useSession()
   const query = useQuery({ queryKey: ['live-check', rule.id], queryFn: () => api.liveCheck(rule.id), enabled, staleTime: 60_000 })
-  const check = query.data
 
   return (
     <Panel
@@ -294,8 +293,8 @@ export function LiveCheckPanel({ rule, enabled, className }: { rule: TaRule; ena
           The backtests are switched off (<code>admin.backtests_enabled</code>): nothing is set beside its live days.
         </p>
       ) : (
-        <QueryState isPending={query.isPending} error={query.error} hasData={Boolean(check)}>
-          {check && (
+        <QueryState query={query}>
+          {(check) => (
             <div className="flex flex-col gap-5">
               <LinkedBacktest rule={rule} check={check} />
               {!check.database && (

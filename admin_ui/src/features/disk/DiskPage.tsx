@@ -511,14 +511,14 @@ export function DiskPage() {
   const query = useQuery({ queryKey: ['disk'], queryFn: api.disk, refetchInterval: 300_000 })
   const overview = query.data
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <PageHeader
         title="Disk"
         description="The server's disk, sampled every hour on the host: what WATA's data takes of it, and where it goes."
         actions={overview && <StatusBadge status={LEVEL_STATUS[overview.judged.level]} label={LEVEL_LABEL[overview.judged.level]} />}
       />
-      <QueryState isPending={query.isPending} error={query.error} hasData={Boolean(overview)}>
-        {overview && (
+      <QueryState query={query}>
+        {(overview) => (
           <>
             {overview.judged.level === 'none' ? (
               <Alert tone="neutral">
@@ -551,6 +551,6 @@ export function DiskPage() {
           </>
         )}
       </QueryState>
-    </div>
+    </>
   )
 }

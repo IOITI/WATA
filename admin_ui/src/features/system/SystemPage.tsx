@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -17,8 +17,8 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-  useToast,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -137,14 +137,12 @@ function Watchlist({ health, timeZone }: { health: Health; timeZone: string }) {
 }
 
 function DailyReport() {
-  const toast = useToast()
   const [confirming, setConfirming] = useState(false)
-  const reportMutation = useMutation({
+  const reportMutation = useAction({
     mutationFn: api.requestDailyStats,
-    onSuccess: () => {
-      setConfirming(false)
-      toast({ title: 'Daily report requested', description: 'It arrives on Telegram.', tone: 'success' })
-    },
+    success: { title: 'Daily report requested', description: 'It arrives on Telegram.' },
+    failure: 'inline',
+    onSuccess: () => setConfirming(false),
   })
 
   return (
@@ -165,7 +163,7 @@ function DailyReport() {
         confirmLabel="Slide to request"
         doneLabel="Requested"
         pending={reportMutation.isPending}
-        error={reportMutation.error?.message}
+        error={reportMutation.error}
         onConfirm={() => reportMutation.mutate()}
         onClose={() => setConfirming(false)}
         description={
@@ -198,8 +196,8 @@ export function SystemPage() {
 
       <SaxoCallbackOutcome />
 
-      <QueryState isPending={healthQuery.isPending} error={healthQuery.error} hasData={!!health}>
-        {health && (
+      <QueryState query={healthQuery}>
+        {(health) => (
           <Panel
             title="Services"
             description="Whether each service does its work: what it answers, what the trader and the position monitor say of themselves every fifteen seconds, the consumers on its queue, or the start and stop lines of its log. What Docker says of the containers is below."

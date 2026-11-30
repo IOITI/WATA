@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, formatDay, formatNumber, formatPercent, Matrix, Panel, QueryState } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, Button, ErrorText, formatDay, formatNumber, formatPercent, Matrix, Panel, QueryState } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -84,25 +85,22 @@ export function SweepPanel({
   noise?: readonly BacktestNoiseLevel[]
 }) {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const [metricId, setMetricId] = useState(METRICS[0].id)
   const noisy = noise !== undefined
   // A stress chooses nothing: all its days are what it says.
   const choosing = !stress && !noisy
   const [part, setPart] = useState<Part>(choosing ? 'tuning' : 'whole')
   const sweepQuery = useQuery({ queryKey: ['backtest-sweep', runId], queryFn: () => api.backtestSweep(runId), staleTime: Infinity })
-  const sweep = sweepQuery.data
   const labels = {
     ...Object.fromEntries(fields.map((field) => [field.name, field.label])),
     ...(stress ? STRESS_AXES : {}),
     ...(noisy ? NOISE_AXES : {}),
   }
-  const cellRun = useMutation({
+  const cellRun = useAction({
     mutationFn: (cell: number) => api.runSweepCell(runId, cell),
-    onSuccess: async (run) => {
-      await queryClient.invalidateQueries({ queryKey: ['backtests'] })
-      navigate(`/backtests/${run.id}`)
-    },
+    invalidates: [['backtests']],
+    failure: 'inline',
+    onSuccess: (run) => void navigate(`/backtests/${run.id}`),
   })
   const metric = METRICS.find((entry) => entry.id === metricId) ?? METRICS[0]
 
@@ -117,88 +115,83 @@ export function SweepPanel({
             : 'Each combination traded on the same days and the same signals, with its own account. The values are chosen on the first days; the last ones, held out, say whether the choice holds.'
       }
     >
-      <QueryState isPending={sweepQuery.isPending} error={sweepQuery.error} hasData={!!sweep}>
-        {sweep &&
-          (() => {
-            const verdict = choosing ? sweepVerdict(sweep, labels) : null
-            const stressed = stress ? stressVerdict(sweep) : null
-            const spread = noise ? noiseSentences(noise) : []
-            return (
-              <div className="flex flex-col gap-4">
-                {verdict && (
-                  <Alert tone={verdict.held === false ? 'warning' : 'neutral'}>
-                    <AlertDescription>{verdict.sentence}</AlertDescription>
-                  </Alert>
-                )}
-                {choosing && sweep.plateau && (
-                  <Alert tone={sweep.plateau.knife_edge ? 'warning' : 'neutral'}>
-                    <AlertDescription>
-                      <ul className="flex flex-col gap-1">
-                        {plateauSentences(sweep.plateau, sweep.axes, labels).map((sentence) => (
-                          <li key={sentence}>{sentence}</li>
-                        ))}
-                      </ul>
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {stressed && (
-                  <Alert tone={stressed.holds === false ? 'warning' : 'neutral'}>
-                    <AlertDescription>{stressed.sentence}</AlertDescription>
-                  </Alert>
-                )}
-                {spread.length > 0 && (
-                  <Alert tone="neutral">
-                    <AlertDescription>
-                      <ul className="flex flex-col gap-1">
-                        {spread.map((sentence) => (
-                          <li key={sentence}>{sentence}</li>
-                        ))}
-                      </ul>
-                    </AlertDescription>
-                  </Alert>
-                )}
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Figure shown">
-                  {METRICS.map((entry) => (
-                    <Button key={entry.id} size="sm" variant={entry.id === metric.id ? 'primary' : 'outline'} aria-pressed={entry.id === metric.id} onClick={() => setMetricId(entry.id)}>
+      <QueryState query={sweepQuery}>
+        {(sweep) => {
+          const verdict = choosing ? sweepVerdict(sweep, labels) : null
+          const stressed = stress ? stressVerdict(sweep) : null
+          const spread = noise ? noiseSentences(noise) : []
+          return (
+            <div className="flex flex-col gap-4">
+              {verdict && (
+                <Alert tone={verdict.held === false ? 'warning' : 'neutral'}>
+                  <AlertDescription>{verdict.sentence}</AlertDescription>
+                </Alert>
+              )}
+              {choosing && sweep.plateau && (
+                <Alert tone={sweep.plateau.knife_edge ? 'warning' : 'neutral'}>
+                  <AlertDescription>
+                    <ul className="flex flex-col gap-1">
+                      {plateauSentences(sweep.plateau, sweep.axes, labels).map((sentence) => (
+                        <li key={sentence}>{sentence}</li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
+              )}
+              {stressed && (
+                <Alert tone={stressed.holds === false ? 'warning' : 'neutral'}>
+                  <AlertDescription>{stressed.sentence}</AlertDescription>
+                </Alert>
+              )}
+              {spread.length > 0 && (
+                <Alert tone="neutral">
+                  <AlertDescription>
+                    <ul className="flex flex-col gap-1">
+                      {spread.map((sentence) => (
+                        <li key={sentence}>{sentence}</li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
+              )}
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Figure shown">
+                {METRICS.map((entry) => (
+                  <Button key={entry.id} size="sm" variant={entry.id === metric.id ? 'primary' : 'outline'} aria-pressed={entry.id === metric.id} onClick={() => setMetricId(entry.id)}>
+                    {entry.label}
+                  </Button>
+                ))}
+              </div>
+              {choosing && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Days shown">
+                  {PARTS.map((entry) => (
+                    <Button key={entry.id} size="sm" variant={entry.id === part ? 'primary' : 'outline'} aria-pressed={entry.id === part} onClick={() => setPart(entry.id)}>
                       {entry.label}
                     </Button>
                   ))}
                 </div>
-                {choosing && (
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="Days shown">
-                    {PARTS.map((entry) => (
-                      <Button key={entry.id} size="sm" variant={entry.id === part ? 'primary' : 'outline'} aria-pressed={entry.id === part} onClick={() => setPart(entry.id)}>
-                        {entry.label}
-                      </Button>
-                    ))}
-                  </div>
-                )}
-                <SweepTable
-                  sweep={sweep}
-                  metric={metric}
-                  part={part}
-                  labels={labels}
-                  marked={stress ? 0 : choosing ? verdict?.best : undefined}
-                  markedLabel={stress ? 'As it was' : 'Best on the days to choose on'}
-                  onPick={(cell) => cellRun.mutate(cell)}
-                  disabled={cellRun.isPending}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {!choosing
-                    ? 'All the days of the run, each trade as the whole stake.'
-                    : sweep.held_out_from
-                      ? `Days from ${formatDay(sweep.held_out_from)} are held out (the last ${Math.round(sweep.held_out * 100)} %).`
-                      : 'Too few days to hold any out.'}{' '}
-                  A click on a combination makes it a run of its own, set against random entries.
-                </p>
-                {cellRun.error && (
-                  <p role="alert" className="text-sm text-negative">
-                    {cellRun.error.message}
-                  </p>
-                )}
-              </div>
-            )
-          })()}
+              )}
+              <SweepTable
+                sweep={sweep}
+                metric={metric}
+                part={part}
+                labels={labels}
+                marked={stress ? 0 : choosing ? verdict?.best : undefined}
+                markedLabel={stress ? 'As it was' : 'Best on the days to choose on'}
+                onPick={(cell) => cellRun.mutate(cell)}
+                disabled={cellRun.isPending}
+              />
+              <p className="text-xs text-muted-foreground">
+                {!choosing
+                  ? 'All the days of the run, each trade as the whole stake.'
+                  : sweep.held_out_from
+                    ? `Days from ${formatDay(sweep.held_out_from)} are held out (the last ${Math.round(sweep.held_out * 100)} %).`
+                    : 'Too few days to hold any out.'}{' '}
+                A click on a combination makes it a run of its own, set against random entries.
+              </p>
+              <ErrorText error={cellRun.error} />
+            </div>
+          )
+        }}
       </QueryState>
     </Panel>
   )

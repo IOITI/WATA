@@ -322,8 +322,8 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
       title="Where the result comes from"
       description="The trades by the hour and the weekday they were bought (and both at once), their direction, what sold them, their confidence, how long they were held, the turbo's price and its issuer; by their place against the US open and the kind of day they were made on (its volatility among the run's days, its gap, whether it trended, its US open, its macro news)."
     >
-      <QueryState isPending={breakdownsQuery.isPending} error={breakdownsQuery.error} hasData={!!breakdowns}>
-        {breakdowns && (
+      <QueryState query={breakdownsQuery}>
+        {(breakdowns) => (
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Trades grouped by">
               {DIMENSIONS.filter((candidate) => breakdowns.groups[candidate.id])

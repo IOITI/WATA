@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, DragToConfirm, Hint, QueryState, Dialog } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, DragToConfirm, Hint, QueryState, Dialog, useDescribeError } from 'ioiti-ui'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { ReviewChanges } from '@/features/config/ReviewChanges'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { CONFIG_SAVED_MEANWHILE, isConfigSavedMeanwhile } from '@/lib/errorWords'
 import type { BacktestField, ConfigSaved, RunSettingDifference, RunToLive } from '@/lib/types'
 
 import { differencesSaid, differenceTag, differenceValue, initiallyTicked, reviewBlocked } from './applyToLive'
@@ -34,10 +35,10 @@ export function ApplyToLiveDialog({ runId, open, onClose, onSaved }: {
       size="xl"
       closeOnBackdrop={false}
     >
-      <QueryState isPending={toLive.isPending} error={toLive.error} hasData={!!toLive.data}>
+      <QueryState query={toLive}>
         {/* Another read of config.json, another choice: what was ticked against the old one is not kept. */}
-        {toLive.data && open && (
-          <ApplyForm key={toLive.data.revision} runId={runId} found={toLive.data} fields={options.data?.fields ?? []}
+        {(found) => open && (
+          <ApplyForm key={found.revision} runId={runId} found={found} fields={options.data?.fields ?? []}
             onClose={onClose} onSaved={onSaved} onReread={() => void toLive.refetch()} />
         )}
       </QueryState>
@@ -62,7 +63,8 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
     mutationFn: (revision: string) => api.applyBacktestToLive(runId, ticked, revision),
     onSuccess: (saved) => onSaved(saved),
   })
-  const conflict = save.error instanceof ApiError && save.error.status === 409
+  const describe = useDescribeError()
+  const conflict = isConfigSavedMeanwhile(save.error)
   const applicable = found.differences.filter((row) => row.apply)
   const refused = found.differences.filter((row) => !row.apply)
   const blocked = reviewBlocked(ticked, editable)
@@ -88,9 +90,7 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
           <Alert tone="danger" role="alert">
             <AlertTitle>Not saved</AlertTitle>
             <AlertDescription>
-              {conflict
-                ? 'config.json was saved by someone else since this review: review it again before saving.'
-                : save.error.message}
+              {conflict ? CONFIG_SAVED_MEANWHILE : describe(save.error)}
             </AlertDescription>
           </Alert>
         )}

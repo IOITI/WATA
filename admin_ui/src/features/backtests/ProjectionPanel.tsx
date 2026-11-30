@@ -52,12 +52,12 @@ export function ProjectionPanel({ run }: { run: BacktestRun }) {
         )
       }
     >
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}>
-        {query.data &&
-          (query.data.usable ? (
-            <Projection projection={query.data} unit={unit} />
+      <QueryState query={query}>
+        {(projection) =>
+          (projection.usable ? (
+            <Projection projection={projection} unit={unit} />
           ) : (
-            <p className="py-6 text-center text-sm text-muted-foreground">{query.data.why_not}</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{projection.why_not}</p>
           ))}
       </QueryState>
     </Panel>

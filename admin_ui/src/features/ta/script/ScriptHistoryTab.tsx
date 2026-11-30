@@ -3,7 +3,7 @@
 // editor, unsaved (saving it then makes a new version: nothing is lost).
 
 import { useQuery } from '@tanstack/react-query'
-import { Button, formatBytes, formatDateTime, Panel } from 'ioiti-ui'
+import { Button, ErrorText, formatBytes, formatDateTime, Panel } from 'ioiti-ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -26,13 +26,7 @@ function Changes({ script, number }: { script: TaScriptSummary; number: number }
   const before = useQuery(version(number - 1))
   const after = useQuery(version(number))
   const error = before.error ?? after.error
-  if (error) {
-    return (
-      <p role="alert" className="text-sm text-negative">
-        {error.message}
-      </p>
-    )
-  }
+  if (error) return <ErrorText error={error} />
   if (!before.data || !after.data) return <p className="text-sm text-muted-foreground">Reading both versions…</p>
   if (before.data.source === after.data.source) return <p className="text-sm text-muted-foreground">The same text as version {number - 1}.</p>
   return (

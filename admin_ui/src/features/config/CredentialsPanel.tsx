@@ -14,7 +14,9 @@ import {
   QueryState,
   Dialog,
   Textarea,
+  useDescribeError,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Check, Copy, KeyRound, PlugZap, RotateCw, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -23,7 +25,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { useSession } from '@/features/auth/auth-context'
 import { RestartAction } from '@/features/system/RestartViews'
-import { ApiError, api } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { Credential } from '@/lib/types'
 
 import {
@@ -41,11 +43,6 @@ import {
   type SaxoEnvironment,
 } from './credentials'
 import { useConfigEditor } from './editor-context'
-
-function errorText(error: Error | null): string | null {
-  if (error instanceof ApiError && error.status === 403) return 'Switched off in the configuration (admin.config_edit_enabled or admin.actions_enabled).'
-  return error?.message ?? null
-}
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
@@ -115,12 +112,13 @@ function SetDialog({ credential, open, onClose, onSaved }: {
   onClose: () => void
   onSaved: (services: string[]) => void
 }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [values, setValues] = useState<Record<string, string>>({})
-  const mutation = useMutation({
+  const mutation = useAction({
     mutationFn: () => api.setCredential(credential.name, values),
-    onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: ['credentials'] })
+    invalidates: [['credentials']],
+    failure: 'inline',
+    onSuccess: (saved) => {
       setValues({})
       onSaved(saved.services)
     },
@@ -189,7 +187,7 @@ function SetDialog({ credential, open, onClose, onSaved }: {
         </p>
         {mutation.error && (
           <Alert tone="danger" role="alert">
-            <AlertDescription>{errorText(mutation.error)}</AlertDescription>
+            <AlertDescription>{describe(mutation.error)}</AlertDescription>
           </Alert>
         )}
       </form>
@@ -223,6 +221,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
   keysMissing: boolean
 }) {
   const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const { config_edit_enabled: canEdit, actions_enabled: canAct } = useSession()
   const [editing, setEditing] = useState(false)
   const [rotating, setRotating] = useState(false)
@@ -230,18 +229,20 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
   // The services a change reaches: offered to restart.
   const [changed, setChanged] = useState<string[] | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['credentials'] })
-  const rotation = useMutation({
+  const rotation = useAction({
     mutationFn: () => api.rotateCredential(credential.name),
-    onSuccess: async (saved) => {
-      await refresh()
+    invalidates: [['credentials']],
+    failure: 'inline',
+    onSuccess: (saved) => {
       setRotating(false)
       setChanged(saved.services)
     },
   })
-  const removal = useMutation({
+  const removal = useAction({
     mutationFn: () => api.removeCredential(credential.name),
-    onSuccess: async (removed) => {
-      await refresh()
+    invalidates: [['credentials']],
+    failure: 'inline',
+    onSuccess: (removed) => {
       setRemoving(false)
       setChanged(removed.services)
     },
@@ -364,7 +365,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
       )}
       {(show.error || tryBot.error || tryKey.error) && (
         <Alert tone="danger" role="alert">
-          <AlertDescription>{errorText(show.error ?? tryBot.error ?? tryKey.error)}</AlertDescription>
+          <AlertDescription>{describe(show.error ?? tryBot.error ?? tryKey.error)}</AlertDescription>
         </Alert>
       )}
       {changed && changed.length === 0 && (
@@ -401,7 +402,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
         confirmLabel={credential.where === 'missing' ? 'Slide to make it' : 'Slide to rotate'}
         doneLabel="Rotated"
         pending={rotation.isPending}
-        error={errorText(rotation.error)}
+        error={rotation.error}
         warning={
           credential.name !== 'webhook.token'
             ? undefined
@@ -422,7 +423,7 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
         gesture="button"
         confirmLabel="Remove"
         pending={removal.isPending}
-        error={errorText(removal.error)}
+        error={removal.error}
         warning="The services that read it do without it from their next start."
         description={<p>Its row is removed from PostgreSQL. Until it is set again, its old place is read, where there is one: {credential.old_place}.</p>}
         onConfirm={() => removal.mutate()}

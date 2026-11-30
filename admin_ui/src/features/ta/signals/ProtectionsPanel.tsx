@@ -37,7 +37,7 @@ export function ProtectionsPanel({ rule, className }: { rule: TaRule; className?
           : 'What would keep the account safe once the rule trades live, each leading to where it is set; and what the account buys of the turbos the rule bought in its backtest or on paper.'
       }
     >
-      <QueryState isPending={query.isPending} error={query.error} hasData={query.data !== undefined}>
+      <QueryState query={query}>
         <div className="space-y-4">
           <p className="text-sm">
             {protectionsLine(checks)}.{toSeeTo(checks) ? ` ${toSeeTo(checks)}` : ''}

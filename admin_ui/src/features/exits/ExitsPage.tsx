@@ -1,12 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
-  cn,
   DateRangeFilter,
   formatNumber,
   formatPercent,
   KpiGrid,
   KpiTile,
-  lastDays,
   PageHeader,
   Panel,
   QueryState,
@@ -19,8 +17,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'ioiti-ui'
-import type { DateRange } from 'ioiti-ui'
-import { useState } from 'react'
+import { useAddressRange } from 'ioiti-ui/react-router'
 
 import { WeekdayHourHeatmap } from '@/components/charts/Heatmaps'
 import { ProfitByGroupChart, ProfitLossLegend } from '@/components/charts/PerformanceCharts'
@@ -206,7 +203,8 @@ function Breakdowns({ breakdowns }: { breakdowns: LiveBreakdowns }) {
 
 export function ExitsPage() {
   const { timezone } = useSession()
-  const [range, setRange] = useState<DateRange>(() => lastDays(90))
+  // The days, in the address (`?period=30`): the last 90 by default.
+  const [range, setRange] = useAddressRange('period', { default: 90 })
   const params = rangeParams(range)
 
   const exitsQuery = useQuery({
@@ -215,7 +213,6 @@ export function ExitsPage() {
     refetchInterval: 120_000,
     placeholderData: keepPreviousData,
   })
-  const exits = exitsQuery.data
 
   return (
     <>
@@ -224,13 +221,8 @@ export function ExitsPage() {
         description={`How closed trades ended, by the day they closed in ${timezone}.`}
         actions={<DateRangeFilter value={range} onChange={setRange} />}
       />
-      <QueryState isPending={exitsQuery.isPending} error={exitsQuery.error} hasData={!!exits}>
-        {exits && (
-          <div className={cn('flex flex-col gap-6 transition-opacity', exitsQuery.isPlaceholderData && 'opacity-60')}>
-            <ExitsContent exits={exits} />
-          </div>
-        )}
-      </QueryState>
+      {/* A new range keeps the previous figures in place, dimmed, until its own arrive. */}
+      <QueryState query={exitsQuery}>{(exits) => <ExitsContent exits={exits} />}</QueryState>
     </>
   )
 }

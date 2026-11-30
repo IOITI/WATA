@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, Alert, AlertDescription, Button, cn, PageHeader, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Alert, AlertDescription, Button, PageHeader, Panel, QueryState } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -148,29 +148,27 @@ export function AssetsPage() {
         </Alert>
       )}
 
-      <QueryState isPending={assetsQuery.isPending} error={assetsQuery.error} hasData={!!answer}>
-        {answer && rows.length === 0 && !answer.saxo_error ? (
+      <QueryState query={assetsQuery}>
+        {(data) => rows.length === 0 && !data.saxo_error ? (
           <NothingStored seen={seen} />
         ) : (
-          <div className={cn('transition-opacity', assetsQuery.isPlaceholderData && 'opacity-60')}>
-            <AdvancedDataTable<AssetRow>
-              key={tableKey}
-              title={title}
-              data={rows}
-              columns={columns}
-              getRowId={(row) => row.ref}
-              rowLabel={(row) => row.name}
-              selectable={false}
-              expandOnRowClick
-              singleExpand
-              initialFilters={filters}
-              initialSearch={search}
-              defaultPageSize={20}
-              searchPlaceholder="Name, level, issuer, symbol…"
-              emptyTitle="No asset"
-              renderSubComponent={(row) => <AssetSummary asset={row} assets={rows} timeZone={timezone} today={today} />}
-            />
-          </div>
+          <AdvancedDataTable<AssetRow>
+            key={tableKey}
+            title={title}
+            data={rows}
+            columns={columns}
+            getRowId={(row) => row.ref}
+            rowLabel={(row) => row.name}
+            selectable={false}
+            expandOnRowClick
+            singleExpand
+            initialFilters={filters}
+            initialSearch={search}
+            defaultPageSize={20}
+            searchPlaceholder="Name, level, issuer, symbol…"
+            emptyTitle="No asset"
+            renderSubComponent={(row) => <AssetSummary asset={row} assets={rows} timeZone={timezone} today={today} />}
+          />
         )}
       </QueryState>
     </>

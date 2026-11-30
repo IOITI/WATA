@@ -2,8 +2,8 @@
 // their backtests and the verdicts on them, the signal rules running them and their days on paper, and what WATA's
 // check found, with "Check it". The agent's verdict on the indicator itself is the page's (AgentVerdict).
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, formatDateTime, formatPercent, Hint, Panel, useToast } from 'ioiti-ui'
+import { Badge, Button, formatDateTime, formatPercent, Hint, Panel } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Link } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
@@ -27,18 +27,14 @@ function Verdict({ verdict }: { verdict?: LuxAlgoVerdict | null }) {
 
 export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown }) {
   const { timezone } = useSession()
-  const toast = useToast()
-  const queryClient = useQueryClient()
   const checks = useLuxAlgoChecks()
   const compat = useIndicatorCheck(slug, known.compat)
   const available = !!checks.data?.checks.available
   const queued = !!checks.data?.checks.queued?.includes(slug) || checks.data?.checks.checking === slug
-  const check = useMutation({
+  const check = useAction({
     mutationFn: () => api.checkLuxalgo([slug]),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['luxalgo', 'compat'] })
-      toast({ title: 'Asked to be checked', description: 'Once no Pine study runs: its line here says what came of it.' })
-    },
+    invalidates: [['luxalgo', 'compat']],
+    success: { title: 'Asked to be checked', description: 'Once no Pine study runs: its line here says what came of it.', tone: 'neutral' },
   })
   const checkButton = (
     <Button variant="outline" size="sm" disabled={!available || queued} pending={check.isPending} onClick={() => check.mutate()}>

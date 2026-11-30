@@ -3,7 +3,7 @@
 // (saving it then makes a new version: nothing is lost).
 
 import { useQuery } from '@tanstack/react-query'
-import { Button, cn, formatDateTime, Dialog } from 'ioiti-ui'
+import { Button, cn, ErrorText, formatDateTime, Dialog } from 'ioiti-ui'
 import { useState } from 'react'
 
 import { ClaudeBadge } from '@/components/status'
@@ -96,9 +96,7 @@ export function HistoryDialog({ open, onClose, script, current, onRestore }: His
             <p className="font-medium">In the editor</p>
           </div>
           {versionQuery.error ? (
-            <p role="alert" className={cn('text-sm text-negative', DIFF_HEIGHT)}>
-              {versionQuery.error.message}
-            </p>
+            <ErrorText error={versionQuery.error} className={DIFF_HEIGHT} />
           ) : versionQuery.data && versionQuery.data.source !== current ? (
             <ScriptDiff className={DIFF_HEIGHT} before={versionQuery.data.source} after={current} />
           ) : (

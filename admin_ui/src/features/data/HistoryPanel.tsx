@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
@@ -13,8 +13,10 @@ import {
   rangeParams,
   SelectMenu,
   Switch,
+  useDescribeError,
 } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { Download, Square } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -120,7 +122,7 @@ interface HistoryPanelProps {
 /** Which days of Dukascopy's history are there, and the download of more. */
 export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: HistoryPanelProps) {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [range, setRange] = useState<DateRange>(() => lastDays(30))
   const period = rangeParams(range)
 
@@ -137,13 +139,13 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
   const fetchedLabel = coverage?.fetch.label ?? 'us100'
   const elsewhere = coverage !== undefined && fetchedLabel !== coverage.label
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['history-coverage'] })
-  const fetchMutation = useMutation({
+  const fetchMutation = useAction({
     mutationFn: () => api.fetchHistory({ from: period.from ?? '', to: period.to ?? '' }, label),
-    onSuccess: refresh,
+    invalidates: [['history-coverage']],
+    failure: 'inline',
   })
-  const stopMutation = useMutation({ mutationFn: api.stopFetchingHistory, onSuccess: refresh })
-  const keepMutation = useMutation({ mutationFn: api.keepHistory, onSuccess: refresh })
+  const stopMutation = useAction({ mutationFn: api.stopFetchingHistory, invalidates: [['history-coverage']], failure: 'inline' })
+  const keepMutation = useAction({ mutationFn: api.keepHistory, invalidates: [['history-coverage']], failure: 'inline' })
   const failure = fetchMutation.error ?? stopMutation.error ?? keepMutation.error
   const keep = label ? undefined : coverage?.keep
   const keepDays = keep ? [...new Set([...KEEP_DAYS, keep.days])].sort((a, b) => a - b) : KEEP_DAYS
@@ -157,8 +159,8 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
           : 'No day of prices yet: fetch some below.'
       }
     >
-      <QueryState isPending={coverageQuery.isPending} error={coverageQuery.error} hasData={!!coverage}>
-        {coverage && (
+      <QueryState query={coverageQuery}>
+        {(coverage) => (
           <div className="flex flex-col gap-5">
             <Coverage days={coverage.days} />
 
@@ -227,7 +229,7 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
 
               {failure && (
                 <Alert tone="danger" role="alert">
-                  <AlertDescription>{failure.message}</AlertDescription>
+                  <AlertDescription>{describe(failure)}</AlertDescription>
                 </Alert>
               )}
 

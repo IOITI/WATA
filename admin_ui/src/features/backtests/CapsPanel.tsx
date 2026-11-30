@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, FilterBar, Panel, QueryState } from 'ioiti-ui'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, AlertDescription, Button, FilterBar, Panel, QueryState, useDescribeError } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 
 import { api } from '@/lib/api'
 
@@ -12,25 +13,25 @@ import { capsSentences, tailRows } from './why'
  * (src/admin/day_tail.py).
  */
 export function CapsPanel({ runId }: { runId: string }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const decompositionQuery = useQuery({
     queryKey: ['backtest-decomposition', runId],
     queryFn: () => api.backtestDecomposition(runId),
     refetchInterval: (query) => (query.state.data?.making ? 15_000 : false),
   })
-  const make = useMutation({
+  const make = useAction({
     mutationFn: () => api.makeWithoutCaps(runId),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['backtest-decomposition', runId] }),
+    invalidates: [['backtest-decomposition', runId]],
+    failure: 'inline',
   })
-  const answer = decompositionQuery.data
-  const found = answer?.decomposition ?? null
+  const found = decompositionQuery.data?.decomposition ?? null
   return (
     <Panel
       title="The day's caps"
       description="A day's target, its levels and its breakers shape its trades: a run that stops at its target can show every day positive while its entries have no edge. Its twin without them says what the caps make of its entries."
     >
-      <QueryState isPending={decompositionQuery.isPending} error={decompositionQuery.error} hasData={!!answer}>
-        {answer && (
+      <QueryState query={decompositionQuery}>
+        {(answer) => (
           <div className="flex flex-col gap-4">
             {!found && !answer.making && (
               <FilterBar>
@@ -51,7 +52,7 @@ export function CapsPanel({ runId }: { runId: string }) {
             )}
             {make.error && (
               <Alert tone="danger">
-                <AlertDescription>{make.error.message}</AlertDescription>
+                <AlertDescription>{describe(make.error)}</AlertDescription>
               </Alert>
             )}
             {found && (

@@ -145,7 +145,7 @@ export function EdgePanel({ runId }: { runId: string }) {
       title="Edge of the entries"
       description="How the asset moved after each entry signal, taken or not, in the signal's direction, in basis points of its price; beside moments drawn at random in the same hours of the same days. A trade's result also owes to the turbo, the stop and the day: this does not."
     >
-      <QueryState isPending={edgeQuery.isPending} error={edgeQuery.error} hasData={!!edgeQuery.data}>
+      <QueryState query={edgeQuery}>
         {!edge || !verdict ? (
           <p className="text-sm text-muted-foreground">Not measured: this run was made before the edge of its entries was.</p>
         ) : (

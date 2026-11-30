@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AIAgentActivity,
   Alert,
   AlertDescription,
   Badge,
   Button,
+  ErrorText,
   formatDateTime,
   formatRelative,
   FormDescription,
@@ -14,7 +15,7 @@ import {
   Panel,
   QueryState,
   Dialog,
-  useToast,
+  useDescribeError,
   Table,
   TableHead,
   TableRow,
@@ -22,6 +23,7 @@ import {
   TableBody,
   TableCell,
 } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -135,13 +137,14 @@ function Calls({ calls, timeZone }: { calls: McpCall[]; timeZone: string }) {
 
 /** A token made for a machine, shown in its answer once: PostgreSQL keeps its sha256 alone. */
 function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [name, setName] = useState('claude-mac')
   const [days, setDays] = useState('90')
   const [copied, setCopied] = useState(false)
-  const mutation = useMutation({
+  const mutation = useAction({
     mutationFn: () => api.createMcpToken(name.trim(), Number(days)),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['mcp'] }),
+    invalidates: [['mcp']],
+    failure: 'inline',
   })
   const close = () => {
     mutation.reset()
@@ -209,7 +212,7 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
           </FormItem>
           {mutation.error && (
             <Alert tone="danger" role="alert">
-              <AlertDescription>{mutation.error.message}</AlertDescription>
+              <AlertDescription>{describe(mutation.error)}</AlertDescription>
             </Alert>
           )}
         </form>
@@ -221,30 +224,26 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
 /** Claude's research through the admin's MCP endpoint, as the operator watches and stops it. */
 export function ClaudePanel() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
-  const toast = useToast()
-  const queryClient = useQueryClient()
+  const describe = useDescribeError()
   const [revoking, setRevoking] = useState<McpToken | null>(null)
   const [making, setMaking] = useState(false)
   const mcpQuery = useQuery({ queryKey: ['mcp'], queryFn: api.mcp, refetchInterval: 15_000 })
   const state = mcpQuery.data
 
-  const pauseMutation = useMutation({
+  const pauseMutation = useAction({
     mutationFn: api.pauseMcp,
-    onSuccess: (paused) => {
-      void queryClient.invalidateQueries({ queryKey: ['mcp'] })
-      toast({
-        title: paused.paused ? 'Claude’s endpoint paused' : 'Claude’s endpoint resumed',
-        description: paused.paused ? 'Every call is refused until you resume it.' : 'Claude’s calls are answered again.',
-        tone: 'success',
-      })
-    },
+    invalidates: [['mcp']],
+    success: (paused) => ({
+      title: paused.paused ? 'Claude’s endpoint paused' : 'Claude’s endpoint resumed',
+      description: paused.paused ? 'Every call is refused until you resume it.' : 'Claude’s calls are answered again.',
+    }),
+    failure: 'inline',
   })
-  const revokeMutation = useMutation({
+  const revokeMutation = useAction({
     mutationFn: (token: McpToken) => api.revokeMcpToken(token.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['mcp'] })
-      setRevoking(null)
-    },
+    invalidates: [['mcp']],
+    failure: 'inline',
+    onSuccess: () => setRevoking(null),
   })
 
   const shown = state && endpointState(state)
@@ -270,8 +269,8 @@ export function ClaudePanel() {
         )
       }
     >
-      <QueryState isPending={mcpQuery.isPending} error={mcpQuery.error} hasData={!!state}>
-        {state && shown && (
+      <QueryState query={mcpQuery}>
+        {(state) => shown && (
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <Badge tone={shown.tone} dot={shown.tone === 'success'}>
@@ -286,7 +285,7 @@ export function ClaudePanel() {
             </div>
             {pauseMutation.error && (
               <Alert tone="danger">
-                <AlertDescription>{pauseMutation.error.message}</AlertDescription>
+                <AlertDescription>{describe(pauseMutation.error)}</AlertDescription>
               </Alert>
             )}
             <Share state={state} />
@@ -342,11 +341,7 @@ export function ClaudePanel() {
         <p className="text-sm leading-relaxed text-text-secondary">
           The token opens the endpoint no more, within seconds. What Claude made stays. A new one can be made here.
         </p>
-        {revokeMutation.error && (
-          <p role="alert" className="mt-2 text-sm text-negative">
-            {revokeMutation.error.message}
-          </p>
-        )}
+        <ErrorText error={revokeMutation.error} className="mt-2" />
       </Dialog>
     </Panel>
   )
