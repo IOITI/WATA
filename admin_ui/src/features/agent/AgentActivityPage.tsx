@@ -2,7 +2,7 @@
 // conversation (research tasks and daily debriefs marked), a new one and a new research task. A conversation is
 // removed with an Undo, as backtests are.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -113,7 +113,6 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
 export function AgentActivityPage() {
   const { timezone } = useSession()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const state = useAgentState()
   const list = useQuery({
     queryKey: ['agent-conversations', 'all'],
@@ -130,9 +129,12 @@ export function AgentActivityPage() {
   // still waiting: an Undo shows the row again. The toast calls the onDismiss of its last render.
   const [hidden, setHidden] = useState<string | null>(null)
   const [shown, setShown] = useState<AgentConversationListed | null>(null)
-  const remove = useMutation({
+  // The list read again however it ends; a failure said in a toast.
+  const remove = useAction({
     mutationFn: (id: string) => api.removeAgentConversation(id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['agent-conversations'] }),
+    invalidates: [['agent-conversations']],
+    invalidatesOnFailure: [['agent-conversations']],
+    failureTitle: 'Conversation not removed',
   })
   const removeNow = remove.mutate
   const startRemoval = useCallback((row: AgentConversationListed) => {

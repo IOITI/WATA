@@ -301,7 +301,7 @@ function RuleForm({
       </StepPanels>
 
       {step === REVIEW && agentOn && ready && (
-        <div className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {askAgent.data ? (
             <>The AI agent reviews it:{' '}
               <a className="underline" href={`/agent/${encodeURIComponent(askAgent.data.id)}`} target="_blank" rel="noreferrer">
@@ -316,7 +316,7 @@ function RuleForm({
             </>
           )}
           <ErrorText error={askAgent.error} className="text-xs" />
-        </div>
+        </p>
       )}
 
       <div className="flex justify-end gap-2">

@@ -11,6 +11,9 @@ import type { TaRule, TaRuleMode } from '@/lib/types'
 
 import { MODE_LABEL } from './ruleModel'
 
+/** What a rule's mode or its deletion changes: the rules (their revision with them) and the engine's state. */
+const RULES = [['ta-rules'], ['ta-engine']]
+
 export interface ModeChange {
   rule: TaRule
   mode: TaRuleMode
@@ -23,11 +26,13 @@ export function useRuleActions(revision: string | undefined, { onDeleted }: { on
   const [changing, setChanging] = useState<ModeChange | null>(null)
   const [deleting, setDeleting] = useState<TaRule | null>(null)
 
-  const refresh = () => Promise.all([['ta-rules'], ['ta-engine']].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+  const refresh = () => Promise.all(RULES.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 
   const modeMutation = useAction({
     mutationFn: ({ rule, mode, force }: ModeChange) => api.setTaRuleMode(rule.id, mode, revision!, force),
-    invalidates: [['ta-rules'], ['ta-engine']],
+    invalidates: RULES,
+    // Refused (409) once the rules changed meanwhile: their newer revision read before the refusal is shown.
+    invalidatesOnFailure: RULES,
     success: (saved, { force }) => ({
       title: `${saved.rule.name}: ${MODE_LABEL[saved.rule.mode].toLowerCase()}`,
       description:
@@ -39,7 +44,6 @@ export function useRuleActions(revision: string | undefined, { onDeleted }: { on
     }),
     failure: 'inline',
     onSuccess: () => setChanging(null),
-    onError: () => void refresh(),
   })
   // The rules read again once the page has gone where the deletion leads: a rule's own page, read again first, would
   // say for a moment that there is no such rule.
@@ -47,12 +51,12 @@ export function useRuleActions(revision: string | undefined, { onDeleted }: { on
     mutationFn: (rule: TaRule) => api.deleteTaRule(rule.id, revision!),
     success: { title: 'Signal rule deleted' },
     failure: 'inline',
+    invalidatesOnFailure: RULES,
     onSuccess: async (_, rule) => {
       setDeleting(null)
       onDeleted?.(rule)
       await refresh()
     },
-    onError: () => void refresh(),
   })
 
   const askMode = (rule: TaRule, mode: TaRuleMode) => {

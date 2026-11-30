@@ -2,7 +2,7 @@
 // changes, locks and forgets them here, pauses the agent's changes, and brings back any version from the history.
 // An entry is forgotten with an Undo, as a conversation is removed: nothing is sent before its time is over.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   AIResponse,
@@ -306,7 +306,6 @@ function Notices({ data, timezone }: { data: AgentMemoryState; timezone: string 
 
 export function MemoryPage() {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
   const describe = useDescribeError()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = parseTab(searchParams.get('tab'))
@@ -317,7 +316,6 @@ export function MemoryPage() {
     queryFn: () => api.agentMemoryHistory(),
     enabled: tab === 'history',
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['agent-memory'] })
   const pause = useAction({
     mutationFn: (paused: boolean) => api.pauseAgentMemory(paused), invalidates: [['agent-memory']], failure: 'inline',
   })
@@ -329,13 +327,14 @@ export function MemoryPage() {
   // Hidden at once, forgotten once the Undo's time is over: nothing is sent before, as for conversations.
   const [hidden, setHidden] = useState<string | null>(null)
   const [shown, setShown] = useState<AgentMemoryEntry | null>(null)
-  const forget = useMutation({
+  const forget = useAction({
     mutationFn: (entry: AgentMemoryEntry) => api.forgetAgentMemory(entry.name, entry.revision),
-    // Read again before it is shown: gone once forgotten, back with the error when it changed meanwhile.
-    onSettled: async (_, __, entry) => {
-      await refresh()
-      setHidden((current) => (current === entry.name ? null : current))
-    },
+    // Read again before it is shown: gone once forgotten, back with the error when it changed meanwhile. The
+    // memory is asked again however it ends, and TanStack's onSettled comes after that.
+    invalidates: [['agent-memory']],
+    invalidatesOnFailure: [['agent-memory']],
+    failure: 'inline',
+    onSettled: (_, __, entry) => setHidden((current) => (current === entry.name ? null : current)),
   })
   const forgetNow = forget.mutate
   const startForgetting = useCallback((entry: AgentMemoryEntry) => {

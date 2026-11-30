@@ -2,7 +2,7 @@
 // once its hours are over or once a week, the market closed, never while their last task still works. Each with its
 // last runs, when it next comes back, Run now whatever the hour, on or off, changed, or removed with an Undo.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -33,11 +33,12 @@ import { draftOf, monthCommitted, scheduleSaid } from './routineModel'
 import { useAgentState } from './useConversation'
 
 const UNDO_MS = 8000
+/** The routines' list, its revision with it. */
+const ROUTINES = [['agent-routines']]
 
 export function RoutinesPage() {
   const { timezone } = useSession()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const describe = useDescribeError()
   const state = useAgentState()
   const list = useQuery({ queryKey: ['agent-routines'], queryFn: api.agentRoutines, enabled: !!state.data?.enabled })
@@ -46,7 +47,6 @@ export function RoutinesPage() {
   const [editing, setEditing] = useState<{ routine: AgentRoutine | null; template?: AgentRoutineTemplate } | null>(null)
   // Hidden at once, removed once the Undo's time is over: nothing is sent before.
   const [hidden, setHidden] = useState<AgentRoutine | null>(null)
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['agent-routines'] })
   const revision = list.data?.revision ?? ''
   const run = useAction({
     mutationFn: (routine: AgentRoutine) => api.runAgentRoutine(routine.id),
@@ -54,13 +54,18 @@ export function RoutinesPage() {
     failure: 'inline',
     onSuccess: ({ conversation }) => navigate(`/agent/${encodeURIComponent(conversation)}`),
   })
-  const toggle = useMutation({
+  // Read again however they end: refused (409) once the routines changed meanwhile, their newer revision is read.
+  const toggle = useAction({
     mutationFn: (routine: AgentRoutine) => api.saveAgentRoutine({ ...draftOf(routine), enabled: !routine.enabled }, revision, routine.id),
-    onSettled: refresh,
+    invalidates: ROUTINES,
+    invalidatesOnFailure: ROUTINES,
+    failure: 'inline',
   })
-  const remove = useMutation({
+  const remove = useAction({
     mutationFn: (routine: AgentRoutine) => api.removeAgentRoutine(routine.id, revision),
-    onSettled: refresh,
+    invalidates: ROUTINES,
+    invalidatesOnFailure: ROUTINES,
+    failure: 'inline',
   })
   const routines = useMemo(() => (list.data?.routines ?? []).filter((routine) => routine.id !== hidden?.id), [list.data, hidden])
   const committed = monthCommitted(routines)

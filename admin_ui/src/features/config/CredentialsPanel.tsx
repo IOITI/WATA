@@ -443,27 +443,28 @@ export function CredentialsPanel({ only }: { only?: string[] } = {}) {
   const { timezone } = useSession()
   const query = useQuery({ queryKey: ['credentials'], queryFn: api.credentials })
   const names = Object.fromEntries(catalog.services.map((service) => [service.id, service.name]))
-  const items = (query.data?.items ?? []).filter((credential) => !only || only.includes(credential.name))
-
   return (
     <>
-      <QueryState isPending={query.isPending} error={query.error} hasData={!!query.data}>
-        {query.data && (
+      {/* A box of its own: the group's column is spaced by margins (space-y-6), which reach a box, not its parts. */}
+      <QueryState query={query} className="flex flex-col gap-6">
+        {(data) => (
           <div className="space-y-3">
-            {query.data.keys && (
+            {data.keys && (
               <Alert tone="neutral">
-                <AlertDescription>{query.data.keys}. What is here can be read, nothing can be set.</AlertDescription>
+                <AlertDescription>{data.keys}. What is here can be read, nothing can be set.</AlertDescription>
               </Alert>
             )}
-            {items.map((credential) => (
-              <CredentialCard
-                key={credential.name}
-                credential={credential}
-                names={names}
-                timeZone={timezone}
-                keysMissing={query.data.keys !== null}
-              />
-            ))}
+            {data.items
+              .filter((credential) => !only || only.includes(credential.name))
+              .map((credential) => (
+                <CredentialCard
+                  key={credential.name}
+                  credential={credential}
+                  names={names}
+                  timeZone={timezone}
+                  keysMissing={data.keys !== null}
+                />
+              ))}
           </div>
         )}
       </QueryState>

@@ -3,7 +3,7 @@
 // The operator files one, moves theirs, takes a task's as theirs, drops one (with an Undo) or puts one back; each
 // change is sent with the revision the page read (409 once the queue moved on).
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   AdvancedDataTable,
   Alert,
@@ -164,7 +164,6 @@ function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
 
 export function ResearchQueuePage() {
   const { timezone } = useSession()
-  const queryClient = useQueryClient()
   const describe = useDescribeError()
   const state = useAgentState()
   const queue = useQuery({ queryKey: ['research-queue'], queryFn: api.researchQueue })
@@ -172,11 +171,13 @@ export function ResearchQueuePage() {
   // Dropped at once on the page, sent once the Undo's time is over: nothing is sent before.
   const [hidden, setHidden] = useState<QueueItem | null>(null)
   const revision = queue.data?.revision ?? ''
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['research-queue'] })
-  const change = useMutation({
+  // Read again however it ends: refused (409) once the queue changed meanwhile, its newer revision is read.
+  const change = useAction({
     mutationFn: ({ item, ...body }: { item: QueueItem; state?: 'waiting' | 'dropped'; move?: number }) =>
       api.changeHypothesis(item.id, revision, body),
-    onSettled: refresh,
+    invalidates: [['research-queue']],
+    invalidatesOnFailure: [['research-queue']],
+    failure: 'inline',
   })
   const { waiting, others } = useMemo(() => splitQueue((queue.data?.items ?? []).filter((item) => item.id !== hidden?.id)), [queue.data, hidden])
 
