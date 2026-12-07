@@ -41,6 +41,8 @@ export const MENU: MenuEntry<MenuSection>[] = [
   { id: 'report', path: '/report', label: 'Report', section: 'Analysis' },
   { id: 'exits', path: '/exits', label: 'Exits', section: 'Analysis' },
   { id: 'timing', path: '/timing', label: 'Execution timing', section: 'Analysis' },
+  // What kind of day each session of the index was, and how each backtest configuration did on it.
+  { id: 'market-days', path: '/market-days', label: 'Market days', section: 'Analysis' },
   { id: 'backtests', path: '/backtests', label: 'Backtests', section: 'Analysis' },
   // Each shadow rule's paper days and report, and the signals WATA received, traded on paper.
   { id: 'paper', path: '/backtests/paper', label: 'Paper trading', section: 'Analysis', parent: 'backtests' },

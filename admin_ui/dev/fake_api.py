@@ -2164,6 +2164,14 @@ def build_dev_context(work_dir: str) -> AdminContext:
     # Each rule's real trades beside its paper days and its backtest; its calibrated run asked at any hour.
     ctx.live_check = FakeLiveCheck(root=settings.backtests_path, backtests=backtests, queries=queries,
                                    rules=RuleStore(ta_scripts), config_path=config_path, nightly=ctx.nightly)
+    # What kind of day each session of the made-up index was, computed from its bars as the admin computes them, and
+    # the fake's own backtests set against them. Kept in the temporary folder: the sessions are made-up ones.
+    from src.admin.market_days_service import AssetReader, MarketDaysService
+
+    ctx.market_days = MarketDaysService(
+        root=os.path.join(work_dir, "lib", "admin"), config_path=config_path, reader=AssetReader(queries, ctx.history),
+        backtests=backtests, configurations=ctx.nightly.configurations,
+    )
     # The disk's hourly samples, 14 days of them made up as watadisk writes them (fake_disk.py).
     from src.admin.disk import DiskWatch
 

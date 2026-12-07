@@ -70,6 +70,9 @@ const LiveCheckDayPage = lazy(() =>
 const MonitorPage = lazy(() => import('@/features/ta/monitor/MonitorPage').then((module) => ({ default: module.MonitorPage })))
 
 // A run's pages: the performance charts, and a day's candles (Lightweight Charts).
+const MarketDaysPage = lazy(() =>
+  import('@/features/marketDays/MarketDaysPage').then((module) => ({ default: module.MarketDaysPage })),
+)
 const BacktestRunPage = lazy(() => import('@/features/backtests/RunPage').then((module) => ({ default: module.RunPage })))
 const BacktestDayPage = lazy(() => import('@/features/backtests/DayPage').then((module) => ({ default: module.DayPage })))
 const BacktestComparePage = lazy(() =>
@@ -399,6 +402,14 @@ const router = createBrowserRouter(
             }
           />
           <Route path="timing" element={<TimingPage />} />
+          <Route
+            path="market-days"
+            element={
+              <ChartPage>
+                <MarketDaysPage />
+              </ChartPage>
+            }
+          />
           <Route path="signals" element={<SignalsPage />} />
           <Route path="signals/:ref" element={<SignalPage />} />
           <Route path="watchlist" element={<WatchlistPage />} />

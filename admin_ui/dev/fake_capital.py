@@ -34,8 +34,9 @@ HOURS = {
 }
 OPENING_HOURS = parse_opening_hours(HOURS)
 SPREAD = 1.8
-# Recorded since a week before the server started.
-HISTORY_DAYS = 7
+# Recorded since six weeks before the server started: enough sessions for the Market days page to type them
+# (a session's range is set against the ten before it).
+HISTORY_DAYS = 45
 STARTED = time.time()
 
 # The ten seconds closed while the server ran, as the feed would have written them.

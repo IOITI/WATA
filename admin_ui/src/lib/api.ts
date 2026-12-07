@@ -98,6 +98,11 @@ import type {
   LuxAlgoSource,
   LuxAlgoStatus,
   MarketCalendar,
+  MarketDayCalibration,
+  MarketDayDetail,
+  MarketDays,
+  MarketDaySettings,
+  MarketDaySettingsBody,
   McpState,
   McpToken,
   OrdersPage,
@@ -301,6 +306,17 @@ export interface PositionsParams extends DateRangeParams {
   action?: readonly string[]
 }
 
+export interface MarketDaysParams {
+  from?: string | null
+  to?: string | null
+  asset?: string | null
+  window?: string | null
+  by?: string
+  configurations?: readonly string[]
+  shapes?: readonly string[]
+  sizes?: readonly string[]
+}
+
 export interface PricePeriod {
   from: string
   to: string
@@ -326,6 +342,26 @@ export const api = {
   overview: () => request<Overview>('GET', '/api/overview'),
   /** Every day the trader takes no entry, or fewer: US holidays and early closes, closed dates, release windows. */
   marketCalendar: () => request<MarketCalendar>('GET', '/api/market-calendar'),
+  /**
+   * What kind of day each session of the index was, each picked configuration's result on it, and the
+   * configurations against the kinds of day (`by`); `shapes` and `sizes` hold the matrix to those sessions.
+   */
+  marketDays: (params: MarketDaysParams = {}) => request<MarketDays>('GET', `/api/market-days${query({ ...params })}`),
+  /** A session whole: its figures and type with why, its minute bars, and how the configurations did on it. */
+  marketDay: (day: string, params: { asset?: string; configurations?: readonly string[]; every?: boolean } = {}) =>
+    request<MarketDayDetail>(
+      'GET',
+      `/api/market-days/days/${encodeURIComponent(day)}${query({ asset: params.asset, configurations: params.configurations, every: params.every ? 'true' : undefined })}`,
+    ),
+  marketDaySettings: () => request<MarketDaySettings>('GET', '/api/market-days/settings'),
+  saveMarketDaySettings: (body: MarketDaySettingsBody) =>
+    request<MarketDaySettings>('PUT', '/api/market-days/settings', { body }),
+  /** The thresholds the sessions kept would suggest, beside those in force. */
+  marketDayCalibration: (params: { asset?: string; window?: string } = {}) =>
+    request<MarketDayCalibration>('GET', `/api/market-days/calibration${query({ ...params })}`),
+  /** Sessions computed again from their bars, a few at a time. */
+  recomputeMarketDays: (body: { asset?: string; from?: string; to?: string } = {}) =>
+    request<{ asset: string; sessions: number }>('POST', '/api/market-days/recompute', { body }),
   /**
    * The positions: the latest 2,000 of the period, or a page of them (`limit` after the first `offset`), sorted,
    * searched and held to some directions by the server. The open ones come whole, whatever page is asked.

@@ -163,6 +163,8 @@ class AdminContext:
     # The live trades and the rules' paper trades judged against their reference, and the edge guard
     # (src/admin/edge_watch_service.py).
     edge_watch: Any = None
+    # What kind of day each session of the index was, and how the backtests did on each (src/admin/market_days_service.py).
+    market_days: Any = None
     # The prices fetched from Dukascopy, read as files for the Data pages (src/admin/data.py).
     history: Any = None
     # The live prices of the Capital.com feed, for the charts that follow them (src/admin/live_prices.py).
@@ -520,6 +522,15 @@ def build_context(config_manager) -> AdminContext:
     ctx.live_check = LiveCheck(
         root=settings.backtests_path, backtests=backtests, queries=queries, rules=RuleStore(ta_scripts),
         config_path=settings.config_path, nightly=ctx.nightly,
+    )
+
+    from src.admin.market_days_service import AssetReader, MarketDaysService
+
+    # Each session of the index, kept beside the backtests; the configurations' results only while backtests are on.
+    ctx.market_days = MarketDaysService(
+        root=settings.backtests_path, config_path=settings.config_path, reader=AssetReader(queries, ctx.history),
+        backtests=backtests if settings.backtests_enabled else None,
+        configurations=ctx.nightly.configurations if settings.backtests_enabled else None,
     )
 
     ctx.disk_cleanups = DiskCleanups(disk=ctx.disk, release=ctx.release, backtests=backtests, studies=studies)

@@ -548,6 +548,322 @@ export interface MarketCalendar {
   days: BlockedDay[]
 }
 
+// ── Market days (`/api/market-days`, src/admin/market_days_service.py) ──
+
+export type DayShape = 'trend_up' | 'trend_down' | 'reversal' | 'range' | 'mixed'
+export type DaySize = 'quiet' | 'normal' | 'expansion'
+export type DayGap = 'gap_down' | 'flat' | 'gap_up'
+/** What the matrix sets the configurations against: the session's shape, its size, its gap, or the size of the one before. */
+export type MarketDayView = 'shape' | 'size' | 'gap' | 'before'
+/** Why a session has a type or not: typed, still going, without bars, too thin, without enough sessions before, or a US holiday. */
+export type MarketDayStatus = 'typed' | 'in_progress' | 'no_bars' | 'thin' | 'no_context' | 'closed'
+
+/** A stretch of a session, written in the market's own time; its end may be another city's (the US open). */
+export interface MarketDayWindow {
+  name: string
+  label: string
+  start: string
+  end: string
+  timezone: string
+  end_timezone: string | null
+}
+
+/** How a configuration did on a session, in the window shown. */
+export interface MarketDayResult {
+  /** Its trades bought in the window, compounded, in points of the turbo. */
+  percent: number
+  trades: number
+  wins: number
+  /** The recorder listened for less than the whole day. */
+  partial: boolean
+}
+
+export interface MarketDaySession {
+  day: string
+  weekday: string
+  us: 'open' | 'early_close' | 'closed'
+  us_name: string | null
+  status: MarketDayStatus
+  shape: DayShape | null
+  direction: 'up' | 'down' | null
+  size: DaySize | null
+  gap: DayGap | null
+  /** The size of the session before. */
+  before: DaySize | null
+  /** Its column in the matrix, by the view asked. */
+  label: string | null
+  /** Typed, and of the shapes and sizes the page is held to. */
+  matches: boolean
+  /** Its first sessions were set against another provider's ranges. */
+  borrowed: boolean
+  lockbox: boolean
+  range_percent: number | null
+  relative_range: number | null
+  change_percent: number | null
+  /** The US releases scheduled that day. */
+  releases: string[]
+  results: Record<string, MarketDayResult>
+  /** The configuration that did best, none when two stand within a hair; null with fewer than two results apart. */
+  best: { configuration: string | null; tied: boolean } | null
+}
+
+/** A configuration that can be a row: its newest finished run of one combination. */
+export interface MarketDayConfiguration {
+  id: string
+  name: string
+  run: string
+  from: string | null
+  to: string | null
+  stale: boolean
+  nightly: boolean
+  indice: string | null
+  total_percent: number | null
+  distinct: string[]
+}
+
+export interface MarketDayCell {
+  column: string
+  n: number
+  mean: number | null
+  median: number | null
+  up: number
+  down: number
+  days: string[]
+  /** Fewer sessions than the fewest a cell is judged from: given, never tinted, never tested. */
+  few: boolean
+  /** How often shuffled sessions gave a mean this far from the others'; null when not tested. */
+  p: number | null
+  q?: number | null
+  /** Still apart once every tested cell is taken together. */
+  marked: boolean
+  /** Its mean less the mean of the configuration's other sessions. */
+  apart?: number | null
+}
+
+export interface MarketDayMatrix {
+  columns: string[]
+  rows: { configuration: string; name: string; n: number; mean: number | null; cells: MarketDayCell[] }[]
+  minimum: number
+  permutations: number
+  q: number
+  tested: number
+  marked: number
+}
+
+export interface MarketDayAsset {
+  ref: string
+  provider: string
+  key: string
+  description: string
+  bars: boolean
+  sessions: number
+  first: string | null
+  last: string | null
+  /** Sessions still to compute. */
+  pending: number
+}
+
+export interface MarketDayFrequencies {
+  typed: number
+  shapes: Record<DayShape, number>
+  sizes: Record<DaySize, number>
+}
+
+export interface MarketDays {
+  asset: string
+  assets: MarketDayAsset[]
+  window: string
+  windows: MarketDayWindow[]
+  by: MarketDayView
+  views: MarketDayView[]
+  market_timezone: string
+  trading_timezone: string
+  from: string | null
+  to: string | null
+  first: string | null
+  last: string | null
+  sessions: MarketDaySession[]
+  configurations: MarketDayConfiguration[]
+  picked: string[]
+  /** Each picked configuration's trades bought outside every window. */
+  outside: Record<string, number>
+  matrix: MarketDayMatrix
+  frequencies: MarketDayFrequencies
+  settings: { revision: number; changed_at: string | null; minimum_days: number; custom_windows: boolean; thresholds_changed: string[] }
+  lockbox: { from: string; to: string | null } | null
+  backtests: boolean
+}
+
+/** A window's figures, from its own minute bars alone: a window with too few bars has its first five alone. */
+export interface MarketDayFeatures extends Partial<MarketDayFigures> {
+  start: string
+  end: string
+  minutes: number
+  bars: number
+  coverage: number
+  /** Still under way: the figures are those of the minutes over so far. */
+  partial?: boolean
+}
+
+export interface MarketDayFigures {
+  longest_hole: number
+  open: number
+  high: number
+  low: number
+  close: number
+  high_minute: number
+  low_minute: number
+  change_percent: number
+  range_percent: number | null
+  volatility_percent: number | null
+  steps: number
+  efficiency: number | null
+  efficiency_walk: number | null
+  close_location: number | null
+  body_share: number | null
+  updates: number | null
+  average_price: number | null
+  average_weighted: boolean
+  average_crosses: number | null
+  above_average_share: number | null
+  gap_percent: number | null
+  gap_touched_minute: number | null
+  first_hour: { range_percent: number; share: number | null; change_percent: number } | null
+  reversals: Record<string, number>
+  major_turns: number | null
+}
+
+/** What the sessions before add to a window's figures. */
+export interface MarketDayContext {
+  median_range_percent: number | null
+  relative_range: number | null
+  relative_activity: number | null
+  reversals: number | null
+  reversal_size_percent: number | null
+  gap: DayGap | null
+  borrowed: boolean
+  sessions_before: number
+}
+
+export interface MarketDayCheck {
+  name: string
+  value: number | null
+  bound: 'at_least' | 'at_most'
+  limit: number
+  met: boolean
+}
+
+export interface MarketDayType {
+  shape: DayShape
+  direction: 'up' | 'down' | null
+  size: DaySize | null
+  /** Each rule tried, in order, with the figures it compared: the first whose checks all hold names the shape. */
+  rules: { shape: DayShape; direction: 'up' | 'down' | null; checks: MarketDayCheck[] }[]
+}
+
+export interface MarketDayRanked {
+  configuration: string
+  name: string
+  run: string
+  /** The run's own day that tested the session. */
+  run_day: string | null
+  stale: boolean
+  partial: boolean
+  percent: number
+  profit_loss: number
+  trades: number
+  wins: number
+  /** The deepest fall of the closed results on the way. */
+  drawdown: number
+  /** The worst reached inside a trade. */
+  worst_within: number | null
+  carried: boolean
+  rank: number
+  tied: boolean
+  best: boolean
+  worst: boolean
+}
+
+/** A session whole (`GET /api/market-days/days/{day}`). */
+export interface MarketDayDetail {
+  day: string
+  weekday: string
+  asset: string
+  us: 'open' | 'early_close' | 'closed'
+  us_name: string | null
+  previous: { close: number; session: string; asset?: string } | null
+  market_timezone: string
+  trading_timezone: string
+  windows: {
+    name: string
+    label: string
+    status: MarketDayStatus
+    features: MarketDayFeatures | null
+    context: MarketDayContext | null
+    type: MarketDayType | null
+    before: { day: string; shape: DayShape; size: DaySize | null } | null
+    start: string | null
+    end: string | null
+    /** The average price so far at each minute of the window: `[t, price]`. */
+    average: [number, number][]
+  }[]
+  us_open: string
+  /** Minute bars of the middle price: `[t, open, high, low, close]`. */
+  bars: [number, number, number, number, number][]
+  releases: { event: string; time_new_york: string; at: string }[]
+  lockbox: boolean
+  ranking: Record<string, MarketDayRanked[]>
+  untested: { configuration: string; name: string; run: string; status: string | null }[]
+  every: boolean
+  earlier: string | null
+  later: string | null
+  thresholds: Record<string, number>
+}
+
+export interface MarketDayThreshold {
+  name: string
+  value: number
+  default: number
+  low: number
+  high: number
+  what: string
+  whole: boolean
+  changed: boolean
+}
+
+export interface MarketDaySettings {
+  revision: number
+  changed_at: string | null
+  windows: MarketDayWindow[]
+  custom_windows: boolean
+  thresholds: MarketDayThreshold[]
+  minimum_days: number
+  minimum_days_bounds: [number, number]
+  min_coverage: number
+  min_coverage_bounds: [number, number]
+}
+
+export interface MarketDaySettingsBody {
+  revision: number
+  /** Those that differ from their default. */
+  thresholds: Record<string, number>
+  minimum_days: number
+  min_coverage: number
+  /** The windows, or null for the rules' own hours. */
+  windows: MarketDayWindow[] | null
+}
+
+/** The thresholds an index's sessions would suggest, beside those in force. */
+export interface MarketDayCalibration {
+  asset: string
+  window: string
+  /** The typed sessions a suggestion needs. */
+  least: number
+  revision: number
+  current: { thresholds: Record<string, number>; frequencies: MarketDayFrequencies }
+  suggested: { thresholds: Record<string, number>; changes: Record<string, number>; frequencies: MarketDayFrequencies } | null
+}
+
 export interface Signal {
   action: string
   indice: string
