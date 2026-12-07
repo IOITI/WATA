@@ -90,6 +90,23 @@ def read(folder: str, name: str):
         return json.load(in_file)
 
 
+def test_the_kind_of_day_is_read_in_the_hours_of_the_markets_own_timezone(tmp_path, recorded):
+    # 02:00 to 16:00 in New York: 06:00 to 20:00 UTC in October, every bar the index has that day. Read on the Paris
+    # clock, as until v0.109.0, they were 00:00 to 14:00 UTC: 8 of its 14 hours, and nothing of the US afternoon.
+    folder = prepare(
+        tmp_path, {"source": {"kind": "pine", "rule": rule_on()}, "baseline": {"repetitions": 0}},
+        settings_changes={"market_timezone": "America/New_York", "trading_start_hour": 2, "trading_end_hour": 16,
+                          "close_position_time": "15:55"},
+    )
+
+    assert run_command(tmp_path, folder, recorded) == 0
+
+    tuesday = next(day for day in read(folder, "days.json") if day["day"] == "2026-10-13")
+    assert tuesday["regime"]["bars"] == 14 * 360
+    # The gap is against the Monday's last price of the same hours, which the Monday's bars reach.
+    assert tuesday["regime"]["gap_percent"] is not None
+
+
 def test_a_pine_script_is_traded_on_the_recorded_turbos_day_by_day(tmp_path, recorded):
     folder = prepare(tmp_path, {"source": {"kind": "pine", "rule": rule_on()}, "baseline": {"repetitions": 5, "seed": 3}})
 

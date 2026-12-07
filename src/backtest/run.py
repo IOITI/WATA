@@ -46,7 +46,7 @@ from src.backtest.turbo_model import (
 )
 from src.backtest.baseline import DEFAULT_SEED, Baseline, entry_hours
 from src.backtest.clock import TradingClock, days_between
-from src.backtest.rules import compounded
+from src.backtest.rules import compounded, market_clock
 from src.backtest.data import AssetSeries, DatabaseData, FileData, IndexSeries, index_series
 from src.backtest.execution import AT_FILL, EXECUTION_FILE, MEASURED, fills_for, priced_at_fill
 from src.backtest.settings import BacktestSettings
@@ -374,9 +374,12 @@ async def run(arguments) -> int:
         cell_days: list[list[dict]] = [[] for _ in cells]
         # How the asset moved after each entry signal, taken or not: a run's, not a sweep's.
         edge = EdgeMeter(clock) if not axes else None
-        # What kind of day each day was, from the chart's asset in the rules' trading hours.
+        # What kind of day each day was, from the chart's asset in the rules' trading hours, read on the clock they are
+        # written in (New York's, say). Until v0.109.0 they were read on the trading timezone's: 02:00 to 16:00 of New
+        # York were taken for Paris's, six hours early, and the US afternoon was in no day's figures.
         calendar = regimes.read_calendar()
-        hours_of = lambda one_day: regimes.session(one_day, clock, settings.trading_start_hour, settings.trading_end_hour)  # noqa: E731
+        hours_clock = market_clock(settings, clock)
+        hours_of = lambda one_day: regimes.session(one_day, hours_clock, settings.trading_start_hour, settings.trading_end_hour)  # noqa: E731
         previous_close = None
         for back in range(1, 6):
             before = first_day - timedelta(days=back)
