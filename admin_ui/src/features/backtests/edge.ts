@@ -2,6 +2,8 @@ import { formatNumber } from 'ioiti-ui'
 
 import type { BacktestDayKind, BacktestEdge, BacktestEdgeHorizon, BacktestSummary } from '@/lib/types'
 
+import { DAY_KINDS, dayKindName } from './dayKinds'
+
 /** What the moves after a run's entry signals say (src/backtest/edge.py). Pure. */
 
 /** Fewer signals than this at every horizon say nothing of an edge. */
@@ -107,7 +109,6 @@ export interface EdgeRow {
 
 export type EdgeSplit = 'hour' | 'direction' | 'fate' | BacktestDayKind
 
-const DAY_KINDS: BacktestDayKind[] = ['volatility', 'day_type', 'gap', 'us_open', 'news']
 
 /** The splits a run's edge has: the kinds of day only once runs measured them. */
 export function edgeSplits(edge: BacktestEdge): EdgeSplit[] {
@@ -119,7 +120,11 @@ export function edgeRows(edge: BacktestEdge, by: EdgeSplit): EdgeRow[] {
   const groups = by === 'hour' ? edge.by_hour : by === 'direction' ? edge.by_direction : by === 'fate' ? edge.by_fate : (edge.by_day?.[by] ?? [])
   const key = by === 'hour' || by === 'direction' || by === 'fate' ? by : 'group'
   const label = (value: unknown) =>
-    by === 'hour' ? `${String(value).padStart(2, '0')}:00` : by === 'fate' ? (value === 'executed' ? 'Taken' : 'Not taken') : String(value)
+    by === 'hour'
+      ? `${String(value).padStart(2, '0')}:00`
+      : by === 'fate'
+        ? value === 'executed' ? 'Taken' : 'Not taken'
+        : by === 'direction' ? String(value) : dayKindName(value as string | null)
   return groups.map((group) => {
     const minutes = edge.horizons.map((row) => String(row.minutes))
     return {

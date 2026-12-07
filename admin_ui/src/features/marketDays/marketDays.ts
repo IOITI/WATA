@@ -198,9 +198,37 @@ export function monthBounds(first: string | null, last: string | null, today: st
 
 const LETTERS = 'ABCDEFGHIJKL'
 
-/** A letter for each picked configuration, in the order they are picked: a cell has no room for a name. */
-export function lettersOf(picked: readonly string[]): Record<string, string> {
-  return Object.fromEntries(picked.map((id, index) => [id, LETTERS[index] ?? '?']))
+const RULE_LETTERS = { real: 'R', paper: 'P' } as const
+
+/**
+ * A letter for each picked configuration, in the order they are picked: a cell has no room for a name. A live rule's
+ * own rows are R (its real trades) and P (its days on paper), numbered from the second rule on.
+ */
+export function lettersOf(picked: readonly string[], rules: readonly MarketDayConfiguration[] = []): Record<string, string> {
+  const letters: Record<string, string> = Object.fromEntries(picked.map((id, index) => [id, LETTERS[index] ?? '?']))
+  const seen: string[] = []
+  for (const row of rules) {
+    if (!row.kind || !row.rule) continue
+    if (!seen.includes(row.rule)) seen.push(row.rule)
+    const place = seen.indexOf(row.rule)
+    letters[row.id] = `${RULE_LETTERS[row.kind]}${place === 0 ? '' : place + 1}`
+  }
+  return letters
+}
+
+/** Where a row of the table leads: a backtest configuration's page, or the rule's for its own rows. */
+export function rowHref(row: { id: string; kind?: 'real' | 'paper'; rule?: string }): string {
+  return row.kind && row.rule ? `/ta/signals/${row.rule}` : `/backtests/configurations/${row.id}`
+}
+
+/**
+ * Where a result of a session leads: the run's day that tested it, or, for a live rule's own rows, the day of its real
+ * trades beside its paper day and its backtest. Null when there is nowhere.
+ */
+export function resultHref(entry: { run: string | null; run_day: string | null; kind?: 'real' | 'paper'; rule?: string }): string | null {
+  if (!entry.run_day) return null
+  if (entry.kind && entry.rule) return `/ta/signals/${entry.rule}/live/${entry.run_day}`
+  return entry.run ? `/backtests/${entry.run}/days/${entry.run_day}` : null
 }
 
 export function configurationName(configurations: readonly MarketDayConfiguration[], id: string): string {
@@ -464,23 +492,8 @@ export function whyOf(kind: MarketDayType): Why[] {
 
 // ── the matrix ──
 
-export type Tint = 'none' | 'up-1' | 'up-2' | 'up-3' | 'down-1' | 'down-2' | 'down-3'
-
-/** The largest mean, either way, among the cells that hold enough sessions: what the tints are scaled to. */
-export function matrixScale(matrix: MarketDayMatrix): number {
-  let most = 0
-  for (const row of matrix.rows) {
-    for (const cell of row.cells) if (!cell.few && cell.mean !== null) most = Math.max(most, Math.abs(cell.mean))
-  }
-  return most
-}
-
-/** A cell's tint: none under the fewest sessions it is judged from, however large its mean. */
-export function cellTint(cell: MarketDayCell, scale: number): Tint {
-  if (cell.few || cell.mean === null || scale <= 0 || cell.mean === 0) return 'none'
-  const step = Math.min(3, Math.max(1, Math.ceil((Math.abs(cell.mean) / scale) * 3)))
-  return `${cell.mean > 0 ? 'up' : 'down'}-${step}` as Tint
-}
+/** What a cell that stands apart is called, in the word a screen reader hears with its figure. */
+export const APART = 'Stands apart'
 
 /**
  * What stands under a cell's mean, always: how many sessions it holds, and how many of them won; under the fewest a

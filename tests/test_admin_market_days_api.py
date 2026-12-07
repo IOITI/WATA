@@ -56,8 +56,11 @@ def test_the_overview_the_day_and_the_calibration_are_read(client, service):
     assert day["day"] == "2026-10-30" and len(day["ranking"]["day"]) == 3 and len(day["bars"]) == 840
     assert client.get("/api/market-days/calibration").json()["suggested"] is None
     # What cannot be asked is refused before the service is.
+    # The live rules' own rows are left out when asked (none is live here: nothing to leave out, and it is said).
+    assert client.get("/api/market-days", params={"real": "false"}).json()["real"] is False
+    assert client.get("/api/market-days/days/2026-10-30", params={"real": "false"}).json()["real"] is False
     for params in ({"by": "mood"}, {"asset": "../etc"}, {"window": "Day One"}, {"configurations": ["nobody"]},
-                   {"shapes": ["a b"]}, {"from": "soon"}):
+                   {"shapes": ["a b"]}, {"from": "soon"}, {"real": "perhaps"}):
         assert client.get("/api/market-days", params=params).status_code == 422
     assert client.get("/api/market-days", params={"asset": "capital/GOLD"}).status_code == 404
     assert client.get("/api/market-days/days/2026-11-07").status_code == 404

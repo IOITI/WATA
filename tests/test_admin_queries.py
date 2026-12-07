@@ -884,3 +884,35 @@ def test_before_the_engine_measured_anything_its_monitor_reads_as_empty():
     }
     period = asyncio.run(queries.ta_monitor_period(SINCE, SINCE, 600, signal_age_seconds=60, slow_tick_ms=10_000))
     assert all(value in (None, []) for value in period.values())
+
+
+def test_a_rules_positions_of_a_period_are_read_with_their_worst_from_its_own_table():
+    opened = datetime(2026, 11, 25, 15, 0, tzinfo=timezone.utc)
+
+    class Db(FakeDb):
+        async def fetch(self, query, *args):
+            self.calls.append((query, args))
+            if "position_worst" in query:
+                return [{"position_id": "p1", "worst_percent": -1.5}]
+            return [
+                {"rule_id": "f13986be5e9b", "position_id": "p2", "action": "long", "position_status": "Open",
+                 "execution_time_open": opened + timedelta(hours=1), "execution_time_close": None,
+                 "position_total_performance_percent": None, "position_profit_loss": None},
+                {"rule_id": "f13986be5e9b", "position_id": "p1", "action": "long", "position_status": "Closed",
+                 "execution_time_open": opened, "execution_time_close": opened + timedelta(minutes=5),
+                 "position_total_performance_percent": float("nan"), "position_profit_loss": 4.2},
+            ]
+
+    db = Db()
+    start, end = opened - timedelta(days=1), opened + timedelta(days=1)
+    found = asyncio.run(AdminQueries(db, "Europe/Paris").rule_positions_between(["f13986be5e9b"], start, end))
+    # In the order they were bought, open ones too; a result that is no number reads as none.
+    assert [row["position_id"] for row in found] == ["p1", "p2"]
+    assert found[0]["position_min_performance_percent"] == -1.5 and found[1]["position_min_performance_percent"] is None
+    assert found[0]["position_total_performance_percent"] is None and found[0]["position_profit_loss"] == 4.2
+    query, args = db.calls[0]
+    assert "FROM ta_signal s" in query and "JOIN signal_journal j" in query and "JOIN turbo_data_position p" in query
+    assert "execution_time_open >= $2" in query and "execution_time_open < $3" in query and args == (["f13986be5e9b"], start, end)
+    assert sorted(db.calls[1][1][0]) == ["p1", "p2"]
+    # No rule asked for: no query.
+    assert asyncio.run(AdminQueries(Db(), "Europe/Paris").rule_positions_between([], start, end)) == []

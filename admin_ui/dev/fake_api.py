@@ -830,6 +830,17 @@ class FakeQueries:
             if position["position_status"] == "Closed" and in_range(position["execution_time_open"], start, end)
         ]
 
+    async def rule_positions_between(self, rule_ids, start, end):
+        """A rule's positions opened in a period, as AdminQueries.rule_positions_between: the made-up live rule's alone."""
+        if fake_ta.LIVE_RULE_ID not in rule_ids:
+            return []
+        # The made-up engine lists its signals by day: the days around the period, then the moments themselves.
+        return sorted(
+            ({**position, "rule_id": fake_ta.LIVE_RULE_ID} for position in self.live_rule_positions(start.date(), end.date())
+             if start <= position["execution_time_open"] < end),
+            key=lambda position: position["execution_time_open"],
+        )
+
     def live_rule_positions(self, start=None, end=None) -> list[dict]:
         """
         The positions the made-up live rule's executed signals opened (fake_ta.py names them, never kept elsewhere): the
@@ -2171,7 +2182,10 @@ def build_dev_context(work_dir: str) -> AdminContext:
     ctx.market_days = MarketDaysService(
         root=os.path.join(work_dir, "lib", "admin"), config_path=config_path, reader=AssetReader(queries, ctx.history),
         backtests=backtests, configurations=ctx.nightly.configurations,
+        # The made-up live rule's real trades and days on paper are rows of their own.
+        rules=lambda: RuleStore(ta_scripts).load()["rules"], positions=queries.rule_positions_between,
     )
+    backtests.provide_day_kinds(ctx.market_days.kinds_between, ctx.market_days.typing_digest)
     # The disk's hourly samples, 14 days of them made up as watadisk writes them (fake_disk.py).
     from src.admin.disk import DiskWatch
 

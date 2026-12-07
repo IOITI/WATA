@@ -20,7 +20,10 @@ export function marketDaysQuery(params: MarketDaysParams) {
   } as const
 }
 
-export function marketDayQuery(day: string, params: { asset?: string; configurations?: readonly string[]; every?: boolean }) {
+export function marketDayQuery(
+  day: string,
+  params: { asset?: string; configurations?: readonly string[]; every?: boolean; real?: boolean },
+) {
   return {
     queryKey: [...MARKET_DAYS_KEY, 'day', day, params],
     queryFn: () => api.marketDay(day, params),

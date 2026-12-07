@@ -90,6 +90,15 @@ def _read(path: str):
         return json.load(in_file)
 
 
+def _day_kinds(folder: str) -> dict | None:
+    """The session types the run was handed, by day; None for a run made without (or with a file that is not one)."""
+    try:
+        found = _read(os.path.join(folder, regimes.DAY_KINDS_FILE))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and isinstance(found.get("days"), dict) else None
+
+
 def _write(path: str, content) -> None:
     partial = f"{path}.part"
     with open(partial, "w", encoding="utf-8") as out_file:
@@ -421,7 +430,10 @@ async def run(arguments) -> int:
         if baseline is not None:
             baseline.finish()
         records = cell_days[0]
-        regimes.label_days([features[key] for key in sorted(features)])
+        # Each day's shape, size and gap are its session's type as the admin's Market days gives it, handed to the run
+        # when it starts: none for a run made from the command line.
+        day_kinds = _day_kinds(folder)
+        regimes.label_days(features, (day_kinds or {}).get("days"))
         for cell_records in cell_days:
             for record in cell_records:
                 record["regime"] = features.get(record["day"])
@@ -468,6 +480,13 @@ async def run(arguments) -> int:
         }
         tested = [record["day"] for record in records if record["status"] == TESTED]
         statuses = Counter(record["status"] for record in records)
+        # Where its days' shape, size and gap come from: the index and the thresholds they were typed with, and how
+        # many of its tested days had a type. None: made without them, its days have none.
+        made_with["day_kinds"] = None if day_kinds is None else {
+            **{key: day_kinds.get(key) for key in ("asset", "window", "thresholds", "made_at")},
+            "typed": sum(1 for day in tested if (features.get(day, {}).get("labels") or {}).get("shape")),
+            "days": len(tested),
+        }
         if axes:
             first_held = held_out_from(tested, float(sweep.get("held_out") or 0.3))
             out_cells = []

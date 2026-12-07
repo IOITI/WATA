@@ -21,8 +21,9 @@ sys.modules.setdefault("aio_pika", types.ModuleType("aio_pika"))
 
 from src.admin import market_day_features as kinds  # noqa: E402
 from src.admin.data import AssetNotFound  # noqa: E402
-from src.admin.errors import InvalidRequest, NotPossible, UnknownRun  # noqa: E402
+from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun  # noqa: E402
 from src.admin.market_days_service import MarketDaysService, NoSuchSession, Unreadable  # noqa: E402
+from src.backtest.rules import compounded  # noqa: E402
 from src.trade.macro_calendar import Calendar, MacroEvent  # noqa: E402
 from src.trade.market_calendar import CLOSED, EARLY_CLOSE, MarketCalendar, MarketDay  # noqa: E402
 
@@ -97,6 +98,8 @@ class Backtests:
         self.journal = Journal()
         self.hooks = []
         self.read: list[str] = []
+        # Each rule's days on paper, as the Paper trading page lists them.
+        self.on_paper: dict[str, list[dict]] = {}
 
     def on_finished(self, hook) -> None:
         self.hooks.append(hook)
@@ -109,6 +112,10 @@ class Backtests:
 
     def trades(self, run_id: str) -> list[dict]:
         return self.runs[run_id]["trades"]
+
+    def paper(self, *, with_reports: bool = True) -> dict:
+        assert with_reports is False
+        return {"rules": {rule: {"days": days, "reference": None} for rule, days in self.on_paper.items()}, "live": None}
 
 
 def run_of(days: list[date], results: dict[date, list[tuple[str, float]]]) -> dict:
@@ -176,10 +183,11 @@ def backtests():
     return Backtests()
 
 
-def make(tmp_path, config_path, reader, backtests=None, listed=None, clock=None) -> MarketDaysService:
+def make(tmp_path, config_path, reader, backtests=None, listed=None, clock=None, rules=None, positions=None) -> MarketDaysService:
     return MarketDaysService(
         root=str(tmp_path / "backtests"), config_path=config_path, reader=reader, backtests=backtests,
         configurations=(lambda: {"items": listed}) if listed is not None else None,
+        rules=(lambda: rules) if rules is not None else None, positions=positions,
         clock=clock or Clock(), us_calendar=us_calendar, releases=releases,
     )
 
@@ -511,7 +519,217 @@ def test_a_run_that_ended_is_read_at_the_next_look(tmp_path, config_path, reader
     assert asyncio.run(service.overview())["picked"] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc"]
 
 
+# ── a live rule's own rows ──
+
+RULE = "f13986be5e9b"
+REAL_ROW, PAPER_ROW = f"real-{RULE}", f"paper-{RULE}"
+# Live from 08:00 in New York on Tuesday 27 October: that day's US session is the first window that began after it.
+LIVE_RULE = {"id": RULE, "name": "Kernel VWAP", "mode": "live", "mode_changed_at": "2026-10-27T12:00:00Z", "indice": "us100"}
+
+
+def new_york(day: date, clock_time: str) -> datetime:
+    hour, minute = (int(part) for part in clock_time.split(":"))
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=kinds._zone(kinds.NEW_YORK)).astimezone(timezone.utc)
+
+
+def position(identifier: str, day: date, clock_time: str, percent: float | None, *, status: str = "Closed", worst=None) -> dict:
+    opened = new_york(day, clock_time)
+    return {"rule_id": RULE, "position_id": identifier, "action": "long", "position_status": status,
+            "execution_time_open": opened, "execution_time_close": opened + timedelta(minutes=20) if status == "Closed" else None,
+            "position_total_performance_percent": percent, "position_profit_loss": None if percent is None else percent * 3,
+            "position_min_performance_percent": worst}
+
+
+class Positions:
+    """The positions opened from a rule's signals, as the admin's query gives them."""
+
+    def __init__(self, rows: list[dict], down: bool = False):
+        self.rows, self.down, self.asked = rows, down, []
+
+    async def __call__(self, rule_ids, start, end) -> list[dict]:
+        self.asked.append((tuple(rule_ids), start, end))
+        if self.down:
+            raise DatabaseUnavailable("down")
+        return [row for row in self.rows if row["rule_id"] in rule_ids and start <= row["execution_time_open"] < end]
+
+
+def live_rule(backtests: Backtests) -> Positions:
+    """Real trades of four sessions, one position still open, and three days on paper (one before it was live)."""
+    backtests.runs["paper-1026"] = run_of([date(2026, 10, 26)], {date(2026, 10, 26): [("04:00", 9.0)]})
+    backtests.runs["paper-1028"] = run_of([date(2026, 10, 28)], {date(2026, 10, 28): [("04:00", 1.5)]})
+    backtests.on_paper[RULE] = [
+        {"day": "2026-10-29", "run_id": None, "state": "no_entry", "day_percent": 0.0, "trades": 0, "stale": None},
+        {"day": "2026-10-28", "run_id": "paper-1028", "state": "done", "day_percent": 1.5, "trades": 1, "stale": True},
+        {"day": "2026-10-26", "run_id": "paper-1026", "state": "done", "day_percent": 9.0, "trades": 1, "stale": False},
+    ]
+    return Positions([
+        position("p1", date(2026, 10, 27), "10:00", 2.0),
+        position("p2", date(2026, 10, 28), "04:00", 1.0, worst=-0.8),
+        position("p3", date(2026, 10, 28), "11:00", -0.5, worst=-1.2),
+        position("p4", date(2026, 10, 30), "05:00", None, status="Open"),
+    ])
+
+
+def test_a_live_rule_has_a_real_and_a_paper_row_from_the_first_window_it_was_live_in(tmp_path, config_path, reader, backtests):
+    positions = live_rule(backtests)
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests),
+                          rules=[LIVE_RULE, {"id": "0123456789ab", "name": "In shadow", "mode": "shadow"}], positions=positions))
+    found = asyncio.run(service.overview())
+    assert [(row["id"], row["kind"], row["rule"], row["name"]) for row in found["rules"]] == [
+        (REAL_ROW, "real", RULE, "Kernel VWAP, real trades"), (PAPER_ROW, "paper", RULE, "Kernel VWAP, on paper")]
+    assert found["rules"][0]["from"] == "2026-10-27T12:00:00Z" and "since" not in found["rules"][0]
+    # A day on paper made with older code is said on its row; the picker lists the configurations alone.
+    assert found["rules"][1]["stale"] is True and found["rules"][0]["stale"] is False
+    assert found["picked"] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb"] and found["real"] is True
+    assert [row["configuration"] for row in found["matrix"]["rows"]] == [REAL_ROW, PAPER_ROW, "aaaaaaaaaaaa", "bbbbbbbbbbbb"]
+    by_day = {row["day"]: row for row in found["sessions"]}
+    # Before it was live, and the day it went live after the trading hours had begun: no result through that window.
+    assert REAL_ROW not in by_day["2026-10-26"]["results"] and PAPER_ROW not in by_day["2026-10-26"]["results"]
+    assert REAL_ROW not in by_day["2026-10-27"]["results"]
+    # Its trades by the window they were bought in, compounded in the order they closed.
+    assert by_day["2026-10-28"]["results"][REAL_ROW] == {"percent": compounded([1.0, -0.5]), "trades": 2, "wins": 1, "partial": False}
+    assert by_day["2026-10-28"]["results"][PAPER_ROW] == {"percent": 1.5, "trades": 1, "wins": 1, "partial": False}
+    # A session it was live and bought nothing: nothing, which counts; on paper, a day without an entry signal too.
+    assert by_day["2026-10-29"]["results"][REAL_ROW] == {"percent": 0.0, "trades": 0, "wins": 0, "partial": False}
+    assert by_day["2026-10-29"]["results"][PAPER_ROW]["trades"] == 0
+    # A position still open: its session waits; no day on paper yet: no result either.
+    assert REAL_ROW not in by_day["2026-10-30"]["results"] and PAPER_ROW not in by_day["2026-10-30"]["results"]
+    assert by_day["2026-11-02"]["results"][REAL_ROW]["trades"] == 0
+    # The day's best is among the picked configurations: a rule read twice more is not ranked against itself.
+    assert by_day["2026-10-28"]["best"] == {"configuration": "bbbbbbbbbbbb", "tied": False}
+    real = found["matrix"]["rows"][0]
+    assert real["n"] == sum(cell["n"] for cell in real["cells"]) and real["n"] >= 5
+    # Through the US session: the day it went live counts, and the session with a position bought before it too.
+    us = {row["day"]: row for row in asyncio.run(service.overview(window="us"))["sessions"]}
+    assert us["2026-10-27"]["results"][REAL_ROW] == {"percent": 2.0, "trades": 1, "wins": 1, "partial": False}
+    assert us["2026-10-28"]["results"][REAL_ROW]["percent"] == -0.5
+    assert us["2026-10-30"]["results"][REAL_ROW]["trades"] == 0
+    # Asked once for all the windows, from the first one it was live in to the last one over.
+    assert len(positions.asked) == 1 and positions.asked[0][0] == (RULE,)
+    assert positions.asked[0][1] == new_york(date(2026, 10, 27), "09:30") and positions.asked[0][2] == new_york(date(2026, 11, 6), "16:00")
+
+
+def test_a_days_ranking_holds_the_rules_real_trades_and_its_day_on_paper(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests), rules=[LIVE_RULE],
+                          positions=live_rule(backtests)))
+    found = asyncio.run(service.day(date(2026, 10, 28)))
+    ranked = {entry["configuration"]: entry for entry in found["ranking"]["day"]}
+    assert set(ranked) == {REAL_ROW, PAPER_ROW, "aaaaaaaaaaaa", "bbbbbbbbbbbb"}
+    assert (ranked[REAL_ROW]["kind"], ranked[REAL_ROW]["rule"], ranked[REAL_ROW]["run"], ranked[REAL_ROW]["run_day"]) == (
+        "real", RULE, None, "2026-10-28")
+    assert ranked[REAL_ROW]["worst_within"] == -1.2 and ranked[REAL_ROW]["profit_loss"] == 1.5 and ranked[REAL_ROW]["stale"] is False
+    assert (ranked[PAPER_ROW]["kind"], ranked[PAPER_ROW]["run"], ranked[PAPER_ROW]["stale"]) == ("paper", "paper-1028", True)
+    assert "kind" not in ranked["aaaaaaaaaaaa"]
+    # A session before it was live: its rows say nothing, not that they did not test it.
+    before = asyncio.run(service.day(date(2026, 10, 26)))
+    assert {entry["configuration"] for entry in before["ranking"]["day"]} == {"aaaaaaaaaaaa", "bbbbbbbbbbbb"}
+    assert before["untested"] == []
+    # Left out when asked: the page's switch.
+    without = asyncio.run(service.day(date(2026, 10, 28), real=False))
+    assert {entry["configuration"] for entry in without["ranking"]["day"]} == {"aaaaaaaaaaaa", "bbbbbbbbbbbb"} and without["real"] is False
+    hidden = asyncio.run(service.overview(real=False))
+    # Still named, for the switch that brings them back; in no result and no row.
+    assert [row["id"] for row in hidden["rules"]] == [REAL_ROW, PAPER_ROW] and hidden["real"] is False
+    assert all(REAL_ROW not in row["results"] and PAPER_ROW not in row["results"] for row in hidden["sessions"])
+    assert [row["configuration"] for row in hidden["matrix"]["rows"]] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb"]
+
+
+def test_a_rule_that_is_not_live_has_no_row_and_the_database_away_leaves_the_real_row_empty(tmp_path, config_path, reader, backtests):
+    listed_runs = with_runs(backtests)
+    shadow = filled(make(tmp_path, config_path, reader, backtests, listed_runs,
+                         rules=[{**LIVE_RULE, "mode": "shadow"}], positions=live_rule(backtests)))
+    assert asyncio.run(shadow.overview())["rules"] == []
+    away = filled(make(tmp_path, config_path, reader, backtests, listed_runs, rules=[LIVE_RULE],
+                       positions=Positions([], down=True)))
+    found = asyncio.run(away.overview())
+    assert [row["id"] for row in found["rules"]] == [REAL_ROW, PAPER_ROW]
+    assert found["matrix"]["rows"][0]["n"] == 0 and found["matrix"]["rows"][1]["n"] >= 1
+    # Without the positions' query (no database at all): the paper row alone.
+    alone = filled(make(tmp_path, config_path, reader, backtests, listed_runs, rules=[LIVE_RULE]))
+    assert [row["id"] for row in asyncio.run(alone.overview())["rules"]] == [PAPER_ROW]
+
+
+def test_the_lock_box_hides_a_rules_own_results_too(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests), rules=[LIVE_RULE],
+                          positions=live_rule(backtests)))
+    backtests.journal.box = {"from": date(2026, 10, 28), "to": None}
+    found = asyncio.run(service.overview())
+    assert {row["day"]: row for row in found["sessions"]}["2026-10-28"]["results"] == {}
+
+
 # ── its settings ──
+
+
+# ── the types a backtest is handed ──
+
+
+def test_a_backtest_is_handed_each_sessions_type_as_the_page_gives_it(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader))
+    shown = {row["day"]: row for row in asyncio.run(service.overview())["sessions"]}
+
+    handed = asyncio.run(service.kinds_between(date(2026, 10, 12), date(2026, 11, 6)))
+
+    assert (handed["version"], handed["asset"], handed["window"]) == (1, "capital/US100", "day")
+    assert handed["thresholds"] == service.typing_digest() and len(handed["thresholds"]) == 12
+    days = handed["days"]
+    # The index the rules read, where it has the session: exactly what the page shows of it.
+    for day, row in shown.items():
+        assert days[day]["asset"] == "capital/US100" and days[day]["status"] == row["status"]
+        assert (days[day]["shape"], days[day]["size"]) == (row["shape"], row["size"])
+        assert days[day]["gap"] == (row["gap"] if row["status"] == "typed" else None)
+    assert days["2026-10-29"]["shape"] in kinds.SHAPES and days["2026-10-29"]["session"] == "2026-10-29"
+    # A US holiday is a session without a type, said so: its day is in no group.
+    assert (days[HOLIDAY.isoformat()]["status"], days[HOLIDAY.isoformat()]["shape"]) == ("closed", None)
+    # Before the feed's first session, the other index's: its first five have nothing to be set against.
+    assert days["2026-10-23"]["asset"] == "dukascopy/us100" and days["2026-10-23"]["status"] == "typed"
+    assert (days["2026-10-12"]["status"], days["2026-10-12"]["shape"], days["2026-10-12"]["gap"]) == ("no_context", None, None)
+    # Only the days asked for, each a weekday.
+    assert sorted(days) == [day.isoformat() for day in weekdays(date(2026, 10, 12), date(2026, 11, 6))]
+    week = asyncio.run(service.kinds_between(date(2026, 11, 2), date(2026, 11, 4)))
+    assert sorted(week["days"]) == ["2026-11-02", "2026-11-03", "2026-11-04"]
+
+
+def test_a_session_the_feed_could_not_type_takes_the_other_indexs_type(tmp_path, config_path):
+    reader = Reader()
+    days = weekdays(date(2026, 10, 12), date(2026, 11, 6))
+    reader.give(DUKASCOPY, days, level=25_010.0)
+    # The feed was down on 29 October: no bar of its own that day.
+    reader.give(CAPITAL, [day for day in weekdays(date(2026, 10, 26), date(2026, 11, 6)) if day != date(2026, 10, 29)])
+    service = filled(make(tmp_path, config_path, reader))
+
+    handed = asyncio.run(service.kinds_between(date(2026, 10, 28), date(2026, 10, 30)))["days"]
+
+    assert (handed["2026-10-28"]["asset"], handed["2026-10-30"]["asset"]) == ("capital/US100", "capital/US100")
+    assert handed["2026-10-29"]["asset"] == "dukascopy/us100" and handed["2026-10-29"]["shape"] in kinds.SHAPES
+
+
+def test_a_session_under_way_or_not_computed_yet_is_not_handed(tmp_path, config_path, reader):
+    # Friday 6 November at 11:00 in New York: nine hours into its trading hours.
+    clock = Clock(datetime(2026, 11, 6, 16, 0, tzinfo=timezone.utc).timestamp())
+    service = filled(make(tmp_path, config_path, reader, clock=clock))
+
+    handed = asyncio.run(service.kinds_between(date(2026, 11, 5), date(2026, 11, 9)))
+
+    assert sorted(handed["days"]) == ["2026-11-05"]
+
+
+def test_thresholds_changed_since_are_told_by_their_digest(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader))
+    before = asyncio.run(service.kinds_between(date(2026, 10, 26), date(2026, 11, 6)))
+
+    service.save_settings({"revision": 0, "thresholds": {"quiet_below": 0.1, "expansion_above": 5.0}})
+    after = asyncio.run(service.kinds_between(date(2026, 10, 26), date(2026, 11, 6)))
+
+    assert after["thresholds"] == service.typing_digest() != before["thresholds"]
+    assert {day["size"] for day in after["days"].values() if day["status"] == "typed"} == {"normal"}
+
+
+def test_no_index_that_can_be_read_hands_nothing(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader))
+    for name in ("capital-US100.json", "dukascopy-us100.json"):
+        (tmp_path / "backtests" / "market_days" / "features" / name).write_text("{ not json")
+
+    assert asyncio.run(service.kinds_between(date(2026, 10, 26), date(2026, 11, 6))) is None
 
 
 def test_the_settings_say_each_threshold_and_are_saved_from_the_revision_read(tmp_path, config_path, reader):

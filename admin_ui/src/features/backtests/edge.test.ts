@@ -78,6 +78,33 @@ describe('the edge of the entries', () => {
     expect(edgeRows(withDays, 'news')).toEqual([{ label: 'CPI', signals: 3, moves: [2, 5] }])
   })
 
+  it('splits by the session’s shape and size in the Market days page’s words, a former run by its own groups', () => {
+    const cell = { '1': { signals: 3, mean_bp: 2, hit_rate: 66 }, '60': { signals: 3, mean_bp: 5, hit_rate: 66 } }
+    const typed = {
+      ...edge([horizon(1), horizon(60)]),
+      by_day: {
+        shape: [{ group: 'range', ...cell }, { group: 'trend_up', ...cell }],
+        size: [{ group: 'expansion', ...cell }],
+        gap: [{ group: 'gap_up', ...cell }],
+        us_open: [{ group: 'Open rose', ...cell }],
+        news: [{ group: 'No news', ...cell }],
+      },
+    } as unknown as BacktestEdge
+    expect(edgeSplits(typed)).toEqual(['fate', 'direction', 'hour', 'shape', 'size', 'gap', 'us_open', 'news'])
+    expect(edgeRows(typed, 'shape').map((row) => row.label)).toEqual(['Range', 'Trend up'])
+    expect(edgeRows(typed, 'size').map((row) => row.label)).toEqual(['Expansion'])
+    expect(edgeRows(typed, 'gap').map((row) => row.label)).toEqual(['Gap up'])
+    expect(edgeRows(typed, 'us_open').map((row) => row.label)).toEqual(['Open rose'])
+    // A run made before v0.110.0 typed its days itself: its groups are offered as it has them.
+    const former = {
+      ...edge([horizon(1), horizon(60)]),
+      by_day: { volatility: [{ group: 'Calm', ...cell }], day_type: [{ group: 'Back and forth', ...cell }], gap: [{ group: 'No gap', ...cell }] },
+    } as unknown as BacktestEdge
+    expect(edgeSplits(former)).toEqual(['fate', 'direction', 'hour', 'volatility', 'day_type', 'gap'])
+    expect(edgeRows(former, 'day_type').map((row) => row.label)).toEqual(['Back and forth'])
+    expect(edgeRows(former, 'gap').map((row) => row.label)).toEqual(['No gap'])
+  })
+
   it('names its horizons and basis points', () => {
     expect([horizonLabel(5), horizonLabel(60)]).toEqual(['5 min', '1 h'])
     expect([basisPoints(3.2), basisPoints(-0.5), basisPoints(0), basisPoints(null)]).toEqual(['+3.20 bp', '−0.50 bp', '0.00 bp', '-'])

@@ -625,10 +625,140 @@ def test_the_days_signals_and_trades_of_a_run_are_read_and_its_trades_broken_dow
     ]
     assert [row["trade_count"] for row in broken["groups"]["news"] if row["group"] == "CPI"] == [1]
     assert sum(row["trade_count"] for row in broken["groups"]["gap"]) == 0
+    # A run of before v0.110.0 typed its days itself: its own groups, under their own names, and no session type.
+    assert [row["group"] for row in broken["groups"]["gap"]] == ["Gap down", "No gap", "Gap up"]
+    assert "shape" not in broken["groups"] and "size" not in broken["groups"] and broken["day_kinds"] is None
     # A run made before the edge was measured has none; the signals one by one stay in the file.
     assert backtests.edge(run_id) is None
     (folder_of(tmp_path, run_id) / "edge.json").write_text(json.dumps({"horizons": [{"minutes": 1}], "signals": [{"id": 1}]}))
     assert backtests.edge(run_id) == {"horizons": [{"minutes": 1}]}
+
+
+def typed_day(day: str, shape: str | None, size: str | None, gap: str | None = None) -> dict:
+    return {"day": day, "status": "tested",
+            "regime": {"labels": {"shape": shape, "size": size, "gap": gap, "us_open": None, "news": "No news"}}}
+
+
+def test_a_runs_trades_are_broken_down_by_the_session_types_it_was_handed(tmp_path, scripts, config):
+    backtests = service(tmp_path, scripts, config)
+    digest = ["0123456789ab"]
+    backtests.provide_day_kinds(None, lambda: digest[0])
+    run_id = finished(tmp_path, backtests, scripts, {
+        "days.json": [typed_day("2026-10-13", "trend_up", "expansion", "gap_up"), typed_day("2026-10-14", "range", "quiet"),
+                      # A session without a type (too few of its minutes had a price): its trade is in no group.
+                      typed_day("2026-10-15", None, None)],
+        "trades.json": [
+            trade(1, "2026-10-13", "2026-10-13T07:30:04Z", 2.0, "Explicit Close (All)"),
+            trade(2, "2026-10-13", "2026-10-13T09:30:04Z", 1.0, "Explicit Close (All)"),
+            trade(3, "2026-10-14", "2026-10-14T13:10:00Z", -1.0, "Explicit Close (All)"),
+            trade(4, "2026-10-15", "2026-10-15T13:10:00Z", -3.0, "Explicit Close (All)"),
+        ],
+        "summary.json": {"made_with": {"code": "x", "day_kinds": {
+            "asset": "capital/US100", "window": "day", "thresholds": "0123456789ab", "made_at": "2026-12-07T08:00:00+00:00",
+            "typed": 2, "days": 3,
+        }}},
+    })
+
+    broken = backtests.breakdowns(run_id)
+
+    # Every shape and size named, in the Market days page's own order and words.
+    assert [(row["group"], row["trade_count"]) for row in broken["groups"]["shape"]] == [
+        ("trend_up", 2), ("trend_down", 0), ("reversal", 0), ("range", 1), ("mixed", 0),
+    ]
+    assert [(row["group"], row["trade_count"]) for row in broken["groups"]["size"]] == [
+        ("quiet", 1), ("normal", 0), ("expansion", 2),
+    ]
+    assert [(row["group"], row["trade_count"]) for row in broken["groups"]["gap"]] == [("gap_down", 0), ("flat", 0), ("gap_up", 2)]
+    assert "volatility" not in broken["groups"] and "day_type" not in broken["groups"]
+    assert broken["trades"] == 4
+    # Where the types came from, and whether sessions are typed the same way today.
+    assert broken["day_kinds"] == {
+        "handed": True, "asset": "capital/US100", "window": "day", "thresholds": "0123456789ab",
+        "made_at": "2026-12-07T08:00:00+00:00", "typed": 2, "days": 3, "current": True,
+    }
+    digest[0] = "ffffffffffff"
+    assert backtests.breakdowns(run_id)["day_kinds"]["current"] is False
+    # What types them today cannot be told (its settings cannot be read): neither said the same nor otherwise.
+    backtests.provide_day_kinds(None, lambda: 1 / 0)
+    assert backtests.breakdowns(run_id)["day_kinds"]["current"] is None
+
+
+def test_a_run_made_without_session_types_says_so(tmp_path, scripts, config):
+    backtests = service(tmp_path, scripts, config)
+    run_id = finished(tmp_path, backtests, scripts, {
+        "days.json": [typed_day("2026-10-13", None, None)],
+        "trades.json": [trade(1, "2026-10-13", "2026-10-13T07:30:04Z", 2.0, "Explicit Close (All)")],
+        "summary.json": {"made_with": {"code": "x", "day_kinds": None}},
+    })
+
+    broken = backtests.breakdowns(run_id)
+
+    assert broken["day_kinds"] == {"handed": False}
+    assert sum(row["trade_count"] for row in broken["groups"]["shape"]) == 0
+
+
+def test_the_groups_a_run_copies_are_the_market_days_pages_own():
+    """A run copies its labels as it is handed them (src/backtest/regimes.py): their names are the admin's."""
+    from src.admin import market_day_features as kinds
+    from src.admin.backtests import SESSION_KINDS
+    from src.backtest.regimes import KIND_LABELS
+
+    assert tuple(SESSION_KINDS) == KIND_LABELS
+    assert (SESSION_KINDS["shape"], SESSION_KINDS["size"], SESSION_KINDS["gap"]) == (kinds.SHAPES, kinds.SIZES, kinds.GAPS)
+
+
+def test_a_run_is_handed_its_days_session_types_as_it_starts(tmp_path, scripts, config):
+    launcher = FakeLauncher(ends_with=None)
+    backtests = service(tmp_path, scripts, config, launcher)
+    asked = []
+
+    async def kinds(first, last):
+        asked.append((first, last))
+        return {"version": 1, "asset": "capital/US100", "window": "day", "thresholds": "0123456789ab",
+                "days": {"2026-10-13": {"session": "2026-10-13", "status": "typed", "shape": "range", "size": "quiet", "gap": "flat"}}}
+
+    backtests.provide_day_kinds(kinds)
+
+    @worked
+    async def scenario(backtests):
+        made = backtests.create(pine(scripts))
+        await until(lambda: len(launcher.commands) == 1)
+        folder = folder_of(tmp_path, made["id"])
+        # Written before the command starts: the run reads it at its own start.
+        written = json.loads((folder / "day_kinds.json").read_text())
+        launcher.finish(0)
+        await until(lambda: backtests.get(made["id"])["status"]["state"] == DONE)
+        return made, written
+
+    made, written = scenario(backtests)
+
+    request = backtests.get(made["id"])["request"]
+    assert asked == [(datetime.strptime(request["from"], "%Y-%m-%d").date(), datetime.strptime(request["to"], "%Y-%m-%d").date())]
+    assert written["days"]["2026-10-13"]["shape"] == "range" and written["thresholds"] == "0123456789ab"
+
+
+@pytest.mark.parametrize("answer", ["none", "error"])
+def test_a_run_goes_on_without_session_types_when_none_can_be_handed(tmp_path, scripts, config, answer):
+    launcher = FakeLauncher()
+    backtests = service(tmp_path, scripts, config, launcher)
+
+    async def kinds(first, last):
+        if answer == "error":
+            raise OSError("the store cannot be read")
+        return None
+
+    backtests.provide_day_kinds(kinds)
+
+    @worked
+    async def scenario(backtests):
+        made = backtests.create(pine(scripts))
+        await until(lambda: backtests.get(made["id"])["status"]["state"] == DONE)
+        return made
+
+    made = scenario(backtests)
+
+    assert not (folder_of(tmp_path, made["id"]) / "day_kinds.json").exists()
+    assert backtests.get(made["id"])["status"]["state"] == DONE
 
 
 def test_a_combination_of_a_sweep_is_made_a_run_of_its_own(tmp_path, scripts, config):

@@ -982,7 +982,7 @@ With the [Admin Interface](#️-admin-interface) enabled, the **Backtests** page
 - for a replay of the journal, its trades beside WATA's real positions of the same signals;
 - its curve, in percent or in money;
 - why signals were refused and why trades were sold;
-- where its result comes from, by hour, weekday, direction, exit, confidence, holding time, turbo price and issuer, its place against the US open, and the kind of day (volatility, gap, trend, US open, macro news);
+- where its result comes from, by hour, weekday, direction, exit, confidence, holding time, turbo price and issuer, its place against the US open, and the kind of day (its session's shape, size and opening gap as [Market days](#market-days-what-kind-of-day-and-which-backtest-did-well-on-it) types it, its US open, its macro news);
 - its days, trades and signals, as tables with CSV export.
 
 "Run again with changes" opens the form already filled in, named "… (again)" once, however often it was asked again.
@@ -1136,7 +1136,9 @@ What to keep in mind:
 - **The rows are the configurations you pick** (those made again each evening unless you choose others, six at most), each by its newest finished run. A trade belongs to the window its purchase was filled in. A session a run tested without buying counts as 0; one it could not test (no turbo recorded) is not counted; the lock box's days show their type and never a result.
 - **Under a day target and a day stop, a session's result is mostly whether its first trade won.** Read how many sessions ended up beside the mean, and the run's "The day's caps" for what the caps hide.
 - A feed's first sessions are set against Dukascopy's ranges until it has ten of its own, and say so.
-- The "Kind of day" of a run's own page keeps its own, older rules. It reads the trading hours on the market's clock since v0.109.0 (it read New York's hours as Paris's before, six hours early), which marks every earlier run as made with older code: the nightly ones are made again by themselves, the others when you ask.
+- **The live rule has rows of its own** (since v0.110.0): **R**, its real trades (the positions opened from its own signals), and **P**, its days on paper, from the first window that began once it was live. They are read like any other row: a session without a trade counts as 0, one with a position still open has no result yet, and with about ten sessions since the rule went live every cell is greyed for now. The switch "Real trades and paper days" hides them. On a session's panel each links to the rule's "Real, paper and backtest" of that day.
+- **A run's own page speaks the same language** (since v0.110.0). Its "Where the result comes from" and the edge of its entries are split by the **session's shape, size and opening gap** as this page types them: the admin hands the run the types of its days when it starts, and the run copies them. So a day has one type everywhere, and a threshold changed here later does not turn the backtests into "Older code"; the run page says when a run was typed with other thresholds than today's, when some of its days had no type yet, and when it was made without any (from the command line). A run made before v0.110.0 keeps the groups of its own, older rules ("Day volatility", "Kind of day") until it is made again.
+- The page is drawn with the design system's own table and sheet (ioiti-ui 1.2): on a phone a session opens over the whole width.
 
 ### Paper trading reports, in Backtests
 

@@ -159,13 +159,67 @@ def test_a_pine_script_is_traded_on_the_recorded_turbos_day_by_day(tmp_path, rec
     assert tuesday["regime"]["weekday"] == "Tuesday" and tuesday["regime"]["bars"] > 0
     assert days[0]["regime"]["gap_percent"] is None and tuesday["regime"]["gap_percent"] is not None
     assert next(day for day in days if day["day"] == "2026-10-14")["regime"]["labels"]["news"] == "CPI"
-    assert set(edge["by_day"]) == {"day_type", "gap", "news", "us_open", "volatility"}
+    # Made from the command line, it was handed no session type: no shape, no size, and it says so.
+    assert set(edge["by_day"]) == {"news", "us_open"}
+    assert tuesday["regime"]["kind"] is None and tuesday["regime"]["labels"]["shape"] is None
+    assert "day_type" not in tuesday["regime"] and summary["made_with"]["day_kinds"] is None
     assert [row["group"] for row in edge["by_day"]["news"]] == ["CPI", "No news"]
     assert all(trade["session_part"] and isinstance(trade["minutes_after_open"], int) for trade in trades)
     assert summary["made_with"]["calendar"]["until"] == "2027-12-03"
     baseline = read(folder, "baseline.json")
     assert len(baseline["totals"]) == 5 and baseline["seed"] == 3
     assert read(folder, "progress.json")["phase"] == "done"
+
+
+def test_a_run_copies_the_session_types_the_admin_handed_it(tmp_path, recorded):
+    """The admin writes day_kinds.json into the run's folder when it starts: the run types nothing itself."""
+    folder = prepare(tmp_path, {"source": {"kind": "pine", "rule": rule_on()}, "baseline": {"repetitions": 0}})
+    handed = {
+        "version": 1, "made_at": "2026-12-07T08:00:00+00:00", "asset": "capital/US100", "window": "day",
+        "thresholds": "0123456789ab",
+        "days": {
+            "2026-10-12": {"session": "2026-10-12", "status": "typed", "asset": "capital/US100", "shape": "range",
+                           "direction": None, "size": "quiet", "gap": "flat"},
+            "2026-10-13": {"session": "2026-10-13", "status": "typed", "asset": "capital/US100", "shape": "trend_up",
+                           "direction": "up", "size": "expansion", "gap": "gap_up"},
+            # Too few of its minutes had a price: the session is known, its type is not.
+            "2026-10-14": {"session": "2026-10-14", "status": "thin", "asset": "capital/US100", "shape": None,
+                           "direction": None, "size": None, "gap": None},
+        },
+    }
+    with open(os.path.join(folder, "day_kinds.json"), "w", encoding="utf-8") as out_file:
+        json.dump(handed, out_file)
+
+    assert run_command(tmp_path, folder, recorded) == 0
+
+    days = {day["day"]: day for day in read(folder, "days.json")}
+    tuesday, wednesday = days["2026-10-13"]["regime"], days["2026-10-14"]["regime"]
+    assert (tuesday["labels"]["shape"], tuesday["labels"]["size"], tuesday["labels"]["gap"]) == ("trend_up", "expansion", "gap_up")
+    assert tuesday["kind"] == handed["days"]["2026-10-13"]
+    assert wednesday["labels"]["shape"] is None and wednesday["kind"]["status"] == "thin"
+    # Its own figures stay: the trade autopsy and a day's view read them.
+    assert tuesday["range_percent"] is not None and tuesday["labels"]["news"] == "No news"
+    # The entries' edge is split by them (the Monday's signals are signals all the same), the day without a type in
+    # no group.
+    edge = read(folder, "edge.json")
+    assert set(edge["by_day"]) == {"gap", "news", "shape", "size", "us_open"}
+    assert [row["group"] for row in edge["by_day"]["shape"]] == ["range", "trend_up"]
+    # What they were typed with, and how many of the tested days had a type.
+    assert read(folder, "summary.json")["made_with"]["day_kinds"] == {
+        "asset": "capital/US100", "window": "day", "thresholds": "0123456789ab", "made_at": "2026-12-07T08:00:00+00:00",
+        "typed": 1, "days": 2,
+    }
+
+
+def test_a_file_of_types_that_cannot_be_read_is_no_type(tmp_path, recorded):
+    folder = prepare(tmp_path, {"source": {"kind": "pine", "rule": rule_on()}, "baseline": {"repetitions": 0}})
+    with open(os.path.join(folder, "day_kinds.json"), "w", encoding="utf-8") as out_file:
+        out_file.write("{not json")
+
+    assert run_command(tmp_path, folder, recorded) == 0
+
+    assert read(folder, "summary.json")["made_with"]["day_kinds"] is None
+    assert all(day["regime"]["kind"] is None for day in read(folder, "days.json"))
 
 
 def test_the_close_raised_on_the_bar_of_an_entry_does_not_sell_the_position_just_opened(tmp_path, recorded):

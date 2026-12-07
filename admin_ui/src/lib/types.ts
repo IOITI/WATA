@@ -611,7 +611,12 @@ export interface MarketDaySession {
 export interface MarketDayConfiguration {
   id: string
   name: string
-  run: string
+  /** The run its results are read from; none for a live rule's own rows. */
+  run: string | null
+  /** A live rule's own row: its real trades, or its days on paper. A backtest configuration has none. */
+  kind?: 'real' | 'paper'
+  /** The rule of such a row. */
+  rule?: string
   from: string | null
   to: string | null
   stale: boolean
@@ -685,7 +690,11 @@ export interface MarketDays {
   sessions: MarketDaySession[]
   configurations: MarketDayConfiguration[]
   picked: string[]
-  /** Each picked configuration's trades bought outside every window. */
+  /** Each live rule's own rows (its real trades, its days on paper), named whether or not they are shown. */
+  rules: MarketDayConfiguration[]
+  /** Whether those rows are among the results. */
+  real: boolean
+  /** Each row's trades bought outside every window. */
   outside: Record<string, number>
   matrix: MarketDayMatrix
   frequencies: MarketDayFrequencies
@@ -764,7 +773,10 @@ export interface MarketDayType {
 export interface MarketDayRanked {
   configuration: string
   name: string
-  run: string
+  /** Its run; none for a live rule's real trades. */
+  run: string | null
+  kind?: 'real' | 'paper'
+  rule?: string
   /** The run's own day that tested the session. */
   run_day: string | null
   stale: boolean
@@ -3250,8 +3262,32 @@ export type BacktestEdgeGroup = Record<string, { signals: number; mean_bp: numbe
   group?: string
 }
 
-/** The groups a day is put in (src/backtest/regimes.py `label_days`). */
-export type BacktestDayKind = 'volatility' | 'gap' | 'day_type' | 'us_open' | 'news'
+/**
+ * The groups a day is put in (src/backtest/regimes.py `label_days`). Its shape, size and gap are its session's type
+ * as the Market days page gives it, handed to the run when it starts; `volatility` and `day_type` are those of a run
+ * made before v0.110.0, which typed its days by rules of its own.
+ */
+export type BacktestDayKind = 'shape' | 'size' | 'volatility' | 'gap' | 'day_type' | 'us_open' | 'news'
+
+/** What a run says of the session types it was handed (`made_with.day_kinds`). */
+export interface BacktestDayKindsMade {
+  /** The index the sessions were typed on (`capital/US100`), and the window they were read through. */
+  asset: string | null
+  window: string | null
+  /** The digest of what typed them: the window, the thresholds, the bars a type needs. */
+  thresholds: string | null
+  made_at: string | null
+  /** How many of its tested days had a type, of how many. */
+  typed: number
+  days: number
+}
+
+/**
+ * Where a run's days got their shape and size, as its breakdowns say it: null for a run made before its days had any
+ * (its own older groups), not handed for one made without, else what it was handed and whether sessions are typed
+ * the same way today (`current`: null when that cannot be told).
+ */
+export type BacktestDayKinds = { handed: false } | ({ handed: true; current: boolean | null } & BacktestDayKindsMade)
 
 export interface BacktestEdge {
   horizons: BacktestEdgeHorizon[]
@@ -3330,6 +3366,8 @@ export interface BacktestSummary {
     code: string
     engine: { runner: { pinets: string; node: string }; milliseconds: number; history_days: number; restart_time: string } | null
     calendar?: { digest: string; until: string | null }
+    /** The session types its days were handed when it started; null when made without, absent before v0.110.0. */
+    day_kinds?: BacktestDayKindsMade | null
     /** How its orders were filled: the settings' values, or drawn from WATA's own orders of a period. */
     execution?:
       | { kind: 'fixed' }
@@ -3573,6 +3611,8 @@ export interface BacktestBreakdowns {
       weekday_hour?: WeekdayHourStats[]
     }
   given_back: { average_given_back: number | null; turned_negative_count: number; turned_negative_percent: number | null }
+  /** Where the days' shape, size and gap come from; absent from an admin older than v0.110.0. */
+  day_kinds?: BacktestDayKinds | null
 }
 
 export interface BacktestBaseline {

@@ -1687,6 +1687,40 @@ class AdminQueries:
         found = [_clean_row(row) for row in rows]
         return sorted(found, key=lambda row: (row["execution_time_close"], str(row["position_id"])))
 
+    async def rule_positions_between(self, rule_ids: Sequence[str], start: datetime, end: datetime) -> list[dict]:
+        """
+        The positions opened from the signals of ``rule_ids`` between two moments, closed or still open, each with
+        its rule, when it was bought and sold, its result, its euros and the worst it reached, in the order they
+        were bought: a live rule's real trades by the session they were bought in (the Market days page,
+        src/admin/market_days_service.py). None of them before the engine ever ran.
+        """
+        if not rule_ids:
+            return []
+        rows = await self._fetch_optional(
+            f"""
+            SELECT DISTINCT ON (p.position_id) s.rule_id, p.position_id, p.action, p.position_status,
+                   p.execution_time_open, p.execution_time_close, p.position_total_performance_percent,
+                   p.position_profit_loss
+            FROM ta_signal s
+            JOIN signal_journal j ON j.signal_uuid = s.signal_uuid
+            JOIN turbo_data_position p ON p.position_id = j.position_id
+            WHERE s.rule_id = ANY($1::text[]) AND p.execution_time_open >= $2 AND p.execution_time_open < $3
+            ORDER BY p.position_id ASC, s.raised_at ASC
+            LIMIT {MAX_REPLAYED_ROWS}
+            """,
+            list(rule_ids), start, end,
+        )
+        found = [_clean_row(row) for row in rows]
+        ids = [row["position_id"] for row in found]
+        # The worst of each is in a table of its own, which exists only once the position monitor made it.
+        worsts = await self._fetch_optional(
+            "SELECT position_id, worst_percent FROM position_worst WHERE position_id = ANY($1::text[])", ids,
+        ) if ids else []
+        worst_of = {row["position_id"]: row["worst_percent"] for row in worsts}
+        for row in found:
+            row["position_min_performance_percent"] = worst_of.get(row["position_id"])
+        return sorted(found, key=lambda row: (row["execution_time_open"], str(row["position_id"])))
+
     async def balance_history(self) -> list[dict]:
         rows = await self._fetch_optional(
             "SELECT date_day, total_value, recorded_at FROM account_balance_history ORDER BY date_day ASC"

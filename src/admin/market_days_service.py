@@ -18,6 +18,16 @@ kept in memory only.
 newest finished run of one combination made by itself. A sweep, a stress or a day on paper is not a row. The lock
 box's days show what kind of day they were, never a result.
 
+**What a backtest's own files hold of it**: a run's days are grouped by their session's shape, size and gap, which
+the run does not work out: ``kinds_between`` hands them to it when it starts, as the page has them then, with the
+digest of what typed them. A threshold changed later does not reach the runs made before; their page says so.
+
+**A live rule's own rows**: what it really did (the positions opened from its signals, by the window they were
+bought in) and its days on paper, each read as a run's days and trades are, from the first window that began once it
+was live. A real session without a trade is a result of 0, as a backtest's; one with a position still open has no
+result yet. They are rows like the others (n in every cell, greyed under the fewest sessions), never the day's
+"best": three readings of one strategy would trade places for a hair.
+
 The index is the one WATA's rules read (the Capital.com feed's instrument of the indice, src/admin/paper.py) and
 Dukascopy's history of it, which goes further back: a feed's first days are set against Dukascopy's ranges, said
 so, and the thresholds are suggested from the longer history.
@@ -41,7 +51,7 @@ from src.admin import market_day_features as kinds
 from src.admin import market_day_results as outcomes
 from src.admin.backtest_configurations import BASE_KEYS
 from src.admin.data import CAPITAL, DUKASCOPY, AssetNotFound, aggregate, ref_of
-from src.admin.errors import InvalidRequest, NotPossible, UnknownRun
+from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun
 from src.admin.paper import index_asset
 from src.admin.processes import read_json, utc, write_json
 from src.release.guards import rule_config, trading_hours, trading_timezone
@@ -68,6 +78,15 @@ MINIMUM_DAYS = (2, 60)
 MIN_COVERAGE = (0.5, 1.0)
 ASSET_KEY = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 
+# What a backtest is handed of its days' sessions (``kinds_between``): its format.
+DAY_KINDS_VERSION = 1
+# A live rule's two rows: its real trades, and its days on paper.
+REAL, PAPER = "real", "paper"
+RULE_ROWS = {REAL: "real trades", PAPER: "on paper"}
+LIVE = "live"
+REAL_SECONDS = 60
+PAPER_NO_ENTRY = "no_entry"
+
 BY_SHAPE, BY_SIZE, BY_GAP, BY_BEFORE = "shape", "size", "gap", "before"
 AFTER = tuple(f"after_{size}" for size in kinds.SIZES)
 VIEWS = {BY_SHAPE: kinds.SHAPES, BY_SIZE: kinds.SIZES, BY_GAP: kinds.GAPS, BY_BEFORE: AFTER}
@@ -86,6 +105,13 @@ def _day(text) -> date | None:
         return date.fromisoformat(str(text)[:10]) if text else None
     except ValueError:
         return None
+
+
+def _seconds(moment) -> float | None:
+    """A moment as the database gives it (a datetime) or as a file writes it, in epoch seconds."""
+    if isinstance(moment, datetime):
+        return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp()
+    return outcomes.moment_of(moment) if moment else None
 
 
 class AssetReader:
@@ -187,7 +213,8 @@ class FeatureStore:
 
 
 class MarketDaysService:
-    def __init__(self, *, root: str, config_path: str, reader, backtests=None, configurations=None, clock=time.time,
+    def __init__(self, *, root: str, config_path: str, reader, backtests=None, configurations=None, rules=None,
+                 positions=None, clock=time.time,
                  us_calendar=market_calendar.read_market_calendar, releases=macro_calendar.read_calendar):
         self._folder = os.path.join(root, FOLDER)
         self._settings_path = os.path.join(self._folder, "settings.json")
@@ -197,6 +224,10 @@ class MarketDaysService:
         self._backtests = backtests
         # () -> every backtest configuration as the Backtests page lists them (src/admin/backtest_nightly.py).
         self._configurations = configurations
+        # () -> the signal rules as rules.json holds them: the live ones get a real and a paper row.
+        self._rules = rules
+        # async (rule ids, start, end) -> the positions opened from their signals (AdminQueries.rule_positions_between).
+        self._positions = positions
         self._clock = clock
         self._read_us_calendar, self._read_releases = us_calendar, releases
         self._calendars: tuple | None = None
@@ -210,6 +241,8 @@ class MarketDaysService:
         self._typed: dict[tuple, list[dict]] = {}
         self._results: dict[tuple, dict | None] = {}
         self._matrices: dict[str, dict] = {}
+        self._real: dict[tuple, tuple[float, dict | None]] = {}
+        self._paper: tuple[float, dict] | None = None
         if backtests is not None:
             backtests.on_finished(self._finished)
 
@@ -475,8 +508,9 @@ class MarketDaysService:
             self._wakeup.set()
 
     def _finished(self, *_) -> None:
-        """A backtest ended: the configurations' newest runs are read again."""
+        """A backtest ended: the configurations' newest runs, and the days on paper, are read again."""
         self._listing = None
+        self._paper = None
 
     async def recompute(self, asset_ref: str | None, first: date | None, last: date | None) -> dict:
         """Sessions computed again from their bars: taken out, they are due at the next pass. Nothing else changes."""
@@ -554,6 +588,63 @@ class MarketDaysService:
         self._remember(self._typed, key, rows)
         return rows
 
+    # ── the types a backtest is handed ──
+
+    @staticmethod
+    def _typing_digest(settings: dict) -> str:
+        """What decides a session's type through its first window: the window, the thresholds, the bars it needs."""
+        said = [DAY_KINDS_VERSION, kinds.FEATURES_VERSION, settings["windows"][0].to_dict(), settings["thresholds"],
+                settings["min_coverage"]]
+        return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()[:12]
+
+    def typing_digest(self) -> str | None:
+        """The same for the settings in force now: a run typed otherwise says so. None when they cannot be read."""
+        try:
+            return self._typing_digest(self._read_settings(self._config()))
+        except (Unreadable, OSError, ValueError):
+            return None
+
+    async def kinds_between(self, first: date, last: date) -> dict | None:
+        """
+        The type of each session of a period as the page gives it now, by the run's day that tests it: what a
+        backtest is handed when it starts, so that its days' shape, size and gap are the page's
+        (src/backtest/regimes.py copies them, and types nothing itself). Through the first window (the trading
+        hours), from the index the rules read and, for a session it has no type for, the other index kept. A session
+        without a type is there with why; one not computed yet is not.
+        """
+        config = self._config()
+        settings = self._read_settings(config)
+        windows = settings["windows"]
+        tracked = self.tracked(config)
+        typed = []
+        for asset in tracked:
+            try:
+                rows = await self._rows(config, settings, asset, windows[0].name)
+            except Unreadable:
+                continue
+            typed.append((ref_of(asset["provider"], asset["key"]), {row["day"]: row for row in rows}))
+        if not typed:
+            return None
+        spans = self._spans(first - timedelta(days=1), last + timedelta(days=1), windows, trading_timezone(config))
+        days = {}
+        for session, described in spans.items():
+            if not first.isoformat() <= described["run_day"] <= last.isoformat():
+                continue
+            found = [(ref, rows[session]) for ref, rows in typed if session in rows and rows[session]["status"] != kinds.IN_PROGRESS]
+            if not found:
+                continue
+            ref, row = next(((ref, row) for ref, row in found if row["status"] == kinds.TYPED), found[0])
+            kind = row.get("type") or {}
+            days[described["run_day"]] = {
+                "session": session, "status": row["status"], "asset": ref,
+                "shape": kind.get("shape"), "direction": kind.get("direction"), "size": kind.get("size"),
+                "gap": (row.get("context") or {}).get("gap") if row["status"] == kinds.TYPED else None,
+            }
+        return {
+            "version": DAY_KINDS_VERSION, "made_at": utc(self._clock()), "asset": typed[0][0], "window": windows[0].name,
+            "thresholds": self._typing_digest(settings), "days": days,
+        }
+
     # ── the backtests ──
 
     async def _candidates(self) -> list[dict]:
@@ -622,6 +713,148 @@ class MarketDaysService:
         self._remember(self._results, key, found)
         return found
 
+    async def _rule_rows(self) -> list[dict]:
+        """A real and a paper row for each rule that is live, from the moment it went live."""
+        if self._rules is None or self._backtests is None:
+            return []
+        try:
+            rules = await run_in_threadpool(self._rules)
+        except Exception as e:
+            logger.warning(f"Market days: the signal rules could not be read, their rows left out: {e}")
+            return []
+        paper = await self._paper_days()
+        found = []
+        for rule in rules or []:
+            since = _seconds(rule.get("mode_changed_at"))
+            if rule.get("mode") != LIVE or since is None:
+                continue
+            days = paper.get(rule["id"]) or []
+            for kind in (REAL, PAPER):
+                if kind == REAL and self._positions is None:
+                    continue
+                found.append({
+                    "id": f"{kind}-{rule['id']}", "kind": kind, "rule": rule["id"],
+                    "name": f"{rule.get('name') or rule['id']}, {RULE_ROWS[kind]}", "run": None,
+                    "from": kinds.utc_iso(since), "to": None, "since": since,
+                    "stale": kind == PAPER and any(day.get("stale") for day in days),
+                    "nightly": False, "indice": rule.get("indice"), "total_percent": None, "distinct": [],
+                })
+        return found
+
+    async def _paper_days(self) -> dict[str, list[dict]]:
+        """Each rule's days on paper, as the Paper trading page lists them; read again each minute."""
+        now = self._clock()
+        if self._paper is None or now - self._paper[0] > LISTING_SECONDS:
+            try:
+                listed = await run_in_threadpool(lambda: self._backtests.paper(with_reports=False))
+                found = {rule: entry.get("days") or [] for rule, entry in (listed.get("rules") or {}).items()}
+            except Exception as e:
+                logger.warning(f"Market days: the days on paper could not be read, done without: {e}")
+                found = {}
+            self._paper = (now, found)
+        return self._paper[1]
+
+    def _lived(self, row: dict, windows: list[kinds.Window], trading_zone: str, now: float) -> dict[str, dict]:
+        """The sessions a live rule's row can have a result on: their windows that began once it was live and are over."""
+        zone, since = windows[0].timezone, row["since"]
+        spans = self._spans(kinds.session_of(since, zone) - timedelta(days=1), kinds.session_of(now, zone), windows, trading_zone)
+        lived = {}
+        for day, described in spans.items():
+            whole = {name: span for name, span in described["windows"].items() if span[0] >= since and span[1] <= now}
+            if whole:
+                lived[day] = {"run_day": described["run_day"], "windows": whole}
+        return lived
+
+    async def _real_results(self, row: dict, windows: list[kinds.Window], digest: str, trading_zone: str) -> dict | None:
+        """A live rule's real trades in each window of each session since it went live; None with the database away."""
+        now = self._clock()
+        key = (row["id"], row["since"], digest, trading_zone)
+        known = self._real.get(key)
+        if known is not None and now - known[0] <= REAL_SECONDS:
+            return known[1]
+        lived = self._lived(row, windows, trading_zone, now)
+        found: dict | None = {"sessions": {}, "outside": 0}
+        if lived:
+            moments = [moment for described in lived.values() for span in described["windows"].values() for moment in span]
+            try:
+                positions = await self._positions(
+                    [row["rule"]], datetime.fromtimestamp(min(moments), timezone.utc), datetime.fromtimestamp(max(moments), timezone.utc))
+            except DatabaseUnavailable:
+                positions = None
+            if positions is None:
+                found = None
+            else:
+                trades, waiting = [], []
+                for position in positions:
+                    opened = _seconds(position.get("execution_time_open"))
+                    result = position.get("position_total_performance_percent")
+                    if opened is None:
+                        continue
+                    if position.get("position_status") != "Closed" or result is None:
+                        waiting.append(opened)
+                        continue
+                    closed = _seconds(position.get("execution_time_close"))
+                    trades.append({
+                        "id": position.get("position_id"), "performance_percent": result,
+                        "min_performance_percent": position.get("position_min_performance_percent"),
+                        "profit_loss": position.get("position_profit_loss"),
+                        "entry": {"filled_at": kinds.utc_iso(opened)},
+                        "exit": {"filled_at": kinds.utc_iso(closed) if closed is not None else None},
+                    })
+                days = [{"day": run_day, "status": outcomes.TESTED} for run_day in {described["run_day"] for described in lived.values()}]
+                found = outcomes.session_results(days, trades, lived)
+                # A position still open: the windows it was bought in have no result yet.
+                for day, described in lived.items():
+                    for name, (start, end) in described["windows"].items():
+                        if any(start <= opened < end for opened in waiting):
+                            found["sessions"].get(day, {}).get("windows", {}).pop(name, None)
+        self._remember(self._real, key, (now, found))
+        return found
+
+    async def _paper_results(self, row: dict, windows: list[kinds.Window], digest: str, trading_zone: str) -> dict | None:
+        """A live rule's days on paper since it went live, each a one-day run read as any run is."""
+        listed = sorted((await self._paper_days()).get(row["rule"]) or [], key=lambda day: str(day.get("day")))
+        key = (row["id"], row["since"], tuple((day.get("day"), day.get("run_id"), day.get("state")) for day in listed),
+               digest, trading_zone, int(self._clock() // LISTING_SECONDS))
+        if key in self._results:
+            return self._results[key]
+        lived = self._lived(row, windows, trading_zone, self._clock())
+        wanted = {described["run_day"] for described in lived.values()}
+
+        def read() -> tuple[list[dict], list[dict]]:
+            days, trades = [], []
+            for day in listed:
+                if day.get("day") not in wanted:
+                    continue
+                if day.get("state") == PAPER_NO_ENTRY:
+                    days.append({"day": day["day"], "status": outcomes.TESTED})
+                    continue
+                if not day.get("run_id"):
+                    continue
+                try:
+                    days.extend(self._backtests.days(day["run_id"]))
+                    trades.extend(self._backtests.trades(day["run_id"]))
+                except (NotPossible, UnknownRun):
+                    continue
+            return days, trades
+
+        days, trades = await run_in_threadpool(read)
+        found = outcomes.session_results(days, trades, lived)
+        self._remember(self._results, key, found)
+        return found
+
+    async def _results_of(self, row: dict, windows: list[kinds.Window], digest: str, trading_zone: str) -> dict | None:
+        """A row's result in each window of each session: a configuration's newest run, or a live rule's own."""
+        if row.get("kind") == REAL:
+            return await self._real_results(row, windows, digest, trading_zone)
+        if row.get("kind") == PAPER:
+            return await self._paper_results(row, windows, digest, trading_zone)
+        return await self._run_results(row, windows, digest, trading_zone)
+
+    @staticmethod
+    def _described_rule(row: dict) -> dict:
+        return {key: value for key, value in row.items() if key != "since"}
+
     def _lockbox(self) -> dict | None:
         journal = getattr(self._backtests, "journal", None)
         try:
@@ -686,11 +919,12 @@ class MarketDaysService:
 
     async def overview(self, *, first: date | None = None, last: date | None = None, asset: str | None = None,
                        window: str | None = None, by: str = BY_SHAPE, configurations: list[str] | None = None,
-                       shapes: list[str] | None = None, sizes: list[str] | None = None) -> dict:
+                       shapes: list[str] | None = None, sizes: list[str] | None = None, real: bool = True) -> dict:
         """
         The sessions of a period with their type, each picked configuration's result on them, and the
         configurations against the kinds of day (``by``: shape, size, gap, or the session before).
         ``shapes`` and ``sizes`` keep only the sessions of those types in the matrix, as the page filters them.
+        ``real``: with each live rule's real trades and days on paper as rows of their own, before the others.
         """
         if by not in VIEWS:
             raise InvalidRequest(f"by is one of {', '.join(VIEWS)}")
@@ -706,16 +940,20 @@ class MarketDaysService:
                   and (last is None or row["day"] <= last.isoformat())]
         candidates = await self._candidates()
         picked = self._picked(candidates, configurations)
+        # The live rules' rows are always named: the page's switch needs to know there are some.
+        live_rules = await self._rule_rows()
+        of_rules = live_rules if real else []
+        listed = of_rules + picked
         digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
-        results = {candidate["id"]: await self._run_results(candidate, windows, digest, trading_zone) for candidate in picked}
+        results = {candidate["id"]: await self._results_of(candidate, windows, digest, trading_zone) for candidate in listed}
         box = self._lockbox()
-        sessions, labels, per_configuration = [], {}, {candidate["id"]: {} for candidate in picked}
+        sessions, labels, per_configuration = [], {}, {candidate["id"]: {} for candidate in listed}
         for row in within:
             day, features, context, kind = row["day"], row.get("features") or {}, row.get("context") or {}, row.get("type") or {}
             locked = self._locked(box, day)
             of_day = {}
             if not locked:
-                for candidate in picked:
+                for candidate in listed:
                     result = self._result_of(results[candidate["id"]], day, chosen.name)
                     if result is not None:
                         of_day[candidate["id"]] = {key: result[key] for key in ("percent", "trades", "wins", "partial")}
@@ -734,12 +972,14 @@ class MarketDaysService:
                 "change_percent": features.get("change_percent"),
                 "releases": [release["event"] for release in self._releases(day)],
                 "results": of_day,
-                "best": outcomes.best_of([{"configuration": name, **result} for name, result in of_day.items()]),
+                # Among the picked configurations alone: a rule's real and paper rows are one strategy read twice.
+                "best": outcomes.best_of([{"configuration": candidate["id"], **of_day[candidate["id"]]}
+                                          for candidate in picked if candidate["id"] in of_day]),
             })
         columns = list(VIEWS[by])
         table = await self._matrix(
             [{"configuration": candidate["id"], "name": candidate["name"], "results": per_configuration[candidate["id"]]}
-             for candidate in picked],
+             for candidate in listed],
             labels, columns, settings["minimum_days"], f"{ref_of(found_asset['provider'], found_asset['key'])}:{chosen.name}:{by}",
         )
         return {
@@ -751,7 +991,8 @@ class MarketDaysService:
             "first": rows[0]["day"] if rows else None, "last": rows[-1]["day"] if rows else None,
             "sessions": sessions,
             "configurations": candidates, "picked": [candidate["id"] for candidate in picked],
-            "outside": {candidate["id"]: (results[candidate["id"]] or {}).get("outside", 0) for candidate in picked},
+            "rules": [self._described_rule(row) for row in live_rules], "real": real,
+            "outside": {candidate["id"]: (results[candidate["id"]] or {}).get("outside", 0) for candidate in listed},
             "matrix": table,
             "frequencies": kinds.frequencies(within),
             "settings": {
@@ -764,11 +1005,12 @@ class MarketDaysService:
         }
 
     async def day(self, day: date, *, asset: str | None = None, configurations: list[str] | None = None,
-                  every: bool = False) -> dict:
+                  every: bool = False, real: bool = True) -> dict:
         """
         A session whole: each window's figures, what the sessions before add, its type and why, its minute bars
         with the average price, the releases scheduled, and how the backtests did on it (``every``: every
-        configuration that tested it, not the picked ones alone).
+        configuration that tested it, not the picked ones alone; ``real``: with each live rule's real trades and
+        day on paper).
         """
         config = self._config()
         settings = self._read_settings(config)
@@ -796,23 +1038,33 @@ class MarketDaysService:
         locked = self._locked(box, name)
         candidates = await self._candidates()
         picked = candidates if every else self._picked(candidates, configurations)
+        of_rules = await self._rule_rows() if real else []
         ranking, untested = {window.name: [] for window in windows}, []
         run_day = self._spans(day, day, windows, trading_zone).get(name, {}).get("run_day")
         if not locked:
-            for candidate in picked:
-                results = await self._run_results(candidate, windows, digest, trading_zone)
+            paper = await self._paper_days() if of_rules else {}
+            for candidate in of_rules + picked:
+                results = await self._results_of(candidate, windows, digest, trading_zone)
                 session = ((results or {}).get("sessions") or {}).get(name)
                 if session is None or session.get("status") != outcomes.TESTED:
-                    untested.append({"configuration": candidate["id"], "name": candidate["name"], "run": candidate["run"],
-                                     "status": (session or {}).get("status")})
+                    # A live rule's row says nothing of a session it has no result on: before it was live, or not over.
+                    if not candidate.get("kind"):
+                        untested.append({"configuration": candidate["id"], "name": candidate["name"], "run": candidate["run"],
+                                         "status": (session or {}).get("status")})
                     continue
+                run, stale, about = candidate["run"], candidate["stale"], {}
+                if candidate.get("kind"):
+                    about = {"kind": candidate["kind"], "rule": candidate["rule"]}
+                    on_paper = next((each for each in paper.get(candidate["rule"]) or [] if each.get("day") == run_day), {})
+                    run = on_paper.get("run_id") if candidate["kind"] == PAPER else None
+                    stale = candidate["kind"] == PAPER and bool(on_paper.get("stale"))
                 for window in windows:
                     result = session["windows"].get(window.name)
                     if result is not None:
                         ranking[window.name].append({
-                            "configuration": candidate["id"], "name": candidate["name"], "run": candidate["run"],
-                            "run_day": run_day,
-                            "stale": candidate["stale"], "partial": session["partial"],
+                            "configuration": candidate["id"], "name": candidate["name"], "run": run,
+                            "run_day": run_day, **about,
+                            "stale": stale, "partial": session["partial"],
                             **{key: value for key, value in result.items() if key != "trade_ids"},
                         })
         place = order.index(name) if name in order else -1
@@ -833,7 +1085,7 @@ class MarketDaysService:
             "releases": self._releases(name),
             "lockbox": locked,
             "ranking": {window: outcomes.ranking(found) for window, found in ranking.items()},
-            "untested": untested, "every": every,
+            "untested": untested, "every": every, "real": real,
             "earlier": order[place - 1] if place > 0 else None,
             "later": order[place + 1] if 0 <= place < len(order) - 1 else None,
             "thresholds": settings["thresholds"],

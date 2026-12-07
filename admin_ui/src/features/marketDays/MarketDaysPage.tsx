@@ -30,15 +30,16 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  Switch,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useAddress, useAddressParam, useAddressRange } from 'ioiti-ui/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { todayIn } from '@/features/prices/chartData'
 import { api } from '@/lib/api'
-import type { DayShape, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
+import type { DayShape, MarketDayConfiguration, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import { DayPanel } from './DayPanel'
 import {
@@ -90,24 +91,13 @@ const BY = param.oneOf(VIEWS, 'shape')
 const PICKED = param.list()
 const SHAPE_FILTER = param.list(SHAPES)
 const SIZE_FILTER = param.list(SIZES)
-
-/** A window too narrow for a sheet beside the calendar: the session then takes the page. */
-function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches === true)
-  useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 639px)')
-    if (!media?.addEventListener) return
-    const changed = () => setNarrow(media.matches)
-    media.addEventListener('change', changed)
-    return () => media.removeEventListener('change', changed)
-  }, [])
-  return narrow
-}
+// The live rule's real trades and days on paper are rows of their own unless hidden.
+const REAL = param.oneOf(['show', 'hide'] as const, 'show')
 
 function SessionCell({
   cell,
   session,
-  data,
+  named,
   letters,
   href,
   chosen,
@@ -116,7 +106,8 @@ function SessionCell({
 }: {
   cell: DayCell
   session: MarketDaySession
-  data: MarketDays
+  /** What each row is called: the configurations, and the live rules' own rows. */
+  named: readonly MarketDayConfiguration[]
   letters: Record<string, string>
   href: string
   chosen: boolean
@@ -124,8 +115,8 @@ function SessionCell({
   dimmed: boolean
 }) {
   const typed = session.status === 'typed' && session.shape !== null
-  const best = bestMark(session, letters, data.configurations)
-  const lines = sessionLines(session, letters, data.configurations)
+  const best = bestMark(session, letters, named)
+  const lines = sessionLines(session, letters, named)
   const kind = typeLabel(session)
   return (
     <Hint
@@ -188,7 +179,7 @@ function SessionCell({
   )
 }
 
-function Legend({ data, letters }: { data: MarketDays; letters: Record<string, string> }) {
+function Legend({ data, letters, rules }: { data: MarketDays; letters: Record<string, string>; rules: readonly MarketDayConfiguration[] }) {
   return (
     <div className="mt-4 space-y-2 text-xs text-muted-foreground">
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Legend of the shapes">
@@ -224,12 +215,21 @@ function Legend({ data, letters }: { data: MarketDays; letters: Record<string, s
           the best two are within 0.05 point. One session's best says little: the table below counts them.
         </p>
       )}
+      {rules.length > 0 && (
+        <p>
+          A live rule's own results are in each session's hint and in the table
+          {rules.map((row) => ` · ${letters[row.id]} ${row.name}`).join('')}; never the day's best, being one strategy read
+          again.
+        </p>
+      )}
     </div>
   )
 }
 
 function Calendar({
   data,
+  named,
+  rules,
   month,
   today,
   letters,
@@ -240,6 +240,9 @@ function Calendar({
   monthHref,
 }: {
   data: MarketDays
+  named: readonly MarketDayConfiguration[]
+  /** The live rules' own rows that are shown. */
+  rules: readonly MarketDayConfiguration[]
   month: string
   today: string
   letters: Record<string, string>
@@ -321,7 +324,7 @@ function Calendar({
                 key={key}
                 cell={cell}
                 session={session}
-                data={data}
+                named={named}
                 letters={letters}
                 href={hrefOf(session.day)}
                 chosen={chosenDay === session.day}
@@ -333,7 +336,7 @@ function Calendar({
         )}
       </div>
       {inMonth.length === 0 && <EmptyText className="mt-3">No session of {view.label} is kept in the period shown.</EmptyText>}
-      <Legend data={data} letters={letters} />
+      <Legend data={data} letters={letters} rules={rules} />
     </Panel>
   )
 }
@@ -387,8 +390,8 @@ export function MarketDaysPage() {
   const [shapes, setShapes] = useAddressParam('shape', SHAPE_FILTER)
   const [sizes, setSizes] = useAddressParam('size', SIZE_FILTER)
   const [mark] = useAddressParam('mark', TEXT)
+  const [real] = useAddressParam('real', REAL)
   const day = DAY.test(address.get('day') ?? '') ? address.get('day') : null
-  const narrow = useNarrow()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [recomputing, setRecomputing] = useState(false)
 
@@ -403,10 +406,14 @@ export function MarketDaysPage() {
       configurations: picked,
       shapes,
       sizes,
+      real: real !== 'hide',
     }),
   )
   const data = query.data
-  const letters = useMemo(() => lettersOf(data?.picked ?? []), [data?.picked])
+  // The live rules' own rows are named like the configurations wherever a row is named.
+  const shownRules = useMemo(() => (data?.real ? data.rules : []), [data])
+  const letters = useMemo(() => lettersOf(data?.picked ?? [], shownRules), [data, shownRules])
+  const named = useMemo(() => [...shownRules, ...(data?.configurations ?? [])], [shownRules, data])
   const recompute = useAction({
     mutationFn: () => api.recomputeMarketDays({ asset: data?.asset }),
     invalidates: [MARKET_DAYS_KEY],
@@ -444,31 +451,13 @@ export function MarketDaysPage() {
         asset={data.asset}
         windowName={data.window}
         picked={data.picked}
+        real={data.real}
         letters={letters}
         hrefOf={hrefOf}
         onWindow={chooseWindow}
         backtests={data.backtests}
       />
     ) : null
-
-  // On a phone a sheet would leave a strip of the page beside it: the session takes the page, with the way back.
-  if (narrow && day && data) {
-    return (
-      <>
-        <PageHeader
-          title={dayLabel(day)}
-          parents={[{ label: 'Market days', href: hrefWith({ day: null }) }]}
-          description={`${data.asset}, times in ${cityOf(data.market_timezone)}`}
-          actions={
-            <ButtonLink href={hrefWith({ day: null })} variant="outline" size="sm">
-              Back to the calendar
-            </ButtonLink>
-          }
-        />
-        {panel}
-      </>
-    )
-  }
 
   return (
     <>
@@ -558,6 +547,14 @@ export function MarketDaysPage() {
                   maxChips={2}
                 />
               </Field>
+              {data.backtests && data.rules.length > 0 && (
+                <Switch
+                  label="Real trades and paper days"
+                  description="The live rule's own results, as rows R and P"
+                  checked={data.real}
+                  onChange={(on) => update({ real: on ? null : 'hide', mark: null })}
+                />
+              )}
             </FilterBar>
 
             {data.first === null ? (
@@ -571,6 +568,8 @@ export function MarketDaysPage() {
               <>
                 <Calendar
                   data={data}
+                  named={named}
+                  rules={shownRules}
                   month={month}
                   today={today}
                   letters={letters}
@@ -583,7 +582,7 @@ export function MarketDaysPage() {
                 {marked && (
                   <p className="text-sm text-muted-foreground" role="status">
                     Marked in the calendar: the {marked.days.size} session{marked.days.size === 1 ? '' : 's'} of{' '}
-                    {data.configurations.find((each) => each.id === marked.configuration)?.name ?? marked.configuration},{' '}
+                    {named.find((each) => each.id === marked.configuration)?.name ?? marked.configuration},{' '}
                     {columnLabel(marked.column).toLowerCase()}.{' '}
                     <Link className="underline underline-offset-2" to={hrefWith({ mark: null })} replace>
                       Clear the mark
@@ -606,7 +605,7 @@ export function MarketDaysPage() {
                       mark={mark || null}
                       onMark={(next) => update({ mark: next })}
                       letters={letters}
-                      configurations={data.configurations}
+                      configurations={named}
                       outside={data.outside}
                     />
                   </Panel>
@@ -624,8 +623,8 @@ export function MarketDaysPage() {
         )}
       </QueryState>
 
-      <Sheet open={Boolean(day && data && !narrow)} onOpenChange={(open) => { if (!open) close() }}>
-        <SheetContent side="right" size="lg" resizable>
+      <Sheet open={Boolean(day && data)} onOpenChange={(open) => { if (!open) close() }}>
+        <SheetContent side="right" size="lg" resizable fullWidthBelow={640}>
           <SheetHeader>
             <SheetTitle>{day ? dayLabel(day) : 'Session'}</SheetTitle>
             <SheetDescription>

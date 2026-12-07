@@ -1,50 +1,25 @@
 // The configurations against the kinds of day: each cell its mean result a session, how many of its sessions won,
 // and how many it holds, always. A cell under the fewest sessions it is judged from is greyed and never tinted; the
 // cells that hold enough are tested together against shuffled sessions, and the page says how many stand apart.
-// ioiti-ui's Matrix holds one figure a cell: this one is its Table with cells of its own, until the package's has
-// a second line and a "too few" state.
+// The table is ioiti-ui's Matrix: its second line, its cells that rest on too little, its marks and its chosen cell.
+
+import { Badge, EmptyText, Hint, Matrix, SegmentedControl, TextLink } from 'ioiti-ui'
+import type { MatrixMark } from 'ioiti-ui'
+
+import type { MarketDayCell, MarketDayConfiguration, MarketDayMatrix, MarketDayView } from '@/lib/types'
 
 import {
-  Badge,
-  cn,
-  EmptyText,
-  Hint,
-  SegmentedControl,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  TextLink,
-} from 'ioiti-ui'
-
-import type { MarketDayConfiguration, MarketDayMatrix, MarketDayView } from '@/lib/types'
-
-import {
+  APART,
   cellLine,
   cellSentence,
-  cellTint,
   columnLabel,
   markKey,
-  matrixScale,
   matrixSentence,
+  rowHref,
   signedPercent,
   VIEW_LABELS,
   VIEW_NOTES,
 } from './marketDays'
-import type { Tint } from './marketDays'
-
-// The sign says the way, the tint how far: text stays the page's own on every step.
-const TINTS: Record<Tint, string> = {
-  none: '',
-  'up-1': 'bg-positive/10',
-  'up-2': 'bg-positive/20',
-  'up-3': 'bg-positive/30',
-  'down-1': 'bg-negative/10',
-  'down-2': 'bg-negative/20',
-  'down-3': 'bg-negative/30',
-}
 
 export function TypeMatrix({
   matrix,
@@ -65,12 +40,22 @@ export function TypeMatrix({
   mark: string | null
   onMark: (mark: string | null) => void
   letters: Record<string, string>
+  /** What each row is: the configurations, and the live rules' own rows. */
   configurations: readonly MarketDayConfiguration[]
-  /** Each configuration's trades bought outside every window. */
+  /** Each row's trades bought outside every window. */
   outside: Record<string, number>
 }) {
-  const scale = matrixScale(matrix)
   const left = matrix.rows.filter((row) => (outside[row.configuration] ?? 0) > 0)
+  const cells = new Map<string, MarketDayCell>()
+  for (const row of matrix.rows) for (const cell of row.cells) cells.set(markKey(row.configuration, cell.column), cell)
+  const cellOf = (row: string, column: string) => cells.get(markKey(row, column))
+  const names = new Map(matrix.rows.map((row) => [row.configuration, row.name]))
+  const apart: MatrixMark[] = matrix.rows.flatMap((row) =>
+    row.cells.filter((cell) => cell.marked).map((cell) => ({ row: row.configuration, column: cell.column, label: APART })),
+  )
+  const [chosenRow, chosenColumn] = mark ? mark.split(':') : []
+  const selected = chosenRow && chosenColumn && cellOf(chosenRow, chosenColumn) ? { row: chosenRow, column: chosenColumn } : null
+
   return (
     <div className="flex flex-col gap-4">
       <SegmentedControl
@@ -84,78 +69,64 @@ export function TypeMatrix({
       {matrix.rows.length === 0 ? (
         <EmptyText>No configuration is picked: choose some above to set them against the kinds of day.</EmptyText>
       ) : (
-        <Table aria-label={`Configurations by ${VIEW_LABELS[by].toLowerCase()}`} density="dense">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Configuration</TableHeaderCell>
-              {matrix.columns.map((column) => (
-                <TableHeaderCell key={column} numeric>
-                  {columnLabel(column)}
-                </TableHeaderCell>
-              ))}
-              <TableHeaderCell numeric>All sessions</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {matrix.rows.map((row) => {
-              const configuration = configurations.find((each) => each.id === row.configuration)
-              return (
-                <TableRow key={row.configuration}>
-                  <TableHeaderCell scope="row" className="align-top">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal">
-                      <span className="font-mono text-xs text-muted-foreground" aria-hidden>
-                        {letters[row.configuration] ?? ''}
-                      </span>
-                      <TextLink href={`/backtests/configurations/${row.configuration}`}>{row.name}</TextLink>
-                      {configuration?.stale && (
-                        <Hint content="Its run was made with older backtest code: make it again for today's">
-                          <Badge tone="neutral" variant="outline">
-                            Older code
-                          </Badge>
-                        </Hint>
-                      )}
+        <Matrix
+          aria-label={`Configurations by ${VIEW_LABELS[by].toLowerCase()}`}
+          corner="Configuration"
+          rows={matrix.rows.map((row) => {
+            const configuration = configurations.find((each) => each.id === row.configuration)
+            return {
+              id: row.configuration,
+              label: row.name,
+              header: (
+                <span className="flex flex-col gap-1 py-1 font-normal">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-mono text-xs text-muted-foreground" aria-hidden>
+                      {letters[row.configuration] ?? ''}
                     </span>
-                  </TableHeaderCell>
-                  {row.cells.map((cell) => {
-                    const key = markKey(row.configuration, cell.column)
-                    const pressed = mark === key
-                    const said = cellSentence(cell, row.name, matrix.minimum)
-                    return (
-                      <TableCell key={cell.column} numeric className="p-1 align-top">
-                        <Hint content={said}>
-                          <button
-                            type="button"
-                            aria-pressed={pressed}
-                            aria-label={`${said} ${pressed ? 'Its sessions are marked in the calendar.' : 'Press to mark its sessions in the calendar.'}`}
-                            disabled={cell.n === 0}
-                            onClick={() => onMark(pressed ? null : key)}
-                            className={cn(
-                              'block w-full min-w-[6.5rem] rounded-md px-2 py-1.5 text-right transition-colors',
-                              TINTS[cellTint(cell, scale)],
-                              cell.few ? 'text-muted-foreground' : 'text-foreground',
-                              cell.n > 0 && 'hover:bg-surface-raised',
-                              pressed && 'ring-2 ring-inset ring-foreground',
-                            )}
-                          >
-                            <span className="block font-medium tabular-nums">
-                              {cell.n === 0 ? '—' : signedPercent(cell.mean)}
-                              {cell.marked && <span aria-hidden> ★</span>}
-                            </span>
-                            <span className="block text-xs tabular-nums text-muted-foreground">{cellLine(cell)}</span>
-                          </button>
-                        </Hint>
-                      </TableCell>
-                    )
-                  })}
-                  <TableCell numeric className="align-top">
-                    <span className="block py-1.5 font-medium tabular-nums">{row.n === 0 ? '—' : signedPercent(row.mean)}</span>
-                    <span className="block text-xs tabular-nums text-muted-foreground">n {row.n}</span>
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
+                    <TextLink href={rowHref(configuration ?? { id: row.configuration })}>{row.name}</TextLink>
+                    {configuration?.stale && (
+                      <Hint
+                        content={
+                          configuration.kind
+                            ? 'Some of its days on paper were made with older backtest code: paper trading makes them again'
+                            : "Its run was made with older backtest code: make it again for today's"
+                        }
+                      >
+                        <Badge tone="neutral" variant="outline">
+                          Older code
+                        </Badge>
+                      </Hint>
+                    )}
+                  </span>
+                  <span className="tabular-nums">
+                    All sessions: {row.n === 0 ? 'none' : `${signedPercent(row.mean)} · n ${row.n}`}
+                  </span>
+                </span>
+              ),
+            }
+          })}
+          columns={matrix.columns.map((column) => ({ id: column, label: columnLabel(column) }))}
+          value={(row, column) => {
+            const cell = cellOf(row, column)
+            return cell && cell.n > 0 ? cell.mean : null
+          }}
+          format={(value) => signedPercent(value)}
+          detail={(row, column) => {
+            const cell = cellOf(row, column)
+            return cell ? cellLine(cell) : undefined
+          }}
+          isCellMuted={(row, column) => cellOf(row, column)?.few ?? false}
+          marked={apart}
+          selected={selected}
+          cellHint={(row, column) => {
+            const cell = cellOf(row, column)
+            return cell ? cellSentence(cell, names.get(row) ?? row, matrix.minimum) : undefined
+          }}
+          onCellPress={(row, column) => {
+            const key = markKey(row, column)
+            onMark(mark === key ? null : key)
+          }}
+        />
       )}
       {matrix.rows.length > 0 && (
         <div className="space-y-2 text-sm text-muted-foreground">
@@ -164,8 +135,8 @@ export function TypeMatrix({
           <p>
             A cell is the mean of its sessions' results in points of the turbo, a session's result being its trades bought in
             the window, compounded; a tested session without a trade counts as 0. Under {matrix.minimum} sessions a cell is
-            greyed, never tinted and never tested. ★ marks a cell that stands apart from the configuration's other sessions
-            once every tested cell is taken together.
+            greyed, never tinted and never tested. A ring marks a cell that stands apart from the configuration's other
+            sessions once every tested cell is taken together. Press a cell to mark its sessions in the calendar.
           </p>
           <p>
             Under a day target and a day stop, a session's result is mostly whether its first trade won: read how many

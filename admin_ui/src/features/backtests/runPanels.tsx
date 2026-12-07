@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -8,6 +8,7 @@ import { CumulativeProfitChart, DailyProfitChart, DistributionChart, ProfitByGro
 import { api } from '@/lib/api'
 import type { BacktestBreakdowns, BacktestFigures, BacktestGroupRow, BacktestSummary } from '@/lib/types'
 
+import { DAY_KIND_LABELS, DAY_KINDS, dayKindName, dayKindsNote, FORMER_KINDS, SESSION_KINDS } from './dayKinds'
 import { curveDays, distribution, FATE_LABEL, RANDOM_VERDICT, randomSentence, randomVerdict, roomSentences, ruleLabel, signalFunnel, tally } from './model'
 import { Measure } from './parts'
 import { restsOnSentences } from './restsOn'
@@ -294,11 +295,9 @@ const DIMENSIONS: { id: Dimension; label: string; key: string; name?: (value: st
   { id: 'turbo_price', label: 'Turbo price', key: 'price' },
   { id: 'issuer', label: 'Issuer', key: 'issuer' },
   { id: 'session_part', label: 'Against the US open', key: 'group' },
-  { id: 'volatility', label: 'Day volatility', key: 'group' },
-  { id: 'day_type', label: 'Kind of day', key: 'group' },
-  { id: 'gap', label: 'Gap', key: 'group' },
-  { id: 'us_open', label: 'US open', key: 'group' },
-  { id: 'news', label: 'Macro news', key: 'group' },
+  // The kind of day: its session's shape, size and gap in the Market days page's words (a run made before v0.110.0
+  // has the groups of its own rules, offered while it has them), its US open, its news.
+  ...DAY_KINDS.map((kind) => ({ id: kind, label: DAY_KIND_LABELS[kind], key: 'group', name: dayKindName })),
 ]
 
 /** The trades of a run by what could explain them, with the figures of the Exits page. */
@@ -317,10 +316,15 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
     const value = group[chosen.key] as string | number | null
     return chosen.name ? chosen.name(value) : String(value)
   }
+  // Under a split by the session's type, or by a former run's own groups: where those come from.
+  const note =
+    breakdowns && ([...SESSION_KINDS, ...FORMER_KINDS] as string[]).includes(dimension)
+      ? dayKindsNote(breakdowns.day_kinds, FORMER_KINDS.some((kind) => breakdowns.groups[kind]))
+      : null
   return (
     <Panel
       title="Where the result comes from"
-      description="The trades by the hour and the weekday they were bought (and both at once), their direction, what sold them, their confidence, how long they were held, the turbo's price and its issuer; by their place against the US open and the kind of day they were made on (its volatility among the run's days, its gap, whether it trended, its US open, its macro news)."
+      description="The trades by the hour and the weekday they were bought (and both at once), their direction, what sold them, their confidence, how long they were held, the turbo's price and its issuer; by their place against the US open and the kind of day they were made on (its session's shape, size and opening gap as the Market days page types it, its US open, its macro news)."
     >
       <QueryState query={breakdownsQuery}>
         {(breakdowns) => (
@@ -387,6 +391,18 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
                     ))}
                   </TableBody>
                 </Table>
+                {note &&
+                  (note.tone === 'warning' ? (
+                    <Alert tone="warning">
+                      <AlertDescription>
+                        {note.text} <TextLink href="/market-days">Market days</TextLink>
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {note.text} <TextLink href="/market-days">Market days</TextLink>
+                    </p>
+                  ))}
                 <p className="text-xs text-muted-foreground">
                   Given back from the best level seen to the sale: {formatPercent(breakdowns.given_back.average_given_back, false)} on average;{' '}
                   {breakdowns.given_back.turned_negative_count} trade{breakdowns.given_back.turned_negative_count === 1 ? '' : 's'} (

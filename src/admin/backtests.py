@@ -39,6 +39,7 @@ from typing import Callable
 import pytz
 
 from src.admin import backtest_indicator, day_tail, run_research, run_verdict
+from src.admin import market_day_features as market_day_kinds
 from src.admin.analysis import HOLDING_LABELS, exit_group, given_back, holding_bucket, stats_by
 from src.admin.backtest_configurations import ConfigurationStore, base_of, configuration_id, strategy_id
 from src.admin.data import AssetNotFound, capital_epic, history_label, saxo_instrument_id
@@ -75,7 +76,7 @@ from src.price_history.process import cgroup_memory, exit_said, oom_kills
 from src.backtest.baseline import DEFAULT_REPETITIONS, DEFAULT_SEED, MAX_REPETITIONS
 from src.backtest.execution import EXECUTION_FILE, MEASURED, missing, priced_at_fill
 from src.backtest.figures import code_digest
-from src.backtest.regimes import DAY_TYPES, GAP_LABELS, MACRO_LABELS, OPEN_LABELS, SESSION_PARTS, VOLATILITY_LABELS
+from src.backtest.regimes import DAY_KINDS_FILE, KIND_LABELS, MACRO_LABELS, OPEN_LABELS, SESSION_PARTS
 from src.backtest.settings import (
     DEFAULT_SIGNAL_DELAY,
     GROUPS,
@@ -117,6 +118,14 @@ CAPS_OFF = {
     "cooldown_after_loss_minutes": 0,
 }
 DECOMPOSITION_VERSION = 1
+# A day's groups in the runs made before v0.110.0, which typed their days by rules of their own: read as they are.
+FORMER_KINDS = {
+    "volatility": ("Calm", "Ordinary", "Agitated"),
+    "day_type": ("Trend up", "Trend down", "Back and forth", "Mixed"),
+    "gap": ("Gap down", "No gap", "Gap up"),
+}
+# The session types a run's days are grouped by since, in the Market days page's own names and order.
+SESSION_KINDS = {"shape": market_day_kinds.SHAPES, "size": market_day_kinds.SIZES, "gap": market_day_kinds.GAPS}
 # The runs to be made again on today's code (``remake``), beside the runs; in an old run's folder, the run that did.
 REMAKES_FILE = "remakes.json"
 REMADE_FILE = "remade.json"
@@ -484,6 +493,9 @@ class BacktestService:
         self._identities: dict[str, tuple[str | None, str, str | None]] = {}
         # Told of each run that ends, once it is settled: (run id, state, request). A configuration's nightly runs.
         self._finish_hooks: list[Callable[[str, str, dict], None]] = []
+        # The session types of a period, and the digest of what types them now (``provide_day_kinds``).
+        self._day_kinds: Callable | None = None
+        self._kinds_digest: Callable[[], str | None] | None = None
         # The journal of the agents' experiments, kept beside the runs, and the runs of its experiments whose research
         # figures are to be worked out (src/admin/run_research.py), in a thread of their own.
         self.journal = server_journal(root)
@@ -994,6 +1006,27 @@ class BacktestService:
         """Whether no run at all waits or runs: what a forward check's run waits for (src/admin/forward_checks.py)."""
         return not self._waiting and not self._running
 
+    def provide_day_kinds(self, kinds: Callable, digest: Callable[[], str | None] | None = None) -> None:
+        """
+        Where a run's days get their shape, size and gap: ``await kinds(first, last)`` gives the session types of a
+        period as the Market days page has them (src/admin/market_days_service.py), written into the run's folder as
+        it starts; ``digest()`` says what types the sessions today, for a run to be told from one typed otherwise.
+        """
+        self._day_kinds, self._kinds_digest = kinds, digest
+
+    async def _hand_day_kinds(self, run_id: str, request: dict) -> None:
+        """The session types of a run's days written beside its request as it starts. Never in a run's way."""
+        if self._day_kinds is None:
+            return
+        try:
+            found = await self._day_kinds(date.fromisoformat(request["from"]), date.fromisoformat(request["to"]))
+            if found is not None:
+                write_json(self._file(run_id, DAY_KINDS_FILE), found)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.warning(f"Backtest {run_id}: its days' session types could not be handed to it, made without ({e})")
+
     def on_finished(self, hook: Callable[[str, str, dict], None]) -> None:
         """``hook(run_id, state, request)`` called on the event loop once each run ends, after a remake is settled."""
         self._finish_hooks.append(hook)
@@ -1400,6 +1433,7 @@ class BacktestService:
             self._set_status(run_id, state=FAILED, error="What was asked cannot be read")
             return
         self._set_status(run_id, state=RUNNING, started_at=utc(self._clock()))
+        await self._hand_day_kinds(run_id, request)
         error, code, failure = None, None, None
         kills_before = oom_kills()
         try:
@@ -2586,9 +2620,34 @@ class BacktestService:
         def label(kind):
             return lambda trade: ((days[trade["day"]].get("regime") or {}).get("labels") or {}).get(kind)
 
-        for kind, order in (("volatility", VOLATILITY_LABELS), ("gap", GAP_LABELS), ("day_type", DAY_TYPES),
-                            ("us_open", OPEN_LABELS), ("news", MACRO_LABELS)):
-            groups[kind] = stats_by(trades, label(kind), list(order), name="group")
+        # Its days' shape, size and gap are the sessions' types the run was handed when it started; a run made before
+        # v0.110.0 keeps the groups of its own rules, read as they are.
+        named = {kind for row in days.values() for kind in ((row.get("regime") or {}).get("labels") or {})}
+        typed = any(kind in named for kind in KIND_LABELS if kind != "gap")
+        orders = {**FORMER_KINDS, **(SESSION_KINDS if typed else {}), "us_open": OPEN_LABELS, "news": MACRO_LABELS}
+        for kind in ("shape", "size", "volatility", "day_type", "gap", "us_open", "news"):
+            if kind in named or kind in ("gap", "us_open", "news"):
+                groups[kind] = stats_by(trades, label(kind), list(orders[kind]), name="group")
         groups["session_part"] = stats_by(trades, lambda trade: trade.get("session_part"), list(SESSION_PARTS), name="group")
-        return {"trades": len(trades), "groups": groups, "given_back": given_back(trades)}
+        return {"trades": len(trades), "groups": groups, "given_back": given_back(trades),
+                "day_kinds": self._day_kinds_of(run_id, typed)}
+
+    def _day_kinds_of(self, run_id: str, typed: bool) -> dict | None:
+        """
+        Where a run's days got their shape and size: what its summary says of the types it was handed, and whether
+        they are typed the same way today (``current``; None when that cannot be told). None for a run made before
+        its days had any; ``{"handed": False}`` for one made without them.
+        """
+        if not typed:
+            return None
+        made = self._made_with(run_id).get("day_kinds")
+        if not isinstance(made, dict):
+            return {"handed": False}
+        digest = None
+        if self._kinds_digest is not None:
+            try:
+                digest = self._kinds_digest()
+            except Exception:
+                digest = None
+        return {"handed": True, **made, "current": None if digest is None or not made.get("thresholds") else digest == made["thresholds"]}
 

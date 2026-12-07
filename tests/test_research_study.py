@@ -223,7 +223,8 @@ def test_a_view_is_the_engine_day_as_a_backtest_ran_it_in_rows_with_its_alerts_a
     assert by_title["Enter Long"]["after_bp"]["15"]["its_way"] == 1.0
     assert any("Enter Long" in line for line in lines[1:])
     assert found["trades"][0]["result_percent"] == 2.4 and any(line.endswith("#1 long in") for line in lines)
-    assert found["day"]["regime"]["day_type"] == "Back and forth" and found["day"]["swings"]
+    # A wave: the day went back and forth (how straight is a figure; its kind is the Market days page's to say).
+    assert found["day"]["regime"]["efficiency"] < 0.3 and "day_type" not in found["day"]["regime"] and found["day"]["swings"]
     picture = Image.open(io.BytesIO(base64.b64decode(found["picture"]["png"])))
     assert (picture.format, picture.size) == ("PNG", (1280, 720)) and found["picture"]["plots"] == ["Mid"]
 

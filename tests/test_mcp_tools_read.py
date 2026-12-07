@@ -228,11 +228,27 @@ DAYS = [{"day": "2026-10-13", "status": "tested", "trades": 1, "day_percent": 2.
          "signals": {"executed": 1, "refused": 7, "failed": 0, "unpriced": 0, "closed": 0, "ignored": 1}, "entries": 1,
          "profit_loss": 16.68, "equity": 1016.68,
          "recorded": {"long": 40, "short": 38, "minutes": 840, "first": "2026-10-13T07:00:00Z", "last": "2026-10-13T21:00:00Z"},
-         # As day_features and label_days write it (src/backtest/regimes.py).
+         # As day_features and label_days write it (src/backtest/regimes.py), its session's type handed by the admin.
          "regime": {"weekday": "Tuesday", "news": ["FOMC"], "bars": 5040, "gap_percent": 0.363, "range_percent": 2.079,
-                    "volatility_percent": 1.409, "efficiency": 0.3, "day_type": "Mixed", "us_open_move_percent": -0.183,
-                    "labels": {"volatility": "high", "gap": "Gap up", "day_type": "Mixed", "us_open": "Open flat",
+                    "volatility_percent": 1.409, "efficiency": 0.3, "us_open_move_percent": -0.183,
+                    "kind": {"session": "2026-10-13", "status": "typed", "asset": "capital/US100", "shape": "mixed",
+                             "direction": None, "size": "expansion", "gap": "gap_up"},
+                    "labels": {"shape": "mixed", "size": "expansion", "gap": "gap_up", "us_open": "Open flat",
                                "news": "FOMC"}}}]
+# A day of a run made before v0.110.0, which typed its days by rules of its own.
+FORMER_REGIME = {"weekday": "Tuesday", "news": ["FOMC"], "bars": 5040, "gap_percent": 0.363, "range_percent": 2.079,
+                 "volatility_percent": 1.409, "efficiency": 0.3, "day_type": "Mixed", "us_open_move_percent": -0.183,
+                 "labels": {"volatility": "high", "gap": "Gap up", "day_type": "Mixed", "us_open": "Open flat",
+                            "news": "FOMC"}}
+
+
+def test_a_day_of_a_run_made_before_the_session_types_still_says_its_own_groups():
+    from src.admin.mcp_server.tools.backtests import _day_line
+
+    line = _day_line({**DAYS[0], "regime": FORMER_REGIME})
+
+    assert line["regime"]["day_type"] == "Mixed"
+    assert line["labels"] == {"volatility": "high", "gap": "Gap up", "us_open": "Open flat"}
 
 
 # ── orientation ──
@@ -445,9 +461,10 @@ def test_trades_are_sorted_and_narrowed_and_days_carry_their_regime(tmp_path, re
     assert [trade["id"] for trade in stops["items"]] == [2]
     assert days["items"][0]["turbos"] == {"long": 40, "short": 38}
     # The day's own figures, its gap, range, volatility and US open among them, and the labels they do not say.
-    assert days["items"][0]["regime"] == {"gap": 0.363, "range": 2.079, "volatility": 1.409, "efficiency": 0.3, "day_type": "Mixed",
+    assert days["items"][0]["regime"] == {"gap": 0.363, "range": 2.079, "volatility": 1.409, "efficiency": 0.3,
                                           "us_open": -0.183, "news": ["FOMC"]}
-    assert days["items"][0]["labels"] == {"volatility": "high", "gap": "Gap up", "us_open": "Open flat"}
+    # Its session's type as the Market days page gave it, in the page's own words.
+    assert days["items"][0]["labels"] == {"shape": "mixed", "size": "expansion", "gap": "gap_up", "us_open": "Open flat"}
     assert days["items"][0]["signals"] == {"executed": 1, "refused": 7, "ignored": 1}
     assert answer(research, "backtest_days", {"run_id": run_id, "day": "2026-10-13"})["total"] == 1
     assert answer(research, "backtest_days", {"run_id": run_id, "day": "2026-10-14"})["total"] == 0

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { cell, FEATURES, marketDay, MATRIX, NIGHTLY, OTHER, session, SESSIONS, TREND_UP } from '@/test/marketDays'
+import { cell, FEATURES, marketDay, MATRIX, NIGHTLY, OTHER, PAPER, REAL, RULE, session, SESSIONS, TREND_UP } from '@/test/marketDays'
 
 import {
   bestMark,
   cellLine,
   cellSentence,
-  cellTint,
   clockIn,
   columnLabel,
   dayLabel,
@@ -15,7 +14,6 @@ import {
   lettersOf,
   markedDays,
   markKey,
-  matrixScale,
   matrixSentence,
   minuteMoment,
   monthBounds,
@@ -24,7 +22,9 @@ import {
   monthOf,
   otherFigures,
   plainPercent,
+  resultHref,
   resultLine,
+  rowHref,
   sessionLines,
   sharePercent,
   shiftMonth,
@@ -195,17 +195,6 @@ describe('the matrix', () => {
     expect(cellLine(cell('mixed'))).toBe('n 0')
   })
 
-  it('never tints a cell that holds too few sessions, however large its mean', () => {
-    const scale = matrixScale(MATRIX)
-    // The −2 % of a single session does not set the scale.
-    expect(scale).toBe(1.2)
-    expect(cellTint(MATRIX.rows[0].cells[0], scale)).toBe('up-3')
-    expect(cellTint(MATRIX.rows[0].cells[3], scale)).toBe('down-1')
-    expect(cellTint(MATRIX.rows[0].cells[1], scale)).toBe('none')
-    expect(cellTint(cell('mixed'), scale)).toBe('none')
-    expect(cellTint(cell('range', { n: 9, mean: 0, few: false }), scale)).toBe('none')
-  })
-
   it('says what the sample can and cannot tell', () => {
     expect(matrixSentence(MATRIX)).toBe(
       '2 cells tested together against 2,000 shuffles of the sessions: 1 stands apart, false finds held to 10 %. A lead to check on later sessions, not a rule.',
@@ -270,5 +259,37 @@ describe('a cell of the calendar', () => {
       'Range 1.40 % (×1.00 the usual)',
       'In the lock box: results are not shown',
     ])
+  })
+})
+
+describe("a live rule's own rows", () => {
+  it('letters them R and P, numbered from the second rule on', () => {
+    const second = { ...REAL, id: 'real-0123456789ab', rule: '0123456789ab' }
+    expect(lettersOf([NIGHTLY.id], [REAL, PAPER, second, { ...second, id: 'paper-0123456789ab', kind: 'paper' as const }])).toEqual({
+      [NIGHTLY.id]: 'A',
+      [REAL.id]: 'R',
+      [PAPER.id]: 'P',
+      'real-0123456789ab': 'R2',
+      'paper-0123456789ab': 'P2',
+    })
+  })
+
+  it('leads to the rule, and a result to its real trades beside its paper day and its backtest', () => {
+    expect(rowHref(REAL)).toBe(`/ta/signals/${RULE}`)
+    expect(rowHref(NIGHTLY)).toBe(`/backtests/configurations/${NIGHTLY.id}`)
+    expect(resultHref({ run: null, run_day: '2026-11-02', kind: 'real', rule: RULE })).toBe(`/ta/signals/${RULE}/live/2026-11-02`)
+    expect(resultHref({ run: 'paper-run', run_day: '2026-11-02', kind: 'paper', rule: RULE })).toBe(`/ta/signals/${RULE}/live/2026-11-02`)
+    expect(resultHref({ run: NIGHTLY.run, run_day: '2026-11-02' })).toBe(`/backtests/${NIGHTLY.run}/days/2026-11-02`)
+    expect(resultHref({ run: NIGHTLY.run, run_day: null })).toBeNull()
+    expect(resultHref({ run: null, run_day: '2026-11-02' })).toBeNull()
+  })
+
+  it('says their results in a session\'s hint, by their letters', () => {
+    const lines = sessionLines(
+      session('2026-11-02', { results: { [REAL.id]: { percent: 0.8, trades: 1, wins: 1, partial: false } } }),
+      lettersOf([NIGHTLY.id], [REAL, PAPER]),
+      [REAL, PAPER, NIGHTLY],
+    )
+    expect(lines).toContain('R Kernel VWAP R60, real trades: +0.80 % in 1 trade, 1 won')
   })
 })

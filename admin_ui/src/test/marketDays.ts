@@ -24,6 +24,14 @@ export const OTHER: MarketDayConfiguration = {
   stale: true, nightly: false, indice: 'us100', total_percent: -3.1, distinct: ['stoploss_percent'],
 }
 
+// A live rule's own rows: its real trades and its days on paper.
+export const RULE = 'f13986be5e9b'
+export const REAL: MarketDayConfiguration = {
+  id: `real-${RULE}`, kind: 'real', rule: RULE, name: 'Kernel VWAP R60, real trades', run: null, from: '2026-10-30T12:00:00Z', to: null,
+  stale: false, nightly: false, indice: 'us100', total_percent: null, distinct: [],
+}
+export const PAPER: MarketDayConfiguration = { ...REAL, id: `paper-${RULE}`, kind: 'paper', name: 'Kernel VWAP R60, on paper', stale: true }
+
 export function session(day: string, changes: Partial<MarketDaySession> = {}): MarketDaySession {
   return {
     day, weekday: 'Monday', us: 'open', us_name: null, status: 'typed', shape: 'mixed', direction: 'up', size: 'normal',
@@ -107,6 +115,8 @@ export function marketDays(changes: Partial<MarketDays> = {}): MarketDays {
     sessions: SESSIONS,
     configurations: [NIGHTLY, OTHER],
     picked: [NIGHTLY.id, OTHER.id],
+    rules: [],
+    real: true,
     outside: { [NIGHTLY.id]: 2, [OTHER.id]: 0 },
     matrix: MATRIX,
     frequencies: { typed: 4, shapes: { trend_up: 1, trend_down: 1, reversal: 1, range: 1, mixed: 0 }, sizes: { quiet: 1, normal: 1, expansion: 2 } },

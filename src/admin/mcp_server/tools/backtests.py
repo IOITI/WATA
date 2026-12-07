@@ -158,7 +158,8 @@ def _trade_line(trade: dict, candidates: bool = False) -> dict:
 
 
 # A day's figures as the run writes them (day_features of src/backtest/regimes.py), by the names said: in percent
-# but its efficiency (0 to 1) and its kind.
+# but its efficiency (0 to 1). ``day_type`` is a run's of before v0.110.0, which typed its days itself: a run since
+# has its session's shape, size and gap among its labels, as the Market days page types it.
 REGIME_SAID = (("gap", "gap_percent"), ("range", "range_percent"), ("volatility", "volatility_percent"),
                ("efficiency", "efficiency"), ("day_type", "day_type"), ("us_open", "us_open_move_percent"), ("news", "news"))
 
@@ -166,7 +167,8 @@ REGIME_SAID = (("gap", "gap_percent"), ("range", "range_percent"), ("volatility"
 def _day_line(day: dict) -> dict:
     """
     A run's day in a line, held small enough for a run of 92 days in one answer: the fates its signals had, its
-    regime by short names, and only the labels its figures do not say already.
+    regime by short names, and only the labels its figures do not say already: its session's shape, size and gap
+    (the page's own words: trend_up, quiet, gap_up...), and how the US open went.
     """
     regime = day.get("regime") or {}
     recorded = day.get("recorded") or {}
@@ -350,8 +352,11 @@ def register(server, research) -> None:
     async def backtest_days(run_id: str, day: str = "", offset: int = 0, limit: int = 60, format: str = "json") -> dict | str:
         """A run's days, 60 a page: whether each was traded (or had no recorded turbo, no bars, a closed market), its
         signals by fate, entries, trades and result, the turbos recorded, and what kind of day it was (regime, in
-        percent: gap, range, volatility; efficiency 0 to 1, trend near 1, back and forth near 0; day_type; the US
-        open's first half hour; macro news), with labels for what those figures do not say. day gives one alone."""
+        percent: gap, range, volatility; efficiency 0 to 1, straight near 1, back and forth near 0; the US open's
+        first half hour; macro news), with labels: its session's shape (trend_up, trend_down, reversal, range,
+        mixed), size (quiet, normal, expansion) and gap as the Market days page typed it when the run started, known
+        only once the session was over, so never something an entry could have read; none for a session without a
+        type; a run of before v0.110.0 has its own older groups (day_type, volatility). day gives one alone."""
         _format(format)
         rows = [_day_line(line) for line in await run_in_threadpool(research.service().days, run_id)
                 if not day or line.get("day") == day]

@@ -39,6 +39,8 @@ import {
   shapeLabel,
   SIZE_LABELS,
   STATUS_LABELS,
+  resultHref,
+  rowHref,
   STATUS_NOTES,
   whyOf,
 } from './marketDays'
@@ -66,7 +68,7 @@ function Ranking({ ranked, letters }: { ranked: MarketDayRanked[]; letters: Reco
             </Hint>
           </TableHeaderCell>
           <TableHeaderCell>
-            <span className="sr-only">Its run's day</span>
+            <span className="sr-only">The day it was read from</span>
           </TableHeaderCell>
         </TableRow>
       </TableHead>
@@ -89,7 +91,7 @@ function Ranking({ ranked, letters }: { ranked: MarketDayRanked[]; letters: Reco
                     {letters[entry.configuration]}
                   </span>
                 )}
-                <TextLink href={`/backtests/configurations/${entry.configuration}`}>{entry.name}</TextLink>
+                <TextLink href={rowHref({ id: entry.configuration, kind: entry.kind, rule: entry.rule })}>{entry.name}</TextLink>
                 {entry.best && <Badge tone="success">Best</Badge>}
                 {entry.worst && <Badge tone="danger">Worst</Badge>}
                 {entry.partial && (
@@ -100,7 +102,13 @@ function Ranking({ ranked, letters }: { ranked: MarketDayRanked[]; letters: Reco
                   </Hint>
                 )}
                 {entry.stale && (
-                  <Hint content="Its run was made with older backtest code: make it again for today's">
+                  <Hint
+                    content={
+                      entry.kind
+                        ? 'Its day on paper was made with older backtest code: paper trading makes it again'
+                        : "Its run was made with older backtest code: make it again for today's"
+                    }
+                  >
                     <Badge tone="neutral" variant="outline">
                       Older code
                     </Badge>
@@ -114,7 +122,9 @@ function Ranking({ ranked, letters }: { ranked: MarketDayRanked[]; letters: Reco
             <TableCell numeric>{entry.trades === 0 ? '0' : `${entry.wins}/${entry.trades} won`}</TableCell>
             <TableCell numeric>{entry.drawdown < 0 ? <SignedValue value={entry.drawdown} kind="percent" /> : '—'}</TableCell>
             <TableCell>
-              {entry.run_day && <TextLink href={`/backtests/${entry.run}/days/${entry.run_day}`}>Its day</TextLink>}
+              {resultHref(entry) && (
+                <TextLink href={resultHref(entry) ?? ''}>{entry.kind ? 'Real, paper and backtest' : 'Its day'}</TextLink>
+              )}
             </TableCell>
           </TableRow>
         ))}
@@ -305,6 +315,7 @@ export function DayPanel({
   asset,
   windowName,
   picked,
+  real,
   letters,
   hrefOf,
   onWindow,
@@ -314,6 +325,8 @@ export function DayPanel({
   asset: string
   windowName: string
   picked: readonly string[]
+  /** Whether the live rules' own rows are shown. */
+  real: boolean
   letters: Record<string, string>
   /** The page showing another session. */
   hrefOf: (day: string) => string
@@ -321,7 +334,7 @@ export function DayPanel({
   backtests: boolean
 }) {
   const [every, setEvery] = useState(false)
-  const query = useQuery(marketDayQuery(day, { asset, configurations: picked, every }))
+  const query = useQuery(marketDayQuery(day, { asset, configurations: picked, every, real }))
   return (
     <QueryState query={query}>
       {(detail) => (

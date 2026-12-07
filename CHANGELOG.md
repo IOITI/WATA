@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.110.0 - Market days: the live rule's own rows, and one type of day everywhere
+
+**Release date:** 2026-12-07
+
+Market days set backtests against the kinds of day, but not what WATA really traded; and a run's own page still put its days in groups by older rules of its own, which could say "Trend up" of a day the Market days page calls a range.
+
+- **The live rule's real trades and paper days, as rows** (R and P; R2, P2 from a second live rule): in the table of configurations by kind of day and in each session's ranking. Real is the positions opened from the rule's own signals, in the window each was bought in; Paper is its days on paper. Both start at the first window that began once the rule was live. A session without a trade counts as 0; a session with a position still open has no result in the windows it was bought in; the lock box hides them like any result. They are judged like any row: n in every cell, greyed under five sessions. "Real trades and paper days" hides them (`?real=hide`). The letter of a day's best stays among the backtest configurations.
+- **Each row of a session's ranking leads where it was made**: a backtest's to its day in the run, the rule's to its "Real, paper and backtest" of that day.
+- **A run's days take their session's type** from the Market days page: its shape (trend up, trend down, reversal, range, mixed), its size (quiet, normal, expansion) and its opening gap. "Where the result comes from" and the edge of the entries are split by them, in the page's own words, in place of "Day volatility" (thirds of the run's own days) and "Kind of day" (the share of its range a day's move took).
+- **The types are handed to the run, not worked out in it**: the admin writes them into the run's folder as it starts, and the run copies them. The rules that type a session stay outside every backtest's code: a threshold changed on the Market days page never turns the runs into "Older code". A run says what it was typed with, and its page says so under those splits: typed with other thresholds than today's ("make the run again for today's"), some of its days without a type yet, or made without any (the command line on files), in which case its days have no shape and no size.
+- **A run made before keeps what it has**: its "Day volatility" and "Kind of day" stay offered, said to be its own rules, until it is made again.
+- **The table and the session's panel are the design system's own** (ioiti-ui 1.2.1): `Matrix` now takes a second line under each figure, cells that rest on too little (muted, never tinted, left out of the tint's scale), several marked cells, a pressed cell, a hint a cell and a row header of its own; a `Sheet` can take the whole width under a window width. On a phone a session opens over the whole page width, as a sheet, and the page's own takeover is gone.
+- For Claude: `backtest_days` gives each day's `shape`, `size` and `gap` among its labels (the page's ids), and `chart_view` of a run's day says the session it is.
+- `src/backtest/regimes.py` and `src/backtest/run.py` are part of every run's code: **every run made before is marked "Older code" once more**; the configurations made again each evening and the paper days are made again by themselves, the others when asked. `GET /api/market-days` and `/days/{day}` take `real=false`; a run's breakdowns answer `day_kinds`. Changes the admin alone (`src/admin/market_days_service.py` `kinds_between`, `src/admin/backtests.py`, a new read-only query `rule_positions_between`).
+
 ## v0.109.0 - Market days: what kind of day it was, and which backtest did well on it
 
 **Release date:** 2026-12-07

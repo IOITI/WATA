@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { api } from '@/lib/api'
 import type { BacktestEdge } from '@/lib/types'
 
+import { DAY_KIND_LABELS, DAY_KINDS } from './dayKinds'
 import { basisPoints, edgeRows, edgeSplits, edgeVerdict, horizonLabel } from './edge'
 import type { EdgeSplit } from './edge'
 
@@ -12,11 +13,9 @@ const SPLITS: { id: EdgeSplit; label: string }[] = [
   { id: 'fate', label: 'Taken or not' },
   { id: 'direction', label: 'Direction' },
   { id: 'hour', label: 'Hour' },
-  { id: 'volatility', label: 'Day volatility' },
-  { id: 'day_type', label: 'Kind of day' },
-  { id: 'gap', label: 'Gap' },
-  { id: 'us_open', label: 'US open' },
-  { id: 'news', label: 'Macro news' },
+  // The kinds of day: its session's shape, size and gap as the Market days page types it (a run made before
+  // v0.110.0 has its own older groups), its US open, its news.
+  ...DAY_KINDS.map((kind) => ({ id: kind, label: DAY_KIND_LABELS[kind] })),
 ]
 
 function Move({ value }: { value: number | null }) {

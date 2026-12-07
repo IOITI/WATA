@@ -315,6 +315,8 @@ export interface MarketDaysParams {
   configurations?: readonly string[]
   shapes?: readonly string[]
   sizes?: readonly string[]
+  /** False leaves out each live rule's own rows (its real trades and its days on paper). */
+  real?: boolean
 }
 
 export interface PricePeriod {
@@ -346,12 +348,13 @@ export const api = {
    * What kind of day each session of the index was, each picked configuration's result on it, and the
    * configurations against the kinds of day (`by`); `shapes` and `sizes` hold the matrix to those sessions.
    */
-  marketDays: (params: MarketDaysParams = {}) => request<MarketDays>('GET', `/api/market-days${query({ ...params })}`),
+  marketDays: ({ real, ...params }: MarketDaysParams = {}) =>
+    request<MarketDays>('GET', `/api/market-days${query({ ...params, real: real === false ? 'false' : undefined })}`),
   /** A session whole: its figures and type with why, its minute bars, and how the configurations did on it. */
-  marketDay: (day: string, params: { asset?: string; configurations?: readonly string[]; every?: boolean } = {}) =>
+  marketDay: (day: string, params: { asset?: string; configurations?: readonly string[]; every?: boolean; real?: boolean } = {}) =>
     request<MarketDayDetail>(
       'GET',
-      `/api/market-days/days/${encodeURIComponent(day)}${query({ asset: params.asset, configurations: params.configurations, every: params.every ? 'true' : undefined })}`,
+      `/api/market-days/days/${encodeURIComponent(day)}${query({ asset: params.asset, configurations: params.configurations, every: params.every ? 'true' : undefined, real: params.real === false ? 'false' : undefined })}`,
     ),
   marketDaySettings: () => request<MarketDaySettings>('GET', '/api/market-days/settings'),
   saveMarketDaySettings: (body: MarketDaySettingsBody) =>

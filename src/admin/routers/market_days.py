@@ -52,17 +52,20 @@ async def overview(
     configurations: list[str] | None = Query(None),
     shapes: list[str] | None = Query(None),
     sizes: list[str] | None = Query(None),
+    real: bool = True,
 ):
     """
     The sessions of a period with their type and each picked configuration's result, and the configurations against
     the kinds of day (``by``). ``shapes`` and ``sizes`` (once for each) keep only those sessions in the matrix.
+    ``real`` false leaves out each live rule's own rows (its real trades and its days on paper).
     """
     for asked in (shapes, sizes):
         if asked and (len(asked) > 8 or not all(re.fullmatch(_NAME, name) for name in asked)):
             raise HTTPException(status_code=422, detail="shapes and sizes are names of types")
     try:
         return await service.overview(first=first, last=last, asset=asset, window=window, by=by,
-                                      configurations=_configurations(configurations), shapes=shapes, sizes=sizes)
+                                      configurations=_configurations(configurations), shapes=shapes, sizes=sizes,
+                                      real=real)
     except Unreadable as e:
         raise _unreadable(e) from None
 
@@ -118,13 +121,15 @@ async def recompute(service=Depends(market_days), body: dict = Body(default={}))
 
 @router.get("/days/{day}")
 async def session(day: date, service=Depends(market_days), asset: str | None = Query(None, pattern=_ASSET),
-                  configurations: list[str] | None = Query(None), every: bool = False):
+                  configurations: list[str] | None = Query(None), every: bool = False, real: bool = True):
     """
     A session whole: each window's figures and type with why, its minute bars and average price, the releases
-    scheduled, and how the configurations did on it (``every``: each one that tested it).
+    scheduled, and how the configurations did on it (``every``: each one that tested it; ``real`` false: without
+    each live rule's real trades and day on paper).
     """
     try:
-        return await service.day(day, asset=asset, configurations=_configurations(configurations), every=every)
+        return await service.day(day, asset=asset, configurations=_configurations(configurations), every=every,
+                                 real=real)
     except NoSuchSession:
         raise HTTPException(status_code=404, detail=f"No session of the index on {day.isoformat()}") from None
     except Unreadable as e:

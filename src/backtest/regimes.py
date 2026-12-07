@@ -1,20 +1,30 @@
 """
 What kind of day each day was, read from the asset a run's chart is of, in
 the rules' trading hours: the gap from the day before, the range, the
-realised volatility, whether the day trended or went back and forth, how the
-half hour after the US open moved, its weekday, and the US macro news it had
-(the trader's calendar, ``src/trade/macro_calendar.py``). Then where a moment
-stands against the US open. Pure, but for reading the calendar.
+realised volatility, how straight it went, how the half hour after the US
+open moved, its weekday, and the US macro news it had (the trader's calendar,
+``src/trade/macro_calendar.py``). Then where a moment stands against the US
+open. Pure, but for reading the calendar.
 
-A day is put in a group by these figures (``label_days``) so that trades and
-signals can be split by the kind of day they were made on: an edge that lives
-on agitated days only, or only after the open, is a different strategy.
+A day is put in groups (``label_days``) so that trades and signals can be
+split by the kind of day they were made on: an edge that lives on large days
+only, or only after the open, is a different strategy.
+
+**A day's shape, its size and its gap are not worked out here.** They are the
+session's type as the admin's Market days page gives it
+(src/admin/market_day_features.py), handed to the run when it starts
+(``day_kinds.json`` in its folder) and copied into its labels. Until v0.110.0
+a run typed its days by rules of its own (three thirds of its own days'
+volatility, the share of its range a day's move took), which said another
+thing than the page of the same day. The rules stay outside the run on
+purpose: every file here is in a run's code digest, and a threshold changed
+would mark every backtest as made with older code. A run made without them
+(the command line on files) has no shape and no size, and says so.
 """
 
 import math
 from bisect import bisect_left, bisect_right
 from datetime import date, datetime, time
-from statistics import quantiles
 
 from src.backtest.clock import TradingClock
 from src.backtest.data import BAR_SECONDS, AssetSeries
@@ -34,11 +44,7 @@ US_SESSION_MINUTES = 390
 
 # Five-minute closes make the realised volatility: sqrt of the sum of their squared log returns.
 VOLATILITY_STEP_SECONDS = 300
-# The share of its range a day's move from open to close took: from TREND it trended, up to RANGE it went back and forth.
-TREND_EFFICIENCY = 0.6
-RANGE_EFFICIENCY = 0.3
-# A move from the day before beyond this, in percent, is a gap; the same for the US open's half hour.
-GAP_PERCENT = 0.3
+# A move of the US open's half hour beyond this, in percent, is a rise or a fall.
 OPEN_MOVE_PERCENT = 0.2
 # Fewer bars than this in the trading hours (five minutes of them): no figures for the day.
 LEAST_BARS = 30
@@ -46,9 +52,11 @@ LEAST_BARS = 30
 STALE_SECONDS = 120
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-VOLATILITY_LABELS = ("Calm", "Ordinary", "Agitated")
-GAP_LABELS = ("Gap down", "No gap", "Gap up")
-DAY_TYPES = ("Trend up", "Trend down", "Back and forth", "Mixed")
+# The groups a day gets from its session's type, as the admin hands it: named there, copied here.
+KIND_LABELS = ("shape", "size", "gap")
+# The session types of a run's days, written into its folder by the admin when the run starts
+# (src/admin/market_days_service.py): ``{"days": {day: {"shape", "size", "gap", ...}}, ...}``.
+DAY_KINDS_FILE = "day_kinds.json"
 OPEN_LABELS = ("Open fell", "Open flat", "Open rose")
 NO_NEWS = "No news"
 # A day is known by the releases the calendar holds since 2024: the others, from late 2026 only, would split the
@@ -103,7 +111,7 @@ def day_features(
         "weekday": WEEKDAYS[day.weekday()],
         "news": sorted({event.event for event in news if event.event in DEFAULT_EVENTS}, key=DEFAULT_EVENTS.index),
         "bars": 0, "gap_percent": None, "range_percent": None, "volatility_percent": None, "efficiency": None,
-        "day_type": None, "us_open_move_percent": None,
+        "us_open_move_percent": None,
     }
     if series is None:
         return found
@@ -116,11 +124,8 @@ def day_features(
     opened, closed, high, low = closes[0], closes[-1], max(closes), min(closes)
     steps = [_fresh(series, moment) for moment in range(int(start) + VOLATILITY_STEP_SECONDS, int(end) + 1, VOLATILITY_STEP_SECONDS)]
     returns = [math.log(after / before) for before, after in zip(steps, steps[1:]) if before and after]
+    # The share of its range the day's move from open to close took: near 1 it went one way, near 0 back and forth.
     efficiency = abs(closed - opened) / (high - low) if high > low else 0.0
-    if efficiency >= TREND_EFFICIENCY:
-        day_type = DAY_TYPES[0] if closed > opened else DAY_TYPES[1]
-    else:
-        day_type = DAY_TYPES[2] if efficiency <= RANGE_EFFICIENCY else DAY_TYPES[3]
     opening = us_open(day)
     at_open, half_hour = _fresh(series, opening), _fresh(series, opening + 1800)
     found.update(
@@ -128,29 +133,29 @@ def day_features(
         range_percent=_rounded((high - low) / opened * 100),
         volatility_percent=_rounded(math.sqrt(sum(value * value for value in returns)) * 100) if returns else None,
         efficiency=_rounded(efficiency, 2),
-        day_type=day_type,
         us_open_move_percent=_rounded((half_hour - at_open) / at_open * 100) if at_open and half_hour else None,
     )
     return found
 
 
-def label_days(features: list[dict]) -> None:
+def label_days(features: dict[str, dict], kinds: dict[str, dict] | None = None) -> None:
     """
-    Each day's groups, in place under ``labels``: its volatility among the
-    run's days (thirds), its gap, its kind, its US open, its news.
+    Each day's groups, in place under ``labels``: its session's shape, size and
+    opening gap as the admin typed it (``kinds``, by day: what a run is handed
+    when it starts; none of them for a run made without), its US open, its
+    news. ``kind`` keeps what was handed for the day (the session it is, why
+    it has no type), None without.
     """
-    known = sorted(day["volatility_percent"] for day in features if day.get("volatility_percent") is not None)
-    cuts = quantiles(known, n=3) if len(known) >= 3 else None
-    for day in features:
-        volatility, gap, opened = day.get("volatility_percent"), day.get("gap_percent"), day.get("us_open_move_percent")
-        day["labels"] = {
-            "volatility": (VOLATILITY_LABELS[0] if volatility <= cuts[0] else VOLATILITY_LABELS[2] if volatility > cuts[1]
-                           else VOLATILITY_LABELS[1]) if cuts and volatility is not None else None,
-            "gap": None if gap is None else GAP_LABELS[0] if gap < -GAP_PERCENT else GAP_LABELS[2] if gap > GAP_PERCENT else GAP_LABELS[1],
-            "day_type": day.get("day_type"),
+    for day, found in features.items():
+        handed = (kinds or {}).get(day)
+        kind = handed if isinstance(handed, dict) else None
+        opened = found.get("us_open_move_percent")
+        found["kind"] = kind
+        found["labels"] = {
+            **{name: value if isinstance(value := (kind or {}).get(name), str) else None for name in KIND_LABELS},
             "us_open": None if opened is None else OPEN_LABELS[0] if opened < -OPEN_MOVE_PERCENT
             else OPEN_LABELS[2] if opened > OPEN_MOVE_PERCENT else OPEN_LABELS[1],
-            "news": day["news"][0] if day.get("news") else NO_NEWS,
+            "news": found["news"][0] if found.get("news") else NO_NEWS,
         }
 
 
