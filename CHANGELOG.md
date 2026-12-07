@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.111.0 - Market days: after the first hour, sessions alike, and US releases
+
+**Release date:** 2026-12-07
+
+A session's type is known once it is over: it says where a strategy earned, never when to run it. This version adds what can be known earlier, and says each time how much it is worth.
+
+- **What a session looked like after its first 30 and 60 minutes**, in its panel: the type's own rules on those minutes alone, its size set against the same first minutes of the ten sessions before. Under it, **how the other sessions that looked the same ended, as counts**, on three lines: size, shape and direction.
+- **What such a look is worth, measured**: walking forward through the sessions kept, how often naming the most common ending of the earlier sessions that looked the same was right, against always naming the usual ending, the two compared guess by guess (an exact sign test). Written in words: better than the usual, no better than the usual, worse, or too few to say (under 30 guesses).
+- **Today's session**: its look so far in its dashed cell of the calendar, and in one line of the dashboard under "Next entry", then the type of the window once it is over. It leads to the session's panel. No rule reads it.
+- **Two more views of the table**: by the size, and by the shape, a session had after its first hour. Both count only the trades bought after that hour.
+- **Sessions like this one**, with a switch: alike as a whole, or by how it started (its gap, the session before, its first 60 minutes, or 30 while only 30 are over). The five nearest with their type, how close each stands among all pairs of sessions, what it shares and where it differs, and each row's result on it. "No close twin" when the nearest is no closer than most pairs are. A mean only for a row that tested all five; nothing is tested on twins.
+- **Figures compared in groups, so that nothing counts twice**: a session's range, its range against the sessions before and its volatility all say "size", and count once. Each figure is set on the sessions compared (its distance from their median in units of their spread, held to three spreads so that one wild day does not decide).
+- **A longer history to count on**: the counts and the twins also read the other index's sessions from before a feed's first one (Dukascopy's history), said "read on another provider's prices"; quote activity is left out for them.
+- **With and without a US release**: a filter (all, with, without) for the kinds chosen (FOMC, CPI, NFP and PCE unless others are), kept in the address; it dims the calendar and narrows the table. Two views: with or without a release, and by kind of release. Each cell says where its releases fell against the window (before it opened, inside it, after it closed). A session from before a kind was kept in the calendar is not known, never "without". A row whose run kept its entries away from releases says so.
+- **The view of the table is chosen in a list**, grouped by when what it reads is known: once the session is over (shape, size), before the open (gap, session before, releases), an hour in.
+- **Not as planned**: the view by kind of release has a column "No release" and one for each kind chosen, and no column "other": a session with a release of another kind only is known to be without those chosen, and is under "No release".
+- **Each session is computed once more** (its stored figures now hold the whole set at 30 and at 60 minutes): the admin does it by itself after the upgrade, a few sessions at a time; the page says how many are left.
+- `GET /api/market-days` takes `by=early_size|early_shape|release|release_kind`, `releases=all|with|without` and `kinds`; new `GET /api/market-days/days/{day}/alike` and `GET /api/market-days/today` (`src/admin/market_day_early.py`, `src/admin/market_day_twins.py`). Changes the admin alone; no run turns "Older code".
+
 ## v0.110.0 - Market days: the live rule's own rows, and one type of day everywhere
 
 **Release date:** 2026-12-07

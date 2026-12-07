@@ -88,6 +88,21 @@ def test_a_sessions_result_is_its_trades_compounded_in_the_order_they_closed():
     assert first["day"]["carried"] is True and first["before_us"]["carried"] is False
 
 
+def test_the_trades_bought_after_a_windows_first_minutes_are_counted_apart():
+    found = session_results(DAYS, TRADES, SESSIONS, after=(30, 60))["sessions"]
+    first = found["2026-11-04"]["windows"]
+    # The US session began at 14:30 UTC: one trade bought 15 minutes in, one 90 minutes in.
+    assert first["us"]["trades"] == 2
+    assert first["us"]["after"] == {"30": {"percent": 5.0, "trades": 1, "wins": 1}, "60": {"percent": 5.0, "trades": 1, "wins": 1}}
+    # The morning's trade was bought two hours into its window: it counts from either minute.
+    assert first["before_us"]["after"]["60"] == {"percent": 4.0, "trades": 1, "wins": 1}
+    assert first["day"]["after"]["60"]["trades"] == 3
+    # A tested session without a trade is nothing after its first minutes too, and counts.
+    assert found["2026-11-05"]["windows"]["day"]["after"]["60"] == {"percent": 0.0, "trades": 0, "wins": 0}
+    # Not asked, not there: what reads a result as before finds what it found.
+    assert "after" not in session_results(DAYS, TRADES, SESSIONS)["sessions"]["2026-11-04"]["windows"]["us"]
+
+
 def test_a_tested_session_without_a_trade_is_nothing_and_one_not_tested_is_no_result():
     found = session_results(DAYS, TRADES, SESSIONS)["sessions"]
     quiet = found["2026-11-05"]

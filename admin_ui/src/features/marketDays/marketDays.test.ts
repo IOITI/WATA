@@ -1,9 +1,47 @@
 import { describe, expect, it } from 'vitest'
 
-import { cell, FEATURES, marketDay, MATRIX, NIGHTLY, OTHER, PAPER, REAL, RULE, session, SESSIONS, TREND_UP } from '@/test/marketDays'
+import {
+  cell,
+  early,
+  FEATURES,
+  marketDay,
+  marketDayAlike,
+  marketDayToday,
+  MATRIX,
+  NIGHTLY,
+  OTHER,
+  PAPER,
+  REAL,
+  RULE,
+  session,
+  SESSIONS,
+  skill,
+  TREND_UP,
+  twin,
+} from '@/test/marketDays'
 
 import {
   bestMark,
+  earlyTitle,
+  endedSentence,
+  endingsSentence,
+  lookedPhrase,
+  lookLabel,
+  lookSoFar,
+  noTwinSentence,
+  referenceSentence,
+  releasePlacesSentence,
+  sessionHref,
+  skillSentence,
+  standingSentence,
+  todayLine,
+  twinMeanLine,
+  twinSentence,
+  twinWayNote,
+  unknownReleases,
+  VIEW_GROUPS,
+  VIEW_LABELS,
+  VIEW_NOTES,
   cellLine,
   cellSentence,
   clockIn,
@@ -247,7 +285,18 @@ describe('a cell of the calendar', () => {
       'A Kernel VWAP v6: +1.24 % in 2 trades, 1 won',
       'B Kernel VWAP v5: −0.50 % in 1 trade, 0 won',
     ])
-    expect(sessionLines(SESSIONS[2], LETTERS, CONFIGURATIONS)).toContain('US release: FOMC')
+    // A release says where it fell against the window.
+    expect(sessionLines(SESSIONS[2], LETTERS, CONFIGURATIONS)).toContain('US release: FOMC (inside the window)')
+    expect(sessionLines(session('2026-11-12', { releases: ['CPI', 'PPI'], release_places: { CPI: 'before', PPI: null } }), LETTERS, CONFIGURATIONS)).toContain(
+      'US releases: CPI (before the window opened), PPI',
+    )
+    // A session under way says what it looks like so far; one that is over never does.
+    const look = { minutes: 60, shape: 'range', size: 'quiet', direction: 'up' } as const
+    expect(sessionLines(session('2026-11-09', { status: 'in_progress', shape: null, size: null, range_percent: null, look }), LETTERS, CONFIGURATIONS)).toEqual([
+      'In progress',
+      'After 60 min: Range · Quiet',
+    ])
+    expect(sessionLines(session('2026-11-09', { status: 'thin', shape: null, size: null, range_percent: null, look }), LETTERS, CONFIGURATIONS)).toEqual(['Too few bars'])
     expect(sessionLines(SESSIONS[3], LETTERS, CONFIGURATIONS).at(-1)).toBe('A Kernel VWAP v6: −2.00 % in 1 trade, 0 won (recorded in part)')
     expect(sessionLines(SESSIONS[4], LETTERS, CONFIGURATIONS)).toEqual(['Too few bars'])
     expect(sessionLines(session('2026-11-26', { status: 'closed', us: 'closed', us_name: 'Thanksgiving Day', shape: null, size: null, range_percent: null }), LETTERS, CONFIGURATIONS)).toEqual([
@@ -291,5 +340,158 @@ describe("a live rule's own rows", () => {
       [REAL, PAPER, NIGHTLY],
     )
     expect(lines).toContain('R Kernel VWAP R60, real trades: +0.80 % in 1 trade, 1 won')
+  })
+})
+
+describe('what a session looked like after its first minutes', () => {
+  it('names a look by its shape and its size, never a reversal’s way so early', () => {
+    expect(lookLabel({ shape: 'range', size: 'quiet' })).toBe('Range · Quiet')
+    expect(lookLabel({ shape: 'reversal', size: null })).toBe('Reversal')
+    expect(earlyTitle(early(30))).toBe('After 30 minutes: range · quiet')
+  })
+
+  it('says how the sessions that looked the same ended, as counts, the most common first', () => {
+    const seen = early()
+    expect(endingsSentence('size', seen.endings.size, 60)).toBe('Of 9 other sessions that looked quiet, 7 ended quiet and 2 normal.')
+    expect(endingsSentence('shape', seen.endings.shape, 60)).toBe(
+      'Of 12 other sessions that looked like a range, 5 ended a range, 4 mixed, 2 a trend up and 1 a trend down.',
+    )
+    expect(endingsSentence('direction', seen.endings.direction, 60)).toBe('Of 80 other sessions that were up, 43 ended up and 37 down.')
+    expect(endingsSentence('size', { looked: 'expansion', sessions: 1, ended: { quiet: 0, normal: 0, expansion: 1 }, most: 'expansion', most_count: 1 }, 30)).toBe(
+      'Of the one other session that looked like an expansion, 1 ended an expansion.',
+    )
+    expect(endingsSentence('direction', { looked: 'down', sessions: 0, ended: { up: 0, down: 0 }, most: null, most_count: 0 }, 30)).toBe(
+      'No other session was down after 30 minutes.',
+    )
+    // A flat first half hour names no way.
+    expect(endingsSentence('direction', undefined, 30)).toBe('Flat after 30 minutes: no way to count on.')
+    expect(lookedPhrase('shape', 'mixed')).toBe('looked mixed')
+  })
+
+  it('says what a look has been worth in its own words: better, no better, worse, or too few to say', () => {
+    expect(skillSentence(skill())).toBe(
+      'Guessing the ending from the look was right 70 of 120 times; always naming the usual ending, 62. No better than the usual.',
+    )
+    expect(skillSentence(skill({ right: 81, better: 24, worse: 5, p: 0.0005, verdict: 'better' }))).toBe(
+      'Guessing the ending from the look was right 81 of 120 times; always naming the usual ending, 62. Better than the usual: where the two differed, the look was right 24 times and the usual 5 (p 0.001).',
+    )
+    expect(skillSentence(skill({ right: 40, better: 3, worse: 25, p: 0.03, verdict: 'worse' }))).toMatch(/Worse than the usual: .* \(p 0\.03\)\.$/)
+    expect(skillSentence(skill({ guesses: 12, verdict: 'too_few' }))).toBe('Too few to say what such a look is worth: 12 guesses so far, 30 needed.')
+  })
+
+  it('says what a look came to once the session has its type, and the history counted on', () => {
+    expect(endedSentence({ shape: 'range', size: 'quiet', direction: 'down' })).toBe('It ended range · quiet, down.')
+    expect(endedSentence({ shape: 'trend_up', size: 'expansion', direction: 'up' })).toBe('It ended trend up · expansion.')
+    expect(endedSentence(null)).toBeNull()
+    expect(referenceSentence({ sessions: 190, borrowed: 160, first: '2026-02-16' })).toBe(
+      "Counted on 190 sessions with a type since 16 February 2026, 160 of them read on another provider's prices of the index, from before this feed's first session.",
+    )
+    expect(referenceSentence({ sessions: 1, borrowed: 0, first: null })).toBe('Counted on 1 session with a type.')
+    expect(referenceSentence({ sessions: 0, borrowed: 0, first: null })).toBe('No typed session is kept to count on.')
+  })
+
+  it('shows a look in the calendar only for a session under way', () => {
+    const look = { minutes: 30, shape: 'mixed', size: 'normal', direction: null } as const
+    expect(lookSoFar({ status: 'in_progress', look })).toEqual(look)
+    expect(lookSoFar({ status: 'thin', look })).toBeNull()
+    expect(lookSoFar({ status: 'in_progress', look: null })).toBeNull()
+  })
+})
+
+describe('the sessions that look like one', () => {
+  it('says what a twin shares and where it differs, and how close it stands', () => {
+    expect(twinSentence(twin('2026-10-20'))).toBe('Shares its size and its direction; differs by its opening gap.')
+    expect(twinSentence({ shares: [], differs: ['timing', 'before'] })).toBe('Differs by when its extremes came and the session before.')
+    expect(twinSentence({ shares: [], differs: [] })).toBe('Near on every count, close on none.')
+    expect(standingSentence(0.03)).toBe('Closer than 97 % of all pairs of sessions.')
+    expect(standingSentence(null)).toBe('Too few pairs of sessions to say how close this is.')
+  })
+
+  it('says why a way lists no twin, and never calls the nearest one close for being nearest', () => {
+    const alike = marketDayAlike()
+    expect(noTwinSentence(alike.twins.whole)).toBeNull()
+    expect(noTwinSentence(alike.twins.start)).toBe(
+      'No close twin: the nearest of 150 sessions, 11 August 2026, is no closer to it than most pairs of sessions are to each other.',
+    )
+    expect(noTwinSentence({ ...alike.twins.whole, twins: [], known: false })).toBe('This session has no type: it is compared as a whole once it is over and typed.')
+    expect(noTwinSentence({ ...alike.twins.start, known: false })).toBe('No look at its first minutes: it is compared by how it started from 30 minutes in.')
+    expect(noTwinSentence({ ...alike.twins.start, enough: false })).toMatch(/^Fewer than ten typed sessions/)
+    expect(noTwinSentence({ ...alike.twins.start, nearest: null })).toBe('No session shares enough figures with this one to be compared.')
+  })
+
+  it('gives a mean only for a row that tested every twin', () => {
+    expect(twinMeanLine({ n: 5, mean: 0.42 }, 5)).toBe('+0.42 % on average over the 5')
+    expect(twinMeanLine({ n: 3, mean: null }, 5)).toBe('Tested 3 of the 5: no mean')
+    expect(twinMeanLine({ n: 0, mean: null }, 5)).toBe('Tested none of them')
+    expect(twinMeanLine(undefined, 5)).toBe('Tested none of them')
+  })
+
+  it('says what each way compares, and that a start counts only what was bought after it', () => {
+    expect(twinWayNote('whole', null)).toMatch(/^Compared on the finished window/)
+    expect(twinWayNote('start', 30)).toBe(
+      'Compared on what was known 30 minutes in: its opening gap, the size of the session before, and its first 30 minutes. A result counts only the trades bought after them.',
+    )
+  })
+})
+
+describe('the views of the table', () => {
+  it('groups every view by when what it reads is known, each with its name, its note and its columns', () => {
+    const grouped = VIEW_GROUPS.flatMap((group) => group.views)
+    expect([...grouped].sort()).toEqual(Object.keys(VIEW_LABELS).sort())
+    expect(new Set(grouped).size).toBe(grouped.length)
+    for (const view of grouped) expect(VIEW_NOTES[view].length).toBeGreaterThan(20)
+    expect(VIEW_NOTES.early_size).toMatch(/only the trades bought after that hour/)
+    expect(columnLabel('looked_expansion')).toBe('Looked like an expansion')
+    expect(columnLabel('without_release')).toBe('Without a release')
+    // A kind of release is its own name.
+    expect(columnLabel('FOMC')).toBe('FOMC')
+  })
+
+  it('says where the releases of a cell’s sessions fell against the window', () => {
+    const sessions = [
+      session('2026-11-04', { release_places: { FOMC: 'inside' } }),
+      session('2026-11-12', { release_places: { CPI: 'before', PPI: 'before' } }),
+      session('2026-11-13', { release_places: { NFP: 'before', JOLTS: 'after' } }),
+    ]
+    const days = sessions.map((each) => each.day)
+    // Only the kinds that count are counted.
+    expect(releasePlacesSentence(days, sessions, ['FOMC', 'CPI', 'NFP', 'PCE'])).toBe('Its releases: 2 before the window opened and 1 inside the window.')
+    expect(releasePlacesSentence(days, sessions, ['JOLTS'])).toBe('Its release: 1 after the window closed.')
+    expect(releasePlacesSentence(['2026-11-05'], sessions, ['FOMC'])).toBeNull()
+  })
+
+  it('counts the typed sessions not known to be with or without a release', () => {
+    expect(unknownReleases([session('2026-10-16', { release: null }), session('2026-11-04', { release: 'with' }), session('2026-11-06', { status: 'thin', release: null })])).toBe(1)
+  })
+})
+
+describe('the session of now, for the dashboard', () => {
+  it('says what the window under way looks like so far, with how such sessions ended', () => {
+    expect(todayLine(marketDayToday())).toEqual({
+      text: 'Before the US open, after 60 min: range · quiet. Sessions that looked quiet ended quiet 7 of 9',
+      hint: skillSentence(early().skill.size),
+      href: '/market-days?day=2026-11-06&month=2026-11&window=before_us',
+    })
+  })
+
+  it('says that it is too early for a look, and the type of a window that is over', () => {
+    const today = marketDayToday()
+    const soon = { ...today, windows: today.windows.map((window) => ({ ...window, minutes_in: 12, early: null })) }
+    expect(todayLine(soon)?.text).toBe('Before the US open, 12 min in: too early for a look (30 min)')
+
+    const over = {
+      ...today, session: 'over' as const, current: 'day',
+      windows: today.windows.map((window) => ({ ...window, state: 'over' as const, status: 'typed' as const, type: { shape: 'reversal' as const, direction: 'up' as const, size: 'normal' as const } })),
+    }
+    expect(todayLine(over)).toEqual({ text: 'Whole session, over: reversal up · normal', hint: null, href: sessionHref('2026-11-06', 'day') })
+    const thin = { ...over, windows: over.windows.map((window) => ({ ...window, status: 'thin' as const, type: null })) }
+    expect(todayLine(thin)?.text).toBe('Whole session, over: too few bars')
+  })
+
+  it('says nothing on a day without a session, before it starts, or with no window to name', () => {
+    expect(todayLine(marketDayToday({ session: 'none', current: null, windows: [] }))).toBeNull()
+    expect(todayLine(marketDayToday({ session: 'closed', current: null, windows: [] }))).toBeNull()
+    expect(todayLine(marketDayToday({ session: 'not_started', current: null }))).toBeNull()
+    expect(todayLine(marketDayToday({ current: 'gone' }))).toBeNull()
   })
 })

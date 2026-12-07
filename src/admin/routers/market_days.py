@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/market-days", dependencies=[Depends(require_sess
 _CONFIGURATION = re.compile(r"^[0-9a-f]{12}$")
 _NAME = r"^[a-z0-9_]{1,24}$"
 _ASSET = r"^[a-z]{1,12}/[A-Za-z0-9._-]{1,40}$"
+_KIND = r"^[A-Z]{2,12}$"
 MOST_ASKED = 12
 
 
@@ -48,24 +49,41 @@ async def overview(
     last: date | None = Query(None, alias="to"),
     asset: str | None = Query(None, pattern=_ASSET),
     window: str | None = Query(None, pattern=_NAME),
-    by: str = Query("shape", pattern="^(shape|size|gap|before)$"),
+    by: str = Query("shape", pattern="^(shape|size|gap|before|early_size|early_shape|release|release_kind)$"),
     configurations: list[str] | None = Query(None),
     shapes: list[str] | None = Query(None),
     sizes: list[str] | None = Query(None),
     real: bool = True,
+    releases: str = Query("all", pattern="^(all|with|without)$"),
+    kinds: list[str] | None = Query(None),
 ):
     """
     The sessions of a period with their type and each picked configuration's result, and the configurations against
-    the kinds of day (``by``). ``shapes`` and ``sizes`` (once for each) keep only those sessions in the matrix.
+    the kinds of day (``by``). ``shapes`` and ``sizes`` (once for each) keep only those sessions in the matrix, and
+    so does ``releases`` (with, or known to be without, a release of ``kinds``: the four majors unless said).
     ``real`` false leaves out each live rule's own rows (its real trades and its days on paper).
     """
     for asked in (shapes, sizes):
         if asked and (len(asked) > 8 or not all(re.fullmatch(_NAME, name) for name in asked)):
             raise HTTPException(status_code=422, detail="shapes and sizes are names of types")
+    if kinds and (len(kinds) > 12 or not all(re.fullmatch(_KIND, name) for name in kinds)):
+        raise HTTPException(status_code=422, detail="kinds are the calendar's names of releases")
     try:
         return await service.overview(first=first, last=last, asset=asset, window=window, by=by,
                                       configurations=_configurations(configurations), shapes=shapes, sizes=sizes,
-                                      real=real)
+                                      real=real, releases=releases, release_kinds=kinds)
+    except Unreadable as e:
+        raise _unreadable(e) from None
+
+
+@router.get("/today")
+async def today(service=Depends(market_days), asset: str | None = Query(None, pattern=_ASSET)):
+    """
+    The session of now, window by window: not started, under way with what it looks like so far and how such
+    sessions ended, or over with its type. What the dashboard's line reads; nothing acts on it.
+    """
+    try:
+        return await service.today(asset)
     except Unreadable as e:
         raise _unreadable(e) from None
 
@@ -130,6 +148,24 @@ async def session(day: date, service=Depends(market_days), asset: str | None = Q
     try:
         return await service.day(day, asset=asset, configurations=_configurations(configurations), every=every,
                                  real=real)
+    except NoSuchSession:
+        raise HTTPException(status_code=404, detail=f"No session of the index on {day.isoformat()}") from None
+    except Unreadable as e:
+        raise _unreadable(e) from None
+
+
+@router.get("/days/{day}/alike")
+async def alike(day: date, service=Depends(market_days), asset: str | None = Query(None, pattern=_ASSET),
+                window: str | None = Query(None, pattern=_NAME), configurations: list[str] | None = Query(None),
+                real: bool = True):
+    """
+    What a session looked like after its first 30 and 60 minutes, with how the sessions that looked so ended and
+    what such a look has been worth; and the sessions that look like it, as a whole and by how it started, with
+    the listed rows' results on them. Through one window.
+    """
+    try:
+        return await service.alike(day, asset=asset, window=window, configurations=_configurations(configurations),
+                                   real=real)
     except NoSuchSession:
         raise HTTPException(status_code=404, detail=f"No session of the index on {day.isoformat()}") from None
     except Unreadable as e:

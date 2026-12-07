@@ -2,11 +2,13 @@
 // and how many it holds, always. A cell under the fewest sessions it is judged from is greyed and never tinted; the
 // cells that hold enough are tested together against shuffled sessions, and the page says how many stand apart.
 // The table is ioiti-ui's Matrix: its second line, its cells that rest on too little, its marks and its chosen cell.
+// What the configurations are set against is chosen by when it is known: once the session is over, before its open,
+// or an hour in (those two count only the trades bought after that hour).
 
-import { Badge, EmptyText, Hint, Matrix, SegmentedControl, TextLink } from 'ioiti-ui'
+import { Badge, EmptyText, Field, Hint, Matrix, Select, TextLink } from 'ioiti-ui'
 import type { MatrixMark } from 'ioiti-ui'
 
-import type { MarketDayCell, MarketDayConfiguration, MarketDayMatrix, MarketDayView } from '@/lib/types'
+import type { MarketDayCell, MarketDayConfiguration, MarketDayMatrix, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import {
   APART,
@@ -15,11 +17,17 @@ import {
   columnLabel,
   markKey,
   matrixSentence,
+  releasePlacesSentence,
   rowHref,
   signedPercent,
+  unknownReleases,
+  VIEW_GROUPS,
   VIEW_LABELS,
   VIEW_NOTES,
 } from './marketDays'
+
+const RELEASE_VIEWS: readonly MarketDayView[] = ['release', 'release_kind']
+const EARLY_VIEWS: readonly MarketDayView[] = ['early_size', 'early_shape']
 
 export function TypeMatrix({
   matrix,
@@ -31,6 +39,9 @@ export function TypeMatrix({
   letters,
   configurations,
   outside,
+  sessions,
+  releaseKinds,
+  earlyCut,
 }: {
   matrix: MarketDayMatrix
   by: MarketDayView
@@ -44,7 +55,16 @@ export function TypeMatrix({
   configurations: readonly MarketDayConfiguration[]
   /** Each row's trades bought outside every window. */
   outside: Record<string, number>
+  /** The sessions of the period: where each one's releases fell against the window. */
+  sessions: readonly MarketDaySession[]
+  /** The kinds of release that count. */
+  releaseKinds: readonly string[]
+  /** The minute the looks of the "an hour in" views are read at. */
+  earlyCut: number
 }) {
+  const byRelease = RELEASE_VIEWS.includes(by)
+  const unknown = byRelease ? unknownReleases(sessions) : 0
+  const avoiding = byRelease ? matrix.rows.filter((row) => configurations.find((each) => each.id === row.configuration)?.avoids_releases) : []
   const left = matrix.rows.filter((row) => (outside[row.configuration] ?? 0) > 0)
   const cells = new Map<string, MarketDayCell>()
   for (const row of matrix.rows) for (const cell of row.cells) cells.set(markKey(row.configuration, cell.column), cell)
@@ -58,14 +78,23 @@ export function TypeMatrix({
 
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        label="Kinds of day the configurations are set against"
-        className="self-start"
-        size="sm"
-        value={by}
-        onChange={onBy}
-        options={views.map((view) => ({ value: view, label: VIEW_LABELS[view] }))}
-      />
+      <Field label="Set against" htmlFor="market-days-view" className="self-start">
+        <Select id="market-days-view" value={by} onChange={(event) => onBy(event.target.value as MarketDayView)}>
+          {VIEW_GROUPS.map((group) => {
+            const offered = group.views.filter((view) => views.includes(view))
+            if (offered.length === 0) return null
+            return (
+              <optgroup key={group.label} label={group.label}>
+                {offered.map((view) => (
+                  <option key={view} value={view}>
+                    {VIEW_LABELS[view]}
+                  </option>
+                ))}
+              </optgroup>
+            )
+          })}
+        </Select>
+      </Field>
       {matrix.rows.length === 0 ? (
         <EmptyText>No configuration is picked: choose some above to set them against the kinds of day.</EmptyText>
       ) : (
@@ -84,6 +113,13 @@ export function TypeMatrix({
                       {letters[row.configuration] ?? ''}
                     </span>
                     <TextLink href={rowHref(configuration ?? { id: row.configuration })}>{row.name}</TextLink>
+                    {byRelease && configuration?.avoids_releases && (
+                      <Hint content="Its run kept its entries away from US releases: it made none around them, so its sessions with a release hold fewer trades, by its own rule">
+                        <Badge tone="neutral" variant="outline">
+                          Avoids releases
+                        </Badge>
+                      </Hint>
+                    )}
                     {configuration?.stale && (
                       <Hint
                         content={
@@ -120,7 +156,13 @@ export function TypeMatrix({
           selected={selected}
           cellHint={(row, column) => {
             const cell = cellOf(row, column)
-            return cell ? cellSentence(cell, names.get(row) ?? row, matrix.minimum) : undefined
+            if (!cell) return undefined
+            const said = cellSentence(cell, names.get(row) ?? row, matrix.minimum)
+            // A release counts for its whole session: the cell says where its sessions' releases fell.
+            const places = byRelease
+              ? releasePlacesSentence(cell.days, sessions, by === 'release_kind' && column !== 'no_release' ? [column] : releaseKinds)
+              : null
+            return places ? `${said} ${places}` : said
           }}
           onCellPress={(row, column) => {
             const key = markKey(row, column)
@@ -132,9 +174,24 @@ export function TypeMatrix({
         <div className="space-y-2 text-sm text-muted-foreground">
           <p className="text-foreground">{matrixSentence(matrix)}</p>
           <p>{VIEW_NOTES[by]}</p>
+          {EARLY_VIEWS.includes(by) && (
+            <p>
+              The look is read {earlyCut} minutes into the window, by the type's own rules on those minutes; its size is set
+              against the same first minutes of the ten sessions before.
+            </p>
+          )}
+          {byRelease && (
+            <p>
+              The releases that count: {releaseKinds.join(', ')}.
+              {unknown > 0
+                ? ` ${unknown} typed session${unknown === 1 ? ' is' : 's are'} in no column: one of these kinds was not kept in the calendar yet on ${unknown === 1 ? 'its' : 'their'} day, so ${unknown === 1 ? 'it is' : 'they are'} not known to be without.`
+                : ''}
+              {avoiding.length > 0 ? ` ${avoiding.map((row) => row.name).join(', ')} kept ${avoiding.length === 1 ? 'its' : 'their'} entries away from releases.` : ''}
+            </p>
+          )}
           <p>
             A cell is the mean of its sessions' results in points of the turbo, a session's result being its trades bought in
-            the window, compounded; a tested session without a trade counts as 0. Under {matrix.minimum} sessions a cell is
+            the window{EARLY_VIEWS.includes(by) ? ` after its first ${earlyCut} minutes` : ''}, compounded; a tested session without a trade counts as 0. Under {matrix.minimum} sessions a cell is
             greyed, never tinted and never tested. A ring marks a cell that stands apart from the configuration's other
             sessions once every tested cell is taken together. Press a cell to mark its sessions in the calendar.
           </p>

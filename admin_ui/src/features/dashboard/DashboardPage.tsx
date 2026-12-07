@@ -7,6 +7,7 @@ import {
   formatNumber,
   formatPercent,
   formatRelative,
+  Hint,
   KpiTile,
   Meter,
   PageHeader,
@@ -28,6 +29,8 @@ import { ActionBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
 import { dayHref, dayOffLine, nextDayOff } from '@/features/market/marketCalendarModel'
 import { MARKET_CALENDAR_QUERY } from '@/features/market/marketCalendarQuery'
+import { todayLine } from '@/features/marketDays/marketDays'
+import { MARKET_DAYS_TODAY_QUERY } from '@/features/marketDays/marketDaysQuery'
 import { ClosePositionButton } from '@/features/positions/ClosePositionButton'
 import { LivePositionChart } from '@/features/positions/LivePositionChart'
 import { PositionLiveValue } from '@/features/positions/PositionLiveValue'
@@ -162,6 +165,7 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
           ))}
         </ul>
         <NextDayOff />
+        <TodaySession />
       </KpiTile>
     )
   }
@@ -175,6 +179,7 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
   return (
     <KpiTile label="Next entry" value={<span className="text-positive">Open</span>} hint={news ? `${hint}. ${news}` : hint}>
       <NextDayOff />
+      <TodaySession />
     </KpiTile>
   )
 }
@@ -201,6 +206,27 @@ function NextDayOff() {
           No day off known ahead: Market calendar
         </Link>
       )}
+    </p>
+  )
+}
+
+/**
+ * What today's session of the index looks like so far, or the type of its window that is over, leading to its panel
+ * of Market days. It describes: no rule reads it, and the tile's answer does not depend on it. Nothing on a day
+ * without a session, before it starts, or while it cannot be read.
+ */
+function TodaySession() {
+  const today = useQuery(MARKET_DAYS_TODAY_QUERY).data
+  const line = today ? todayLine(today) : null
+  if (!line) return null
+  const link = (
+    <Link className="underline underline-offset-2" to={line.href}>
+      {line.text}
+    </Link>
+  )
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      Today's session: {line.hint ? <Hint content={`${line.hint} It decides nothing: no rule reads it.`}>{link}</Hint> : link}
     </p>
   )
 }

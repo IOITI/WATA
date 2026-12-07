@@ -4,9 +4,26 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router'
 
-import type { MarketDayDetail, MarketDays } from '@/lib/types'
+import type { MarketDayAlike, MarketDayDetail, MarketDays } from '@/lib/types'
 import { resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
-import { cell, marketDay, marketDayCalibration, marketDays, marketDaySettings, MATRIX, NIGHTLY, OTHER, PAPER, REAL, RULE } from '@/test/marketDays'
+import {
+  cell,
+  early,
+  marketDay,
+  marketDayAlike,
+  marketDayCalibration,
+  marketDays,
+  marketDaySettings,
+  MATRIX,
+  NIGHTLY,
+  OTHER,
+  PAPER,
+  REAL,
+  RULE,
+  session,
+  SESSIONS,
+  twin,
+} from '@/test/marketDays'
 import { WithTrail } from '@/test/WithTrail'
 
 import { MarketDaysPage } from './MarketDaysPage'
@@ -15,6 +32,7 @@ vi.mock('lightweight-charts', async () => (await import('@/test/fakeCharts')).fa
 
 let answered: MarketDays = marketDays()
 let detail: MarketDayDetail = marketDay()
+let alike: MarketDayAlike = marketDayAlike()
 let asked: { method: string; path: string; body: unknown }[] = []
 let saves: (() => Response) | null = null
 
@@ -25,6 +43,7 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   answered = marketDays()
   detail = marketDay()
+  alike = marketDayAlike()
   asked = []
   saves = null
   resetCharts()
@@ -36,6 +55,7 @@ beforeEach(() => {
       const [route] = path.split('?')
       if (route === '/api/market-days') return json(answered)
       if (route === '/api/market-days/days/2026-11-02') return json(detail)
+      if (route === '/api/market-days/days/2026-11-02/alike') return json(alike)
       if (route === '/api/market-days/settings' && method === 'GET') return json(marketDaySettings())
       if (route === '/api/market-days/settings' && method === 'PUT') return saves ? saves() : json(marketDaySettings({ revision: 4 }))
       if (route === '/api/market-days/calibration') return json(marketDayCalibration())
@@ -206,9 +226,104 @@ describe('the Market days page', () => {
   it('sets the configurations against another kind of day when asked', async () => {
     renderPage()
 
-    await userEvent.click(await screen.findByRole('radio', { name: 'Opening gap' }))
+    const view = await screen.findByRole('combobox', { name: 'Set against' })
+    // Every view, by when what it reads is known.
+    expect(within(view).getAllByRole('group').map((group) => group.getAttribute('label'))).toEqual([
+      'Known once the session is over',
+      'Known before the open',
+      'Known an hour in',
+    ])
+    expect(within(view).getAllByRole('option')).toHaveLength(8)
+    await userEvent.selectOptions(view, 'Opening gap')
     expect(address().get('by')).toBe('gap')
     await waitFor(() => expect(asked.some((request) => request.path === '/api/market-days?by=gap')).toBe(true))
+  })
+
+  it('sets them against what a session looked like an hour in, counting only what was bought after it', async () => {
+    const columns = ['looked_quiet', 'looked_normal', 'looked_expansion']
+    answered = marketDays({
+      by: 'early_size',
+      matrix: { ...MATRIX, columns, rows: MATRIX.rows.map((row) => ({ ...row, cells: columns.map((column) => cell(column, { n: 2, mean: 0.3, median: 0.3, up: 1, down: 1 })) })) },
+    })
+    renderPage('/market-days?by=early_size')
+
+    const table = await screen.findByRole('table', { name: 'Configurations by size after its first hour' })
+    expect(within(table).getByRole('columnheader', { name: 'Looked like an expansion' })).toBeInTheDocument()
+    expect(asked[0].path).toBe('/api/market-days?by=early_size')
+    expect(screen.getByText(/a cell counts only the trades bought after that hour/)).toBeInTheDocument()
+    expect(screen.getByText(/The look is read 60 minutes into the window/)).toBeInTheDocument()
+    expect(screen.getByText(/its trades bought in\s+the window after its first 60 minutes, compounded/)).toBeInTheDocument()
+  })
+
+  it('keeps the sessions with or without a release, of the kinds chosen, in the address', async () => {
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'With' }))
+    expect(address().get('releases')).toBe('with')
+    await waitFor(() => expect(asked.some((request) => request.path === '/api/market-days?by=shape&releases=with')).toBe(true))
+  })
+
+  it('asks for the kinds of release the address names, and dims the sessions the filter leaves out', async () => {
+    answered = marketDays({
+      releases: 'with',
+      release_kinds: ['FOMC', 'PPI'],
+      sessions: SESSIONS.map((each) => ({ ...each, matches: each.status === 'typed' && each.release === 'with' })),
+    })
+    renderPage('/market-days?releases=with&kinds=FOMC&kinds=PPI')
+
+    const monday = await screen.findByRole('link', { name: /^Monday 2 November 2026/ })
+    expect(asked[0].path).toBe('/api/market-days?by=shape&releases=with&kinds=FOMC&kinds=PPI')
+    expect(monday).toHaveClass('opacity-35')
+    expect(screen.getByRole('link', { name: /^Wednesday 4 November 2026/ })).not.toHaveClass('opacity-35')
+    expect(screen.getByRole('radio', { name: 'With' })).toBeChecked()
+    expect(screen.getByText(/typed sessions, held to the sessions the filters keep\./)).toBeInTheDocument()
+  })
+
+  it('says by release where each cell’s releases fell, which sessions are not known, and which run kept away', async () => {
+    const columns = ['with_release', 'without_release']
+    answered = marketDays({
+      by: 'release',
+      configurations: [{ ...NIGHTLY, avoids_releases: true }, OTHER],
+      sessions: [...SESSIONS.slice(0, 4), session('2026-10-16', { release: null })],
+      matrix: {
+        ...MATRIX, columns,
+        rows: MATRIX.rows.map((row) => ({
+          ...row,
+          cells: [cell('with_release', { n: 1, mean: -0.4, median: -0.4, up: 0, down: 1, days: ['2026-11-04'] }), cell('without_release', { n: 3, mean: 0.2, median: 0.1, up: 2, down: 1 })],
+        })),
+      },
+    })
+    renderPage('/market-days?by=release')
+
+    const table = await screen.findByRole('table', { name: 'Configurations by with or without a release' })
+    const [first] = within(table).getAllByRole('row').slice(1)
+    expect(within(first).getByText('Avoids releases')).toBeInTheDocument()
+    expect(within(table).getAllByText('Avoids releases')).toHaveLength(1)
+    expect(screen.getByText(/The releases that count: FOMC, CPI, NFP, PCE\./)).toHaveTextContent(
+      '1 typed session is in no column: one of these kinds was not kept in the calendar yet on its day, so it is not known to be without. Kernel VWAP v6 kept its entries away from releases.',
+    )
+    // A release counts for its whole session: the cell's hint says where it fell.
+    expect(within(first).getAllByRole('button')[0]).toHaveAccessibleDescription(
+      /^Kernel VWAP v6, With a release: .* Its release: 1 inside the window\.$/,
+    )
+    expect(within(first).getAllByRole('button')[1]).toHaveAccessibleDescription(/median \+0\.10 %\. Fewer than 5 sessions: too few to tell anything\.$/)
+  })
+
+  it('shows what a session under way looks like so far, in its dashed cell', async () => {
+    answered = marketDays({
+      sessions: [
+        ...SESSIONS.slice(0, 4),
+        session('2026-11-06', {
+          weekday: 'Friday', status: 'in_progress', shape: null, direction: null, size: null, label: null, matches: false,
+          look: { minutes: 60, shape: 'range', size: 'quiet', direction: 'up' },
+        }),
+      ],
+    })
+    renderPage()
+
+    const friday = await screen.findByRole('link', { name: 'Friday 6 November 2026: In progress, range · quiet after 60 min' })
+    expect(friday).toHaveClass('border-dashed')
+    expect(within(friday).getByText('so far, 60 min')).toBeInTheDocument()
   })
 
   it('opens a session beside the calendar: its type, its chart with its marks, and how the configurations did', async () => {
@@ -241,6 +356,95 @@ describe('the Market days page', () => {
     expect(within(panel).getByRole('link', { name: 'Session after →' })).toHaveAttribute('href', '/market-days?day=2026-11-03&month=2026-11')
     expect(within(panel).getByText('2.64 %')).toBeInTheDocument()
     expect(within(panel).getByText('Every figure of the window')).toBeInTheDocument()
+  })
+
+  it('says what the session looked like after its first minutes, with how such sessions ended and what a look is worth', async () => {
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    const section = (await within(panel).findByRole('heading', { name: 'After its first minutes, whole session' })).closest('section') as HTMLElement
+    // Through the window shown, with the rows of the page.
+    expect(asked.some((request) => request.path === `/api/market-days/days/2026-11-02/alike?asset=capital%2FUS100&window=day&configurations=${NIGHTLY.id}&configurations=${OTHER.id}`)).toBe(true)
+
+    // The latest look first: an hour in.
+    expect(within(section).getByText(/After 60 minutes: range · quiet\./)).toHaveTextContent('It ended trend up · expansion.')
+    const [size, shape, direction] = within(within(section).getByRole('list')).getAllByRole('listitem')
+    expect(size).toHaveTextContent('Of 9 other sessions that looked quiet, 7 ended quiet and 2 normal.')
+    expect(within(size).getByText('Better than the usual')).toBeInTheDocument()
+    expect(shape).toHaveTextContent('No better than the usual')
+    expect(direction).toHaveTextContent('Too few to say what such a look is worth: 12 guesses so far, 30 needed.')
+    expect(within(section).getByText(/Counted on 190 sessions with a type since 16 February 2026, 160 of them read on another provider/)).toHaveTextContent(
+      'A look decides nothing: no rule reads it.',
+    )
+
+    await userEvent.click(within(section).getByRole('radio', { name: '30 min' }))
+    expect(within(section).getByText(/After 30 minutes: mixed · normal\./)).toBeInTheDocument()
+  })
+
+  it('lists the sessions most like it, how close each stands, and says so when none is close', async () => {
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    const table = await within(panel).findByRole('table', { name: 'The sessions most like this one, by the whole session' })
+    const [near, far] = within(table).getAllByRole('row').slice(1)
+    expect(within(near).getByRole('link', { name: '20 October 2026' })).toHaveAttribute('href', '/market-days?day=2026-10-20&month=2026-10')
+    expect(near).toHaveTextContent('Shares its size and its direction; differs by its opening gap.')
+    expect(near).toHaveTextContent('Very alike')
+    expect(near).toHaveTextContent('Trend up · Expansion')
+    expect(near).toHaveTextContent('A +0.80%')
+    expect(within(near).getByText('+0.80%').closest('[aria-describedby]')).toHaveAccessibleDescription('Kernel VWAP v6: +0.80 % in 1 trade, 1 won')
+    // A session read on the other index's prices is opened on that index, and no run tested it.
+    expect(within(far).getByRole('link', { name: '8 September 2026' })).toHaveAttribute('href', '/market-days?day=2026-09-08&month=2026-09&asset=dukascopy%2Fus100')
+    expect(within(far).getByText('Other prices')).toBeInTheDocument()
+    expect(far).toHaveTextContent('Not tested')
+    // Two twins: no row tested five, so no mean is given.
+    expect(within(panel).queryByText(/^Over these/)).not.toBeInTheDocument()
+    expect(within(panel).getByText(/an illustration,\s+never a sample/)).toBeInTheDocument()
+
+    await userEvent.click(within(panel).getByRole('radio', { name: 'How it started' }))
+    expect(within(panel).getByText(/^No close twin: the nearest of 150 sessions, 11 August 2026/)).toBeInTheDocument()
+    expect(within(panel).getByText(/A result counts only the trades bought after them\./)).toBeInTheDocument()
+    expect(within(panel).queryByRole('table', { name: /^The sessions most like this one/ })).not.toBeInTheDocument()
+  })
+
+  it('gives a mean over the twins only for a row that tested all five, and compares a session under way by its start', async () => {
+    const five = ['2026-10-20', '2026-10-14', '2026-10-07', '2026-09-30', '2026-09-22'].map((day) => twin(day))
+    alike = marketDayAlike({
+      status: 'in_progress',
+      early: [early(30, { final: null })],
+      twins: {
+        whole: { ...marketDayAlike().twins.whole, known: false, twins: [], nearest: null, compared: 0, means: {} },
+        start: {
+          way: 'start', minutes: 30, known: true, compared: 150, enough: true, twins: five, nearest: five[0],
+          means: { [NIGHTLY.id]: { n: 5, mean: 0.8 }, [OTHER.id]: { n: 0, mean: null } },
+        },
+      },
+    })
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    // No type yet: the way that can be compared is shown first.
+    const table = await within(panel).findByRole('table', { name: 'The sessions most like this one, by how it started' })
+    expect(within(table).getByRole('columnheader', { name: 'Results after 30 min' })).toBeInTheDocument()
+    expect(within(table).getAllByRole('row')).toHaveLength(6)
+    expect(within(panel).getByText('Over these 5: A +0.80 % on average over the 5.')).toBeInTheDocument()
+    expect(within(panel).getByText(/It is not over: how it ends is not known yet\./)).toBeInTheDocument()
+  })
+
+  it('says once that there are too few sessions to judge any look', async () => {
+    const few = { guesses: 14, right: 9, usual_right: 9, better: 0, worse: 0, p: 1, least: 30, verdict: 'too_few' as const }
+    alike = marketDayAlike({ early: [early(60, { skill: { size: few, shape: { ...few, guesses: 12 }, direction: few } })] })
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    const section = (await within(panel).findByRole('heading', { name: 'After its first minutes, whole session' })).closest('section') as HTMLElement
+    expect(within(section).getAllByText(/^Too few to say what such a look is worth/)).toHaveLength(1)
+    expect(within(section).getByText(/^Too few to say what such a look is worth: 14 guesses so far, 30 needed\./)).toHaveTextContent(
+      'Until then these are counts to read, not a guess to lean on.',
+    )
+    expect(within(section).queryByText('Too few to say')).not.toBeInTheDocument()
+    // One look: no choice of minutes.
+    expect(within(section).queryByRole('radiogroup')).not.toBeInTheDocument()
   })
 
   it('asks for every configuration that tested the session on demand', async () => {

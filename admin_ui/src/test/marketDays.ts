@@ -2,14 +2,19 @@
 // capital/US100, two configurations picked, New York's hours against Paris's.
 
 import type {
+  MarketDayAlike,
   MarketDayCell,
   MarketDayConfiguration,
   MarketDayDetail,
+  MarketDayEarly,
   MarketDayFeatures,
   MarketDayMatrix,
   MarketDays,
   MarketDaySession,
   MarketDaySettings,
+  MarketDaySkill,
+  MarketDayToday,
+  MarketDayTwin,
   MarketDayType,
   MarketDayCalibration,
 } from '@/lib/types'
@@ -36,7 +41,8 @@ export function session(day: string, changes: Partial<MarketDaySession> = {}): M
   return {
     day, weekday: 'Monday', us: 'open', us_name: null, status: 'typed', shape: 'mixed', direction: 'up', size: 'normal',
     gap: 'flat', before: 'normal', label: 'mixed', matches: true, borrowed: false, lockbox: false, range_percent: 1.4,
-    relative_range: 1.0, change_percent: 0.2, releases: [], results: {}, best: null,
+    relative_range: 1.0, change_percent: 0.2, releases: [], release: 'without', release_places: {}, look: null,
+    results: {}, best: null,
     ...changes,
   }
 }
@@ -52,7 +58,10 @@ export const SESSIONS: MarketDaySession[] = [
     results: { [NIGHTLY.id]: { percent: 0.5, trades: 1, wins: 1, partial: false }, [OTHER.id]: { percent: 0.52, trades: 1, wins: 1, partial: false } },
     best: { configuration: null, tied: true },
   }),
-  session('2026-11-04', { weekday: 'Wednesday', shape: 'reversal', label: 'reversal', direction: 'up', releases: ['FOMC'] }),
+  session('2026-11-04', {
+    weekday: 'Wednesday', shape: 'reversal', label: 'reversal', direction: 'up', releases: ['FOMC'], release: 'with',
+    release_places: { FOMC: 'inside' },
+  }),
   session('2026-11-05', {
     weekday: 'Thursday', shape: 'trend_down', label: 'trend_down', direction: 'down', size: 'expansion', range_percent: 6.2,
     relative_range: 3.1, results: { [NIGHTLY.id]: { percent: -2, trades: 1, wins: 0, partial: true } },
@@ -108,7 +117,11 @@ export function marketDays(changes: Partial<MarketDays> = {}): MarketDays {
       { name: 'us', label: 'US session', start: '09:30', end: '16:00', timezone: 'America/New_York', end_timezone: null },
     ],
     by: 'shape',
-    views: ['shape', 'size', 'gap', 'before'],
+    views: ['shape', 'size', 'gap', 'before', 'early_size', 'early_shape', 'release', 'release_kind'],
+    early_cut: 60,
+    releases: 'all',
+    release_kinds: ['FOMC', 'CPI', 'NFP', 'PCE'],
+    release_kinds_known: ['FOMC', 'CPI', 'NFP', 'PCE', 'PPI', 'RETAIL', 'GDP', 'JOLTS'],
     market_timezone: 'America/New_York',
     trading_timezone: 'Europe/Paris',
     from: '2026-11-02', to: '2026-11-06', first: '2026-11-02', last: '2026-11-06',
@@ -221,6 +234,81 @@ export function marketDayCalibration(changes: Partial<MarketDayCalibration> = {}
       changes: { trend_walk: 1.8 },
       frequencies: { ...frequencies, shapes: { ...frequencies.shapes, trend_up: 36, mixed: 69 } },
     },
+    ...changes,
+  }
+}
+
+export function skill(changes: Partial<MarketDaySkill> = {}): MarketDaySkill {
+  return { guesses: 120, right: 70, usual_right: 62, better: 14, worse: 6, p: 0.115, least: 30, verdict: 'no_better', ...changes }
+}
+
+/** A session's look after its first minutes: quiet and a range, of which most ended quiet. */
+export function early(minutes = 60, changes: Partial<MarketDayEarly> = {}): MarketDayEarly {
+  return {
+    minutes,
+    look: { shape: 'range', size: 'quiet', direction: 'up', range_percent: 0.3, relative_range: 0.6, median_range_percent: 0.5, change_percent: 0.05, reversals: 3, sessions_before: 10 },
+    final: { shape: 'trend_up', size: 'expansion', direction: 'up' },
+    sessions: 150, borrowed: 120,
+    endings: {
+      size: { looked: 'quiet', sessions: 9, ended: { quiet: 7, normal: 2, expansion: 0 }, most: 'quiet', most_count: 7 },
+      shape: { looked: 'range', sessions: 12, ended: { trend_up: 2, trend_down: 1, reversal: 0, range: 5, mixed: 4 }, most: 'range', most_count: 5 },
+      direction: { looked: 'up', sessions: 80, ended: { up: 43, down: 37 }, most: 'up', most_count: 43 },
+    },
+    skill: {
+      size: skill({ right: 81, usual_right: 62, better: 24, worse: 5, p: 0.0005, verdict: 'better' }),
+      shape: skill(),
+      direction: skill({ guesses: 12, right: 6, usual_right: 6, better: 2, worse: 2, p: 1, verdict: 'too_few' }),
+    },
+    ...changes,
+  }
+}
+
+export function twin(day: string, changes: Partial<MarketDayTwin> = {}): MarketDayTwin {
+  return {
+    day, distance: 0.42, standing: 0.03, closeness: 'very_alike', shares: ['size', 'direction'], differs: ['gap'],
+    weekday: 'Tuesday', shape: 'trend_up', direction: 'up', size: 'expansion', borrowed: false, asset: null, lockbox: false,
+    results: { [NIGHTLY.id]: { percent: 0.8, trades: 1, wins: 1 } },
+    ...changes,
+  }
+}
+
+export function marketDayAlike(changes: Partial<MarketDayAlike> = {}): MarketDayAlike {
+  return {
+    day: '2026-11-02', asset: 'capital/US100', window: 'day', status: 'typed', lockbox: false,
+    reference: { sessions: 190, borrowed: 160, first: '2026-02-16' },
+    early: [early(30, { look: { ...early().look, shape: 'mixed', size: 'normal' } }), early(60)],
+    twins: {
+      whole: {
+        way: 'whole', minutes: null, known: true, compared: 189, enough: true,
+        twins: [
+          twin('2026-10-20'),
+          twin('2026-09-08', { distance: 0.71, standing: 0.14, closeness: 'alike', shares: ['size'], differs: [], borrowed: true, asset: 'dukascopy/us100', results: {} }),
+        ],
+        nearest: twin('2026-10-20'),
+        means: { [NIGHTLY.id]: { n: 1, mean: null }, [OTHER.id]: { n: 0, mean: null } },
+      },
+      start: {
+        way: 'start', minutes: 60, known: true, compared: 150, enough: true, twins: [],
+        nearest: twin('2026-08-11', { distance: 1.9, standing: 0.71, closeness: null }),
+        means: {},
+      },
+    },
+    most: 5,
+    rows: [{ id: NIGHTLY.id, name: NIGHTLY.name }, { id: OTHER.id, name: OTHER.name }],
+    ...changes,
+  }
+}
+
+export function marketDayToday(changes: Partial<MarketDayToday> = {}): MarketDayToday {
+  return {
+    day: '2026-11-06', asset: 'capital/US100', market_timezone: 'America/New_York', session: 'under_way', us: 'open', us_name: null,
+    current: 'before_us',
+    windows: [
+      { name: 'day', label: 'Whole session', start: '2026-11-06T07:00:00Z', end: '2026-11-06T21:00:00Z', state: 'under_way', minutes_in: 75, status: 'in_progress', type: null, early: early(60) },
+      { name: 'before_us', label: 'Before the US open', start: '2026-11-06T07:00:00Z', end: '2026-11-06T14:30:00Z', state: 'under_way', minutes_in: 75, status: 'in_progress', type: null, early: early(60) },
+      { name: 'us', label: 'US session', start: '2026-11-06T14:30:00Z', end: '2026-11-06T21:00:00Z', state: 'not_started', minutes_in: null, status: null, type: null, early: null },
+    ],
+    at: '2026-11-06T08:15:00Z',
     ...changes,
   }
 }

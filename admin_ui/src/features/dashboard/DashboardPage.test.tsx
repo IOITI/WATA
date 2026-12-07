@@ -6,8 +6,9 @@ import { MemoryRouter } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import { forgetLiveSamples } from '@/features/positions/liveSamples'
-import type { Health, MarketCalendar, Overview, Session } from '@/lib/types'
+import type { Health, MarketCalendar, MarketDayToday, Overview, Session } from '@/lib/types'
 import { marketCalendar } from '@/test/marketCalendar'
+import { early, marketDayToday } from '@/test/marketDays'
 import { openPosition, overview } from '@/test/overview'
 import { WithTrail } from '@/test/WithTrail'
 
@@ -34,7 +35,10 @@ const HEALTH: Health = {
   config_modified_at: '2026-10-23T12:00:00Z',
 }
 
-function serve(answer: Overview, calendar: MarketCalendar = marketCalendar()) {
+// A weekend unless a test says otherwise: no session, and no line of it.
+const NO_SESSION = marketDayToday({ session: 'none', current: null, windows: [] })
+
+function serve(answer: Overview, calendar: MarketCalendar = marketCalendar(), today: MarketDayToday = NO_SESSION) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) => {
@@ -47,7 +51,9 @@ function serve(answer: Overview, calendar: MarketCalendar = marketCalendar()) {
               ? { items: [] }
               : path === '/api/market-calendar'
                 ? calendar
-                : null
+                : path === '/api/market-days/today'
+                  ? today
+                  : null
       if (body === null) throw new Error(`Unexpected request: ${path}`)
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
@@ -126,6 +132,30 @@ describe('the dashboard', () => {
     renderDashboard()
 
     expect(await screen.findByRole('link', { name: 'No day off known ahead: Market calendar' })).toHaveAttribute('href', '/market-calendar')
+  })
+
+  it('says what today’s session looks like so far, leading to its panel of Market days', async () => {
+    serve(overview(), marketCalendar(), marketDayToday())
+    renderDashboard()
+
+    const line = await screen.findByRole('link', {
+      name: 'Before the US open, after 60 min: range · quiet. Sessions that looked quiet ended quiet 7 of 9',
+    })
+    expect(line).toHaveAttribute('href', '/market-days?day=2026-11-06&month=2026-11&window=before_us')
+  })
+
+  it('says the type of the window that is over, and nothing of a day without a session', async () => {
+    const over = marketDayToday({ session: 'over', current: 'us' })
+    over.windows = over.windows.map((window) => ({
+      ...window, state: 'over', minutes_in: null, status: 'typed', type: { shape: 'trend_down', direction: 'down', size: 'expansion' }, early: early(60),
+    }))
+    serve(overview(), marketCalendar(), over)
+    renderDashboard()
+
+    expect(await screen.findByRole('link', { name: 'US session, over: trend down · expansion' })).toHaveAttribute(
+      'href',
+      '/market-days?day=2026-11-06&month=2026-11&window=us',
+    )
   })
 
   it('draws nothing live without an open position', async () => {

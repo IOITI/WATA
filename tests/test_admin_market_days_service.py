@@ -113,6 +113,9 @@ class Backtests:
     def trades(self, run_id: str) -> list[dict]:
         return self.runs[run_id]["trades"]
 
+    def settings_of(self, run_id: str) -> dict:
+        return self.runs.get(run_id, {}).get("settings") or {}
+
     def paper(self, *, with_reports: bool = True) -> dict:
         assert with_reports is False
         return {"rules": {rule: {"days": days, "reference": None} for rule, days in self.on_paper.items()}, "live": None}
@@ -183,12 +186,13 @@ def backtests():
     return Backtests()
 
 
-def make(tmp_path, config_path, reader, backtests=None, listed=None, clock=None, rules=None, positions=None) -> MarketDaysService:
+def make(tmp_path, config_path, reader, backtests=None, listed=None, clock=None, rules=None, positions=None,
+         calendar=None) -> MarketDaysService:
     return MarketDaysService(
         root=str(tmp_path / "backtests"), config_path=config_path, reader=reader, backtests=backtests,
         configurations=(lambda: {"items": listed}) if listed is not None else None,
         rules=(lambda: rules) if rules is not None else None, positions=positions,
-        clock=clock or Clock(), us_calendar=us_calendar, releases=releases,
+        clock=clock or Clock(), us_calendar=us_calendar, releases=calendar or releases,
     )
 
 
@@ -730,6 +734,294 @@ def test_no_index_that_can_be_read_hands_nothing(tmp_path, config_path, reader):
         (tmp_path / "backtests" / "market_days" / "features" / name).write_text("{ not json")
 
     assert asyncio.run(service.kinds_between(date(2026, 10, 26), date(2026, 11, 6))) is None
+
+
+# ── after 30 and 60 minutes ──
+
+FRIDAY_11 = datetime(2026, 11, 6, 16, 0, tzinfo=timezone.utc).timestamp()   # Friday 6 November, 11:00 in New York
+
+
+def test_each_session_says_what_it_looked_like_after_its_first_hour_today_included(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader, clock=Clock(FRIDAY_11)))
+
+    found = asyncio.run(service.overview())
+
+    by_day = {row["day"]: row for row in found["sessions"]}
+    today = by_day["2026-11-06"]
+    # Under way: no type yet, and what it looked like after its first hour.
+    assert today["status"] == "in_progress" and today["shape"] is None
+    assert today["look"]["minutes"] == 60 and today["look"]["shape"] in kinds.SHAPES and today["look"]["size"] in kinds.SIZES
+    # A finished session keeps its look beside its type; a closed day has none.
+    assert by_day["2026-10-29"]["look"]["minutes"] == 60
+    assert by_day[HOLIDAY.isoformat()]["look"] is None
+    assert found["early_cut"] == 60
+    assert found["views"] == ["shape", "size", "gap", "before", "early_size", "early_shape", "release", "release_kind"]
+    # Half an hour into the US session, its look is the one after 30 minutes.
+    half = Clock(datetime(2026, 11, 6, 15, 5, tzinfo=timezone.utc).timestamp())
+    us = asyncio.run(filled(make(tmp_path / "half", config_path, reader, clock=half)).overview(window="us"))
+    assert {row["day"]: row for row in us["sessions"]}["2026-11-06"]["look"]["minutes"] == 30
+
+
+def test_a_look_after_an_hour_is_set_against_what_was_bought_after_it_alone(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+
+    found = asyncio.run(service.overview(window="us", by="early_size"))
+
+    assert found["matrix"]["columns"] == ["looked_quiet", "looked_normal", "looked_expansion"]
+    labelled = [row for row in found["sessions"] if row["label"]]
+    assert labelled and all(row["label"] in found["matrix"]["columns"] for row in labelled)
+    # "US session" buys 45 and 90 minutes into the US session (+3 % then -1 %) on its first four days: once the
+    # first hour is known, only the second is still to be bought.
+    row = next(row for row in found["matrix"]["rows"] if row["configuration"] == "bbbbbbbbbbbb")
+    tested = [each["day"] for each in labelled if "bbbbbbbbbbbb" in each["results"]]
+    expected = [-1.0 if day in {each.isoformat() for each in DAYS[:4]} else 0.0 for day in tested]
+    assert row["n"] == len(tested) > 0 and row["mean"] == round(sum(expected) / len(expected), 3)
+    # The same sessions by their type count both trades.
+    whole = asyncio.run(service.overview(window="us"))
+    assert {each["day"]: each for each in whole["sessions"]}["2026-10-26"]["results"]["bbbbbbbbbbbb"]["percent"] == 1.97
+    by_shape = asyncio.run(service.overview(window="us", by="early_shape"))
+    assert by_shape["matrix"]["columns"] == [f"looked_{shape}" for shape in kinds.SHAPES]
+    assert {row["label"] for row in by_shape["sessions"] if row["label"]} <= set(by_shape["matrix"]["columns"])
+
+
+def test_how_the_sessions_that_looked_so_ended_is_counted_on_the_longer_history(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+
+    found = asyncio.run(service.alike(date(2026, 11, 4)))
+
+    assert (found["day"], found["asset"], found["window"], found["status"]) == ("2026-11-04", "capital/US100", "day", "typed")
+    # The feed's own sessions and, before its first, Dukascopy's that have a type: said borrowed.
+    assert found["reference"] == {"sessions": 14, "borrowed": 5, "first": "2026-10-12"}
+    assert [look["minutes"] for look in found["early"]] == [30, 60]
+    hour = found["early"][1]
+    assert hour["look"]["shape"] in kinds.SHAPES and hour["look"]["size"] in kinds.SIZES
+    assert hour["final"]["shape"] in kinds.SHAPES and hour["borrowed"] > 0
+    for dimension, endings in hour["endings"].items():
+        assert endings["looked"] == hour["look"][dimension]
+        assert sum(endings["ended"].values()) == endings["sessions"] <= hour["sessions"]
+    # A dozen sessions say nothing of what a look is worth, and that is what is said.
+    assert {skill["verdict"] for skill in hour["skill"].values()} == {"too_few"}
+    # Through another window, its own looks.
+    us = asyncio.run(service.alike(date(2026, 11, 4), window="us"))
+    assert us["window"] == "us" and us["early"][0]["look"] != found["early"][0]["look"]
+    with pytest.raises(NoSuchSession):
+        asyncio.run(service.alike(date(2026, 11, 7)))
+    # A day the feed has no session of is not its own, whatever the other index holds.
+    with pytest.raises(NoSuchSession):
+        asyncio.run(service.alike(date(2026, 10, 15)))
+
+
+# ── the sessions that look alike ──
+
+
+def test_the_sessions_like_one_come_with_their_type_and_each_rows_result(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+
+    found = asyncio.run(service.alike(date(2026, 11, 4)))
+
+    whole, start = found["twins"]["whole"], found["twins"]["start"]
+    assert (whole["way"], whole["minutes"], whole["known"], whole["enough"]) == ("whole", None, True, True)
+    assert (start["way"], start["minutes"], start["known"]) == ("start", 60, True)
+    assert whole["compared"] == 13 and found["most"] == 5
+    assert [row["id"] for row in found["rows"]] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb"]
+    for way in (whole, start):
+        assert len(way["twins"]) <= 5 and "2026-11-04" not in [twin["day"] for twin in way["twins"]]
+        assert [twin["distance"] for twin in way["twins"]] == sorted(twin["distance"] for twin in way["twins"])
+        assert way["nearest"] is not None and way["nearest"]["distance"] <= (way["twins"] or [way["nearest"]])[0]["distance"]
+        for twin in way["twins"]:
+            assert twin["closeness"] in ("very_alike", "alike", "loosely_alike") and twin["shape"] in kinds.SHAPES
+            # Another index's session before the feed's first is said so, and no run tested it.
+            assert twin["borrowed"] is (twin["day"] < "2026-10-26")
+            assert twin["asset"] == ("dukascopy/us100" if twin["borrowed"] else None)
+            assert set(twin["results"]) <= {"aaaaaaaaaaaa", "bbbbbbbbbbbb"} and (not twin["borrowed"] or twin["results"] == {})
+        # A mean only of all five: fewer are named one by one, never averaged.
+        for row, mean in way["means"].items():
+            assert mean["n"] == sum(row in twin["results"] for twin in way["twins"])
+            assert (mean["mean"] is None) is (mean["n"] < 5)
+    # "Mornings" buys two hours in: its trade counts by how the session started too.
+    own = [twin for twin in start["twins"] if "aaaaaaaaaaaa" in twin["results"]]
+    assert all(twin["results"]["aaaaaaaaaaaa"]["trades"] == 1 for twin in own)
+    # "US session" is bought in the US session: through the morning's window it stood aside on every twin.
+    morning = asyncio.run(service.alike(date(2026, 11, 4), window="before_us"))
+    assert all(twin["results"].get("bbbbbbbbbbbb", {"trades": 0})["trades"] == 0 for twin in morning["twins"]["whole"]["twins"])
+
+
+def test_a_twin_in_the_lock_box_shows_no_result_and_a_session_under_way_is_compared_by_how_it_started(
+        tmp_path, config_path, reader, backtests):
+    backtests.journal.box = {"from": date(2026, 10, 26), "to": date(2026, 11, 20)}
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests), clock=Clock(FRIDAY_11)))
+
+    today = asyncio.run(service.alike(date(2026, 11, 6)))
+
+    # No type yet: nothing to compare as a whole; by how it started, the typed sessions it began like.
+    assert today["status"] == "in_progress" and today["lockbox"] is True
+    assert today["twins"]["whole"]["known"] is False and today["twins"]["whole"]["twins"] == []
+    start = today["twins"]["start"]
+    assert start["known"] is True and start["minutes"] == 60 and start["compared"] == 13
+    assert all(twin["lockbox"] is (twin["day"] >= "2026-10-26") for twin in start["twins"])
+    assert all(twin["results"] == {} for twin in start["twins"])
+    assert [look["minutes"] for look in today["early"]] == [30, 60] and today["early"][1]["final"] is None
+
+
+def test_the_twins_scales_are_kept_until_a_session_is_computed(tmp_path, config_path, reader, monkeypatch):
+    from src.admin import market_day_twins
+
+    made = []
+    prepared = market_day_twins.prepared
+    monkeypatch.setattr(market_day_twins, "prepared", lambda *given: made.append(given[1]) or prepared(*given))
+    clock = Clock()
+    service = filled(make(tmp_path, config_path, reader, clock=clock))
+
+    asyncio.run(service.alike(date(2026, 11, 4)))
+    asyncio.run(service.alike(date(2026, 11, 5)))
+    clock.now += 600
+    asyncio.run(service.alike(date(2026, 11, 2)))
+
+    # All pairs are measured once a way, whatever the session asked and the minute it is asked at.
+    assert made == ["whole", "start"]
+
+
+# ── with and without a release ──
+
+
+def known_releases() -> Calendar:
+    """FOMC, CPI, NFP and PCE kept since 2024; JOLTS only from 2 November 2026."""
+    fomc, jolts = date(2026, 10, 28), date(2026, 11, 2)
+    majors = {kind: date(2024, 1, 5) for kind in ("FOMC", "CPI", "NFP", "PCE")}
+    return Calendar(
+        by_day={CPI: [MacroEvent(CPI, "08:30", "CPI", "2026-10")], fomc: [MacroEvent(fomc, "14:00", "FOMC", "")],
+                jolts: [MacroEvent(jolts, "10:00", "JOLTS", "2026-09")]},
+        digest="made-up", until={**{kind: date(2027, 12, 3) for kind in majors}, "JOLTS": date(2026, 12, 1)},
+        since={**majors, "JOLTS": jolts},
+    )
+
+
+def test_a_session_is_with_a_release_without_or_not_known_and_says_where_it_fell(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader, calendar=known_releases))
+
+    found = asyncio.run(service.overview())
+
+    by_day = {row["day"]: row for row in found["sessions"]}
+    assert (found["releases"], found["release_kinds"]) == ("all", ["FOMC", "CPI", "NFP", "PCE"])
+    assert found["release_kinds_known"] == ["FOMC", "CPI", "NFP", "PCE", "PPI", "RETAIL", "GDP", "JOLTS"]
+    assert by_day[CPI.isoformat()]["release"] == "with" and by_day["2026-10-28"]["release"] == "with"
+    # JOLTS is not among the kinds chosen: its day is without one of them, and still names it.
+    assert by_day["2026-11-02"]["release"] == "without" and by_day["2026-11-02"]["releases"] == ["JOLTS"]
+    assert sum(row["release"] == "without" for row in found["sessions"]) == 8
+    # 08:30 in New York is inside the trading hours and the morning, before the US session; 14:00 after the morning.
+    assert by_day[CPI.isoformat()]["release_places"] == {"CPI": "inside"}
+    morning = {row["day"]: row for row in asyncio.run(service.overview(window="before_us"))["sessions"]}
+    us = {row["day"]: row for row in asyncio.run(service.overview(window="us"))["sessions"]}
+    assert (morning[CPI.isoformat()]["release_places"], us[CPI.isoformat()]["release_places"]) == ({"CPI": "inside"}, {"CPI": "before"})
+    assert (morning["2026-10-28"]["release_places"], us["2026-10-28"]["release_places"]) == ({"FOMC": "after"}, {"FOMC": "inside"})
+    # Before a kind was kept in the calendar, a session is not known to be without it.
+    jolts = {row["day"]: row for row in asyncio.run(service.overview(release_kinds=["JOLTS"]))["sessions"]}
+    assert jolts["2026-11-02"]["release"] == "with" and jolts["2026-10-30"]["release"] is None
+    assert jolts["2026-11-04"]["release"] == "without"
+    with pytest.raises(InvalidRequest):
+        asyncio.run(service.overview(release_kinds=["EARNINGS"]))
+    with pytest.raises(InvalidRequest):
+        asyncio.run(service.overview(releases="perhaps"))
+
+
+def test_a_calendar_that_says_nothing_of_when_it_starts_knows_no_session_without_a_release(tmp_path, config_path, reader):
+    found = asyncio.run(filled(make(tmp_path, config_path, reader)).overview())
+    by_day = {row["day"]: row for row in found["sessions"]}
+    assert by_day[CPI.isoformat()]["release"] == "with"
+    assert {row["release"] for row in found["sessions"] if row["day"] != CPI.isoformat()} == {None}
+
+
+def test_the_table_is_read_with_and_without_a_release_and_narrowed_by_them(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests), calendar=known_releases))
+
+    by_release = asyncio.run(service.overview(by="release"))
+
+    assert by_release["matrix"]["columns"] == ["with_release", "without_release"]
+    mornings = by_release["matrix"]["rows"][0]
+    cells = {cell["column"]: cell for cell in mornings["cells"]}
+    # Nine typed sessions (the tenth is a US holiday): the FOMC's and the CPI's, and seven known to be without.
+    assert (cells["with_release"]["n"], cells["without_release"]["n"], mornings["n"]) == (2, 7, 9)
+    assert sorted(cells["with_release"]["days"]) == ["2026-10-28", "2026-11-04"]
+    assert cells["with_release"]["few"] is True
+    labels = {row["day"]: row["label"] for row in by_release["sessions"]}
+    assert labels["2026-11-04"] == "with_release" and labels["2026-10-27"] == "without_release"
+    # By the release: none, then each kind chosen, in the calendar's order.
+    by_kind = asyncio.run(service.overview(by="release_kind"))
+    assert by_kind["matrix"]["columns"] == ["no_release", "FOMC", "CPI", "NFP", "PCE"]
+    kinds_cells = {cell["column"]: cell["n"] for cell in by_kind["matrix"]["rows"][0]["cells"]}
+    assert kinds_cells == {"no_release": 7, "FOMC": 1, "CPI": 1, "NFP": 0, "PCE": 0}
+    chosen = asyncio.run(service.overview(by="release_kind", release_kinds=["JOLTS", "CPI"]))
+    assert chosen["matrix"]["columns"] == ["no_release", "CPI", "JOLTS"] and chosen["release_kinds"] == ["CPI", "JOLTS"]
+    # Sessions before JOLTS was kept are in no column: not known to be without it.
+    assert {cell["column"]: cell["n"] for cell in chosen["matrix"]["rows"][0]["cells"]} == {"no_release": 2, "CPI": 1, "JOLTS": 1}
+    # The filter narrows the table and dims the calendar, like the types' filters.
+    with_one = asyncio.run(service.overview(releases="with"))
+    assert [row["day"] for row in with_one["sessions"] if row["matches"]] == ["2026-10-28", "2026-11-04"]
+    assert with_one["matrix"]["rows"][0]["n"] == 2 and with_one["releases"] == "with"
+    without = asyncio.run(service.overview(releases="without"))
+    assert without["matrix"]["rows"][0]["n"] == 7
+
+
+def test_a_row_says_when_its_run_kept_entries_away_from_releases(tmp_path, config_path, reader, backtests):
+    listed = with_runs(backtests)
+    backtests.runs["20261107-010101-aaaaaa"]["settings"] = {"news_window": True}
+    backtests.runs["20261107-020202-bbbbbb"]["settings"] = {"news_window": False}
+    service = filled(make(tmp_path, config_path, reader, backtests, listed))
+
+    found = {each["id"]: each for each in asyncio.run(service.overview())["configurations"]}
+
+    assert (found["aaaaaaaaaaaa"]["avoids_releases"], found["bbbbbbbbbbbb"]["avoids_releases"]) == (True, False)
+    # A run whose settings say nothing of it made its entries whatever the release.
+    assert found["cccccccccccc"]["avoids_releases"] is False
+
+
+# ── the session of now ──
+
+
+def at_new_york(day: date, clock_time: str) -> Clock:
+    return Clock(new_york(day, clock_time).timestamp())
+
+
+def test_the_session_of_now_is_said_window_by_window(tmp_path, config_path, reader):
+    service = filled(make(tmp_path, config_path, reader, clock=Clock(FRIDAY_11)))
+
+    found = asyncio.run(service.today())
+
+    assert (found["day"], found["asset"], found["session"], found["us"]) == ("2026-11-06", "capital/US100", "under_way", "open")
+    windows = {window["name"]: window for window in found["windows"]}
+    assert [window["state"] for window in found["windows"]] == ["under_way", "over", "under_way"]
+    assert (windows["day"]["minutes_in"], windows["us"]["minutes_in"], windows["before_us"]["minutes_in"]) == (540, 90, None)
+    # The morning is over: its type. The US session is an hour and a half in: what it looked like after an hour.
+    assert windows["before_us"]["status"] == "typed" and windows["before_us"]["type"]["shape"] in kinds.SHAPES
+    assert windows["us"]["type"] is None and windows["us"]["early"]["minutes"] == 60
+    assert windows["us"]["early"]["endings"] and windows["us"]["early"]["final"] is None
+    # What is said first: the window under way that began last.
+    assert found["current"] == "us"
+
+
+@pytest.mark.parametrize("day,clock_time,session,current", [
+    # Before the trading hours: nothing has started.
+    (date(2026, 11, 6), "01:30", "not_started", None),
+    # Ten minutes in: under way, and no look yet.
+    (date(2026, 11, 6), "02:10", "under_way", "day"),
+    # Once the US session is over, it is the one that ended last and began last.
+    (date(2026, 11, 6), "16:30", "over", "us"),
+    (date(2026, 11, 7), "11:00", "none", None),
+    (HOLIDAY, "11:00", "closed", None),
+])
+def test_the_session_of_now_before_it_starts_after_it_ends_and_on_a_day_without_one(
+        tmp_path, config_path, reader, day, clock_time, session, current):
+    service = filled(make(tmp_path, config_path, reader, clock=at_new_york(day, clock_time)))
+
+    found = asyncio.run(service.today())
+
+    assert (found["session"], found["current"]) == (session, current)
+    if session == "under_way":
+        assert found["windows"][0]["early"] is None and found["windows"][0]["minutes_in"] == 10
+    if session == "over":
+        assert all(window["type"] for window in found["windows"])
+    if session in ("none", "closed"):
+        assert found["windows"] == []
 
 
 def test_the_settings_say_each_threshold_and_are_saved_from_the_revision_read(tmp_path, config_path, reader):

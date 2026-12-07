@@ -57,6 +57,8 @@ AUTHENTICATED_ROUTES = [
     ("GET", "/api/market-days/calibration"),
     ("POST", "/api/market-days/recompute"),
     ("GET", "/api/market-days/days/2026-10-12"),
+    ("GET", "/api/market-days/days/2026-10-12/alike"),
+    ("GET", "/api/market-days/today"),
     ("GET", "/api/positions"),
     ("GET", "/api/positions/5001"),
     ("GET", "/api/signals/0b8f6a52-6c1e-4d55-9a8e-3f1c2d4e5a6b"),

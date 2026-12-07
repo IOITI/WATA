@@ -98,11 +98,13 @@ import type {
   LuxAlgoSource,
   LuxAlgoStatus,
   MarketCalendar,
+  MarketDayAlike,
   MarketDayCalibration,
   MarketDayDetail,
   MarketDays,
   MarketDaySettings,
   MarketDaySettingsBody,
+  MarketDayToday,
   McpState,
   McpToken,
   OrdersPage,
@@ -317,6 +319,10 @@ export interface MarketDaysParams {
   sizes?: readonly string[]
   /** False leaves out each live rule's own rows (its real trades and its days on paper). */
   real?: boolean
+  /** The sessions kept by their US releases: all of them unless said, those with one, those known to have none. */
+  releases?: string
+  /** The kinds of release that count; the four majors unless named. */
+  kinds?: readonly string[]
 }
 
 export interface PricePeriod {
@@ -356,6 +362,20 @@ export const api = {
       'GET',
       `/api/market-days/days/${encodeURIComponent(day)}${query({ asset: params.asset, configurations: params.configurations, every: params.every ? 'true' : undefined, real: params.real === false ? 'false' : undefined })}`,
     ),
+  /**
+   * A session through one window: what it looked like after its first 30 and 60 minutes with how the sessions that
+   * looked so ended, and the sessions that look like it, each with the rows' results on it.
+   */
+  marketDayAlike: (
+    day: string,
+    params: { asset?: string; window?: string; configurations?: readonly string[]; real?: boolean } = {},
+  ) =>
+    request<MarketDayAlike>(
+      'GET',
+      `/api/market-days/days/${encodeURIComponent(day)}/alike${query({ asset: params.asset, window: params.window, configurations: params.configurations, real: params.real === false ? 'false' : undefined })}`,
+    ),
+  /** The session of now, a window at a time: what it looks like so far, or its type once over. */
+  marketDaysToday: () => request<MarketDayToday>('GET', '/api/market-days/today'),
   marketDaySettings: () => request<MarketDaySettings>('GET', '/api/market-days/settings'),
   saveMarketDaySettings: (body: MarketDaySettingsBody) =>
     request<MarketDaySettings>('PUT', '/api/market-days/settings', { body }),

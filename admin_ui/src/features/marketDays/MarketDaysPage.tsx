@@ -39,7 +39,7 @@ import { Link } from 'react-router'
 
 import { todayIn } from '@/features/prices/chartData'
 import { api } from '@/lib/api'
-import type { DayShape, MarketDayConfiguration, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
+import type { DayShape, MarketDayConfiguration, MarketDayReleaseFilter, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
 
 import { DayPanel } from './DayPanel'
 import {
@@ -49,11 +49,16 @@ import {
   dayLabel,
   isMonth,
   lettersOf,
+  lookLabel,
+  lookSoFar,
+  MAJOR_RELEASES,
   markedDays,
   monthBounds,
   monthGrid,
   monthLabel,
   monthOf,
+  RELEASE_FILTER_LABELS,
+  RELEASE_KINDS,
   sessionLines,
   SHAPE_GLYPHS,
   SHAPE_LABELS,
@@ -83,7 +88,8 @@ const SHAPE_CELL: Record<DayShape, string> = {
 
 const WEEK_HEADS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-const VIEWS: readonly MarketDayView[] = ['shape', 'size', 'gap', 'before']
+const VIEWS: readonly MarketDayView[] = ['shape', 'size', 'gap', 'before', 'early_size', 'early_shape', 'release', 'release_kind']
+const RELEASE_FILTERS: readonly MarketDayReleaseFilter[] = ['all', 'with', 'without']
 
 // What the address keeps, each under its name; a default is not written.
 const TEXT = param.text('')
@@ -93,6 +99,9 @@ const SHAPE_FILTER = param.list(SHAPES)
 const SIZE_FILTER = param.list(SIZES)
 // The live rule's real trades and days on paper are rows of their own unless hidden.
 const REAL = param.oneOf(['show', 'hide'] as const, 'show')
+// The sessions kept by their US releases, and the kinds that count (the four majors unless chosen).
+const RELEASES = param.oneOf(RELEASE_FILTERS, 'all')
+const KINDS = param.list(RELEASE_KINDS)
 
 function SessionCell({
   cell,
@@ -115,6 +124,8 @@ function SessionCell({
   dimmed: boolean
 }) {
   const typed = session.status === 'typed' && session.shape !== null
+  // A session under way has no type: what it looks like so far stands in its dashed cell.
+  const look = lookSoFar(session)
   const best = bestMark(session, letters, named)
   const lines = sessionLines(session, letters, named)
   const kind = typeLabel(session)
@@ -136,7 +147,7 @@ function SessionCell({
       <Link
         to={href}
         aria-current={chosen ? 'true' : undefined}
-        aria-label={`${dayLabel(session.day)}: ${typed && kind ? kind : STATUS_LABELS[session.status]}${best ? `. ${best.label}` : ''}${marked ? '. In the marked cell' : ''}`}
+        aria-label={`${dayLabel(session.day)}: ${typed && kind ? kind : STATUS_LABELS[session.status]}${look ? `, ${lookLabel(look).toLowerCase()} after ${look.minutes} min` : ''}${best ? `. ${best.label}` : ''}${marked ? '. In the marked cell' : ''}`}
         className={cn(
           'flex min-h-14 w-full flex-col justify-between gap-1 rounded-md px-1.5 py-1 text-xs transition-opacity sm:min-h-[4.5rem] sm:px-2',
           typed && session.shape ? SHAPE_CELL[session.shape] : 'border border-dashed border-muted-foreground/60 text-muted-foreground',
@@ -165,6 +176,17 @@ function SessionCell({
                 <span className="hidden sm:inline">{session.size && session.size !== 'normal' ? SIZE_LABELS[session.size] : ''}</span>
                 <span className="sm:hidden">{session.size === 'quiet' ? 'Q' : session.size === 'expansion' ? 'E' : ''}</span>
                 {session.releases.length > 0 && <span className="size-1.5 rounded-full bg-foreground" />}
+              </span>
+            </>
+          ) : look ? (
+            <>
+              <span className="font-medium">
+                {SHAPE_GLYPHS[look.shape]}
+                <span className="hidden sm:inline"> {SHAPE_LABELS[look.shape]}</span>
+              </span>
+              <span className="text-[11px]">
+                <span className="hidden sm:inline">so far, {look.minutes} min</span>
+                <span className="sm:hidden">…</span>
               </span>
             </>
           ) : (
@@ -197,7 +219,7 @@ function Legend({ data, letters, rules }: { data: MarketDays; letters: Record<st
         ))}
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-4 rounded-sm border border-dashed border-muted-foreground/60" aria-hidden />
-          No type
+          No type; a session under way, with what it looks like so far
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-1.5 rounded-full bg-foreground" aria-hidden />
@@ -391,6 +413,8 @@ export function MarketDaysPage() {
   const [sizes, setSizes] = useAddressParam('size', SIZE_FILTER)
   const [mark] = useAddressParam('mark', TEXT)
   const [real] = useAddressParam('real', REAL)
+  const [releases] = useAddressParam('releases', RELEASES)
+  const [kinds, setKinds] = useAddressParam('kinds', KINDS)
   const day = DAY.test(address.get('day') ?? '') ? address.get('day') : null
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [recomputing, setRecomputing] = useState(false)
@@ -407,6 +431,8 @@ export function MarketDaysPage() {
       shapes,
       sizes,
       real: real !== 'hide',
+      releases: releases === 'all' ? undefined : releases,
+      kinds,
     }),
   )
   const data = query.data
@@ -439,8 +465,9 @@ export function MarketDaysPage() {
     const search = params.toString()
     return search ? `?${search}` : '?'
   }
-  // A session opened shows its own month behind it.
-  const hrefOf = (session: string) => hrefWith({ day: session, month: monthOf(session) })
+  // A session opened shows its own month behind it; one read on another index's prices is opened on that index.
+  const hrefOf = (session: string, other?: string | null) =>
+    hrefWith({ day: session, month: monthOf(session), ...(other ? { asset: other === data?.assets[0]?.ref ? null : other } : {}) })
   const close = () => update({ day: null })
   const chooseWindow = (name: string) => setWindowName(data && name === data.windows[0]?.name ? '' : name)
 
@@ -547,6 +574,29 @@ export function MarketDaysPage() {
                   maxChips={2}
                 />
               </Field>
+              <SegmentedControl
+                label="US releases"
+                value={data.releases}
+                onChange={(next) => update({ releases: next === 'all' ? null : next, mark: null })}
+                options={RELEASE_FILTERS.map((each) => ({ value: each, label: RELEASE_FILTER_LABELS[each] }))}
+              />
+              <Field label="Releases that count" htmlFor="market-days-kinds" className="min-w-[11rem]">
+                <MultiSelect
+                  id="market-days-kinds"
+                  value={kinds}
+                  onChange={(chosen) => {
+                    setKinds(chosen as typeof kinds)
+                    if (mark) update({ mark: null })
+                  }}
+                  options={data.release_kinds_known.map((kind) => ({
+                    value: kind,
+                    label: kind,
+                    description: MAJOR_RELEASES.includes(kind) ? undefined : 'Kept in the calendar from late 2026',
+                  }))}
+                  placeholder={MAJOR_RELEASES.join(', ')}
+                  maxChips={3}
+                />
+              </Field>
               {data.backtests && data.rules.length > 0 && (
                 <Switch
                   label="Real trades and paper days"
@@ -575,7 +625,7 @@ export function MarketDaysPage() {
                   letters={letters}
                   chosenDay={day}
                   marked={marked?.days ?? null}
-                  filtered={shapes.length > 0 || sizes.length > 0}
+                  filtered={shapes.length > 0 || sizes.length > 0 || data.releases !== 'all'}
                   hrefOf={hrefOf}
                   monthHref={(other) => hrefWith({ month: other })}
                 />
@@ -595,7 +645,9 @@ export function MarketDaysPage() {
                     title="Configurations by kind of day"
                     description={`${data.from ? `${dayLabel(data.from, false)} to ${dayLabel(data.to ?? data.from, false)}` : 'No session in the period'}, ${
                       data.frequencies.typed
-                    } typed session${data.frequencies.typed === 1 ? '' : 's'}${shapes.length + sizes.length > 0 ? ', held to the shapes and sizes chosen' : ''}.`}
+                    } typed session${data.frequencies.typed === 1 ? '' : 's'}${
+                      shapes.length + sizes.length > 0 || data.releases !== 'all' ? ', held to the sessions the filters keep' : ''
+                    }.`}
                   >
                     <TypeMatrix
                       matrix={data.matrix}
@@ -607,6 +659,9 @@ export function MarketDaysPage() {
                       letters={letters}
                       configurations={named}
                       outside={data.outside}
+                      sessions={data.sessions}
+                      releaseKinds={data.release_kinds}
+                      earlyCut={data.early_cut}
                     />
                   </Panel>
                 )}

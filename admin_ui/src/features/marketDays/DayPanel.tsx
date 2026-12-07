@@ -1,6 +1,7 @@
 // A session whole (GET /api/market-days/days/{day}): its type and why, its minute bars with the window's average
 // price, its figures, and how the configurations did on it. Drawn in a sheet beside the calendar, or in the page's
-// own place on a phone (MarketDaysPage.tsx): this file is the content of both.
+// own place on a phone (MarketDaysPage.tsx): this file is the content of both. What it looked like after its first
+// minutes and the sessions like it are read apart (DayAlike.tsx): they wait for no chart, and no chart for them.
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -29,6 +30,7 @@ import { useState } from 'react'
 
 import type { MarketDayDetail, MarketDayRanked } from '@/lib/types'
 
+import { DayAlike } from './DayAlike'
 import { MarketDayChart } from './MarketDayChart'
 import {
   cityOf,
@@ -136,6 +138,8 @@ function Ranking({ ranked, letters }: { ranked: MarketDayRanked[]; letters: Reco
 function Detail({
   detail,
   windowName,
+  picked,
+  real,
   letters,
   hrefOf,
   onWindow,
@@ -145,8 +149,10 @@ function Detail({
 }: {
   detail: MarketDayDetail
   windowName: string
+  picked: readonly string[]
+  real: boolean
   letters: Record<string, string>
-  hrefOf: (day: string) => string
+  hrefOf: (day: string, asset?: string | null) => string
   onWindow: (name: string) => void
   every: boolean
   onEvery: (every: boolean) => void
@@ -269,6 +275,19 @@ function Detail({
         </>
       )}
 
+      {window && detail.us !== 'closed' && (
+        <DayAlike
+          day={detail.day}
+          asset={detail.asset}
+          windowName={window.name}
+          windowLabel={window.label}
+          picked={backtests ? picked : []}
+          real={backtests && real}
+          letters={letters}
+          hrefOf={hrefOf}
+        />
+      )}
+
       {backtests && (
         <section className="space-y-3" aria-labelledby="day-ranking">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,8 +347,8 @@ export function DayPanel({
   /** Whether the live rules' own rows are shown. */
   real: boolean
   letters: Record<string, string>
-  /** The page showing another session. */
-  hrefOf: (day: string) => string
+  /** The page showing another session, of another index when one is named. */
+  hrefOf: (day: string, asset?: string | null) => string
   onWindow: (name: string) => void
   backtests: boolean
 }) {
@@ -341,6 +360,8 @@ export function DayPanel({
         <Detail
           detail={detail}
           windowName={windowName}
+          picked={picked}
+          real={real}
           letters={letters}
           hrefOf={hrefOf}
           onWindow={onWindow}

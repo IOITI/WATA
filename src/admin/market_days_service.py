@@ -31,6 +31,20 @@ result yet. They are rows like the others (n in every cell, greyed under the few
 The index is the one WATA's rules read (the Capital.com feed's instrument of the indice, src/admin/paper.py) and
 Dukascopy's history of it, which goes further back: a feed's first days are set against Dukascopy's ranges, said
 so, and the thresholds are suggested from the longer history.
+
+**What needs a long history reads the reference** (``_reference``): an index's own sessions and, before its first,
+the other index's, said borrowed. Types are in percent of price, so the two compare; quote activity does not, and
+is never compared across them. Only the counts of how sessions that looked alike ended and the sessions that look
+like one read it (src/admin/market_day_early.py, src/admin/market_day_twins.py): the calendar and the table keep to
+an index's own sessions.
+
+**What a look at a session's first hour could have been used for** counts only the trades bought after it: the two
+"after 60 minutes" views of the table read each result again from the window's sixtieth minute on
+(``session_results``' ``after``), or the table would credit the look with trades made before it was known.
+
+**Releases** come from the trader's calendar alone (src/trade/data/macro_calendar.csv). A release counts for its
+whole session, with where it fell against the window; a session before a kind was kept in the calendar is not
+known to be without it, and is in neither group.
 """
 
 import asyncio
@@ -42,13 +56,16 @@ import re
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
+from statistics import fmean
 from zoneinfo import ZoneInfo
 
 from starlette.concurrency import run_in_threadpool
 
 from src.admin import asset_bars
+from src.admin import market_day_early as first_looks
 from src.admin import market_day_features as kinds
 from src.admin import market_day_results as outcomes
+from src.admin import market_day_twins as twin_days
 from src.admin.backtest_configurations import BASE_KEYS
 from src.admin.data import CAPITAL, DUKASCOPY, AssetNotFound, aggregate, ref_of
 from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun
@@ -88,8 +105,27 @@ REAL_SECONDS = 60
 PAPER_NO_ENTRY = "no_entry"
 
 BY_SHAPE, BY_SIZE, BY_GAP, BY_BEFORE = "shape", "size", "gap", "before"
+BY_EARLY_SIZE, BY_EARLY_SHAPE, BY_RELEASE, BY_RELEASE_KIND = "early_size", "early_shape", "release", "release_kind"
 AFTER = tuple(f"after_{size}" for size in kinds.SIZES)
-VIEWS = {BY_SHAPE: kinds.SHAPES, BY_SIZE: kinds.SIZES, BY_GAP: kinds.GAPS, BY_BEFORE: AFTER}
+# The minute the two "after an hour" views read a session's look at, and count its trades from.
+EARLY_CUT = 60
+LOOKED_SIZES = tuple(f"looked_{size}" for size in kinds.SIZES)
+LOOKED_SHAPES = tuple(f"looked_{shape}" for shape in kinds.SHAPES)
+WITH_RELEASE, WITHOUT_RELEASE, NO_RELEASE = "with_release", "without_release", "no_release"
+# Each view's columns; a release kind's are "none" then the kinds chosen (``_columns``).
+VIEWS = {
+    BY_SHAPE: kinds.SHAPES, BY_SIZE: kinds.SIZES, BY_GAP: kinds.GAPS, BY_BEFORE: AFTER,
+    BY_EARLY_SIZE: LOOKED_SIZES, BY_EARLY_SHAPE: LOOKED_SHAPES,
+    BY_RELEASE: (WITH_RELEASE, WITHOUT_RELEASE), BY_RELEASE_KIND: (NO_RELEASE,),
+}
+EARLY_VIEWS = (BY_EARLY_SIZE, BY_EARLY_SHAPE)
+# The sessions kept by their releases: all of them, those with one of the kinds chosen, those known to have none.
+ALL_SESSIONS, WITH, WITHOUT = "all", "with", "without"
+RELEASE_FILTERS = (ALL_SESSIONS, WITH, WITHOUT)
+# Where a release fell against a window.
+BEFORE_WINDOW, INSIDE_WINDOW, AFTER_WINDOW = "before", "inside", "after"
+# A session and its windows today, for the dashboard's line.
+NO_SESSION, NOT_STARTED, UNDER_WAY, OVER = "none", "not_started", "under_way", "over"
 
 
 class Unreadable(Exception):
@@ -241,6 +277,8 @@ class MarketDaysService:
         self._typed: dict[tuple, list[dict]] = {}
         self._results: dict[tuple, dict | None] = {}
         self._matrices: dict[str, dict] = {}
+        self._analyses: dict[tuple, dict] = {}
+        self._prepared: dict[tuple, dict] = {}
         self._real: dict[tuple, tuple[float, dict | None]] = {}
         self._paper: tuple[float, dict] | None = None
         if backtests is not None:
@@ -588,6 +626,74 @@ class MarketDaysService:
         self._remember(self._typed, key, rows)
         return rows
 
+    # ── the longer history: looks and twins ──
+
+    async def _reference(self, config: dict, settings: dict, asset: dict, window: str) -> list[dict]:
+        """
+        An index's sessions through a window and, before its first, the other index's (``borrowed``): the history
+        the counts of how sessions ended and the sessions that look alike are read from. Oldest first.
+        """
+        own = await self._rows(config, settings, asset, window)
+        first = own[0]["day"] if own else None
+        for other in self.tracked(config):
+            if other == asset:
+                continue
+            try:
+                rows = await self._rows(config, settings, other, window)
+            except Unreadable:
+                continue
+            ref = ref_of(other["provider"], other["key"])
+            earlier = [{**row, "borrowed": True, "asset": ref} for row in rows
+                       if (first is None or row["day"] < first) and row["status"] != kinds.IN_PROGRESS]
+            if earlier:
+                return earlier + own
+        return own
+
+    def _state(self, config: dict, settings: dict, asset: dict, window: str) -> tuple:
+        """What the typed sessions of an index's reference depend on: a key for what is worked out from them."""
+        return (ref_of(asset["provider"], asset["key"]), window, tuple(self._store.token(found) for found in self.tracked(config)),
+                json.dumps(settings["thresholds"], sort_keys=True), settings["min_coverage"],
+                kinds.windows_digest(settings["windows"]))
+
+    async def _analysis(self, config: dict, settings: dict, asset: dict, window: str) -> dict:
+        """The reference of a window with each session's look after 30 and 60 minutes, and what such looks are worth."""
+        reference = await self._reference(config, settings, asset, window)
+        key = (*self._state(config, settings, asset, window), int(self._clock() // TODAY_SECONDS))
+        known = self._analyses.get(key)
+        if known is None:
+            def work() -> dict:
+                pairs = {minutes: first_looks.looks(reference, minutes, settings["thresholds"], settings["min_coverage"])
+                         for minutes in first_looks.MINUTES}
+                return {
+                    "reference": reference, "by_day": {row["day"]: row for row in reference}, "pairs": pairs,
+                    "looks": {minutes: {pair["day"]: pair["look"] for pair in found} for minutes, found in pairs.items()},
+                    "skills": {minutes: first_looks.skills(found) for minutes, found in pairs.items()},
+                    "sessions": sum(1 for row in reference if row.get("type")),
+                    "borrowed": sum(1 for row in reference if row.get("type") and row.get("borrowed")),
+                    "first": reference[0]["day"] if reference else None,
+                }
+            known = await asyncio.to_thread(work)
+            self._remember(self._analyses, key, known)
+        return known
+
+    async def _ready(self, config: dict, settings: dict, asset: dict, window: str, analysis: dict, way: str,
+                     minutes: int | None) -> tuple[dict, dict]:
+        """
+        The typed sessions of a reference made comparable (src/admin/market_day_twins.py), kept until a session is
+        computed or the thresholds change, and each session's figures by day (those of one under way among them).
+        """
+        if way == twin_days.WHOLE:
+            figures = {row["day"]: twin_days.whole_figures(row) for row in analysis["reference"]}
+        else:
+            figures = twin_days.start_figures(analysis["reference"], analysis["pairs"][minutes], minutes)
+        key = (*self._state(config, settings, asset, window), way, minutes)
+        known = self._prepared.get(key)
+        if known is None:
+            typed = [{"day": row["day"], "figures": figures.get(row["day"])} for row in analysis["reference"] if row.get("type")]
+            known = await asyncio.to_thread(twin_days.prepared, typed, way)
+            self._remember(self._prepared, key, known)
+        return known, figures
+
     # ── the types a backtest is handed ──
 
     @staticmethod
@@ -668,6 +774,16 @@ class MarketDaysService:
                 "total_percent": (latest.get("headline") or {}).get("total_percent"),
                 "distinct": item.get("distinct") or [],
             })
+
+        def avoiding() -> None:
+            # A run that kept its entries away from releases made none around them: its row says so.
+            for candidate in found:
+                try:
+                    candidate["avoids_releases"] = bool(self._backtests.settings_of(candidate["run"]).get("news_window"))
+                except Exception:
+                    candidate["avoids_releases"] = None
+
+        await run_in_threadpool(avoiding)
         self._listing = (now, found)
         return found
 
@@ -707,7 +823,7 @@ class MarketDaysService:
                 days = await run_in_threadpool(self._backtests.days, candidate["run"])
                 trades = await run_in_threadpool(self._backtests.trades, candidate["run"])
                 spans = self._spans(first - timedelta(days=1), last + timedelta(days=1), windows, trading_zone)
-                found = outcomes.session_results(days, trades, spans)
+                found = outcomes.session_results(days, trades, spans, first_looks.MINUTES)
             except (NotPossible, UnknownRun):
                 found = None
         self._remember(self._results, key, found)
@@ -802,7 +918,7 @@ class MarketDaysService:
                         "exit": {"filled_at": kinds.utc_iso(closed) if closed is not None else None},
                     })
                 days = [{"day": run_day, "status": outcomes.TESTED} for run_day in {described["run_day"] for described in lived.values()}]
-                found = outcomes.session_results(days, trades, lived)
+                found = outcomes.session_results(days, trades, lived, first_looks.MINUTES)
                 # A position still open: the windows it was bought in have no result yet.
                 for day, described in lived.items():
                     for name, (start, end) in described["windows"].items():
@@ -839,7 +955,7 @@ class MarketDaysService:
             return days, trades
 
         days, trades = await run_in_threadpool(read)
-        found = outcomes.session_results(days, trades, lived)
+        found = outcomes.session_results(days, trades, lived, first_looks.MINUTES)
         self._remember(self._results, key, found)
         return found
 
@@ -895,6 +1011,59 @@ class MarketDaysService:
         return [{"event": event.event, "time_new_york": event.time_new_york, "at": kinds.utc_iso(event.moment())}
                 for event in calendar.on(date.fromisoformat(day))]
 
+    @staticmethod
+    def _release_kinds(asked: list[str] | None) -> tuple[str, ...]:
+        """The kinds of release a session is with or without: those asked among the calendar's, else the four majors."""
+        if not asked:
+            return tuple(macro_calendar.DEFAULT_EVENTS)
+        unknown = [kind for kind in asked if kind not in macro_calendar.MACRO_EVENTS]
+        if unknown:
+            raise InvalidRequest(f"Releases are among {', '.join(macro_calendar.MACRO_EVENTS)}")
+        return tuple(kind for kind in macro_calendar.MACRO_EVENTS if kind in asked)
+
+    def _release_of(self, day: str, chosen: tuple[str, ...], span: tuple[float, float] | None) -> dict:
+        """
+        A session against the releases chosen: with one, known to be without (every kind chosen is kept in the
+        calendar on that day), or not known (``release`` None); the first of them it had (``kind``, "no_release"
+        when without); and where each release of its day fell against the window (``places``).
+        """
+        calendar = self._both_calendars()[1]
+        found = {"release": None, "kind": None, "places": {}}
+        if calendar is None:
+            return found
+        on = date.fromisoformat(day)
+        events = calendar.on(on)
+        for event in events:
+            moment = event.moment()
+            found["places"][event.event] = None if span is None else BEFORE_WINDOW if moment < span[0] \
+                else AFTER_WINDOW if moment >= span[1] else INSIDE_WINDOW
+        had = [kind for kind in chosen if any(event.event == kind for event in events)]
+        since, until = calendar.since or {}, calendar.until or {}
+        known = all(kind in since and kind in until and since[kind] <= on <= until[kind] for kind in chosen)
+        if had:
+            found.update(release=WITH, kind=had[0])
+        elif known:
+            found.update(release=WITHOUT, kind=NO_RELEASE)
+        return found
+
+    @staticmethod
+    def _columns(by: str, chosen: tuple[str, ...]) -> list[str]:
+        return [NO_RELEASE, *chosen] if by == BY_RELEASE_KIND else list(VIEWS[by])
+
+    @staticmethod
+    def _look_label(look: dict | None, by: str) -> str | None:
+        found = (look or {}).get("size" if by == BY_EARLY_SIZE else "shape")
+        return f"looked_{found}" if found else None
+
+    @staticmethod
+    def _look_said(looks: dict, day: str) -> dict | None:
+        """A session's latest look in short: after how many minutes, and what it looked like."""
+        for minutes in sorted(looks, reverse=True):
+            look = looks[minutes].get(day)
+            if look:
+                return {"minutes": minutes, "shape": look["shape"], "size": look["size"], "direction": look["direction"]}
+        return None
+
     async def _matrix(self, rows: list[dict], labels: dict, columns: list[str], minimum: int, seed: str) -> dict:
         key = hashlib.sha256(json.dumps([rows, labels, columns, minimum, seed], sort_keys=True).encode()).hexdigest()
         known = self._matrices.get(key)
@@ -919,15 +1088,21 @@ class MarketDaysService:
 
     async def overview(self, *, first: date | None = None, last: date | None = None, asset: str | None = None,
                        window: str | None = None, by: str = BY_SHAPE, configurations: list[str] | None = None,
-                       shapes: list[str] | None = None, sizes: list[str] | None = None, real: bool = True) -> dict:
+                       shapes: list[str] | None = None, sizes: list[str] | None = None, real: bool = True,
+                       releases: str = ALL_SESSIONS, release_kinds: list[str] | None = None) -> dict:
         """
         The sessions of a period with their type, each picked configuration's result on them, and the
-        configurations against the kinds of day (``by``: shape, size, gap, or the session before).
-        ``shapes`` and ``sizes`` keep only the sessions of those types in the matrix, as the page filters them.
-        ``real``: with each live rule's real trades and days on paper as rows of their own, before the others.
+        configurations against the kinds of day (``by``: shape, size, gap, the session before; what the session
+        looked like after its first hour, by size or shape, counting only the trades bought after it; with or
+        without a release, or by the release). ``shapes``, ``sizes`` and ``releases`` (all, with, without, for
+        ``release_kinds``) keep only those sessions in the matrix, as the page filters them. ``real``: with each
+        live rule's real trades and days on paper as rows of their own, before the others.
         """
         if by not in VIEWS:
             raise InvalidRequest(f"by is one of {', '.join(VIEWS)}")
+        if releases not in RELEASE_FILTERS:
+            raise InvalidRequest(f"releases is one of {', '.join(RELEASE_FILTERS)}")
+        chosen_kinds = self._release_kinds(release_kinds)
         config = self._config()
         settings = self._read_settings(config)
         found_asset = self._asset(config, asset)
@@ -947,45 +1122,62 @@ class MarketDaysService:
         digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
         results = {candidate["id"]: await self._results_of(candidate, windows, digest, trading_zone) for candidate in listed}
         box = self._lockbox()
+        looks = (await self._analysis(config, settings, found_asset, chosen.name))["looks"]
         sessions, labels, per_configuration = [], {}, {candidate["id"]: {} for candidate in listed}
         for row in within:
             day, features, context, kind = row["day"], row.get("features") or {}, row.get("context") or {}, row.get("type") or {}
             locked = self._locked(box, day)
-            of_day = {}
+            of_day, later = {}, {}
             if not locked:
                 for candidate in listed:
                     result = self._result_of(results[candidate["id"]], day, chosen.name)
                     if result is not None:
                         of_day[candidate["id"]] = {key: result[key] for key in ("percent", "trades", "wins", "partial")}
-            shown = (not shapes or kind.get("shape") in shapes) and (not sizes or kind.get("size") in sizes)
+                        later[candidate["id"]] = (result.get("after") or {}).get(str(EARLY_CUT))
+            released = self._release_of(day, chosen_kinds, kinds.bounds(chosen, date.fromisoformat(day), self._us_day(date.fromisoformat(day))[1]))
+            shown = (not shapes or kind.get("shape") in shapes) and (not sizes or kind.get("size") in sizes) \
+                and (releases == ALL_SESSIONS or released["release"] == releases)
+            label = self._look_label(looks[EARLY_CUT].get(day), by) if by in EARLY_VIEWS \
+                else (None if released["release"] is None else f"{released['release']}_release") if by == BY_RELEASE \
+                else released["kind"] if by == BY_RELEASE_KIND else self._label(row, by)
             if row["status"] == kinds.TYPED and shown and row["us"] != kinds.US_CLOSED:
-                labels[day] = self._label(row, by)
+                labels[day] = label
                 for name, result in of_day.items():
-                    per_configuration[name][day] = result["percent"]
+                    # A look at the first hour is set against what was bought after it alone.
+                    counted = later[name] if by in EARLY_VIEWS else result
+                    if counted is not None:
+                        per_configuration[name][day] = counted["percent"]
             sessions.append({
                 "day": day, "weekday": row["weekday"], "us": row["us"], "us_name": row.get("us_name"),
                 "status": row["status"], "shape": kind.get("shape"), "direction": kind.get("direction"),
                 "size": kind.get("size"), "gap": context.get("gap"), "before": (row.get("before") or {}).get("size"),
-                "label": self._label(row, by), "matches": row["status"] == kinds.TYPED and shown,
+                "label": label if row["status"] == kinds.TYPED else None, "matches": row["status"] == kinds.TYPED and shown,
                 "borrowed": bool(context.get("borrowed")), "lockbox": locked,
                 "range_percent": features.get("range_percent"), "relative_range": context.get("relative_range"),
                 "change_percent": features.get("change_percent"),
                 "releases": [release["event"] for release in self._releases(day)],
+                # With one of the kinds chosen, known to be without, or not known (None); where each fell.
+                "release": released["release"], "release_places": released["places"],
+                # What it looked like after its first minutes: all that is known of a session still under way.
+                "look": self._look_said(looks, day),
                 "results": of_day,
                 # Among the picked configurations alone: a rule's real and paper rows are one strategy read twice.
                 "best": outcomes.best_of([{"configuration": candidate["id"], **of_day[candidate["id"]]}
                                           for candidate in picked if candidate["id"] in of_day]),
             })
-        columns = list(VIEWS[by])
+        columns = self._columns(by, chosen_kinds)
         table = await self._matrix(
             [{"configuration": candidate["id"], "name": candidate["name"], "results": per_configuration[candidate["id"]]}
              for candidate in listed],
-            labels, columns, settings["minimum_days"], f"{ref_of(found_asset['provider'], found_asset['key'])}:{chosen.name}:{by}",
+            labels, columns, settings["minimum_days"],
+            f"{ref_of(found_asset['provider'], found_asset['key'])}:{chosen.name}:{by}"
+            + (f":{','.join(chosen_kinds)}" if by == BY_RELEASE_KIND else ""),
         )
         return {
             "asset": ref_of(found_asset["provider"], found_asset["key"]), "assets": await self._assets(config),
             "window": chosen.name, "windows": [entry.to_dict() for entry in windows],
-            "by": by, "views": list(VIEWS),
+            "by": by, "views": list(VIEWS), "early_cut": EARLY_CUT,
+            "releases": releases, "release_kinds": list(chosen_kinds), "release_kinds_known": list(macro_calendar.MACRO_EVENTS),
             "market_timezone": windows[0].timezone, "trading_timezone": trading_zone,
             "from": within[0]["day"] if within else None, "to": within[-1]["day"] if within else None,
             "first": rows[0]["day"] if rows else None, "last": rows[-1]["day"] if rows else None,
@@ -1090,6 +1282,139 @@ class MarketDaysService:
             "later": order[place + 1] if 0 <= place < len(order) - 1 else None,
             "thresholds": settings["thresholds"],
         }
+
+    async def alike(self, day: date, *, asset: str | None = None, window: str | None = None,
+                    configurations: list[str] | None = None, real: bool = True) -> dict:
+        """
+        What a session looked like after its first 30 and 60 minutes with how the sessions that looked so ended,
+        and the sessions that look like it: as a whole, and by how it started (its gap, the session before, its
+        first hour), each with its type and the listed rows' results on it. Through one window; read from the
+        reference (the other index's sessions before this one's first, said borrowed).
+        """
+        config = self._config()
+        settings = self._read_settings(config)
+        found_asset = self._asset(config, asset)
+        windows, name = settings["windows"], day.isoformat()
+        chosen = next((entry for entry in windows if entry.name == window), windows[0])
+        analysis = await self._analysis(config, settings, found_asset, chosen.name)
+        by_day = analysis["by_day"]
+        own = by_day.get(name)
+        if own is None or own.get("borrowed"):
+            raise NoSuchSession(name)
+        seen = first_looks.early_of(analysis["pairs"], name, analysis["skills"])
+        candidates = await self._candidates()
+        listed = (await self._rule_rows() if real else []) + self._picked(candidates, configurations)
+        digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
+        results = {candidate["id"]: await self._results_of(candidate, windows, digest, trading_zone) for candidate in listed}
+        box = self._lockbox()
+
+        def described(twin: dict, minutes: int | None) -> dict:
+            other = by_day[twin["day"]]
+            kind = other.get("type") or {}
+            locked, of_day = self._locked(box, twin["day"]), {}
+            if not locked:
+                for candidate in listed:
+                    result = self._result_of(results[candidate["id"]], twin["day"], chosen.name)
+                    # By how it started: only what was bought after the minutes the sessions are compared on.
+                    counted = result if result is None or minutes is None else (result.get("after") or {}).get(str(minutes))
+                    if counted is not None:
+                        of_day[candidate["id"]] = {key: counted[key] for key in ("percent", "trades", "wins")}
+            return {
+                **twin, "weekday": other["weekday"], "shape": kind.get("shape"), "direction": kind.get("direction"),
+                "size": kind.get("size"), "borrowed": bool(other.get("borrowed")),
+                # A session read on the other index's prices is opened on that index.
+                "asset": other.get("asset") if other.get("borrowed") else None, "lockbox": locked, "results": of_day,
+            }
+
+        # By how it started, sessions are compared on the latest minutes this one has a look at.
+        cut = max((look["minutes"] for look in seen), default=None)
+        ways = {}
+        for way in twin_days.WAYS:
+            minutes = None if way == twin_days.WHOLE else cut
+            found = {"way": way, "minutes": minutes, "known": False, "twins": [], "compared": 0, "nearest": None,
+                     "enough": False, "means": {}}
+            ways[way] = found
+            if (way == twin_days.WHOLE and not own.get("type")) or (way == twin_days.START and cut is None):
+                continue
+            ready, figures = await self._ready(config, settings, found_asset, chosen.name, analysis, way, minutes)
+            if not figures.get(name):
+                continue
+            near = twin_days.nearest(ready, name, figures=None if name in ready["scored"] else figures[name])
+            found.update(
+                known=True, compared=near["compared"], enough=near["enough"],
+                twins=[described(twin, minutes) for twin in near["twins"]],
+                nearest=described(near["nearest"], minutes) if near["nearest"] else None,
+            )
+            for candidate in listed:
+                values = [twin["results"][candidate["id"]]["percent"] for twin in found["twins"] if candidate["id"] in twin["results"]]
+                # Five sessions chosen for looking alike are an illustration: a mean of all five, never a test.
+                found["means"][candidate["id"]] = {
+                    "n": len(values), "mean": round(fmean(values), 3) if len(values) >= twin_days.TWINS else None,
+                }
+        return {
+            "day": name, "asset": ref_of(found_asset["provider"], found_asset["key"]), "window": chosen.name,
+            "status": own["status"], "lockbox": self._locked(box, name),
+            "reference": {"sessions": analysis["sessions"], "borrowed": analysis["borrowed"], "first": analysis["first"]},
+            "early": seen, "twins": ways, "most": twin_days.TWINS,
+            "rows": [{"id": candidate["id"], "name": candidate["name"], **({"kind": candidate["kind"], "rule": candidate["rule"]}
+                                                                         if candidate.get("kind") else {})}
+                     for candidate in listed],
+        }
+
+    async def today(self, asset: str | None = None) -> dict:
+        """
+        The session of now, a window at a time: not started, under way with what it looks like so far (and how
+        the sessions that looked so ended), or over with its type. ``current`` names the window to say first: the
+        one under way that began last, else the one that ended last. The dashboard's line reads it; it decides
+        nothing, and no rule reads it.
+        """
+        config = self._config()
+        settings = self._read_settings(config)
+        found_asset = self._asset(config, asset)
+        windows, zone, now = settings["windows"], settings["windows"][0].timezone, self._clock()
+        session = kinds.session_of(now, zone)
+        name = session.isoformat()
+        answer = {
+            "day": name, "asset": ref_of(found_asset["provider"], found_asset["key"]), "market_timezone": zone,
+            "session": NO_SESSION, "us": None, "us_name": None, "current": None, "windows": [], "at": kinds.utc_iso(now),
+        }
+        if not kinds.is_session(session):
+            return answer
+        us, early, us_name = self._us_day(session)
+        answer.update(us=us, us_name=us_name)
+        if us == kinds.US_CLOSED:
+            answer["session"] = kinds.CLOSED
+            return answer
+        for window in windows:
+            span = kinds.bounds(window, session, early)
+            if span is None:
+                continue
+            state = NOT_STARTED if now < span[0] else OVER if now >= span[1] else UNDER_WAY
+            entry = {
+                "name": window.name, "label": window.label, "start": kinds.utc_iso(span[0]), "end": kinds.utc_iso(span[1]),
+                "state": state, "minutes_in": int((now - span[0]) // kinds.MINUTE) if state == UNDER_WAY else None,
+                "status": None, "type": None, "early": None,
+            }
+            if state != NOT_STARTED:
+                analysis = await self._analysis(config, settings, found_asset, window.name)
+                row = analysis["by_day"].get(name)
+                if row is not None and not row.get("borrowed"):
+                    kind = row.get("type")
+                    entry["status"] = row["status"]
+                    entry["type"] = None if not kind else {key: kind[key] for key in ("shape", "direction", "size")}
+                    seen = first_looks.early_of(analysis["pairs"], name, analysis["skills"])
+                    entry["early"] = seen[-1] if seen else None
+            answer["windows"].append(entry)
+        states = {entry["state"] for entry in answer["windows"]}
+        answer["session"] = NO_SESSION if not states else NOT_STARTED if states == {NOT_STARTED} \
+            else OVER if states == {OVER} else UNDER_WAY
+        under_way = [entry for entry in answer["windows"] if entry["state"] == UNDER_WAY]
+        over = [entry for entry in answer["windows"] if entry["state"] == OVER]
+        if under_way:
+            answer["current"] = max(under_way, key=lambda entry: entry["start"])["name"]
+        elif over:
+            answer["current"] = max(over, key=lambda entry: (entry["end"], entry["start"]))["name"]
+        return answer
 
     async def calibration(self, asset_ref: str | None = None, window: str | None = None) -> dict:
         """

@@ -67,6 +67,37 @@ def test_the_overview_the_day_and_the_calibration_are_read(client, service):
     assert client.get("/api/market-days/days/someday").status_code == 422
 
 
+def test_a_sessions_looks_its_twins_and_the_session_of_now_are_read(client, service):
+    alike = client.get("/api/market-days/days/2026-11-04/alike").json()
+    assert (alike["day"], alike["window"]) == ("2026-11-04", "day") and [look["minutes"] for look in alike["early"]] == [30, 60]
+    assert set(alike["twins"]) == {"whole", "start"} and alike["twins"]["whole"]["known"] is True
+    assert [row["id"] for row in alike["rows"]] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb"]
+    one = client.get("/api/market-days/days/2026-11-04/alike", params={
+        "window": "us", "configurations": ["cccccccccccc"], "real": "false", "asset": "capital/US100"}).json()
+    assert one["window"] == "us" and [row["id"] for row in one["rows"]] == ["cccccccccccc"]
+    assert client.get("/api/market-days/days/2026-11-07/alike").status_code == 404
+    for params in ({"window": "Day One"}, {"asset": "../etc"}, {"configurations": ["nobody"]}, {"real": "perhaps"}):
+        assert client.get("/api/market-days/days/2026-11-04/alike", params=params).status_code == 422
+    # Saturday 7 November at noon UTC, as the service's clock says: no session of now.
+    today = client.get("/api/market-days/today").json()
+    assert (today["day"], today["session"], today["windows"], today["current"]) == ("2026-11-07", "none", [], None)
+    assert client.get("/api/market-days/today", params={"asset": "capital/GOLD"}).status_code == 404
+    assert client.get("/api/market-days/today", params={"asset": "../etc"}).status_code == 422
+
+
+def test_the_overview_is_read_by_the_first_hour_and_by_the_releases(client, service):
+    early = client.get("/api/market-days", params={"by": "early_size", "window": "us"}).json()
+    assert early["by"] == "early_size" and early["matrix"]["columns"] == ["looked_quiet", "looked_normal", "looked_expansion"]
+    kinds = client.get("/api/market-days", params={"by": "release_kind", "kinds": ["CPI", "JOLTS"], "releases": "with"}).json()
+    assert kinds["matrix"]["columns"] == ["no_release", "CPI", "JOLTS"] and kinds["releases"] == "with"
+    assert [row["day"] for row in kinds["sessions"] if row["matches"]] == ["2026-11-04"]
+    for params in ({"releases": "perhaps"}, {"kinds": ["cpi"]}, {"kinds": ["A B"]}, {"by": "early"}):
+        assert client.get("/api/market-days", params=params).status_code == 422
+    # A kind the calendar does not keep is refused in words.
+    unknown = client.get("/api/market-days", params={"kinds": ["EARNINGS"]})
+    assert unknown.status_code == 422 and "Releases are among" in unknown.json()["detail"]
+
+
 def test_the_settings_are_saved_from_the_revision_read_and_sessions_computed_again_when_asked(client, service):
     read = client.get("/api/market-days/settings").json()
     assert read["revision"] == 0 and len(read["thresholds"]) == 15
@@ -90,6 +121,6 @@ def test_the_settings_are_saved_from_the_revision_read_and_sessions_computed_aga
 def test_a_file_that_cannot_be_read_is_said_to_the_page(client, service, tmp_path):
     (tmp_path / "backtests" / "market_days" / "settings.json").write_text("{ not json")
     for path in ("/api/market-days", "/api/market-days/settings", "/api/market-days/calibration",
-                 "/api/market-days/days/2026-11-04"):
+                 "/api/market-days/days/2026-11-04", "/api/market-days/days/2026-11-04/alike", "/api/market-days/today"):
         answer = client.get(path)
         assert answer.status_code == 503 and "left as it is" in answer.json()["detail"]

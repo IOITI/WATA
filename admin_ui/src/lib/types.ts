@@ -553,8 +553,155 @@ export interface MarketCalendar {
 export type DayShape = 'trend_up' | 'trend_down' | 'reversal' | 'range' | 'mixed'
 export type DaySize = 'quiet' | 'normal' | 'expansion'
 export type DayGap = 'gap_down' | 'flat' | 'gap_up'
-/** What the matrix sets the configurations against: the session's shape, its size, its gap, or the size of the one before. */
-export type MarketDayView = 'shape' | 'size' | 'gap' | 'before'
+/**
+ * What the matrix sets the configurations against: the session's shape, its size, its gap, the size of the one before,
+ * what it looked like after its first hour (by size or shape), or its US releases (with or without one, or by kind).
+ */
+export type MarketDayView = 'shape' | 'size' | 'gap' | 'before' | 'early_size' | 'early_shape' | 'release' | 'release_kind'
+export type MarketDayReleaseFilter = 'all' | 'with' | 'without'
+export type MarketDayReleasePlace = 'before' | 'inside' | 'after'
+export type MarketDayWay = 'up' | 'down'
+
+/** A session's look in short, as a row of the calendar carries it. */
+export interface MarketDayLookSaid {
+  minutes: number
+  shape: DayShape
+  size: DaySize | null
+  direction: MarketDayWay | null
+}
+
+/** What a session looked like after its first minutes: the type's own rules on them, its size for that time of day. */
+export interface MarketDayLook {
+  shape: DayShape
+  size: DaySize | null
+  direction: MarketDayWay | null
+  range_percent: number
+  relative_range: number | null
+  median_range_percent: number | null
+  change_percent: number | null
+  reversals: number | null
+  sessions_before: number
+}
+
+export type MarketDayDimension = 'size' | 'shape' | 'direction'
+
+/** How the other sessions that looked the same ended, for one thing looked at. */
+export interface MarketDayEnding {
+  looked: string
+  sessions: number
+  ended: Record<string, number>
+  most: string | null
+  most_count: number
+}
+
+/**
+ * What a look has been worth, walking forward: at each session, the most common ending of the sessions before it that
+ * looked the same, against always naming the usual ending of the sessions before it.
+ */
+export interface MarketDaySkill {
+  guesses: number
+  right: number
+  usual_right: number
+  better: number
+  worse: number
+  p: number
+  least: number
+  verdict: 'better' | 'no_better' | 'worse' | 'too_few'
+}
+
+export interface MarketDayEarly {
+  minutes: number
+  look: MarketDayLook
+  /** How it ended, once it has a type. */
+  final: { shape: DayShape; size: DaySize | null; direction: MarketDayWay | null } | null
+  /** The other sessions that have a look and an ending, and those of them read on another index's prices. */
+  sessions: number
+  borrowed: number
+  endings: Partial<Record<MarketDayDimension, MarketDayEnding>>
+  skill: Record<MarketDayDimension, MarketDaySkill>
+}
+
+export type MarketDayCloseness = 'very_alike' | 'alike' | 'loosely_alike'
+
+/** A session that looks like another: how far it stands, what they share, and the rows' results on it. */
+export interface MarketDayTwin {
+  day: string
+  distance: number
+  /** The share of all pairs of sessions at most this far apart. */
+  standing: number | null
+  closeness: MarketDayCloseness | null
+  shares: string[]
+  differs: string[]
+  weekday: string
+  shape: DayShape | null
+  direction: MarketDayWay | null
+  size: DaySize | null
+  /** Read on another index's prices, from before this feed's first session: `asset` is that index. */
+  borrowed: boolean
+  asset: string | null
+  lockbox: boolean
+  results: Record<string, { percent: number; trades: number; wins: number }>
+}
+
+export type MarketDayTwinWay = 'whole' | 'start'
+
+export interface MarketDayTwins {
+  way: MarketDayTwinWay
+  /** By how it started: the minutes the sessions are compared on. */
+  minutes: number | null
+  /** The session has the figures this way compares. */
+  known: boolean
+  twins: MarketDayTwin[]
+  compared: number
+  /** The closest session whatever its distance: with no twin, how far the nearest stands. */
+  nearest: MarketDayTwin | null
+  /** Enough sessions to say anything looks like anything. */
+  enough: boolean
+  /** Each row's mean over the twins it tested, given only when it tested them all. */
+  means: Record<string, { n: number; mean: number | null }>
+}
+
+/** A session's looks after 30 and 60 minutes, and the sessions that look like it (GET …/days/{day}/alike). */
+export interface MarketDayAlike {
+  day: string
+  asset: string
+  window: string
+  status: MarketDayStatus
+  lockbox: boolean
+  /** The history counted on: its typed sessions, those of another index's prices among them, and its first day. */
+  reference: { sessions: number; borrowed: number; first: string | null }
+  early: MarketDayEarly[]
+  twins: Record<MarketDayTwinWay, MarketDayTwins>
+  most: number
+  rows: { id: string; name: string; kind?: 'real' | 'paper'; rule?: string }[]
+}
+
+export interface MarketDayTodayWindow {
+  name: string
+  label: string
+  start: string
+  end: string
+  state: 'not_started' | 'under_way' | 'over'
+  minutes_in: number | null
+  status: MarketDayStatus | null
+  type: { shape: DayShape; direction: MarketDayWay | null; size: DaySize | null } | null
+  /** Its latest look, with how the sessions that looked so ended. */
+  early: MarketDayEarly | null
+}
+
+/** The session of now, a window at a time, for the dashboard's line (GET /api/market-days/today). */
+export interface MarketDayToday {
+  day: string
+  asset: string
+  market_timezone: string
+  session: 'none' | 'not_started' | 'under_way' | 'over' | 'closed'
+  us: 'open' | 'early_close' | 'closed' | null
+  us_name: string | null
+  /** The window to say first: the one under way that began last, else the one that ended last. */
+  current: string | null
+  windows: MarketDayTodayWindow[]
+  at: string
+}
 /** Why a session has a type or not: typed, still going, without bars, too thin, without enough sessions before, or a US holiday. */
 export type MarketDayStatus = 'typed' | 'in_progress' | 'no_bars' | 'thin' | 'no_context' | 'closed'
 
@@ -602,6 +749,12 @@ export interface MarketDaySession {
   change_percent: number | null
   /** The US releases scheduled that day. */
   releases: string[]
+  /** Against the releases chosen: with one, known to be without, or not known (a kind not kept in the calendar yet). */
+  release: 'with' | 'without' | null
+  /** Where each release of its day fell against the window. */
+  release_places: Record<string, MarketDayReleasePlace | null>
+  /** What it looked like after its first minutes, the latest look it has: all that is known of one still under way. */
+  look: MarketDayLookSaid | null
   results: Record<string, MarketDayResult>
   /** The configuration that did best, none when two stand within a hair; null with fewer than two results apart. */
   best: { configuration: string | null; tied: boolean } | null
@@ -624,6 +777,8 @@ export interface MarketDayConfiguration {
   indice: string | null
   total_percent: number | null
   distinct: string[]
+  /** Its run kept its entries away from US releases: it made none around them. Null when its settings were not read. */
+  avoids_releases?: boolean | null
 }
 
 export interface MarketDayCell {
@@ -681,6 +836,13 @@ export interface MarketDays {
   windows: MarketDayWindow[]
   by: MarketDayView
   views: MarketDayView[]
+  /** The minute the two "after the first hour" views read a session's look at, and count its trades from. */
+  early_cut: number
+  /** The sessions kept by their releases, and the kinds of release that count. */
+  releases: MarketDayReleaseFilter
+  release_kinds: string[]
+  /** Every kind the calendar keeps. */
+  release_kinds_known: string[]
   market_timezone: string
   trading_timezone: string
   from: string | null

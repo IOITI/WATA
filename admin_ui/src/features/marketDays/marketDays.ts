@@ -7,12 +7,24 @@ import type {
   DayShape,
   DaySize,
   MarketDayCell,
+  MarketDayCloseness,
   MarketDayConfiguration,
   MarketDayContext,
+  MarketDayDimension,
+  MarketDayEarly,
+  MarketDayEnding,
   MarketDayFeatures,
+  MarketDayLookSaid,
   MarketDayMatrix,
+  MarketDayReleaseFilter,
+  MarketDayReleasePlace,
   MarketDaySession,
+  MarketDaySkill,
   MarketDayStatus,
+  MarketDayToday,
+  MarketDayTwin,
+  MarketDayTwins,
+  MarketDayTwinWay,
   MarketDayType,
   MarketDayView,
   MarketDayWindow,
@@ -63,6 +75,17 @@ const COLUMN_LABELS: Record<string, string> = {
   after_quiet: 'After a quiet session',
   after_normal: 'After a normal session',
   after_expansion: 'After an expansion',
+  looked_quiet: 'Looked quiet',
+  looked_normal: 'Looked normal',
+  looked_expansion: 'Looked like an expansion',
+  looked_trend_up: 'Looked like a trend up',
+  looked_trend_down: 'Looked like a trend down',
+  looked_reversal: 'Looked like a reversal',
+  looked_range: 'Looked like a range',
+  looked_mixed: 'Looked mixed',
+  with_release: 'With a release',
+  without_release: 'Without a release',
+  no_release: 'No release',
 }
 
 /** A column of the matrix, in words. */
@@ -75,7 +98,18 @@ export const VIEW_LABELS: Record<MarketDayView, string> = {
   size: 'Size',
   gap: 'Opening gap',
   before: 'Session before',
+  early_size: 'Size after its first hour',
+  early_shape: 'Shape after its first hour',
+  release: 'With or without a release',
+  release_kind: 'Kind of release',
 }
+
+/** The views by when what they read is known: only what is known in time could ever be acted on. */
+export const VIEW_GROUPS: readonly { label: string; views: readonly MarketDayView[] }[] = [
+  { label: 'Known once the session is over', views: ['shape', 'size'] },
+  { label: 'Known before the open', views: ['gap', 'before', 'release', 'release_kind'] },
+  { label: 'Known an hour in', views: ['early_size', 'early_shape'] },
+]
 
 /** What a view can be used for: a shape and a size are known at the close, a gap and the session before at the open. */
 export const VIEW_NOTES: Record<MarketDayView, string> = {
@@ -83,6 +117,14 @@ export const VIEW_NOTES: Record<MarketDayView, string> = {
   size: 'A size is known once the session is over: it says where a configuration earned, not when to run it.',
   gap: 'The gap is known at the open: a difference here could be acted on, once later sessions confirm it.',
   before: 'The session before is known before the open: a difference here could be acted on, once later sessions confirm it.',
+  early_size:
+    'What a session looks like an hour in is known then: a cell counts only the trades bought after that hour, so it is what was still to be traded once the look was known. A session without a look at its first hour is in no column.',
+  early_shape:
+    'What a session looks like an hour in is known then: a cell counts only the trades bought after that hour, so it is what was still to be traded once the look was known. A session without a look at its first hour is in no column.',
+  release:
+    'A release is scheduled ahead: a difference here could be acted on, once later sessions confirm it. A release counts for its whole session, wherever it fell: each cell says where.',
+  release_kind:
+    'A handful of sessions of each kind: read them as counts. A session with several of the kinds chosen is under the first of them.',
 }
 
 /** A reversal says which way it ended; the trends say it in their name. */
@@ -562,10 +604,296 @@ export function sessionLines(
   if (session.range_percent !== null) {
     lines.push(`Range ${plainPercent(session.range_percent)}${session.relative_range !== null ? ` (${timesOver(session.relative_range)} the usual)` : ''}`)
   }
-  if (session.releases.length > 0) lines.push(`US release${session.releases.length === 1 ? '' : 's'}: ${session.releases.join(', ')}`)
+  if (session.status === 'in_progress' && session.look) lines.push(`After ${session.look.minutes} min: ${lookLabel(session.look)}`)
+  if (session.releases.length > 0) {
+    const said = session.releases.map((event) => {
+      const place = session.release_places?.[event]
+      return place ? `${event} (${RELEASE_PLACES[place]})` : event
+    })
+    lines.push(`US release${session.releases.length === 1 ? '' : 's'}: ${said.join(', ')}`)
+  }
   if (session.lockbox) lines.push('In the lock box: results are not shown')
   for (const [id, result] of Object.entries(session.results)) {
     lines.push(`${letters[id] ?? '?'} ${configurationName(configurations, id)}: ${resultLine(result)}${result.partial ? ' (recorded in part)' : ''}`)
   }
   return lines
+}
+
+// ── what a session looked like after its first minutes ──
+
+/** A look in words: its shape, then its size for that time of day ("Range · Quiet"). A reversal's way is not said so early. */
+export function lookLabel(look: { shape: DayShape; size: DaySize | null }): string {
+  return look.size ? `${SHAPE_LABELS[look.shape]} · ${SIZE_LABELS[look.size]}` : SHAPE_LABELS[look.shape]
+}
+
+export const DIMENSION_LABELS: Record<MarketDayDimension, string> = { size: 'Size', shape: 'Shape', direction: 'Direction' }
+
+/** What each thing looked at can be expected to tell, said before the counts: they are not equally guessable. */
+export const DIMENSION_NOTES: Record<MarketDayDimension, string> = {
+  size: 'A session mostly keeps the size it starts with: volatility persists.',
+  shape: 'A shape is made by the whole session: its first minutes often look mixed.',
+  direction: 'The way of the first minutes says little of the way of the session.',
+}
+
+// An ending in the words that follow "ended": "ended quiet", "ended a range".
+const ENDED: Record<string, string> = {
+  quiet: 'quiet',
+  normal: 'normal',
+  expansion: 'an expansion',
+  trend_up: 'a trend up',
+  trend_down: 'a trend down',
+  reversal: 'a reversal',
+  range: 'a range',
+  mixed: 'mixed',
+  up: 'up',
+  down: 'down',
+}
+
+function ended(value: string): string {
+  return ENDED[value] ?? value
+}
+
+/** What the sessions counted had in common: "looked quiet", "looked like a range", "were up". */
+export function lookedPhrase(dimension: MarketDayDimension, value: string): string {
+  if (dimension === 'direction') return `were ${value}`
+  const word = ended(value)
+  return /^an? /.test(word) ? `looked like ${word}` : `looked ${word}`
+}
+
+function listed(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
+function sessionsOf(count: number): string {
+  return `${count} session${count === 1 ? '' : 's'}`
+}
+
+/**
+ * How the other sessions that looked the same ended, as counts: "Of 9 other sessions that looked quiet, 7 ended quiet
+ * and 2 normal." Counts, never a share: nine sessions are nine sessions.
+ */
+export function endingsSentence(dimension: MarketDayDimension, ending: MarketDayEnding | undefined, minutes: number): string {
+  if (!ending) {
+    return dimension === 'direction' ? `Flat after ${minutes} minutes: no way to count on.` : 'Nothing to count on.'
+  }
+  const looked = lookedPhrase(dimension, ending.looked)
+  if (ending.sessions === 0) return `No other session ${looked.replace(/^were /, 'was ')} after ${minutes} minutes.`
+  const counts = Object.entries(ending.ended)
+    .filter(([, count]) => count > 0)
+    .sort((first, second) => second[1] - first[1])
+    .map(([name, count], index) => `${count} ${index === 0 ? 'ended ' : ''}${ended(name)}`)
+  const some = ending.sessions === 1 ? `the one other session that ${looked.replace(/^were /, 'was ')}` : `${ending.sessions} other sessions that ${looked}`
+  return `Of ${some}, ${listed(counts)}.`
+}
+
+export const SKILL_LABELS: Record<MarketDaySkill['verdict'], string> = {
+  better: 'Better than the usual',
+  no_better: 'No better than the usual',
+  worse: 'Worse than the usual',
+  too_few: 'Too few to say',
+}
+
+/**
+ * What such a look has been worth, walking forward through the sessions kept: how often naming the most common ending
+ * of the sessions before that looked the same was right, against always naming the usual ending.
+ */
+export function skillSentence(skill: MarketDaySkill): string {
+  if (skill.verdict === 'too_few') {
+    return `Too few to say what such a look is worth: ${skill.guesses} guess${skill.guesses === 1 ? '' : 'es'} so far, ${skill.least} needed.`
+  }
+  const counts = `Guessing the ending from the look was right ${skill.right} of ${skill.guesses} times; always naming the usual ending, ${skill.usual_right}.`
+  if (skill.verdict === 'no_better') return `${counts} No better than the usual.`
+  return `${counts} ${SKILL_LABELS[skill.verdict]}: where the two differed, the look was right ${skill.better} times and the usual ${skill.worse} (p ${skill.p.toFixed(skill.p < 0.01 ? 3 : 2)}).`
+}
+
+/** The history a look or a twin is counted on, in a sentence. */
+export function referenceSentence(reference: { sessions: number; borrowed: number; first: string | null }): string {
+  if (reference.sessions === 0) return 'No typed session is kept to count on.'
+  const since = reference.first ? ` since ${dayLabel(reference.first, false)}` : ''
+  const borrowed =
+    reference.borrowed > 0
+      ? `, ${reference.borrowed} of them read on another provider's prices of the index, from before this feed's first session`
+      : ''
+  return `Counted on ${sessionsOf(reference.sessions)} with a type${since}${borrowed}.`
+}
+
+/** What each cut of a session's first minutes is called. */
+export function earlyTitle(early: Pick<MarketDayEarly, 'minutes' | 'look'>): string {
+  return `After ${early.minutes} minutes: ${lookLabel(early.look).toLowerCase()}`
+}
+
+/** What a look came to, once the session has its type: "Ended range · quiet, down". */
+export function endedSentence(final: MarketDayEarly['final']): string | null {
+  if (!final) return null
+  const kind = typeLabel({ shape: final.shape, direction: final.direction, size: final.size })
+  return kind ? `It ended ${kind.toLowerCase()}${final.direction && final.shape !== 'reversal' && !final.shape.startsWith('trend') ? `, ${final.direction}` : ''}.` : null
+}
+
+// ── the sessions that look like one ──
+
+export const TWIN_WAY_LABELS: Record<MarketDayTwinWay, string> = { whole: 'The whole session', start: 'How it started' }
+
+export const CLOSENESS_LABELS: Record<MarketDayCloseness, string> = {
+  very_alike: 'Very alike',
+  alike: 'Alike',
+  loosely_alike: 'Loosely alike',
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  size: 'its size',
+  straightness: 'how straight it went',
+  direction: 'its direction',
+  choppiness: 'how choppy it was',
+  timing: 'when its extremes came',
+  gap: 'its opening gap',
+  activity: 'its quote activity',
+  before: 'the session before',
+}
+
+/** What two sessions are compared on, a way at a time. */
+export function twinWayNote(way: MarketDayTwinWay, minutes: number | null): string {
+  if (way === 'whole') {
+    return 'Compared on the finished window: its size, how straight it went, its direction, how choppy it was, when its extremes came, its opening gap and its quote activity, each counted once.'
+  }
+  const first = minutes ?? 60
+  return `Compared on what was known ${first} minutes in: its opening gap, the size of the session before, and its first ${first} minutes. A result counts only the trades bought after them.`
+}
+
+/** How close a twin stands: where its distance is among all pairs of sessions. */
+export function standingSentence(standing: number | null): string {
+  if (standing === null) return 'Too few pairs of sessions to say how close this is.'
+  const closer = Math.max(0, Math.min(100, Math.round((1 - standing) * 100)))
+  return `Closer than ${closer} % of all pairs of sessions.`
+}
+
+/** What a twin shares with the session, and where it differs: "Shares its size and its direction; differs by its opening gap." */
+export function twinSentence(twin: Pick<MarketDayTwin, 'shares' | 'differs'>): string {
+  const named = (groups: readonly string[]) => listed(groups.map((group) => GROUP_LABELS[group] ?? group))
+  const shares = twin.shares.length > 0 ? `Shares ${named(twin.shares)}` : ''
+  const differs = twin.differs.length > 0 ? `${shares ? 'differs' : 'Differs'} by ${named(twin.differs)}` : ''
+  if (!shares && !differs) return 'Near on every count, close on none.'
+  return `${[shares, differs].filter(Boolean).join('; ')}.`
+}
+
+/** Why a way lists no twin; null when it lists some. */
+export function noTwinSentence(found: MarketDayTwins): string | null {
+  if (found.twins.length > 0) return null
+  if (!found.known) {
+    return found.way === 'whole'
+      ? 'This session has no type: it is compared as a whole once it is over and typed.'
+      : 'No look at its first minutes: it is compared by how it started from 30 minutes in.'
+  }
+  if (!found.enough) return 'Fewer than ten typed sessions to compare with: nothing is said to look like anything yet.'
+  if (!found.nearest) return 'No session shares enough figures with this one to be compared.'
+  return `No close twin: the nearest of ${sessionsOf(found.compared)}, ${dayLabel(found.nearest.day, false)}, is no closer to it than most pairs of sessions are to each other.`
+}
+
+/** A row's mean over the twins: given only when it tested every one of them, and said to be an illustration. */
+export function twinMeanLine(mean: { n: number; mean: number | null } | undefined, twins: number): string {
+  if (!mean || mean.n === 0) return 'Tested none of them'
+  if (mean.mean === null) return `Tested ${mean.n} of the ${twins}: no mean`
+  return `${signedPercent(mean.mean)} on average over the ${mean.n}`
+}
+
+// ── US releases ──
+
+export const RELEASE_FILTER_LABELS: Record<MarketDayReleaseFilter, string> = {
+  all: 'All',
+  with: 'With',
+  without: 'Without',
+}
+
+/** Every kind of release the calendar keeps, the four majors first: those that count unless others are chosen. */
+export const RELEASE_KINDS = ['FOMC', 'CPI', 'NFP', 'PCE', 'PPI', 'RETAIL', 'GDP', 'JOLTS'] as const
+export const MAJOR_RELEASES: readonly string[] = ['FOMC', 'CPI', 'NFP', 'PCE']
+
+export const RELEASE_PLACES: Record<MarketDayReleasePlace, string> = {
+  before: 'before the window opened',
+  inside: 'inside the window',
+  after: 'after the window closed',
+}
+
+/**
+ * Where the releases of a cell's sessions fell against the window: a release counts for its whole session, and a
+ * cell says how many came before it opened, inside it, after it closed. Null for a cell without one.
+ */
+export function releasePlacesSentence(
+  days: readonly string[],
+  sessions: readonly Pick<MarketDaySession, 'day' | 'release_places'>[],
+  kinds: readonly string[],
+): string | null {
+  const byDay = new Map(sessions.map((session) => [session.day, session.release_places ?? {}]))
+  const counts: Record<MarketDayReleasePlace, number> = { before: 0, inside: 0, after: 0 }
+  let found = 0
+  for (const day of days) {
+    for (const [event, place] of Object.entries(byDay.get(day) ?? {})) {
+      if (!place || !kinds.includes(event)) continue
+      counts[place] += 1
+      found += 1
+    }
+  }
+  if (found === 0) return null
+  const parts = (Object.keys(RELEASE_PLACES) as MarketDayReleasePlace[])
+    .filter((place) => counts[place] > 0)
+    .map((place) => `${counts[place]} ${RELEASE_PLACES[place]}`)
+  return `Its release${found === 1 ? '' : 's'}: ${listed(parts)}.`
+}
+
+/** The sessions the release views leave in no column: a kind chosen was not kept in the calendar on their day. */
+export function unknownReleases(sessions: readonly Pick<MarketDaySession, 'status' | 'matches' | 'release' | 'us'>[]): number {
+  return sessions.filter((session) => session.status === 'typed' && session.us !== 'closed' && session.release === null).length
+}
+
+// ── today, for the dashboard ──
+
+export interface TodayLine {
+  text: string
+  /** What the look has been worth, for the hint. */
+  hint: string | null
+  href: string
+}
+
+/** Where a session's panel is, through one window. */
+export function sessionHref(day: string, window?: string | null): string {
+  const params = new URLSearchParams({ day, month: monthOf(day) })
+  if (window) params.set('window', window)
+  return `/market-days?${params.toString()}`
+}
+
+/**
+ * The session of now in one line, for the dashboard: what its window under way looks like so far with how such
+ * sessions ended, or the type of the window that is over. Null on a day without a session, before it starts, and
+ * until a first window says anything. It decides nothing: no rule reads it.
+ */
+export function todayLine(today: MarketDayToday): TodayLine | null {
+  if (today.session !== 'under_way' && today.session !== 'over') return null
+  const window = today.windows.find((each) => each.name === today.current)
+  if (!window) return null
+  const href = sessionHref(today.day, window.name)
+  if (window.state === 'over') {
+    const kind = window.type ? typeLabel(window.type) : null
+    const said = kind ?? (window.status ? STATUS_LABELS[window.status].toLowerCase() : 'not computed yet')
+    return { text: `${window.label}, over: ${kind ? kind.toLowerCase() : said}`, hint: null, href }
+  }
+  const early = window.early
+  if (!early) {
+    const minutes = window.minutes_in ?? 0
+    return { text: `${window.label}, ${minutes} min in: too early for a look (30 min)`, hint: null, href }
+  }
+  const size = early.endings.size
+  const such =
+    size && size.sessions > 0 && size.most
+      ? `. Sessions that ${lookedPhrase('size', size.looked)} ended ${ended(size.most)} ${size.most_count} of ${size.sessions}`
+      : ''
+  return {
+    text: `${window.label}, after ${early.minutes} min: ${lookLabel(early.look).toLowerCase()}${such}`,
+    hint: skillSentence(early.skill.size),
+    href,
+  }
+}
+
+/** The look of a session still under way, when it has one: a session that is over has its type, or the reason it has none. */
+export function lookSoFar(session: Pick<MarketDaySession, 'status' | 'look'>): MarketDayLookSaid | null {
+  return session.status === 'in_progress' ? session.look ?? null : null
 }

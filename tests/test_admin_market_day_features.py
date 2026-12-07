@@ -312,6 +312,14 @@ def test_a_session_under_way_is_read_as_the_window_that_would_end_there():
     after_30 = window_features(bars, START, END, 99.5, upto=START + 1800)
     assert whole["early"]["30"] == {key: after_30[key] for key in whole["early"]["30"]}
     assert window_features(bars, START, END, 99.5, upto=START + 1200)["early"] == {}
+    # Each holds everything a window that ended there has: the type's own rules read it as they read a whole one.
+    for minutes in (30, 60):
+        ended_there = window_features(bars[:minutes], START, START + minutes * 60, 99.5)
+        snapshot = whole["early"][str(minutes)]
+        assert snapshot == {key: value for key, value in ended_there.items() if key not in ("start", "end", "early")}
+        assert snapshot["minutes"] == minutes and snapshot["coverage"] == 1.0 and complete(snapshot)
+        assert {"open", "high", "low", "close", "high_minute", "low_minute", "major_turns", "reversals", "longest_hole"} <= set(snapshot)
+    assert whole["early"]["60"]["first_hour"] is not None and whole["early"]["30"]["first_hour"] is None
     # Nothing of it yet.
     assert window_features(bars, START, END, upto=START - 600)["bars"] == 0
 

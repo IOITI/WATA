@@ -39,7 +39,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from statistics import median
 from zoneinfo import ZoneInfo
 
-FEATURES_VERSION = 1
+FEATURES_VERSION = 2
 
 NEW_YORK = "America/New_York"
 US_OPEN, US_CLOSE = "09:30", "16:00"
@@ -396,10 +396,30 @@ def _figures(found: list[tuple], start: float, limit: float, previous_close: flo
     return figures
 
 
-EARLY_KEYS = (
-    "change_percent", "range_percent", "volatility_percent", "efficiency_walk", "close_location", "body_share",
-    "updates", "average_crosses", "above_average_share", "gap_touched_minute",
-)
+def _measured(found: list[tuple], start: float, limit: float, previous_close: float | None) -> dict:
+    """
+    What the bars of [start, limit) say as a window of their own: its hole, its figures, its first hour and its
+    turns. The whole window's, and its first minutes' (``early``): the same rules type both.
+    """
+    edges = [start - MINUTE, *(bar[0] for bar in found), limit]
+    measured = {"longest_hole": int(max(after - before for before, after in zip(edges, edges[1:])) // MINUTE) - 1}
+    measured.update(_figures(found, start, limit, previous_close))
+    opened, spread = found[0][1], measured["high"] - measured["low"]
+    first = _within(found, start, start + FIRST_HOUR_MINUTES * MINUTE)
+    if first and limit - start >= FIRST_HOUR_MINUTES * MINUTE:
+        first_range = max(bar[2] for bar in first) - min(bar[3] for bar in first)
+        measured["first_hour"] = {
+            "range_percent": _rounded(first_range / opened * 100),
+            "share": _rounded(first_range / spread) if spread > 0 else None,
+            "change_percent": _rounded((first[-1][4] - opened) / opened * 100),
+        }
+    else:
+        measured["first_hour"] = None
+    closes = [bar[4] for bar in found]
+    measured["reversals"] = {f"{size:g}": reversals(closes, opened * size / 100) for size in REVERSAL_LADDER}
+    # The turns of half the window's own range: one for a V, a dozen for a chop of the same range.
+    measured["major_turns"] = reversals(closes, spread / 2) if spread > 0 else 0
+    return measured
 
 
 def window_features(bars: list[tuple], start: float, end: float, previous_close: float | None = None,
@@ -407,7 +427,9 @@ def window_features(bars: list[tuple], start: float, end: float, previous_close:
     """
     The figures of a window of minute ``bars`` (``mid_bars``). ``previous_close`` is the close its gap is measured
     against. ``upto`` reads a session still under way: only the minutes over by then count, and the answer is the
-    one the window would give if it ended there (``partial``).
+    one the window would give if it ended there (``partial``). ``early`` keeps the window as it stood 30 and 60
+    minutes in, each the whole set of figures a window that ended there would have (since ``FEATURES_VERSION`` 2:
+    the type's own rules read them, src/admin/market_day_early.py).
     """
     limit = end if upto is None else max(start, min(end, upto - (upto - start) % MINUTE))
     found = _within(bars, start, limit)
@@ -420,31 +442,16 @@ def window_features(bars: list[tuple], start: float, end: float, previous_close:
         features["partial"] = True
     if len(found) < LEAST_BARS:
         return features
-    edges = [start - MINUTE, *(bar[0] for bar in found), limit]
-    features["longest_hole"] = int(max(after - before for before, after in zip(edges, edges[1:])) // MINUTE) - 1
-    features.update(_figures(found, start, limit, previous_close))
-    opened, spread = found[0][1], features["high"] - features["low"]
-    first = _within(found, start, start + FIRST_HOUR_MINUTES * MINUTE)
-    if first and limit - start >= FIRST_HOUR_MINUTES * MINUTE:
-        first_range = max(bar[2] for bar in first) - min(bar[3] for bar in first)
-        features["first_hour"] = {
-            "range_percent": _rounded(first_range / opened * 100),
-            "share": _rounded(first_range / spread) if spread > 0 else None,
-            "change_percent": _rounded((first[-1][4] - opened) / opened * 100),
-        }
-    else:
-        features["first_hour"] = None
-    closes = [bar[4] for bar in found]
-    features["reversals"] = {f"{size:g}": reversals(closes, opened * size / 100) for size in REVERSAL_LADDER}
-    # The turns of half the window's own range: one for a V, a dozen for a chop of the same range.
-    features["major_turns"] = reversals(closes, spread / 2) if spread > 0 else 0
+    features.update(_measured(found, start, limit, previous_close))
     early = {}
     for minutes_in in EARLY_MINUTES:
         cut = start + minutes_in * MINUTE
         head = _within(found, start, cut)
         if cut <= limit and len(head) >= LEAST_BARS:
-            figures = _figures(head, start, cut, previous_close)
-            early[str(minutes_in)] = {key: figures[key] for key in EARLY_KEYS}
+            early[str(minutes_in)] = {
+                "minutes": minutes_in, "bars": len(head), "coverage": _rounded(len(head) / minutes_in),
+                **_measured(head, start, cut, previous_close),
+            }
     features["early"] = early
     return features
 

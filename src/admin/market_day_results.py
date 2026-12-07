@@ -49,16 +49,26 @@ def moment_of(text) -> float | None:
     return moment.timestamp()
 
 
-def session_results(days: list[dict], trades: list[dict], sessions: dict[str, dict]) -> dict:
+def _later(ordered: list[dict], start: float, minutes: int) -> dict:
+    """The result of the trades of a window bought from its ``minutes``-th minute on, in the order they closed."""
+    late = [trade for trade in ordered if (moment_of((trade.get("entry") or {}).get("filled_at")) or 0) >= start + minutes * 60]
+    results = [float(trade["performance_percent"]) for trade in late]
+    return {"percent": compounded(results), "trades": len(late), "wins": sum(result > 0 for result in results)}
+
+
+def session_results(days: list[dict], trades: list[dict], sessions: dict[str, dict], after: tuple[int, ...] = ()) -> dict:
     """
     A run's result in each window of each session. ``sessions`` gives, by session day, ``{"run_day": the run's day
     the session is tested by, "windows": {name: (start, end)}}``. The answer, by session day, is
     ``{"status", "partial", "windows": {name: {...}}}`` for the sessions whose run day the run has, and
-    ``outside``: the trades bought in no window of any session.
+    ``outside``: the trades bought in no window of any session. ``after``: minutes into each window from which
+    the trades are counted again alone (``after`` of each result, by minute): what a look at the window's first
+    minutes could have been used for, the trades bought before it left out.
     """
     by_day = {str(day.get("day")): day for day in days}
     found: dict[str, dict] = {}
     placed: dict[tuple[str, str], list[dict]] = {}
+    starts: dict[tuple[str, str], float] = {}
     spans = []
     for session, described in sessions.items():
         run_day = by_day.get(described["run_day"])
@@ -68,6 +78,7 @@ def session_results(days: list[dict], trades: list[dict], sessions: dict[str, di
         for name, (start, end) in described["windows"].items():
             spans.append((start, end, session, name))
             placed[(session, name)] = []
+            starts[(session, name)] = start
     outside = 0
     for trade in trades:
         filled = moment_of((trade.get("entry") or {}).get("filled_at"))
@@ -95,6 +106,8 @@ def session_results(days: list[dict], trades: list[dict], sessions: dict[str, di
             "carried": any(CARRIED in (trade.get("flags") or []) for trade in ordered),
             "trade_ids": [trade.get("id") for trade in ordered],
         }
+        if after:
+            entry["windows"][name]["after"] = {str(minutes): _later(ordered, starts[(session, name)], minutes) for minutes in after}
     return {"sessions": found, "outside": outside}
 
 

@@ -32,6 +32,27 @@ export function marketDayQuery(
   } as const
 }
 
+/** A session's looks after its first minutes and the sessions like it, through one window. */
+export function marketDayAlikeQuery(
+  day: string,
+  params: { asset?: string; window?: string; configurations?: readonly string[]; real?: boolean },
+) {
+  return {
+    queryKey: [...MARKET_DAYS_KEY, 'alike', day, params],
+    queryFn: () => api.marketDayAlike(day, params),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  } as const
+}
+
+/** The session of now, for the dashboard's line: it goes on, so it is read again each minute. */
+export const MARKET_DAYS_TODAY_QUERY = {
+  queryKey: [...MARKET_DAYS_KEY, 'today'],
+  queryFn: api.marketDaysToday,
+  staleTime: 30_000,
+  refetchInterval: 60_000,
+} as const
+
 export const MARKET_DAY_SETTINGS_QUERY = {
   queryKey: [...MARKET_DAYS_KEY, 'settings'],
   queryFn: api.marketDaySettings,
