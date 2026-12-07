@@ -22,6 +22,7 @@ import {
 
 import {
   bestMark,
+  DIMENSION_NOTES,
   earlyTitle,
   endedSentence,
   endingsSentence,
@@ -356,7 +357,11 @@ describe('what a session looked like after its first minutes', () => {
     expect(endingsSentence('shape', seen.endings.shape, 60)).toBe(
       'Of 12 other sessions that looked like a range, 5 ended a range, 4 mixed, 2 a trend up and 1 a trend down.',
     )
-    expect(endingsSentence('direction', seen.endings.direction, 60)).toBe('Of 80 other sessions that were up, 43 ended up and 37 down.')
+    // A direction is counted on what the session did from those minutes on, and says so.
+    expect(endingsSentence('direction', seen.endings.direction, 60)).toBe(
+      'Of 80 other sessions that were up, 43 went up and 37 down from there.',
+    )
+    expect(DIMENSION_NOTES.direction).toContain('from the end of those minutes to its close')
     expect(endingsSentence('size', { looked: 'expansion', sessions: 1, ended: { quiet: 0, normal: 0, expansion: 1 }, most: 'expansion', most_count: 1 }, 30)).toBe(
       'Of the one other session that looked like an expansion, 1 ended an expansion.',
     )

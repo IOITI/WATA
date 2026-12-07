@@ -67,7 +67,8 @@ from src.logging_helper.redaction import redact
 # (pine_delete, backtest_remove), set the lock box, measure the turbo model again or export a week of bars; job_wait
 # is waited for here. The configurations it screens by eye (pine_signals, chart_view, luxalgo_view) are written down
 # as trials of their family (exp_trials). Claude's own shadow rules are kept as the MCP endpoint keeps them
-# (rule_shadow_*): gated by admin.mcp.shadow_rules, never live, the endpoint's only change of a mode. Its memory is read
+# (rule_shadow_*): gated by admin.mcp.shadow_rules, never live, the endpoint's only change of a mode. The Market days
+# page is read as Claude Code reads it (market_days: read only, its thresholds the operator's). Its memory is read
 # as Claude Code reads it (memory_*), when it has its memory.
 MEMORY_READS = ("memory_list", "memory_read")
 AGENT_TOOLS = (
@@ -78,7 +79,7 @@ AGENT_TOOLS = (
     "backtest_options", "backtest_list", "backtest_result", "backtest_trades", "backtest_days", "backtest_signals",
     "backtest_compare", "backtest_start", "backtest_derive", "backtest_wait",
     "turbo_model", "rule_list", "edge_watch", "rule_compare", "rule_live_check", "rule_shadow_save", "rule_shadow_remove",
-    "rule_set_reference", "exp_new", "exp_get", "exp_trials", "exp_conclude", *MEMORY_READS,
+    "rule_set_reference", "market_days", "exp_new", "exp_get", "exp_trials", "exp_conclude", *MEMORY_READS,
 )
 PROPOSE_SCRIPT = "propose_script_change"
 PROPOSE_RULE = "propose_rule_change"

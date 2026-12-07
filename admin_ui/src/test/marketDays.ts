@@ -247,7 +247,7 @@ export function early(minutes = 60, changes: Partial<MarketDayEarly> = {}): Mark
   return {
     minutes,
     look: { shape: 'range', size: 'quiet', direction: 'up', range_percent: 0.3, relative_range: 0.6, median_range_percent: 0.5, change_percent: 0.05, reversals: 3, sessions_before: 10 },
-    final: { shape: 'trend_up', size: 'expansion', direction: 'up' },
+    final: { shape: 'trend_up', size: 'expansion', direction: 'up', rest: 'up' },
     sessions: 150, borrowed: 120,
     endings: {
       size: { looked: 'quiet', sessions: 9, ended: { quiet: 7, normal: 2, expansion: 0 }, most: 'quiet', most_count: 7 },

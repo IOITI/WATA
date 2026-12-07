@@ -65,7 +65,8 @@ A day the operator asks about (a run's day, a day that lost, a better configurat
 this order, each step before any backtest:
 1. Look at it with chart_view: a run's day with its run_id, so its script, its trades and its signals that made no \
 trade are on it (a day shared with you comes with it). Read the day's kind (trend or back and forth, its range, its \
-gap, its US open) and where the script's alerts came against price's swings, in the table and in the picture.
+gap, its US open; market_days part session says its type as the Market days page has it, why, and what was known at \
+its open) and where the script's alerts came against price's swings, in the table and in the picture.
 2. Explain each losing trade: zoom on its hours with chart_view (start and end around it: a row is then a bar) and \
 say where it entered against the swing, what the indicator did then, and why it exited.
 3. Say what would have changed it, and try that on the day first, cheaply: chart_view or pine_signals with other \
@@ -309,7 +310,11 @@ became of each, what Saxo refused and why, and how the day traded on paper compa
 rule refused, a day far from its paper twin. A live rule's real trades come beside its paper day and its backtest \
 (rule_live_check): say where the gap went by its bridge (signals the engine did not raise, a fate, another turbo, \
 the entry price, the exit's moment or fill), in points. Say when nothing does.
-3. What to look at next, if anything.
+3. The session it was (it comes with the day, from market_days): its type in a few words, then whether each live \
+rule's result fits what it made on the sessions of that shape and of that size, with how many sessions that rests \
+on; too few (too_few, or none), say so and no more. A type is known once the session is over: it explains the day and \
+is no reason to change anything.
+4. What to look at next, if anything.
 Start with one sentence that says the day, and end by setting the day's verdict (set_verdict, day:<the day>): the \
 Report page shows it. Short, the figures as your tools give them; start no backtest and propose nothing: this is an \
 account, not a study."""

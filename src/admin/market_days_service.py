@@ -128,8 +128,11 @@ BEFORE_WINDOW, INSIDE_WINDOW, AFTER_WINDOW = "before", "inside", "after"
 NO_SESSION, NOT_STARTED, UNDER_WAY, OVER = "none", "not_started", "under_way", "over"
 
 
-class Unreadable(Exception):
-    """A kept file that is there and cannot be read: said, and never written over."""
+class Unreadable(NotPossible):
+    """
+    A kept file that is there and cannot be read: said, and never written over. A ``NotPossible``, so that whoever
+    reads the service without its own word for it (the MCP tool) still says why in words.
+    """
 
 
 class NoSuchSession(LookupError):

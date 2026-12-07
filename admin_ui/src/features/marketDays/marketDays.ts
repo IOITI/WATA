@@ -628,11 +628,12 @@ export function lookLabel(look: { shape: DayShape; size: DaySize | null }): stri
 
 export const DIMENSION_LABELS: Record<MarketDayDimension, string> = { size: 'Size', shape: 'Shape', direction: 'Direction' }
 
-/** What each thing looked at can be expected to tell, said before the counts: they are not equally guessable. */
+/** What each thing looked at is, and what it is set against, said before the counts. */
 export const DIMENSION_NOTES: Record<MarketDayDimension, string> = {
-  size: 'A session mostly keeps the size it starts with: volatility persists.',
+  size: 'The range of the first minutes against the same minutes of the ten sessions before: large or small for this time of day, set against the size the session ended with.',
   shape: 'A shape is made by the whole session: its first minutes often look mixed.',
-  direction: 'The way of the first minutes says little of the way of the session.',
+  direction:
+    'Counted on what the session did from the end of those minutes to its close. Its whole move is not counted: the first minutes are part of it, and agree with it more often than a coin by construction.',
 }
 
 // An ending in the words that follow "ended": "ended quiet", "ended a range".
@@ -671,7 +672,8 @@ function sessionsOf(count: number): string {
 
 /**
  * How the other sessions that looked the same ended, as counts: "Of 9 other sessions that looked quiet, 7 ended quiet
- * and 2 normal." Counts, never a share: nine sessions are nine sessions.
+ * and 2 normal." Counts, never a share: nine sessions are nine sessions. A direction is counted on what the session
+ * did from those minutes on: "Of 80 other sessions that were up, 43 went up and 37 down from there."
  */
 export function endingsSentence(dimension: MarketDayDimension, ending: MarketDayEnding | undefined, minutes: number): string {
   if (!ending) {
@@ -679,12 +681,13 @@ export function endingsSentence(dimension: MarketDayDimension, ending: MarketDay
   }
   const looked = lookedPhrase(dimension, ending.looked)
   if (ending.sessions === 0) return `No other session ${looked.replace(/^were /, 'was ')} after ${minutes} minutes.`
+  const verb = dimension === 'direction' ? 'went ' : 'ended '
   const counts = Object.entries(ending.ended)
     .filter(([, count]) => count > 0)
     .sort((first, second) => second[1] - first[1])
-    .map(([name, count], index) => `${count} ${index === 0 ? 'ended ' : ''}${ended(name)}`)
+    .map(([name, count], index) => `${count} ${index === 0 ? verb : ''}${ended(name)}`)
   const some = ending.sessions === 1 ? `the one other session that ${looked.replace(/^were /, 'was ')}` : `${ending.sessions} other sessions that ${looked}`
-  return `Of ${some}, ${listed(counts)}.`
+  return `Of ${some}, ${listed(counts)}${dimension === 'direction' ? ' from there' : ''}.`
 }
 
 export const SKILL_LABELS: Record<MarketDaySkill['verdict'], string> = {

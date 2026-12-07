@@ -1331,6 +1331,70 @@ async def _live_rules(session, request: int) -> list[tuple[str, str]]:
             if isinstance(rule, dict) and rule.get("mode") == "live" and rule.get("id")]
 
 
+# What a day shares of its session (market_days, part session): its types, why, and what was known at its open. The
+# sessions like it, the counts of how such starts ended and the whole table stay the tool's, asked when they matter.
+SESSION_SHARED = ("day", "weekday", "us", "us_name", "window", "windows", "type", "status", "why", "known_at_open",
+                  "lockbox")
+SESSION_FIGURES = ("change_percent", "range_percent", "efficiency_walk", "close_location", "gap_percent")
+SESSION_AGAINST = ("relative_range", "median_range_percent", "sessions_before", "borrowed")
+LOOK_SHARED = ("shape", "size", "direction")
+# The views a typed session's usual results are read by: what it was, once over.
+USUAL_BY = ("shape", "size")
+
+
+def _usual(table: dict, column: str) -> list[dict]:
+    """Each row's cell of one kind of session, with the row's every session beside it: a cell is never read alone."""
+    return [{"id": row.get("id"), "name": row.get("name"), "on_such_sessions": (row.get("cells") or {}).get(column),
+             "on_all_its_sessions": row.get("all")}
+            for row in table.get("rows") or [] if (row.get("cells") or {}).get(column) is not None]
+
+
+async def _session_said(session, day: str, request: int, results: bool = True) -> str | None:
+    """
+    The session a day was, as the Market days page reads it (market_days): its type through each window and why,
+    what was known at its open and its releases; with ``results``, each row's result on it and, once it has its
+    type, what each row made on the sessions of its shape and of its size, every figure with how many sessions it
+    rests on. None for an agent without the tool; a session that cannot be read says why.
+    """
+    if not session.offers("market_days"):
+        return None
+    read = await session.call("market_days", {"part": "session", "day": day}, request)
+    if read.is_error:
+        return f"(not read: {read.text})"
+    try:
+        found = json.loads(read.text)
+        said = {key: found[key] for key in SESSION_SHARED if key in found}
+        said["figures"] = {key: found["figures"][key] for key in SESSION_FIGURES if key in (found.get("figures") or {})}
+        said["against_the_sessions_before"] = {key: value for key, value in (found.get("against_the_sessions_before") or {}).items()
+                                               if key in SESSION_AGAINST}
+        said["after_its_first_minutes"] = [
+            {"minutes": early.get("minutes"), "look": {key: (early.get("look") or {}).get(key) for key in LOOK_SHARED}}
+            for early in found.get("after_its_first_minutes") or [] if early.get("look")]
+        if results:
+            said["results"], said["untested"] = found.get("results") or [], found.get("untested") or []
+        kind = found.get("type") or {}
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return read.text
+    text = json.dumps({key: value for key, value in said.items() if value not in (None, [], {})},
+                      ensure_ascii=False, separators=(",", ":"))
+    if not results or not kind.get("shape"):
+        return text
+    usual = {}
+    for by in USUAL_BY:
+        table = await session.call("market_days", {"part": "table", "by": by}, request)
+        try:
+            rows = _usual(json.loads(table.text), kind[by]) if not table.is_error else []
+        except (TypeError, ValueError, AttributeError, KeyError):
+            rows = []
+        if rows:
+            usual[f"{by}_{kind[by]}"] = rows
+    if usual:
+        text += ("\n\nWhat each row made on the sessions of that shape and of that size (mean of the sessions' results, "
+                 "n how many sessions, too_few when they are too few to call usual; this session is among them once "
+                 "its result is in):\n" + json.dumps(usual, ensure_ascii=False, separators=(",", ":")))
+    return text
+
+
 async def _shared_trading(session, subject: dict, request: int, paper: str | None = None) -> str:
     """
     A position, a signal, a day or an incident, as the agent's tools read it at
@@ -1359,6 +1423,10 @@ async def _shared_trading(session, subject: dict, request: int, paper: str | Non
         for rule_id, name in (await _live_rules(session, request))[:LIVE_RULES_SHARED]:
             parts.append((f"The live rule {name!r} ({rule_id}): its real trades beside its paper day and its backtest",
                           await read("rule_live_check", {"rule_id": rule_id, "part": "day", "day": day})))
+        kind_of_day = await _session_said(session, day, request)
+        if kind_of_day is not None:
+            parts.append(("The session it was (market_days: its type is known once it is over, and explains; only "
+                          "what was known at its open could have been acted on)", kind_of_day))
         return subject_text("the trading day", day, "\n\n".join(f"{name}:\n{text}" for name, text in parts))
     if kind == SIGNAL:
         listed = await session.call("data_signals", {"start_day": subject["day"], "kind": "received", "limit": 500},
@@ -1495,6 +1563,10 @@ async def _shared_run_day(session, subject: dict, request: int, run: str):
             parts.append(losing)
         if getattr(viewed, "picture", None) is not None:
             pictures.append((viewed.picture, viewed.picture_title, "chart_view"))
+    kind_of_day = await _session_said(session, day, request, results=False)
+    if kind_of_day is not None:
+        parts.append("The session that day was (market_days: its type through each window and why, what was known at "
+                     f"its open; part session gives the sessions most like it):\n{kind_of_day}")
     parts.append(f"A verdict on this day goes on the run (run:{subject['id']}): the day is not one of WATA's own "
                  "trading days.")
     text = subject_text("a day of the backtest run", f"{subject.get('label') or subject['id']} ({subject['id']})",

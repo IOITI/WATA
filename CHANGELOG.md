@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.112.0 - Market days: Claude reads them, and the first minutes measured on the real history
+
+**Release date:** 2026-12-07
+
+- **A read-only tool for Claude, `market_days`** (the MCP endpoint's 48th, and the AI agent's): the sessions of a period with their type and each row's result; one session whole (why it has its type, what was known at its open, its look after 30 and 60 minutes with how such sessions ended and what such a look has been worth, the sessions most like it); the table by any view, every cell with the number of its sessions, "too few" said, and when the view's columns are known; today's session. It reaches the page through four reads and nothing else: the thresholds and the windows stay the operator's.
+- **Its description says how to read it**: a type is known once the session is over, it explains a day and cannot choose a strategy for it; only what was known at the open (gap, session before, releases) or 60 minutes in could be acted on; a cell, a count or a twin is a hypothesis for an experiment, never a finding; lock-box sessions have no result.
+- **A trading day shared with the AI agent comes with the session it was**, and so does the daily debrief: its type through each window and why, what was known at its open and its releases, each row's result on it, and what each row made on the sessions of that shape and of that size, each with the number of sessions it rests on. The debrief now says whether each live rule's day fits such sessions, or that they are too few to say, and that a type explains and is no reason to change anything. A day of a backtest shared with the agent comes with the session's type.
+- **Changed: a look's direction is counted on the rest of the session.** v0.111.0 counted how the sessions that were up after their first minutes *ended* (their whole move, open to close). The first minutes are part of that move, so the two agree more often than a coin by construction, and most where those minutes are the busiest: on the real history the US session's whole move went the way of its first half hour 132 times of 197, and the page would have called that look "better than the usual". The line now counts what the session did from the end of those minutes to its close ("Of 104 other sessions that were up, 54 went up and 50 down from there"), which is all that was not known then: 93 of 197. Its hint says why.
+- **Measured on the real history** (7 December 2026: the feed's 35 typed sessions and 160 of Dukascopy's from before its first, walking forward on 185 to 187 guesses): no look after 30 or 60 minutes, through any window, named the session's size, its shape or its next direction better than always naming the usual ending. The size after the US session's first hour was right 114 times of 187 against 111 for the usual. The page's hint on size no longer says that a session keeps the size it starts with: the counts show a quiet first hour rarely becomes an expansion, and the walk forward that this is not enough to guess better.
+- **Fixed in the tool before its release**: a result of 0 (a tested session without a trade) was left out of an answer with what is empty.
+- `src/admin/mcp_server/tools/market.py`, `MarketDayReads` of the facade, `_session_said` in `src/admin/agent/service.py`, `rest_of` and `ENDS` in `src/admin/market_day_early.py`. Changes the admin alone; no run turns "Older code", and no session is computed again.
+
 ## v0.111.0 - Market days: after the first hour, sessions alike, and US releases
 
 **Release date:** 2026-12-07

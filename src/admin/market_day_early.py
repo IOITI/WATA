@@ -9,12 +9,19 @@ size is set against the median range of the same first minutes of the ten comple
 
 **What it is worth is counted, never assumed.** A look is followed by an ending, and the page says the counts: of
 the sessions that looked quiet after an hour, how many ended quiet. Size, shape and direction are counted apart,
-because they are not equally guessable: a session's size persists (a quiet first hour is mostly a quiet day), its
-direction after an hour is close to a coin toss, and on thirty minutes most looks are "mixed". ``skill`` measures
-it honestly, walking forward: at each session, name the most common ending of the sessions *before it* that looked
+because they are not equally guessable, and on thirty minutes most looks are "mixed". ``skill`` measures it
+honestly, walking forward: at each session, name the most common ending of the sessions *before it* that looked
 the same, and compare with always naming the usual ending of the sessions before it. The two are compared guess by
 guess (an exact sign test on the guesses where one was right and the other wrong); "no better than the usual" is
 the answer more often than not, and under ``LEAST_GUESSES`` nothing is said at all.
+
+**The direction is counted on the rest of the session** (``rest_of``: from the end of the first minutes to the
+close), never on the session's whole move: the first minutes are part of that move, so their way agrees with it
+more often than a coin toss by construction, and most of all where they are the session's busiest (the US open).
+Measured on the real history of 7 December 2026 (197 US sessions, 162 of them Dukascopy's), the US session's whole
+move went the way of its first half hour 132 times, where a walk without memory gives about 116 with even minutes
+and more with a busy start: nothing that could have been traded. From there on it went the same way 93 times. What
+the session does after the cut is all that was not known at it.
 
 Sessions are taken as independent, which a market's days are not quite; a look decides nothing, no rule reads it.
 """
@@ -28,6 +35,10 @@ MINUTES = kinds.EARLY_MINUTES
 SIZE, SHAPE, DIRECTION = "size", "shape", "direction"
 DIMENSIONS = (SIZE, SHAPE, DIRECTION)
 UP, DOWN = "up", "down"
+# The way a session went from the end of its first minutes to its close: what a look's direction is set against.
+REST = "rest"
+# What each dimension of a look is set against, of how the session ended.
+ENDS = {SIZE: SIZE, SHAPE: SHAPE, DIRECTION: REST}
 # Each dimension's endings, in the order they are listed and ties are broken.
 ENDINGS = {SIZE: kinds.SIZES, SHAPE: kinds.SHAPES, DIRECTION: (UP, DOWN)}
 # Sessions before a session, under which the walk forward makes no guess for it.
@@ -55,17 +66,32 @@ def cut_of(features: dict | None, minutes: int) -> dict | None:
     return cut
 
 
-def ending_of(row: dict) -> dict | None:
-    """How a typed session ended: its shape, its size, and the way it went from open to close."""
+def rest_of(features: dict | None, cut: dict | None) -> str | None:
+    """The way a window went from the end of its first minutes to its close: all of its move not known at the cut."""
+    close, at_cut = (features or {}).get("close"), (cut or {}).get("close")
+    if isinstance(close, bool) or isinstance(at_cut, bool) or not isinstance(close, (int, float)) \
+            or not isinstance(at_cut, (int, float)):
+        return None
+    return way_of(close - at_cut)
+
+
+def ending_of(row: dict, cut: dict | None = None) -> dict | None:
+    """
+    How a typed session ended: its shape, its size, the way it went from open to close and, given its figures at a
+    cut, the way it went from there on (``rest``).
+    """
     kind = row.get("type")
     if not kind:
         return None
-    return {SHAPE: kind["shape"], SIZE: kind["size"], DIRECTION: way_of((row.get("features") or {}).get("change_percent"))}
+    features = row.get("features") or {}
+    return {SHAPE: kind["shape"], SIZE: kind["size"], DIRECTION: way_of(features.get("change_percent")),
+            REST: rest_of(features, cut)}
 
 
 def looks(rows: list[dict], minutes: int, thresholds: dict, min_coverage: float = kinds.MIN_COVERAGE) -> list[dict]:
     """
-    Each session's look after its first ``minutes`` and how it ended, oldest first: ``{"day", "look", "final"}``.
+    Each session's look after its first ``minutes`` and how it ended, oldest first: ``{"day", "look", "final"}``
+    (``final`` with the way the session went from those minutes on, ``rest``).
     ``rows`` are one window's typed rows in order (an index's own, or its reference's: another index's sessions
     before its first). ``look`` is None without the figures at the cut, with too few of its minutes, or with fewer
     than ``LEAST_CONTEXT`` sessions before to set its range against; ``final`` None for a session without a type
@@ -88,7 +114,7 @@ def looks(rows: list[dict], minutes: int, thresholds: dict, min_coverage: float 
                 }
             if row.get("us") == kinds.US_OPEN_DAY:
                 earlier.append({"range_percent": cut["range_percent"], "activity": None})
-        found.append({"day": row["day"], "look": look, "final": ending_of(row), "borrowed": bool(row.get("borrowed"))})
+        found.append({"day": row["day"], "look": look, "final": ending_of(row, cut), "borrowed": bool(row.get("borrowed"))})
     return found
 
 
@@ -104,16 +130,18 @@ def endings(pairs: list[dict], look: dict | None, *, leave: str | None = None) -
     """
     How the other sessions that looked like ``look`` ended, a dimension at a time:
     ``{dimension: {"looked", "sessions", "ended": {ending: count}, "most", "most_count"}}``. ``leave`` is the
-    session the look is of, never counted among them. A dimension the look does not name is left out.
+    session the look is of, never counted among them. A dimension the look does not name is left out. A look's
+    direction is set against the way the session went from there on (``ENDS``), its size and shape against the
+    session's own.
     """
     found = {}
     for dimension in DIMENSIONS:
         looked = (look or {}).get(dimension)
         if looked is None:
             continue
-        alike = [pair["final"][dimension] for pair in pairs
+        alike = [pair["final"][ENDS[dimension]] for pair in pairs
                  if pair["day"] != leave and pair["look"] and pair["final"]
-                 and pair["look"].get(dimension) == looked and pair["final"].get(dimension) is not None]
+                 and pair["look"].get(dimension) == looked and pair["final"].get(ENDS[dimension]) is not None]
         counts = Counter(alike)
         most = _most(counts, ENDINGS[dimension])
         found[dimension] = {
@@ -146,7 +174,7 @@ def skill(pairs: list[dict], dimension: str) -> dict:
     guesses = right = usual_right = better = worse = 0
     for pair in pairs:
         early = (pair.get("look") or {}).get(dimension)
-        final = (pair.get("final") or {}).get(dimension)
+        final = (pair.get("final") or {}).get(ENDS[dimension])
         if early is None or final is None:
             continue
         if len(seen) >= LEAST_BEFORE:

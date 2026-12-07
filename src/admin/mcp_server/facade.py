@@ -139,6 +139,26 @@ class LiveCheckReads:
     day: Callable[..., Any]
 
 
+def _market_day_reads(service) -> "MarketDayReads | None":
+    if service is None:
+        return None
+    return MarketDayReads(overview=service.overview, day=service.day, alike=service.alike, today=service.today)
+
+
+@dataclass
+class MarketDayReads:
+    """
+    What the tools may read of the Market days page (src/admin/market_days_service.py): the sessions of a period with
+    their types and the configurations set against the kinds of day, a session whole, what it looked like after its
+    first minutes with the sessions like it, and the session of now. Never the service itself, which saves the page's
+    thresholds and computes sessions again.
+    """
+    overview: Callable[..., Any]
+    day: Callable[..., Any]
+    alike: Callable[..., Any]
+    today: Callable[..., Any]
+
+
 @dataclass
 class ResearchServices:
     version: str
@@ -182,6 +202,8 @@ class ResearchServices:
     forward: ForwardReads | None = None
     # A rule's real trades, paper days and backtest side by side: read here, never linked nor asked.
     live_check: LiveCheckReads | None = None
+    # What kind of day each session was, and how each configuration did on it: read here, its settings never saved.
+    market_days: MarketDayReads | None = None
     clock: Callable[[], float] = field(default=time.time)
     # A request's idempotency key and the run it made: a request sent again is not queued twice.
     asked: dict = field(default_factory=dict)
@@ -216,6 +238,8 @@ class ResearchServices:
             rule_checks=getattr(ctx, "rule_checks", None),
             forward=_forward_reads(getattr(ctx, "forward", None)) if ctx.settings.backtests_enabled else None,
             live_check=_live_check_reads(getattr(ctx, "live_check", None)) if ctx.settings.backtests_enabled else None,
+            # The sessions are typed whether backtests are on or not: without them, they come without results.
+            market_days=_market_day_reads(getattr(ctx, "market_days", None)),
         )
 
     def service(self):

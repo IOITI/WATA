@@ -199,6 +199,110 @@ def test_a_day_is_shared_with_how_it_traded_on_paper(agent):
     assert text.endswith("traded on paper under the live settings:\nNo entry signal that day.")
 
 
+SESSION = {
+    "day": "2026-11-24", "weekday": "Tuesday", "asset": "capital/US100", "us": "open", "window": "day",
+    "windows": {"day": {"label": "Trading hours", "status": "typed", "type": {"shape": "trend_up", "direction": "up", "size": "expansion"}},
+                "us": {"label": "US session", "status": "typed", "type": {"shape": "range", "direction": "up", "size": "normal"}}},
+    "type": {"shape": "trend_up", "direction": "up", "size": "expansion"}, "status": "typed",
+    "why": [{"shape": "trend_up", "direction": "up", "held": True, "checks": [["efficiency_walk", 3.4, "at_least", 2.0, True]]}],
+    "figures": {"start": "2026-11-24T07:00:00Z", "open": 25000.0, "change_percent": 1.2, "range_percent": 1.6,
+                "efficiency_walk": 3.4, "close_location": 0.97, "gap_percent": 0.4, "major_turns": 0},
+    "against_the_sessions_before": {"relative_range": 1.7, "median_range_percent": 0.94, "sessions_before": 10, "reversals": 0},
+    "known_at_open": {"gap": "gap_up", "gap_percent": 0.4, "weekday": "Tuesday",
+                      "releases_scheduled": [{"event": "CPI", "time_new_york": "08:30", "at": "2026-11-24T13:30:00Z"}]},
+    "results": [{"id": "real-f13986be5e9b", "name": "Kernel R60, real", "kind": "real", "percent": 2.8, "trades": 1, "wins": 1}],
+    "untested": [{"id": "bbbbbbbbbbbb", "why": "outside its days"}],
+    "after_its_first_minutes": [{"minutes": 60, "look": {"shape": "mixed", "size": "expansion", "direction": "up", "range_percent": 0.4},
+                                 "ended": {"shape": "trend_up"}, "endings": {"size": {"sessions": 4}}, "worth": {"size": {"verdict": "too_few"}}}],
+    "sessions_like_it": {"whole": {"twins": [{"day": "2026-11-05"}]}}, "note": "worth: walking forward…",
+}
+TABLES = {
+    "shape": {"by": "shape", "rows": [{"id": "real-f13986be5e9b", "name": "Kernel R60, real", "all": {"n": 9, "mean": 0.4},
+                                       "cells": {"trend_up": {"n": 3, "mean": 1.9, "up": 3, "down": 0, "too_few": True},
+                                                 "range": {"n": 4, "mean": -0.8}}}]},
+    "size": {"by": "size", "rows": [{"id": "real-f13986be5e9b", "name": "Kernel R60, real", "all": {"n": 9, "mean": 0.4},
+                                      "cells": {"expansion": {"n": 5, "mean": 1.1, "up": 4, "down": 1}}}]},
+}
+
+
+class Days(Session):
+    """A request whose market_days answers by part, as the tool does."""
+
+    def __init__(self, session=None, refused=None, **given):
+        super().__init__(**given)
+        self.session, self.refused = SESSION if session is None else session, refused
+
+    async def call(self, name, arguments, request, **_):
+        if name != "market_days":
+            return await super().call(name, arguments, request)
+        self.asked.append((name, arguments))
+        if self.refused:
+            return ToolAnswer(self.refused, is_error=True)
+        if arguments["part"] == "session":
+            return ToolAnswer(json.dumps(self.session))
+        return ToolAnswer(json.dumps(TABLES[arguments["by"]]))
+
+
+DAY = {"kind": "day", "id": "2026-11-24", "label": "the day"}
+
+
+def test_a_day_shares_the_session_it_was_and_what_each_row_made_on_such_sessions():
+    session = Days(offered=("market_days",))
+    text = asyncio.run(_shared_trading(session, DAY, 0))
+
+    assert session.asked[3:] == [("market_days", {"part": "session", "day": "2026-11-24"}),
+                                 ("market_days", {"part": "table", "by": "shape"}),
+                                 ("market_days", {"part": "table", "by": "size"})]
+    assert "The session it was (market_days: its type is known once it is over, and explains;" in text
+    said = json.loads(text.split("could have been acted on):\n")[1].split("\n\n")[0])
+    # Its types, why, what was known at its open and each row's result; a few of its figures, never all of them.
+    assert said["type"] == {"shape": "trend_up", "direction": "up", "size": "expansion"} and said["why"][0]["held"]
+    assert said["windows"]["us"]["type"]["shape"] == "range" and said["known_at_open"]["releases_scheduled"][0]["event"] == "CPI"
+    assert said["figures"] == {"change_percent": 1.2, "range_percent": 1.6, "efficiency_walk": 3.4, "close_location": 0.97,
+                               "gap_percent": 0.4}
+    assert said["against_the_sessions_before"] == {"relative_range": 1.7, "median_range_percent": 0.94, "sessions_before": 10}
+    assert said["after_its_first_minutes"] == [{"minutes": 60, "look": {"shape": "mixed", "size": "expansion", "direction": "up"}}]
+    assert said["results"][0]["percent"] == 2.8 and said["untested"] == [{"id": "bbbbbbbbbbbb", "why": "outside its days"}]
+    # The sessions like it, the counts and the tool's own note stay the tool's.
+    assert not {"sessions_like_it", "note", "asset"} & set(said) and "endings" not in text and "twins" not in text
+    # What each row made on such sessions, by its shape and by its size, each with its n and its every session beside.
+    usual = json.loads(text.rsplit("its result is in):\n", 1)[1])
+    assert set(usual) == {"shape_trend_up", "size_expansion"}
+    assert usual["shape_trend_up"] == [{"id": "real-f13986be5e9b", "name": "Kernel R60, real",
+                                        "on_such_sessions": {"n": 3, "mean": 1.9, "up": 3, "down": 0, "too_few": True},
+                                        "on_all_its_sessions": {"n": 9, "mean": 0.4}}]
+    assert usual["size_expansion"][0]["on_such_sessions"]["n"] == 5
+
+
+def test_a_session_without_its_type_or_without_bars_is_said_as_it_is():
+    under_way = {key: value for key, value in SESSION.items() if key not in ("type", "why")} | {"status": "in_progress"}
+    session = Days(session=under_way, offered=("market_days",))
+    text = asyncio.run(_shared_trading(session, DAY, 0))
+    # No type yet: the session alone, and no table is asked.
+    assert [arguments["part"] for name, arguments in session.asked if name == "market_days"] == ["session"]
+    assert '"status":"in_progress"' in text and "What each row made" not in text
+
+    session = Days(refused="No session of the index on 2026-11-24: a weekend, or a day it has no bar of", offered=("market_days",))
+    text = asyncio.run(_shared_trading(session, DAY, 0))
+    assert text.endswith("(not read: No session of the index on 2026-11-24: a weekend, or a day it has no bar of)")
+    # An agent of before, without the tool: nothing of the session, and no call.
+    _, asked = shared(DAY, offered=())
+    assert [name for name, _ in asked] == ["data_trades", "data_signals", "data_orders"]
+
+
+def test_a_day_of_a_run_shares_the_session_that_day_was_without_other_rows_results():
+    session = Days(offered=("market_days",))
+    subject = {"kind": "run", "id": RUN, "day": "2026-11-24", "label": "Cross R60, Tue 24 Nov 2026"}
+
+    text = asyncio.run(_shared_run_day(session, subject, 0, "Its settings: …"))
+
+    assert session.asked == [("backtest_days", {"run_id": RUN, "day": "2026-11-24"}),
+                             ("market_days", {"part": "session", "day": "2026-11-24"})]
+    assert "The session that day was (market_days:" in text and '"shape":"trend_up"' in text
+    assert '"known_at_open"' in text and '"results"' not in text and "What each row made" not in text
+    assert text.index("The session that day was") < text.index("A verdict on this day goes on the run")
+
+
 def test_a_day_shares_each_live_rule_s_real_trades_beside_its_paper_day_and_its_backtest():
     rules = json.dumps({"rules": [{"id": "f13986be5e9b", "name": "Kernel R60", "mode": "live"},
                                   {"id": "0123456789ab", "name": "EMA", "mode": "shadow"}]})

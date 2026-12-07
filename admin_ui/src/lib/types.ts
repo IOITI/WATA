@@ -585,7 +585,11 @@ export interface MarketDayLook {
 
 export type MarketDayDimension = 'size' | 'shape' | 'direction'
 
-/** How the other sessions that looked the same ended, for one thing looked at. */
+/**
+ * How the other sessions that looked the same ended, for one thing looked at: their size and their shape, and for the
+ * direction the way they went from the end of those minutes to their close (never their whole move, which the first
+ * minutes are part of).
+ */
 export interface MarketDayEnding {
   looked: string
   sessions: number
@@ -612,8 +616,8 @@ export interface MarketDaySkill {
 export interface MarketDayEarly {
   minutes: number
   look: MarketDayLook
-  /** How it ended, once it has a type. */
-  final: { shape: DayShape; size: DaySize | null; direction: MarketDayWay | null } | null
+  /** How it ended, once it has a type; ``rest``: the way it went from those minutes to its close. */
+  final: { shape: DayShape; size: DaySize | null; direction: MarketDayWay | null; rest?: MarketDayWay | null } | null
   /** The other sessions that have a look and an ending, and those of them read on another index's prices. */
   sessions: number
   borrowed: number
