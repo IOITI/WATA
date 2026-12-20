@@ -171,6 +171,10 @@ pages.
   browser the computed styles of every element of 26 pages, in both themes, were the same. One regression was
   found and fixed in ioiti-ui (0.2.1): its `RouterLink` sent a check's link to a part of the page (`#trust`) through
   the router, which scrolled nothing and dropped the address's query.
+- **Parts under their titles** (ioiti-ui 1.6.0, v0.113.0): a part of a panel, a sheet or a dialog is a `Section`,
+  which takes its heading's level and size from where it stands and draws a line between two parts; Configuration's
+  blocks are `AnnotatedSection`s, their titles beside their parameters; the panel a page is about has a bar beside
+  its title. A `Section` is no landmark: a test finds a part by its heading (`src/test/parts.ts`).
 
 Chart colours are in ioiti-ui's `theme.css`, one set per theme. Each profit and loss pair was checked for colour-blind
 separation and lightness against the card surface of its theme; check a new pair the same way before

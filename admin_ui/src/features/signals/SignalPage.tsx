@@ -188,6 +188,7 @@ export function SignalPage() {
                 />
               )}
               <Panel
+                bar
                 title="Its way, moment by moment"
                 description="Each moment on the server's clock, which the engine and the trader share, unless it says Saxo's or TradingView's. Between the web server receiving it and the order leaving, the trader's own steps are not recorded apart."
               >

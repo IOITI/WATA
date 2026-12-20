@@ -5,6 +5,7 @@ import {
   AlertDescription,
   Badge,
   Button,
+  Dialog,
   ErrorText,
   formatDateTime,
   formatRelative,
@@ -14,14 +15,14 @@ import {
   Input,
   Panel,
   QueryState,
-  Dialog,
-  useDescribeError,
+  Section,
   Table,
-  TableHead,
-  TableRow,
-  TableHeaderCell,
   TableBody,
   TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  useDescribeError,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
@@ -107,10 +108,9 @@ function Calls({ calls, timeZone }: { calls: McpCall[]; timeZone: string }) {
   const [all, setAll] = useState(false)
   if (calls.length === 0) {
     return (
-      <div>
-        <h3 className="text-xs font-semibold">Last calls</h3>
-        <p className="py-3 text-sm text-muted-foreground">No call since the admin started.</p>
-      </div>
+      <Section title="Last calls">
+        <p className="text-sm text-muted-foreground">No call since the admin started.</p>
+      </Section>
     )
   }
   const shown = all ? calls : calls.slice(0, CALLS_SHOWN)
@@ -271,7 +271,7 @@ export function ClaudePanel() {
     >
       <QueryState query={mcpQuery}>
         {(state) => shown && (
-          <div className="flex flex-col gap-5">
+          <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <Badge tone={shown.tone} dot={shown.tone === 'success'}>
                 {shown.label}
@@ -299,18 +299,19 @@ export function ClaudePanel() {
                 ? 'It may keep shadow rules of its own; going live stays yours.'
                 : 'Its shadow rules are switched off (admin.mcp.shadow_rules in config.json).'}
             </p>
-            <div>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xs font-semibold">Tokens</h3>
+            <Section
+              title="Tokens"
+              action={
                 <Button variant="outline" size="sm" disabled={!actionsEnabled} onClick={() => setMaking(true)}>
                   Make a token
                 </Button>
-              </div>
+              }
+            >
               <Tokens tokens={state.tokens} onRevoke={(token) => {
                 revokeMutation.reset()
                 setRevoking(token)
               }} />
-            </div>
+            </Section>
             <Calls calls={state.calls} timeZone={timezone} />
           </div>
         )}

@@ -2,7 +2,7 @@
 // their backtests and the verdicts on them, the signal rules running them and their days on paper, and what WATA's
 // check found, with "Check it". The agent's verdict on the indicator itself is the page's (AgentVerdict).
 
-import { Badge, Button, formatDateTime, formatPercent, Hint, Panel } from 'ioiti-ui'
+import { Badge, Button, formatDateTime, formatPercent, Hint, Panel, Section } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Link } from 'react-router'
 
@@ -60,8 +60,7 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
           </p>
         )}
         {known.scripts.length > 0 && (
-          <section>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Scripts taken from it</h3>
+          <Section title="Scripts taken from it">
             <ul className="flex flex-col gap-1">
               {known.scripts.map((script) => (
                 <li key={script.id}>
@@ -72,11 +71,10 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         )}
         {known.runs.length > 0 && (
-          <section>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Their backtests</h3>
+          <Section title="Their backtests">
             <ul className="flex flex-col gap-1">
               {known.runs.map((run) => (
                 <li key={run.id} className="flex flex-wrap items-center gap-2">
@@ -91,11 +89,10 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
               ))}
               {!!known.more_runs && <li className="text-muted-foreground">and {known.more_runs} more</li>}
             </ul>
-          </section>
+          </Section>
         )}
         {known.rules.length > 0 && (
-          <section>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Signal rules running them</h3>
+          <Section title="Signal rules running them">
             <ul className="flex flex-col gap-1">
               {known.rules.map((rule) => (
                 <li key={rule.id} className="flex flex-wrap items-center gap-2">
@@ -113,7 +110,7 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         )}
       </div>
     </Panel>

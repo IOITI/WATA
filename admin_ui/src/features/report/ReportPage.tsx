@@ -200,7 +200,7 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
         )}
       </Panel>
 
-      <Panel title={past ? `The day of ${formatDay(report.report_date)}` : 'Today'} bodyClassName="pt-2">
+      <Panel bar title={past ? `The day of ${formatDay(report.report_date)}` : 'Today'} bodyClassName="pt-2">
         <PeriodTable rows={today} periodHeader="Trades of the day" />
       </Panel>
       <Panel title="Recent periods" bodyClassName="pt-2">

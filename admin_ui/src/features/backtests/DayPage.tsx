@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  Section,
   SignedValue,
   Table,
   TableBody,
@@ -227,58 +228,62 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
         )}
 
         <Columns>
-          <section className="min-w-0 space-y-2">
-            <h3 className="text-xs font-medium text-muted-foreground">The turbos the trader looked at</h3>
-            {candidates.length === 0 ? (
-              <p className="text-sm text-muted-foreground">-</p>
-            ) : (
-              <Table density="compact">
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell scope="col" className="py-1.5 pr-3">Turbo</TableHeaderCell>
-                    <TableHeaderCell numeric scope="col" className="py-1.5 pr-3">Knock-out</TableHeaderCell>
-                    <TableHeaderCell numeric scope="col" className="py-1.5 pr-3">Bid</TableHeaderCell>
-                    <TableHeaderCell numeric scope="col" className="py-1.5">Ask</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {candidates.map((candidate) => (
-                    <TableRow key={candidate.instrument_id} className={cn(candidate.chosen && 'font-semibold', !candidate.in_range && 'text-muted-foreground')}>
-                      <TableCell className="py-1.5 pr-3">
-                        {candidate.symbol ?? candidate.instrument_id} {candidate.issuer}
-                        {candidate.chosen && <Badge tone="success" className="ml-2">bought</Badge>}
-                      </TableCell>
-                      <TableCell numeric className="py-1.5 pr-3">{formatNumber(candidate.barrier)}</TableCell>
-                      <TableCell numeric className="py-1.5 pr-3">{candidate.bid ?? '-'}</TableCell>
-                      <TableCell numeric className="py-1.5">{candidate.ask ?? '-'}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-            <p className="text-xs text-muted-foreground">
-              The twenty closest to their knock-out level that were recorded and alive then; the lowest bid in the price range was bought.
-            </p>
-          </section>
-          <section className="min-w-0 space-y-2">
-            <h3 className="text-xs font-medium text-muted-foreground">The signals</h3>
-            <dl className="flex flex-col gap-1.5">
-              <Measure label="Bought on">
-                {opener ? (
-                  <>
-                    #{opener.id} <ActionBadge action={opener.action} /> {formatTime(opener.bar_closed_at ?? opener.arrived_at, timezone)}
-                    {opener.alert?.title ? ` (${opener.alert.title})` : ''}
-                  </>
+          <div className="min-w-0">
+            <Section title="The turbos the trader looked at">
+              <div className="space-y-2">
+                {candidates.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">-</p>
                 ) : (
-                  '-'
+                  <Table density="compact">
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell scope="col" className="py-1.5 pr-3">Turbo</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col" className="py-1.5 pr-3">Knock-out</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col" className="py-1.5 pr-3">Bid</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col" className="py-1.5">Ask</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {candidates.map((candidate) => (
+                        <TableRow key={candidate.instrument_id} className={cn(candidate.chosen && 'font-semibold', !candidate.in_range && 'text-muted-foreground')}>
+                          <TableCell className="py-1.5 pr-3">
+                            {candidate.symbol ?? candidate.instrument_id} {candidate.issuer}
+                            {candidate.chosen && <Badge tone="success" className="ml-2">bought</Badge>}
+                          </TableCell>
+                          <TableCell numeric className="py-1.5 pr-3">{formatNumber(candidate.barrier)}</TableCell>
+                          <TableCell numeric className="py-1.5 pr-3">{candidate.bid ?? '-'}</TableCell>
+                          <TableCell numeric className="py-1.5">{candidate.ask ?? '-'}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 )}
-              </Measure>
-              <Measure label="Decided, filled">
-                {formatTime(trade.entry.decided_at, timezone)}, {formatTime(trade.entry.filled_at, timezone)}
-              </Measure>
-              <Measure label="Sold by">{soldBy(trade, closer)}</Measure>
-            </dl>
-          </section>
+                <p className="text-xs text-muted-foreground">
+                  The twenty closest to their knock-out level that were recorded and alive then; the lowest bid in the price range was bought.
+                </p>
+                </div>
+            </Section>
+          </div>
+          <div className="min-w-0">
+            <Section title="The signals">
+              <dl className="flex flex-col gap-1.5">
+                <Measure label="Bought on">
+                  {opener ? (
+                    <>
+                      #{opener.id} <ActionBadge action={opener.action} /> {formatTime(opener.bar_closed_at ?? opener.arrived_at, timezone)}
+                      {opener.alert?.title ? ` (${opener.alert.title})` : ''}
+                    </>
+                  ) : (
+                    '-'
+                  )}
+                </Measure>
+                <Measure label="Decided, filled">
+                  {formatTime(trade.entry.decided_at, timezone)}, {formatTime(trade.entry.filled_at, timezone)}
+                </Measure>
+                <Measure label="Sold by">{soldBy(trade, closer)}</Measure>
+              </dl>
+            </Section>
+          </div>
         </Columns>
       </div>
     </Panel>
@@ -428,6 +433,7 @@ export function DayPage() {
               )}
 
               <Panel
+                bar
                 title={`${assetLabel(run.request.chart.asset)} · ${barsLabel(run.request.chart.bars)}`}
                 description={
                   plain

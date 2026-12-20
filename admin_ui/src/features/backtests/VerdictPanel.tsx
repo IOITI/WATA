@@ -42,7 +42,7 @@ export function VerdictPanel({ run }: { run: BacktestRun }) {
   const verdict = verdictOf(checks)
 
   return (
-    <Panel title="Can it be believed?" description="The bar Claude’s research is held to, checked on this run. Each check leads to what says more of it.">
+    <Panel bar title="Can it be believed?" description="The bar Claude’s research is held to, checked on this run. Each check leads to what says more of it.">
       <div className="flex flex-col gap-4">
         <p className="flex items-start gap-2 text-sm font-medium">
           <CheckIcon state={verdict.tone} named={false} />

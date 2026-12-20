@@ -109,6 +109,7 @@ function ExitsContent({ exits }: { exits: Exits }) {
       </KpiGrid>
 
       <Panel
+        bar
         title="By exit"
         description="What closed the trades: the monitor's rules, a signal or the end of day, the operator, or Saxo itself."
         bodyClassName="pt-2"

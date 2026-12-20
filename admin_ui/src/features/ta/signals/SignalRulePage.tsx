@@ -27,6 +27,7 @@ import {
   QueryState,
   rangeParams,
   ScrollProgressNav,
+  Section,
   Select,
   Skeleton,
   useDescribeError,
@@ -311,7 +312,7 @@ export function SignalRulePage() {
             )}
             <AgentVerdict about={`rule:${rule.id}`} changedAt={rule.run_changed_at} />
 
-            <Panel title="What it runs">
+            <Panel bar title="What it runs">
               <DescriptionList
                 items={[
                   {
@@ -450,13 +451,14 @@ export function SignalRulePage() {
                 </p>
               ) : (
                 <QueryState query={paperQuery}>
-                  <div className="flex flex-col gap-5">
-                    <PaperReport owner={rule.id} name={rule.name} entry={paper} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
-                    <section aria-label={`Days on paper of ${rule.name}`} className="space-y-2">
-                      <h3 className="text-sm font-medium">Its days on paper</h3>
-                      <Reference reference={paper?.reference ?? null} ruleId={rule.id} />
-                      <PaperDays days={paper?.days ?? []} madeAgain={rule.mode !== 'off'} />
-                    </section>
+                  <div>
+                    <PaperReport owner={rule.id} entry={paper} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
+                    <Section title="Its days on paper">
+                      <div className="space-y-2">
+                        <Reference reference={paper?.reference ?? null} ruleId={rule.id} />
+                        <PaperDays days={paper?.days ?? []} madeAgain={rule.mode !== 'off'} />
+                      </div>
+                    </Section>
                   </div>
                 </QueryState>
               )}

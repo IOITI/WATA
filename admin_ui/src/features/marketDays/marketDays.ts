@@ -358,6 +358,11 @@ export function minuteMoment(start: string, minute: number | null | undefined): 
   return began / 1000 + minute * 60
 }
 
+/** A window's name inside a sentence: its first word lower-cased, unless it is an acronym ("US session" stays). */
+export function windowInSentence(label: string): string {
+  return /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label
+}
+
 /** A window's hours as it is written: "02:00 to 16:00 New York", its end another city's when it is. */
 export function windowHours(window: MarketDayWindow): string {
   const city = cityOf(window.timezone)

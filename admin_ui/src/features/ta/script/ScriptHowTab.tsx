@@ -209,6 +209,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
     const changed = draft.text !== draft.original
     return (
       <Panel
+        bar
         title="How it works"
         description="In Markdown: what it shows, how it decides, what its inputs change. Saved as a new revision."
         action={
@@ -275,7 +276,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel title="How it works" action={editButton || undefined}>
+      <Panel bar title="How it works" action={editButton || undefined}>
         <QueryState query={how}>
           {(written) => (
             <div className="flex flex-col gap-3">

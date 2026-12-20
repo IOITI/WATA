@@ -72,6 +72,7 @@ import {
   typeLabel,
   whyOf,
   windowHours,
+  windowInSentence,
 } from './marketDays'
 
 const CONFIGURATIONS = [NIGHTLY, OTHER]
@@ -90,6 +91,12 @@ describe('a session in words', () => {
     expect(columnLabel('gap_up')).toBe('Gap up')
     expect(columnLabel('after_expansion')).toBe('After an expansion')
     expect(columnLabel('something_else')).toBe('something_else')
+  })
+
+  it('names a window inside a sentence, an acronym kept as it is', () => {
+    expect(windowInSentence('Trading hours')).toBe('trading hours')
+    expect(windowInSentence('Before the US open')).toBe('before the US open')
+    expect(windowInSentence('US session')).toBe('US session')
   })
 
   it('writes a window in the market’s own hours, its end another city’s when it is', () => {

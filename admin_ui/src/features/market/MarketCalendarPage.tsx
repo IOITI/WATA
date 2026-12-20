@@ -251,7 +251,7 @@ function MonthGrid({ month, timeZone, today }: { month: Month; timeZone: string;
 function YearPanel({ calendar, year, days, view }: { calendar: MarketCalendar; year: number; days: BlockedDay[]; view: ReleaseView }) {
   const months = useMemo(() => monthsOf(year, days, calendar.today), [year, days, calendar.today])
   return (
-    <Panel id="year" title={`${year} at a glance`} description="Each blocked day in the colour of what it does; a day leads to its line below.">
+    <Panel bar id="year" title={`${year} at a glance`} description="Each blocked day in the colour of what it does; a day leads to its line below.">
       <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => (
           <MonthGrid key={month.month} month={month} timeZone={calendar.timezone} today={calendar.today} />

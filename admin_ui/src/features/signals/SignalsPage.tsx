@@ -202,7 +202,7 @@ export function SignalsPage() {
         description="The web server keeps the latest signal per indice; the trader executes each one once."
       />
 
-      <Panel title="Latest signal per indice" description={`Times are in ${timezone}.`} bodyClassName="pt-2">
+      <Panel bar title="Latest signal per indice" description={`Times are in ${timezone}.`} bodyClassName="pt-2">
         {notes.map((note) => (
           <Alert key={note.indice} tone="neutral" className="mb-3">
             <AlertDescription>{note.text}</AlertDescription>

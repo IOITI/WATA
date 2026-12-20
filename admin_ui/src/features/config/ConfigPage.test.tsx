@@ -196,10 +196,13 @@ describe('a group of parameters', () => {
   it('puts the parameters that go together under one heading, and leads to each from the top', async () => {
     renderPage('/config/hours')
 
-    const news = (await screen.findByRole('heading', { name: 'US releases' })).closest('section') as HTMLElement
+    // Each block under its heading, what it says beside its parameters.
+    const news = (await screen.findByRole('heading', { level: 2, name: 'US releases' })).closest('section') as HTMLElement
     expect(news).toHaveAttribute('id', 'b-news')
     expect(news).toHaveTextContent('No entry around them.')
-    expect(within(news).getByText('No entry around US releases')).toBeInTheDocument()
+    // A rule is a part of its block, under its own heading, its switch beside it.
+    const rule = within(news).getByRole('heading', { level: 3, name: 'No entry around US releases' }).closest('section') as HTMLElement
+    expect(within(rule).getByRole('switch')).toBeInTheDocument()
     const day = screen.getByRole('heading', { name: 'The trading day' }).closest('section') as HTMLElement
     expect(day.contains(document.getElementById(anchorOf(START)))).toBe(true)
     const inGroup = screen.getByRole('navigation', { name: 'In this group' })

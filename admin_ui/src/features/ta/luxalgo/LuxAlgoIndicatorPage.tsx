@@ -160,6 +160,7 @@ function OnAChart({ indicator, source, signedIn }: {
   )
   return (
     <Panel
+      bar
       title="On a chart"
       description={whole
         ? "Run by WATA from LuxAlgo's source on WATA's own bars, with its own inputs: nothing taken, nothing saved."

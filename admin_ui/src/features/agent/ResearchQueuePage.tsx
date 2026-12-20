@@ -278,6 +278,7 @@ export function ResearchQueuePage() {
               </Alert>
             )}
             <Panel
+              bar
               title="Waiting"
               description={`Research tasks keep ${data.limits.agent_waiting} of theirs waiting at most, ${data.limits.per_conversation} from one task.`}
             >

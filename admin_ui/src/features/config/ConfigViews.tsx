@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, Tabs, Badge, cn, formatDateTime, Input, PageHeader, Panel } from 'ioiti-ui'
+import { Alert, AlertDescription, AnnotatedSection, Badge, cn, formatDateTime, Input, PageHeader, Panel, Tabs } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -287,29 +287,31 @@ function GroupsNav({ current }: { current: string }) {
   )
 }
 
-/** Parameters of a group that go together, under their heading. */
+/** Parameters of a group that go together, its heading and what they do beside them (above them where there is no room). */
 function BlockView({ group, placed }: { group: string; placed: PlacedBlock }) {
   const { block, params } = placed
-  const headingId = `${blockAnchorOf(block.id)}-title`
   return (
-    <section id={blockAnchorOf(block.id)} aria-labelledby={headingId} className="scroll-mt-24 space-y-3 rounded-lg">
-      <header className="flex items-start gap-2 border-b border-border/60 pb-2">
-        <BlockMark group={group} block={block.id} className="mt-0.5" />
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-sm font-semibold text-foreground">
-            {block.title}
-          </h2>
-          {block.summary && <p className="text-xs text-muted-foreground">{block.summary}</p>}
-        </div>
-      </header>
-      {segmentsOf(params).map((segment) =>
-        segment.rule ? (
-          <RuleBlock key={segment.rule} ruleType={segment.rule} params={segment.params} />
-        ) : (
-          segment.params.map((param) => <ParamRow key={param.path} param={param} />)
-        ),
-      )}
-    </section>
+    <AnnotatedSection
+      id={blockAnchorOf(block.id)}
+      className="scroll-mt-24"
+      title={
+        <span className="inline-flex items-center gap-2">
+          <BlockMark group={group} block={block.id} />
+          {block.title}
+        </span>
+      }
+      description={block.summary || undefined}
+    >
+      <div className="space-y-3">
+        {segmentsOf(params).map((segment) =>
+          segment.rule ? (
+            <RuleBlock key={segment.rule} ruleType={segment.rule} params={segment.params} />
+          ) : (
+            segment.params.map((param) => <ParamRow key={param.path} param={param} />)
+          ),
+        )}
+      </div>
+    </AnnotatedSection>
   )
 }
 
@@ -383,7 +385,7 @@ export function ConfigVersionsView() {
   return (
     <ConfigFrame title="Previous versions" view="versions" description="Each save keeps the file it replaces, and writes down what it changed.">
       <BackupsPanel configDoc={doc} timeZone={timezone} />
-      <Panel title="What each save changed" description="Newest first: the keys of each save, their values masked as the page shows them.">
+      <Panel bar title="What each save changed" description="Newest first: the keys of each save, their values masked as the page shows them.">
         {history === undefined ? (
           <p className="text-xs text-muted-foreground">Reading…</p>
         ) : history.length === 0 ? (

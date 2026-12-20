@@ -233,6 +233,7 @@ export function PerformancePage() {
             ) : (
               <>
                 <Panel
+                  bar
                   title="Cumulative profit and loss"
                   description={
                     performance.from

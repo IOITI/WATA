@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
-  Tabs,
   Badge,
   Button,
   ButtonLink,
@@ -18,7 +17,9 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  Section,
   Select,
+  Tabs,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -102,6 +103,7 @@ function Catalog({ families, family, concept, page, onPage, known }: {
       : 'Indicators'
   return (
     <Panel
+      bar
       title={title}
       description={listed.data ? `${listed.data.total} in LuxAlgo's Library, the newest first.` : undefined}
       action={
@@ -162,8 +164,7 @@ function SearchResults({ query, family, families, known }: {
       <QueryState query={found}>
         {results.length === 0 && <EmptyText>Nothing in LuxAlgo&apos;s Library: try other words.</EmptyText>}
         {group('concept').length > 0 && (
-          <section className="mb-4">
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Concepts</h3>
+          <Section title="Concepts">
             <ul className="flex flex-wrap gap-2">
               {group('concept').map((concept) => (
                 <li key={concept.slug}>
@@ -173,15 +174,17 @@ function SearchResults({ query, family, families, known }: {
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         )}
         {group('indicator').length > 0 && (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {group('indicator').map((indicator) => (
-              <IndicatorCard key={indicator.slug} indicator={{ family: '', ...indicator }} families={families}
-                badges={cardBadges(known.get(indicator.slug))} />
-            ))}
-          </ul>
+          <Section title="Indicators">
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {group('indicator').map((indicator) => (
+                <IndicatorCard key={indicator.slug} indicator={{ family: '', ...indicator }} families={families}
+                  badges={cardBadges(known.get(indicator.slug))} />
+              ))}
+            </ul>
+          </Section>
         )}
       </QueryState>
     </Panel>

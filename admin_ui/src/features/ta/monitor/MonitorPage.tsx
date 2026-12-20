@@ -46,6 +46,7 @@ function EngineLine({ engine }: { engine: TaEngine }) {
 function NowPanel({ now }: { now: TaMonitorNow }) {
   return (
     <Panel
+      bar
       id="now"
       title={`The last ${now.window_minutes} minutes`}
       description="What can cost a live signal. A check fails at half of the limit it watches, and the top bar and the System page say the first that failed; the rest is said here alone."

@@ -99,6 +99,7 @@ export function ScriptChartTab({ script, value, onChange, prepared, diagnostics,
   return (
     <Columns from="xl" density="compact">
       <Panel
+        bar
         title="On a chart"
         description="Drawn by WATA on its own bars, nothing saved."
         action={

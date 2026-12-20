@@ -1,4 +1,4 @@
-import { Badge, Button, cn, Hint, Switch } from 'ioiti-ui'
+import { Badge, Button, cn, Hint, Section, Switch } from 'ioiti-ui'
 import { AlertTriangle, ChevronDown, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
@@ -356,40 +356,50 @@ export function RuleBlock({ ruleType, params }: { ruleType: string; params: Cata
   const at = configPathOf(draft, `trade.rules[${ruleType}].rule_name`)
   const keys = params.filter((param) => param.kind !== 'rule')
 
+  const changed = Boolean(ruleParam && unsaved.has(ruleParam.path))
+
+  // A part of its block: no card of its own around what it holds.
   return (
-    <section className="space-y-3 rounded-2xl border border-border/60 bg-surface/30 p-4 glass-card">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold">{ruleParam?.label ?? ruleType}</h3>
-          <p className="text-xs text-muted-foreground">
-            The rule <code>{ruleType}</code> of <code>trade.rules</code>.{ruleParam?.help ? ` ${ruleParam.help}` : ''}
+    <Section
+      title={ruleParam?.label ?? ruleType}
+      description={
+        <>
+          The rule <code>{ruleType}</code> of <code>trade.rules</code>.{ruleParam?.help ? ` ${ruleParam.help}` : ''}
+        </>
+      }
+      action={
+        ruleParam?.optional || changed ? (
+          <>
+            {ruleParam?.optional && (
+              <Switch
+                label={present ? 'On' : 'Off'}
+                checked={present}
+                disabled={disabled}
+                onChange={(on) => replaceDraft(on ? withRuleOf(draft, ruleParam) : withoutRule(draft, ruleType))}
+              />
+            )}
+            {changed && <Badge tone="warning">Unsaved</Badge>}
+          </>
+        ) : undefined
+      }
+    >
+      <div className="space-y-3">
+        {present ? (
+          keys.map((param) => <ParamRow key={param.path} param={param} />)
+        ) : ruleParam?.optional ? (
+          <p className="text-xs text-muted-foreground">Off: none of its settings applies.</p>
+        ) : (
+          <p className="text-xs text-negative">
+            This rule is missing from the file: the services refuse a configuration without it.
           </p>
-        </div>
-        {ruleParam?.optional && (
-          <Switch
-            label={present ? 'On' : 'Off'}
-            checked={present}
-            disabled={disabled}
-            onChange={(on) => replaceDraft(on ? withRuleOf(draft, ruleParam) : withoutRule(draft, ruleType))}
-          />
         )}
-        {ruleParam && unsaved.has(ruleParam.path) && <Badge tone="warning">Unsaved</Badge>}
-      </header>
-      {present ? (
-        keys.map((param) => <ParamRow key={param.path} param={param} />)
-      ) : ruleParam?.optional ? (
-        <p className="text-xs text-muted-foreground">Off: none of its settings applies.</p>
-      ) : (
-        <p className="text-xs text-negative">
-          This rule is missing from the file: the services refuse a configuration without it.
-        </p>
-      )}
-      {present && at && nameParam && (
-        <div className="max-w-xs">
-          <TextField label="Name of the rule" path={at} hint={nameParam.help} />
-        </div>
-      )}
-    </section>
+        {present && at && nameParam && (
+          <div className="max-w-xs">
+            <TextField label="Name of the rule" path={at} hint={nameParam.help} />
+          </div>
+        )}
+      </div>
+    </Section>
   )
 }
 

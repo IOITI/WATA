@@ -4,11 +4,12 @@ import {
   AlertDescription,
   Badge,
   Button,
+  Dialog,
   formatDateTime,
   formatNumber,
   Input,
   QueryState,
-  Dialog,
+  Section,
   SelectMenu,
   Switch,
   useDescribeError,
@@ -102,88 +103,91 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
       )}
 
       {keep && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Kept up to date</h3>
-          <Switch
-            label="Keep the Nasdaq history up to date"
-            description={keepSentence(keep, (moment) => formatDateTime(moment, timezone, false))}
-            checked={keep.enabled}
-            disabled={!provider.enabled || keepMutation.isPending}
-            onChange={(enabled) => keepMutation.mutate({ enabled, days: keep.days })}
-          />
-          <div className="max-w-56">
-            <SelectMenu
-              label="How far back"
-              options={keepDays.map((days) => ({ value: String(days), label: `${days} days` }))}
-              value={String(keep.days)}
-              disabled={!provider.enabled}
-              onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: Number(days) })}
+        <Section title="Kept up to date">
+          <div className="space-y-3">
+            <Switch
+              label="Keep the Nasdaq history up to date"
+              description={keepSentence(keep, (moment) => formatDateTime(moment, timezone, false))}
+              checked={keep.enabled}
+              disabled={!provider.enabled || keepMutation.isPending}
+              onChange={(enabled) => keepMutation.mutate({ enabled, days: keep.days })}
             />
+            <div className="max-w-56">
+              <SelectMenu
+                label="How far back"
+                options={keepDays.map((days) => ({ value: String(days), label: `${days} days` }))}
+                value={String(keep.days)}
+                disabled={!provider.enabled}
+                onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: Number(days) })}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The history backtests read only: the newest missing days first, a few at a time, while the market is closed.
+              Another instrument is fetched when asked, from its provider&rsquo;s page.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            The history backtests read only: the newest missing days first, a few at a time, while the market is closed.
-            Another instrument is fetched when asked, from its provider&rsquo;s page.
-          </p>
-        </section>
+        </Section>
       )}
 
       {keep && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Kept on the disk</h3>
-          <div className="max-w-56">
-            <SelectMenu
-              label="Days kept"
-              options={retainChoices(keep)}
-              value={String(keep.retain_days)}
-              disabled={!provider.enabled || keepMutation.isPending}
-              onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: keep.days, retain_days: Number(days) })}
-            />
+        <Section title="Kept on the disk">
+          <div className="space-y-3">
+            <div className="max-w-56">
+              <SelectMenu
+                label="Days kept"
+                options={retainChoices(keep)}
+                value={String(keep.retain_days)}
+                disabled={!provider.enabled || keepMutation.isPending}
+                onChange={(days) => keepMutation.mutate({ enabled: keep.enabled, days: keep.days, retain_days: Number(days) })}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Every instrument&rsquo;s days older than this are removed, their bars and the hours fetched for them, once the
+              market is closed. A backtest that needs them (turbos made up from the index go back up to 731 days) cannot be
+              made on them again until they are fetched again. The Disk page projects what each choice keeps.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Every instrument&rsquo;s days older than this are removed, their bars and the hours fetched for them, once the
-            market is closed. A backtest that needs them (turbos made up from the index go back up to 731 days) cannot be
-            made on them again until they are fetched again. The Disk page projects what each choice keeps.
-          </p>
-        </section>
+        </Section>
       )}
 
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Instruments</h3>
-        <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
-          {provider.instruments.map((instrument) => (
-            <li key={instrument.label} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
-              <div className="min-w-0">
-                <p className="font-medium">
-                  {instrument.name} <span className="font-normal text-muted-foreground">· {instrument.symbol}</span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Label {instrument.label} · {formatNumber(instrument.days)} day{instrument.days === 1 ? '' : 's'} fetched
-                </p>
-              </div>
-              {instrument.built_in ? (
-                <Badge>Kept up to date</Badge>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  leftIcon={<Trash2 className="size-3.5" />}
-                  disabled={!provider.enabled || removeMutation.isPending}
-                  aria-label={`Stop fetching ${instrument.name}`}
-                  onClick={() => removeMutation.mutate(instrument.label)}
-                >
-                  Stop fetching
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-muted-foreground">
-          An instrument no longer fetched keeps its days, and its asset stays on the Assets View.
-        </p>
-        {provider.enabled && (
-          <AddInstrument key={provider.offered.map((entry) => entry.symbol).join()} offered={provider.offered} onAdded={() => refresh()} />
-        )}
-      </section>
+      <Section title="Instruments">
+        <div className="space-y-3">
+          <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
+            {provider.instruments.map((instrument) => (
+              <li key={instrument.label} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {instrument.name} <span className="font-normal text-muted-foreground">· {instrument.symbol}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Label {instrument.label} · {formatNumber(instrument.days)} day{instrument.days === 1 ? '' : 's'} fetched
+                  </p>
+                </div>
+                {instrument.built_in ? (
+                  <Badge>Kept up to date</Badge>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<Trash2 className="size-3.5" />}
+                    disabled={!provider.enabled || removeMutation.isPending}
+                    aria-label={`Stop fetching ${instrument.name}`}
+                    onClick={() => removeMutation.mutate(instrument.label)}
+                  >
+                    Stop fetching
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            An instrument no longer fetched keeps its days, and its asset stays on the Assets View.
+          </p>
+          {provider.enabled && (
+            <AddInstrument key={provider.offered.map((entry) => entry.symbol).join()} offered={provider.offered} onAdded={() => refresh()} />
+          )}
+        </div>
+      </Section>
 
       {failure && (
         <Alert tone="danger" role="alert">

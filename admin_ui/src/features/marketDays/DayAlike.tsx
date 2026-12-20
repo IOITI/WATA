@@ -7,6 +7,7 @@ import {
   Badge,
   Hint,
   QueryState,
+  Section,
   SegmentedControl,
   SignedValue,
   Table,
@@ -41,6 +42,7 @@ import {
   twinSentence,
   twinWayNote,
   typeLabel,
+  windowInSentence,
 } from './marketDays'
 import { marketDayAlikeQuery } from './marketDaysQuery'
 
@@ -62,12 +64,10 @@ function FirstMinutes({ alike, label }: { alike: MarketDayAlike; label: string }
   const unjudged = shown ? DIMENSIONS.filter((dimension) => shown.skill[dimension].verdict === 'too_few') : []
   const allUnjudged = unjudged.length === DIMENSIONS.length
   return (
-    <section className="space-y-3" aria-labelledby="day-early">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="day-early" className="text-sm font-medium text-foreground">
-          After its first minutes, {label.toLowerCase()}
-        </h3>
-        {alike.early.length > 1 && shown && (
+    <Section
+      title={`After its first minutes, ${windowInSentence(label)}`}
+      action={
+        alike.early.length > 1 && shown ? (
           <SegmentedControl
             label="Minutes into the window"
             size="sm"
@@ -75,52 +75,55 @@ function FirstMinutes({ alike, label }: { alike: MarketDayAlike; label: string }
             onChange={(minutes) => setAsked(Number(minutes))}
             options={alike.early.map((each) => ({ value: String(each.minutes), label: `${each.minutes} min` }))}
           />
-        )}
-      </div>
-      {!shown ? (
-        <p className="text-sm text-muted-foreground">
-          No look at its first minutes: it needs the bars of its first 30 minutes, and five complete sessions before it to set
-          their range against.
-        </p>
-      ) : (
-        <>
-          <p className="text-sm text-foreground">
-            {earlyTitle(shown)}.{' '}
-            <span className="text-muted-foreground">
-              {endedSentence(shown.final) ?? 'It is not over: how it ends is not known yet.'}
-            </span>
+        ) : undefined
+      }
+    >
+      <div className="space-y-3">
+        {!shown ? (
+          <p className="text-sm text-muted-foreground">
+            No look at its first minutes: it needs the bars of its first 30 minutes, and five complete sessions before it to set
+            their range against.
           </p>
-          <ul className="space-y-3" aria-label={`How the sessions that looked the same after ${shown.minutes} minutes ended`}>
-            {DIMENSIONS.map((dimension) => (
-              <li key={dimension} className="space-y-1 text-sm">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Hint content={DIMENSION_NOTES[dimension]}>
-                    <span className="font-medium text-foreground">{DIMENSION_LABELS[dimension]}</span>
-                  </Hint>
-                  {!allUnjudged && (
-                    <Badge tone={SKILL_TONES[shown.skill[dimension].verdict]} variant="outline">
-                      {SKILL_LABELS[shown.skill[dimension].verdict]}
-                    </Badge>
-                  )}
-                </p>
-                <p className="text-foreground">{endingsSentence(dimension, shown.endings[dimension], shown.minutes)}</p>
-                {!allUnjudged && <p className="text-xs text-muted-foreground">{skillSentence(shown.skill[dimension])}</p>}
-              </li>
-            ))}
-          </ul>
-          {allUnjudged && (
-            <p className="text-sm text-muted-foreground">
-              {skillSentence(shown.skill[DIMENSIONS.reduce((most, each) => (shown.skill[each].guesses > shown.skill[most].guesses ? each : most))])} Until
-              then these are counts to read, not a guess to lean on.
+        ) : (
+          <>
+            <p className="text-sm text-foreground">
+              {earlyTitle(shown)}.{' '}
+              <span className="text-muted-foreground">
+                {endedSentence(shown.final) ?? 'It is not over: how it ends is not known yet.'}
+              </span>
             </p>
-          )}
-        </>
-      )}
-      <p className="text-xs text-muted-foreground">
-        The look is the type's own rules on the first minutes, its size set against the same minutes of the ten sessions
-        before. {referenceSentence(alike.reference)} A look decides nothing: no rule reads it.
-      </p>
-    </section>
+            <ul className="space-y-3" aria-label={`How the sessions that looked the same after ${shown.minutes} minutes ended`}>
+              {DIMENSIONS.map((dimension) => (
+                <li key={dimension} className="space-y-1 text-sm">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Hint content={DIMENSION_NOTES[dimension]}>
+                      <span className="font-medium text-foreground">{DIMENSION_LABELS[dimension]}</span>
+                    </Hint>
+                    {!allUnjudged && (
+                      <Badge tone={SKILL_TONES[shown.skill[dimension].verdict]} variant="outline">
+                        {SKILL_LABELS[shown.skill[dimension].verdict]}
+                      </Badge>
+                    )}
+                  </p>
+                  <p className="text-foreground">{endingsSentence(dimension, shown.endings[dimension], shown.minutes)}</p>
+                  {!allUnjudged && <p className="text-xs text-muted-foreground">{skillSentence(shown.skill[dimension])}</p>}
+                </li>
+              ))}
+            </ul>
+            {allUnjudged && (
+              <p className="text-sm text-muted-foreground">
+                {skillSentence(shown.skill[DIMENSIONS.reduce((most, each) => (shown.skill[each].guesses > shown.skill[most].guesses ? each : most))])} Until
+                then these are counts to read, not a guess to lean on.
+              </p>
+            )}
+          </>
+        )}
+        <p className="text-xs text-muted-foreground">
+          The look is the type's own rules on the first minutes, its size set against the same minutes of the ten sessions
+          before. {referenceSentence(alike.reference)} A look decides nothing: no rule reads it.
+        </p>
+      </div>
+    </Section>
   )
 }
 
@@ -199,11 +202,9 @@ function Twins({
   const none = noTwinSentence(found)
   const averaged = alike.rows.filter((row) => found.means[row.id]?.mean !== null && found.means[row.id]?.mean !== undefined)
   return (
-    <section className="space-y-3" aria-labelledby="day-twins">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="day-twins" className="text-sm font-medium text-foreground">
-          Sessions like this one
-        </h3>
+    <Section
+      title="Sessions like this one"
+      action={
         <SegmentedControl
           label="What the sessions are alike by"
           size="sm"
@@ -211,42 +212,45 @@ function Twins({
           onChange={setAsked}
           options={WAYS.map((each) => ({ value: each, label: TWIN_WAY_LABELS[each] }))}
         />
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">{twinWayNote(way, found.minutes)}</p>
+        {none ? (
+          <p className="text-sm text-muted-foreground">{none}</p>
+        ) : (
+          <>
+            <Table aria-label={`The sessions most like this one, by ${TWIN_WAY_LABELS[way].toLowerCase()}`} density="compact">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Session</TableHeaderCell>
+                  <TableHeaderCell className="whitespace-nowrap">How close</TableHeaderCell>
+                  <TableHeaderCell>{way === 'start' ? 'It ended' : 'Type'}</TableHeaderCell>
+                  {alike.rows.length > 0 && (
+                    <TableHeaderCell>{way === 'start' ? `Results after ${found.minutes ?? 60} min` : 'Results'}</TableHeaderCell>
+                  )}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {found.twins.map((twin) => (
+                  <TwinRow key={twin.day} twin={twin} alike={alike} letters={letters} hrefOf={hrefOf} />
+                ))}
+              </TableBody>
+            </Table>
+            {averaged.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Over these {found.twins.length}: {averaged.map((row) => `${letters[row.id] ?? '?'} ${twinMeanLine(found.means[row.id], found.twins.length)}`).join(' · ')}.
+              </p>
+            )}
+          </>
+        )}
+        <p className="text-xs text-muted-foreground">
+          The {alike.most} nearest of {found.compared} sessions compared, those that are close at all: where a distance stands
+          among all pairs of sessions says how close. A handful of sessions chosen for looking alike is an illustration,
+          never a sample: nothing is tested on them, and a mean is given only for a row that tested all {alike.most}.
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground">{twinWayNote(way, found.minutes)}</p>
-      {none ? (
-        <p className="text-sm text-muted-foreground">{none}</p>
-      ) : (
-        <>
-          <Table aria-label={`The sessions most like this one, by ${TWIN_WAY_LABELS[way].toLowerCase()}`} density="compact">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Session</TableHeaderCell>
-                <TableHeaderCell className="whitespace-nowrap">How close</TableHeaderCell>
-                <TableHeaderCell>{way === 'start' ? 'It ended' : 'Type'}</TableHeaderCell>
-                {alike.rows.length > 0 && (
-                  <TableHeaderCell>{way === 'start' ? `Results after ${found.minutes ?? 60} min` : 'Results'}</TableHeaderCell>
-                )}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {found.twins.map((twin) => (
-                <TwinRow key={twin.day} twin={twin} alike={alike} letters={letters} hrefOf={hrefOf} />
-              ))}
-            </TableBody>
-          </Table>
-          {averaged.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Over these {found.twins.length}: {averaged.map((row) => `${letters[row.id] ?? '?'} ${twinMeanLine(found.means[row.id], found.twins.length)}`).join(' · ')}.
-            </p>
-          )}
-        </>
-      )}
-      <p className="text-xs text-muted-foreground">
-        The {alike.most} nearest of {found.compared} sessions compared, those that are close at all: where a distance stands
-        among all pairs of sessions says how close. A handful of sessions chosen for looking alike is an illustration,
-        never a sample: nothing is tested on them, and a mean is given only for a row that tested all {alike.most}.
-      </p>
-    </section>
+    </Section>
   )
 }
 
@@ -272,7 +276,7 @@ export function DayAlike({
 }) {
   const query = useQuery(marketDayAlikeQuery(day, { asset, window: windowName, configurations: picked, real }))
   return (
-    <QueryState query={query} className="flex flex-col gap-5">
+    <QueryState query={query}>
       {(alike) => (
         <>
           <FirstMinutes alike={alike} label={windowLabel} />

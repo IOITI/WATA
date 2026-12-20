@@ -60,7 +60,7 @@ export function LuxAlgoConceptPage() {
               </a>
             )}
             {found.content_markdown && (
-              <Panel title="What it is">
+              <Panel bar title="What it is">
                 <LuxAlgoWriteUp markdown={found.content_markdown} />
               </Panel>
             )}

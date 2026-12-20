@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.113.0 - The console on ioiti-ui 1.6.0
+
+**Release date:** 2026-12-20
+
+- **Every panel's title is larger** (18 px, 14 before), its description 14 px (12 before), from ioiti-ui 1.6.0 (1.2.1 before; nothing removed, nothing deprecated). The panel each page is about has a bar beside its title: the dashboard's open positions, a run's "Can it be believed?", a rule's "What it runs", one per page, none on the pages of tables.
+- **The parts of a panel, a sheet or a dialog each have their title**, a line between two: a run's trust and risk, the paper reports and their days, a rule's check, the engine monitor's charts, a session's backtests on Market days, the thresholds and Dukascopy's settings, LuxAlgo's "In WATA", the steps of a new backtest. A screen reader moves through them by their headings.
+- **Configuration's blocks stand beside their settings**: each block's mark, title and summary in a column to the left of its parameters, over them on a phone or in a narrow window. An optional rule (no entry around US releases, and the others) is a part of its block under its own title, its switch beside it, and no longer a card of its own.
+- **Fixed**: a session's panel on Market days wrote its window in lower case inside a title, "us session" and "before the us open"; "US" is kept now.
+- `admin_ui` alone. Changes the admin alone: a deploy recreates admin1. No run turns "Older code".
+
 ## v0.112.0 - Market days: Claude reads them, and the first minutes measured on the real history
 
 **Release date:** 2026-12-07

@@ -13,6 +13,7 @@ import {
   formatMoney,
   formatNumber,
   Input,
+  Section,
   Select,
   toIsoDay,
 } from 'ioiti-ui'
@@ -57,15 +58,12 @@ import { measureSentence, underlyingLabel } from './turboModel'
 
 type Update = (changes: Partial<BacktestDraft>) => void
 
-function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+/** A part of a step: a Section, what it holds spaced as a step's fields are. */
+function Part({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section className="space-y-3">
-      <div>
-        <h3 className="text-xs font-medium uppercase tracking-wide text-text-secondary">{title}</h3>
-        {description && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>}
-      </div>
-      {children}
-    </section>
+    <Section title={title} description={description}>
+      <div className="space-y-3">{children}</div>
+    </Section>
   )
 }
 
@@ -93,7 +91,7 @@ export function AssetStep({
   return (
     <div className="space-y-5 text-sm">
       {rules.length > 0 && (
-        <Section
+        <Part
           title="Start from a signal rule"
           description="Its script, inputs and alerts, its asset and its bars, as the Signal rules page has them: everything can still be changed."
         >
@@ -108,9 +106,9 @@ export function AssetStep({
               options={[{ value: '', label: 'None' }, ...rules.map((rule) => ({ value: rule.id, label: rule.name }))]}
             />
           </div>
-        </Section>
+        </Part>
       )}
-      <Section
+      <Part
         title="Asset and bars"
         description="What the strategy reads: an asset of the Data pages, as time bars or range bars. A replay of the signals WATA received draws its days on it."
       >
@@ -136,7 +134,7 @@ export function AssetStep({
         {chosen?.provider === 'saxo' && (
           <p className="text-xs text-muted-foreground">Saxo quotes the index only from 15:30 to 22:15: the strategy has no bar before.</p>
         )}
-      </Section>
+      </Part>
     </div>
   )
 }
@@ -169,7 +167,7 @@ export function StrategyStep({
   const runnable = scripts.filter((script) => script.kind !== 'library')
   return (
     <div className="space-y-5 text-sm">
-      <Section title="What makes the signals">
+      <Part title="What makes the signals">
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="What makes the signals">
           {(
             [
@@ -193,7 +191,7 @@ export function StrategyStep({
             </label>
           ))}
         </div>
-      </Section>
+      </Part>
 
       <label className="flex max-w-xs flex-col gap-1">
         <span className="text-xs text-text-secondary">Indice traded (the turbos of)</span>
@@ -347,7 +345,7 @@ export function PeriodStep({
   const fitted = !modelled && coverage ? fittedPeriod(coverage, draft.from, draft.to) : null
   return (
     <div className="space-y-5 text-sm">
-      <Section
+      <Part
         title="Turbos"
         description="Those the price recorder kept, or turbos made up from the index on any day it has, priced as the recorded ones were: years of days, at the cost of a model."
       >
@@ -366,8 +364,8 @@ export function PeriodStep({
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">{measureSentence(options.turbo_model)}</p>
-      </Section>
-      <Section
+      </Part>
+      <Part
         title="Days to trade"
         description={
           modelled
@@ -440,7 +438,7 @@ export function PeriodStep({
         ) : (
           coveragePending && <p className="text-xs text-muted-foreground">Reading what was recorded…</p>
         )}
-      </Section>
+      </Part>
     </div>
   )
 }
@@ -528,7 +526,7 @@ export function SettingsStep({
   return (
     <div className="space-y-7 text-sm">
       {groups.map((group) => (
-        <Section key={group} title={GROUP_LABEL[group]?.title ?? group} description={GROUP_LABEL[group]?.description}>
+        <Part key={group} title={GROUP_LABEL[group]?.title ?? group} description={GROUP_LABEL[group]?.description}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {options.fields
               .filter((field) => field.group === group)
@@ -581,10 +579,10 @@ export function SettingsStep({
               ; {options.fixed.confidence_bands.map((band) => `${band.least}–${band.below}: ${band.scale_percent} %`).join(', ') || 'no band'}.
             </p>
           )}
-        </Section>
+        </Part>
       ))}
 
-      <Section
+      <Part
         title="Set against random entries, or sweep"
         description="A run is traded again with entries at random to tell what its entries are worth. A sweep tries several values of one or two settings instead, with the last days held out of the choice."
       >
@@ -607,7 +605,7 @@ export function SettingsStep({
             </label>
           </div>
         )}
-      </Section>
+      </Part>
     </div>
   )
 }
@@ -759,10 +757,9 @@ export function ReviewStep({
           </div>
         ))}
       </dl>
-      <div className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-text-secondary">Changed from the live settings</h3>
+      <Section title="Changed from the live settings">
         <SettingChanges label="Changed from the live settings" changes={changes} none="Nothing: WATA’s settings as they are live." />
-      </div>
+      </Section>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className="text-xs text-text-secondary">Name (optional)</span>

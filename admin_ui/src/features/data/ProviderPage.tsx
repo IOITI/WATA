@@ -120,7 +120,7 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
         </Alert>
       )}
 
-      <GapsPanel gaps={provider.gaps_today} timeZone={timezone} />
+      <GapsPanel gaps={provider.gaps_today} timeZone={timezone} bar />
 
       <Columns from="xl">
         <Panel
@@ -210,6 +210,7 @@ function DukascopyProvider({ provider }: { provider: DukascopyProviderDetails })
       )}
 
       <Panel
+        bar
         title="Instruments"
         description={`From ${provider.source}, in Dukascopy's own files. ${
           storage ? `The prices take ${formatBytes(storage.bars_bytes + storage.fetched_bytes)} of disk.` : ''
@@ -367,6 +368,7 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
 
       {feed && (
         <Panel
+          bar
           title="The stream now"
           description={`As the feed wrote it ${formatDateTime(feed.updated_at, timezone)}, over the last minute. The delay is Capital.com's time of a quote to the feed's receipt.`}
         >

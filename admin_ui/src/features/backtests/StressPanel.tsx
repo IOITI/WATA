@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, ErrorText, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, ErrorText, Panel, QueryState, Section } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Dices, Gauge } from 'lucide-react'
 
@@ -115,32 +115,33 @@ export function StressPanel({ run }: { run: BacktestRun }) {
               )}
             </div>
           )}
-          <section aria-label="Fills moved at random" className="flex flex-col gap-3">
-            <h3 className="text-xs font-medium text-muted-foreground">Fills moved at random</h3>
-            {!noisy ? (
-              <p className="text-sm text-muted-foreground">
-                Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, either way, each drawn four times. What the
-                total keeps of its luck.
-              </p>
-            ) : (
-              <>
-                <Latest latest={noisy} />
-                {noisy.status.state === 'done' && (
-                  <QueryState query={noiseQuery}>
-                    {levels.length > 0 ? (
-                      <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
-                        {noiseSentences(levels, own).map((sentence) => (
-                          <li key={sentence}>{sentence}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">It gave no total to compare.</p>
-                    )}
-                  </QueryState>
-                )}
-              </>
-            )}
-          </section>
+          <Section title="Fills moved at random">
+            <div className="flex flex-col gap-3">
+              {!noisy ? (
+                <p className="text-sm text-muted-foreground">
+                  Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, either way, each drawn four times. What the
+                  total keeps of its luck.
+                </p>
+              ) : (
+                <>
+                  <Latest latest={noisy} />
+                  {noisy.status.state === 'done' && (
+                    <QueryState query={noiseQuery}>
+                      {levels.length > 0 ? (
+                        <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
+                          {noiseSentences(levels, own).map((sentence) => (
+                            <li key={sentence}>{sentence}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">It gave no total to compare.</p>
+                      )}
+                    </QueryState>
+                  )}
+                </>
+              )}
+            </div>
+          </Section>
         </div>
         <ErrorText error={ask.error} className="mt-2" />
       </QueryState>

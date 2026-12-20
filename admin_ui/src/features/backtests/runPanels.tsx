@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 
 import { WeekdayHourHeatmap } from '@/components/charts/Heatmaps'
 import { CumulativeProfitChart, DailyProfitChart, DistributionChart, ProfitByGroupChart } from '@/components/charts/PerformanceCharts'
@@ -47,10 +46,6 @@ export function RunKpis({ summary }: { summary: BacktestSummary }) {
   )
 }
 
-function Heading({ children }: { children: ReactNode }) {
-  return <h3 className="text-xs font-medium text-muted-foreground">{children}</h3>
-}
-
 /**
  * What the total of a run is worth: where it stands among entries taken at
  * random on the same recorded turbos, what a trade brings, how much the total
@@ -77,11 +72,10 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
       description="WATA's exits decide much of a trade. A total says something of the entries only where random ones do worse."
     >
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-label="Against random entries">
-            <Heading>Against random entries</Heading>
+        <div className="min-w-0">
+          <Section title="Against random entries">
             {found ? (
-              <div className="mt-2 flex flex-col gap-3">
+              <div className="flex flex-col gap-3">
                 <p>
                   <span className="text-2xl font-semibold tabular-nums">{formatPercent(found.beaten, false, 0)}</span>{' '}
                   <span className="text-sm text-muted-foreground">of the random runs did worse than this one</span>
@@ -95,15 +89,14 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                 </p>
               </div>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Nothing to compare with: no entry was asked for on the days traded, or the random entries were left out of this run.
               </p>
             )}
-          </section>
+          </Section>
           {risk && (
-            <section aria-label="Risk, day by day">
-              <Heading>Risk, day by day</Heading>
-              <dl className="mt-2 flex flex-col gap-1.5">
+            <Section title="Risk, day by day">
+              <dl className="flex flex-col gap-1.5">
                 {riskRows(risk).map((row) => (
                   <Measure key={row.label} label={row.label}>
                     {row.value}
@@ -111,12 +104,11 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                 ))}
               </dl>
               {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
-            </section>
+            </Section>
           )}
           {summary.rests_on && (
-            <section aria-label="Beyond the recorded quotes">
-              <Heading>Beyond the recorded quotes</Heading>
-              <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed">
+            <Section title="Beyond the recorded quotes">
+              <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
                 {restsOnSentences(summary.rests_on).map((sentence) => (
                   <li key={sentence}>{sentence}</li>
                 ))}
@@ -125,14 +117,13 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                 When Saxo sent nothing for a turbo, a trade is priced as WATA would have been served: sold once it was quoted again, from
                 the index on a quote frozen for over two minutes, at nothing once the index reached its knock-out level.
               </p>
-            </section>
+            </Section>
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-label="Per trade">
-            <Heading>Per trade</Heading>
-            <dl className="mt-2 flex flex-col gap-1.5">
+        <div className="min-w-0">
+          <Section title="Per trade">
+            <dl className="flex flex-col gap-1.5">
               <Measure label="On average, wins and losses together">
                 <SignedValue value={figures.expectancy} kind="percent" />
               </Measure>
@@ -150,39 +141,37 @@ export function TrustPanel({ runId, summary }: { runId: string; summary: Backtes
                 {formatPercent(figures.median_day, true)}, ±{formatNumber(figures.day_spread, 2)}
               </Measure>
             </dl>
-          </section>
+          </Section>
 
-          <section aria-label="The total with other days">
-            <Heading>The total with other days of the same kind</Heading>
+          <Section title="The total with other days of the same kind">
             {range ? (
-              <p className="mt-2 text-sm leading-relaxed">
+              <p className="text-sm leading-relaxed">
                 Drawing {figures.days} days again from the ones traded, {range.level} totals in 100 fall between{' '}
                 <SignedValue value={range.low} kind="percent" /> and <SignedValue value={range.high} kind="percent" />.{' '}
                 {formatPercent(range.losing_share, false, 0)} of the draws end in a loss.{' '}
                 <span className="text-muted-foreground">It knows nothing of days unlike any of these.</span>
               </p>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Too few days to draw a range from.</p>
+              <p className="text-sm text-muted-foreground">Too few days to draw a range from.</p>
             )}
             {otherwise.map((sentence) => (
               <p key={sentence} className="mt-2 text-sm leading-relaxed">
                 {sentence}
               </p>
             ))}
-          </section>
+          </Section>
 
-          <section aria-label="Room for a stop and a target">
-            <Heading>Room for a stop and a target</Heading>
+          <Section title="Room for a stop and a target">
             {room.length > 0 ? (
-              <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed">
+              <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
                 {room.map((sentence) => (
                   <li key={sentence}>{sentence}</li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">No trade to read it from.</p>
+              <p className="text-sm text-muted-foreground">No trade to read it from.</p>
             )}
-          </section>
+          </Section>
         </div>
       </div>
     </Panel>
@@ -228,26 +217,27 @@ export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
 function Tally({ title, counts, label }: { title: string; counts: Record<string, number> | undefined; label: (name: string) => string }) {
   const rows = tally(counts)
   return (
-    <section className="min-w-0">
-      <Heading>{title}</Heading>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">None.</p>
-      ) : (
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {rows.map((row) => (
-            <li key={row.name} className="flex items-center gap-3 text-sm">
-              <span className="min-w-0 flex-1 truncate">{label(row.name)}</span>
-              <span className="w-24 shrink-0">
-                <span className="block h-1.5 rounded-full bg-foreground/15">
-                  <span className="block h-1.5 rounded-full bg-foreground/60" style={{ width: `${Math.max(row.share * 100, 2)}%` }} />
+    <div className="min-w-0">
+      <Section title={title}>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">None.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {rows.map((row) => (
+              <li key={row.name} className="flex items-center gap-3 text-sm">
+                <span className="min-w-0 flex-1 truncate">{label(row.name)}</span>
+                <span className="w-24 shrink-0">
+                  <span className="block h-1.5 rounded-full bg-foreground/15">
+                    <span className="block h-1.5 rounded-full bg-foreground/60" style={{ width: `${Math.max(row.share * 100, 2)}%` }} />
+                  </span>
                 </span>
-              </span>
-              <span className="w-10 shrink-0 text-right tabular-nums">{row.count}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+                <span className="w-10 shrink-0 text-right tabular-nums">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
   )
 }
 
@@ -258,17 +248,15 @@ export function WhyPanel({ summary }: { summary: BacktestSummary }) {
   return (
     <Panel title="Why" description="Every signal of the period and what became of it, as the trader decided; every position and what sold it.">
       {funnel && (
-        <section className="mb-8 max-w-2xl">
-          <Heading>Where the entry signals went</Heading>
+        <Section title="Where the entry signals went" className="mb-8 max-w-2xl">
           <FunnelChart
-            className="mt-3"
             stages={funnel}
             formatValue={(value) => formatNumber(value)}
             summaryLabel={funnel[funnel.length - 1].label === 'Won' ? 'of the entry signals won' : 'of the entry signals bought'}
             noun="Signals"
             aria-label="Where the run's entry signals went, stage by stage"
           />
-        </section>
+        </Section>
       )}
       <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-4">
         <Tally title="Signals" counts={signals?.by_fate} label={(name) => FATE_LABEL[name as keyof typeof FATE_LABEL] ?? name} />

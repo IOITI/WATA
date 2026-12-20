@@ -449,6 +449,7 @@ export function AssetChart({
   return (
     <div className="flex flex-col gap-6">
       <Panel
+        bar
         title={instrumentLabel(asset)}
         description={[asset.description, asset.symbol, asset.currency].filter(Boolean).join(' · ')}
       >

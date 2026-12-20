@@ -159,6 +159,7 @@ export function ScriptHistoryTab({
   const uses = versionUses(script, runs, rules)
   return (
     <Panel
+      bar
       title="Versions"
       description="Each save of a changed text is a version, never written again. One put back in the editor stays unsaved there: saving it makes a new version."
     >

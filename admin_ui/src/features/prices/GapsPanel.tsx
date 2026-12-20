@@ -4,6 +4,7 @@ import {
   formatDuration,
   formatTime,
   Panel,
+  Section,
   Skeleton,
   Table,
   TableBody,
@@ -39,6 +40,8 @@ interface GapsPanelProps {
   timeZone: string
   /** When a missing bar counts: WATA's trading hours, or a market's own hours (Capital.com). */
   hours?: string
+  /** The bar beside its title, where it is the panel its page is about (a provider's recording). */
+  bar?: boolean
 }
 
 /**
@@ -46,7 +49,7 @@ interface GapsPanelProps {
  * know where its data has holes. The recorder's own gaps, which every
  * instrument has, and those of the instrument shown.
  */
-export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'trading hours' }: GapsPanelProps) {
+export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'trading hours', bar = false }: GapsPanelProps) {
   const describe = useDescribeError()
   const gaps = useMemo<(PriceGap | PriceStretch)[] | null | undefined>(
     () => recorded && [...recorded, ...(own?.stretches ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
@@ -58,6 +61,7 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
 
   return (
     <Panel
+      bar={bar}
       title="Recording gaps"
       description={
         gaps && gaps.length > 0
@@ -103,19 +107,21 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
         </Table>
       )}
       {own && own.frozen_stretches.length > 0 && (
-        <section aria-label="Frozen quotes" className="mt-4">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            Its quote frozen: bars written, nothing received from Saxo, its last quote again
-            {own.frozen > own.frozen_stretches.length ? ` (the ${own.frozen_stretches.length} longest of ${own.frozen})` : ''}
-          </h3>
-          <ul className="mt-2 flex flex-col gap-1 text-xs tabular-nums">
+        <Section
+          title="Its quote frozen"
+          description={`Bars written, nothing received from Saxo, its last quote again${
+            own.frozen > own.frozen_stretches.length ? `: the ${own.frozen_stretches.length} longest of ${own.frozen}` : ''
+          }.`}
+          className="mt-5"
+        >
+          <ul className="flex flex-col gap-1 text-xs tabular-nums">
             {own.frozen_stretches.map((stretch) => (
               <li key={stretch.start}>
                 {formatDateTime(stretch.start, timeZone)} to {formatTime(stretch.end, timeZone)}, {formatDuration(stretch.seconds * 1000)}
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
     </Panel>
   )

@@ -93,7 +93,7 @@ export function ForwardCheckPage() {
       <QueryState query={checkQuery}>
         {(check) => (
           <div className="flex flex-col gap-6">
-            <Panel title="On later days">
+            <Panel bar title="On later days">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={forwardTone(judged?.verdict ?? null)}>{judged ? VERDICT_LABEL[judged.verdict] : 'Nothing judged yet'}</Badge>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, ErrorText, formatDay, formatNumber, formatPercent, Matrix, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, ErrorText, formatDay, formatNumber, formatPercent, Matrix, Panel, QueryState, Section } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -223,61 +223,62 @@ export function ChoicePanel({ runId, summary, fields }: { runId: string; summary
         {trust.length === 0 && <p className="text-sm text-muted-foreground">Too few days to measure how much choosing the best was fitting.</p>}
         {walk === null && <p className="text-sm text-muted-foreground">Too few days for one window of the walk-forward asked for.</p>}
         {walk && sweep && (
-          <section aria-label="Walk-forward" className="flex min-w-0 flex-col gap-3">
-            <h3 className="text-xs font-medium text-muted-foreground">Walk-forward</h3>
-            <p className="text-sm leading-relaxed">{walkForwardSentence(walk, sweep.axes, labels)}</p>
-            {(() => {
-              const curves = walkForwardCurves(sweep, walk)
-              return (
-                <>
-                  <CurvesLegend curves={curves} />
-                  <CompareCurvesChart curves={curves} />
-                </>
-              )
-            })()}
-            <div className="overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-sm">
-                <thead>
-                  <tr className="text-xs text-muted-foreground">
-                    <th scope="col" className="p-2 text-left font-medium">
-                      Chosen on
-                    </th>
-                    <th scope="col" className="p-2 text-left font-medium">
-                      Kept on
-                    </th>
-                    <th scope="col" className="p-2 text-left font-medium">
-                      Chosen
-                    </th>
-                    <th scope="col" className="p-2 text-right font-medium">
-                      Then
-                    </th>
-                    <th scope="col" className="p-2 text-right font-medium">
-                      After
-                    </th>
-                    <th scope="col" className="p-2 text-right font-medium">
-                      Its place after
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {walk.windows.map((window) => (
-                    <tr key={window.test[0]} className="border-t border-border/50">
-                      <td className="p-2 whitespace-nowrap">{daysRange(window.train)}</td>
-                      <td className="p-2 whitespace-nowrap">{daysRange(window.test)}</td>
-                      <td className="p-2 tabular-nums">
-                        {(window.values ?? []).map((value, index) => `${axisName(sweep.axes[index], labels).toLowerCase()} ${String(value)}`).join(', ')}
-                      </td>
-                      <td className="p-2 text-right tabular-nums">{formatPercent(window.train_percent, true)}</td>
-                      <td className="p-2 text-right tabular-nums">{formatPercent(window.test_percent, true)}</td>
-                      <td className="p-2 text-right tabular-nums">
-                        {window.test_rank} of {window.cells}
-                      </td>
+          <Section title="Walk-forward">
+            <div className="flex min-w-0 flex-col gap-3">
+              <p className="text-sm leading-relaxed">{walkForwardSentence(walk, sweep.axes, labels)}</p>
+              {(() => {
+                const curves = walkForwardCurves(sweep, walk)
+                return (
+                  <>
+                    <CurvesLegend curves={curves} />
+                    <CompareCurvesChart curves={curves} />
+                  </>
+                )
+              })()}
+              <div className="overflow-x-auto">
+                <table className="w-full whitespace-nowrap text-sm">
+                  <thead>
+                    <tr className="text-xs text-muted-foreground">
+                      <th scope="col" className="p-2 text-left font-medium">
+                        Chosen on
+                      </th>
+                      <th scope="col" className="p-2 text-left font-medium">
+                        Kept on
+                      </th>
+                      <th scope="col" className="p-2 text-left font-medium">
+                        Chosen
+                      </th>
+                      <th scope="col" className="p-2 text-right font-medium">
+                        Then
+                      </th>
+                      <th scope="col" className="p-2 text-right font-medium">
+                        After
+                      </th>
+                      <th scope="col" className="p-2 text-right font-medium">
+                        Its place after
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {walk.windows.map((window) => (
+                      <tr key={window.test[0]} className="border-t border-border/50">
+                        <td className="p-2 whitespace-nowrap">{daysRange(window.train)}</td>
+                        <td className="p-2 whitespace-nowrap">{daysRange(window.test)}</td>
+                        <td className="p-2 tabular-nums">
+                          {(window.values ?? []).map((value, index) => `${axisName(sweep.axes[index], labels).toLowerCase()} ${String(value)}`).join(', ')}
+                        </td>
+                        <td className="p-2 text-right tabular-nums">{formatPercent(window.train_percent, true)}</td>
+                        <td className="p-2 text-right tabular-nums">{formatPercent(window.test_percent, true)}</td>
+                        <td className="p-2 text-right tabular-nums">
+                          {window.test_rank} of {window.cells}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </section>
+          </Section>
         )}
       </div>
     </Panel>

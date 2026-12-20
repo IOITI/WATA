@@ -137,6 +137,7 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
 
   return (
     <Panel
+      bar
       title="Test"
       description="Runs the script on a day of WATA's prices, as Charts and the signal engine run it."
       bodyClassName="flex flex-col gap-3 pt-3"

@@ -1,7 +1,7 @@
 // What a run was asked, as its page and its configuration's page say it: its signals, its asset, its days, what it
 // was made with, and what it changed of WATA's settings.
 
-import { formatDateTime, formatDay, formatNumber, Panel } from 'ioiti-ui'
+import { formatDateTime, formatDay, formatNumber, Panel, Section } from 'ioiti-ui'
 import { Link } from 'react-router'
 
 import { barsLabel } from '@/features/ta/signals/ruleModel'
@@ -90,14 +90,13 @@ export function RunFacts({ run, labels }: { run: BacktestRun; labels: Parameters
             </Measure>
           )}
         </dl>
-        <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Changed from WATA’s settings</h3>
+        <Section title="Changed from WATA’s settings">
           <SettingChanges
             label="Changed from WATA’s settings"
             changes={settingChanges(run.settings.changed, run.settings.live_before, labels)}
             none="Nothing: the live settings of the day it was asked."
           />
-        </div>
+        </Section>
       </div>
     </Panel>
   )

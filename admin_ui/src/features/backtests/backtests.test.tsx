@@ -43,6 +43,7 @@ import {
 } from '@/test/backtests'
 import { charts, resetCharts, seriesOf } from '@/test/fakeCharts'
 import { engines, resetVela, velas } from '@/test/fakeVela'
+import { findPart } from '@/test/parts'
 import { stubSystemTheme } from '@/test/systemTheme'
 import { WithTrail } from '@/test/WithTrail'
 
@@ -1285,7 +1286,7 @@ describe('a run', () => {
   it('says the risk the days show, and what they give without the best of them', async () => {
     renderAt(`/backtests/${RUN_ID}`)
 
-    const risk = await screen.findByRole('region', { name: 'Risk, day by day' })
+    const risk = await findPart('Risk, day by day')
     expect(within(risk).getByText('A winner kept of its best').nextSibling).toHaveTextContent('61%')
     expect(within(risk).getByText('3 days traded: under 20, nothing is brought to a year.')).toBeInTheDocument()
     expect(screen.getByText('Without its best day: +3.45%; best two: +1.70%.')).toBeInTheDocument()
@@ -1538,7 +1539,7 @@ describe('a sweep', () => {
 
     expect(await screen.findByText('Would choosing have worked')).toBeInTheDocument()
     expect(screen.getByText(/the choice is mostly fitting/)).toBeInTheDocument()
-    const walk = await screen.findByRole('region', { name: 'Walk-forward' })
+    const walk = await findPart('Walk-forward')
     expect(within(walk).getByText(/again every 1 day, made −0\.50% over the 2 days after each choice/)).toBeInTheDocument()
     expect(within(walk).getByText('12 Oct to 13 Oct')).toBeInTheDocument()
     expect(within(walk).getAllByText('2 of 2')).toHaveLength(2)

@@ -13,6 +13,7 @@ import {
   Input,
   NumberInput,
   QueryState,
+  Section,
   Table,
   TableBody,
   TableCell,
@@ -112,149 +113,145 @@ function SettingsFields({
     change({ windows: form.windows.map((window) => (window.name === name ? { ...window, ...next } : window)), custom: true })
 
   return (
-    <div className="flex flex-col gap-6 text-sm">
-      <section className="space-y-3" aria-labelledby="thresholds-suggested">
-        <h3 id="thresholds-suggested" className="font-medium text-foreground">
-          What the sessions kept suggest
-        </h3>
-        {!calibration ? (
-          <p className="text-muted-foreground">Reading the sessions…</p>
-        ) : suggested ? (
-          <>
-            <p className="leading-relaxed text-muted-foreground">
-              Read from the {calibration.current.frequencies.typed} typed sessions of {calibration.asset}: a quarter of them
-              quiet and a quarter expansions, the straightest three in ten candidates for a trend and the least straight
-              three in ten for a range. Take them into the form, look at what they change, then save or not: once saved
-              they stay until you change them, so that a type means the same next month.
-            </p>
-            <Frequencies current={calibration.current.frequencies} suggested={suggested.frequencies} />
-            <div>
-              <Button variant="outline" size="sm" onClick={() => change({ values: { ...form.values, ...suggested.changes } })}>
-                Take the suggested values
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="leading-relaxed text-muted-foreground">
-            A suggestion needs {calibration.least} typed sessions of one index: {calibration.asset} has{' '}
-            {calibration.current.frequencies.typed}. Until then the defaults stand.
-          </p>
-        )}
-      </section>
-
-      <section className="space-y-3" aria-labelledby="thresholds-types">
-        <h3 id="thresholds-types" className="font-medium text-foreground">
-          The thresholds of a type
-        </h3>
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {settings.thresholds.map((threshold) => {
-            const hinted = suggested?.changes[threshold.name]
-            const value = form.values[threshold.name]
-            return (
-              <Field
-                key={threshold.name}
-                label={threshold.what}
-                description={`${value !== threshold.default ? 'Changed. ' : ''}Default ${threshold.default}${
-                  hinted !== undefined ? `, suggested ${hinted}` : ''
-                }; ${threshold.low} to ${threshold.high}`}
-              >
-                <NumberInput
-                  value={value}
-                  onChange={(next) => setValue(threshold.name, next)}
-                  min={threshold.low}
-                  max={threshold.high}
-                  step={threshold.whole ? 1 : 0.05}
-                  integer={threshold.whole}
-                  error={value === null}
-                />
-              </Field>
-            )
-          })}
-        </div>
-        <div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => change({ values: Object.fromEntries(settings.thresholds.map((threshold) => [threshold.name, threshold.default])) })}
-          >
-            Back to the defaults
-          </Button>
-        </div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="thresholds-matrix">
-        <h3 id="thresholds-matrix" className="font-medium text-foreground">
-          What counts
-        </h3>
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          <Field
-            label="Fewest sessions a cell of the matrix is judged from"
-            description={`Under it a cell is greyed, never tinted, never tested; ${settings.minimum_days_bounds[0]} to ${settings.minimum_days_bounds[1]}`}
-          >
-            <NumberInput
-              value={form.minimum}
-              onChange={(minimum) => change({ minimum })}
-              min={settings.minimum_days_bounds[0]}
-              max={settings.minimum_days_bounds[1]}
-              integer
-              suffix="sessions"
-              error={form.minimum === null}
-            />
-          </Field>
-          <Field
-            label="Share of its minutes a window needs a bar for"
-            description={`Under it a window is too thin for a type; ${settings.min_coverage_bounds[0]} to ${settings.min_coverage_bounds[1]}`}
-          >
-            <NumberInput
-              value={form.coverage}
-              onChange={(coverage) => change({ coverage })}
-              min={settings.min_coverage_bounds[0]}
-              max={settings.min_coverage_bounds[1]}
-              step={0.01}
-              precision={2}
-              error={form.coverage === null}
-            />
-          </Field>
-        </div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="thresholds-windows">
-        <h3 id="thresholds-windows" className="font-medium text-foreground">
-          The windows of a session
-        </h3>
-        <p className="leading-relaxed text-muted-foreground">
-          {form.custom
-            ? 'Written here: they do not follow the trading hours of config.json.'
-            : 'They follow the trading hours of config.json (market_hours), in the market’s own timezone, and the US open at 09:30 New York.'}{' '}
-          Other hours are computed again from the bars, a few sessions at a time.
-        </p>
-        <ul className="space-y-3">
-          {form.windows.map((window) => (
-            <li key={window.name} className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_8rem]">
-              <p>
-                <span className="block text-foreground">{window.label}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {cityOf(window.timezone)} time
-                  {window.end_timezone && window.end_timezone !== window.timezone ? `, its end ${cityOf(window.end_timezone)}'s` : ''}
-                </span>
+    <div className="text-sm">
+      <Section title="What the sessions kept suggest">
+        <div className="space-y-3">
+          {!calibration ? (
+            <p className="text-muted-foreground">Reading the sessions…</p>
+          ) : suggested ? (
+            <>
+              <p className="leading-relaxed text-muted-foreground">
+                Read from the {calibration.current.frequencies.typed} typed sessions of {calibration.asset}: a quarter of them
+                quiet and a quarter expansions, the straightest three in ten candidates for a trend and the least straight
+                three in ten for a range. Take them into the form, look at what they change, then save or not: once saved
+                they stay until you change them, so that a type means the same next month.
               </p>
-              <Field label={`${window.label}: from`}>
-                <Input type="time" value={window.start} onChange={(event) => setWindow(window.name, { start: event.target.value })} />
-              </Field>
-              <Field label={`${window.label}: to`}>
-                <Input type="time" value={window.end} onChange={(event) => setWindow(window.name, { end: event.target.value })} />
-              </Field>
-            </li>
-          ))}
-        </ul>
-        {form.custom && (
+              <Frequencies current={calibration.current.frequencies} suggested={suggested.frequencies} />
+              <div>
+                <Button variant="outline" size="sm" onClick={() => change({ values: { ...form.values, ...suggested.changes } })}>
+                  Take the suggested values
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="leading-relaxed text-muted-foreground">
+              A suggestion needs {calibration.least} typed sessions of one index: {calibration.asset} has{' '}
+              {calibration.current.frequencies.typed}. Until then the defaults stand.
+            </p>
+          )}
+        </div>
+      </Section>
+
+      <Section title="The thresholds of a type">
+        <div className="space-y-3">
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {settings.thresholds.map((threshold) => {
+              const hinted = suggested?.changes[threshold.name]
+              const value = form.values[threshold.name]
+              return (
+                <Field
+                  key={threshold.name}
+                  label={threshold.what}
+                  description={`${value !== threshold.default ? 'Changed. ' : ''}Default ${threshold.default}${
+                    hinted !== undefined ? `, suggested ${hinted}` : ''
+                  }; ${threshold.low} to ${threshold.high}`}
+                >
+                  <NumberInput
+                    value={value}
+                    onChange={(next) => setValue(threshold.name, next)}
+                    min={threshold.low}
+                    max={threshold.high}
+                    step={threshold.whole ? 1 : 0.05}
+                    integer={threshold.whole}
+                    error={value === null}
+                  />
+                </Field>
+              )
+            })}
+          </div>
           <div>
-            <Button variant="ghost" size="sm" onClick={() => change({ custom: false, windows: settings.windows })}>
-              Follow the trading hours of config.json
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => change({ values: Object.fromEntries(settings.thresholds.map((threshold) => [threshold.name, threshold.default])) })}
+            >
+              Back to the defaults
             </Button>
           </div>
-        )}
-      </section>
+        </div>
+      </Section>
+
+      <Section title="What counts">
+        <div className="space-y-3">
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Field
+              label="Fewest sessions a cell of the matrix is judged from"
+              description={`Under it a cell is greyed, never tinted, never tested; ${settings.minimum_days_bounds[0]} to ${settings.minimum_days_bounds[1]}`}
+            >
+              <NumberInput
+                value={form.minimum}
+                onChange={(minimum) => change({ minimum })}
+                min={settings.minimum_days_bounds[0]}
+                max={settings.minimum_days_bounds[1]}
+                integer
+                suffix="sessions"
+                error={form.minimum === null}
+              />
+            </Field>
+            <Field
+              label="Share of its minutes a window needs a bar for"
+              description={`Under it a window is too thin for a type; ${settings.min_coverage_bounds[0]} to ${settings.min_coverage_bounds[1]}`}
+            >
+              <NumberInput
+                value={form.coverage}
+                onChange={(coverage) => change({ coverage })}
+                min={settings.min_coverage_bounds[0]}
+                max={settings.min_coverage_bounds[1]}
+                step={0.01}
+                precision={2}
+                error={form.coverage === null}
+              />
+            </Field>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="The windows of a session">
+        <div className="space-y-3">
+          <p className="leading-relaxed text-muted-foreground">
+            {form.custom
+              ? 'Written here: they do not follow the trading hours of config.json.'
+              : 'They follow the trading hours of config.json (market_hours), in the market’s own timezone, and the US open at 09:30 New York.'}{' '}
+            Other hours are computed again from the bars, a few sessions at a time.
+          </p>
+          <ul className="space-y-3">
+            {form.windows.map((window) => (
+              <li key={window.name} className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_8rem]">
+                <p>
+                  <span className="block text-foreground">{window.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {cityOf(window.timezone)} time
+                    {window.end_timezone && window.end_timezone !== window.timezone ? `, its end ${cityOf(window.end_timezone)}'s` : ''}
+                  </span>
+                </p>
+                <Field label={`${window.label}: from`}>
+                  <Input type="time" value={window.start} onChange={(event) => setWindow(window.name, { start: event.target.value })} />
+                </Field>
+                <Field label={`${window.label}: to`}>
+                  <Input type="time" value={window.end} onChange={(event) => setWindow(window.name, { end: event.target.value })} />
+                </Field>
+              </li>
+            ))}
+          </ul>
+          {form.custom && (
+            <div>
+              <Button variant="ghost" size="sm" onClick={() => change({ custom: false, windows: settings.windows })}>
+                Follow the trading hours of config.json
+              </Button>
+            </div>
+          )}
+        </div>
+      </Section>
     </div>
   )
 }

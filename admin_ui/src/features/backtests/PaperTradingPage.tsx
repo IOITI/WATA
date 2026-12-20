@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, ButtonLink, PageHeader, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, ButtonLink, PageHeader, Panel, QueryState, Section } from 'ioiti-ui'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 
@@ -77,14 +77,13 @@ export function PaperTradingPage() {
                 }
                 description={`${rule.indice} · ${rule.asset.key}, ${barsLabel(rule.bars)}`}
               >
-                <div className="flex flex-col gap-5">
-                  <PaperReport owner={rule.id} name={rule.name} entry={entry} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
-                  <section aria-label={`Days on paper of ${rule.name}`} className="space-y-2">
-                    <h3 className="text-sm font-medium">Its days on paper</h3>
+                <PaperReport owner={rule.id} entry={entry} inShadow={rule.mode !== 'off'} canAsk={rule.mode !== 'off'} />
+                <Section title="Its days on paper">
+                  <div className="space-y-2">
                     <Reference reference={entry?.reference ?? null} ruleId={rule.id} />
                     <PaperDays days={entry?.days ?? []} madeAgain={rule.mode !== 'off'} />
-                  </section>
-                </div>
+                  </div>
+                </Section>
               </Panel>
             ))}
             <Panel
@@ -94,7 +93,6 @@ export function PaperTradingPage() {
             >
               <PaperReport
                 owner={LIVE_OWNER}
-                name="the signals WATA received"
                 entry={paper?.live ?? undefined}
                 inShadow
                 canAsk={Boolean(paper?.live && (paper.live.days.length > 0 || paper.live.report))}

@@ -108,7 +108,7 @@ function Comparison({ runs }: { runs: BacktestRun[] }) {
 
   return (
     <>
-      <Panel title="Side by side" bodyClassName="pt-2">
+      <Panel bar title="Side by side" bodyClassName="pt-2">
         <ComparisonTable
           plans={plans}
           categories={categories}

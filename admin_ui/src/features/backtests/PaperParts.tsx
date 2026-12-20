@@ -13,6 +13,7 @@ import {
   Hint,
   KpiGrid,
   KpiTile,
+  Section,
   SignedValue,
   Table,
   TableBody,
@@ -36,13 +37,11 @@ import { OlderCodeBadge } from './parts'
 /** An owner's report since it began: its figures, where it stands, and the way to it. */
 export function PaperReport({
   owner,
-  name,
   entry,
   inShadow,
   canAsk,
 }: {
   owner: string
-  name: string
   entry: BacktestPaperEntry | undefined
   inShadow: boolean
   canAsk: boolean
@@ -62,16 +61,16 @@ export function PaperReport({
   const headline = report?.headline ?? null
   const versions = versionsSentence(report?.versions)
   return (
-    <section aria-label={`Report of ${name}`} className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-medium">{report ? `Report, ${reportPeriod(report)}` : 'Report'}</h3>
-          <p className={state.tone === 'warning' ? 'text-xs text-warning' : 'text-xs text-muted-foreground'}>
-            {state.text}
-            {report?.made_at && ` Made ${formatDateTime(report.made_at, timezone, false)}.`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <Section
+      title={report ? `Report, ${reportPeriod(report)}` : 'Report'}
+      description={
+        <span className={state.tone === 'warning' ? 'text-warning' : undefined}>
+          {state.text}
+          {report?.made_at && ` Made ${formatDateTime(report.made_at, timezone, false)}.`}
+        </span>
+      }
+      action={
+        <>
           {canAsk && (
             <Hint content={state.underWay ? 'Its report is being made already' : 'Made now, to the last finished day, rather than tonight'} wrap={state.underWay}>
               <Button
@@ -89,31 +88,34 @@ export function PaperReport({
           <ButtonLink href={report ? paperReportHref(owner) : null} size="sm" leftIcon={<FileText className="size-3.5" />}>
             Open the report
           </ButtonLink>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <ErrorText error={ask.error} />
+        {report && (
+          <KpiGrid columns={4}>
+            <KpiTile
+              label="All its days"
+              value={<SignedValue value={headline?.total_percent ?? null} kind="percent" />}
+              hint={headline?.profit_loss !== null && headline?.profit_loss !== undefined ? <SignedValue value={headline.profit_loss} kind="money" /> : 'compounded'}
+            />
+            <KpiTile
+              label="Trades"
+              value={formatNumber(headline?.trades ?? null)}
+              hint={headline?.win_rate !== null && headline?.win_rate !== undefined ? `${formatPercent(headline.win_rate, false, 0)} won` : undefined}
+            />
+            <KpiTile label="Worst drawdown" value={<SignedValue value={headline?.worst_drawdown ?? null} kind="percent" />} />
+            <KpiTile
+              label="Days traded"
+              value={formatNumber(headline?.days_tested ?? null)}
+              hint={report.signals !== null ? `${formatNumber(report.signals)} signal${report.signals === 1 ? '' : 's'}` : undefined}
+            />
+          </KpiGrid>
+        )}
+        {versions && <p className="text-xs text-muted-foreground">{versions}</p>}
       </div>
-      <ErrorText error={ask.error} />
-      {report && (
-        <KpiGrid columns={4}>
-          <KpiTile
-            label="All its days"
-            value={<SignedValue value={headline?.total_percent ?? null} kind="percent" />}
-            hint={headline?.profit_loss !== null && headline?.profit_loss !== undefined ? <SignedValue value={headline.profit_loss} kind="money" /> : 'compounded'}
-          />
-          <KpiTile
-            label="Trades"
-            value={formatNumber(headline?.trades ?? null)}
-            hint={headline?.win_rate !== null && headline?.win_rate !== undefined ? `${formatPercent(headline.win_rate, false, 0)} won` : undefined}
-          />
-          <KpiTile label="Worst drawdown" value={<SignedValue value={headline?.worst_drawdown ?? null} kind="percent" />} />
-          <KpiTile
-            label="Days traded"
-            value={formatNumber(headline?.days_tested ?? null)}
-            hint={report.signals !== null ? `${formatNumber(report.signals)} signal${report.signals === 1 ? '' : 's'}` : undefined}
-          />
-        </KpiGrid>
-      )}
-      {versions && <p className="text-xs text-muted-foreground">{versions}</p>}
-    </section>
+    </Section>
   )
 }
 

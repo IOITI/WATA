@@ -76,6 +76,7 @@ export function TimingPage() {
             </KpiGrid>
 
             <Panel
+              bar
               title="Trades"
               description="Each column is the time since the trade started when that step was reached, in milliseconds. The turbo search and the balance read run side by side."
               bodyClassName="pt-2"

@@ -229,7 +229,7 @@ export function LiveCheckDayPage() {
               />
               <RunsOfTheDay found={found} />
               {(found.bridge.to_paper || found.bridge.to_live) && (
-                <Panel title="Where the day’s result went" description="Each trade in one place: the parts add up from one track to the next.">
+                <Panel bar title="Where the day’s result went" description="Each trade in one place: the parts add up from one track to the next.">
                   <div className="grid gap-5 lg:grid-cols-2">
                     {found.bridge.to_paper && <BridgeSegment segment={found.bridge.to_paper} />}
                     {found.bridge.to_live && <BridgeSegment segment={found.bridge.to_live} />}

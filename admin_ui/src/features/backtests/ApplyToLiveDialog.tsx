@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, DragToConfirm, Hint, QueryState, Dialog, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Dialog, DragToConfirm, Hint, QueryState, Section, useDescribeError } from 'ioiti-ui'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
@@ -140,14 +140,13 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
         </ul>
       )}
       {refused.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Different, but not applied from here</h3>
+        <Section title="Different, but not applied from here">
           <ul aria-label="Settings not applied" className="divide-y divide-border/60 rounded-lg border border-border/60">
             {refused.map((row) => (
               <DifferenceRow key={row.setting} row={row} field={fields.find((field) => field.name === row.setting)} />
             ))}
           </ul>
-        </div>
+        </Section>
       )}
       {found.backtest_only.length > 0 && (
         <p className="text-xs text-muted-foreground">

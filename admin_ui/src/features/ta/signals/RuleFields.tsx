@@ -2,7 +2,7 @@
 // runs, the script's own inputs (read by PineTS in the page's worker), what
 // each alert becomes, the price side and the bars.
 
-import { Alert, AlertDescription, Badge, Checkbox, cn, Input, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Checkbox, cn, Input, Section, Select } from 'ioiti-ui'
 import type { IPineInput } from 'pinets'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
@@ -280,107 +280,109 @@ export function ScriptSettings({
   ]
   return (
     <>
-      <section className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-text-secondary">Inputs</h3>
-        {inputs.pending && source && <p className="text-xs text-muted-foreground">Reading the script’s inputs…</p>}
-        {inputs.error && (
-          <Alert tone="danger">
-            <AlertDescription>
-              This version does not compile: {inputs.error.message}. Fix it on the Indicators page, or choose another version.
-            </AlertDescription>
-          </Alert>
-        )}
-        {meta && meta.length === 0 && <p className="text-xs text-muted-foreground">The script has no inputs.</p>}
-        {meta && meta.length > 0 && (
-          // In the sections the script declares them in: each group in a box named after it.
-          <div className="space-y-3">
-            {inputSections(meta).map((section, index) => {
-              const fields = (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {section.inputs.map((input) => (
-                    <InputField
-                      key={input.id}
-                      input={input}
-                      value={input.id in invalidInputs ? invalidInputs[input.id] : draft.inputs[input.id]}
-                      onChange={(value, raw) => {
-                        setInvalidInputs(({ [input.id]: _dropped, ...others }) => (value === null ? { ...others, [input.id]: String(raw) } : others))
-                        if (value !== null) update({ inputs: { ...draft.inputs, [input.id]: value } })
-                      }}
-                      onReset={() => {
-                        const { [input.id]: _reset, ...kept } = draft.inputs
-                        setInvalidInputs(({ [input.id]: _dropped, ...others }) => others)
-                        update({ inputs: kept })
-                      }}
-                    />
-                  ))}
-                </div>
-              )
-              return section.group === null ? (
-                <div key={`none-${index}`}>{fields}</div>
-              ) : (
-                <fieldset key={`group-${section.group}`} className="min-w-0 rounded-lg border border-border/70 px-3 pt-1 pb-3">
-                  <legend className="px-1 text-xs font-semibold text-foreground">{section.group}</legend>
-                  {fields}
-                </fieldset>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-text-secondary">What its alerts become</h3>
-        {outline && titles.length === 0 && !outline.alertCalls && (
-          <p className="text-xs text-muted-foreground">This version raises no alert: alertcondition() and alert() are what become signals.</p>
-        )}
+      <Section title="Inputs">
         <div className="space-y-2">
-          {titles.map((title) => {
-            const found = outline?.alerts.find((alert) => alert.title === title)
-            const says = messageAction(found?.message ?? null)
-            return (
-              <label key={title} className="grid items-center gap-2 sm:grid-cols-[1fr_14rem]">
-                <span className="min-w-0">
-                  <span className="font-medium">{title}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {!found ? 'Not in this version: it will never be raised.' : says ? `Its message says ${says}.` : 'alertcondition()'}
-                  </span>
-                </span>
-                <Select
-                  aria-label={`What “${title}” becomes`}
-                  value={draft.alerts[title] ?? 'ignore'}
-                  onChange={(event) => update({ alerts: { ...draft.alerts, [title]: event.target.value as TaAlertAction } })}
-                  options={ALERT_ACTIONS}
-                />
-              </label>
-            )
-          })}
-          {(outline?.alertCalls || draft.alertCalls === 'message') && (
-            <label className="grid items-center gap-2 sm:grid-cols-[1fr_14rem]">
-              <span>
-                <span className="font-medium">alert() calls</span>
-                <span className="block text-xs text-muted-foreground">They have no title: all of them, or none.</span>
-              </span>
-              <Select
-                aria-label="What alert() calls become"
-                value={draft.alertCalls}
-                onChange={(event) => update({ alertCalls: event.target.value === 'message' ? 'message' : 'ignore' })}
-                options={[
-                  { value: 'ignore', label: ACTION_LABEL.ignore },
-                  { value: 'message', label: ACTION_LABEL.message },
-                ]}
-              />
-            </label>
+          {inputs.pending && source && <p className="text-xs text-muted-foreground">Reading the script’s inputs…</p>}
+          {inputs.error && (
+            <Alert tone="danger">
+              <AlertDescription>
+                This version does not compile: {inputs.error.message}. Fix it on the Indicators page, or choose another version.
+              </AlertDescription>
+            </Alert>
+          )}
+          {meta && meta.length === 0 && <p className="text-xs text-muted-foreground">The script has no inputs.</p>}
+          {meta && meta.length > 0 && (
+            // In the sections the script declares them in: each group in a box named after it.
+            <div className="space-y-3">
+              {inputSections(meta).map((section, index) => {
+                const fields = (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {section.inputs.map((input) => (
+                      <InputField
+                        key={input.id}
+                        input={input}
+                        value={input.id in invalidInputs ? invalidInputs[input.id] : draft.inputs[input.id]}
+                        onChange={(value, raw) => {
+                          setInvalidInputs(({ [input.id]: _dropped, ...others }) => (value === null ? { ...others, [input.id]: String(raw) } : others))
+                          if (value !== null) update({ inputs: { ...draft.inputs, [input.id]: value } })
+                        }}
+                        onReset={() => {
+                          const { [input.id]: _reset, ...kept } = draft.inputs
+                          setInvalidInputs(({ [input.id]: _dropped, ...others }) => others)
+                          update({ inputs: kept })
+                        }}
+                      />
+                    ))}
+                  </div>
+                )
+                return section.group === null ? (
+                  <div key={`none-${index}`}>{fields}</div>
+                ) : (
+                  <fieldset key={`group-${section.group}`} className="min-w-0 rounded-lg border border-border/70 px-3 pt-1 pb-3">
+                    <legend className="px-1 text-xs font-semibold text-foreground">{section.group}</legend>
+                    {fields}
+                  </fieldset>
+                )
+              })}
+            </div>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          A message is read as WATA’s webhook JSON, as TradingView sends it: its action (long, short or close-position), its
-          indice (which must be the rule’s) and its confidence. WATA stamps each signal with the close of its bar.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          One bar, one trade: when a bar raises an entry and a close of positions, only the entry is sent. It sells the other
-          side before it buys, and a close after it would sell the position it just opened.
-        </p>
-      </section>
+      </Section>
+
+      <Section title="What its alerts become">
+        <div className="space-y-2">
+          {outline && titles.length === 0 && !outline.alertCalls && (
+            <p className="text-xs text-muted-foreground">This version raises no alert: alertcondition() and alert() are what become signals.</p>
+          )}
+          <div className="space-y-2">
+            {titles.map((title) => {
+              const found = outline?.alerts.find((alert) => alert.title === title)
+              const says = messageAction(found?.message ?? null)
+              return (
+                <label key={title} className="grid items-center gap-2 sm:grid-cols-[1fr_14rem]">
+                  <span className="min-w-0">
+                    <span className="font-medium">{title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {!found ? 'Not in this version: it will never be raised.' : says ? `Its message says ${says}.` : 'alertcondition()'}
+                    </span>
+                  </span>
+                  <Select
+                    aria-label={`What “${title}” becomes`}
+                    value={draft.alerts[title] ?? 'ignore'}
+                    onChange={(event) => update({ alerts: { ...draft.alerts, [title]: event.target.value as TaAlertAction } })}
+                    options={ALERT_ACTIONS}
+                  />
+                </label>
+              )
+            })}
+            {(outline?.alertCalls || draft.alertCalls === 'message') && (
+              <label className="grid items-center gap-2 sm:grid-cols-[1fr_14rem]">
+                <span>
+                  <span className="font-medium">alert() calls</span>
+                  <span className="block text-xs text-muted-foreground">They have no title: all of them, or none.</span>
+                </span>
+                <Select
+                  aria-label="What alert() calls become"
+                  value={draft.alertCalls}
+                  onChange={(event) => update({ alertCalls: event.target.value === 'message' ? 'message' : 'ignore' })}
+                  options={[
+                    { value: 'ignore', label: ACTION_LABEL.ignore },
+                    { value: 'message', label: ACTION_LABEL.message },
+                  ]}
+                />
+              </label>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            A message is read as WATA’s webhook JSON, as TradingView sends it: its action (long, short or close-position), its
+            indice (which must be the rule’s) and its confidence. WATA stamps each signal with the close of its bar.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            One bar, one trade: when a bar raises an entry and a close of positions, only the entry is sent. It sells the other
+            side before it buys, and a close after it would sell the position it just opened.
+          </p>
+        </div>
+      </Section>
 
       {outline && outline.plots.length > 0 && (
         <label className="flex max-w-sm flex-col gap-1">

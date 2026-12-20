@@ -63,6 +63,7 @@ export function ScriptRulesTab({ script }: { script: TaScriptSummary }) {
   return (
     <div className="flex flex-col gap-4">
       <Panel
+        bar
         title="Signal rules"
         description={
           script.kind === 'library'

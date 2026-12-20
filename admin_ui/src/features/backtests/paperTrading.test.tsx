@@ -8,6 +8,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { AuthContext } from '@/features/auth/auth-context'
 import type { BacktestPaper, BacktestRun, DataAsset, LivePaperDay, Session, TaRule } from '@/lib/types'
 import { day, OPTIONS, PAPER_REPORT_ID, PAPER_RULE, paperReport, trade } from '@/test/backtests'
+import { findPart, getPart } from '@/test/parts'
 import { resetCharts } from '@/test/fakeCharts'
 import { stubSystemTheme } from '@/test/systemTheme'
 import { WithTrail } from '@/test/WithTrail'
@@ -182,6 +183,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The panel of the rule on paper: each panel holds a report and days of its own. */
+async function rulePanel(): Promise<HTMLElement> {
+  return (await screen.findByRole('heading', { level: 2, name: /Kernel VWAP/ })).closest('section') as HTMLElement
+}
+
 describe('Paper trading', () => {
   it('is reached from the Backtests page', async () => {
     renderAt('/backtests')
@@ -192,7 +198,7 @@ describe('Paper trading', () => {
   it('shows each rule\'s report since it was made and its days, each leading to its run', async () => {
     renderAt('/backtests/paper')
 
-    const report = await screen.findByRole('region', { name: 'Report of Kernel VWAP' })
+    const report = await findPart(/^Report/, await rulePanel())
     expect(within(report).getByText('Report, 14 Oct to 19 Oct')).toBeInTheDocument()
     expect(within(report).getByText('+1.18%')).toBeInTheDocument()
     expect(within(report).getByText('9')).toBeInTheDocument()
@@ -200,7 +206,7 @@ describe('Paper trading', () => {
     expect(within(report).getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', `/backtests/paper/${PAPER_RULE.id}`)
     expect(within(report).getByText('Its signals were raised by v3 and v4 of the script: the rule changed meanwhile.')).toBeInTheDocument()
 
-    const days = screen.getByRole('region', { name: 'Days on paper of Kernel VWAP' })
+    const days = getPart('Its days on paper', await rulePanel())
     expect(within(days).getByRole('link', { name: '19 Oct 2026' })).toHaveAttribute('href', '/backtests/20261019-223000-cccccc')
     expect(within(days).getByRole('link', { name: 'Kernel VWAP, 3 months' })).toHaveAttribute('href', '/backtests/20261012-100000-eeeeee')
     // The signals WATA received have their place too.
@@ -219,7 +225,7 @@ describe('Paper trading', () => {
     }]
     renderAt('/backtests/paper')
 
-    const days = await screen.findByRole('region', { name: 'Days on paper of Kernel VWAP' })
+    const days = await findPart('Its days on paper', await rulePanel())
     const marked = within(days).getByText('Older code')
     // Beside its day alone, the day made with today's code left as it is; why on hover, focus or a tap.
     expect(within(days).getByRole('row', { name: /^16 Oct 2026/ })).toContainElement(marked)
@@ -236,7 +242,7 @@ describe('Paper trading', () => {
     const user = userEvent.setup()
     renderAt('/backtests/paper')
 
-    const report = await screen.findByRole('region', { name: 'Report of Kernel VWAP' })
+    const report = await findPart(/^Report/, await rulePanel())
     await user.click(within(report).getByRole('button', { name: 'Make it now' }))
 
     expect(sent).toContainEqual({ method: 'POST', path: `/api/backtests/paper/${PAPER_RULE.id}/report` })
@@ -248,7 +254,7 @@ describe('Paper trading', () => {
     paper = { rules: {}, live: null }
     renderAt('/backtests/paper')
 
-    const report = await screen.findByRole('region', { name: 'Report of Kernel VWAP' })
+    const report = await findPart(/^Report/, await rulePanel())
     expect(within(report).getByText('None yet: the first is made after its first finished weekday, once the market is closed.')).toBeInTheDocument()
     expect(within(report).queryByRole('link', { name: 'Open the report' })).toBeNull()
     expect(screen.getByRole('link', { name: 'start a run from this rule' })).toHaveAttribute('href', `/backtests/new?rule=${PAPER_RULE.id}`)

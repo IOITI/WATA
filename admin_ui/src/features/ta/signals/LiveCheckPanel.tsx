@@ -17,6 +17,7 @@ import {
   KpiStrip,
   Panel,
   QueryState,
+  Section,
   Select,
   Table,
   TableBody,
@@ -61,32 +62,34 @@ const SHOWN_DAYS = 30
 export function BridgeSegment({ segment }: { segment: LiveCheckSegment }) {
   const bars = bridgeBars(segment)
   return (
-    <section aria-label={`From ${TRACK_LABEL[segment.from].toLowerCase()} to ${TRACK_LABEL[segment.to].toLowerCase()}`} className="space-y-2">
-      <h4 className="text-sm font-medium">
-        From {TRACK_LABEL[segment.from].toLowerCase()} to {TRACK_LABEL[segment.to].toLowerCase()}
-      </h4>
-      <p className="text-xs text-muted-foreground">{segmentSaid(segment)}</p>
-      {bars.length > 0 && (
-        <ul className="space-y-2">
-          {bars.map((bar) => (
-            <li key={bar.id} className="space-y-1 text-xs">
-              <div className="flex items-baseline justify-between gap-3">
-                <span>{bar.label}</span>
-                <span className={cn('whitespace-nowrap tabular-nums', bar.points >= 0 ? 'text-positive' : 'text-negative')}>
-                  {pointsText(bar.points)} · {bar.trades} trade{bar.trades === 1 ? '' : 's'}
-                </span>
-              </div>
-              <div className="h-1.5 rounded-sm bg-muted" aria-hidden>
-                <div
-                  className={cn('h-full rounded-sm', bar.points >= 0 ? 'bg-positive/70' : 'bg-negative/70')}
-                  style={{ width: `${Math.max(2, Math.round(bar.share * 100))}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    // One of two side by side, in its own box: a Section after another would draw a line above itself.
+    <div className="min-w-0">
+      <Section
+        title={`From ${TRACK_LABEL[segment.from].toLowerCase()} to ${TRACK_LABEL[segment.to].toLowerCase()}`}
+        description={segmentSaid(segment)}
+      >
+        {bars.length > 0 && (
+          <ul className="space-y-2">
+            {bars.map((bar) => (
+              <li key={bar.id} className="space-y-1 text-xs">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span>{bar.label}</span>
+                  <span className={cn('whitespace-nowrap tabular-nums', bar.points >= 0 ? 'text-positive' : 'text-negative')}>
+                    {pointsText(bar.points)} · {bar.trades} trade{bar.trades === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-sm bg-muted" aria-hidden>
+                  <div
+                    className={cn('h-full rounded-sm', bar.points >= 0 ? 'bg-positive/70' : 'bg-negative/70')}
+                    style={{ width: `${Math.max(2, Math.round(bar.share * 100))}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
   )
 }
 
@@ -215,65 +218,66 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
   const now = check.calibration.now
   const run = check.calibrated?.run
   return (
-    <section aria-label="What the live trades measure" className="space-y-2">
-      <h3 className="text-sm font-medium">What the live trades measure</h3>
-      {now ? (
-        <>
-          <Table density="compact" className="min-w-[34rem]">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Setting</TableHeaderCell>
-                <TableHeaderCell>The backtest’s</TableHeaderCell>
-                <TableHeaderCell>Measured live</TableHeaderCell>
-                <TableHeaderCell>In the calibrated run</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {calibrationRows(now).map((row) => (
-                <TableRow key={row.name}>
-                  <TableCell className="py-2 font-medium">{row.label}</TableCell>
-                  <TableCell className="py-2 tabular-nums">{row.backtest}</TableCell>
-                  <TableCell className="py-2 tabular-nums">{row.measured}</TableCell>
-                  <TableCell className="py-2">{row.applied ? <Badge tone="success">Taken</Badge> : <span className="text-muted-foreground">Kept</span>}</TableCell>
+    <Section title="What the live trades measure">
+      <div className="space-y-2">
+        {now ? (
+          <>
+            <Table density="compact" className="min-w-[34rem]">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Setting</TableHeaderCell>
+                  <TableHeaderCell>The backtest’s</TableHeaderCell>
+                  <TableHeaderCell>Measured live</TableHeaderCell>
+                  <TableHeaderCell>In the calibrated run</TableHeaderCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {[...now.said, slippageSaid(now)].filter(Boolean).map((said) => (
-            <p key={said} className="text-xs text-muted-foreground">{said}</p>
-          ))}
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">Nothing measured: no backtest is linked, or the database cannot be read.</p>
-      )}
-      <FilterBar className="text-xs">
-        <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
-        {run && (
-          <RunPeekLink id={run} className="underline-offset-2 hover:underline">
-            Its run
-          </RunPeekLink>
-        )}
-        {run && check.calibrated?.state === 'done' && (
-          <ButtonLink href={`/backtests/new?again=${run}`} variant="outline" size="sm">
-            Make a run with them
-          </ButtonLink>
-        )}
-      </FilterBar>
-      {check.calibration.history.length > 0 && (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-muted-foreground">What the evenings measured ({check.calibration.history.length})</summary>
-          <ul className="mt-2 space-y-1">
-            {check.calibration.history.slice(0, 10).map((line) => (
-              <li key={line.at}>
-                {formatDateTime(line.at, timeZone)}: {Object.entries(line.values).map(([name, value]) => `${name} ${value}`).join(', ') || 'nothing'}
-                {line.measured.signal_delay_seconds.count > 0 && `, from ${line.measured.signal_delay_seconds.count} live entries`}
-                {line.error ? ` (${line.error})` : ''}
-              </li>
+              </TableHead>
+              <TableBody>
+                {calibrationRows(now).map((row) => (
+                  <TableRow key={row.name}>
+                    <TableCell className="py-2 font-medium">{row.label}</TableCell>
+                    <TableCell className="py-2 tabular-nums">{row.backtest}</TableCell>
+                    <TableCell className="py-2 tabular-nums">{row.measured}</TableCell>
+                    <TableCell className="py-2">{row.applied ? <Badge tone="success">Taken</Badge> : <span className="text-muted-foreground">Kept</span>}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {[...now.said, slippageSaid(now)].filter(Boolean).map((said) => (
+              <p key={said} className="text-xs text-muted-foreground">{said}</p>
             ))}
-          </ul>
-        </details>
-      )}
-    </section>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">Nothing measured: no backtest is linked, or the database cannot be read.</p>
+        )}
+        <FilterBar className="text-xs">
+          <span className="text-muted-foreground">The calibrated run: {calibratedRunSaid(check)}</span>
+          {run && (
+            <RunPeekLink id={run} className="underline-offset-2 hover:underline">
+              Its run
+            </RunPeekLink>
+          )}
+          {run && check.calibrated?.state === 'done' && (
+            <ButtonLink href={`/backtests/new?again=${run}`} variant="outline" size="sm">
+              Make a run with them
+            </ButtonLink>
+          )}
+        </FilterBar>
+        {check.calibration.history.length > 0 && (
+          <details className="text-xs">
+            <summary className="cursor-pointer text-muted-foreground">What the evenings measured ({check.calibration.history.length})</summary>
+            <ul className="mt-2 space-y-1">
+              {check.calibration.history.slice(0, 10).map((line) => (
+                <li key={line.at}>
+                  {formatDateTime(line.at, timeZone)}: {Object.entries(line.values).map(([name, value]) => `${name} ${value}`).join(', ') || 'nothing'}
+                  {line.measured.signal_delay_seconds.count > 0 && `, from ${line.measured.signal_delay_seconds.count} live entries`}
+                  {line.error ? ` (${line.error})` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </Section>
   )
 }
 

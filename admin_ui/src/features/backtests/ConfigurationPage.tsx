@@ -255,6 +255,7 @@ export function ConfigurationPage() {
 
               {latest ? (
                 <Panel
+                  bar
                   title={`Its latest result: ${formatDay(latest.from)} to ${formatDay(latest.to)}`}
                   description={`${daysBetween(latest.from, latest.to)} days asked${latest.nightly ? (item.nightly?.on ? ', made again each evening' : ', its last nightly run') : ''}.`}
                   action={

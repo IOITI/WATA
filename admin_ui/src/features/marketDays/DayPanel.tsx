@@ -15,6 +15,7 @@ import {
   KpiGrid,
   KpiTile,
   QueryState,
+  Section,
   SegmentedControl,
   SignedValue,
   Switch,
@@ -45,6 +46,7 @@ import {
   rowHref,
   STATUS_NOTES,
   whyOf,
+  windowInSentence,
 } from './marketDays'
 import { marketDayQuery } from './marketDaysQuery'
 
@@ -166,7 +168,7 @@ function Detail({
   const reasons = kind ? whyOf(kind) : []
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         {kind ? (
           <>
@@ -289,37 +291,38 @@ function Detail({
       )}
 
       {backtests && (
-        <section className="space-y-3" aria-labelledby="day-ranking">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 id="day-ranking" className="text-sm font-medium text-foreground">
-              Backtests on this session{window ? `, ${window.label.toLowerCase()}` : ''}
-            </h3>
-            <Switch label="Every configuration" checked={every} onChange={onEvery} />
-          </div>
-          {detail.lockbox ? (
-            <Alert tone="neutral">
-              <AlertDescription>This session is in the lock box: its results are kept unread until a candidate's final check.</AlertDescription>
-            </Alert>
-          ) : ranked.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {every ? 'No configuration tested this session.' : 'None of the picked configurations tested this session.'}
-            </p>
-          ) : (
-            <>
-              <Ranking ranked={ranked} letters={letters} />
-              <p className="text-xs text-muted-foreground">
-                A result is the trades bought in the window, compounded, in points of the turbo. Results within 0.05 point
-                share a rank: a best or a worst is named only when one stands apart. One session ranks nothing: read the
-                matrix for what holds over many.
+        <Section
+          title={`Backtests on this session${window ? `, ${windowInSentence(window.label)}` : ''}`}
+          action={<Switch label="Every configuration" checked={every} onChange={onEvery} />}
+          // After the alike sessions' parts, which their query's box holds: the line a Section draws above the next.
+          className={window && detail.us !== 'closed' ? 'mt-8 border-t border-border/70 pt-8' : undefined}
+        >
+          <div className="space-y-3">
+            {detail.lockbox ? (
+              <Alert tone="neutral">
+                <AlertDescription>This session is in the lock box: its results are kept unread until a candidate's final check.</AlertDescription>
+              </Alert>
+            ) : ranked.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {every ? 'No configuration tested this session.' : 'None of the picked configurations tested this session.'}
               </p>
-            </>
-          )}
-          {!detail.lockbox && detail.untested.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Not tested by {detail.untested.map((entry) => `${entry.name} (${UNTESTED[entry.status ?? ''] ?? 'outside its days'})`).join(', ')}.
-            </p>
-          )}
-        </section>
+            ) : (
+              <>
+                <Ranking ranked={ranked} letters={letters} />
+                <p className="text-xs text-muted-foreground">
+                  A result is the trades bought in the window, compounded, in points of the turbo. Results within 0.05 point
+                  share a rank: a best or a worst is named only when one stands apart. One session ranks nothing: read the
+                  matrix for what holds over many.
+                </p>
+              </>
+            )}
+            {!detail.lockbox && detail.untested.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Not tested by {detail.untested.map((entry) => `${entry.name} (${UNTESTED[entry.status ?? ''] ?? 'outside its days'})`).join(', ')}.
+              </p>
+            )}
+          </div>
+        </Section>
       )}
       <p className="text-xs text-muted-foreground">
         Times are {marketCity}'s, the market's own{detail.trading_timezone !== detail.market_timezone ? `; ${cityOf(detail.trading_timezone)}'s are in the hints` : ''}.

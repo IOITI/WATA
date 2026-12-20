@@ -2,7 +2,7 @@
 // with the script's plots and alerts, every alert of the day (a click brings it
 // into view), the plots' last values and what PineTS warned of.
 
-import { Columns, Panel } from 'ioiti-ui'
+import { Columns, Panel, Section } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 
 import { ChartAttribution } from '@/features/prices/ChartAttribution'
@@ -76,56 +76,55 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
         )}
 
         <Columns density="compact">
-          <div>
-            <h3 className="mb-1 font-medium">
-              Alerts on {run.day} ({alertsOfDay.length})
-            </h3>
-            {alertsOfDay.length === 0 ? (
-              <p className="text-muted-foreground">None.</p>
-            ) : (
-              <ul className="max-h-72 divide-y divide-border overflow-auto rounded-lg border border-border">
-                {alertsOfDay.map((alert, index) => {
-                  const at = marked.get(`alert-${response.alerts.indexOf(alert)}`)
-                  return (
-                    <li key={`${alert.time}:${index}`}>
-                      <button
-                        type="button"
-                        className="flex w-full flex-col gap-0.5 px-2 py-1.5 text-left hover:bg-surface-hover disabled:cursor-default"
-                        disabled={at === undefined}
-                        title={at === undefined ? undefined : 'Show it on the chart'}
-                        onClick={() => at !== undefined && setFocus(alertFocus(chart, at))}
-                      >
-                        <span>
-                          <span className="font-mono">{timeOf(alert.time)}</span> {alert.title ?? alert.type}
-                        </span>
-                        {alert.message && <span className="break-all font-mono text-muted-foreground">{alert.message}</span>}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+          <div className="min-w-0">
+            <Section title={`Alerts on ${run.day} (${alertsOfDay.length})`}>
+              {alertsOfDay.length === 0 ? (
+                <p className="text-muted-foreground">None.</p>
+              ) : (
+                <ul className="max-h-72 divide-y divide-border overflow-auto rounded-lg border border-border">
+                  {alertsOfDay.map((alert, index) => {
+                    const at = marked.get(`alert-${response.alerts.indexOf(alert)}`)
+                    return (
+                      <li key={`${alert.time}:${index}`}>
+                        <button
+                          type="button"
+                          className="flex w-full flex-col gap-0.5 px-2 py-1.5 text-left hover:bg-surface-hover disabled:cursor-default"
+                          disabled={at === undefined}
+                          title={at === undefined ? undefined : 'Show it on the chart'}
+                          onClick={() => at !== undefined && setFocus(alertFocus(chart, at))}
+                        >
+                          <span>
+                            <span className="font-mono">{timeOf(alert.time)}</span> {alert.title ?? alert.type}
+                          </span>
+                          {alert.message && <span className="break-all font-mono text-muted-foreground">{alert.message}</span>}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </Section>
           </div>
-          <div>
-            <h3 className="mb-1 font-medium">Last values</h3>
-            <table className="w-full">
-              <tbody>
-                {response.plots
-                  .filter((plot) => !plot.title.startsWith('__'))
-                  .map((plot) => (
-                    <tr key={plot.title} className="border-b border-border/60 last:border-0">
-                      <td className="py-1 pr-2">{plot.title}</td>
-                      <td className="py-1 text-right font-mono">{formatValue(plot.last)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+          <div className="min-w-0">
+            <Section title="Last values">
+              <table className="w-full">
+                <tbody>
+                  {response.plots
+                    .filter((plot) => !plot.title.startsWith('__'))
+                    .map((plot) => (
+                      <tr key={plot.title} className="border-b border-border/60 last:border-0">
+                        <td className="py-1 pr-2">{plot.title}</td>
+                        <td className="py-1 text-right font-mono">{formatValue(plot.last)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </Section>
           </div>
         </Columns>
 
         {response.warnings.length > 0 && (
-          <div>
-            <h3 className="mb-1 font-medium text-warning">Warnings</h3>
+          <Section title={<span className="text-warning">Warnings</span>}>
             <ul className="list-disc pl-4">
               {response.warnings.slice(0, 10).map((warning, index) => (
                 <li key={index}>
@@ -133,7 +132,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
                 </li>
               ))}
             </ul>
-          </div>
+          </Section>
         )}
       </div>
     </Panel>

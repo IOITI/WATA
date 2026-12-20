@@ -125,6 +125,7 @@ function KindsPanel({ overview }: { overview: DiskOverview }) {
   const over = samplesOver(overview.sample?.first_at, overview.sample?.at)
   return (
     <Panel
+      bar
       id="kinds"
       title="What takes the disk"
       description="Each kind of data WATA keeps, from the newest sample: its size, its pace over the samples kept, and what bounds it. System is what the disk holds besides."

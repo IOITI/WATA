@@ -1,7 +1,7 @@
 // The parts of the Engine monitor that read a period: the rules' runs, the charts over time, the
 // delivery of the live signals and their results.
 
-import { AdvancedDataTable, Badge, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -231,15 +231,14 @@ export function RulesPanel({ period, timeZone }: { period: TaMonitor; timeZone: 
 
 // ── over time ──
 
+// One chart of a grid, in its own box: a Section after another would draw a line above itself.
 function ChartCard({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <figure className="min-w-0">
-      <figcaption>
-        <h3 className="text-sm font-medium">{title}</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      </figcaption>
-      <div className="mt-3">{children}</div>
-    </figure>
+    <div className="min-w-0">
+      <Section title={title} description={description}>
+        {children}
+      </Section>
+    </div>
   )
 }
 
@@ -416,23 +415,24 @@ function StepRow({ step, share }: { step: TaMonitorStep; share: number | undefin
 function Counts({ title, items }: { title: string; items: (TaMonitorCount & { detail?: string | null })[] }) {
   const shown = items.filter((item) => item.count > 0)
   return (
-    <div>
-      <h3 className="text-sm font-medium">{title}</h3>
-      {shown.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">None in this period.</p>
-      ) : (
-        <ul className="mt-2 space-y-1.5 text-sm">
-          {shown.map((item) => (
-            <li key={`${item.key}-${item.detail ?? ''}`} className="flex items-baseline justify-between gap-4">
-              <span className="min-w-0">
-                {item.label}
-                {item.detail && <span className="block text-xs text-muted-foreground">{item.detail}</span>}
-              </span>
-              <span className="tabular-nums">{formatNumber(item.count)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="min-w-0">
+      <Section title={title}>
+        {shown.length === 0 ? (
+          <p className="text-xs text-muted-foreground">None in this period.</p>
+        ) : (
+          <ul className="space-y-1.5 text-sm">
+            {shown.map((item) => (
+              <li key={`${item.key}-${item.detail ?? ''}`} className="flex items-baseline justify-between gap-4">
+                <span className="min-w-0">
+                  {item.label}
+                  {item.detail && <span className="block text-xs text-muted-foreground">{item.detail}</span>}
+                </span>
+                <span className="tabular-nums">{formatNumber(item.count)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
     </div>
   )
 }
@@ -441,10 +441,12 @@ function Counts({ title, items }: { title: string; items: (TaMonitorCount & { de
 function SlowestSignals({ signals, timeZone, oneRule }: { signals: TaMonitorSlowSignal[]; timeZone: string; oneRule: boolean }) {
   if (signals.length === 0) return null
   return (
-    <div className="mt-6">
-      <h3 className="text-sm font-medium">The slowest of them</h3>
-      <p className="mt-1 text-xs text-muted-foreground">From the bar's close to the position seen, or to the trader's outcome without one. Each opens its way, moment by moment.</p>
-      <ul className="mt-2 divide-y divide-border/40 text-xs">
+    <Section
+      title="The slowest of them"
+      description="From the bar's close to the position seen, or to the trader's outcome without one. Each opens its way, moment by moment."
+      className="mt-6"
+    >
+      <ul className="divide-y divide-border/40 text-xs">
         {signals.map((signal) => (
           <li key={signal.ref ?? `${signal.rule_id}-${signal.bar_closed_at}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
             <span className="min-w-0">
@@ -465,7 +467,7 @@ function SlowestSignals({ signals, timeZone, oneRule }: { signals: TaMonitorSlow
           </li>
         ))}
       </ul>
-    </div>
+    </Section>
   )
 }
 

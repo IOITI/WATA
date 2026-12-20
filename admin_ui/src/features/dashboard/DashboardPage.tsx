@@ -421,6 +421,7 @@ export function DashboardPage() {
             <MarketClocks timeZone={timezone} now={now} className="sm:hidden" />
 
             <Panel
+              bar
               title="Open positions"
               description="“Now” is what the position monitor last saw, published every few seconds: performance, unrealised profit or loss, and the bid."
               action={

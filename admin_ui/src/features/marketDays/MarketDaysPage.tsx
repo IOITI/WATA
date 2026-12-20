@@ -283,6 +283,7 @@ function Calendar({
   const shown = data.windows.find((window) => window.name === data.window)
   return (
     <Panel
+      bar
       id="calendar"
       title={view.label}
       description={`${shown ? `${shown.label}, ${windowHours(shown)}. ` : ''}Each session in the colour of its shape; a session leads to its panel.`}
