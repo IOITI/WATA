@@ -10,6 +10,7 @@ import { AuthContext } from '@/features/auth/auth-context'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import type { AgentState, Position, ReleaseSummary, Session } from '@/lib/types'
 import { run, RUN_ID } from '@/test/backtests'
+import { played, resetPlayed } from '@/test/fakeWataLogo'
 import { openPosition, overview } from '@/test/overview'
 
 import { AppShell } from './AppShell'
@@ -385,6 +386,47 @@ describe('where the page is, in the top bar', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'There is no page here.' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Helpful links' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the brand', () => {
+  it('leads home from WATA\'s logo, the console and its version beside it', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    const home = await screen.findByRole('link', { name: 'WATA' })
+    // For the eye alone: the link says the name.
+    expect(home.querySelector('wata-logo')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByText('Admin')).toBeInTheDocument()
+    expect(screen.getByText('v0.11.0')).toBeInTheDocument()
+
+    await user.click(home)
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent(/^\/$/)
+  })
+
+  it('plays the logo on hover and on the keyboard\'s focus of its link', async () => {
+    const user = userEvent.setup()
+    resetPlayed()
+    renderShell()
+
+    const home = await screen.findByRole('link', { name: 'WATA' })
+    const logo = home.querySelector('wata-logo') as Element
+    // The kit's element takes no pointer: the box around it plays it.
+    await user.hover(logo.parentElement as HTMLElement)
+    expect(played).toEqual([{ logo, mode: 'hover' }])
+
+    home.focus()
+    expect(played).toEqual([{ logo, mode: 'hover' }, { logo, mode: 'hover' }])
+  })
+
+  it('keeps the favicon\'s pastille alone once the sidebar is folded to its icons', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    await user.click(await screen.findByRole('button', { name: 'Collapse sidebar' }))
+    const home = await screen.findByRole('link', { name: 'WATA' })
+    await waitFor(() => expect(home.querySelector('img')).toHaveAttribute('src', '/favicon.svg'))
+    expect(home.querySelector('wata-logo')).toBeNull()
   })
 })
 

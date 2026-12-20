@@ -48,10 +48,12 @@ npm run build       # writes ../src/admin/static (ignored by git; ./package.sh r
 
 | Path | Content |
 |---|---|
-| `src/components/` | What the shell holds and its menu, the confirmation of live actions, WATA's badges, charts (the rest is ioiti-ui's, see below) |
+| `src/components/` | What the shell holds and its menu, WATA's logo (`WataBrand.tsx`, `WataLogo.tsx`), the confirmation of live actions, WATA's badges, charts (the rest is ioiti-ui's, see below) |
+| `src/brand/` | The logo kit's `<wata-logo>` (`wata-logo.js`, never edited, and its types), and the test that holds the kit's copies equal to the kit (`docs/brand/`) |
 | `src/features/<page>/` | One directory per page |
 | `src/lib/` | API client and types (`api.ts`, `types.ts` mirror `src/admin/routers/`), labels, the server's wall times |
-| `src/test/` | Test setup, and the stand-ins for the charting library and for the system's theme |
+| `src/test/` | Test setup, and the stand-ins for the charting library, the logo and the system's theme |
+| `public/` | Files served as they are: the favicon (`.ico`, `.svg`), the home screen's icons and the web manifest, all from the logo kit (`docs/brand/README.md`), and the third parties' notices |
 | `src/styles/` | `index.css`: Tailwind and ioiti-ui's design, in one import |
 | `dev/fake_api.py`, `dev/fake_prices.py`, `dev/fake_recorded.py` | The fake-data server, its made-up recorded prices, and those prices written as the days its real backtests trade on |
 

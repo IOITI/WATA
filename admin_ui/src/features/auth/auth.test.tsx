@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
+import { played, resetPlayed } from '@/test/fakeWataLogo'
+
 import { useAuth, useSession } from './auth-context'
 import { AuthProvider } from './AuthProvider'
 import { LoginPage } from './LoginPage'
@@ -113,6 +115,22 @@ describe('sign-in', () => {
     renderApp('/login')
 
     expect(await screen.findByRole('button', { name: /^Theme:/ })).toBeInTheDocument()
+  })
+
+  it('shows WATA\'s logo above its name, playing it once', async () => {
+    resetPlayed()
+    stubApi({
+      'GET /api/session': () => json(401, { detail: 'Not authenticated' }),
+      'GET /api/healthz': () => json(200, { service: 'admin', totp: false }),
+    })
+    renderApp('/login')
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'WATA Admin' })
+    const logo = document.querySelector('wata-logo') as Element
+    // For the eye alone, before the heading that says the name.
+    expect(logo).toHaveAttribute('aria-hidden', 'true')
+    expect(logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(played).toEqual([{ logo, mode: 'intro' }])
   })
 
   it('shows why a sign-in was refused and clears the field', async () => {

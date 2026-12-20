@@ -1951,6 +1951,9 @@ def built_interface(tmp_path):
     (static_dir / "assets").mkdir(parents=True)
     (static_dir / "index.html").write_text("<html>WATA Admin</html>")
     (static_dir / "favicon.svg").write_text("<svg/>")
+    (static_dir / "favicon.ico").write_bytes(b"\x00\x00\x01\x00")
+    (static_dir / "apple-touch-icon.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (static_dir / "manifest.webmanifest").write_text('{"name": "WATA Admin"}')
     (static_dir / "theme.js").write_text("document.documentElement.classList.toggle('dark', true)")
     (static_dir / "assets" / "app.js").write_text("console.log('app')")
     (tmp_path / "secret.txt").write_text("outside the build")
@@ -1965,6 +1968,20 @@ def test_interface_is_served_with_a_fallback_to_the_application(ctx, built_inter
         assert client.get("/assets/app.js").text == "console.log('app')"
         assert client.get("/api/unknown").status_code == 404
         assert client.get("/api").status_code == 404
+
+
+def test_the_icons_and_the_manifest_are_served_with_their_types(ctx, built_interface):
+    # Files of the build's root, as the favicon: the browser's tab and a phone's home screen ask for them. The icon's
+    # type is Python's table (vnd.microsoft.icon), or the system's where it has one (x-icon on a Mac).
+    with make_client(ctx, built_interface) as client:
+        served = {path: client.get(path) for path in ("/favicon.ico", "/apple-touch-icon.png", "/manifest.webmanifest")}
+
+    types = {path: response.headers["content-type"].split(";")[0] for path, response in served.items()}
+    assert types["/favicon.ico"] in ("image/vnd.microsoft.icon", "image/x-icon")
+    assert types["/apple-touch-icon.png"] == "image/png"
+    assert types["/manifest.webmanifest"] == "application/manifest+json"
+    assert served["/manifest.webmanifest"].json() == {"name": "WATA Admin"}
+    assert all(response.headers["cache-control"] == "no-cache" for response in served.values())
 
 
 def test_the_page_is_asked_again_at_each_load_so_that_a_deploy_shows_at_once(ctx, built_interface):

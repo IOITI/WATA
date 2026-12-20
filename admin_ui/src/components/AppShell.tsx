@@ -11,6 +11,7 @@ import { MENU_ICONS } from '@/components/menuIcons'
 import { ADMIN_MENU, isWidePage } from '@/components/navigation'
 import type { MenuSection } from '@/components/navigation'
 import { stateItems } from '@/components/stateItems'
+import { WataBrand } from '@/components/WataBrand'
 import { useAuth, useSession } from '@/features/auth/auth-context'
 import { EventLogProvider } from '@/features/live/EventLogProvider'
 import { PendingRemovalsProvider } from '@/features/backtests/PendingRemovalsProvider'
@@ -89,7 +90,7 @@ function Shell() {
     <>
       <RouterAppShell
         menu={menu}
-        appDetail={`v${session.version}`}
+        sidebarHeader={<WataBrand version={session.version} />}
         linkComponent={RouterLink}
         isWide={isWidePage}
         collapsedStorageKey={SIDEBAR_COLLAPSED_KEY}

@@ -1,3 +1,6 @@
 /* Tailwind CSS and the design of ioiti-ui (its tokens, fonts, base rules and focus ring) in one:
    never import "tailwindcss" as well. The admin's own classes are in its components. */
 @import "ioiti-ui/styles.css";
+
+/* The logo kit's script (src/brand/wata-logo.js) holds its own CSS and SVG as strings: Tailwind reads no class there. */
+@source not "../brand";

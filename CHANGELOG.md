@@ -1,14 +1,19 @@
 # Changelog
 
-## v0.113.0 - The console on ioiti-ui 1.6.0
+## v0.113.0 - WATA's logo, and the console on ioiti-ui 1.6.0
 
 **Release date:** 2026-12-20
 
+- **WATA's logo at the top of the sidebar**, a link to the dashboard, with "Admin" and the version beside it. It plays when the pointer comes over it, and when the keyboard reaches its link. Folded to its icons, the sidebar shows the new icon's pastille.
+- **The sign-in page shows the logo above "WATA Admin"**, playing its whole animation once. The page is ioiti-ui's sign-in frame now, in place of the one written by hand; a refused attempt is said above the form, and still read out at once.
+- **New icons**: the browser's tab (`favicon.ico` and `favicon.svg`), an iPhone's home screen (`apple-touch-icon.png`), and a web manifest. The admin added to a phone's home screen opens as an application, on night blue, with its icon (the maskable one on Android). A browser may keep the old favicon until the page is refreshed past its cache once.
+- **The logo stays still** when the system asks for reduced motion, and shows no tooltip.
+- **The logo kit as delivered** is in `docs/brand/wata-kit/`; `docs/brand/README.md` says what is where, the colours, and how to bring in a newer kit. The README's header is the new logo.
 - **Every panel's title is larger** (18 px, 14 before), its description 14 px (12 before), from ioiti-ui 1.6.0 (1.2.1 before; nothing removed, nothing deprecated). The panel each page is about has a bar beside its title: the dashboard's open positions, a run's "Can it be believed?", a rule's "What it runs", one per page, none on the pages of tables.
 - **The parts of a panel, a sheet or a dialog each have their title**, a line between two: a run's trust and risk, the paper reports and their days, a rule's check, the engine monitor's charts, a session's backtests on Market days, the thresholds and Dukascopy's settings, LuxAlgo's "In WATA", the steps of a new backtest. A screen reader moves through them by their headings.
 - **Configuration's blocks stand beside their settings**: each block's mark, title and summary in a column to the left of its parameters, over them on a phone or in a narrow window. An optional rule (no entry around US releases, and the others) is a part of its block under its own title, its switch beside it, and no longer a card of its own.
 - **Fixed**: a session's panel on Market days wrote its window in lower case inside a title, "us session" and "before the us open"; "US" is kept now.
-- `admin_ui` alone. Changes the admin alone: a deploy recreates admin1. No run turns "Older code".
+- `admin_ui` alone (`components/WataBrand.tsx`, `components/WataLogo.tsx`, `src/brand/`, `public/`), and a test of the files the admin serves. Changes the admin alone: a deploy recreates admin1. No run turns "Older code".
 
 ## v0.112.0 - Market days: Claude reads them, and the first minutes measured on the real history
 
