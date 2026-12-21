@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.113.1 - The open Dependabot alerts
+
+**Release date:** 2026-12-21
+
+GitHub named three alerts on main at the push of v0.113.0, older than it: one critical and two high, all in the admin interface's packages. None reaches a server of WATA.
+
+- **`vite` 8.3.4 → 8.3.8** (critical, GHSA-p4f5-76q4-ffq7): a development server exposed to the network let whoever reached it run code on that machine. WATA's own (`npm run dev`) listens on its machine alone, and no server of WATA runs vite: it builds the interface, the Pine runner and the checker. It brings rolldown 1.2.13 → 1.2.19, which marks each file it bundles with a plain comment (`// <path>`, `//#region` before): built from the same sources, the runner's code is the same once its comments are left out, and so is the checker's but for rolldown's CommonJS helper, which passes one more argument.
+- **`react-router` 8.4.0 → 8.5.5** (high, GHSA-2rq8-3rm6-2w8f: a denial of service in server rendering; high, GHSA-qhgm-jj2j-75wj: prototype pollution in its turbo-stream decoder): the admin renders in the browser alone and reads its own JSON API, so neither reaches it. 8.5 also stops `useBlocker` blocking twice when the page reached changes its query as it mounts (the leave guards of Configuration and of the script editor), and deprecates React Router's view transitions, which neither WATA nor ioiti-ui uses.
+- Every other dependency was checked against OSV: `requirements.txt`, `requirements-lab.txt`, `reporting/requirements.txt` and `setup.py` (a `>=` at its lower bound, as Dependabot reads it), the interface's 338 packages, and the workflow's actions. None is affected.
+
+**On the live path:** a deploy recreates admin1 and ta_engine1 together: the Pine runner's file changed, by its comments alone, and what is not Python is compared byte for byte. ta_engine1 waits for the market's close while a rule is live. Every backtest run reads as made with older code, as v0.109.0's fix already makes it: a run's code counts the runner's file. Nothing of the trading services changes.
+
+**Verification status:** OSV finds no advisory left among the 338 packages; the interface's lint, guide, doctor, types, 1,833 tests and build pass; the runner and the checker built again from the old lock give their hashes of before, and from the new one differ as said above; the whole Python suite, 5,139 passed and 24 skipped, with Node 24, the new runner and the new checker; in the browser, on the fake admin, pages change through the router, lazy pages load, Back returns, and Configuration's leave guard asks once, then leaves.
+
 ## v0.113.0 - WATA's logo, and the console on ioiti-ui 1.6.0
 
 **Release date:** 2026-12-20
