@@ -43,14 +43,16 @@ def test_a_run_not_judged_has_no_verdict():
 
 
 def test_criteria_are_met_or_not_or_unknown():
+    # Each figure where a run keeps it: tests/test_experiment_criteria.py reads them on runs really made.
     run = {
         "headline": {"total_percent": 12.0, "trades": 34, "days": 22, "beaten": 99.0,
                      "edge": {"horizons": [{"minutes": 5, "signals": 145, "t": 2.09, "beaten": 85}]}},
-        "summary": {"figures": {"profit_factor": 1.8}, "risk": {"sharpe": 2.1}},
+        "summary": {"figures": {"profit_factor": 1.8, "risk": {"sharpe": 2.1}}},
         "research": {"family": {"probability": 0.31}},
     }
     criteria = [
         {"figure": "total_percent", "bound": "at_least", "value": 10},
+        {"figure": "sharpe", "bound": "at_least", "value": 1.5},
         {"figure": "trades", "bound": "at_least", "value": 50},
         {"figure": "edge_t", "bound": "at_least", "value": 2.6},
         {"figure": "family_deflated", "bound": "at_least", "value": 0.95},
@@ -61,9 +63,36 @@ def test_criteria_are_met_or_not_or_unknown():
     found = [(entry["figure"], entry["figure_value"], entry["met"]) for entry in run_verdict.criteria_met(criteria, run)]
 
     assert found == [
-        ("total_percent", 12.0, True), ("trades", 34.0, False), ("edge_t", 2.09, False),
+        ("total_percent", 12.0, True), ("sharpe", 2.1, True), ("trades", 34.0, False), ("edge_t", 2.09, False),
         ("family_deflated", 0.31, False), ("pbo", None, None), ("nothing_known", None, None),
     ]
+
+
+def _grid(held_out_from="2026-10-14"):
+    return {"held_out_from": held_out_from, "cells": [
+        {"values": [value], "tuning": {"total_percent": tuning}, "held_out": {"total_percent": held} if held is not None else None}
+        for value, tuning, held in ((-5, 4.0, 9.0), (-10, 6.0, 1.5 if held_out_from else None))]}
+
+
+def test_a_stress_chooses_nothing_nor_does_a_run_made_from_one():
+    # A stress is a sweep too, its last days set apart as any sweep's: its best is no choice.
+    stress = {"kind": "sweep", "stress_of": "20261020-101010-abcdef", "headline": {"grid": _grid()}}
+    run = {"kind": "run", "headline": {"grid": None}, "chosen_in": {**stress, "cell": 1},
+           "summary": {"curve": [{"day": "2026-10-13", "percent": 1.0}, {"day": "2026-10-14", "percent": 2.0}]}}
+
+    for found in (stress, {**stress, "stress_of": None, "noise_of": "20261020-101010-abcdef"}, run):
+        assert [run_verdict.figure_of(figure, found) for figure in run_verdict.CHOICE_FIGURES] == [None] * 4
+    chosen = {**run, "chosen_in": {**stress, "stress_of": None, "cell": 1}}
+    assert run_verdict.figure_of("held_out_percent", chosen) == 2.0
+
+
+def test_a_sweep_with_no_day_held_out_says_nothing_of_them():
+    # A single day tested: none can be held out (held_out_from of src/backtest/sweep.py).
+    sweep = {"kind": "sweep", "headline": {"grid": _grid(None)}}
+    run = {"kind": "run", "chosen_in": {**sweep, "cell": 1}, "summary": {"curve": [{"day": "2026-10-13", "percent": 1.0}]}}
+
+    assert run_verdict.figure_of("held_out_percent", sweep) is None
+    assert run_verdict.figure_of("held_out_percent", run) is None
 
 
 # ── what the journal adds to a run (src/admin/run_research.py) ──

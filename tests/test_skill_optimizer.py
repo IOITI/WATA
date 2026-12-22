@@ -21,6 +21,7 @@ from src.admin.mcp_server.tools import day_map as day_map_tools
 from src.admin.research_queue import checked_item
 from src.backtest import rules as backtest_rules
 from src.backtest.figures import trade_figures
+from src.backtest.robustness import ANNUALISED_FROM_DAYS
 from src.backtest.settings import FIELDS, BacktestSettings
 from src.research.experiments import checked_criteria, checked_days
 from src.trade import day_breakers
@@ -346,18 +347,19 @@ def test_a_baselines_answer_asks_again_as_the_skill_says(tmp_path, research, scr
 
 
 def test_the_figures_it_counts_on_are_measured_on_a_run():
-    # Those a run gives no figure for (sharpe, held_out_percent...) would leave a criterion open for good.
+    # A figure the candidate does not have leaves its criterion open for good: which run has which is held, on runs
+    # really made, by tests/test_experiment_criteria.py.
     text = text_of(SKILL / "references" / "trial.md")
-    said = re.findall(r"`([a-z_]+)`", re.search(r"On a run, these are measured: (.*)\.\n", text).group(1))
-    run = {
-        "headline": {"total_percent": 12.0, "trades": 40, "days": 25, "win_rate": 55.0, "worst_drawdown": -9.0,
-                     "beaten": 97, "edge": {"horizons": [{"minutes": 5, "signals": 40, "t": 2.9, "beaten": 98}]}},
-        "summary": {"figures": {"profit_factor": 1.4}}, "research": {"family": {"probability": 0.97}},
-    }
 
-    assert set(said) <= set(run_verdict.CRITERIA_FIGURES) and len(said) == 9
-    for figure in said:
-        assert run_verdict.figure_of(figure, run) is not None, figure
+    def names(sentence: str) -> list[str]:
+        return re.findall(r"`([a-z_]+)`", re.search(sentence, text).group(1))
+
+    said = names(r"On a run, these are measured: (.*)\.\n")
+    of_a_sweep = names(r"A candidate taken from a sweep \(section 6\) has four more: (.*)\n")
+
+    assert sorted(said) == sorted(set(run_verdict.CRITERIA_FIGURES) - set(run_verdict.CHOICE_FIGURES))
+    assert sorted(of_a_sweep) == sorted(run_verdict.CHOICE_FIGURES)
+    assert f"`sharpe` is a year's, measured from {ANNUALISED_FROM_DAYS} days only" in text
     for name, text in whole().items():
         for example in examples(text):
             for asked in [example, *(example if isinstance(example, list) else [])]:

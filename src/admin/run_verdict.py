@@ -17,7 +17,9 @@ Pure: nothing here reads a file or changes a run.
 
 import math
 
+from src.admin.run_research import day_percents
 from src.admin.sweep_plateau import plateau
+from src.backtest.rules import compounded
 
 # Fewer trades or days than these describe those days and nothing else.
 MIN_TRADES = 30
@@ -39,10 +41,11 @@ PASS, OPEN, FAIL = "pass", "open", "fail"
 DONE = "done"
 
 # The figures an experiment's criteria may bound (src/research/experiments.py ``checked_criteria``), each read from a
-# finished run (``figure_of``).
+# finished run (``figure_of``). A choice's are a sweep's, and those of a run made from one of its combinations.
+CHOICE_FIGURES = ("held_out_percent", "walk_forward_percent", "pbo", "deflated_sharpe")
 CRITERIA_FIGURES = (
     "total_percent", "trades", "days", "win_rate", "profit_factor", "worst_drawdown", "sharpe", "beaten", "edge_t",
-    "held_out_percent", "walk_forward_percent", "pbo", "deflated_sharpe", "family_deflated",
+    *CHOICE_FIGURES, "family_deflated",
 )
 
 
@@ -157,28 +160,32 @@ def stress_holds(sweep: dict | None) -> bool | None:
     return None if step is None else step > 0
 
 
+def _ranked(sweep: dict, part: str) -> list[tuple[int, float]]:
+    """A sweep's combinations with a total on a part of its days (``tuning``, ``held_out``), the best first."""
+    found = []
+    for index, cell in enumerate(sweep.get("cells") or []):
+        total = ((cell or {}).get(part) or {}).get("total_percent")
+        if total is not None:
+            found.append((index, total))
+    # Stable, as the pages' sort is: equals keep their order.
+    return sorted(found, key=lambda entry: -entry[1])
+
+
+def chosen_cell(sweep: dict | None) -> int | None:
+    """The combination a sweep's grid would choose: the best on the days one may be chosen on, the first of equals."""
+    tuning = _ranked(sweep, "tuning") if isinstance(sweep, dict) else []
+    return tuning[0][0] if tuning else None
+
+
 def sweep_held(sweep: dict | None) -> bool | None:
     """
     Whether a sweep's best combination on the days it may be chosen on stayed in the better half on the days held out
     (``sweepVerdict`` of sweep.ts); None without days held out, or without its figures there.
     """
-    if not isinstance(sweep, dict):
+    best = chosen_cell(sweep)
+    if best is None:
         return None
-
-    def order(part: str) -> list[tuple[int, float]]:
-        found = []
-        for index, cell in enumerate(sweep.get("cells") or []):
-            total = ((cell or {}).get(part) or {}).get("total_percent")
-            if total is not None:
-                found.append((index, total))
-        # Stable, as the pages' sort is: equals keep their order.
-        return sorted(found, key=lambda entry: -entry[1])
-
-    tuning = order("tuning")
-    if not tuning:
-        return None
-    best = tuning[0][0]
-    held_out = order("held_out")
+    held_out = _ranked(sweep, "held_out")
     if not held_out:
         return None
     rank = next((place for place, (index, _) in enumerate(held_out, start=1) if index == best), 0)
@@ -398,15 +405,47 @@ def judged(run: dict, runs: list[dict] | None = None) -> dict | None:
 
 # ── an experiment's own criteria ──
 
+def _choice_figure(figure: str, run: dict) -> float | None:
+    """
+    What is known of the choice a run comes from: a sweep's own, or for a run made from one of its combinations, that
+    sweep's (``chosen_in``, with the combination's place in it, ``cell``). None for any other run, and for a stress, of
+    either kind, which chooses nothing.
+
+    - ``held_out_percent``: on the days held out from the choice, the sweep's best combination; or the run itself, its
+      own results on those days.
+    - ``walk_forward_percent``, ``pbo``: the sweep's, whichever of its combinations was kept.
+    - ``deflated_sharpe``: measured on the sweep's best combination alone, so unknown for a run made from another.
+    """
+    chosen_in = run.get("chosen_in")
+    sweep = chosen_in or run
+    if sweep.get("stress_of") or sweep.get("noise_of"):
+        return None
+    headline = sweep.get("headline") or {}
+    grid = headline.get("grid") or {}
+    best = chosen_cell(grid)
+    if figure == "held_out_percent" and chosen_in:
+        first = grid.get("held_out_from")
+        held = [percent for day, percent in day_percents(run.get("summary")) if first and day >= first]
+        return compounded(held) if held else None
+    if figure == "held_out_percent":
+        return None if best is None else _number((grid["cells"][best].get("held_out") or {}).get("total_percent"))
+    if figure == "walk_forward_percent":
+        return _number(((sweep.get("summary") or {}).get("walk_forward") or {}).get("total_percent"))
+    if figure == "deflated_sharpe" and chosen_in and chosen_in.get("cell") != best:
+        return None
+    return _number((headline.get(figure) or {}).get("probability"))
+
+
 def figure_of(figure: str, run: dict) -> float | None:
     """
-    A figure an experiment's criteria may bound, read from a finished run as the list and its page describe it
-    (``run`` with its ``summary`` when whole, its ``headline`` and ``research`` always); None when the run has none.
+    A figure an experiment's criteria may bound, read from a finished run as its page describes it
+    (``BacktestService.get``: its ``headline`` and its whole ``summary``), with its ``research`` and, for a run made
+    from a sweep's combination, that sweep (``chosen_in``); None when the run has no such figure.
     """
+    if figure in CHOICE_FIGURES:
+        return _choice_figure(figure, run)
     headline = run.get("headline") or {}
-    summary = run.get("summary") or {}
-    figures = summary.get("figures") or {}
-    risk = summary.get("risk") or {}
+    figures = (run.get("summary") or {}).get("figures") or {}
     research = run.get("research") or {}
     if figure in ("total_percent", "trades", "win_rate", "worst_drawdown"):
         return _number(headline.get(figure) if headline.get(figure) is not None else figures.get(figure))
@@ -415,22 +454,13 @@ def figure_of(figure: str, run: dict) -> float | None:
     if figure == "profit_factor":
         return _number(figures.get("profit_factor"))
     if figure == "sharpe":
-        return _number(risk.get("sharpe"))
+        # Brought to a year, so given from 20 days only (``risk_figures`` of src/backtest/robustness.py).
+        return _number((figures.get("risk") or {}).get("sharpe"))
     if figure == "beaten":
         return _number(headline.get("beaten"))
     if figure == "edge_t":
         edge = headline.get("edge")
         return _number(headline_edge(edge)["t"]) if isinstance(edge, dict) else None
-    if figure == "held_out_percent":
-        held = (summary.get("held_out") or {}) if isinstance(summary.get("held_out"), dict) else {}
-        return _number(held.get("total_percent"))
-    if figure == "walk_forward_percent":
-        walk = summary.get("walk_forward") or {}
-        return _number(walk.get("total_percent")) if isinstance(walk, dict) else None
-    if figure == "pbo":
-        return _number((headline.get("pbo") or {}).get("probability"))
-    if figure == "deflated_sharpe":
-        return _number((headline.get("deflated_sharpe") or {}).get("probability"))
     if figure == "family_deflated":
         return _number((research.get("family") or {}).get("probability"))
     return None

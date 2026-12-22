@@ -66,10 +66,11 @@ def register(server, research) -> None:
         will be run. motivated_by: the days the idea came from (YYYY-MM-DD): every run says its result without them,
         and one that needs them is not believed. criteria: what it must show, set now, before any run, each
         {figure, bound: at_least|at_most, value}, figure one of total_percent, trades, days, win_rate, profit_factor,
-        worst_drawdown, sharpe, beaten, edge_t, held_out_percent, walk_forward_percent, pbo, deflated_sharpe,
-        family_deflated; checked on the candidate at exp_conclude. task_id: the research task Claude works on that it
-        belongs to (its end then names it). Gives the experiment's id, which every backtest_start and backtest_derive
-        names, and its family's record so far."""
+        worst_drawdown, sharpe (from 20 days), beaten, edge_t, family_deflated; or a sweep's held_out_percent,
+        walk_forward_percent, pbo, deflated_sharpe, which a run has when it was made from one of its combinations
+        (backtest_derive kind cell). Checked on the candidate at exp_conclude. task_id: the research task Claude works
+        on that it belongs to (its end then names it). Gives the experiment's id, which every backtest_start and
+        backtest_derive names, and its family's record so far."""
         for criterion in criteria or []:
             if isinstance(criterion, dict) and criterion.get("figure") not in CRITERIA_FIGURES:
                 raise Refused(f"{criterion.get('figure')!r} is not a figure criteria take: one of {', '.join(CRITERIA_FIGURES)}")
@@ -147,8 +148,9 @@ def register(server, research) -> None:
         """Conclude an experiment: verdict kept, rejected or inconclusive, and in notes what it rests on (days and
         trades it saw, random entries beaten, held-out and walk-forward results, neighbours, stress). Recorded turbos
         only start on 2026-10-13: say on how few days it rests. candidate: the run it keeps (one of its runs), needed
-        for kept: its checks against the bar and the experiment's criteria are recorded with the conclusion, and a
-        forward check starts, which judges it each evening on the days after it, which no run had seen (exp_get)."""
+        for kept: its checks against the bar and the experiment's criteria are recorded with the conclusion (met null:
+        it has no such figure), and a forward check starts, which judges it each evening on the days after it, which
+        no run had seen (exp_get)."""
         found = await run_in_threadpool(journal.get, experiment_id)
         if verdict == "kept" and not candidate:
             raise Refused("A kept conclusion names its candidate: the run it keeps, which later days will judge")
@@ -162,6 +164,7 @@ def register(server, research) -> None:
             judged = await run_in_threadpool(service.judged, candidate)
             whole = await run_in_threadpool(service.get, candidate)
             whole["research"] = await run_in_threadpool(service.research, candidate)
+            whole["chosen_in"] = await run_in_threadpool(service.chosen_in, candidate)
             checks = {
                 **_checks_said(judged),
                 "criteria": criteria_met(found.get("criteria") or [], whole),

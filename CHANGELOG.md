@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.114.1 - An experiment's criteria on the Sharpe ratio and the held-out days
+
+**Release date:** 2026-12-22
+
+An experiment may set itself criteria before any run, measured on the run its conclusion names. Two of the fourteen figures they take were read where no run keeps them: a criterion on either was answered as not measured (`met: null`), whatever the run had done, since v0.95.0.
+
+- **Fixed: a criterion on `sharpe`** reads the run's Sharpe ratio, a year's, given from 20 days on. It was looked for beside the run's figures, and is among them.
+- **Fixed: a criterion on `held_out_percent`** reads what was made on the days a sweep held out: by its best combination of the other days, when the sweep itself is named.
+- **A run made from a sweep's combination answers for its sweep** (a click on it on the sweep's page, or `backtest_derive` kind `cell`). A kept conclusion names a run, never a sweep, so none of the four figures of a choice could be measured on one: `held_out_percent` is now the run's own result on the days its sweep held out, `walk_forward_percent` and `pbo` are that sweep's, and `deflated_sharpe` is given when the combination is the one the sweep would choose, the only one it is measured on. Any other run has none of the four, nor has one whose sweep was removed, nor one taken from a stress, which chooses nothing.
+- `exp_new` says which figures a run has, and which it has only when taken from a sweep; so does the skill `wata-backtest-optimizer`, which kept clear of them until now. The skill of v0.114.0 goes on working: its criteria are among those that were always measured.
+- A conclusion already written keeps what it said: the journal is never rewritten.
+- `figure_of` in `src/admin/run_verdict.py`, `BacktestService.chosen_in`. `tests/test_experiment_criteria.py` asks the fourteen figures of runs that the backtest's own command made; the test of before made its run up, with the Sharpe ratio where the code looked for it.
+
+**On the live path:** nothing. A deploy recreates admin1 alone, and no run turns "Older code".
+
+**Verification status:** the whole Python suite with Node 24, 5,299 passed and 24 skipped (they need a PostgreSQL, a RabbitMQ or `pgserver`); the fourteen figures read on a run, a sweep and two of its combinations made by the backtest's own command, and a conclusion written through the endpoint; nine mistakes put back on purpose, the two of before among them, each fail these tests; the release manifest names admin1 alone, and the backtests' code digest is unchanged. The interface is untouched. Not seen: the server.
+
 ## v0.114.0 - Research tasks worked from Claude Desktop, and a skill that optimises a backtest
 
 **Release date:** 2026-12-22

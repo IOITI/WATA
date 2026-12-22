@@ -29,8 +29,10 @@
 
 - `family`: the one that exists when the idea is the same. A name close to it is refused: take the existing one, or say `new_family` true when it really is another idea. The answer gives its trials so far and how its kept conclusions held: a family that keeps failing on later days needs a better reason than one more filter.
 - `motivated_by`: every day the idea was drawn from: the failing ones, and the passing ones that showed the same mechanism. The result is judged without them. Days looked at only to check the idea are named in `plan`.
-- `criteria`: six at most, set now. `worst_drawdown` is 0 or below, so "no deeper than 15 %" is `at_least` −15. It is measured from one day's end to another's: a run that fell 12 % inside a day and came back shows 0. On a run, these are measured: `total_percent`, `trades`, `days`, `win_rate`, `profit_factor`, `worst_drawdown`, `beaten`, `edge_t`, `family_deflated`.
-- `plan`: what no criterion holds, in figures: the brief's daily limits, day by day; no day that passed may fail; the days outside `motivated_by` meet the goal on their own; and for a sweep, its held-out days, its walk-forward and its overfitting figures, which a candidate, being a run, does not have.
+- `criteria`: six at most, set now. `worst_drawdown` is 0 or below, so "no deeper than 15 %" is `at_least` −15. It is measured from one day's end to another's: a run that fell 12 % inside a day and came back shows 0. On a run, these are measured: `total_percent`, `trades`, `days`, `win_rate`, `profit_factor`, `worst_drawdown`, `sharpe`, `beaten`, `edge_t`, `family_deflated`.
+  - `sharpe` is a year's, measured from 20 days only.
+  - A candidate taken from a sweep (section 6) has four more: `held_out_percent`, its own result on the days the sweep held out; `walk_forward_percent` and `pbo`, the sweep's; `deflated_sharpe`, only when it is the best of the days chosen on, which the plateau's value often is not. Any other candidate has none of the four.
+- `plan`: what no criterion holds, in figures: the brief's daily limits, day by day; no day that passed may fail; the days outside `motivated_by` meet the goal on their own; and for a sweep, that the value kept stands on a plateau, not on a knife edge.
 
 ## 2. A request that changes one thing
 
@@ -108,4 +110,4 @@ To choose a number for an idea that already helped, never to find an idea. Only 
 - One backtest of the budget, but each combination is a trial of the family: a wide sweep makes everything after it harder to believe.
 - Read part `sweep` in this order: `held_out` before `tuning`, `plateau` (`knife_edge`, `robust_values`), `walk_forward`, `pbo`, `deflated_sharpe`.
 - Take the plateau's value (`robust_values`), not the best cell.
-- A sweep has no random entries. The chosen cell, by its `cell` number, becomes a run with `backtest_derive` kind `cell` (one more backtest): that run is the candidate.
+- A sweep has no random entries. The chosen cell, by its `cell` number, becomes a run with `backtest_derive` kind `cell` (one more backtest): that run is the candidate. Asked with `backtest_start` instead, it would not know its sweep, and the sweep's four figures would be missing from its conclusion.

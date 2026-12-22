@@ -1889,6 +1889,21 @@ class BacktestService:
         """What was asked of a run (its request.json)."""
         return read_json(self._file(run_id, "request.json")) or {}
 
+    def chosen_in(self, run_id: str) -> dict | None:
+        """
+        The sweep a run was made from (``run_cell``), whole, with the place of its combination in it (``cell``): where
+        an experiment's criteria on the choice are read (``figure_of`` of src/admin/run_verdict.py). None for any other
+        run, once that sweep is removed, and for its twin without the day's caps, which is not that combination.
+        """
+        request = self.request_of(run_id)
+        origin = request.get("from_sweep")
+        if request.get("kind") != "run" or request.get("decomposes") or not isinstance(origin, dict):
+            return None
+        try:
+            return {**self.get(origin.get("id")), "cell": origin.get("cell")}
+        except UnknownRun:
+            return None
+
     def made_with_version(self, run_id: str) -> str | None:
         """The version of WATA a finished run was made with."""
         return self._made_with(run_id).get("version")

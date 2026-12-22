@@ -790,6 +790,30 @@ def test_a_combination_of_a_sweep_is_made_a_run_of_its_own(tmp_path, scripts, co
         asyncio.run(asyncio.to_thread(backtests.run_cell, sweep_run["id"], 5))
 
 
+def test_a_run_made_from_a_sweep_leads_back_to_it_until_that_sweep_is_removed(tmp_path, scripts, config):
+    backtests = service(tmp_path, scripts, config)
+
+    async def asked(ask, *arguments):
+        return ask(*arguments)["id"]
+
+    sweep_run = asyncio.run(asked(backtests.create, pine(scripts, sweep={
+        "axes": [{"kind": "setting", "name": "stoploss_percent", "values": [-5, -15]}], "held_out": 0.3})))
+    (folder_of(tmp_path, sweep_run) / "sweep.json").write_text(json.dumps({"cells": [{"values": [-5]}, {"values": [-15]}]}))
+    single = asyncio.run(asked(backtests.run_cell, sweep_run, 1))
+    (folder_of(tmp_path, single) / "status.json").write_text(json.dumps({"state": DONE}))
+    twin = asyncio.run(asked(backtests.without_caps, single))
+    backtests._waiting.clear()
+
+    found = backtests.chosen_in(single)
+
+    assert (found["id"], found["kind"], found["cell"]) == (sweep_run, "sweep", 1)
+    assert backtests.chosen_in(sweep_run) is None
+    # Its twin names the sweep too, but with the day's caps off it is no combination the sweep measured.
+    assert backtests.request_of(twin)["from_sweep"]["id"] == sweep_run and backtests.chosen_in(twin) is None
+    backtests.delete(sweep_run)
+    assert backtests.chosen_in(single) is None
+
+
 def test_a_replay_keeps_wata_s_positions_beside_it_and_its_combinations_too(tmp_path, scripts, config):
     backtests = service(tmp_path, scripts, config)
     body = {**pine(scripts), "source": {"kind": "journal"}, "chart": {"asset": {"provider": "dukascopy", "key": "us100"},
