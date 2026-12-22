@@ -493,11 +493,14 @@ describe('the AI agent', () => {
     await user.click(button)
 
     const window = await screen.findByRole('dialog', { name: 'Context window' })
-    expect(await within(window).findByText(/of 1,000,000 tokens/)).toBeInTheDocument()
-    expect(within(window).getByRole('meter', { name: 'The context window of Claude Opus 5.5, used' })).toHaveAttribute('aria-valuenow', '8')
-    const parts = within(window).getByRole('list', { name: 'What the context window holds' })
-    expect(within(parts).getAllByRole('listitem')[0]).toHaveTextContent('Tool results')
-    expect(parts).toHaveTextContent('Tool definitions (31)')
+    expect(await within(window).findByRole('meter', { name: 'Context window Claude Opus 5.5' })).toHaveAttribute('aria-valuenow', '8')
+    // In the words of the button and of the models' menu: 1M, and not the locale's 1m.
+    expect(window).toHaveTextContent('of 1M8.4% · 916k free')
+    // Its parts, largest first: the tools with their number.
+    const parts = within(within(window).getByRole('toolbar', { name: 'What the window holds' })).getAllByRole('button')
+    expect(parts).toHaveLength(7)
+    expect(parts[0]).toHaveTextContent('Tool results 31.7k 3.2%')
+    expect(parts[2]).toHaveTextContent('Tool definitions (31) 18.4k 1.8%')
     expect(window).toHaveTextContent('Context editing leaves out 12,400 tokens of old tool results')
     expect(window).toHaveTextContent('78,010 read from the cache')
     expect(sent.some((request) => request.path === `/api/agent/conversations/${ID}/context?model=claude-opus-5-5`)).toBe(true)

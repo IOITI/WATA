@@ -872,11 +872,6 @@ export function tokensText(tokens: number): string {
   return String(tokens)
 }
 
-/** How full a window is, as a meter's tone: past three quarters it is worth watching, past nine tenths near its end. */
-export function contextTone(ratio: number): 'neutral' | 'warning' | 'danger' {
-  return ratio >= 0.9 ? 'danger' : ratio >= 0.75 ? 'warning' : 'neutral'
-}
-
 export const PART_LABEL: Record<AgentContextPart, string> = {
   system: 'System prompt',
   tools: 'Tool definitions',
@@ -889,7 +884,7 @@ export const PART_LABEL: Record<AgentContextPart, string> = {
   conversation: 'The conversation',
 }
 
-/** The parts of a window, largest first, as a list of bars: the tools with their number. */
+/** The parts of a window, largest first: the tools and the files with their number. */
 export function contextItems(view: AgentContext): { label: string; value: number }[] {
   return view.parts
     .filter((part) => part.tokens > 0)
