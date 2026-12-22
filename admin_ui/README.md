@@ -86,8 +86,9 @@ matter of screen and room, not of operator.
   `UserMenu` with `appearance`; until v0.94.0 a `LookPicker` on the Configuration page's overview): kept beside the theme (`wata.theme.accent`,
   `wata.theme.material`) and set by the same script before the first paint, neutral and flat (the interface as
   it always was) until chosen, never part of `config.json`. The interface's own classes follow them as the
-  package's components do: a card drawn here on the page is glass under the glass material as a `Panel` is
-  (its utility, `glass-card`), and what is chosen, current or a progress takes the accent (the `accent:`
+  package's components do: a card drawn here on the page is glass under the glass material, and outlined in ink under
+  Sticker and Print (in the menu since ioiti-ui 1.9.0 is installed here), as a `Panel` is (its utility, `glass-card`),
+  and what is chosen, current or a progress takes the accent (the `accent:`
   variant and the `--brand` tokens). A field drawn here shows its focus by its own border, or by its frame's
   (the Pine editor's): since ioiti-ui 0.5.3 a field that takes text has no focus ring.
 - Tests stand in for the system setting with `src/test/systemTheme.ts` (jsdom has no `matchMedia`). A
