@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { PriceBarRow } from '@/lib/types'
 
-import { chartTime } from './chartData'
-import { bucketOf, fold, quoteAge, rowCandle, rowVolume, startTail, tailRows, withBar, withQuote } from './liveTail'
+import { bucketOf, fold, quoteAge, startTail, tailRows, withBar, withQuote } from './liveTail'
 
 // Thursday 15 Oct 2026, 08:00:00 UTC.
 const T = 1792051200
@@ -97,16 +96,7 @@ describe('folding the stream into the bars shown', () => {
   })
 })
 
-describe('what the chart is given', () => {
-  it('a candle of the side shown, in the chart time of the trading timezone', () => {
-    const row = bar(T, 100)
-
-    expect(rowCandle(row, 'bid', 'Europe/Paris')).toEqual({ time: chartTime(T, 'Europe/Paris'), open: 100, high: 100.5, low: 99.5, close: 100.25 })
-    expect(rowCandle(row, 'ask', 'UTC')).toEqual({ time: T, open: 101, high: 101.5, low: 100.5, close: 101.25 })
-    expect(rowCandle(bar(T, 100, 1, null), 'ask', 'UTC')).toBeNull()
-    expect(rowVolume(bar(T, 100, 7), 'UTC')).toEqual({ time: T, value: 7 })
-  })
-
+describe('the clocks', () => {
   it('says how long ago Capital.com quoted, on the server clock', () => {
     // The browser's clock is 2 s behind the server's.
     expect(quoteAge({ t: 1_000_000 }, 2000, 998_100)).toBe(100)

@@ -1,14 +1,13 @@
 import { Button, cn, ExportButton, Hint, Panel, QueryState, Skeleton, Switch } from 'ioiti-ui'
+import { CandlestickChart } from 'ioiti-ui/candles'
 import { Maximize2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { RangeBarsTable, TimeBarsTable } from '@/features/prices/BarsTable'
-import { ChartAttribution } from '@/features/prices/ChartAttribution'
 import {
   allowedIntervals,
-  chartTime,
   daysBetween,
   instrumentLabel,
   intervalLabel,
@@ -16,13 +15,10 @@ import {
   signalMarkers,
   tradeMarkers,
 } from '@/features/prices/chartData'
-import type { ChartMarker, Side } from '@/features/prices/chartData'
-import { rangeBarsCsv, timeBarsCsv } from '@/features/prices/chartModel'
+import type { ChartMark, QuotedCandle, RangeCandle, Side } from '@/features/prices/chartData'
+import { quoteDetails, rangeBarsCsv, rangeDetails, timeBarsCsv } from '@/features/prices/chartModel'
 import type { ChartModel } from '@/features/prices/chartModel'
 import { GapsPanel } from '@/features/prices/GapsPanel'
-import { rowVolume } from '@/features/prices/liveTail'
-import { PriceChart } from '@/features/prices/PriceChart'
-import { PriceReadout, RangeReadout } from '@/features/prices/PriceReadout'
 import { RangeControl } from '@/features/prices/RangeControl'
 import { rememberedRange, rememberRange } from '@/features/prices/rangeMemory'
 import { rememberedSignals, rememberSignals } from '@/features/prices/signalMemory'
@@ -36,7 +32,7 @@ import type { LiveStatus } from './useLiveTail'
 /** Range bars are made of closed ten seconds: asked for again at most this often while the stream closes them. */
 const RANGE_RELOAD_MS = 10_000
 
-const NO_MARKERS: ChartMarker[] = []
+const NO_MARKS: ChartMark[] = []
 const SIDES: { id: Side; label: string }[] = [
   { id: 'bid', label: 'Bid' },
   { id: 'ask', label: 'Ask' },
@@ -195,9 +191,9 @@ interface AssetChartProps {
 
 /**
  * The chart of one asset, with what is needed to read it: the bars and their
- * length (or range bars), the side of the quote, a readout of the bar
- * pointed at, the trades and signals placed on it, and, in full, what was not
- * recorded and the bars as a table. Lightweight Charts' notice goes with it.
+ * length (or range bars), the side of the quote, the figures of the bar
+ * pointed at (the chart's own), the trades and signals placed on it, and, in
+ * full, what was not recorded and the bars as a table.
  */
 export function AssetChart({
   asset,
@@ -225,7 +221,6 @@ export function AssetChart({
     assetRef: streaming ? asset.ref : null,
     prices,
     side: view.side,
-    timeZone: chart?.timeZone ?? timezone,
     onBar: () => {
       // Range bars are built from closed ten seconds, on the server.
       if (!ranged || Date.now() - rangeReloadedAt.current < RANGE_RELOAD_MS) return
@@ -236,34 +231,39 @@ export function AssetChart({
   })
   // The quote changes of each bar, along the bottom: shown by default where they are the stream's own volume.
   const [volumeShown, setVolumeShown] = useState(asset.provider === 'capital')
-  const volume = useMemo(
-    () => (volumeShown && chart?.kind === 'time' ? chart.bars.map((row) => rowVolume(row, chart.timeZone)) : undefined),
-    [volumeShown, chart],
-  )
   const possibleIntervals = allowedIntervals(daysBetween(view.from, view.to))
 
   // The signals can be left out of the chart: on a busy day they hide the prices they are about.
   const [signalsShown, setSignalsShown] = useState(rememberedSignals)
-  const { markers, indexMarkers, hasTrades, hasSignals } = useMemo(() => {
-    if (!chart || !context) return { markers: NO_MARKERS, indexMarkers: NO_MARKERS, hasTrades: false, hasSignals: false }
+  const { markers, pane, hasTrades, hasSignals } = useMemo(() => {
     // On the turbo's own chart a trade sits at the price paid or received.
-    const trades = tradeMarkers(context.trades, chart.instrument.role === 'turbo', chart.locate)
-    // Signals are about the index: on its line when it is there.
-    const signals = signalsShown ? signalMarkers(context.signals, chart.indexLocate ?? chart.locate) : NO_MARKERS
+    const trades = chart && context ? tradeMarkers(context.trades, chart.instrument.role === 'turbo') : NO_MARKS
+    const signals = context && signalsShown ? signalMarkers(context.signals) : NO_MARKS
     const drawn = { hasTrades: trades.length > 0, hasSignals: signals.length > 0 }
-    if (chart.indexLocate) return { markers: trades, indexMarkers: signals, ...drawn }
-    return { markers: [...trades, ...signals].sort((a, b) => a.time - b.time), indexMarkers: NO_MARKERS, ...drawn }
+    // Signals are about the index: on its line when it is there.
+    if (chart?.index) return { markers: trades, pane: { ...chart.index, markers: signals }, ...drawn }
+    return { markers: [...trades, ...signals], pane: undefined, ...drawn }
   }, [chart, context, signalsShown])
 
-  const [hoveredTime, setHoveredTime] = useState<number | null>(null)
+  // What is said of a bar besides its prices. The quote changes among them, where they are not drawn as its volume.
+  const ofQuote = useCallback((bar: QuotedCandle) => (chart?.kind === 'time' ? quoteDetails(chart, bar, !volumeShown) : []), [chart, volumeShown])
+  const ofRange = useCallback((bar: RangeCandle) => (chart?.kind === 'range' ? rangeDetails(chart, bar) : []), [chart])
+
   const [refits, setRefits] = useState(0)
-  // Nothing pointed at, on a chart that follows the stream: the bar still moving.
-  const liveRow = streaming && chart?.kind === 'time' && hoveredTime === null ? liveStatus.lastRow : null
-  const readTime = hoveredTime ?? (liveRow && chart ? chartTime(liveRow[0], chart.timeZone) : chart?.lastTime) ?? null
   const shownLabel = chart ? instrumentLabel(chart.instrument) : instrumentLabel(asset)
   const sideLabel = chart?.side === 'ask' ? 'Ask' : 'Bid'
   // A price move is counted in the asset's currency; an index moves in points.
   const unit = asset.role === 'underlying' ? 'pts' : (asset.currency ?? '')
+  // The same for bars of a fixed length and range bars: one chart, which goes from one to the other where it stands.
+  const shared = chart && {
+    timeZone: chart.timeZone,
+    decimals: chart.decimals,
+    markers,
+    pane,
+    view: `${chart.key}|${refits}`,
+    height: full ? (chart.index ? 480 : 368) : chart.index ? 352 : 272,
+    'aria-label': `${sideLabel} of ${shownLabel} in ${chart.barsLabel}`,
+  }
 
   const chooseRange = (range: number | 'auto') => {
     rememberRange(asset.role, range)
@@ -345,33 +345,16 @@ export function AssetChart({
       hasData={!!chart}
       skeleton={<Skeleton className={cn('w-full rounded-xl', full ? 'h-[26rem]' : 'h-[18rem]')} />}
     >
-      {chart && readTime !== null && chart.hasCandles ? (
+      {chart?.hasCandles ? (
         <div className={cn('flex flex-col gap-3 transition-opacity', (chartQuery.isPlaceholderData || stale) && 'opacity-60')}>
-          {chart.kind === 'time' ? (
-            <PriceReadout
-              time={readTime}
-              bar={liveRow ?? chart.barAt.get(readTime)}
-              decimals={chart.decimals}
-              isLast={hoveredTime === null}
-              indexName={chart.indexName}
-              indexBar={chart.indexBarAt.get(readTime)}
-              indexDecimals={chart.indexDecimals}
-            />
-          ) : (
-            <RangeReadout
-              row={chart.rowAt.get(readTime)}
-              time={readTime}
-              timeZone={chart.timeZone}
-              decimals={chart.decimals}
-              isLast={hoveredTime === null}
-              sideLabel={sideLabel}
-              indexName={chart.indexName}
-              indexDecimals={chart.indexDecimals}
-            />
-          )}
           {/* Under the chart on a phone: the chart is what was come for. */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:order-last">
-            <Legend indexName={chart.indexName} hasTrades={hasTrades} hasSignals={hasSignals} hasVolume={!!volume} />
+            <Legend
+              indexName={chart.index?.label}
+              hasTrades={hasTrades}
+              hasSignals={hasSignals}
+              hasVolume={volumeShown && chart.kind === 'time'}
+            />
             {/* With the legend, which says what is drawn, and not in the row of buttons above: one more
                 there wraps it. Not "Signals" alone: that is the name of a page in the menu. */}
             {full && (
@@ -391,23 +374,18 @@ export function AssetChart({
               </div>
             )}
           </div>
-          <PriceChart
-            candles={chart.candles}
-            markers={markers}
-            decimals={chart.decimals}
-            indexLine={chart.indexLine}
-            indexMarkers={indexMarkers}
-            indexDecimals={chart.indexDecimals}
-            volume={volume}
-            live={streaming && chart.kind === 'time' ? liveChart : null}
-            showSeconds={chart.showSeconds}
-            viewKey={`${chart.key}|${refits}`}
-            onHover={setHoveredTime}
-            label={`${sideLabel} of ${shownLabel} in ${chart.barsLabel}.${full ? ' The same figures are in the table below.' : ''}`}
-            className={
-              full ? (chart.indexLine ? 'h-[30rem]' : 'h-[23rem]') : chart.indexLine ? 'h-[22rem]' : 'h-[17rem]'
-            }
-          />
+          {chart.kind === 'time' ? (
+            <CandlestickChart
+              {...shared}
+              data={chart.candles}
+              live={streaming ? liveChart : null}
+              showVolume={volumeShown}
+              volumeLabel="Quote changes"
+              details={ofQuote}
+            />
+          ) : (
+            <CandlestickChart {...shared} data={chart.candles} details={ofRange} />
+          )}
         </div>
       ) : (
         <p className="py-10 text-center text-sm text-muted-foreground">
@@ -421,19 +399,16 @@ export function AssetChart({
   )
 
   const footer = (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <p className="text-xs text-muted-foreground">
-        Scroll or pinch to zoom, drag to move.
-        {streaming
-          ? ranged
-            ? ' Range bars are built again as the stream closes each ten seconds.'
-            : ' Follows Capital.com’s stream: each quote moves the last bar.'
-          : live
-            ? ' Read again every 30 seconds.'
-            : ''}
-      </p>
-      <ChartAttribution />
-    </div>
+    <p className="text-xs text-muted-foreground">
+      Pinch, or scroll with ⌘ or Ctrl held, to zoom; drag to move.
+      {streaming
+        ? ranged
+          ? ' Range bars are built again as the stream closes each ten seconds.'
+          : ' Follows Capital.com’s stream: each quote moves the last bar.'
+        : live
+          ? ' Read again every 30 seconds.'
+          : ''}
+    </p>
   )
 
   if (!full) {

@@ -4,7 +4,8 @@
 import { formatDateTime } from 'ioiti-ui'
 import type { IPineInput } from 'pinets'
 
-import type { ChartMarker } from '@/features/prices/chartData'
+import { momentOf } from '@/features/prices/chartData'
+import type { ChartMark } from '@/features/prices/chartData'
 import { ApiError } from '@/lib/api'
 import type {
   BacktestRun, TaAlertAction, TaComparisonRow, TaRule, TaRuleBars, TaRuleFields, TaRuleMode, TaRuleState, TaScriptSummary,
@@ -386,30 +387,29 @@ export function ruleChanges(before: TaRule | null, after: TaRuleFields, scriptNa
   return changes
 }
 
-const SHAPE: Record<string, ChartMarker['shape']> = { long: 'arrowUp', short: 'arrowDown' }
+const SHAPE: Record<string, ChartMark['shape']> = { long: 'arrowUp', short: 'arrowDown' }
 
 /** Each side's signals on the bars of the day: WATA's above them, TradingView's below, the ones left alone to be seen first. */
-export function comparisonMarkers(rows: TaComparisonRow[], locate: (instant: number) => number | null): ChartMarker[] {
-  const markers: ChartMarker[] = []
-  rows.forEach((row, index) => {
+export function comparisonMarkers(rows: readonly TaComparisonRow[]): ChartMark[] {
+  return rows.flatMap((row, index) => {
     const paired = row.wata !== null && row.tradingview !== null
     const sides = [
-      { signal: row.wata, at: row.wata?.bar_time, position: 'aboveBar' as const, who: 'WATA' },
-      { signal: row.tradingview, at: row.tradingview?.signal_timestamp, position: 'belowBar' as const, who: 'TV' },
+      { t: momentOf(row.wata?.bar_time), position: 'above' as const, who: 'WATA' },
+      { t: momentOf(row.tradingview?.signal_timestamp), position: 'below' as const, who: 'TV' },
     ]
-    for (const side of sides) {
-      if (!side.signal || !side.at) continue
-      const time = locate(Date.parse(side.at) / 1000)
-      if (time === null) continue
-      markers.push({
-        id: `${index}-${side.who}`,
-        time,
-        shape: SHAPE[row.action ?? ''] ?? 'circle',
-        tone: paired ? (side.who === 'WATA' ? 'entry' : 'neutral') : 'warning',
-        text: `${side.who} ${row.action ?? ''}`.trim(),
-        position: side.position,
-      })
-    }
+    return sides.flatMap(({ t, position, who }): ChartMark[] =>
+      t === null
+        ? []
+        : [
+            {
+              id: `${index}-${who}`,
+              t,
+              shape: SHAPE[row.action ?? ''] ?? 'circle',
+              tone: paired ? (who === 'WATA' ? 'info' : 'neutral') : 'warning',
+              label: `${who} ${row.action ?? ''}`.trim(),
+              position,
+            },
+          ],
+    )
   })
-  return markers.sort((first, second) => first.time - second.time)
 }

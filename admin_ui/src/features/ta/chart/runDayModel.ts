@@ -3,10 +3,10 @@
 // the chart as the model of a host engine (runMarksEngine.ts). Pure, so that it is tested alone.
 
 import type { Background, DataProvider, DrawingLabel, InputValue, OHLCV, TradeExecution } from '@luxalgo/vela'
+import type { StatusTone } from 'ioiti-ui'
 
 import { signalMarkers, tradeFocus } from '@/features/backtests/dayChart'
 import { zoneOffsetSeconds } from '@/features/prices/chartData'
-import type { Locator, MarkerTone } from '@/features/prices/chartData'
 import type { BacktestDayIndicator, BacktestSignal, BacktestTrade, TaRuleInput } from '@/lib/types'
 
 import { parseTicker, tickerText } from '../engine/tickers'
@@ -16,7 +16,7 @@ import { TIMEFRAMES, timeframeOf } from '../engine/timeframes'
 type Row = BacktestDayIndicator['bars'][number]
 
 /** The colours of the run's layer, read from the theme's tokens by the page. */
-export type RunColors = Record<MarkerTone, string> & { warmUp: string }
+export type RunColors = Record<StatusTone, string> & { warmUp: string }
 
 /** What the host engine draws: the run's signals as labels, its trades as Vela's trade markers. */
 export interface RunLayer {
@@ -40,7 +40,7 @@ export function velaBars(rows: readonly Row[]): OHLCV[] {
  * it, or the first after it when it falls between two (a pause of the feed), as Vela places a mark;
  * null outside the bars. Labels are placed between bars otherwise.
  */
-export function barLocator(rows: readonly Row[]): Locator {
+export function barLocator(rows: readonly Row[]): (instant: number) => number | null {
   return (instant) => {
     const moment = instant * 1000
     if (rows.length === 0 || moment < rows[0][0] || moment >= rows[rows.length - 1][6]) return null
@@ -108,22 +108,29 @@ export function runLayer(
 ): RunLayer {
   const locate = barLocator(rows)
   const tips = new Map(signals.map((signal) => [`signal-${signal.id}`, signalTip(signal)]))
-  const labels: DrawingLabel[] = signalMarkers(signals, locate).map((marker) => ({
-    id: marker.id,
-    paneId: 'unrouted',
-    xloc: 'bar_time',
-    x: marker.time * 1000,
-    y: 0,
-    yloc: marker.position === 'belowBar' ? 'belowbar' : 'abovebar',
-    text: marker.text,
-    style: marker.shape === 'arrowUp' ? 'arrowup' : marker.shape === 'arrowDown' ? 'arrowdown' : 'circle',
-    color: colors[marker.tone],
-    textColor: colors[marker.tone],
-    size: 'small',
-    textAlign: 'center',
-    fontFamily: 'default',
-    tooltip: tips.get(marker.id),
-  }))
+  const labels = signalMarkers(signals).flatMap((mark): DrawingLabel[] => {
+    const bar = locate(mark.t / 1000)
+    if (bar === null) return []
+    const color = colors[mark.tone ?? 'neutral']
+    return [
+      {
+        id: mark.id,
+        paneId: 'unrouted',
+        xloc: 'bar_time',
+        x: bar * 1000,
+        y: 0,
+        yloc: mark.position === 'below' ? 'belowbar' : 'abovebar',
+        text: mark.label ?? '',
+        style: mark.shape === 'arrowUp' ? 'arrowup' : mark.shape === 'arrowDown' ? 'arrowdown' : 'circle',
+        color,
+        textColor: color,
+        size: 'small',
+        textAlign: 'center',
+        fontFamily: 'default',
+        tooltip: tips.get(mark.id),
+      },
+    ]
+  })
 
   const closeAt = new Map(rows.map((row) => [row[0], row[4]]))
   const executions: TradeExecution[] = []
@@ -176,9 +183,18 @@ export function visibleRangeOf(
   dayStart: number,
   trade: BacktestTrade | null,
 ): { from: number; to: number } | null {
-  if (trade) {
-    const focus = tradeFocus(trade, barLocator(rows))
-    if (focus) return { from: focus.from * 1000, to: focus.to * 1000 }
+  const focus = trade && tradeFocus(trade)
+  if (focus && rows.length > 0) {
+    // From a bar to a bar, of those there are: a trade at the day's first minute has none before it.
+    const locate = barLocator(rows)
+    const onBar = (moment: number) => {
+      const bar = locate(moment / 1000)
+      if (bar !== null) return bar * 1000
+      return moment < rows[0][0] ? rows[0][0] : rows[rows.length - 1][0]
+    }
+    const from = onBar(focus.from)
+    const to = onBar(focus.to)
+    if (from < to) return { from, to }
   }
   const ofDay = rows.filter((row) => row[0] >= dayStart && row[0] < dayStart + 86_400_000)
   if (ofDay.length === 0) return null

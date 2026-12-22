@@ -267,6 +267,16 @@ const ticksField = () => screen.getByLabelText('Range in ticks (R)') as HTMLInpu
 const sizeField = () => screen.getByLabelText(/Range as a price move/) as HTMLInputElement
 const chartIsDrawn = () => waitFor(() => expect(seriesOf(theChart(), 'Candlestick')?.data.length).toBeGreaterThan(0))
 const address = () => screen.getByLabelText('address').textContent
+/** The bars listed under the chart. Not the chart's own table, for a screen reader, which its caption names. */
+const barsTable = async () => (await screen.findAllByRole('table')).find((table) => !table.querySelector('caption')) as HTMLElement
+/** What the chart writes of the bar read, by name: its moment under "Last bar", "Bar" or "No bar", then its figures. */
+const figuresRead = () => {
+  const readout = screen.getByText(/^(Last bar|Bar|No bar)$/, { selector: 'dt' }).closest('dl') as HTMLElement
+  const words = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+  return Object.fromEntries(
+    [...readout.children].map((figure) => [words(figure.querySelector('dt .sr-only') ?? figure.querySelector('dt')), words(figure.querySelector('dd'))]),
+  )
+}
 const title = (name: string) => screen.getByRole('heading', { level: 1, name })
 
 beforeEach(() => {
@@ -322,13 +332,15 @@ describe('opening an asset', () => {
     expect(trail().getByText('Long 24,150 · SG').closest('[aria-current="page"]')).not.toBeNull()
   })
 
-  it('carries the notice and the link the charting library asks for', async () => {
+  it('carries the notice the charting library asks for, and its logo, the link it asks for too', async () => {
     serve()
     renderPage()
     await chartIsDrawn()
 
-    expect(screen.getByText(/TradingView Lightweight Charts™ Copyright \(c\) 2025 TradingView, Inc\./)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'https://www.tradingview.com/' })).toHaveAttribute('href', 'https://www.tradingview.com/')
+    expect(
+      screen.getByText('TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/'),
+    ).toBeInTheDocument()
+    expect(theChart().options.layout.attributionLogo).toBe(true)
   })
 
   it('reads a view from the address', async () => {
@@ -437,7 +449,7 @@ describe('choosing what to look at', () => {
 
     await waitFor(() => expect(barRequests()).toContain(`/api/data/assets/saxo/1/bars?from=${TODAY}&to=${TODAY}&interval=60`))
     expect(address()).toBe('/data/assets/saxo/1?interval=60')
-    await waitFor(() => expect(theChart().timeScaleOptions.secondsVisible).toBe(false))
+    await waitFor(() => expect(theChart().options.timeScale.secondsVisible).toBe(false))
   })
 
   it('redraws the ask from what it already has', async () => {
@@ -611,7 +623,7 @@ describe('range bars', () => {
       { time: shown + 3599 },
       { time: shown + 3600, open: 25000.3, high: 25000.34, low: 25000.3, close: 25000.32 },
     ])
-    expect(theChart().timeScaleOptions.secondsVisible).toBe(true)
+    expect(theChart().options.timeScale.secondsVisible).toBe(true)
   })
 
   it('are rebuilt in the range typed, in ticks or as a price, and the address keeps the price', async () => {
@@ -808,31 +820,27 @@ describe('range bars', () => {
     renderPage('/data/assets/saxo/2?range=0.2')
     await rangeIsDrawn()
 
-    const readout = screen.getByText('Last bar').closest('dl') as HTMLElement
     // When it really began and ended, to the ten seconds.
-    expect(readout).toHaveTextContent('12 Oct, 11:00:00 → 11:00:10')
-    expect(readout).toHaveTextContent('BidO8.70H8.74L8.70C8.72')
-    expect(readout).toHaveTextContent('Lasted10 s')
-    expect(readout).toHaveTextContent('In progress')
-    expect(readout).toHaveTextContent('NASDAQ 10025,020.00')
+    expect(figuresRead()).toMatchObject({
+      'Last bar': '12 Oct, 11:00:00 – 11:00:10', Open: '8.70', High: '8.74', Low: '8.70', Close: '8.72',
+      'NASDAQ 100': '25,020.00', Lasted: '10 s, in progress',
+    })
 
     theChart().hover(utc('2026-10-12T10:00:00Z'))
 
-    await waitFor(() => expect(readout).toHaveTextContent('12 Oct, 10:00:00 → 10:00:30'))
-    expect(readout).toHaveTextContent('Lasted30 s')
-    expect(readout).not.toHaveTextContent('In progress')
-    expect(readout).toHaveTextContent('NASDAQ 10025,000.50')
+    await waitFor(() =>
+      expect(figuresRead()).toMatchObject({ Bar: '12 Oct, 10:00:00 – 10:00:30', 'NASDAQ 100': '25,000.50', Lasted: '30 s' }),
+    )
 
     // The second bar is at 10:00:20 on the chart, and that is also when it began.
     theChart().hover(utc('2026-10-12T10:00:20Z'))
 
-    await waitFor(() => expect(readout).toHaveTextContent('12 Oct, 10:00:20 → 10:01:00'))
-    expect(readout).toHaveTextContent('Lasted40 s')
+    await waitFor(() => expect(figuresRead()).toMatchObject({ Bar: '12 Oct, 10:00:20 – 10:01:00', Lasted: '40 s' }))
 
     // The slot left empty by the pause.
     theChart().hover(utc('2026-10-12T10:59:59Z'))
 
-    await waitFor(() => expect(readout).toHaveTextContent('Nothing recorded'))
+    await waitFor(() => expect(figuresRead()).toHaveProperty('No bar'))
   })
 
   it('are listed in a table, the latest first, with what became of each', async () => {
@@ -840,7 +848,7 @@ describe('range bars', () => {
     renderPage('/data/assets/saxo/2?range=0.2')
     await rangeIsDrawn()
 
-    const table = await screen.findByRole('table')
+    const table = await barsTable()
     const headers = within(table).getAllByRole('columnheader').map((header) => header.textContent?.trim())
     expect(headers).toEqual(['Began', 'Ended', 'Open', 'High', 'Low', 'Close', 'Lasted', 'State', 'NASDAQ 100'])
     const rows = within(table).getAllByRole('row').slice(1)
@@ -954,19 +962,16 @@ describe('reading the figures', () => {
     renderPage('/data/assets/saxo/2')
     await waitFor(() => expect(seriesOf(theChart(), 'Line')?.data).toHaveLength(3))
 
-    const readout = screen.getByText('Last bar').closest('dl') as HTMLElement
-    expect(readout).toHaveTextContent('12 Oct, 10:00:20')
-    expect(readout).toHaveTextContent('Spread0.05')
-    expect(readout).toHaveTextContent('Quote changes5')
-    expect(readout).toHaveTextContent('NASDAQ 10025,000.22')
+    expect(figuresRead()).toMatchObject({
+      'Last bar': '12 Oct, 10:00:20', Spread: '0.05', 'Quote changes': '5', 'NASDAQ 100': '25,000.22',
+    })
 
     theChart().hover(utc('2026-10-12T10:00:00Z'))
 
-    await waitFor(() => expect(readout).toHaveTextContent('12 Oct, 10:00:00'))
-    expect(readout).not.toHaveTextContent('Last bar')
-    expect(readout).toHaveTextContent('BidO8.40H8.44L8.38C8.42')
-    expect(readout).toHaveTextContent('AskO8.45H8.49L8.43C8.47')
-    expect(readout).toHaveTextContent('Quote changes3')
+    await waitFor(() => expect(figuresRead()).toHaveProperty('Bar', '12 Oct, 10:00:00'))
+    expect(figuresRead()).toMatchObject({
+      Open: '8.40', High: '8.44', Low: '8.38', Close: '8.42', Ask: 'O 8.45 H 8.49 L 8.43 C 8.47', 'Quote changes': '3',
+    })
   })
 
   it('says that nothing was recorded where the pointer is on a gap', async () => {
@@ -976,7 +981,7 @@ describe('reading the figures', () => {
 
     theChart().hover(utc('2026-10-12T10:45:00Z'))
 
-    expect(await screen.findByText('Nothing recorded')).toBeInTheDocument()
+    expect(await screen.findByText('No bar')).toBeInTheDocument()
   })
 
   it('lists the bars in a table, the latest first', async () => {
@@ -984,7 +989,7 @@ describe('reading the figures', () => {
     renderPage('/data/assets/saxo/2')
     await chartIsDrawn()
 
-    const table = await screen.findByRole('table')
+    const table = await barsTable()
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent('12 Oct, 10:00:20')

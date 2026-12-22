@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Position, PriceBarRow } from '@/lib/types'
 
-import { positionFocus, positionMarkers, positionOverlays, reasonLevel } from './positionMarks'
+import { positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
 
 const AT = (clock: string) => Date.parse(`2026-10-19T${clock}Z`) / 1000
 
@@ -20,7 +20,6 @@ const BARS: PriceBarRow[] = Array.from({ length: 43 }, (_, index) => {
   const t = AT('08:58:00') + index * 10
   return [t, 5, 5.1, 4.5, 5, 5.05, 5.15, 4.55, 5.05, 0] as unknown as PriceBarRow
 })
-const locate = (instant: number) => (instant >= AT('08:58:00') && instant <= AT('09:05:00') ? Math.floor(instant / 10) * 10 : null)
 
 describe('a real position on its chart', () => {
   it('reads the level its close reason names', () => {
@@ -34,34 +33,33 @@ describe('a real position on its chart', () => {
   })
 
   it('marks the signal, the purchase and the sale', () => {
-    const markers = positionMarkers(position(), { action: 'long', signal_timestamp: '2026-10-19T08:59:40Z' }, locate)
+    const marks = positionMarkers(position(), { action: 'long', signal_timestamp: '2026-10-19T08:59:40Z' })
 
-    expect(markers.map((marker) => marker.id)).toEqual(['signal', 'bought', 'sold'])
-    expect(markers[1]).toMatchObject({ text: 'Bought 5', position: 'atPriceBottom', price: 5 })
-    expect(markers[2]).toMatchObject({ text: 'Sold 4.6 (-8.00 %)', tone: 'loss' })
+    expect(marks.map((mark) => [mark.id, mark.t / 1000])).toEqual([['signal', AT('08:59:40')], ['bought', AT('09:00:05')], ['sold', AT('09:03:00')]])
+    expect(marks[1]).toMatchObject({ label: 'Bought 5', position: 'below', price: 5 })
+    expect(marks[2]).toMatchObject({ label: 'Sold 4.6 (-8.00 %)', position: 'above', tone: 'danger' })
     // A position without its signal: the purchase and the sale alone.
-    expect(positionMarkers(position(), null, locate).map((marker) => marker.id)).toEqual(['bought', 'sold'])
+    expect(positionMarkers(position(), null).map((mark) => mark.id)).toEqual(['bought', 'sold'])
   })
 
   it('draws over the bid while held the price paid, its best and worst, and the level of its close', () => {
-    const overlays = positionOverlays(position(), BARS, 'UTC')
+    const lines = positionLines(position(), BARS)
 
-    expect(overlays.map((overlay) => overlay.id)).toEqual(['bought', 'best', 'worst', 'reason'])
-    const value = (id: string) => {
-      const found = overlays.find((overlay) => overlay.id === id)
-      return found ? (found.points[0] as { value: number }).value : Number.NaN
-    }
+    expect(lines.map((line) => [line.key, line.label])).toEqual([['bought', 'Bought'], ['best', 'Best'], ['worst', 'Worst'], ['reason', 'Stop-loss -7 %']])
+    // From the ten seconds before the purchase to those of the sale.
+    expect([lines[0].points[0].t, lines[0].points.at(-1)?.t]).toEqual([AT('08:59:50') * 1000, AT('09:03:00') * 1000])
+    const value = (key: string) => lines.find((line) => line.key === key)?.points[0].value
     expect(value('best')).toBeCloseTo(5.1)
     expect(value('worst')).toBeCloseTo(4.55)
     expect(value('reason')).toBeCloseTo(4.65)
     // A position closed before v0.48.0 has no worst: none drawn.
-    expect(positionOverlays(position({ position_min_performance_percent: null }), BARS, 'UTC').map((overlay) => overlay.id))
+    expect(positionLines(position({ position_min_performance_percent: null }), BARS).map((line) => line.key))
       .toEqual(['bought', 'best', 'reason'])
   })
 
   it('brings into view from before the signal to after the sale', () => {
-    const focus = positionFocus(position(), { action: 'long', signal_timestamp: '2026-10-19T08:59:40Z' }, locate, 60)
+    const focus = positionFocus(position(), { action: 'long', signal_timestamp: '2026-10-19T08:59:40Z' }, 60)
 
-    expect(focus).toEqual({ from: AT('08:58:40'), to: AT('09:04:00') })
+    expect(focus).toEqual({ from: AT('08:58:40') * 1000, to: AT('09:04:00') * 1000 })
   })
 })

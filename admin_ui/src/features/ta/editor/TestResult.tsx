@@ -3,14 +3,11 @@
 // into view), the plots' last values and what PineTS warned of.
 
 import { Columns, Panel, Section } from 'ioiti-ui'
+import { CandlestickChart } from 'ioiti-ui/candles'
 import { useMemo, useState } from 'react'
-
-import { ChartAttribution } from '@/features/prices/ChartAttribution'
-import { PriceChart } from '@/features/prices/PriceChart'
 
 import { dayIn } from '../data/wataBars'
 import { tickerText } from '../engine/tickers'
-import { timeframeOf } from '../engine/timeframes'
 import { alertFocus, testChart } from './testChart'
 import type { TestDone } from './TestPanel'
 
@@ -25,18 +22,16 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
   const chart = useMemo(
     () =>
       testChart(
-        { candles: run.candles, plots: response.plots, alerts: response.alerts, day: run.day },
-        timeZone,
+        { candles: run.candles, plots: response.plots, alerts: response.alerts, day: run.day, ranged: run.ticker.rangeTicks !== null },
         (ms) => dayIn(ms, timeZone),
       ),
     [run, response, timeZone],
   )
   const [focus, setFocus] = useState<{ from: number; to: number } | null>(null)
   const alertsOfDay = response.alerts.filter((alert) => dayIn(alert.time, timeZone) === run.day)
-  const seconds = timeframeOf(run.timeframe)?.seconds ?? 60
   const timeOf = (ms: number) =>
     new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(ms)
-  const marked = new Map(chart.markers.map((marker) => [marker.id, marker.time]))
+  const marked = new Map(chart.markers.map((marker) => [marker.id, marker.t]))
 
   return (
     <Panel
@@ -46,32 +41,18 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
       <div className="flex flex-col gap-4 text-xs" data-testid="test-result">
         {chart.candles.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <PriceChart
-              candles={chart.candles}
-              markers={chart.markers}
-              overlays={chart.overlays}
+            <CandlestickChart
+              data={chart.candles}
+              timeZone={timeZone}
               decimals={chart.decimals}
-              showSeconds={run.ticker.rangeTicks !== null || seconds < 60}
-              viewKey={`${tickerText(run.ticker)}|${run.timeframe}|${run.day}|${response.bars}`}
+              markers={chart.markers}
+              lines={chart.lines}
+              view={`${tickerText(run.ticker)}|${run.timeframe}|${run.day}|${response.bars}`}
               focus={focus}
-              onHover={() => undefined}
-              label={`${tickerText(run.ticker)} on ${run.day}, with the script's plots and its alerts`}
-              className="h-[26rem]"
+              height={416}
+              aria-label={`${tickerText(run.ticker)} on ${run.day}, with the script's plots and its alerts`}
             />
-            {(chart.drawn.length > 0 || chart.apart.length > 0) && (
-              <ul className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Plots">
-                {chart.drawn.map((entry) => (
-                  <li key={entry.title} className="flex items-center gap-1.5">
-                    <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ background: `var(--chart-compare-${entry.tone.slice(-1)})` }} />
-                    {entry.title}
-                  </li>
-                ))}
-                {chart.apart.length > 0 && (
-                  <li className="text-muted-foreground">Not drawn over the prices: {chart.apart.join(', ')}.</li>
-                )}
-              </ul>
-            )}
-            <ChartAttribution />
+            {chart.apart.length > 0 && <p className="text-muted-foreground">Not drawn over the prices: {chart.apart.join(', ')}.</p>}
           </div>
         )}
 

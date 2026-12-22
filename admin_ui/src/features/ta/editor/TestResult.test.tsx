@@ -57,9 +57,11 @@ describe('the result of a test', () => {
     const line = seriesOf(chart, 'Line')
     expect(line?.data).toHaveLength(10)
     expect(line?.options.color).toBe(readChartColours().compare[0])
-    const plots = screen.getByRole('list', { name: 'Plots' })
-    expect(within(plots).getByText('Fast EMA')).toBeInTheDocument()
-    expect(within(plots).getByText('Not drawn over the prices: RSI.')).toBeInTheDocument()
+    // Named with its value among the figures of the bar read; the plot left out is named too.
+    const figures = screen.getByText('Last bar').closest('dl') as HTMLElement
+    expect(within(figures).getByText('Fast EMA').closest('div')).toHaveTextContent('Fast EMA24,047.1')
+    expect(within(figures).queryByText('RSI')).not.toBeInTheDocument()
+    expect(screen.getByText('Not drawn over the prices: RSI.')).toBeInTheDocument()
     // The alert of the warm-up day is not one of the day's.
     expect(screen.getByText('Alerts on 2026-10-21 (1)')).toBeInTheDocument()
     expect(screen.getByText('TradingView Lightweight Charts™', { exact: false })).toBeInTheDocument()

@@ -160,7 +160,7 @@ describe('a day of the live check drawn', () => {
       [start + 10_000, 1, 1, 1, 1, 0, start + 20_000],
       [start + 20_000, 1, 1, 1, 1, 0, start + 40 * 60_000],
     ] as unknown as Parameters<ReturnType<typeof liveCheckLayer>>[0]
-    const colors = { entry: 'blue', profit: 'green', loss: 'red', neutral: 'grey', warning: 'orange', warmUp: 'w' }
+    const colors = { info: 'blue', success: 'green', danger: 'red', neutral: 'grey', warning: 'orange', warmUp: 'w' }
     const row = { key: 'k', at: null, action: 'long', title: 'Enter Long', near: null, same_turbo: true,
       paper: trade(), live: trade({ filled_at: '2026-11-24T09:00:16Z', result: -2 }) }
 

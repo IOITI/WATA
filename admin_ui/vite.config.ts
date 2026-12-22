@@ -60,5 +60,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The price chart is the package's, the library it draws with an import of its own: loaded by Vitest, and not by
+    // Node, a test's stand-in for the library reaches it (src/test/fakeCharts.ts).
+    server: { deps: { inline: [/ioiti-ui\/dist\/candles/] } },
   },
 })

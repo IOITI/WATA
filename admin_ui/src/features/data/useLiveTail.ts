@@ -1,8 +1,10 @@
+import type { CandleLive } from 'ioiti-ui/candles'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { rowCandle, rowVolume, startTail, quoteAge, tailRows, withBar, withQuote } from '@/features/prices/liveTail'
-import type { LiveChart, LiveTail, LiveUpdate } from '@/features/prices/liveTail'
-import type { Side } from '@/features/prices/chartData'
+import { rowCandle } from '@/features/prices/chartData'
+import type { QuotedCandle, Side } from '@/features/prices/chartData'
+import { startTail, quoteAge, tailRows, withBar, withQuote } from '@/features/prices/liveTail'
+import type { LiveTail } from '@/features/prices/liveTail'
 import { assetLiveUrl } from '@/lib/api'
 import type { LiveBarMessage, LiveQuoteMessage, LiveSnapshot, LiveStateMessage, PriceBarRow, PriceBars } from '@/lib/types'
 
@@ -21,11 +23,9 @@ export interface LiveStatus {
   /** How long ago Capital.com quoted the last quote received, as the server's clock counts. */
   delayMs: number | null
   market: 'open' | 'closed' | null
-  /** The newest bar, with the ten seconds in progress: what the readout shows when nothing is pointed at. */
-  lastRow: PriceBarRow | null
 }
 
-const IDLE: LiveStatus = { connected: false, live: false, detail: null, delayMs: null, market: null, lastRow: null }
+const IDLE: LiveStatus = { connected: false, live: false, detail: null, delayMs: null, market: null }
 
 interface UseLiveTailOptions {
   /** The asset whose prices are followed (its ref); null follows nothing. */
@@ -33,7 +33,6 @@ interface UseLiveTailOptions {
   /** The bars read: what the stream adds to. */
   prices: PriceBars | undefined
   side: Side
-  timeZone: string
   /** Ten seconds closed: range bars are asked for again then. */
   onBar?: () => void
   /** Bars may have been missed (the stream came back, or fell behind): read them again. */
@@ -50,27 +49,27 @@ function parse<T>(message: MessageEvent<string>): T | null {
 
 /**
  * Follow an asset's live prices: the chart gets a channel that moves its last
- * candles at each quote, the page a status a few times a second. While
+ * candles at each quote (its figures with them), the page a status a few times a second. While
  * `assetRef` is null (a period that does not reach today, another provider),
  * nothing is opened.
  */
-export function useLiveTail({ assetRef, prices, side, timeZone, onBar, onResync }: UseLiveTailOptions) {
+export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLiveTailOptions) {
   const tail = useRef<LiveTail | null>(null)
   const recent = useRef<PriceBarRow[]>([])
-  const listeners = useRef(new Set<(update: LiveUpdate) => void>())
-  const shown = useRef<LiveUpdate | null>(null)
+  const listeners = useRef(new Set<(bars: QuotedCandle[]) => void>())
+  const shown = useRef<QuotedCandle[] | null>(null)
   const callbacks = useRef({ onBar, onResync })
-  const drawing = useRef({ side, timeZone })
+  const drawing = useRef(side)
   const [status, setStatus] = useState<LiveStatus>(IDLE)
   const pending = useRef<Partial<LiveStatus>>({})
   const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     callbacks.current = { onBar, onResync }
-    drawing.current = { side, timeZone }
-  }, [onBar, onResync, side, timeZone])
+    drawing.current = side
+  }, [onBar, onResync, side])
 
-  const chart = useMemo<LiveChart>(
+  const chart = useMemo<CandleLive<QuotedCandle>>(
     () => ({
       current: () => shown.current,
       subscribe: (listener) => {
@@ -83,17 +82,12 @@ export function useLiveTail({ assetRef, prices, side, timeZone, onBar, onResync 
 
   /** Draw the tail as it is now, and keep it for a chart that subscribes later. */
   function emit() {
-    const current = tail.current
-    if (!current) return
-    const rows = tailRows(current)
-    const { side: drawnSide, timeZone: zone } = drawing.current
-    const update: LiveUpdate = {
-      candles: rows.map((row) => rowCandle(row, drawnSide, zone)).filter((candle) => candle !== null),
-      volume: rows.map((row) => rowVolume(row, zone)),
-    }
-    shown.current = update
-    for (const listener of listeners.current) listener(update)
-    report({ lastRow: rows[rows.length - 1] ?? null })
+    if (!tail.current) return
+    const bars = tailRows(tail.current)
+      .map((row) => rowCandle(row, drawing.current))
+      .filter((candle) => candle !== null)
+    shown.current = bars
+    for (const listener of listeners.current) listener(bars)
   }
 
   function report(changes: Partial<LiveStatus>) {
@@ -121,7 +115,7 @@ export function useLiveTail({ assetRef, prices, side, timeZone, onBar, onResync 
     emit()
     // `emit` reads refs only: the bars read are what this follows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prices, side, timeZone])
+  }, [prices, side])
 
   useEffect(() => {
     if (!assetRef || typeof EventSource === 'undefined') {

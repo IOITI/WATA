@@ -51,13 +51,13 @@ function layerOf(layer: LayerOf | undefined, signals: readonly BacktestSignal[],
   return layer ?? ((rows, colors, dayStart) => runLayer(signals, trades, rows, colors, dayStart))
 }
 
-/** The run's marks in the tones of the day page's chart (PriceChart's palette): the design's, as values (ioiti-ui). */
+/** The run's marks in the tones of the day page's chart (CandlestickChart's): the design's, as values (ioiti-ui). */
 function runColors(): RunColors {
   const { tones } = readChartColours()
   return {
-    entry: tones.info,
-    profit: tones.positive,
-    loss: tones.negative,
+    info: tones.info,
+    success: tones.positive,
+    danger: tones.negative,
     neutral: tones.neutral,
     warning: tones.warning,
     warmUp: 'rgba(128, 128, 128, 0.12)',

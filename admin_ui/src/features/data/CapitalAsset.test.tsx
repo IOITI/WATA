@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
-import { chartTime } from '@/features/prices/chartData'
+import { zoneOffsetSeconds } from '@/features/prices/chartData'
 import type { DataAsset, PriceBarRow, Session } from '@/lib/types'
 import { resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
 import { WithTrail } from '@/test/WithTrail'
@@ -30,6 +30,8 @@ const TODAY = '2026-10-12'
 const utc = (iso: string) => Date.parse(iso) / 1000
 const T0 = utc('2026-10-12T10:29:00Z')
 const ZONE = 'Europe/Paris'
+/** The time the library is given: it writes UTC, and the chart shows Paris's clock. */
+const shown = (t: number) => t + zoneOffsetSeconds(t, ZONE)
 
 const US100: DataAsset = {
   provider: 'capital', key: 'US100', ref: 'capital/US100', id: 3, uic: null, asset_type: 'Capital.com', symbol: 'US100',
@@ -154,7 +156,7 @@ describe('a Capital.com asset followed live', () => {
     stream.send('quote', { type: 'quote', ref: 'capital/US100', t: NOW.getTime() - 42, rx: NOW.getTime(), bid: 25004, ask: 25005, bar: row(T0 + 30, 25003, 1) })
 
     const candles = seriesOf(theChart(), 'Candlestick')!
-    expect(candles.updates.at(-1)).toEqual({ time: chartTime(T0 + 30, ZONE), open: 25003, high: 25004, low: 25002, close: 25003.5 })
+    expect(candles.updates.at(-1)).toEqual({ time: shown(T0 + 30), open: 25003, high: 25004, low: 25002, close: 25003.5 })
     expect(barsRead).toBe(1)
     expect(await screen.findByText('Live · 42 ms')).toBeInTheDocument()
   })
@@ -168,7 +170,7 @@ describe('a Capital.com asset followed live', () => {
     stream.send('quote', { type: 'quote', ref: 'capital/US100', t: null, rx: 0, bid: 1, ask: 2, bar: row(T0 + 20, 1, 9) })
 
     const candles = seriesOf(theChart(), 'Candlestick')!
-    expect(candles.data.at(-1)).toEqual({ time: chartTime(T0 + 20, ZONE), open: 25002, high: 25003, low: 25001, close: 25002.5 })
+    expect(candles.data.at(-1)).toEqual({ time: shown(T0 + 20), open: 25002, high: 25003, low: 25001, close: 25002.5 })
     expect(candles.updates.every((candle) => candle.open === 25002)).toBe(true)
   })
 
@@ -177,12 +179,12 @@ describe('a Capital.com asset followed live', () => {
     renderPage()
     const stream = await opened()
     const volume = seriesOf(theChart(), 'Histogram')!
-    expect(volume.data).toEqual(READ.map((bar) => ({ time: chartTime(bar[0], ZONE), value: bar[9] })))
+    expect(volume.data).toEqual(READ.map((bar) => ({ time: shown(bar[0]), value: bar[9] })))
     expect(volume.scaleOptions).toEqual({ scaleMargins: { top: 0.8, bottom: 0 } })
 
     stream.send('bar', { type: 'bar', ref: 'capital/US100', bar: row(T0 + 30, 25003, 7) })
 
-    expect(volume.updates.at(-1)).toEqual({ time: chartTime(T0 + 30, ZONE), value: 7 })
+    expect(volume.updates.at(-1)).toEqual({ time: shown(T0 + 30), value: 7 })
   })
 
   it('reads the bars again when the stream asks it to, and closes it when the page is left', async () => {

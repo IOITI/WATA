@@ -249,15 +249,16 @@ describe('the comparison on the chart', () => {
       { at: '2026-10-19T10:00:00Z', action: 'short', wata: { bar_time: '2026-10-19T10:00:00Z' }, tradingview: null, delta_seconds: null },
       { at: '2026-10-19T23:00:00Z', action: 'close-position', wata: null, tradingview: { signal_timestamp: '2026-10-19T23:00:00Z' }, delta_seconds: null },
     ] as unknown as TaComparisonRow[]
-    const shown = Date.parse('2026-10-19T20:00:00Z') / 1000
 
-    const markers = comparisonMarkers(rows, (instant) => (instant < shown ? Math.floor(instant / 60) * 60 : null))
+    const marks = comparisonMarkers(rows)
 
-    expect(markers.map((marker) => [marker.text, marker.position, marker.shape, marker.tone])).toEqual([
-      ['WATA long', 'aboveBar', 'arrowUp', 'entry'],
-      ['TV long', 'belowBar', 'arrowUp', 'neutral'],
-      ['WATA short', 'aboveBar', 'arrowDown', 'warning'],
+    expect(marks.map((mark) => [mark.label, mark.position, mark.shape, mark.tone])).toEqual([
+      ['WATA long', 'above', 'arrowUp', 'info'],
+      ['TV long', 'below', 'arrowUp', 'neutral'],
+      ['WATA short', 'above', 'arrowDown', 'warning'],
+      ['TV close-position', 'below', 'circle', 'warning'],
     ])
+    expect(marks[1].t).toBe(Date.parse('2026-10-19T09:32:00Z'))
   })
 })
 

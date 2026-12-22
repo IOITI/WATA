@@ -24,6 +24,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'ioiti-ui'
+import { CandlestickChart } from 'ioiti-ui/candles'
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
@@ -34,12 +35,10 @@ import { ActionBadge } from '@/components/status'
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { NEW, withAgent } from '@/features/agent/model'
 import { useSession } from '@/features/auth/auth-context'
-import { ChartAttribution } from '@/features/prices/ChartAttribution'
 import { rangeChart, timeChart } from '@/features/prices/chartModel'
 import type { ChartModel } from '@/features/prices/chartModel'
 import { canvasFile } from '@/features/prices/chartSnapshot'
 import type { ChartSnapshot } from '@/features/prices/chartSnapshot'
-import { PriceChart } from '@/features/prices/PriceChart'
 import { timeframeOf } from '@/features/ta/engine/timeframes'
 import { barsLabel } from '@/features/ta/signals/ruleModel'
 import { api, isNotFound } from '@/lib/api'
@@ -50,7 +49,7 @@ import { assetLabel, dayStatusLabel, heldFor, RUN_NOT_FOUND } from './model'
 import { runParents } from './paperModel'
 import { BacktestsDisabled, Measure } from './parts'
 import { SignalsTable, TradesTable } from './runTables'
-import { exitSettings, tradeLevels, tradeOverlays } from './tradeChart'
+import { exitSettings, tradeLevels, tradeLines } from './tradeChart'
 
 // Vela, loaded with the day of a run that has a script of WATA's alone.
 const RunDayChart = lazy(() => import('@/features/ta/chart/RunDayChart').then((module) => ({ default: module.RunDayChart })))
@@ -115,9 +114,8 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
     },
   })
   const chart = chartQuery.data
-  const overlays = useMemo(() => (chart?.kind === 'time' ? tradeOverlays(trade, chart.bars, settings, chart.timeZone) : []), [chart, trade, settings])
-  const markers = useMemo(() => (chart ? tradeMarkers([trade], chart.locate, true) : []), [chart, trade])
-  const focus = chart ? tradeFocus(trade, chart.locate, 300) : null
+  const lines = useMemo(() => (chart ? tradeLines(trade, chart.bars, settings) : []), [chart, trade, settings])
+  const markers = useMemo(() => tradeMarkers([trade], true), [trade])
   const levels = tradeLevels(trade, settings)
   const opener = signals.find((signal) => signal.id === trade.signal_id)
   const closer = signals.find((signal) => signal.id === trade.exit.signal_id)
@@ -196,26 +194,24 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
           <QueryState query={chartQuery}>
             {(chart) => (
               <div className="flex flex-col gap-2">
-                <PriceChart
-                  candles={chart.candles}
+                <CandlestickChart
+                  data={chart.candles}
+                  timeZone={chart.timeZone}
+                  decimals={chart.decimals}
+                  showVolume={false}
                   markers={markers}
-                  decimals={Math.max(chart.decimals, 2)}
-                  indexLine={chart.indexLine}
-                  indexDecimals={chart.indexDecimals}
-                  overlays={overlays}
-                  showSeconds
-                  viewKey={`${chart.key}|${trade.id}`}
-                  focus={focus}
-                  onHover={() => undefined}
-                  label={`The bid of ${trade.turbo.symbol ?? 'the turbo'}, with ${assetLabel(run.request.chart.asset)} below`}
-                  className="h-[26rem]"
+                  lines={lines}
+                  pane={chart.index}
+                  view={`${chart.key}|${trade.id}`}
+                  focus={tradeFocus(trade, 300)}
+                  height={416}
+                  aria-label={`The bid of ${trade.turbo.symbol ?? 'the turbo'}, with ${assetLabel(run.request.chart.asset)} below`}
                 />
                 <p className="text-xs text-muted-foreground">
                   Its bid every ten seconds as the price recorder kept it. The solid line is the price paid, the dashed ones the
                   stop-loss and the day&apos;s target (and the take-profit when it is near)
                   {settings.trailing_enabled ? ', the one that climbs in steps the trailing stop' : ''}. Below, the strategy&apos;s asset.
                 </p>
-                <ChartAttribution />
               </div>
             )}
           </QueryState>
@@ -326,13 +322,8 @@ export function DayPage() {
   const chartQuery = useDayChart(plain ? run?.request.chart : undefined, day)
   const trades = useMemo(() => tradesQuery.data?.items ?? [], [tradesQuery.data])
   const signals = useMemo(() => signalsQuery.data?.items ?? [], [signalsQuery.data])
-  const chart = chartQuery.data
   const selected = trades.find((trade) => trade.id === tradeId) ?? null
-  const markers = useMemo(
-    () => (chart ? [...signalMarkers(signals, chart.locate), ...tradeMarkers(trades, chart.locate)].sort((first, second) => first.time - second.time) : []),
-    [chart, signals, trades],
-  )
-  const focus = chart && selected ? tradeFocus(selected, chart.locate) : null
+  const markers = useMemo(() => [...signalMarkers(signals), ...tradeMarkers(trades)], [signals, trades])
 
   const days = daysQuery.data?.items ?? []
   const record = days.find((entry) => entry.day === day)
@@ -466,17 +457,17 @@ export function DayPage() {
                     {(chart) => (
                       <div className="flex flex-col gap-2">
                         {chart.hasCandles ? (
-                          <PriceChart
-                            candles={chart.candles}
-                            markers={markers}
+                          <CandlestickChart
+                            data={chart.candles}
+                            timeZone={chart.timeZone}
                             decimals={chart.decimals}
-                            showSeconds={chart.showSeconds}
-                            viewKey={`${chart.key}|${selected?.id ?? 'day'}`}
-                            focus={focus}
-                            onHover={() => undefined}
-                            label={`${assetLabel(run.request.chart.asset)} on ${formatDay(day)}`}
-                            className="h-[28rem]"
-                            snapshotRef={snapshot}
+                            showVolume={false}
+                            markers={markers}
+                            view={`${chart.key}|${selected?.id ?? 'day'}`}
+                            focus={selected && tradeFocus(selected)}
+                            pictureRef={snapshot}
+                            height={448}
+                            aria-label={`${assetLabel(run.request.chart.asset)} on ${formatDay(day)}`}
                           />
                         ) : (
                           <p className="py-6 text-center text-sm text-muted-foreground">No bar of the asset that day.</p>
@@ -484,7 +475,6 @@ export function DayPage() {
                         {scripted && indicatorQuery.error && (
                           <p className="text-xs text-muted-foreground">The script is not drawn: {indicatorQuery.error.message}</p>
                         )}
-                        <ChartAttribution />
                       </div>
                     )}
                   </QueryState>

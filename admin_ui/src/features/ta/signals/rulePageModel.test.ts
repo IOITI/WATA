@@ -46,7 +46,7 @@ describe("a rule's signals over a day", () => {
     expect(signalFate(signal({ outcome: 'refused', detail: 'The rule is not live' }))).toEqual(
       { said: 'not sent: The rule is not live', tone: 'warning', missed: true })
     const sent = { outcome: 'sent' as const, mode: 'live' as const }
-    expect(signalFate(signal({ ...sent, trader: { decided_at: '', outcome: 'executed', reason: null, position_id: '5001' } })).tone).toBe('entry')
+    expect(signalFate(signal({ ...sent, trader: { decided_at: '', outcome: 'executed', reason: null, position_id: '5001' } })).tone).toBe('info')
     expect(signalFate(signal({ ...sent, trader: { decided_at: '', outcome: 'refused', reason: 'Max trades per day reached', position_id: null } })))
       .toEqual({ said: 'sent, refused by the trader: Max trades per day reached', tone: 'warning', missed: true })
     expect(signalFate(signal({ ...sent, trader: null })).said).toBe('sent, the trader not decided yet')
@@ -58,7 +58,7 @@ describe("a rule's signals over a day", () => {
       const open = ms('2026-10-22T08:00:00Z') + index * 60_000
       return [open, 1, 2, 0.5, 1.5, 3, open + 60_000] as [number, number, number, number, number, number, number]
     })
-    const colors = { entry: '#0a0', profit: '#0b0', loss: '#c00', neutral: '#888', warning: '#c80', warmUp: '#eee' }
+    const colors = { info: '#0a0', success: '#0b0', danger: '#c00', neutral: '#888', warning: '#c80', warmUp: '#eee' }
     const short = signal({ id: 2, action: 'short', bar_time: '2026-10-22T08:20:00Z', bar_closed_at: '2026-10-22T08:21:00Z', outcome: 'sent',
       trader: { decided_at: '', outcome: 'refused', reason: 'Max trades per day reached', position_id: null } })
     const layer = ruleLayer([signal(), short])(rows, colors, ms('2026-10-22T08:30:00Z'))

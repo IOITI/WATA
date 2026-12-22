@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from 'ioiti-ui'
+import { CandlestickChart } from 'ioiti-ui/candles'
 import { useMemo } from 'react'
 
-import { ChartAttribution } from '@/features/prices/ChartAttribution'
 import { timeChart } from '@/features/prices/chartModel'
-import { PriceChart } from '@/features/prices/PriceChart'
 import { api } from '@/lib/api'
 import type { Position } from '@/lib/types'
 
-import { positionFocus, positionMarkers, positionOverlays, reasonLevel } from './positionMarks'
+import { positionFocus, positionLines, positionMarkers, reasonLevel } from './positionMarks'
 
 /**
  * A closed position on the chart of its turbo, as the price recorder kept it, with the index below: the signal
@@ -36,12 +35,8 @@ export function PositionChart({ position }: { position: Position }) {
   })
   const chart = chartQuery.data
   const signal = refs?.signal ?? null
-  const markers = useMemo(() => (chart ? positionMarkers(position, signal, chart.locate) : []), [chart, position, signal])
-  const overlays = useMemo(
-    () => (chart?.kind === 'time' ? positionOverlays(position, chart.bars, chart.timeZone) : []),
-    [chart, position],
-  )
-  const focus = chart ? positionFocus(position, signal, chart.locate) : null
+  const markers = useMemo(() => positionMarkers(position, signal), [position, signal])
+  const lines = useMemo(() => (chart ? positionLines(position, chart.bars) : []), [chart, position])
   const level = reasonLevel(position.position_close_reason, position.position_open_price)
 
   if (refsQuery.isError) return null
@@ -52,26 +47,24 @@ export function PositionChart({ position }: { position: Position }) {
     <QueryState isPending={refsQuery.isPending || chartQuery.isPending} error={chartQuery.error} hasData={!!chart}>
       {chart && (
         <div className="flex flex-col gap-2">
-          <PriceChart
-            candles={chart.candles}
+          <CandlestickChart
+            data={chart.candles}
+            timeZone={chart.timeZone}
+            decimals={chart.decimals}
+            showVolume={false}
             markers={markers}
-            decimals={Math.max(chart.decimals, 2)}
-            indexLine={chart.indexLine}
-            indexDecimals={chart.indexDecimals}
-            overlays={overlays}
-            showSeconds
-            viewKey={`${chart.key}|${position.position_id}`}
-            focus={focus}
-            onHover={() => undefined}
-            label={`The bid of ${position.instrument_symbol ?? position.instrument_name ?? 'the turbo'}, with the index below`}
-            className="h-[22rem]"
+            lines={lines}
+            pane={chart.index}
+            view={`${chart.key}|${position.position_id}`}
+            focus={positionFocus(position, signal)}
+            height={352}
+            aria-label={`The bid of ${position.instrument_symbol ?? position.instrument_name ?? 'the turbo'}, with the index below`}
           />
           <p className="text-xs text-muted-foreground">
             Its bid every ten seconds as the price recorder kept it, the index below. The solid line is the price paid; the
             dashed ones its best and worst while held{level ? `, and the line of its close: ${level.label.toLowerCase()}` : ''}.
             {signal ? ' The first arrow is the signal that opened it.' : ''}
           </p>
-          <ChartAttribution />
         </div>
       )}
     </QueryState>

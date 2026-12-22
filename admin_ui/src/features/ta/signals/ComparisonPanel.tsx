@@ -4,14 +4,13 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Badge, Button, FilterBar, formatDateTime, Input, Panel, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { CandlestickChart } from 'ioiti-ui/candles'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
-import { ChartAttribution } from '@/features/prices/ChartAttribution'
-import { chartTime, priceDecimals, timeLocator } from '@/features/prices/chartData'
-import { PriceChart } from '@/features/prices/PriceChart'
+import { priceDecimals, toCandles } from '@/features/prices/chartData'
 import { api } from '@/lib/api'
 import type { TaRule } from '@/lib/types'
 
@@ -19,6 +18,9 @@ import { chartsPath } from '../chartLinks'
 import { dayIn, nextWeekday } from '../data/wataBars'
 import { tickerText } from '../engine/tickers'
 import { barsLabel, comparisonMarkers } from './ruleModel'
+
+/** The day's prices under the signals: bars of a minute. */
+const BAR_SECONDS = 60
 
 export function ComparisonPanel({ rules, timeZone, fixed = false }: {
   rules: TaRule[]
@@ -40,30 +42,16 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
   })
   const barsQuery = useQuery({
     queryKey: ['ta-comparison-bars', rule?.asset.key, day],
-    queryFn: () => api.assetBars(`capital/${rule!.asset.key}`, { from: day, to: day }, 60),
+    queryFn: () => api.assetBars(`capital/${rule!.asset.key}`, { from: day, to: day }, BAR_SECONDS),
     enabled: Boolean(rule && day),
   })
   const comparison = comparisonQuery.data
 
   const chart = useMemo(() => {
     const bars = barsQuery.data?.bars ?? []
-    const side = rule?.side === 'ask' ? 5 : 1
-    const candles = bars
-      .filter((bar) => bar[side] !== null)
-      .map((bar) => ({
-        time: chartTime(bar[0], timeZone),
-        open: bar[side] as number,
-        high: bar[side + 1] as number,
-        low: bar[side + 2] as number,
-        close: bar[side + 3] as number,
-      }))
-    const shown = new Set(candles.map((candle) => candle.time))
-    return {
-      candles,
-      decimals: priceDecimals(bars),
-      markers: comparison ? comparisonMarkers(comparison.rows, timeLocator(60, timeZone, shown)) : [],
-    }
-  }, [barsQuery.data, comparison, rule?.side, timeZone])
+    return { candles: toCandles(bars, rule?.side ?? 'bid', BAR_SECONDS), decimals: priceDecimals(bars) }
+  }, [barsQuery.data, rule?.side])
+  const markers = useMemo(() => comparisonMarkers(comparison?.rows ?? []), [comparison])
 
   if (rules.length === 0) return null
   const ticker = rule
@@ -143,22 +131,15 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
               </span>
             </div>
             {chart.candles.length > 0 && (
-              <div className="space-y-1">
-                <div className="h-80">
-                  <PriceChart
-                    candles={chart.candles}
-                    markers={chart.markers}
-                    decimals={chart.decimals}
-                    showSeconds={false}
-                    viewKey={`${ruleId}-${day}`}
-                    onHover={() => undefined}
-                    label={`${rule.asset.key} on ${day}, with WATA’s signals above the bars and TradingView’s below`}
-                    className="h-full"
-                  />
-                </div>
-                {/* The charting library's licence asks for its notice wherever its chart is shown. */}
-                <ChartAttribution />
-              </div>
+              <CandlestickChart
+                data={chart.candles}
+                timeZone={timeZone}
+                decimals={chart.decimals}
+                showVolume={false}
+                markers={markers}
+                view={`${ruleId}-${day}`}
+                aria-label={`${rule.asset.key} on ${day}, with WATA’s signals above the bars and TradingView’s below`}
+              />
             )}
             {comparison.rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">No signal on either side that day.</p>

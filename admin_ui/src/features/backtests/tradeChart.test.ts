@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { PriceBarRow } from '@/lib/types'
 import { SETTINGS, trade } from '@/test/backtests'
 
-import { exitSettings, tradeLevels, tradeOverlays, tradePath, trailingLevel } from './tradeChart'
+import { exitSettings, tradeLevels, tradeLines, tradePath, trailingLevel } from './tradeChart'
 
 const utc = (iso: string) => Date.parse(iso) / 1000
 
@@ -58,43 +58,43 @@ describe('the levels of a trade', () => {
 
 describe('the trailing stop', () => {
   it('follows the best the trade reached once armed, the drawdown under it', () => {
-    const points = trailingLevel(trade(), BARS, exitSettings(SETTINGS), 'UTC')
+    const points = trailingLevel(trade(), BARS, exitSettings(SETTINGS))
     // Armed at 06:51:10, when the bid's high made +5.92 %: 8 points under it from then on, until the sale.
     const level = Number((10.48 * (1 + (5.92 - 8) / 100)).toFixed(6))
-    expect(points.map((point) => [point.time, Number(point.value.toFixed(6))])).toEqual([
-      [utc('2026-10-14T06:51:10Z'), level],
-      [utc('2026-10-14T06:51:20Z'), level],
-      [utc('2026-10-14T07:07:10Z'), level],
+    expect(points.map((point) => [point.t, Number(point.value?.toFixed(6))])).toEqual([
+      [Date.parse('2026-10-14T06:51:10Z'), level],
+      [Date.parse('2026-10-14T06:51:20Z'), level],
+      [Date.parse('2026-10-14T07:07:10Z'), level],
     ])
   })
 
   it('is not drawn when the run had none', () => {
-    expect(trailingLevel(trade(), BARS, { ...exitSettings(SETTINGS), trailing_enabled: false }, 'UTC')).toEqual([])
+    expect(trailingLevel(trade(), BARS, { ...exitSettings(SETTINGS), trailing_enabled: false })).toEqual([])
   })
 })
 
 describe('the lines over the turbo', () => {
   it('draws the price paid, the stop and the target while the trade was held, the take-profit only when near', () => {
-    const overlays = tradeOverlays(trade(), BARS, exitSettings(SETTINGS), 'UTC')
-    expect(overlays.map((overlay) => [overlay.id, overlay.tone])).toEqual([
-      ['bought', 'reference'],
-      ['stop', 'band'],
-      ['day_target', 'band'],
-      ['trailing', 'trend'],
+    const lines = tradeLines(trade(), BARS, exitSettings(SETTINGS))
+    expect(lines.map((line) => [line.key, line.label, line.kind])).toEqual([
+      ['bought', 'Bought', 'level'],
+      ['stop', 'Stop-loss', 'band'],
+      ['day_target', "Day's target", 'band'],
+      ['trailing', 'Trailing stop', undefined],
     ])
     // From the bar before the fill to the bar of the sale.
-    expect(overlays[0].points.map((point) => point.time)).toEqual([
-      utc('2026-10-14T06:51:00Z'),
-      utc('2026-10-14T06:51:10Z'),
-      utc('2026-10-14T06:51:20Z'),
-      utc('2026-10-14T07:07:10Z'),
+    expect(lines[0].points.map((point) => point.t)).toEqual([
+      Date.parse('2026-10-14T06:51:00Z'),
+      Date.parse('2026-10-14T06:51:10Z'),
+      Date.parse('2026-10-14T06:51:20Z'),
+      Date.parse('2026-10-14T07:07:10Z'),
     ])
-    const near = tradeOverlays(trade(), BARS, { ...exitSettings(SETTINGS), max_profit_percent: 5 }, 'UTC')
-    expect(near.map((overlay) => overlay.id)).toContain('take_profit')
+    const near = tradeLines(trade(), BARS, { ...exitSettings(SETTINGS), max_profit_percent: 5 })
+    expect(near.map((line) => line.key)).toContain('take_profit')
   })
 
   it('draws nothing without a bar of the trade', () => {
-    expect(tradeOverlays(trade(), BARS.slice(0, 1), exitSettings(SETTINGS), 'UTC')).toEqual([])
+    expect(tradeLines(trade(), BARS.slice(0, 1), exitSettings(SETTINGS))).toEqual([])
   })
 
   it('gives its result at each ten seconds it was held', () => {

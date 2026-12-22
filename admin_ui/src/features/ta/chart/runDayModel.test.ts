@@ -27,7 +27,7 @@ function minutes(first: string, count: number): BacktestDayIndicator['bars'] {
   })
 }
 
-const COLORS: RunColors = { entry: '#0000ff', profit: '#00ff00', loss: '#ff0000', neutral: '#888888', warning: '#ffaa00', warmUp: 'rgba(0, 0, 0, 0.1)' }
+const COLORS: RunColors = { info: '#0000ff', success: '#00ff00', danger: '#ff0000', neutral: '#888888', warning: '#ffaa00', warmUp: 'rgba(0, 0, 0, 0.1)' }
 
 describe('the bars of a day on Vela', () => {
   it('are Vela\'s bars, opened at the server\'s open times', () => {

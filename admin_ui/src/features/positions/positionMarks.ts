@@ -1,17 +1,17 @@
 // A real position on the chart of the turbo it bought, as the price recorder kept it (the backtests draw their
 // trades the same way, features/backtests/tradeChart.ts): the signal that opened it, where it was bought and
 // sold, and over the bid while it was held, the price paid, the best and worst it reached, and the level its
-// close reason names. Pure: the page gives the locator of the bars it drew.
+// close reason names. Pure: each at its own moment, which the chart puts on the bar that holds it.
 
-import { chartTime } from '@/features/prices/chartData'
-import type { ChartMarker, ChartOverlay, Locator, MarkerTone } from '@/features/prices/chartData'
+import type { StatusTone } from 'ioiti-ui'
+import type { CandleLine } from 'ioiti-ui/candles'
+
+import { momentOf } from '@/features/prices/chartData'
+import type { ChartMark } from '@/features/prices/chartData'
 import type { Position, PositionChartRefs, PriceBarRow } from '@/lib/types'
 
-function instant(iso: string | null | undefined): number | null {
-  if (!iso) return null
-  const value = Date.parse(iso) / 1000
-  return Number.isFinite(value) ? value : null
-}
+/** The length of the recorder's bars. */
+const BAR_MS = 10_000
 
 /** The level a close reason names, as a price of the turbo: a stop-loss, a take-profit, a trailing stop's peak. */
 export function reasonLevel(reason: string | null, openPrice: number | null): { label: string; price: number } | null {
@@ -26,75 +26,63 @@ export function reasonLevel(reason: string | null, openPrice: number | null): { 
 }
 
 /** The signal, the purchase and the sale, at their moments. */
-export function positionMarkers(position: Position, signal: PositionChartRefs['signal'], locate: Locator): ChartMarker[] {
-  const markers: ChartMarker[] = []
-  const signalled = instant(signal?.signal_timestamp)
-  const signalTime = signalled === null ? null : locate(signalled)
-  if (signalTime !== null && signal) {
+export function positionMarkers(position: Position, signal: PositionChartRefs['signal']): ChartMark[] {
+  const marks: ChartMark[] = []
+  const signalled = momentOf(signal?.signal_timestamp)
+  if (signalled !== null && signal) {
     const long = signal.action === 'long'
-    markers.push({
-      id: 'signal', time: signalTime, shape: long ? 'arrowUp' : 'arrowDown', tone: 'neutral',
-      text: `Signal ${signal.action}`, position: long ? 'belowBar' : 'aboveBar',
+    marks.push({
+      id: 'signal', t: signalled, shape: long ? 'arrowUp' : 'arrowDown', tone: 'neutral',
+      label: `Signal ${signal.action}`, position: long ? 'below' : 'above',
     })
   }
-  const opened = instant(position.execution_time_open)
-  const openTime = opened === null ? null : locate(opened)
-  if (openTime !== null && position.position_open_price !== null) {
-    markers.push({
-      id: 'bought', time: openTime, shape: 'arrowUp', tone: 'entry', text: `Bought ${position.position_open_price}`,
-      position: 'atPriceBottom', price: position.position_open_price,
+  const opened = momentOf(position.execution_time_open)
+  if (opened !== null && position.position_open_price !== null) {
+    marks.push({
+      id: 'bought', t: opened, shape: 'arrowUp', tone: 'info', label: `Bought ${position.position_open_price}`,
+      position: 'below', price: position.position_open_price,
     })
   }
-  const closed = instant(position.execution_time_close)
-  const closeTime = closed === null ? null : locate(closed)
+  const closed = momentOf(position.execution_time_close)
   const result = position.position_total_performance_percent
-  if (closeTime !== null && position.position_close_price !== null && result !== null) {
-    const tone: MarkerTone = result > 0 ? 'profit' : result < 0 ? 'loss' : 'neutral'
-    markers.push({
-      id: 'sold', time: closeTime, shape: 'arrowDown', tone,
-      text: `Sold ${position.position_close_price} (${result > 0 ? '+' : ''}${result.toFixed(2)} %)`,
-      position: 'atPriceTop', price: position.position_close_price,
+  if (closed !== null && position.position_close_price !== null && result !== null) {
+    const tone: StatusTone = result > 0 ? 'success' : result < 0 ? 'danger' : 'neutral'
+    marks.push({
+      id: 'sold', t: closed, shape: 'arrowDown', tone,
+      label: `Sold ${position.position_close_price} (${result > 0 ? '+' : ''}${result.toFixed(2)} %)`,
+      position: 'above', price: position.position_close_price,
     })
   }
-  return markers
+  return marks
 }
 
 /** The lines over the bid while the position was held: the price paid, its best and worst, its close's level. */
-export function positionOverlays(position: Position, bars: readonly PriceBarRow[], timeZone: string): ChartOverlay[] {
-  const opened = instant(position.execution_time_open)
-  const closed = instant(position.execution_time_close)
+export function positionLines(position: Position, bars: readonly PriceBarRow[]): CandleLine[] {
+  const opened = momentOf(position.execution_time_open)
+  const closed = momentOf(position.execution_time_close)
   const open = position.position_open_price
   if (opened === null || closed === null || !open) return []
-  const held = bars.filter((bar) => bar[0] + 10 > opened - 10 && bar[0] <= closed)
+  // From the ten seconds before the purchase to those of the sale.
+  const held = bars.map((bar) => bar[0] * 1000).filter((t) => t + BAR_MS > opened - BAR_MS && t <= closed)
   if (held.length === 0) return []
-  const times = held.map((bar) => chartTime(bar[0], timeZone))
-  const line = (id: string, price: number, tone: ChartOverlay['tone']): ChartOverlay => ({
-    id, tone, points: times.map((time) => ({ time, value: price })),
+  const line = (key: string, label: string, price: number, kind: CandleLine['kind']): CandleLine => ({
+    key, label, kind, points: held.map((t) => ({ t, value: price })),
   })
-  const overlays = [line('bought', open, 'reference')]
+  const lines = [line('bought', 'Bought', open, 'level')]
   const best = position.position_max_performance_percent
   const worst = position.position_min_performance_percent
-  if (best !== null && best > 0) overlays.push(line('best', open * (1 + best / 100), 'band'))
-  if (worst !== null && worst !== undefined && worst < 0) overlays.push(line('worst', open * (1 + worst / 100), 'band'))
+  if (best !== null && best > 0) lines.push(line('best', 'Best', open * (1 + best / 100), 'band'))
+  if (worst !== null && worst !== undefined && worst < 0) lines.push(line('worst', 'Worst', open * (1 + worst / 100), 'band'))
   const level = reasonLevel(position.position_close_reason, open)
-  if (level) overlays.push(line('reason', level.price, 'trend'))
-  return overlays
+  if (level) lines.push(line('reason', level.label, level.price, 'compare'))
+  return lines
 }
 
-/** The stretch of the day the position is brought into view with: from a little before the signal to after the sale. */
-export function positionFocus(position: Position, signal: PositionChartRefs['signal'], locate: Locator, marginSeconds = 300): { from: number; to: number } | null {
-  const opened = instant(position.execution_time_open)
-  const closed = instant(position.execution_time_close)
+/** The moments the position is brought into view with: from a little before the signal to a little after the sale. */
+export function positionFocus(position: Position, signal: PositionChartRefs['signal'], marginSeconds = 300): { from: number; to: number } | null {
+  const opened = momentOf(position.execution_time_open)
+  const closed = momentOf(position.execution_time_close)
   if (opened === null || closed === null) return null
-  const start = Math.min(opened, instant(signal?.signal_timestamp) ?? opened)
-  const near = (moment: number, step: number) => {
-    for (let offset = 0; offset <= marginSeconds; offset += 60) {
-      const found = locate(moment + step * (marginSeconds - offset))
-      if (found !== null) return found
-    }
-    return locate(moment)
-  }
-  const from = near(start, -1)
-  const to = near(closed, 1)
-  return from !== null && to !== null ? { from: Math.min(from, to), to: Math.max(from, to) } : null
+  const start = Math.min(opened, momentOf(signal?.signal_timestamp) ?? opened)
+  return { from: start - marginSeconds * 1000, to: closed + marginSeconds * 1000 }
 }

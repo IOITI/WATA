@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 
 import type { PriceBarRow, PriceRangeRow } from '@/lib/types'
 
-import { chartTime, formatChartClock, formatChartTime, intervalLabel, RANGE } from './chartData'
+import { barClock, barTime, intervalLabel, RANGE } from './chartData'
 import type { Side } from './chartData'
 import { rangeBarState } from './chartModel'
 import type { RangeChart, TimeChart } from './chartModel'
@@ -29,7 +29,7 @@ function timeColumns(timeZone: string, decimals: number, side: Side): ColumnDef<
       header: 'Time',
       accessorFn: (row) => row[0],
       sortable: true,
-      cell: ({ row }) => formatChartTime(chartTime(row[0], timeZone)),
+      cell: ({ row }) => barTime(row[0], timeZone),
     },
     price('Bid open', 1, bid),
     price('Bid high', 2, bid),
@@ -92,14 +92,14 @@ function rangeColumns(chart: RangeChart): ColumnDef<PriceRangeRow>[] {
       header: 'Began',
       accessorFn: (row) => row[RANGE.began],
       sortable: true,
-      cell: ({ row }) => formatChartTime(chartTime(row[RANGE.began], chart.timeZone)),
+      cell: ({ row }) => barTime(row[RANGE.began], chart.timeZone),
     },
     {
       id: 'ended',
       header: 'Ended',
       accessorFn: (row) => row[RANGE.ended],
       sortable: true,
-      cell: ({ row }) => formatChartClock(chartTime(row[RANGE.ended], chart.timeZone)),
+      cell: ({ row }) => barClock(row[RANGE.ended], chart.timeZone),
     },
     price('Open', 1),
     price('High', 2),
@@ -120,14 +120,15 @@ function rangeColumns(chart: RangeChart): ColumnDef<PriceRangeRow>[] {
       sortable: true,
     },
   ]
-  if (chart.indexName) {
+  if (chart.index) {
+    const { label, decimals } = chart.index
     columns.push({
       id: 'index',
-      header: chart.indexName,
+      header: label,
       accessorFn: (row) => row[RANGE.index],
       sortable: true,
       align: 'right',
-      cell: ({ row }) => formatNumber(row[RANGE.index], chart.indexDecimals),
+      cell: ({ row }) => formatNumber(row[RANGE.index], decimals),
     })
   }
   return columns

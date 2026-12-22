@@ -4,9 +4,8 @@
 
 import type { DrawingLabel } from '@luxalgo/vela'
 import { formatDateTime } from 'ioiti-ui'
-import type { Check, TimelineItem, TimelineStatus } from 'ioiti-ui'
+import type { Check, StatusTone, TimelineItem, TimelineStatus } from 'ioiti-ui'
 
-import type { MarkerTone } from '@/features/prices/chartData'
 import type { TaRule, TaRuleBars, TaRuleChange, TaRuleEvent, TaRuleRanScript, TaSignal } from '@/lib/types'
 
 import { barLocator, runLayer } from '../chart/runDayModel'
@@ -53,7 +52,7 @@ export function steps(day: string, first: string, last: string): { before: strin
 const ACTION_WORD: Record<string, string> = { long: 'Long', short: 'Short', 'close-position': 'Close' }
 
 /** What became of a journaled signal, in words, and the tone of its mark; `missed`: one the trader did not take. */
-export function signalFate(signal: TaSignal): { said: string; tone: MarkerTone; missed: boolean } {
+export function signalFate(signal: TaSignal): { said: string; tone: StatusTone; missed: boolean } {
   const why = signal.detail ? `: ${signal.detail}` : ''
   switch (signal.outcome) {
     case 'shadow':
@@ -63,15 +62,15 @@ export function signalFate(signal: TaSignal): { said: string; tone: MarkerTone; 
     case 'refused':
       return { said: `not sent${why}`, tone: 'warning', missed: true }
     case 'failed':
-      return { said: `failed${why}`, tone: 'loss', missed: true }
+      return { said: `failed${why}`, tone: 'danger', missed: true }
   }
   const trader = signal.trader
   if (!trader) return { said: 'sent, the trader not decided yet', tone: 'neutral', missed: false }
   const reason = trader.reason ? `: ${trader.reason}` : ''
-  if (trader.outcome === 'executed') return { said: 'sent, and bought by the trader', tone: 'entry', missed: false }
-  if (trader.outcome === 'closed') return { said: 'sent, and its positions closed', tone: 'entry', missed: false }
+  if (trader.outcome === 'executed') return { said: 'sent, and bought by the trader', tone: 'info', missed: false }
+  if (trader.outcome === 'closed') return { said: 'sent, and its positions closed', tone: 'info', missed: false }
   if (trader.outcome === 'ignored') return { said: 'sent, nothing to do', tone: 'neutral', missed: false }
-  return { said: `sent, ${trader.outcome} by the trader${reason}`, tone: trader.outcome === 'failed' ? 'loss' : 'warning', missed: true }
+  return { said: `sent, ${trader.outcome} by the trader${reason}`, tone: trader.outcome === 'failed' ? 'danger' : 'warning', missed: true }
 }
 
 /**

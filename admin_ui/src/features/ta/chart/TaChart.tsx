@@ -17,8 +17,7 @@
 // the whole screen where the browser allows it. Vela keeps its menus inside its own
 // element, and the admin's dialogs and notices are above it.
 //
-// With RunDayChart.tsx (a day of a backtest), the only files that build Vela, as
-// PriceChart.tsx is the only one that builds Lightweight Charts.
+// With RunDayChart.tsx (a day of a backtest), the only files that build Vela.
 
 import { PineWorkerEngine } from '@luxalgo/vela-pinets'
 import { VelaWorkspace } from '@luxalgo/vela/workspace'

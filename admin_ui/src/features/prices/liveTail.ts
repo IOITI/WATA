@@ -1,8 +1,5 @@
 import type { LiveQuoteMessage, PriceBarRow } from '@/lib/types'
 
-import { chartTime } from './chartData'
-import type { Candle, LinePoint, Side } from './chartData'
-
 /**
  * The bar a live chart shows moving: the last bar of the period as it was
  * read, with what the stream brought since folded into it.
@@ -20,23 +17,6 @@ import type { Candle, LinePoint, Side } from './chartData'
  */
 
 export const LIVE_BAR_SECONDS = 10
-
-/** What the stream changes on a chart: its last candles, and their volume, in chart time. */
-export interface LiveUpdate {
-  candles: Candle[]
-  volume: LinePoint[]
-}
-
-/**
- * The live part of a chart, handed to it as a channel rather than as data: a
- * quote moves the last candle without the page being drawn again.
- */
-export interface LiveChart {
-  /** What is moving now; null before the first quote or bar. */
-  current(): LiveUpdate | null
-  /** Called at each quote and closed bar; returns what stops it. */
-  subscribe(listener: (update: LiveUpdate) => void): () => void
-}
 
 export interface LiveTail {
   /** Length of the bars shown, in seconds. */
@@ -120,19 +100,6 @@ export function tailRows(tail: LiveTail): PriceBarRow[] {
   if (current && current[0] === bucket) return [fold(current, forming)]
   const begun = asBucket(forming, interval)
   return current ? [current, begun] : [begun]
-}
-
-/** A bar as a candle of one side, in chart time; null for the ask of a bar without one. */
-export function rowCandle(row: PriceBarRow, side: Side, timeZone: string): Candle | null {
-  const time = chartTime(row[0], timeZone)
-  if (side === 'bid') return { time, open: row[1], high: row[2], low: row[3], close: row[4] }
-  if (row[5] === null || row[6] === null || row[7] === null || row[8] === null) return null
-  return { time, open: row[5], high: row[6], low: row[7], close: row[8] }
-}
-
-/** The quote changes of a bar, in chart time: what stands for volume. */
-export function rowVolume(row: PriceBarRow, timeZone: string): LinePoint {
-  return { time: chartTime(row[0], timeZone), value: row[9] }
 }
 
 /**

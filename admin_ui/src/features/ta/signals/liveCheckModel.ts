@@ -309,14 +309,14 @@ export function liveCheckLayer(rows: readonly LiveCheckTradeRow[], present: read
           labels.push({
             id: `${track}-in-${row.key}`, paneId: 'unrouted', xloc: 'bar_time', x: boughtAt * 1000, y: 0,
             yloc: long ? 'belowbar' : 'abovebar', text: LETTER[track], style: long ? 'arrowup' : 'arrowdown',
-            color: colors.entry, textColor: colors.entry, size: 'small', textAlign: 'center', fontFamily: 'default',
+            color: colors.info, textColor: colors.info, size: 'small', textAlign: 'center', fontFamily: 'default',
             tooltip: `${TRACK_LABEL[track]}: bought ${trade.turbo.description ?? 'a turbo'} at ${trade.entry_price ?? '—'}`,
           })
         }
         const sold = moment(trade.exit_at)
         const soldAt = sold === null ? null : locate(sold)
         if (soldAt !== null) {
-          const tone = trade.result == null ? 'neutral' : trade.result >= 0 ? 'profit' : 'loss'
+          const tone = trade.result == null ? 'neutral' : trade.result >= 0 ? 'success' : 'danger'
           labels.push({
             id: `${track}-out-${row.key}`, paneId: 'unrouted', xloc: 'bar_time', x: soldAt * 1000, y: 0,
             yloc: long ? 'abovebar' : 'belowbar', text: LETTER[track], style: 'circle',

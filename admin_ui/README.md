@@ -6,8 +6,8 @@ built on the server.
 
 React 19, Vite, TypeScript, Tailwind CSS 4, IOITI's design system [ioiti-ui](https://github.com/IOITI/ioiti-ui)
 (the design and [EasyUI](https://easyui.site)'s components, see below), TanStack Query,
-React Router, and TradingView's Lightweight Charts for the charts of the stored prices (the Data section); the other
-charts are ioiti-ui's (`LineChart`, `BarChart`).
+React Router. The charts are ioiti-ui's: `LineChart`, `BarChart`, and for prices its `CandlestickChart`, drawn by
+TradingView's Lightweight Charts.
 The Technical Analysis pages add PineTS, Vela and Vela-pinets, and CodeMirror 6 (see below).
 
 ## Working on it
@@ -78,10 +78,10 @@ matter of screen and room, not of operator.
 - **Text colours are checked, not judged by eye.** The status colours as text (`--positive`, `--negative`,
   `--warning`, `--info`) and the secondary greys reach 4.5:1 on every surface of their theme, a hovered row
   included; the light values of ioiti-ui's `theme.css` say which of EasyUI's own were lowered for that.
-- **The price chart draws on a canvas** with the colours it read when it was made: every page that shows one
-  gives it the theme as its `key` (an asset's chart, a backtest's day and its trade, the editor's test, the
-  TradingView comparison), so another theme makes another chart; `PriceChart` keys itself by the accent and the
-  material. ioiti-ui's charts are SVG drawn with CSS variables and follow by themselves.
+- **The price chart draws on a canvas**, which knows no CSS variable: ioiti-ui's `CandlestickChart` reads the
+  design's colours as values, again at each change of theme, accent or material, and applies them where it
+  stands. It is not made again for a look, and keeps its zoom. ioiti-ui's other charts are SVG drawn with CSS
+  variables and follow by themselves.
 - **An accent and a material, each browser's own**, chosen in the Operator menu ("Accent and material", ioiti-ui's
   `UserMenu` with `appearance`; until v0.94.0 a `LookPicker` on the Configuration page's overview): kept beside the theme (`wata.theme.accent`,
   `wata.theme.material`) and set by the same script before the first paint, neutral and flat (the interface as
@@ -89,9 +89,7 @@ matter of screen and room, not of operator.
   package's components do: a card drawn here on the page is glass under the glass material as a `Panel` is
   (its utility, `glass-card`), and what is chosen, current or a progress takes the accent (the `accent:`
   variant and the `--brand` tokens). A field drawn here shows its focus by its own border, or by its frame's
-  (the Pine editor's): since ioiti-ui 0.5.3 a field that takes text has no focus ring. The price chart is given
-  the design's colours as values by ioiti-ui's `useChartColours`, again at each change of theme, accent or
-  material, and applies them where it stands: it is not made again for a look, and keeps its zoom.
+  (the Pine editor's): since ioiti-ui 0.5.3 a field that takes text has no focus ring.
 - Tests stand in for the system setting with `src/test/systemTheme.ts` (jsdom has no `matchMedia`). A
   component rendered without a `ThemeProvider` is shown dark. A canvas chart's colours follow `<html>` itself: the light
   theme's design values where no test set `dark` there (no stylesheet is read in jsdom).
@@ -185,47 +183,40 @@ deuteranopes; `theme.css` says what its eight steps were checked for. A funnel's
 series' blue (`--chart-funnel-1..5`), a sequence and not categories: its lightness rises step by step, and only
 its last step may recede against the card, each stage's figure being written beside it.
 
-## Lightweight Charts
+## The price charts
 
-The candles of the stored prices are drawn by [Lightweight Charts](https://github.com/tradingview/lightweight-charts)
-5.2.1 (`lightweight-charts`, Apache License 2.0). The other charts, the spread of an asset through the day
-included, are ioiti-ui's `LineChart` and `BarChart` (`components/charts/PerformanceCharts.tsx`). It is loaded with
-the pages that draw candles only.
+The candles of the stored prices are ioiti-ui's `CandlestickChart` (`ioiti-ui/candles`), drawn by
+[Lightweight Charts](https://github.com/tradingview/lightweight-charts) 5.2.1 (`lightweight-charts`, Apache License
+2.0): a dependency of the admin, which the package takes as its peer and which no file here imports. The other charts,
+the spread of an asset through the day included, are ioiti-ui's `LineChart` and `BarChart`
+(`components/charts/PerformanceCharts.tsx`). It is loaded with the pages that draw candles only.
 
 - **Its licence asks for a notice and a link on the page that shows the charts.** The notice is
-  "TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/".
-  `ChartAttribution.tsx` writes it under the chart, on both pages that show one, and the chart keeps the
-  library's own logo (`layout.attributionLogo`). Keep both if a page is reworked, and on any new one.
-- **`features/prices/PriceChart.tsx` is the only file that imports it.** It is given data that is ready to
-  draw and draws it. Everything that can be wrong without a canvas (times, holes, markers, intervals) is in
-  `chartData.ts`, which is plain functions with tests.
-- **Five places show it**: an asset's page and an opened row of the Assets View (`features/data/AssetChart.tsx`,
-  full and compact), a rule's day beside TradingView (`features/ta/signals/ComparisonPanel.tsx`), a day of a
-  backtest with a trade's turbo (`features/backtests/DayPage.tsx`; the day itself on Vela when a script of WATA
-  made its signals), and the day of the editor's test
-  (`features/ta/editor/TestResult.tsx`). The last two give it `overlays`: lines over the prices, on their scale.
-  On a backtest's day, the price paid, the stop and the day's target, the trailing stop as it moved, told by
-  more than their colour: the price paid is thick, a limit thin and dashed, the trailing stop climbs in steps.
-  On the test, the script's plots near the prices, four at most (`series-1` to `series-4`, the
-  `--chart-compare-*` colours), each named in a legend under the chart. `features/prices/ChartAttribution.tsx` is the licence notice: it goes on every page where
-  `PriceChart` goes.
-- **The library only knows UTC.** To show the trading timezone, `chartData.ts` shifts every time by that
-  zone's offset before the chart sees it; what comes back from the chart (the time under the pointer) is in
-  the same shifted time.
-- **The canvas takes no CSS variable.** `PriceChart.tsx` reads the tokens of ioiti-ui's `theme.css` once, when
-  the chart is made.
-- **One known fault of 5.2.1 is worked around** in `PriceChart.tsx` (the note is beside the code): a chart
-  that holds one series and is given the same time points again is left with two internal indexes that no
-  longer agree, which shows as a misplaced or empty panel once a second series joins. The price series is
-  emptied before the index line is added. `PriceChart.test.tsx` holds the order of the calls; when
-  upgrading the library, check in a browser that an index followed by one of its turbos, then another bar
-  length, still draws both panels over the same times.
-- **Two kinds of bars, one chart.** Bars of a fixed length and range bars are each turned into a
-  `ChartModel` (`chartModel.ts`); `PriceChart.tsx` is given candles, a line and markers and does not know
-  which kind they are. Range bars have irregular times, and several can begin in the same ten seconds: the
-  server gives each its own second, since the library refuses two points at the same time.
+  "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/".
+  `CandlestickChart` writes it under its plot and keeps the library's logo, which is the link: a page has nothing
+  to add.
+- **Where it is drawn**: an asset's page and an opened row of the Assets View (`features/data/AssetChart.tsx`,
+  full and compact), a day of a backtest with a trade's turbo (`features/backtests/DayPage.tsx`; the day itself on
+  Vela when a script of WATA made its signals), a position (`features/positions/PositionChart.tsx`), a session of
+  Market days (`features/marketDays/MarketDayChart.tsx`), a rule's day beside TradingView
+  (`features/ta/signals/ComparisonPanel.tsx`), and the day of the editor's test
+  (`features/ta/editor/TestResult.tsx`).
+- **What it is given is made by plain functions, with tests**: `features/prices/chartData.ts` (the bars, the holes,
+  the marks, the intervals), `chartModel.ts`, and each page's marks and lines. A moment is given as it is, in
+  milliseconds, with the time zone it is read in: the chart puts it on that zone's clock. A mark is given at its own
+  moment, and the chart puts it on the bar that holds it. A stretch without bars is given as empty slots up to two
+  hours, and closed up past that (a night).
+- **The lines over the prices** say what they are by more than their colour, by their `kind`. On a trade's turbo
+  and on a position's, the price paid is a `level` and a limit a `band`; the trailing stop climbs in steps. On the
+  editor's test, they are the script's plots near the prices, four at most. The chart names each beside its value at
+  the bar read.
+- **Two kinds of bars, one chart.** Bars of a fixed length and range bars are each turned into a `ChartModel`
+  (`chartModel.ts`). Range bars have irregular times, and several can begin in the same ten seconds: the server gives
+  each its own second, its place on the axis, and the chart is given when it really began and ended as its `period`.
 - **Tests replace the library** with `src/test/fakeCharts.ts` (jsdom has no canvas), which records what was
-  asked of it. What the chart looks like can only be checked in a browser, against `npm run dev:api`.
+  asked of it. The library is imported by the package, not here: Vitest loads the package's chart itself
+  (`test.server.deps.inline` in `vite.config.ts`), so that a test's `vi.mock('lightweight-charts', …)` reaches it. What
+  the chart looks like can only be checked in a browser, against `npm run dev:api`.
 
 ## Technical Analysis
 
@@ -270,7 +261,7 @@ which is the source the AGPL asks to offer.
   indicator (`runMarksEngine.ts`), each hidden from Vela's legend. Its pure parts, with tests, are
   `runDayModel.ts`: the bars, where a moment falls among them, the inputs (by variable name, else by `in_N` on
   the version they were set for: Vela loses a value given under a title), the run's marks as Vela's labels and
-  trade markers, the chart's data provider. A replay of TradingView's alerts keeps `PriceChart`.
+  trade markers, the chart's data provider. A replay of TradingView's alerts keeps `CandlestickChart`.
 - **The chart is live** (`live: true`): without it Vela never calls a provider's `subscribe`, and the chart
   stands still. Its scripts are not run in PineTS's live mode: `pineEngine.ts` gives Vela an engine that cannot
   stream, so each change of the bars runs a script in full again, a second apart at most while quotes come. A
