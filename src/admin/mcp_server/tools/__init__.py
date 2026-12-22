@@ -4,9 +4,21 @@ The tools of the MCP endpoint, one module per group. Each module's
 A test holds the server to the exact list of tools.
 """
 
-from src.admin.mcp_server.tools import backtests, data, experiments, jobs, market, memory, pine, rules, status
+from src.admin.mcp_server.tools import (
+    backtests,
+    data,
+    day_map,
+    experiments,
+    jobs,
+    market,
+    memory,
+    pine,
+    rules,
+    status,
+    tasks,
+)
 
-GROUPS = (status, data, pine, backtests, rules, market, experiments, jobs, memory)
+GROUPS = (status, data, pine, backtests, rules, market, day_map, experiments, tasks, jobs, memory)
 
 
 def register_all(server, research) -> None:

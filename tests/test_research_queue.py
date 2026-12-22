@@ -46,10 +46,13 @@ def test_the_agent_files_within_its_caps(queue):
 
     with pytest.raises(NotPossible, match="3 hypotheses at most"):
         queue.add(hypothesis("One more"), "agent:abc", today=TODAY, conversation="abc")
+    # Claude's, filed from a task it worked on outside WATA, wait in the same places.
     for number in range(AGENT_WAITING - PER_CONVERSATION):
-        queue.add(hypothesis(f"G{number}"), "agent:x", today=TODAY, conversation=f"c{number}")
-    with pytest.raises(NotPossible, match="20 of the agent's"):
-        queue.add(hypothesis("Too many"), "agent:y", today=TODAY, conversation="y")
+        queue.add(hypothesis(f"G{number}"), "agent:x" if number % 2 else "claude:claude-mac", today=TODAY,
+                  conversation=f"c{number}")
+    for by in ("agent:y", "claude:claude-mac"):
+        with pytest.raises(NotPossible, match="20 hypotheses of the agent's and Claude's"):
+            queue.add(hypothesis("Too many"), by, today=TODAY, conversation="y")
     # The operator's are never held back.
     assert queue.add(hypothesis("Mine"), OPERATOR, today=TODAY)["item"]["by"] == OPERATOR
 

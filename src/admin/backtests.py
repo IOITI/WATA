@@ -38,7 +38,7 @@ from typing import Callable
 
 import pytz
 
-from src.admin import backtest_indicator, day_tail, run_research, run_verdict
+from src.admin import backtest_indicator, day_risk, day_tail, run_research, run_verdict
 from src.admin import market_day_features as market_day_kinds
 from src.admin.analysis import HOLDING_LABELS, exit_group, given_back, holding_bucket, stats_by
 from src.admin.backtest_configurations import ConfigurationStore, base_of, configuration_id, strategy_id
@@ -2494,6 +2494,14 @@ class BacktestService:
 
     def days(self, run_id: str) -> list[dict]:
         return self._done_file(run_id, "days.json")
+
+    def day_cap(self, run_id: str) -> float | None:
+        """The day's loss cap a run traded under (max_day_loss); None when unreadable."""
+        return day_risk.cap_of(self.settings_of(run_id))
+
+    def day_risk(self, run_id: str, held_short: bool = False) -> dict[str, dict]:
+        """What each day of a finished run risked on its way (src/admin/day_risk.py), by day."""
+        return day_risk.by_day(self._done_file(run_id, "trades.json"), self.day_cap(run_id), held_short)
 
     def settings_of(self, run_id: str) -> dict:
         """The settings a run was made with (those of its settings.json)."""

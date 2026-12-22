@@ -3197,6 +3197,8 @@ export interface BacktestConfigurationRun {
   kept: BacktestKeptReason[]
   /** A run made from another of the configuration: what it is of it. */
   derived: 'stress' | 'noise' | 'model_check' | 'forward' | 'calibrated' | null
+  /** The run it was made from. */
+  of: string | null
   remade_by: string | null
   remade_from: string | null
   stale?: boolean | null
@@ -4958,12 +4960,43 @@ export interface AgentTask {
   ended_at?: string | null
   ended_because?: string | null
   stopped_by?: string | null
-  conclusion?: { conclusion: string; runs_kept: string[]; next_steps: string | null } | null
+  conclusion?: {
+    conclusion: string
+    runs_kept: string[]
+    next_steps: string | null
+    /** Left for the research queue. */
+    next_hypotheses?: { title: string; hypothesis: string; family: string }[] | null
+    /** "claude:<its token>" when Claude concluded it; absent: the agent did. */
+    by?: string | null
+  } | null
+  /** Who works on it, one at a time: the agent, request after request, or Claude from outside WATA. */
+  worker?: 'agent' | 'claude'
+  claude?: { via: string | null; since: string } | null
+  /** Claude asked for it: it takes the task once the agent's request under way ends. */
+  handover?: { via: string | null; asked_at: string } | null
+  /** The ended task it goes on from, and the one that goes on from it: conversations' ids. */
+  follows?: string | null
+  followed_by?: string | null
   /** A question it asked the operator, which it waits for an answer to (ask_operator). */
   question?: AgentQuestion | null
   /** The questions it asked before, with the operator's answers. */
   answers?: (AgentQuestion & { answer: string; answered_at: string; by: string | null })[]
 }
+
+/** What Claude did on a research task from outside WATA: a line of its claude.jsonl. */
+export type AgentClaudeWork =
+  | {
+      at: string
+      event: 'took'
+      via: string | null
+      /** Whose task it was: the agent's, or its own from the start. */
+      from: 'agent' | null
+      question?: Pick<AgentQuestion, 'question' | 'choices' | 'why'> | null
+    }
+  | { at: string; event: 'note'; via: string | null; text: string }
+  | { at: string; event: 'run'; via: string | null; run: string; tool: string }
+  | { at: string; event: 'handed'; to: 'agent'; by: string | null; usd: number }
+  | { at: string; event: 'done'; via: string | null }
 
 export type AgentEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
@@ -5057,7 +5090,7 @@ export interface AgentConversationListed {
   cost_usd: number | null
   outcome: AgentRequestStatus | null
   error: string | null
-  /** Who asked it: an operator's address, or "debrief" for a daily debrief. */
+  /** Who asked it: an operator's address, "debrief" for a daily debrief, "claude:<its token>" for a task of Claude's. */
   by?: string | null
   task?: AgentTask | null
   /** How many things it holds attached, its subject among them (0 when only its subject). */
@@ -5201,8 +5234,9 @@ export interface QueueItem {
   rationale: string | null
   criteria: ExperimentCriterion[]
   motivated_by: string[]
-  /** "operator", or "agent:<conversation>" for one a research task left. */
+  /** "operator", or who left it at a research task's end: "agent:<conversation>", "claude:<its token>". */
   by: string
+  /** The research task that left it. */
   conversation_from: string | null
   /** What the operator filed it from: "autopsy:<run>". */
   source?: string | null
@@ -5373,6 +5407,8 @@ export interface AgentConversation {
   pending: AgentPending | null
   /** A research task's budget, progress and end. */
   task?: AgentTask | null
+  /** What Claude did on it from outside WATA, the oldest first. */
+  claude_work?: AgentClaudeWork[]
 }
 
 export interface AgentArtefact {
@@ -5392,6 +5428,8 @@ export interface AgentArtefact {
   result?: AgentProposal['result']
   /** An entry of its memory: what was done to it. */
   action?: AgentMemoryAction
+  /** "claude:<its token>" for a backtest Claude asked for a research task from outside WATA; absent: the agent's. */
+  by?: string | null
 }
 
 /** The AI agent's memory (src/admin/agent_memory.py): entries kept between its conversations. */
@@ -5400,6 +5438,18 @@ export type AgentMemoryKind = 'preference' | 'lesson' | 'finding' | 'reference'
 export type AgentMemoryAction =
   | 'created' | 'changed' | 'renamed' | 'forgotten' | 'restored' | 'locked' | 'unlocked' | 'paused' | 'resumed'
 
+/** Who changes the memory: the operator, the agent, or Claude through the MCP endpoint (memory_write). */
+export type AgentMemoryAuthor = 'operator' | 'agent' | 'claude'
+
+/** How a finding held when it was last checked on days after its conclusion (memory_write's review). */
+export interface AgentMemoryReview {
+  status: 'holds' | 'weakening' | 'doubtful' | 'too_few_days'
+  /** On how many days after its conclusion it was checked. */
+  new_days: number
+  /** The day it was checked (YYYY-MM-DD). */
+  at: string
+}
+
 export interface AgentMemoryEntry {
   name: string
   kind: AgentMemoryKind
@@ -5407,20 +5457,25 @@ export interface AgentMemoryEntry {
   description: string
   /** Markdown. */
   body: string
-  /** The operator's: the agent reads it, never changes it. */
+  /** The operator's: the agent and Claude read it, never change it. */
   locked: boolean
   /** Up by one at each change: a change is made from the revision read. */
   revision: number
   created_at: string
-  created_by: 'operator' | 'agent'
+  created_by: AgentMemoryAuthor
   /** The conversation that wrote it, when the agent did. */
   created_in: string | null
+  /** The MCP token Claude wrote it with, when Claude did. */
+  created_via?: string | null
   updated_at: string
-  updated_by: 'operator' | 'agent'
+  updated_by: AgentMemoryAuthor
   updated_in: string | null
-  /** Its last read, and by whom: "agent:<conversation>", or Claude Code's token. */
+  updated_via?: string | null
+  /** Its last read, and by whom: "agent:<conversation>", or the token Claude read it with. */
   read_at: string | null
   read_by: string | null
+  /** A finding's: how it held when last checked on later days. */
+  review?: AgentMemoryReview | null
 }
 
 /** What an entry is at one moment: what its history keeps before and after a change. */
@@ -5429,6 +5484,7 @@ export interface AgentMemoryVersion {
   description: string
   body: string
   locked: boolean
+  review?: AgentMemoryReview | null
 }
 
 /** A line of the memory's history. */
@@ -5438,7 +5494,9 @@ export interface AgentMemoryChange {
   action: AgentMemoryAction
   /** None for a pause. */
   name: string | null
-  by: 'operator' | 'agent'
+  by: AgentMemoryAuthor
+  /** The MCP token, when Claude made the change. */
+  via?: string
   /** The operator's address. */
   address: string | null
   /** The agent's conversation, and its title. */

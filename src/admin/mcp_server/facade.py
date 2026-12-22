@@ -10,6 +10,7 @@ tool can reach them, whatever it is asked. The database is reached through
 configuration is read for a few facts only (``ConfigFacts``).
 """
 
+import asyncio
 import json
 import os
 import shutil
@@ -142,7 +143,12 @@ class LiveCheckReads:
 def _market_day_reads(service) -> "MarketDayReads | None":
     if service is None:
         return None
-    return MarketDayReads(overview=service.overview, day=service.day, alike=service.alike, today=service.today)
+    return MarketDayReads(overview=service.overview, day=service.day, alike=service.alike, today=service.today,
+                          by_kind=service.by_kind, similar=service.similar, notes=service.day_notes)
+
+
+def _day_note_write(service) -> "DayNoteWrite | None":
+    return None if service is None else DayNoteWrite(add=service.add_note)
 
 
 @dataclass
@@ -157,6 +163,64 @@ class MarketDayReads:
     day: Callable[..., Any]
     alike: Callable[..., Any]
     today: Callable[..., Any]
+    # The day map: every configuration on a kind of day, the sessions alike with their best and worst, the notes.
+    by_kind: Callable[..., Any] = None
+    similar: Callable[..., Any] = None
+    notes: Callable[..., Any] = None
+
+
+@dataclass
+class DayNoteWrite:
+    """A note kept on a session of the day map (src/admin/market_day_notes.py), as Claude or the agent: never one
+    changed nor removed, never a day of the lock box."""
+    add: Callable[..., Any]
+
+
+@dataclass
+class TaskWork:
+    """
+    The research tasks (AI agent › New research task), worked from outside WATA as Claude's
+    (src/admin/agent/shared_tasks.py, the AI agent's service): read, made, noted, taken between two of the agent's
+    requests, their backtests counted, concluded. Nothing here asks the Claude API, nor hands a task to the agent:
+    that is the operator's, on its page.
+    """
+    tasks: Callable[[], dict]
+    task: Callable[..., dict]
+    new: Callable[..., dict]
+    note: Callable[..., dict]
+    take: Callable[..., dict]
+    room: Callable[..., dict]
+    ran: Callable[..., dict]
+    done: Callable[..., dict]
+    # One backtest asked for a task at a time: two asked at once would both find the last one free.
+    asking: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+def _task_work(ctx) -> "TaskWork | None":
+    """Built from the AI agent's service, whose conversations the tasks are: None while the agent is off."""
+    agent = getattr(ctx, "agent", None)
+    if agent is None:
+        return None
+    teller, queue = getattr(ctx, "teller", None), getattr(ctx, "research_queue", None)
+
+    def new(goal, backtests, hours, via, usd=0, follows=None, tell=False):
+        made = agent.new_claude_task(goal, backtests, hours, via, usd=usd, follows=follows)
+        if tell and teller is not None:
+            # Said on Telegram once it ends, as a task asked from its page with "Tell me on Telegram".
+            teller.add(made["id"], "task")
+        return made
+
+    def done(conversation_id, conclusion, runs_kept, next_steps, next_hypotheses, via):
+        """The task ended, with which of its hypotheses the research queue took: a full queue takes none."""
+        ended = agent.claude_done(conversation_id, conclusion, runs_kept, next_steps, next_hypotheses, via)
+        left = [each["title"] for each in (ended.get("conclusion") or {}).get("next_hypotheses") or []]
+        there = {item["title"] for item in queue.load()["items"]
+                 if item.get("conversation_from") == conversation_id} if left and queue is not None else set()
+        return {**ended, "queued": [title for title in left if title in there],
+                "not_queued": [title for title in left if title not in there]}
+
+    return TaskWork(tasks=agent.claude_tasks, task=agent.claude_task, new=new, note=agent.claude_note,
+                    take=agent.claude_take, room=agent.claude_room, ran=agent.claude_ran, done=done)
 
 
 @dataclass
@@ -187,7 +251,7 @@ class ResearchServices:
     events: Any = None
     # Pine studies, child processes one at a time (src/admin/studies.py).
     studies: Any = None
-    # The AI agent's memory (src/admin/agent_memory.py): read here, never changed.
+    # The AI agent's memory (src/admin/agent_memory.py): read, and written by memory_write as Claude's.
     memory: Any = None
     # What each container runs and what waits for the newest release, in short: read here, never applied.
     release: Callable[[], dict | None] | None = None
@@ -204,6 +268,10 @@ class ResearchServices:
     live_check: LiveCheckReads | None = None
     # What kind of day each session was, and how each configuration did on it: read here, its settings never saved.
     market_days: MarketDayReads | None = None
+    # The day map's notes: added here, never changed nor removed.
+    day_notes: DayNoteWrite | None = None
+    # The research tasks, worked from outside WATA as Claude's: None while the AI agent is off.
+    tasks: TaskWork | None = None
     clock: Callable[[], float] = field(default=time.time)
     # A request's idempotency key and the run it made: a request sent again is not queued twice.
     asked: dict = field(default_factory=dict)
@@ -240,6 +308,8 @@ class ResearchServices:
             live_check=_live_check_reads(getattr(ctx, "live_check", None)) if ctx.settings.backtests_enabled else None,
             # The sessions are typed whether backtests are on or not: without them, they come without results.
             market_days=_market_day_reads(getattr(ctx, "market_days", None)),
+            day_notes=_day_note_write(getattr(ctx, "market_days", None)),
+            tasks=_task_work(ctx),
         )
 
     def service(self):

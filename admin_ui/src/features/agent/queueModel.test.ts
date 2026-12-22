@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { QueueItem } from '@/lib/types'
 
-import { asYours, criteriaSaid, draftProblem, emptyDraft, filedBy, hypothesisFromAutopsy, movedTo, parseDays, sourceRun, splitQueue } from './queueModel'
+import { asYours, criteriaSaid, draftProblem, emptyDraft, filedBy, filedByTask, hypothesisFromAutopsy, movedTo, parseDays, sourceRun, splitQueue } from './queueModel'
 
 function item(id: string, by = 'operator', state: QueueItem['state'] = 'waiting', extra: Partial<QueueItem> = {}): QueueItem {
   return {
@@ -18,6 +18,10 @@ describe('the research queue, in words', () => {
     expect(filedBy(item('a', 'operator', 'waiting', { source: 'autopsy:20261114-113341-aa2d8f' }))).toBe('You, from a run’s autopsy')
     expect(sourceRun(item('a', 'operator', 'waiting', { source: 'autopsy:20261114-113341-aa2d8f' }))).toBe('20261114-113341-aa2d8f')
     expect(filedBy(item('b', 'agent:20261120-180000-abcdef'))).toBe('A research task')
+    // One Claude concluded from outside WATA: named by its token, its task the conversation it came from.
+    const claudes = item('c', 'claude:claude-mac', 'waiting', { conversation_from: '20261222-080000-abcdef' })
+    expect([filedBy(claudes), filedByTask(claudes)]).toEqual(['Claude (claude-mac), in a research task', '20261222-080000-abcdef'])
+    expect([filedByTask(item('a')), filedByTask(item('b', 'agent:20261120-180000-abcdef'))]).toEqual([null, '20261120-180000-abcdef'])
     expect(criteriaSaid([{ figure: 'edge_t', bound: 'at_least', value: 2.6 }, { figure: 'pbo', bound: 'at_most', value: 0.5 }]))
       .toBe('edge t at least 2.6; pbo at most 0.5')
   })

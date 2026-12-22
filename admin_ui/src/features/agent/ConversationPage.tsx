@@ -1,6 +1,7 @@
 // One conversation of the AI agent, on its own page: every request, what the agent did and proposed, and
 // the next request. It goes on when the page is closed; the bell says when it is done. While it works, the page
-// follows its newest step (useFollowLatest).
+// follows its newest step (useFollowLatest). A research task's panel says who works on it, the agent or Claude from
+// outside WATA, and what Claude did.
 
 import { Alert, AlertDescription, Badge, ButtonLink, Hint, InlineEdit, PageHeader, QueryState, useDescribeError, useMainScroll } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -16,7 +17,7 @@ import { heldBy } from './attachments'
 import { ConversationView } from './ConversationView'
 import { LatestButton } from './LatestButton'
 import { TaskPanel } from './TaskPanel'
-import { costText, isUnderWay, OUTCOME_LABEL, STATUS_LABEL, statusTone, subjectLink, subjectSaid, withAgent } from './model'
+import { conversationSaid, costText, isUnderWay, subjectLink, subjectSaid, withAgent } from './model'
 import { conversationKey, useConversation } from './useConversation'
 import { useFollowLatest } from './useFollowLatest'
 
@@ -42,18 +43,16 @@ export function ConversationPage() {
       />
     )
   }
-  const last = data?.requests[data.requests.length - 1]
+  const said = data && conversationSaid(data.status, data.requests[data.requests.length - 1]?.status, data.task)
 
   return (
     <>
       <PageHeader
         title={data?.title ?? 'Conversation'}
         description={
-          data && (
+          data && said && (
             <span className="inline-flex flex-wrap items-center gap-2">
-              <Badge variant="soft" tone={statusTone(data.status, last?.status)}>
-                {data.status === 'idle' && last ? OUTCOME_LABEL[last.status] : STATUS_LABEL[data.status]}
-              </Badge>
+              <Badge variant="soft" tone={said.tone}>{said.label}</Badge>
               {data.subject && (
                 <span>
                   About {subjectSaid(data.subject)}
@@ -77,7 +76,8 @@ export function ConversationPage() {
       />
       <QueryState query={conversation}>
         {(data) => (
-          <div className="mx-auto max-w-4xl space-y-6">
+          // The page's width whatever it holds: sized by its content, a long title made it wider than a phone.
+          <div className="mx-auto w-full max-w-4xl space-y-6">
             <InlineEdit label="Title" value={data.title} onSave={(title) => rename.mutateAsync(title).then(() => undefined)} />
             {data.task && <TaskPanel conversation={data} task={data.task} />}
             <div ref={drawn}>

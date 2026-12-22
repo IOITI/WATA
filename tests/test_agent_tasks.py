@@ -11,7 +11,7 @@ import threading
 
 import pytest
 
-from src.admin.agent.service import AgentService
+from src.admin.agent.service import MAX_TITLE, AgentService, _title
 from src.admin.agent.settings import AgentSettings
 from src.admin.agent.store import ConversationStore, stamp
 from src.admin.errors import InvalidRequest, NotPossible
@@ -75,6 +75,15 @@ def asked_text(params) -> str:
         said.extend([content] if isinstance(content, str) else
                     [block.get("text", "") for block in content if block.get("type") == "text"])
     return " ".join(said)
+
+
+def test_a_title_says_a_links_words_alone():
+    """A brief as WATA writes it names its run by a link: its address would take the whole title."""
+    brief = "Analyse the backtest [EMA cross, live settings](/backtests/20261222-044823-8b74ee) day by day.\n\nThe rest."
+
+    assert _title(brief) == "Analyse the backtest EMA cross, live settings day by day."
+    assert _title("Keep [this] (as it is), a[0](b c) too") == "Keep [this] (as it is), a[0](b c) too"
+    assert len(_title("[" * 8000)) == MAX_TITLE and _title("x" * 200).endswith("…")
 
 
 def test_a_task_goes_on_request_after_request_until_the_agent_says_it_is_done(store):

@@ -877,6 +877,9 @@ export const api = {
     request<{ revision: string }>('DELETE', `/api/agent/queue/${encodeURIComponent(id)}${query({ revision })}`),
   stopAgentTask: (id: string) =>
     request<AgentConversationListed>('POST', `/api/agent/conversations/${encodeURIComponent(id)}/task/stop`),
+  /** A task Claude works on from outside WATA handed to the agent, with the dollars it may spend: it goes on. */
+  handTaskToAgent: (id: string, body: { usd: number; model?: string; effort?: string }) =>
+    request<AgentConversationListed>('POST', `/api/agent/conversations/${encodeURIComponent(id)}/task/agent`, { body }),
   /** A change of settings as a save of the Configuration page is previewed, with the file's revision it was read at. */
   previewAgentSettings: (id: string, proposal: string) =>
     request<ConfigPreview & { revision: string }>('POST', `/api/agent/conversations/${encodeURIComponent(id)}/proposals/${encodeURIComponent(proposal)}/preview`),

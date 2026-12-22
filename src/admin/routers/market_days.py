@@ -137,6 +137,22 @@ async def recompute(service=Depends(market_days), body: dict = Body(default={}))
         raise _unreadable(e) from None
 
 
+@router.get("/notes")
+async def notes(
+    service=Depends(market_days),
+    first: date | None = Query(None, alias="from"),
+    last: date | None = Query(None, alias="to"),
+    cause: str | None = Query(None, pattern=r"^[a-z_]{1,24}$"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+):
+    """
+    The day map's notes of a period (src/admin/market_day_notes.py), oldest day first: why a day failed or worked,
+    as Claude and the AI agent wrote it. Read only: a calendar view reads them; the tools write them.
+    """
+    return await service.day_notes(first=first, last=last, cause=cause, offset=offset, limit=limit)
+
+
 @router.get("/days/{day}")
 async def session(day: date, service=Depends(market_days), asset: str | None = Query(None, pattern=_ASSET),
                   configurations: list[str] | None = Query(None), every: bool = False, real: bool = True):

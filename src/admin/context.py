@@ -526,12 +526,13 @@ def build_context(config_manager) -> AdminContext:
 
     from src.admin.market_days_service import AssetReader, MarketDaysService
 
-    # Each session of the index, kept beside the backtests; the configurations' results only while backtests are on,
-    # and with them each live rule's real trades (read, never written) and days on paper as rows of their own.
+    # Each session of the index, kept beside the backtests; the configurations' results only while backtests are on
+    # (each with every run of it: the day map reads a day from the newest that tested it), and with them each live
+    # rule's real trades (read, never written) and days on paper as rows of their own.
     ctx.market_days = MarketDaysService(
         root=settings.backtests_path, config_path=settings.config_path, reader=AssetReader(queries, ctx.history),
         backtests=backtests if settings.backtests_enabled else None,
-        configurations=ctx.nightly.configurations if settings.backtests_enabled else None,
+        configurations=(lambda: ctx.nightly.configurations(every_run=True)) if settings.backtests_enabled else None,
         rules=lambda: RuleStore(ta_scripts).load()["rules"], positions=queries.rule_positions_between,
     )
     # A run's days get their shape, size and gap from here as it starts: the run types nothing itself.

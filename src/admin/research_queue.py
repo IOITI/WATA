@@ -1,21 +1,21 @@
 """
-The research queue: hypotheses waiting to be tried, the operator's and the AI agent's, which the autopilot routine works
-through one at a time (src/admin/agent_routines.py, kind "autopilot").
+The research queue: hypotheses waiting to be tried, the operator's, the AI agent's and Claude's (from outside WATA),
+which the autopilot routine works through one at a time (src/admin/agent_routines.py, kind "autopilot").
 
 An item is a hypothesis the data can refute, its family of ideas, what it must show (criteria, as an experiment sets
 them) and the days it came from, with who filed it: the operator (from the Research queue page, or from a run's
-autopsy, which it names as its ``source``) or a research task of the agent (``agent:<conversation>``, the next
-hypotheses its ``task_done`` names). Its state: waiting, taken by a task (its conversation), done (the experiment it
-became, and what the task concluded), dropped.
+autopsy, which it names as its ``source``) or a research task (the next hypotheses its ``task_done`` names), the
+agent's (``agent:<conversation>``) or one Claude concluded (``claude:<token>``). Its state: waiting, taken by a task
+(its conversation), done (the experiment it became, and what the task concluded), dropped.
 
 Order (``ordered``): the operator's items first, in the operator's order; then the others, oldest first, those of a
 family past many trials with no kept conclusion that held on later days put last (the track record,
 src/admin/track_record.py): the next try of an idea that keeps failing waits for the others.
 
 Kept in ``research_queue.json`` beside the agent's conversations, written whole with a revision: a change made
-meanwhile is never overwritten (409). The agent may keep ``AGENT_WAITING`` items waiting at most, ``PER_CONVERSATION``
-from one conversation, the same hypothesis filed again by one conversation being the one already there. Nothing
-here trades, nor starts anything by itself: the autopilot asks for a task.
+meanwhile is never overwritten (409). The agent and Claude keep ``AGENT_WAITING`` items waiting at most between them,
+``PER_CONVERSATION`` from one conversation, the same hypothesis filed again by one conversation being the one already
+there. Nothing here trades, nor starts anything by itself: the autopilot asks for a task.
 """
 
 import hashlib
@@ -157,7 +157,8 @@ class ResearchQueue:
             source: str | None = None) -> dict:
         """
         A hypothesis filed: by the operator (first, last of theirs; ``source`` what it came from, a run's autopsy), or
-        by the agent within its caps, once (filed again by the same conversation, the one already there).
+        by the agent or Claude (``agent:<conversation>``, ``claude:<token>``) within the caps they share, once (filed
+        again by the same conversation, the one already there).
         """
         checked = checked_item(fields, today)
 
@@ -170,8 +171,8 @@ class ResearchQueue:
             if by != OPERATOR:
                 waiting = [item for item in items if item.get("state") == WAITING and not is_operators(item)]
                 if len(waiting) >= AGENT_WAITING:
-                    raise NotPossible(f"The queue holds {AGENT_WAITING} of the agent's hypotheses already: "
-                                      "they are tried first")
+                    raise NotPossible(f"The queue holds {AGENT_WAITING} hypotheses of the agent's and Claude's "
+                                      "already: they are tried first")
                 if conversation and sum(1 for item in items if item.get("conversation_from") == conversation) >= PER_CONVERSATION:
                     raise NotPossible(f"A conversation files {PER_CONVERSATION} hypotheses at most")
             order = 1 + max((item.get("order", 0) for item in items if is_operators(item)), default=0)

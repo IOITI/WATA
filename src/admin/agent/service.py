@@ -48,6 +48,9 @@ from src.admin.agent.prompts import (
 from src.admin.agent.proposals import Proposals
 from src.admin.agent.settings import EFFORTS
 from src.admin.agent.settings import MODELS as CHOICES
+from src.admin.agent.shared_tasks import (
+    CLAUDE_JOURNAL, TASK_DONE, TASK_ENDED, TASK_WORKING, WORKER_CLAUDE, SharedTasks, worker_of,
+)
 from src.admin.agent.store import ConversationStore, UnknownConversation, month_of, stamp
 from src.admin.agent.tools import AgentTools
 from src.admin.agent.uploads import IMAGE, PDF, UnknownFile, Uploads
@@ -58,6 +61,8 @@ logger = logging.getLogger(__name__)
 
 MAX_PROMPT = 8000
 MAX_TITLE = 120
+# A Markdown link in a title says its words alone: a brief WATA writes names its run by one.
+_LINK = re.compile(r"\[([^\[\]\n]{1,200})\]\([^()\s]{1,300}\)")
 # A page's stream that stopped reading: its events are dropped, then it is told to read the conversation again.
 STREAM_QUEUE_SIZE = 500
 # How often old conversations are looked for, and the Models API asked again of each model, besides the start.
@@ -105,8 +110,6 @@ INCIDENT_CHANGES_HOURS = 2
 BRIEFING_CHANGES_HOURS = 18
 BRIEFING_DEBRIEF_CHARS = 3000
 FEEDBACK = ("like", "dislike", None)
-# A research task: working, done by the agent's word (task_done), or ended for another reason (said with it).
-TASK_WORKING, TASK_DONE, TASK_ENDED = "working", "done", "ended"
 # Requests one task makes at most, whatever is left of its budget: a task that never says it is done ends there.
 MAX_TASK_REQUESTS = 30
 # Less than this left of a task's dollars: no request is started, it could do nothing worth its cost.
@@ -122,7 +125,7 @@ class AgentUnavailable(Exception):
     """The agent cannot work: its tools could not be started."""
 
 
-class AgentService:
+class AgentService(SharedTasks):
     def __init__(self, *, settings, store, provider, tools, proposals, backtests, scripts, key, publish,
                  clock=time.time, queries=None, memory=None, verdicts=None, uploads=None, brief=None):
         self.settings = settings
@@ -216,8 +219,9 @@ class AgentService:
             if meta.get("status") in transcript.UNDER_WAY and meta["id"] not in self._queued:
                 self.store.update_meta(meta["id"], status="queued")
                 self._enqueue(meta["id"], True)
-            elif ((meta.get("task") or {}).get("state") == TASK_WORKING
+            elif ((meta.get("task") or {}).get("state") == TASK_WORKING and worker_of(meta["task"]) != WORKER_CLAUDE
                   and meta.get("status") not in (FAILED, *transcript.UNDER_WAY)):
+                # Not a task Claude works on from outside WATA, which asks nothing of the agent.
                 # Between two of its requests only: one queued or under way goes on from its own end. A task created
                 # while this reads was taken for one stopped between two, and its next request asked before its first.
                 model, effort = self._kept_choice(meta)
@@ -377,22 +381,36 @@ class AgentService:
                 return task or None
             activity = self.store.read(conversation_id, "activity")
             task["spent_usd"] = round(meta.get("cost_usd") or 0.0, 6)
-            task["backtests"] = sum(1 for event in activity if event.get("event") == "run")
-            if status == FAILED:
-                return self.store.update_meta(conversation_id, task=task)["task"]
+            # The agent's runs and Claude's: one budget of backtests.
+            task["backtests"] = self.backtests_used(conversation_id)
             now = self._clock()
+            if worker_of(task) == WORKER_CLAUDE:
+                # Claude's: no request of the agent follows (none is asked while Claude works on it, `_claude_holds`).
+                return self.store.update_meta(conversation_id, task=task)["task"]
+            # Claude asked to take it while this request worked (claude_take).
+            handing = bool(task.get("handover")) and status != STOPPED and stamp(now) < task["deadline"]
+            if status == FAILED:
+                if handing:
+                    # Claude's at once: nothing is left to take up again.
+                    return self._handed_to_claude(conversation_id, task, now, status="idle", error=None, retry=False)
+                return self.store.update_meta(conversation_id, task=task)["task"]
             done = next((event for event in reversed(activity)
                          if event.get("event") == "task_done" and event.get("request") == request), None)
             if done is not None:
+                task.pop("handover", None)
                 task.update(state=TASK_DONE, ended_at=stamp(now), conclusion={
                     key: done.get(key) for key in ("conclusion", "runs_kept", "next_steps", "next_hypotheses")})
                 return self.store.update_meta(conversation_id, task=task)["task"]
-            why = self._task_ends(task, status, now)
-            if why is not None:
-                task.update(state=TASK_ENDED, ended_at=stamp(now), ended_because=why)
-                return self.store.update_meta(conversation_id, task=task)["task"]
             asked = next((event for event in reversed(activity)
                           if event.get("event") == "question" and event.get("request") == request), None)
+            if handing:
+                # Before why the agent would stop: Claude spends none of its dollars, and asks its question itself.
+                return self._handed_to_claude(conversation_id, task, now, question=asked)
+            why = self._task_ends(task, status, now)
+            if why is not None:
+                task.pop("handover", None)
+                task.update(state=TASK_ENDED, ended_at=stamp(now), ended_because=why)
+                return self.store.update_meta(conversation_id, task=task)["task"]
             if asked is not None:
                 # It waits for the operator's answer: said on the pages (and on Telegram by the teller), no request
                 # asked.
@@ -471,6 +489,11 @@ class AgentService:
                 await run_in_threadpool(self.expire_questions)
             except Exception:
                 logger.exception("The AI agent could not look at the questions its tasks ask")
+            try:
+                # Claude's tasks past their deadline and its grace (src/admin/agent/shared_tasks.py).
+                await run_in_threadpool(self.expire_claude_tasks)
+            except Exception:
+                logger.exception("The AI agent could not look at the tasks Claude works on")
 
     def expire_questions(self) -> list[str]:
         """The tasks whose question waited too long, ended; their conversations."""
@@ -520,18 +543,21 @@ class AgentService:
                    for line in self.store.read(conversation_id, "messages"))
 
     def _opening(self, meta: dict, request: int, settings) -> dict:
-        prompt = next((event.get("prompt", "") for event in reversed(self.store.read(meta["id"], "activity"))
-                       if event.get("event") == "request" and event.get("request") == request), "")
+        asked = next((event for event in reversed(self.store.read(meta["id"], "activity"))
+                      if event.get("event") == "request" and event.get("request") == request), {})
+        # A task under way: not the operator's question about one Claude concluded.
+        in_task = (meta.get("task") or {}).get("state") == TASK_WORKING
         attached = [entry for entry in meta.get("attached") or [] if entry.get("request") == request]
         if "attached" not in meta and request == 0 and meta.get("subject"):
             # A conversation begun before things could be attached: its subject alone.
             attached = [meta["subject"]]
         return {
-            "prompt": prompt,
+            "prompt": asked.get("prompt", ""),
             "attached": [{key: value for key, value in entry.items() if key != "request"} for entry in attached],
             "limits": limits_note(settings.max_tool_calls, settings.max_backtests, settings.max_request_usd),
             # A research task's first request: what the research did so far.
-            "brief": (lambda: self._brief(meta)) if self._brief is not None and request == 0 and meta.get("task") else None,
+            "brief": (lambda: self._brief(meta)) if self._brief is not None and request == 0 and in_task else None,
+            "told": asked.get("told"),
             "shared": self._shared,
             "memory": (lambda: self._memory_said(meta["id"], request)) if self.memory is not None else None,
         }
@@ -816,6 +842,20 @@ class AgentService:
         effort = meta.get("effort") if meta.get("effort") in EFFORTS else self.settings.effort
         return model, effort
 
+    @staticmethod
+    def _claude_holds(meta: dict) -> None:
+        """One worker at a time: no request of the agent's while Claude works on the task from outside WATA."""
+        task = meta.get("task") or {}
+        if task.get("state") == TASK_WORKING and worker_of(task) == WORKER_CLAUDE:
+            raise NotPossible("Claude works on this research task from outside WATA: let the AI agent go on with it "
+                              "first, or ask in a new conversation")
+
+    def _checked_goal(self, goal) -> str:
+        return _prompt(goal)
+
+    def _title_of(self, goal: str) -> str:
+        return _title(goal)
+
     def under_way(self) -> int:
         """Requests queued or worked on: an admin restart would take them up again at its start."""
         return len(self._working) + self._queue.qsize()
@@ -1083,7 +1123,7 @@ class AgentService:
             if task.get("state") != TASK_WORKING:
                 raise NotPossible("This task has ended already")
             task = {**task, "state": TASK_ENDED, "ended_at": stamp(self._clock()),
-                    "ended_because": "stopped by the operator", "stopped_by": by, "question": None}
+                    "ended_because": "stopped by the operator", "stopped_by": by, "question": None, "handover": None}
             meta = self.store.update_meta(conversation_id, task=task)
             self._questions.discard(conversation_id)
             if meta.get("status") in transcript.UNDER_WAY:
@@ -1100,6 +1140,7 @@ class AgentService:
         meta = self.store.meta(conversation_id)
         if meta.get("status") in transcript.UNDER_WAY:
             raise NotPossible("The agent is still working on this conversation: wait for its answer, or stop it")
+        self._claude_holds(meta)
         model, effort = self._choice(model, effort, meta)
         # What it holds already: a conversation begun before things could be attached, its subject alone.
         held = meta.get("attached") or ([{**meta["subject"], "request": 0}] if meta.get("subject") else [])
@@ -1108,23 +1149,32 @@ class AgentService:
         taken = await self._taken(attached)
         request = meta["request"] + 1
         more = {"attached": [*held, *({**entry, "request": request} for entry in attached)]} if attached else {}
+        # What Claude did on a research task that is over, which the agent was not told.
+        told, kept = self.claude_said(meta)
+        more.update(kept)
+        if request == 0:
+            # A task Claude alone worked on: the prompt and the tools its first request is sent under.
+            more["digest"] = digest_of(self._tools.definitions())
         with self._queuing(conversation_id):
             for file_id, data in taken.items():
                 await run_in_threadpool(self.store.write_attachment, conversation_id, file_id, data)
+            # Claude may have taken it since it was read above.
+            self._claude_holds(self.store.meta(conversation_id))
             meta = self.store.update_meta(conversation_id, status="queued", request=request,
                                           requests=(meta.get("requests") or request) + 1,
                                           updated_at=stamp(self._clock()), outcome=None, error=None, retry=False,
                                           model=model, effort=effort, **more)
-        self._asked_now(conversation_id, request, prompt, None, by, model, effort, attached)
+        self._asked_now(conversation_id, request, prompt, None, by, model, effort, attached, told)
         return meta
 
     def _asked_now(self, conversation_id: str, request: int, prompt: str, subject: dict | None, by: str | None,
-                   model: str, effort: str, attached: list[dict] | None = None) -> None:
-        # shared: the conversation's subject, as the pages of before read it; attached: all the request shares.
+                   model: str, effort: str, attached: list[dict] | None = None, told: str | None = None) -> None:
+        # shared: the conversation's subject, as the pages of before read it; attached: all the request shares; told:
+        # what the admin tells the agent beside it (Claude's work on the task).
         self.store.append(conversation_id, "activity", {"at": stamp(self._clock()), "event": "request",
                                                          "request": request, "prompt": prompt, "shared": subject,
                                                          "attached": attached or [], "by": by, "model": model,
-                                                         "effort": effort})
+                                                         "effort": effort, **({"told": told} if told else {})})
         self._enqueue(conversation_id, False)
         self._changed(conversation_id)
 
@@ -1134,6 +1184,7 @@ class AgentService:
         meta = self.store.meta(conversation_id)
         if meta.get("status") != FAILED:
             raise NotPossible("Only a request that failed is taken up again: ask again instead")
+        self._claude_holds(meta)
         with self._queuing(conversation_id):
             meta = self.store.update_meta(conversation_id, status="queued", error=None, updated_at=stamp(self._clock()))
         self._enqueue(conversation_id, True)
@@ -1157,8 +1208,11 @@ class AgentService:
         if pending and pending.get("request") is not None:
             snapshot = {"request": pending["request"], "text": dict(pending.get("text") or {}),
                         "note": dict(pending.get("note") or {}), "writing": pending.get("writing")}
-        return transcript.project(meta, self.store.read(conversation_id, "activity"),
-                                  self.store.proposals(conversation_id), snapshot)
+        projected = transcript.project(meta, self.store.read(conversation_id, "activity"),
+                                       self.store.proposals(conversation_id), snapshot)
+        # What Claude did on a research task from outside WATA: its notes, runs, when it took and handed it.
+        projected["claude_work"] = self.store.read(conversation_id, CLAUDE_JOURNAL)
+        return projected
 
     # ── the context window ──
 
@@ -1501,7 +1555,7 @@ def _task_line(task: dict | None) -> dict | None:
     if not task:
         return None
     return {key: task.get(key) for key in ("state", "budget", "spent_usd", "backtests", "deadline", "ended_because",
-                                           "question")}
+                                           "question", "handover", "follows", "followed_by")} | {"worker": worker_of(task)}
 
 
 def _identity(entry: dict) -> tuple:
@@ -1583,7 +1637,7 @@ def _prompt(prompt) -> str:
 
 
 def _title(prompt: str) -> str:
-    first = prompt.strip().splitlines()[0]
+    first = _LINK.sub(r"\1", prompt.strip().splitlines()[0])
     return first if len(first) <= MAX_TITLE else f"{first[:MAX_TITLE - 1]}…"
 
 
@@ -1605,9 +1659,10 @@ def build_agent(ctx, ops=None, luxalgo=None, brief=None) -> AgentService:
     backtests = ctx.backtests if settings.backtests_enabled else None
     memory = getattr(ctx, "agent_memory", None) if settings.ai_agent.memory else None
     proposals = Proposals(store, ctx.ta_scripts, backtests=backtests, origins=getattr(ctx, "script_origins", None))
-    # Its calls written apart: System › Claude keeps Claude Code's.
+    # Its calls written apart: System › Claude keeps Claude Code's. Its own tasks are its own requests: never
+    # worked through the tools Claude works them with from outside WATA.
     research = replace(ResearchServices.from_context(ctx),
-                       calls=CallLog(os.path.join(settings.log_path, "wata-admin", "agent.jsonl")))
+                       calls=CallLog(os.path.join(settings.log_path, "wata-admin", "agent.jsonl")), tasks=None)
 
     async def key() -> str | None:
         value = await ctx.vault.open("anthropic.api") if ctx.vault is not None else None

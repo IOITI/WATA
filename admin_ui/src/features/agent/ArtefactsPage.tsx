@@ -1,6 +1,6 @@
 // What the AI agent's conversations made: the backtests it started, the scripts it saved, its shadow rules, the
-// experiments it opened, what it proposed and whether it was applied. Each leads to its page and to its
-// conversation.
+// experiments it opened, what it proposed and whether it was applied; and the backtests Claude asked for a research
+// task from outside WATA, said so. Each leads to its page and to its conversation.
 
 import { useQuery } from '@tanstack/react-query'
 import { AdvancedDataTable, Badge, formatDateTime, PageHeader, QueryState } from 'ioiti-ui'
@@ -13,6 +13,7 @@ import { rulePath } from '@/features/ta/signals/ruleModel'
 import { api } from '@/lib/api'
 import type { AgentArtefact } from '@/lib/types'
 
+import { claudeBy } from './claudeWork'
 import { MEMORY_DONE, MEMORY_PATH, memoryLink } from './memoryModel'
 
 const KIND_LABEL: Record<AgentArtefact['kind'], string> = {
@@ -68,10 +69,16 @@ export function ArtefactsPage() {
       cell: ({ row }) => <Badge variant="soft" tone={row.kind === 'applied' ? 'success' : 'neutral'}>{KIND_LABEL[row.kind]}</Badge>,
     },
     {
-      id: 'item', header: 'Item', accessorFn: (row) => what(row).text,
+      id: 'item', header: 'Item', accessorFn: (row) => `${what(row).text} ${claudeBy(row.by) ?? ''}`,
       cell: ({ row }) => {
         const item = what(row)
-        return item.to ? <Link className="underline-offset-2 hover:underline" to={item.to}>{item.text}</Link> : item.text
+        const claude = claudeBy(row.by)
+        return (
+          <>
+            {item.to ? <Link className="underline-offset-2 hover:underline" to={item.to}>{item.text}</Link> : item.text}
+            {claude && <span className="text-xs text-muted-foreground"> by {claude}</span>}
+          </>
+        )
       },
     },
     {
@@ -86,7 +93,7 @@ export function ArtefactsPage() {
 
   return (
     <>
-      <PageHeader title="Artefacts" description="What the AI agent made: its backtests, its scripts, its experiments, what it proposed and what it kept in its memory." />
+      <PageHeader title="Artefacts" description="What the AI agent made: its backtests, its scripts, its experiments, what it proposed and what it kept in its memory; and the backtests Claude asked for its research tasks." />
       <QueryState query={query}>
         {(data) => (
           <AdvancedDataTable<AgentArtefact>

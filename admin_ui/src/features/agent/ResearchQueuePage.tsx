@@ -36,6 +36,7 @@ import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { ApiError, api } from '@/lib/api'
 import type { QueueDraft, QueueItem } from '@/lib/types'
 
+import { claudeBy } from './claudeWork'
 import {
   asYours,
   criteriaSaid,
@@ -141,13 +142,15 @@ function NewHypothesisDialog({ onClose }: { onClose: () => void }) {
 /** Where a hypothesis came from, and what the autopilot made of it. */
 function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
   const task = filedByTask(item)
+  const claude = claudeBy(item.by)
   const run = sourceRun(item)
   return (
     <p className="text-xs text-muted-foreground">
       <Badge variant="outline" className="mr-1.5 font-mono">{item.family}</Badge>
       {task ? (
         <>
-          Left by <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(task)}`}>a research task</Link>
+          Left by {claude && `${claude} in `}
+          <Link className="underline underline-offset-2" to={`/agent/${encodeURIComponent(task)}`}>a research task</Link>
         </>
       ) : filedBy(item)}
       {run && (

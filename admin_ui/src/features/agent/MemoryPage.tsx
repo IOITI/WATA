@@ -1,5 +1,6 @@
-// The AI agent's memory: the entries it keeps between conversations, written by it and by the operator, who reads,
-// changes, locks and forgets them here, pauses the agent's changes, and brings back any version from the history.
+// The AI agent's memory: the entries it keeps between conversations, written by it, by Claude through the MCP endpoint
+// and by the operator, who reads, changes, locks and forgets them here, pauses the agent's and Claude's changes, and
+// brings back any version from the history.
 // An entry is forgotten with an Undo, as a conversation is removed: nothing is sent before its time is over.
 
 import { useQuery } from '@tanstack/react-query'
@@ -46,6 +47,9 @@ import {
   memoryFigures,
   readerSaid,
   restorable,
+  REVIEW_LABEL,
+  reviewSaid,
+  reviewTone,
   versionOf,
 } from './memoryModel'
 
@@ -58,6 +62,22 @@ type Tab = 'entries' | 'history'
 
 function parseTab(value: string | null): Tab {
   return value === 'history' ? 'history' : 'entries'
+}
+
+// Who wrote an entry or made a change, as the tables filter it: Claude whichever token it called with.
+const WRITERS = [
+  { value: 'You', label: 'You' },
+  { value: 'The AI agent', label: 'The AI agent' },
+  { value: 'Claude', label: 'Claude' },
+]
+
+function writerOf(by: AgentMemoryEntry['created_by']): string {
+  return authorSaid(by)
+}
+
+function lowerFirst(text: string): string {
+  // "the AI agent", "you", but Claude keeps its capital.
+  return text.startsWith('Claude') ? text : text.charAt(0).toLowerCase() + text.slice(1)
 }
 
 function conversationLink(id: string | null | undefined, title?: string | null) {
@@ -101,10 +121,10 @@ function EntryDetails({ entry, timezone, onEdit, onForget }: {
         <AIResponseContent />
       </AIResponse>
       <p className="text-xs text-muted-foreground">
-        {authorSaid(entry.created_by)} wrote it on {formatDateTime(entry.created_at, timezone, false)}
+        {authorSaid(entry.created_by, entry.created_via)} wrote it on {formatDateTime(entry.created_at, timezone, false)}
         {entry.created_in && <> in {conversationLink(entry.created_in)}</>}
         {entry.revision > 1 && (
-          <>; {authorSaid(entry.updated_by).toLowerCase()} changed it last on {formatDateTime(entry.updated_at, timezone, false)}
+          <>; {lowerFirst(authorSaid(entry.updated_by, entry.updated_via))} changed it last on {formatDateTime(entry.updated_at, timezone, false)}
             {entry.updated_in && <> in {conversationLink(entry.updated_in)}</>}</>
         )}
         . Revision {entry.revision}.
@@ -113,6 +133,12 @@ function EntryDetails({ entry, timezone, onEdit, onForget }: {
             {formatDateTime(entry.read_at, timezone, false)}.</>
         )}
       </p>
+      {entry.review && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Badge variant="soft" tone={reviewTone(entry.review.status)}>{REVIEW_LABEL[entry.review.status]}</Badge>
+          {reviewSaid(entry.review)}.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" leftIcon={<Pencil className="size-3.5" />} onClick={onEdit}>
           Change
@@ -120,7 +146,7 @@ function EntryDetails({ entry, timezone, onEdit, onForget }: {
         <Button size="sm" variant="outline" pending={lock.isPending}
           leftIcon={entry.locked ? <LockOpen className="size-3.5" /> : <Lock className="size-3.5" />}
           onClick={() => lock.mutate(!entry.locked)}>
-          {entry.locked ? 'Let the agent change it' : 'Lock: the agent only reads it'}
+          {entry.locked ? 'Let the agent and Claude change it' : 'Lock: the agent and Claude only read it'}
         </Button>
         <ButtonLink href={`?tab=history&find=${encodeURIComponent(entry.name)}`} size="sm" variant="outline"
           leftIcon={<History className="size-3.5" />}>
@@ -150,8 +176,13 @@ function entryColumns(timezone: string): ColumnDef<AgentMemoryEntry>[] {
           {row.locked && (
             <>
               <Lock aria-hidden className="ml-1.5 inline size-3.5 align-[-2px] text-muted-foreground" />
-              <span className="sr-only">, locked: the agent only reads it</span>
+              <span className="sr-only">, locked: the agent and Claude only read it</span>
             </>
+          )}
+          {row.review && (
+            <Badge variant="soft" tone={reviewTone(row.review.status)} className="ml-1.5 align-[1px]">
+              {REVIEW_LABEL[row.review.status]}
+            </Badge>
           )}
           <span className="block text-sm text-muted-foreground">{row.description}</span>
         </div>
@@ -168,16 +199,17 @@ function entryColumns(timezone: string): ColumnDef<AgentMemoryEntry>[] {
     {
       id: 'by',
       header: 'Written by',
-      accessorFn: (row) => authorSaid(row.created_by),
+      accessorFn: (row) => writerOf(row.created_by),
       filterable: true,
-      filterOptions: [{ value: 'You', label: 'You' }, { value: 'The AI agent', label: 'The AI agent' }],
+      filterOptions: WRITERS,
+      cell: ({ row }) => authorSaid(row.created_by, row.created_via),
     },
     {
       id: 'locked',
       header: 'Lock',
       accessorFn: (row) => (row.locked ? 'Locked' : 'Open'),
       filterable: true,
-      filterOptions: [{ value: 'Locked', label: 'Locked' }, { value: 'Open', label: 'Open to the agent' }],
+      filterOptions: [{ value: 'Locked', label: 'Locked' }, { value: 'Open', label: 'Open to the agent and Claude' }],
     },
     {
       id: 'updated',
@@ -266,9 +298,10 @@ function historyColumns(timezone: string): ColumnDef<AgentMemoryChange>[] {
     {
       id: 'by',
       header: 'Who',
-      accessorFn: (row) => authorSaid(row.by),
+      accessorFn: (row) => writerOf(row.by),
       filterable: true,
-      filterOptions: [{ value: 'You', label: 'You' }, { value: 'The AI agent', label: 'The AI agent' }],
+      filterOptions: WRITERS,
+      cell: ({ row }) => authorSaid(row.by, row.via),
     },
   ]
 }
@@ -279,7 +312,8 @@ function Notices({ data, timezone }: { data: AgentMemoryState; timezone: string 
       {!data.agent && (
         <Alert tone="neutral">
           <AlertDescription>
-            The AI agent is off: its memory is kept, and Claude Code reads it. Switch the agent on in{' '}
+            The AI agent is off: its memory is kept, and Claude still reads and keeps entries through the MCP endpoint.
+            Switch the agent on in{' '}
             <Link className="underline underline-offset-2" to="/config/agent">Configuration › AI agent</Link>.
           </AlertDescription>
         </Alert>
@@ -288,15 +322,15 @@ function Notices({ data, timezone }: { data: AgentMemoryState; timezone: string 
         <Alert tone="neutral">
           <AlertDescription>
             The agent does not use its memory (<Link className="underline underline-offset-2" to="/config/agent">Configuration ›
-            AI agent › Memory</Link>): its entries are kept, and Claude Code still reads them.
+            AI agent › Memory</Link>): its entries are kept, and Claude still reads and keeps them through the MCP endpoint.
           </AlertDescription>
         </Alert>
       )}
       {data.pause && (
         <Alert tone="warning">
           <AlertDescription>
-            The agent's changes are paused since {formatDateTime(data.pause.since, timezone, false)}: it reads its memory and
-            changes nothing until you resume them. You still can.
+            The agent's and Claude's changes are paused since {formatDateTime(data.pause.since, timezone, false)}: they read
+            the memory and change nothing until you resume them. You still can.
           </AlertDescription>
         </Alert>
       )}
@@ -353,7 +387,7 @@ export function MemoryPage() {
     <>
       <PageHeader
         title="Memory"
-        description="What the AI agent keeps between conversations: its list is shared at each one's start, and it reads, saves and forgets entries as it works. Yours start locked."
+        description="What the AI agent keeps between conversations: its list is shared at each one's start, and it reads, saves and forgets entries as it works. Claude keeps entries here too, through the MCP endpoint. Yours start locked."
         actions={
           data && (
             <>
@@ -388,8 +422,9 @@ export function MemoryPage() {
             )}
             <KpiGrid columns={4}>
               <KpiTile label="Entries" value={figures.entries} hint={`of ${data.limits.entries} at most`} />
-              <KpiTile label="Written by" value={`${figures.operator} · ${figures.agent}`} hint="you · the agent" />
-              <KpiTile label="Locked" value={figures.locked} hint="the agent only reads them" />
+              <KpiTile label="Written by" value={`${figures.operator} · ${figures.agent} · ${figures.claude}`}
+                hint="you · the agent · Claude" />
+              <KpiTile label="Locked" value={figures.locked} hint="the agent and Claude only read them" />
               <KpiTile label="Last change" value={figures.last ? formatDateTime(figures.last, timezone, false) : 'None yet'} />
             </KpiGrid>
             <Tabs

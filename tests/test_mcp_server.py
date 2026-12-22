@@ -25,11 +25,12 @@ EXPECTED_TOOLS = {
     "backtest_options", "backtest_list", "backtest_result", "backtest_trades", "backtest_days", "backtest_signals",
     "backtest_compare", "turbo_model",
     "rule_list", "edge_watch", "rule_compare", "rule_live_check",
-    "market_days",
+    "market_days", "day_map", "day_map_note",
     "exp_new", "exp_get", "exp_trials", "exp_conclude", "lockbox_set",
     "backtest_start", "backtest_derive", "backtest_wait", "backtest_remove", "turbo_model_measure",
     "rule_shadow_save", "rule_shadow_remove", "rule_set_reference",
-    "memory_list", "memory_read",
+    "memory_list", "memory_read", "memory_write",
+    "task_get", "task_new", "task_note", "task_take", "task_done",
 }
 # What Claude Code keeps of the server's instructions, and a tool description it reads in full.
 MAX_INSTRUCTIONS = 4096

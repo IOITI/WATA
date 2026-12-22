@@ -128,6 +128,45 @@ def test_the_agent_changes_neither_a_locked_entry_nor_any_while_paused_and_the_o
     assert memory.pause() is None
 
 
+@pytest.mark.parametrize("status, new_days, taken", [
+    ("holds", 1, True), ("holds", 0, False), ("weakening", 0, False),
+    # Doubtful without a new day: its change was never tested, or its own days do not say what it says.
+    ("doubtful", 0, True), ("too_few_days", 0, True),
+])
+def test_the_days_a_conclusion_came_from_never_confirm_it(memory, status, new_days, taken):
+    finding = {"kind": "finding", "description": "Late entries lose on back-and-forth days", "body": "On 14 days."}
+
+    def save():
+        return memory.save(Author.claude("desktop"), "late-entries", **finding, review={"status": status, "new_days": new_days})
+
+    if taken:
+        assert save()[0]["review"]["status"] == status
+    else:
+        with pytest.raises(InvalidRequest, match="on days after its conclusion alone"):
+            save()
+        assert not memory.entries()
+
+
+def test_a_findings_review_is_part_of_its_version_kept_by_a_change_without_one_and_brought_back(memory):
+    claude = Author.claude("desktop")
+    finding = {"kind": "finding", "description": "Late entries lose on back-and-forth days", "body": "On 14 days."}
+    memory.save(claude, "late-entries", **finding, review={"status": "holds", "new_days": 5})
+
+    edited, _ = memory.save(OPERATOR, "late-entries", **{**finding, "body": "On 14 days, read again."}, revision=1)
+    memory.save(claude, "late-entries", **{**finding, "body": "On 20 days."}, revision=2,
+                review={"status": "doubtful", "new_days": 9})
+    created = next(line for line in reversed(memory.history()) if line["action"] == "created")
+    restored = memory.restore(OPERATOR, created["seq"])
+    lesson, _ = memory.save(OPERATOR, "late-entries", **{**finding, "kind": "lesson"}, revision=4)
+
+    assert edited["review"]["status"] == "holds" and "updated_via" not in edited and edited["created_via"] == "desktop"
+    assert restored["review"]["status"] == "holds" and restored["body"] == "On 14 days." and restored["revision"] == 4
+    assert "review" not in lesson and lesson["revision"] == 5
+    assert [(line["action"], line["by"]) for line in reversed(memory.history())] == [
+        ("created", "claude"), ("changed", "operator"), ("changed", "claude"), ("restored", "operator"),
+        ("changed", "operator")]
+
+
 def test_the_memory_holds_at_most_its_entries(memory, monkeypatch):
     monkeypatch.setattr(agent_memory, "MAX_ENTRIES", 2)
     memory.save(AGENT, "one", **LESSON)

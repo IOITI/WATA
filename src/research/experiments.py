@@ -203,10 +203,11 @@ class ExperimentJournal:
         return [json.loads(line) for line in lines if line.strip()]
 
     def new(self, title: str, hypothesis: str, family: str, *, plan: str = "", made_by: str | None = None,
-            made_via: str | None = None, motivated_by=None, criteria=None) -> dict:
+            made_via: str | None = None, motivated_by=None, criteria=None, task: str | None = None) -> dict:
         """
         An experiment opened: the event written, its id under ``experiment``. ``made_via``: who asked through what;
-        ``motivated_by``: the days its idea came from; ``criteria``: what it sets itself before any run.
+        ``motivated_by``: the days its idea came from; ``criteria``: what it sets itself before any run; ``task``: the
+        research task it belongs to (a conversation of the AI agent's, worked by Claude), which its end settles.
         """
         texts = [(title or "").strip(), (hypothesis or "").strip(), (family or "").strip()]
         if not all(texts):
@@ -239,6 +240,8 @@ class ExperimentJournal:
             event["motivated_by"] = days
         if bounds:
             event["criteria"] = bounds
+        if task:
+            event["task"] = str(task)[:40]
         return self._append(event)
 
     def record_run(self, experiment_id: str, run_id: str, *, kind: str, trials: int, lockbox: bool = False,
@@ -318,6 +321,7 @@ class ExperimentJournal:
                 found[key] = {
                     "id": key, "title": event["title"], "hypothesis": event["hypothesis"], "family": event["family"],
                     "plan": event.get("plan"), "made_by": event.get("made_by"), "made_via": event.get("made_via"),
+                    "task": event.get("task"),
                     "motivated_by": list(event.get("motivated_by") or []), "criteria": list(event.get("criteria") or []),
                     "opened_at": event["at"], "runs": [], "elsewhere": [], "trials": 0, "verdict": None, "notes": None,
                     "concluded_at": None, "candidate": None, "checks": None, "forward": None, "review": None,

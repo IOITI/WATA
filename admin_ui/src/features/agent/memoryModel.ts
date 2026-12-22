@@ -1,14 +1,19 @@
-// The AI agent's memory as the pages say it (src/admin/agent_memory.py): its kinds, who wrote and read an entry,
-// each line of its history in a sentence, what a change changed, and the checks of the form, which are the server's.
+// The AI agent's memory as the pages say it (src/admin/agent_memory.py): its kinds, who wrote and read an entry
+// (you, the agent, or Claude through the MCP endpoint), each line of its history in a sentence, what a change changed,
+// a finding's review, and the checks of the form, which are the server's.
 
 import type {
   AgentMemoryAction,
+  AgentMemoryAuthor,
   AgentMemoryChange,
   AgentMemoryDraft,
   AgentMemoryEntry,
   AgentMemoryKind,
+  AgentMemoryReview,
   AgentMemoryVersion,
 } from '@/lib/types'
+
+import { claudeNamed } from './claudeWork'
 
 export const MEMORY_PATH = '/agent/memory'
 export const KINDS: AgentMemoryKind[] = ['preference', 'lesson', 'finding', 'reference']
@@ -51,8 +56,32 @@ export const MEMORY_DONE: Record<AgentMemoryAction, string> = {
   restored: 'brought back',
   locked: 'locked',
   unlocked: 'unlocked',
-  paused: "paused the agent's changes",
-  resumed: "resumed the agent's changes",
+  paused: "paused the agent's and Claude's changes",
+  resumed: "resumed the agent's and Claude's changes",
+}
+
+export const REVIEW_LABEL: Record<AgentMemoryReview['status'], string> = {
+  holds: 'Holds',
+  weakening: 'Weakening',
+  doubtful: 'Doubtful',
+  too_few_days: 'Too few new days',
+}
+
+export function reviewTone(status: AgentMemoryReview['status']): 'neutral' | 'success' | 'warning' | 'danger' {
+  if (status === 'holds') return 'success'
+  if (status === 'weakening') return 'warning'
+  if (status === 'doubtful') return 'danger'
+  return 'neutral'
+}
+
+/** A finding's last review in words: "Holds on 12 days after it, checked 2026-12-21". */
+export function reviewSaid(review: AgentMemoryReview): string {
+  const label = REVIEW_LABEL[review.status]
+  const said = review.status === 'too_few_days' ? `${label}: ${review.new_days || 'none'} so far`
+    // Doubtful without one: its change was never tested, or its own days do not say what it says.
+    : review.new_days === 0 ? `${label} on its own days`
+    : `${label} on ${review.new_days} day${review.new_days === 1 ? '' : 's'} after it`
+  return `${said}, checked ${review.at}`
 }
 
 /** Where an entry is shown: the Memory page, filtered to it and opened. */
@@ -60,15 +89,17 @@ export function memoryLink(name: string): string {
   return `${MEMORY_PATH}?find=${encodeURIComponent(name)}`
 }
 
-/** Who did something: you, or the agent. */
-export function authorSaid(by: 'operator' | 'agent' | null | undefined): string {
-  return by === 'operator' ? 'You' : 'The AI agent'
+/** Who did something: you, the agent, or Claude by the name of the token it called with. */
+export function authorSaid(by: AgentMemoryAuthor | null | undefined, via?: string | null): string {
+  if (by === 'operator') return 'You'
+  if (by === 'claude') return claudeNamed(via)
+  return 'The AI agent'
 }
 
-/** Who read an entry last: the agent (in one of its conversations), or Claude Code by its token's name. */
+/** Who read an entry last: the agent (in one of its conversations), or Claude by its token's name. */
 export function readerSaid(readBy: string | null | undefined): string | null {
   if (!readBy) return null
-  return readBy.startsWith('agent:') ? 'The AI agent' : `Claude Code (${readBy})`
+  return readBy.startsWith('agent:') ? 'The AI agent' : claudeNamed(readBy)
 }
 
 /** The agent's conversation an entry or a change came from, when one did. */
@@ -78,7 +109,7 @@ export function conversationOfReader(readBy: string | null | undefined): string 
 
 /** A line of the history in a sentence: "The AI agent saved range-ticks", "You renamed x (it was y)". */
 export function changeSentence(line: AgentMemoryChange): string {
-  const who = authorSaid(line.by)
+  const who = authorSaid(line.by, line.via)
   if (line.action === 'paused' || line.action === 'resumed') return `${who} ${MEMORY_DONE[line.action]}`
   const renamed = line.action === 'renamed' && line.from ? ` (it was ${line.from})` : ''
   const why = line.action === 'forgotten' && line.why ? `: ${line.why}` : ''
@@ -107,14 +138,17 @@ const FIELD_LABEL: Record<keyof AgentMemoryVersion, string> = {
   description: 'description',
   body: 'text',
   locked: 'lock',
+  review: 'review',
 }
 
 /** What a change changed of an entry, in words: "the text and the description". */
 export function changedParts(line: AgentMemoryChange): string[] {
   const { before, after } = line
   if (!before || !after) return []
+  // A review is an object: told apart by what it says, a version of before having none.
+  const same = (one: unknown, other: unknown) => JSON.stringify(one ?? null) === JSON.stringify(other ?? null)
   return (Object.keys(FIELD_LABEL) as (keyof AgentMemoryVersion)[])
-    .filter((field) => before[field] !== after[field])
+    .filter((field) => !same(before[field], after[field]))
     .map((field) => FIELD_LABEL[field])
 }
 
@@ -163,6 +197,7 @@ export function memoryFigures(entries: readonly AgentMemoryEntry[]) {
     entries: entries.length,
     operator: entries.filter((entry) => entry.created_by === 'operator').length,
     agent: entries.filter((entry) => entry.created_by === 'agent').length,
+    claude: entries.filter((entry) => entry.created_by === 'claude').length,
     locked: entries.filter((entry) => entry.locked).length,
     last,
   }

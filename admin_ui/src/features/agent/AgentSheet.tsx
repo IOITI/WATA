@@ -26,7 +26,7 @@ import type { AgentConversation, AgentProposal, AgentSubject } from '@/lib/types
 import { AgentComposer } from './AgentComposer'
 import { ConversationView } from './ConversationView'
 import { LatestButton } from './LatestButton'
-import { ABOUT_PARAM, AGENT_PARAM, costText, isUnderWay, NEW, STATUS_LABEL, subjectOf, subjectSaid, withAgent } from './model'
+import { ABOUT_PARAM, AGENT_PARAM, conversationSaid, costText, isUnderWay, NEW, subjectOf, subjectSaid, withAgent } from './model'
 import { useConversation } from './useConversation'
 import { useFollowLatest } from './useFollowLatest'
 
@@ -90,7 +90,10 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
             {(listed.data?.items ?? []).map((item) => (
               <Link key={item.id} to={withAgent(params, item.id)} replace aria-current={item.id === chosen ? 'page' : undefined}
                 className={`${CHIP} max-w-56 truncate`}>
-                {item.title} <span className="text-muted-foreground">· {STATUS_LABEL[item.status]} · {costText(item.cost_usd)}</span>
+                {item.title}{' '}
+                <span className="text-muted-foreground">
+                  · {conversationSaid(item.status, item.outcome, item.task).label} · {costText(item.cost_usd)}
+                </span>
               </Link>
             ))}
           </nav>

@@ -32,6 +32,7 @@ from src.admin.backtest_configurations import (
     NIGHTLY_MOST_DAYS,
     UnknownConfiguration,
     base_name,
+    base_of,
     checked_id,
     differences,
     nightly_window,
@@ -275,7 +276,8 @@ class NightlyBacktests:
             "days": headline.get("days_tested"), "beaten": headline.get("beaten"), "profit_loss": headline.get("profit_loss"),
             # What rests on it: a nightly run is kept by the next for it, any run is spared a removal of them all.
             "nightly": nightly, "kept": self._kept(run, runs, references, verdicts),
-            "derived": _derived_kind(run), "remade_by": run.get("remade_by"), "remade_from": run.get("remade_from"),
+            "derived": _derived_kind(run), "of": base_of(run),
+            "remade_by": run.get("remade_by"), "remade_from": run.get("remade_from"),
             "stale": run.get("stale"), "favourite": bool(run.get("favourite")), "made_by": run.get("made_by"),
             "experiment": run.get("experiment"), "tags": run.get("tags") or [],
         }
@@ -381,20 +383,24 @@ class NightlyBacktests:
                             names.setdefault(difference["name"], difference["here"])
                 described[configuration]["distinct"] = [{"name": name, "value": value} for name, value in names.items()]
 
-    def _all(self, now: float, *, whole: str | None = None) -> tuple[dict[str, list[dict]], dict[str, dict], tuple]:
+    def _all(self, now: float, *, whole: str | None = None,
+             every_run: bool = False) -> tuple[dict[str, list[dict]], dict[str, dict], tuple]:
         groups = self._groups(self._runs())
         index = self._store.index()
         moment = self._moment(now)
         references, verdicts = set(self._backtests.references().values()), self._verdicts()
         described = {configuration: self._described(configuration, found, index, moment, references, verdicts,
-                                                    every_run=configuration == whole)
+                                                    every_run=every_run or configuration == whole)
                      for configuration, found in groups.items()}
         self._distinct(groups, described)
         return groups, described, moment
 
-    def configurations(self, now: float | None = None) -> dict:
-        """Every configuration, the newest run first, with its newest runs, its latest result and its nightly re-run."""
-        _, described, (day, market_open, _) = self._all(self._clock() if now is None else now)
+    def configurations(self, now: float | None = None, *, every_run: bool = False) -> dict:
+        """
+        Every configuration, the newest run first, with its newest runs (``every_run``: every one, for the day map),
+        its latest result and its nightly re-run.
+        """
+        _, described, (day, market_open, _) = self._all(self._clock() if now is None else now, every_run=every_run)
         items = sorted(described.values(), key=lambda found: found["runs"][0]["id"], reverse=True)
         return {"items": items, "day": day.isoformat(), "market_open": market_open, "most_days": self.most_days(None)}
 

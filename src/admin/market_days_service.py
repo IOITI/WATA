@@ -18,6 +18,11 @@ kept in memory only.
 newest finished run of one combination made by itself. A sweep, a stress or a day on paper is not a row. The lock
 box's days show what kind of day they were, never a result.
 
+**The day map** (Claude's and the AI agent's, src/admin/mcp_server/tools/day_map.py) reads every configuration, and
+each session from the newest of its runs that tested it (``_joined_results``): a configuration run again on the days
+since would otherwise lose what it did on the days before. A forward check's run counts among them: the candidate as
+it is, on the days after its conclusion.
+
 **What a backtest's own files hold of it**: a run's days are grouped by their session's shape, size and gap, which
 the run does not work out: ``kinds_between`` hands them to it when it starts, as the page has them then, with the
 digest of what typed them. A threshold changed later does not reach the runs made before; their page says so.
@@ -61,16 +66,17 @@ from zoneinfo import ZoneInfo
 
 from starlette.concurrency import run_in_threadpool
 
-from src.admin import asset_bars
+from src.admin import asset_bars, day_risk
 from src.admin import market_day_early as first_looks
 from src.admin import market_day_features as kinds
 from src.admin import market_day_results as outcomes
+from src.admin.market_day_notes import DayNotes
 from src.admin import market_day_twins as twin_days
 from src.admin.backtest_configurations import BASE_KEYS
 from src.admin.data import CAPITAL, DUKASCOPY, AssetNotFound, aggregate, ref_of
 from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun
 from src.admin.paper import index_asset
-from src.admin.processes import read_json, utc, write_json
+from src.admin.processes import DONE, read_json, utc, write_json
 from src.release.guards import rule_config, trading_hours, trading_timezone
 from src.trade import macro_calendar, market_calendar
 
@@ -90,6 +96,9 @@ DEFAULT_PICKED = 3
 LISTING_SECONDS = 60
 TODAY_SECONDS = 60
 KEPT = 48
+# The sessions whose results stay in memory, all runs together (about 5 kB each, 60 MB): the day map reads every
+# configuration's runs, many of a few weeks, and a run of a year weighs as five of those.
+KEPT_SESSIONS = 12_000
 MINUTE_BARS_MOST = 4000
 MINIMUM_DAYS = (2, 60)
 MIN_COVERAGE = (0.5, 1.0)
@@ -101,6 +110,12 @@ DAY_KINDS_VERSION = 1
 REAL, PAPER = "real", "paper"
 RULE_ROWS = {REAL: "real trades", PAPER: "on paper"}
 LIVE = "live"
+# A request's ``turbos`` when they were made up from the index (src/admin/backtests.py).
+MODELLED = "modelled"
+# What a configuration's run made from another is (src/admin/backtest_nightly.py): a forward check's.
+FORWARD = "forward"
+# What the day map alone reads of a configuration: the page lists it without them.
+MAPPED_KEYS = ("modelled", "chart", "experiment", "decomposes", "runs")
 REAL_SECONDS = 60
 PAPER_NO_ENTRY = "no_entry"
 
@@ -151,6 +166,31 @@ def _seconds(moment) -> float | None:
     if isinstance(moment, datetime):
         return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).timestamp()
     return outcomes.moment_of(moment) if moment else None
+
+
+def _weekdays(first: date | None, last: date | None) -> set[date]:
+    if first is None or last is None:
+        return set()
+    return {day for ahead in range((last - first).days + 1) if (day := first + timedelta(days=ahead)).weekday() < 5}
+
+
+def runs_by_day(latest: dict, lines: list[dict]) -> list[dict]:
+    """
+    The runs a configuration's results are read from on the day map, in the order they are asked: its newest
+    (``latest``), then each older one, or the one that judges it on the days after its conclusion (a forward
+    check's), that tested days those before it here did not. A run of the same days again adds nothing and is not
+    read; a stress, a model check or a calibrated run is not the configuration as it is.
+    """
+    found, covered = [], set()
+    experiments = {line["id"]: line.get("experiment") for line in lines}
+    for line in [latest, *(line for line in lines if line["id"] != latest["id"] and line.get("kind") == "run"
+                           and line.get("state") == DONE and line.get("derived") in (None, FORWARD))]:
+        days = _weekdays(_day(line.get("from")), _day(line.get("to")))
+        if line is latest or days - covered:
+            found.append({"run": line["id"], "from": line.get("from"), "to": line.get("to"), "stale": bool(line.get("stale")),
+                          "experiment": line.get("experiment") or experiments.get(line.get("of"))})
+            covered |= days
+    return found
 
 
 class AssetReader:
@@ -257,6 +297,8 @@ class MarketDaysService:
                  us_calendar=market_calendar.read_market_calendar, releases=macro_calendar.read_calendar):
         self._folder = os.path.join(root, FOLDER)
         self._settings_path = os.path.join(self._folder, "settings.json")
+        # Why a day failed or worked, written by Claude and the AI agent as they analyse it (the day map's notes).
+        self.notes = DayNotes(self._folder)
         self._store = FeatureStore(os.path.join(self._folder, "features"))
         self._config_path = config_path
         self._reader = reader
@@ -571,6 +613,16 @@ class MarketDaysService:
             kept.pop(next(iter(kept)))
         kept[key] = value
 
+    def _keep_results(self, key, found: dict | None) -> None:
+        """A run's results kept in memory, the first read let go past ``KEPT_SESSIONS`` sessions in all."""
+        def size(results: dict | None) -> int:
+            return max(1, len((results or {}).get("sessions") or {}))
+
+        self._results[key] = found
+        held = sum(size(results) for results in self._results.values())
+        while held > KEPT_SESSIONS and len(self._results) > 1:
+            held -= size(self._results.pop(next(iter(self._results))))
+
     async def _under_way(self, asset: dict, windows: list[kinds.Window], digest: str, sessions: dict, others: list[dict],
                          now: float) -> tuple[date, dict] | None:
         """Today's session until it is kept: its figures so far, read again each minute."""
@@ -756,6 +808,13 @@ class MarketDaysService:
 
     # ── the backtests ──
 
+    async def _strategies(self) -> list[dict]:
+        """
+        The day map's configurations: every one but the runs made again without the day's caps, which say what a
+        run's entries were worth and are nothing to choose for a day: without a target, they outrank the others.
+        """
+        return [candidate for candidate in await self._candidates() if not candidate["decomposes"]]
+
     async def _candidates(self) -> list[dict]:
         """Each configuration that can be a row: its newest finished run of one combination made by itself."""
         if self._configurations is None or self._backtests is None:
@@ -770,12 +829,22 @@ class MarketDaysService:
             if item.get("kind") != "run" or latest.get("kind") != "run" or latest.get("paper") \
                     or any(latest.get(key) for key in BASE_KEYS):
                 continue
+            asset = (latest.get("chart") or {}).get("asset") or {}
             found.append({
                 "id": item["id"], "name": item.get("name") or item["id"], "run": latest["id"],
                 "from": latest.get("from"), "to": latest.get("to"), "stale": bool(latest.get("stale")),
+                # What its results rest on: turbos made up from the index, the index's history its script read.
+                "modelled": latest.get("turbos") == MODELLED,
+                "chart": ref_of(asset["provider"], asset["key"]) if asset.get("provider") and asset.get("key") else None,
+                # The experiment of the journal its run was asked for (Claude's and the agent's runs have one).
+                "experiment": latest.get("experiment"),
+                # The run it was made again from without the day's caps (backtest_derive kind caps_off).
+                "decomposes": latest.get("decomposes"),
                 "nightly": bool((item.get("nightly") or {}).get("on")), "indice": item.get("indice"),
                 "total_percent": (latest.get("headline") or {}).get("total_percent"),
                 "distinct": item.get("distinct") or [],
+                # The runs the day map reads its sessions from; the page's rows are its newest run alone.
+                "runs": runs_by_day(latest, item.get("runs") or []),
             })
 
         def avoiding() -> None:
@@ -825,12 +894,28 @@ class MarketDaysService:
             try:
                 days = await run_in_threadpool(self._backtests.days, candidate["run"])
                 trades = await run_in_threadpool(self._backtests.trades, candidate["run"])
+                cap = day_risk.cap_of(await run_in_threadpool(self._backtests.settings_of, candidate["run"]))
                 spans = self._spans(first - timedelta(days=1), last + timedelta(days=1), windows, trading_zone)
-                found = outcomes.session_results(days, trades, spans, first_looks.MINUTES)
+                found = outcomes.session_results(days, trades, spans, first_looks.MINUTES, cap=cap)
             except (NotPossible, UnknownRun):
                 found = None
-        self._remember(self._results, key, found)
+        self._keep_results(key, found)
         return found
+
+    async def _joined_results(self, candidate: dict, windows: list[kinds.Window], digest: str,
+                              trading_zone: str) -> dict | None:
+        """
+        A configuration's result in each session by the newest of its runs that tested it, each session naming that
+        run (``of``); None when none of them can be read.
+        """
+        sessions: dict[str, dict] = {}
+        for run in candidate["runs"]:
+            results = await self._run_results(run, windows, digest, trading_zone)
+            for day, session in ((results or {}).get("sessions") or {}).items():
+                held = sessions.get(day)
+                if held is None or (held["status"] != outcomes.TESTED and session["status"] == outcomes.TESTED):
+                    sessions[day] = {**session, "of": {key: run[key] for key in ("run", "stale", "experiment")}}
+        return {"sessions": sessions} if sessions else None
 
     async def _rule_rows(self) -> list[dict]:
         """A real and a paper row for each rule that is live, from the moment it went live."""
@@ -959,15 +1044,21 @@ class MarketDaysService:
 
         days, trades = await run_in_threadpool(read)
         found = outcomes.session_results(days, trades, lived, first_looks.MINUTES)
-        self._remember(self._results, key, found)
+        self._keep_results(key, found)
         return found
 
-    async def _results_of(self, row: dict, windows: list[kinds.Window], digest: str, trading_zone: str) -> dict | None:
-        """A row's result in each window of each session: a configuration's newest run, or a live rule's own."""
+    async def _results_of(self, row: dict, windows: list[kinds.Window], digest: str, trading_zone: str,
+                          mapped: bool = False) -> dict | None:
+        """
+        A row's result in each window of each session: a configuration's newest run (``mapped``: each session by the
+        newest of its runs that tested it), or a live rule's own.
+        """
         if row.get("kind") == REAL:
             return await self._real_results(row, windows, digest, trading_zone)
         if row.get("kind") == PAPER:
             return await self._paper_results(row, windows, digest, trading_zone)
+        if mapped:
+            return await self._joined_results(row, windows, digest, trading_zone)
         return await self._run_results(row, windows, digest, trading_zone)
 
     @staticmethod
@@ -992,7 +1083,7 @@ class MarketDaysService:
         if session is None or session.get("status") != outcomes.TESTED:
             return None
         found = session["windows"].get(window)
-        return None if found is None else {**found, "partial": session["partial"]}
+        return None if found is None else {**found, "partial": session["partial"], **(session.get("of") or {})}
 
     @staticmethod
     def _label(row: dict, by: str) -> str | None:
@@ -1185,7 +1276,9 @@ class MarketDaysService:
             "from": within[0]["day"] if within else None, "to": within[-1]["day"] if within else None,
             "first": rows[0]["day"] if rows else None, "last": rows[-1]["day"] if rows else None,
             "sessions": sessions,
-            "configurations": candidates, "picked": [candidate["id"] for candidate in picked],
+            "configurations": [{key: value for key, value in candidate.items() if key not in MAPPED_KEYS}
+                               for candidate in candidates],
+            "picked": [candidate["id"] for candidate in picked],
             "rules": [self._described_rule(row) for row in live_rules], "real": real,
             "outside": {candidate["id"]: (results[candidate["id"]] or {}).get("outside", 0) for candidate in listed},
             "matrix": table,
@@ -1200,11 +1293,12 @@ class MarketDaysService:
         }
 
     async def day(self, day: date, *, asset: str | None = None, configurations: list[str] | None = None,
-                  every: bool = False, real: bool = True) -> dict:
+                  every: bool = False, real: bool = True, mapped: bool = False) -> dict:
         """
         A session whole: each window's figures, what the sessions before add, its type and why, its minute bars
         with the average price, the releases scheduled, and how the backtests did on it (``every``: every
-        configuration that tested it, not the picked ones alone; ``real``: with each live rule's real trades and
+        configuration that tested it, not the picked ones alone; ``mapped``: every one of the day map's
+        (``_strategies``), by the newest of its runs that tested it; ``real``: with each live rule's real trades and
         day on paper).
         """
         config = self._config()
@@ -1231,15 +1325,15 @@ class MarketDaysService:
         digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
         box = self._lockbox()
         locked = self._locked(box, name)
-        candidates = await self._candidates()
-        picked = candidates if every else self._picked(candidates, configurations)
+        candidates = await (self._strategies() if mapped else self._candidates())
+        picked = candidates if every or mapped else self._picked(candidates, configurations)
         of_rules = await self._rule_rows() if real else []
         ranking, untested = {window.name: [] for window in windows}, []
         run_day = self._spans(day, day, windows, trading_zone).get(name, {}).get("run_day")
         if not locked:
             paper = await self._paper_days() if of_rules else {}
             for candidate in of_rules + picked:
-                results = await self._results_of(candidate, windows, digest, trading_zone)
+                results = await self._results_of(candidate, windows, digest, trading_zone, mapped)
                 session = ((results or {}).get("sessions") or {}).get(name)
                 if session is None or session.get("status") != outcomes.TESTED:
                     # A live rule's row says nothing of a session it has no result on: before it was live, or not over.
@@ -1247,7 +1341,8 @@ class MarketDaysService:
                         untested.append({"configuration": candidate["id"], "name": candidate["name"], "run": candidate["run"],
                                          "status": (session or {}).get("status")})
                     continue
-                run, stale, about = candidate["run"], candidate["stale"], {}
+                of = session.get("of") or candidate
+                run, stale, about = of["run"], of["stale"], {}
                 if candidate.get("kind"):
                     about = {"kind": candidate["kind"], "rule": candidate["rule"]}
                     on_paper = next((each for each in paper.get(candidate["rule"]) or [] if each.get("day") == run_day), {})
@@ -1260,6 +1355,8 @@ class MarketDaysService:
                             "configuration": candidate["id"], "name": candidate["name"], "run": run,
                             "run_day": run_day, **about,
                             "stale": stale, "partial": session["partial"],
+                            "modelled": bool(candidate.get("modelled")), "chart": candidate.get("chart"),
+                            "experiment": of.get("experiment"),
                             **{key: value for key, value in result.items() if key != "trade_ids"},
                         })
         place = order.index(name) if name in order else -1
@@ -1287,12 +1384,13 @@ class MarketDaysService:
         }
 
     async def alike(self, day: date, *, asset: str | None = None, window: str | None = None,
-                    configurations: list[str] | None = None, real: bool = True) -> dict:
+                    configurations: list[str] | None = None, real: bool = True, mapped: bool = False) -> dict:
         """
         What a session looked like after its first 30 and 60 minutes with how the sessions that looked so ended,
         and the sessions that look like it: as a whole, and by how it started (its gap, the session before, its
-        first hour), each with its type and the listed rows' results on it. Through one window; read from the
-        reference (the other index's sessions before this one's first, said borrowed).
+        first hour), each with its type and the listed rows' results on it (``mapped``: every one of the day map's,
+        with what the whole day risked). Through one window; read from the reference (the other index's sessions
+        before this one's first, said borrowed).
         """
         config = self._config()
         settings = self._read_settings(config)
@@ -1305,10 +1403,12 @@ class MarketDaysService:
         if own is None or own.get("borrowed"):
             raise NoSuchSession(name)
         seen = first_looks.early_of(analysis["pairs"], name, analysis["skills"])
-        candidates = await self._candidates()
-        listed = (await self._rule_rows() if real else []) + self._picked(candidates, configurations)
+        candidates = await (self._strategies() if mapped else self._candidates())
+        listed = (await self._rule_rows() if real else []) + (candidates if mapped else self._picked(candidates, configurations))
+        kept = ("percent", "trades", "wins", *(("lowest", "drawdown") if mapped else ()))
         digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
-        results = {candidate["id"]: await self._results_of(candidate, windows, digest, trading_zone) for candidate in listed}
+        results = {candidate["id"]: await self._results_of(candidate, windows, digest, trading_zone, mapped)
+                   for candidate in listed}
         box = self._lockbox()
 
         def described(twin: dict, minutes: int | None) -> dict:
@@ -1321,7 +1421,10 @@ class MarketDaysService:
                     # By how it started: only what was bought after the minutes the sessions are compared on.
                     counted = result if result is None or minutes is None else (result.get("after") or {}).get(str(minutes))
                     if counted is not None:
-                        of_day[candidate["id"]] = {key: counted[key] for key in ("percent", "trades", "wins")}
+                        of_day[candidate["id"]] = {
+                            **{key: counted[key] for key in kept if key in counted},
+                            **({"run": result["run"], "experiment": result["experiment"]} if mapped else {}),
+                        }
             return {
                 **twin, "weekday": other["weekday"], "shape": kind.get("shape"), "direction": kind.get("direction"),
                 "size": kind.get("size"), "borrowed": bool(other.get("borrowed")),
@@ -1359,10 +1462,122 @@ class MarketDaysService:
             "status": own["status"], "lockbox": self._locked(box, name),
             "reference": {"sessions": analysis["sessions"], "borrowed": analysis["borrowed"], "first": analysis["first"]},
             "early": seen, "twins": ways, "most": twin_days.TWINS,
-            "rows": [{"id": candidate["id"], "name": candidate["name"], **({"kind": candidate["kind"], "rule": candidate["rule"]}
-                                                                         if candidate.get("kind") else {})}
+            "rows": [{"id": candidate["id"], "name": candidate["name"], "run": candidate.get("run"),
+                      "experiment": candidate.get("experiment"), "modelled": bool(candidate.get("modelled")),
+                      "chart": candidate.get("chart"), **({"kind": candidate["kind"], "rule": candidate["rule"]}
+                                                          if candidate.get("kind") else {})}
                      for candidate in listed],
         }
+
+    # ── the day map: every configuration by kind of day, the days alike, the notes ──
+
+    async def by_kind(self, *, shape: str | None = None, size: str | None = None, gap: str | None = None,
+                      before: str | None = None, first: date | None = None, last: date | None = None,
+                      asset: str | None = None, window: str | None = None) -> dict:
+        """
+        Every configuration on the sessions of one kind of day (a ``shape``, a ``size``, a ``gap``, the size of the
+        session ``before``, any of them together), each session by the newest of its runs that tested it (``run``
+        the newest of them, ``other_runs`` the others): how many sessions it tested, their mean and median, how many
+        went up, its best and worst, what they risked; and whether choosing by that kind holds on later sessions
+        (``kind_table``). Lock-box sessions are counted, never read.
+        """
+        wanted = {"shape": shape, "size": size, "gap": gap, "before": before}
+        known = {"shape": kinds.SHAPES, "size": kinds.SIZES, "gap": kinds.GAPS, "before": kinds.SIZES}
+        if not any(wanted.values()):
+            raise InvalidRequest("Name the kind of day: a shape, a size, a gap, or the size of the session before")
+        for name, value in wanted.items():
+            if value is not None and value not in known[name]:
+                raise InvalidRequest(f"{name} is one of {', '.join(known[name])}")
+        if first is not None and last is not None and last < first:
+            raise InvalidRequest("The period ends before it starts")
+        config = self._config()
+        settings = self._read_settings(config)
+        found_asset = self._asset(config, asset)
+        windows = settings["windows"]
+        chosen = next((entry for entry in windows if entry.name == window), windows[0])
+        rows = await self._rows(config, settings, found_asset, chosen.name)
+
+        def of_kind(row: dict) -> bool:
+            kind, context = row.get("type") or {}, row.get("context") or {}
+            said = {"shape": kind.get("shape"), "size": kind.get("size"), "gap": context.get("gap"),
+                    "before": (row.get("before") or {}).get("size")}
+            return all(value is None or said[name] == value for name, value in wanted.items())
+
+        sessions = [row["day"] for row in rows
+                    if row["status"] == kinds.TYPED and row["us"] != kinds.US_CLOSED and of_kind(row)
+                    and (first is None or row["day"] >= first.isoformat()) and (last is None or row["day"] <= last.isoformat())]
+        box = self._lockbox()
+        days = [day for day in sessions if not self._locked(box, day)]
+        digest, trading_zone = kinds.windows_digest(windows), trading_timezone(config)
+        listed = []
+        for candidate in await self._strategies():
+            results = await self._results_of(candidate, windows, digest, trading_zone, mapped=True)
+            found = {day: result for day in days if (result := self._result_of(results, day, chosen.name)) is not None}
+            if found:
+                by_run = {result["run"]: result for result in found.values()}
+                runs = sorted(by_run, reverse=True)
+                listed.append({"configuration": candidate["id"], "name": candidate["name"], "run": runs[0],
+                               "other_runs": runs[1:], "stale": any(result["stale"] for result in by_run.values()),
+                               "modelled": candidate["modelled"], "chart": candidate["chart"],
+                               "experiment": by_run[runs[0]]["experiment"], "results": found})
+        table = outcomes.kind_table(listed, days, settings["minimum_days"])
+        return {
+            "asset": ref_of(found_asset["provider"], found_asset["key"]), "window": chosen.name,
+            "kind": {name: value for name, value in wanted.items() if value is not None},
+            "period": {"from": first.isoformat() if first else None, "to": last.isoformat() if last else None},
+            # Every session of the kind; those of the lock box among them are counted, never read.
+            "sessions": len(sessions), "lockbox": len(sessions) - len(days),
+            "first": days[0] if days else None, "last": days[-1] if days else None,
+            "rows": table["rows"], "check": table["check"],
+        }
+
+    async def similar(self, day: date, *, asset: str | None = None, window: str | None = None) -> dict:
+        """
+        The sessions that look like ``day`` (``alike``'s twins, as a whole and by how it started), each with every
+        configuration's result on it, its best and its worst, and the notes kept on it. By how it started, a result
+        is of what was bought after the minutes compared: a configuration that bought nothing by then says nothing,
+        and ``bought_after`` how many did, beside how many tested the session (``tested_by``).
+        """
+        found = await self.alike(day, asset=asset, window=window, real=False, mapped=True)
+        names = {row["id"]: {key: row.get(key) for key in ("name", "run", "experiment", "modelled", "chart")}
+                 for row in found["rows"]}
+        twins = [twin for way in found["twins"].values() for twin in [*way["twins"], *([way["nearest"]] if way.get("nearest") else [])]]
+        notes = await run_in_threadpool(self.notes.of_days, [found["day"], *(twin["day"] for twin in twins)])
+        for name, way in found["twins"].items():
+            for twin in [*way["twins"], *([way["nearest"]] if way.get("nearest") else [])]:
+                ranked = outcomes.ranking([{"configuration": key, **names.get(key, {}), **result}
+                                           for key, result in twin["results"].items()
+                                           if name != twin_days.START or result["trades"]])
+                twin["tested_by"] = len(twin["results"])
+                twin["bought_after"] = len(ranked) if name == twin_days.START and twin["results"] else None
+                twin["best"] = ranked[0] if ranked else None
+                twin["worst"] = ranked[-1] if len(ranked) > 1 else None
+                twin["notes"] = notes.get(twin["day"], [])
+        found["notes"] = notes.get(found["day"], [])
+        return found
+
+    async def day_notes(self, *, first: date | None = None, last: date | None = None, days: list[str] | None = None,
+                        cause: str | None = None, offset: int = 0, limit: int = 100) -> dict:
+        return await run_in_threadpool(lambda: self.notes.read(first=first, last=last, days=days, cause=cause,
+                                                               offset=offset, limit=limit))
+
+    async def add_note(self, *, by: str, day: date, window: str = "day", causes: list[str], text: str,
+                       runs: list[str] | None = None, experiment: str | None = None, task: str | None = None,
+                       asset: str | None = None) -> dict:
+        """A note on a session of the index: a window it has, never a day of the lock box."""
+        config = self._config()
+        settings = self._read_settings(config)
+        found_asset = self._asset(config, asset)
+        names = [entry.name for entry in settings["windows"]]
+        if window not in names:
+            raise InvalidRequest(f"window is one of {', '.join(names)}")
+        rows = await self._rows(config, settings, found_asset, names[0])
+        if day.isoformat() not in {row["day"] for row in rows}:
+            raise NoSuchSession(day.isoformat())
+        if self._locked(self._lockbox(), day.isoformat()):
+            raise NotPossible("A day of the lock box is never noted: its results are kept for a candidate's last check")
+        return await run_in_threadpool(lambda: self.notes.add(by=by, day=day, window=window, causes=causes, text=text,
+                                                              runs=runs, experiment=experiment, task=task))
 
     async def today(self, asset: str | None = None) -> dict:
         """

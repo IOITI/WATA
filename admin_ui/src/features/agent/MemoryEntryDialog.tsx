@@ -1,6 +1,7 @@
 // An entry of the AI agent's memory written or changed by the operator: its name (made from its description until
-// typed), kind, line and text, and whether the agent may only read it. A change is sent with the revision the page
-// showed: one the agent made meanwhile is never written over unread (409).
+// typed), kind, line and text, and whether the agent and Claude may only read it. A change is sent with the revision
+// the page showed: one the agent or Claude made meanwhile is never written over unread (409). A finding keeps its last
+// review, which only Claude writes.
 
 import {
   Alert,
@@ -22,7 +23,17 @@ import { useId, useState } from 'react'
 import { ApiError, api } from '@/lib/api'
 import type { AgentMemoryDraft, AgentMemoryEntry, AgentMemoryKind } from '@/lib/types'
 
-import { draftOf, draftProblem, KIND_HINT, KIND_LABEL, KINDS, MAX_NAME, nameFrom, nameProblem } from './memoryModel'
+import {
+  draftOf,
+  draftProblem,
+  KIND_HINT,
+  KIND_LABEL,
+  KINDS,
+  MAX_NAME,
+  nameFrom,
+  nameProblem,
+  reviewSaid,
+} from './memoryModel'
 
 function errorText(error: Error | null, describe: (error: unknown) => string): string | null {
   if (error instanceof ApiError && error.status === 409) {
@@ -125,6 +136,13 @@ export function MemoryEntryDialog({ entry, limits, open, onClose, onSaved }: {
             onChange={(kind) => change({ kind })}
           />
           <FormDescription>{KIND_HINT[draft.kind]}</FormDescription>
+          {entry?.review && (
+            <FormDescription>
+              {draft.kind === 'finding'
+                ? `Its last review stays: ${reviewSaid(entry.review)}.`
+                : 'Another kind than a finding has no review: its last one goes.'}
+            </FormDescription>
+          )}
         </FormItem>
         <FormItem>
           <FormLabel htmlFor={`${id}-body`}>What it should remember</FormLabel>
@@ -142,8 +160,8 @@ export function MemoryEntryDialog({ entry, limits, open, onClose, onSaved }: {
           </FormDescription>
         </FormItem>
         <Switch
-          label="The agent may only read it"
-          description="Locked, it is read at each conversation and never changed or forgotten by the agent."
+          label="The agent and Claude may only read it"
+          description="Locked, it is read at each conversation and never changed by the agent or Claude, nor forgotten by the agent."
           checked={draft.locked}
           onChange={(locked) => change({ locked })}
         />

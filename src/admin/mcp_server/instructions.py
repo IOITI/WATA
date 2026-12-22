@@ -20,13 +20,14 @@ within 50 s: a study not done by 45 s comes back as a job, which job_wait answer
 
 # The research loop, tool by tool.
 LOOP = """\
-Start with `status`, then `memory_list`: what WATA's AI agent and the operator kept between conversations (read \
-what bears on the work with `memory_read`; only they change it). The loop:
+Start with `status`, then `memory_list`: what the operator, WATA's AI agent and Claude kept (`memory_read`; \
+`memory_write` keeps a finding or a lesson). The agent's research tasks: `task_get`. Which configuration did best \
+on which kind of day: `day_map`. The loop:
 1. `exp_new`: a hypothesis the data can refute, its family, the days it came from. Every run and sweep counts as \
 trials of the family; configurations tried elsewhere too, once written down with `exp_trials`.
 2. The strategy: `pine_check`, `pine_run` (plots and alerts on recorded bars), `pine_signals` (what a rule would \
-raise), then `pine_save`. A day is read on `chart_view` (as a backtest ran it, a run's trades on it, with a \
-picture) before a change is made for it.
+raise), then `pine_save`. A day is read on `chart_view` (as a backtest ran it, with a picture) before a change \
+is made for it.
 3. `backtest_start` (the Backtests form's body; `backtest_options` lists the settings; a run starts with \
 1,000 € unless changes.capital says another), `backtest_wait`, then `backtest_result`: the edge of the entries \
 first, then random entries, risk, regimes, trades.
@@ -36,10 +37,9 @@ overfitting and the deflated Sharpe ratio.
 check of a recorded run (`backtest_derive` kind model_check).
 6. `exp_conclude`: kept (its candidate run, judged on the days after it), rejected or inconclusive, with what \
 it rests on.
-7. What survives may become one of Claude's shadow rules, once the operator switched them on: `rule_shadow_save` \
+7. What survives may become a shadow rule of Claude's, if the operator allows them: `rule_shadow_save` \
 (the engine journals its signals, never sends them), a run made from it (`source.from_rule`) set as its \
-reference (`rule_set_reference`), then `edge_watch` on its paper trades, and its report since it was made \
-(`paper.report.run_id`)."""
+reference (`rule_set_reference`), then `edge_watch` on its paper trades, and its report (`paper.report.run_id`)."""
 
 # The bar a result must clear, mirrored by admin_ui/src/features/backtests/verdict.ts and src/admin/run_verdict.py
 # (held together by verdictParity.json): a change to one is made in the others. The admin's AI agent
@@ -69,7 +69,9 @@ RESEARCH_PROMPT = """\
 Work on WATA's strategies through the `wata` tools, on the live server's data, as follows.
 
 1. `status`: what data there is (recorded days per source), the queue, the lock box and the open experiments. \
-Then `memory_list`, and `memory_read` of what bears on the work: what WATA's AI agent and the operator kept.
+Then `memory_list`, and `memory_read` of what bears on the work: what the operator, WATA's AI agent and Claude \
+kept. When the work is one of WATA's research tasks (`task_get`), its brief is the contract: every experiment and \
+run names it (task_id), and each iteration is noted (`task_note`).
 2. `exp_new` before running anything: a title, a hypothesis the data can refute, and a family (the idea it \
 belongs to). Every run counts 1 trial of the family, every sweep its combinations; the overfitting figures are \
 corrected with that count. Configurations screened outside the server's runs (a port on the Mac, by hand) are \
@@ -87,8 +89,9 @@ walk-forward, the probability of overfitting and the deflated Sharpe ratio.
 6. Before keeping anything: `backtest_derive` neighbours (a plateau, or a peak among worse values?) and stress \
 (each order later, each fill dearer). Before believing a run on made-up turbos, a model check of a run on the \
 recorded ones (`backtest_derive` kind model_check, then `backtest_result` part model_check).
-7. `exp_conclude` with the verdict and what it rests on, then tell the operator: what was tried, what survived, \
-on how many days. Recorded turbos only start on 2026-10-13.
+7. `exp_conclude` with the verdict and what it rests on; what it taught goes in the memory (`memory_write`), what \
+a day showed on the day map (`day_map_note`). Then tell the operator: what was tried, what survived, on how many \
+days. Recorded turbos only start on 2026-10-13.
 8. A strategy that survives may become a shadow rule (`rule_shadow_save`, when the operator has switched those \
 on): it journals its signals without sending them, and `edge_watch` judges its paper trades against the backtest. \
 Going live is the operator's alone.

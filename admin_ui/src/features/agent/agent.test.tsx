@@ -184,6 +184,40 @@ const TASK_CONVERSATION: AgentConversation = {
   ],
 }
 
+// Tasks Claude works on from outside WATA: one of its own, asked nothing of the agent; one the agent is asked in,
+// Claude waiting for its request's end; one Claude concluded.
+const CLAUDES_ID = '20261028-170000-7c8d9e'
+const CLAUDES: AgentConversation = {
+  ...CONVERSATION, id: CLAUDES_ID, title: 'Halve the fall of 2 Nov', subject: null, proposals: [], requests: [], cost_usd: 0,
+  context: null,
+  task: {
+    goal: 'Halve the fall of 2 Nov, on the recorded turbos alone', budget: { usd: 0, backtests: 40, hours: 10 },
+    state: 'working', worker: 'claude', claude: { via: 'claude-mac', since: '2026-10-28T17:00:00Z' },
+    started_at: '2026-10-28T17:00:00Z', deadline: '2126-10-29T03:00:00Z', spent_usd: 0, backtests: 1, requests: 0,
+    ended_at: null, ended_because: null, conclusion: null, follows: TASK_ID,
+  },
+  claude_work: [
+    { at: '2026-10-28T17:00:00Z', event: 'took', via: 'claude-mac', from: null },
+    ...['The baseline falls to -21 % on 2 Nov.', 'Three late entries lose it.', '**A stop at -8 %** halves it.', 'It holds elsewhere.']
+      .map((said, place) => ({ at: `2026-10-28T17:${10 + place}:00Z`, event: 'note' as const, via: 'claude-mac', text: said })),
+    { at: '2026-10-28T17:20:00Z', event: 'run', via: 'claude-mac', run: RUN, tool: 'backtest_start' },
+  ],
+}
+const WAITED_ID = '20261028-180000-8d9e0f'
+const WAITED: AgentConversation = {
+  ...TASK_CONVERSATION, id: WAITED_ID, status: 'running',
+  task: { ...TASK_CONVERSATION.task!, worker: 'agent', handover: { via: 'claude-mac', asked_at: '2026-10-28T18:00:00Z' } },
+}
+const CONCLUDED_ID = '20261028-190000-9e0f1a'
+const CONCLUDED: AgentConversation = {
+  ...CLAUDES, id: CONCLUDED_ID,
+  task: {
+    ...CLAUDES.task!, state: 'done', ended_at: '2026-10-28T19:00:00Z', followed_by: CLAUDES_ID, follows: null,
+    conclusion: { conclusion: 'A stop at -8 % holds on 22 days.', runs_kept: [RUN], next_steps: 'Ten days more.', by: 'claude:claude-mac',
+      next_hypotheses: [{ title: 'A stop by volatility', hypothesis: 'It holds', family: 'stops' }] },
+  },
+}
+
 const CONTEXT: AgentContext = {
   model: 'claude-opus-5-5', label: 'Claude Opus 5.5', window: 1_000_000, answer_room: 64_000, how: 'counted',
   total: 84_213, cleared: 12_400, clearing: { from_tokens: 150_000, keep_tool_uses: 8 }, unread: [],
@@ -221,11 +255,13 @@ const ATTACHED: AgentConversation = {
 
 let sent: { method: string; path: string; body: unknown }[] = []
 let state: AgentState = STATE
+let listed: AgentConversationListed[] = [LISTED]
 // Whether the dashboard's pause is refused, as the server refuses an action whose situation changed.
 let refusePause = false
 
 function serve() {
   sent = []
+  listed = [LISTED]
   refusePause = false
   const json = (body: unknown, status = 200) =>
     new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -239,7 +275,7 @@ function serve() {
     const route = url.pathname
     if (route === '/api/agent') return json(state)
     if (route === '/api/agent/pause' || route === '/api/agent/resume') return json({ pause: route.endsWith('pause') ? { since: '2026-10-28T09:00:00Z', by: '10.8.0.2' } : null })
-    if (route === '/api/agent/conversations' && method === 'GET') return json({ items: [LISTED] })
+    if (route === '/api/agent/conversations' && method === 'GET') return json({ items: listed })
     if (route === '/api/agent/conversations' && method === 'POST') return json({ ...LISTED, id: NEW_ID, status: 'queued' }, 201)
     if (route === `/api/agent/conversations/${ID}`) return json(CONVERSATION)
     if (route === `/api/agent/conversations/${NEW_ID}`) {
@@ -297,6 +333,10 @@ function serve() {
     if (route === '/api/agent/tasks') return json({ ...LISTED, id: TASK_ID, status: 'queued', task: TASK_CONVERSATION.task }, 201)
     if (route === `/api/agent/conversations/${TASK_ID}`) return json(TASK_CONVERSATION)
     if (route === `/api/agent/conversations/${TASK_ID}/task/stop`) return json({ ...LISTED, id: TASK_ID })
+    if (route === `/api/agent/conversations/${CLAUDES_ID}`) return json(CLAUDES)
+    if (route === `/api/agent/conversations/${CLAUDES_ID}/task/agent`) return json({ ...LISTED, id: CLAUDES_ID, status: 'queued' })
+    if (route === `/api/agent/conversations/${WAITED_ID}`) return json(WAITED)
+    if (route === `/api/agent/conversations/${CONCLUDED_ID}`) return json(CONCLUDED)
     if (route.startsWith('/api/ta/scripts/')) return json({ number: 1, saved_at: 'x', size: 10, sha256: 'x', source: '//@version=6\nindicator("x")\n' })
     if (route === '/api/agent/artefacts') return json({ items: [] })
     if (route === `/api/agent/conversations/${ID}/context`) return json(CONTEXT)
@@ -697,6 +737,81 @@ describe('the AI agent', () => {
 
     await waitFor(() => expect(sent.find((request) => request.path === `/api/agent/conversations/${ASKING_ID}/task/answer`)?.body)
       .toEqual({ answer: 'Slow' }))
+  })
+
+  it('shows a task Claude works on from outside WATA, what it noted and ran, and asks the agent nothing', async () => {
+    const user = userEvent.setup()
+    renderAt(`/agent/${CLAUDES_ID}`)
+
+    const did = await screen.findByRole('region', { name: 'What Claude did' })
+    // The newest notes first, their Markdown drawn, the earlier ones folded.
+    const notes = within(did).getAllByRole('listitem').map((note) => note.textContent)
+    expect(notes[0]).toContain('It holds elsewhere.')
+    expect(within(did).getByText('A stop at -8 %').tagName).toBe('STRONG')
+    expect(within(did).getByText('One note before these')).toBeInTheDocument()
+    expect(within(did).getByRole('link', { name: RUN })).toBeInTheDocument()
+    expect(screen.getByText(/^Claude \(claude-mac\) works on it from outside WATA, which costs none of its dollars/)).toBeInTheDocument()
+    expect(screen.getByText('With Claude')).toBeInTheDocument()
+    // Its goal, which no request of the agent's shows; the task it goes on from; none of its dollars spent.
+    expect(screen.getByText('Halve the fall of 2 Nov, on the recorded turbos alone')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'an earlier task' })).toHaveAttribute('href', `/agent/${TASK_ID}`)
+    expect(screen.getByRole('meter', { name: 'Dollars: None spent' })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('meter', { name: 'Backtests: 1 of 40' })).toBeInTheDocument()
+    // One worker at a time: the field says why it is closed.
+    expect(await screen.findByText(/let the AI agent go on with it first, or ask in a new conversation/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ask the agent again' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Let the AI agent go on' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Let the AI agent go on' })
+    expect(within(dialog).getByText(/^Left of the task: 39 backtests and /)).toBeInTheDocument()
+    const dollars = within(dialog).getByRole('spinbutton', { name: 'Dollars it may spend' })
+    await user.clear(dollars)
+    expect(within(dialog).getByRole('button', { name: 'Let it go on' })).toBeDisabled()
+    await user.type(dollars, '3')
+    await user.tab()
+    await user.click(within(dialog).getByRole('button', { name: 'Let it go on' }))
+
+    await waitFor(() => expect(sent.find((request) => request.path === `/api/agent/conversations/${CLAUDES_ID}/task/agent`)?.body)
+      .toEqual({ usd: 3, model: 'claude-opus-5-5', effort: 'high' }))
+  })
+
+  it("says when Claude takes the agent's task, once its request under way ends", async () => {
+    renderAt(`/agent/${WAITED_ID}`)
+
+    expect(await screen.findByText(/^Claude \(claude-mac\) asked for this task: it goes on with it once/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Let the AI agent go on' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'What Claude did' })).not.toBeInTheDocument()
+  })
+
+  it("shows what Claude concluded, and lets the agent be asked about it", async () => {
+    renderAt(`/agent/${CONCLUDED_ID}`)
+
+    expect(await screen.findByText("Claude's conclusion")).toBeInTheDocument()
+    expect(screen.getByText(/^Done .*, by Claude \(claude-mac\)\.$/)).toBeInTheDocument()
+    expect(screen.getByText('Concluded')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'research queue' })).toHaveAttribute('href', '/agent/queue')
+    expect(screen.getByText(/A stop by volatility/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Another task' })).toHaveAttribute('href', `/agent/${CLAUDES_ID}`)
+    expect(screen.queryByRole('button', { name: 'Let the AI agent go on' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ask the agent again' })).toBeEnabled())
+  })
+
+  it("lists Claude's tasks with the agent's, saying who works on them", async () => {
+    listed = [
+      { ...LISTED, id: CLAUDES_ID, title: 'Halve the fall of 2 Nov', subject: null, outcome: null, requests: 0, cost_usd: 0,
+        by: 'claude:claude-mac', task: CLAUDES.task },
+      { ...LISTED, id: CONCLUDED_ID, title: 'A stop that holds', subject: null, outcome: null, requests: 0, cost_usd: 0,
+        by: 'claude:claude-mac', task: CONCLUDED.task },
+    ]
+    renderAt('/agent')
+
+    const working = (await screen.findByRole('link', { name: 'Halve the fall of 2 Nov' })).closest('tr')!
+    expect(within(working).getByText('Claude works on it')).toBeInTheDocument()
+    expect(within(working).getByText('With Claude')).toBeInTheDocument()
+    const done = screen.getByRole('link', { name: 'A stop that holds' }).closest('tr')!
+    expect(within(done).getByText('Task done')).toBeInTheDocument()
+    expect(within(done).getByText('Claude (claude-mac)')).toBeInTheDocument()
+    expect(within(done).getByText('Concluded')).toBeInTheDocument()
   })
 
   it('adds a routine from a template, its form filled in to change before saving', async () => {

@@ -31,17 +31,16 @@ import { api } from '@/lib/api'
 import type { AgentConversationListed } from '@/lib/types'
 
 import { AgentComposer } from './AgentComposer'
+import { claudeWorks } from './claudeWork'
 import {
   askedBy,
+  conversationSaid,
   costText,
   isUnderWay,
-  OUTCOME_LABEL,
-  STATUS_LABEL,
-  statusTone,
   moreAttached,
   subjectLink,
   subjectSaid,
-  TASK_LABEL,
+  taskLabel,
   taskTone,
 } from './model'
 import { TaskForm } from './TaskForm'
@@ -61,9 +60,10 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
           <Link className="font-medium underline-offset-2 hover:underline" to={`/agent/${encodeURIComponent(row.id)}`}>{row.title}</Link>
           {(row.task || askedBy(row.by)) && (
             <span className="ml-2 inline-flex gap-1 align-middle">
-              {row.task && <Badge variant="outline" tone={taskTone(row.task)}>{TASK_LABEL[row.task.state]}</Badge>}
+              {row.task && <Badge variant="outline" tone={taskTone(row.task)}>{taskLabel(row.task)}</Badge>}
               {row.task?.question && <Badge variant="outline" tone="warning">Asks you</Badge>}
-              {askedBy(row.by) && <Badge variant="outline">{askedBy(row.by)}</Badge>}
+              {/* A task Claude works on says so already. */}
+              {askedBy(row.by) && !claudeWorks(row.task) && <Badge variant="outline">{askedBy(row.by)}</Badge>}
             </span>
           )}
           {row.subject && (
@@ -81,11 +81,10 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
       id: 'status',
       header: 'State',
       accessorFn: (row) => row.status,
-      cell: ({ row }) => (
-        <Badge variant="soft" tone={statusTone(row.status, row.outcome)}>
-          {row.status === 'idle' && row.outcome ? OUTCOME_LABEL[row.outcome] : STATUS_LABEL[row.status]}
-        </Badge>
-      ),
+      cell: ({ row }) => {
+        const said = conversationSaid(row.status, row.outcome, row.task)
+        return <Badge variant="soft" tone={said.tone}>{said.label}</Badge>
+      },
     },
     { id: 'requests', header: 'Requests', accessorFn: (row) => row.requests ?? 0, sortable: true },
     { id: 'cost', header: 'Cost', accessorFn: (row) => row.cost_usd ?? 0, sortable: true, cell: ({ row }) => costText(row.cost_usd) },

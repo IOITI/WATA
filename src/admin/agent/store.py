@@ -4,6 +4,7 @@ The AI agent's files, under ``admin.persistant.agent_path``:
     conversations/<id>/meta.json        what the pages list of it, written whole
     conversations/<id>/messages.jsonl   the Claude API transcript, only ever appended to
     conversations/<id>/activity.jsonl   each step with its moments and outcome, only ever appended to
+    conversations/<id>/claude.jsonl     what Claude did on a research task from outside WATA (its notes, its runs)
     conversations/<id>/proposals.json   what it proposed and what became of it, written whole
     conversations/<id>/files/<file id>  a file the operator attached, sent with each of its requests
     artefacts.jsonl                     what conversations made: runs, scripts, experiments, proposals
@@ -34,7 +35,7 @@ CONVERSATION_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{6}$")
 FILES = ("draft.pine",)
 PROPOSAL_ID = re.compile(r"^p[0-9a-f]{8}$")
 CONVERSATIONS = "conversations"
-JOURNALS = ("messages", "activity")
+JOURNALS = ("messages", "activity", "claude")
 # Where the files the operator attached are kept, each under its own id (src/admin/agent/uploads.py).
 ATTACHMENTS = "files"
 

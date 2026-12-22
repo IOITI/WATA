@@ -414,11 +414,12 @@ class Routines:
     # ── the research queue ──
 
     def _experiment_of(self, conversation_id: str) -> dict | None:
-        """The newest experiment a task opened (``made_via`` its conversation), or None."""
+        """The newest experiment a task opened: ``made_via`` its conversation (the agent's), or opened for it by
+        Claude from outside WATA (``task``, src/admin/agent/shared_tasks.py); None without one."""
         if self._journal is None:
             return None
         made = [experiment for experiment in self._journal.experiments()
-                if experiment.get("made_via") == f"agent:{conversation_id}"]
+                if experiment.get("made_via") == f"agent:{conversation_id}" or experiment.get("task") == conversation_id]
         return made[-1] if made else None
 
     def task_ended(self, conversation_id: str, task: dict) -> None:
@@ -435,9 +436,11 @@ class Routines:
                 else f"The task ended before a conclusion: {task.get('ended_because') or 'ended'}")
         self._queue.settle(conversation_id, done=True, experiment=(experiment or {}).get("id"), conclusion=said)
         today = datetime.fromtimestamp(self._clock(), ZoneInfo("UTC")).date() + timedelta(days=1)
+        # Claude's conclusion (claude:<its token>) or the agent's: the hypotheses filed as theirs.
+        by = conclusion.get("by") if str(conclusion.get("by") or "").startswith("claude:") else f"agent:{conversation_id}"
         for hypothesis in conclusion.get("next_hypotheses") or []:
             try:
-                self._queue.add(hypothesis, f"agent:{conversation_id}", today=today, conversation=conversation_id)
+                self._queue.add(hypothesis, by, today=today, conversation=conversation_id)
             except (InvalidRequest, NotPossible) as e:
                 logger.info(f"A hypothesis of task {conversation_id} was not filed: {e}")
 

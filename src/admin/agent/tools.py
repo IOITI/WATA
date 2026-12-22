@@ -68,8 +68,9 @@ from src.logging_helper.redaction import redact
 # is waited for here. The configurations it screens by eye (pine_signals, chart_view, luxalgo_view) are written down
 # as trials of their family (exp_trials). Claude's own shadow rules are kept as the MCP endpoint keeps them
 # (rule_shadow_*): gated by admin.mcp.shadow_rules, never live, the endpoint's only change of a mode. The Market days
-# page is read as Claude Code reads it (market_days: read only, its thresholds the operator's). Its memory is read
-# as Claude Code reads it (memory_*), when it has its memory.
+# page is read as Claude Code reads it (market_days: read only, its thresholds the operator's), and the day map, on
+# which it keeps notes too (day_map, day_map_note). Its memory is read as Claude Code reads it (memory_*), when it has
+# its memory.
 MEMORY_READS = ("memory_list", "memory_read")
 AGENT_TOOLS = (
     "status", "data_assets", "data_coverage", "data_signals", "data_trades", "data_execution", "data_position",
@@ -79,7 +80,8 @@ AGENT_TOOLS = (
     "backtest_options", "backtest_list", "backtest_result", "backtest_trades", "backtest_days", "backtest_signals",
     "backtest_compare", "backtest_start", "backtest_derive", "backtest_wait",
     "turbo_model", "rule_list", "edge_watch", "rule_compare", "rule_live_check", "rule_shadow_save", "rule_shadow_remove",
-    "rule_set_reference", "market_days", "exp_new", "exp_get", "exp_trials", "exp_conclude", *MEMORY_READS,
+    "rule_set_reference", "market_days", "day_map", "day_map_note", "exp_new", "exp_get", "exp_trials", "exp_conclude",
+    *MEMORY_READS,
 )
 PROPOSE_SCRIPT = "propose_script_change"
 PROPOSE_RULE = "propose_rule_change"
@@ -147,6 +149,8 @@ WAIT_STEP_SECONDS = 40
 DROPPED_ARGUMENTS = {
     "data_signals": ("format",), "data_trades": ("format",), "backtest_trades": ("format",),
     "backtest_days": ("format",), "backtest_signals": ("format",), "backtest_wait": ("seconds",),
+    # A task Claude works on from outside WATA: the agent's own runs and experiments count in its task already.
+    "backtest_start": ("task_id",), "backtest_derive": ("task_id",), "exp_new": ("task_id",),
 }
 DESCRIPTIONS = {
     "pine_get": "One script: its source (the current version, or ``version``), its versions (when, who saved them: "

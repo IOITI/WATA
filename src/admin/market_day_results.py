@@ -25,8 +25,8 @@ import random
 from datetime import datetime, timezone
 from statistics import fmean, median
 
+from src.admin import day_risk
 from src.admin.trade_autopsy import FDR_Q
-from src.backtest.figures import worst_drawdown
 from src.backtest.rules import compounded
 
 TESTED = "tested"
@@ -36,6 +36,8 @@ PERMUTATIONS = 2000
 TIE_POINTS = 0.05
 # A run's trades made off the recorded quotes are said beside its result.
 CARRIED = "carried"
+# The window of the trading hours (market_day_features.default_windows): the one a day's loss cap is set against.
+CAP_WINDOW = "day"
 
 
 def moment_of(text) -> float | None:
@@ -56,14 +58,17 @@ def _later(ordered: list[dict], start: float, minutes: int) -> dict:
     return {"percent": compounded(results), "trades": len(late), "wins": sum(result > 0 for result in results)}
 
 
-def session_results(days: list[dict], trades: list[dict], sessions: dict[str, dict], after: tuple[int, ...] = ()) -> dict:
+def session_results(days: list[dict], trades: list[dict], sessions: dict[str, dict], after: tuple[int, ...] = (),
+                    cap: float | None = None) -> dict:
     """
     A run's result in each window of each session. ``sessions`` gives, by session day, ``{"run_day": the run's day
     the session is tested by, "windows": {name: (start, end)}}``. The answer, by session day, is
     ``{"status", "partial", "windows": {name: {...}}}`` for the sessions whose run day the run has, and
     ``outside``: the trades bought in no window of any session. ``after``: minutes into each window from which
     the trades are counted again alone (``after`` of each result, by minute): what a look at the window's first
-    minutes could have been used for, the trades bought before it left out.
+    minutes could have been used for, the trades bought before it left out. A window with trades also says what they
+    risked on their way (src/admin/day_risk.py); the trading hours' window, how far its lowest stood from the run's
+    day's loss cap ``cap``.
     """
     by_day = {str(day.get("day")): day for day in days}
     found: dict[str, dict] = {}
@@ -101,10 +106,13 @@ def session_results(days: list[dict], trades: list[dict], sessions: dict[str, di
             "profit_loss": round(sum(float(trade.get("profit_loss") or 0) for trade in ordered), 2),
             "trades": len(ordered),
             "wins": sum(result > 0 for result in results),
-            "drawdown": worst_drawdown(results),
+            # Its trades' below, when it has any (day_risk.figures).
+            "drawdown": 0.0,
             "worst_within": round(min(worst), 2) if worst else None,
             "carried": any(CARRIED in (trade.get("flags") or []) for trade in ordered),
             "trade_ids": [trade.get("id") for trade in ordered],
+            **day_risk.figures(results, [trade.get("min_performance_percent") for trade in ordered],
+                               cap if name == CAP_WINDOW else None),
         }
         if after:
             entry["windows"][name]["after"] = {str(minutes): _later(ordered, starts[(session, name)], minutes) for minutes in after}
@@ -220,3 +228,105 @@ def matrix(rows: list[dict], labels: dict[str, str | None], columns: list[str], 
 
 def finite(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+# ── a kind of day, every configuration on it ──
+
+# The share of a kind's sessions, oldest first, its configurations are ranked on; the rest judges that ranking.
+CHOOSE_SHARE = 0.6
+
+
+def kind_figures(results: list[dict]) -> dict:
+    """What a configuration's results on some sessions say: their count, mean, median, ups, extremes and risks."""
+    percents = [float(result["percent"]) for result in results]
+    if not percents:
+        return {"n": 0}
+    lowest = [result["lowest"] for result in results if finite(result.get("lowest"))]
+    drawdowns = [result["drawdown"] for result in results if finite(result.get("drawdown"))]
+    to_cap = [result["to_cap"] for result in results if finite(result.get("to_cap"))]
+    return {
+        "n": len(percents), "mean": round(fmean(percents), 3), "median": round(median(percents), 3),
+        "up": sum(percent > 0 for percent in percents), "best": round(max(percents), 2), "worst": round(min(percents), 2),
+        # How low a session went on its way, and its fall from its own highest, the deepest of each; how many reached
+        # the day's loss cap; how many were up thanks to one trade alone.
+        "lowest": round(min(lowest), 2) if lowest else None,
+        "drawdown": round(min(drawdowns), 2) if drawdowns else None,
+        "cap_reached": sum(value <= 0 for value in to_cap) if to_cap else None,
+        "one_trade": sum(bool(result.get("one_trade")) for result in results),
+    }
+
+
+def _ranks(values: list[float]) -> list[float]:
+    """Each value's rank, 1 the lowest, ties sharing the mean of their ranks."""
+    order = sorted(range(len(values)), key=lambda index: values[index])
+    ranks = [0.0] * len(values)
+    place = 0
+    while place < len(order):
+        end = place
+        while end + 1 < len(order) and values[order[end + 1]] == values[order[place]]:
+            end += 1
+        for index in order[place:end + 1]:
+            ranks[index] = (place + end) / 2 + 1
+        place = end + 1
+    return ranks
+
+
+def rank_correlation(first: list[float], second: list[float]) -> float | None:
+    """Spearman's rank correlation of two lists of one length (three at least); None when either is all the same."""
+    if len(first) != len(second) or len(first) < 3:
+        return None
+    one, other = _ranks(first), _ranks(second)
+    mean_one, mean_other = fmean(one), fmean(other)
+    spread = math.sqrt(sum((value - mean_one) ** 2 for value in one) * sum((value - mean_other) ** 2 for value in other))
+    if spread == 0:
+        return None
+    return round(sum((a - mean_one) * (b - mean_other) for a, b in zip(one, other)) / spread, 3)
+
+
+def kind_table(rows: list[dict], days: list[str], minimum: int = DEFAULT_MINIMUM, share: float = CHOOSE_SHARE) -> dict:
+    """
+    Every configuration on the sessions of one kind (``rows``: ``{"configuration", "name", "results": {day: result}}``,
+    ``days`` the kind's sessions), ranked by its mean, best first. Then whether choosing by that kind of day holds:
+    the sessions cut in time at ``share``, the configurations with ``minimum`` results on each side ranked on the
+    earlier ones and judged on the later ones: where the first of the earlier ranks later, how its later mean stands
+    against the others', and the rank correlation of the two rankings. A choice by kind of day is a selection like
+    any other: only the later sessions say whether it carries.
+    """
+    ordered = sorted(set(days))
+    cut = min(max(1, math.ceil(len(ordered) * share)), max(len(ordered) - 1, 1)) if ordered else 0
+    earlier, later = set(ordered[:cut]), set(ordered[cut:])
+    table = []
+    for row in rows:
+        results = row["results"]
+        table.append({
+            "configuration": row["configuration"], "name": row.get("name"), "run": row.get("run"),
+            "other_runs": row.get("other_runs") or [],
+            "stale": bool(row.get("stale")), "modelled": bool(row.get("modelled")), "chart": row.get("chart"),
+            "experiment": row.get("experiment"),
+            **kind_figures(list(results.values())),
+            "earlier": kind_figures([result for day, result in results.items() if day in earlier]),
+            "later": kind_figures([result for day, result in results.items() if day in later]),
+        })
+    table.sort(key=lambda entry: (-(entry.get("mean") if entry.get("mean") is not None else -math.inf), str(entry.get("name"))))
+    check = {
+        "chosen_on": {"sessions": len(earlier), "from": ordered[0] if earlier else None, "to": ordered[cut - 1] if earlier else None},
+        "judged_on": {"sessions": len(later), "from": ordered[cut] if later else None, "to": ordered[-1] if later else None},
+        "minimum": minimum,
+    }
+    both = [entry for entry in table if entry["earlier"]["n"] >= minimum and entry["later"]["n"] >= minimum]
+    check["compared"] = len(both)
+    if len(both) < 2:
+        check["said"] = "too_few"
+    else:
+        by_earlier = sorted(both, key=lambda entry: (-entry["earlier"]["mean"], str(entry.get("name"))))
+        by_later = sorted(both, key=lambda entry: (-entry["later"]["mean"], str(entry.get("name"))))
+        first = by_earlier[0]
+        later_means = [entry["later"]["mean"] for entry in both]
+        check.update({
+            "first_earlier": first["configuration"], "its_later_rank": by_later.index(first) + 1,
+            "its_later_mean": first["later"]["mean"], "later_median": round(median(later_means), 3),
+            "rank_correlation": rank_correlation([entry["earlier"]["mean"] for entry in both], later_means),
+        })
+        check["said"] = "held" if check["its_later_rank"] <= max(1, len(both) // 3) and first["later"]["mean"] > check["later_median"] \
+            else "did_not_hold"
+    return {"rows": table, "sessions": len(ordered), "check": check}

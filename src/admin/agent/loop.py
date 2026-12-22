@@ -210,6 +210,7 @@ class RequestRun:
         The request as the API is sent it: the memory's list (a conversation's
         first) or what changed in it since, a research task's brief at its
         first request (what the research did so far: src/admin/research_brief.py),
+        what Claude did on a task that is over (src/admin/agent/shared_tasks.py),
         what was attached to it (each thing as one subject is shared, then the
         files, named first, as the transcript keeps them), the prompt, its
         limits.
@@ -228,6 +229,8 @@ class RequestRun:
                 brief = None
             if brief:
                 content.append({"type": "text", "text": brief})
+        if opening.get("told"):
+            content.append({"type": "text", "text": opening["told"]})
         attached = opening.get("attached")
         if attached is None:
             attached = [opening["subject"]] if opening.get("subject") else []

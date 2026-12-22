@@ -16,6 +16,7 @@ import { AttachMenu } from './AttachMenu'
 import { PendingChips } from './AttachedChips'
 import { comparePreset, heldBy, sendBlocked } from './attachments'
 import { ChoiceMenus } from './ChoiceMenus'
+import { claudeHolds } from './claudeWork'
 import { ContextWindow } from './ContextWindow'
 import { TellToggle } from './TellToggle'
 import { askRefusal, choiceOf, isUnderWay, limitsSaid, presetsFor, shortModel, unreadBy, writersOf } from './model'
@@ -83,13 +84,15 @@ export function AgentComposer({ conversation, subject, initialFiles, onStarted, 
     failure: 'inline',
   })
   const busy = !!conversation && isUnderWay(conversation.status)
-  const refusal = askRefusal(state.data)
+  // Why nothing can be asked: the agent's own state, or Claude at work on the task from outside WATA.
+  const refusal = askRefusal(state.data) ?? claudeHolds(conversation?.task)
   // Sent only once its files are uploaded, and to a model that reads them.
   const blocked = sendBlocked(attachments.pending, model, held)
   const kind = fixed?.kind ?? attachments.subjects[0]?.kind ?? conversation?.subject?.kind ?? null
   // A day of a run, asked from its page.
   const day = kind === 'run' ? (fixed ?? conversation?.subject)?.day ?? null : null
-  const fresh = !conversation || conversation.requests.length === 0
+  // A task Claude made has no request yet: it is about something all the same.
+  const fresh = !conversation || (conversation.requests.length === 0 && !conversation.task)
   const compare = comparePreset(attachments.subjects)
   const writers = writersOf(conversation)
   // Its notes another model wrote and this one cannot read: said, as it answers without them.

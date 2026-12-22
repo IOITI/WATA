@@ -32,6 +32,8 @@ import type {
 
 import { rulePath } from '@/features/ta/signals/ruleModel'
 
+import { claudeBy, claudeWorks } from './claudeWork'
+
 /** A conversation the agent is working on: a request queued, under way, or waiting for its runs. */
 export const UNDER_WAY: readonly AgentStatus[] = ['queued', 'running', 'waiting']
 
@@ -73,6 +75,18 @@ export function statusTone(status: AgentStatus, outcome?: AgentRequestStatus | n
   if (status === 'failed' || outcome === 'failed' || outcome === 'declined') return 'danger'
   if (outcome === 'limit' || outcome === 'cut' || outcome === 'stopped') return 'warning'
   return 'success'
+}
+
+/**
+ * Where a conversation stands, on its page and in the lists: its last request's outcome once it is over. A research
+ * task Claude works on from outside WATA has none under way, and none at all when Claude made it.
+ */
+export function conversationSaid(
+  status: AgentStatus, outcome: AgentRequestStatus | null | undefined, task?: AgentTask | null,
+): { label: string; tone: ReturnType<typeof statusTone> } {
+  if (claudeWorks(task)) return { label: 'With Claude', tone: 'neutral' }
+  if (status === 'idle' && !outcome && task) return { label: task.state === 'done' ? 'Concluded' : 'Ended', tone: taskTone(task) }
+  return { label: status === 'idle' && outcome ? OUTCOME_LABEL[outcome] : STATUS_LABEL[status], tone: statusTone(status, outcome) }
 }
 
 export function costText(usd: number | null | undefined): string {
@@ -149,10 +163,10 @@ export const ASKED_BY: Record<string, string> = {
   skeptic: "Skeptic's review",
 }
 
-/** Who asked a conversation, said on Activity: the admin by itself (a debrief, a routine...), or nothing. */
+/** Who asked a conversation, said on Activity: the admin by itself (a debrief, a routine...), Claude, or nothing. */
 export function askedBy(by: string | null | undefined): string | null {
   if (!by) return null
-  return by.startsWith('routine:') ? 'Routine' : ASKED_BY[by] ?? null
+  return by.startsWith('routine:') ? 'Routine' : claudeBy(by) ?? ASKED_BY[by] ?? null
 }
 
 // ── a subject in the address: a list's row asked about (?agent=new&about=position:5001) ──
@@ -972,6 +986,11 @@ export function headlineSaid(headline: BacktestHeadline): string {
 // ── a research task ──
 
 export const TASK_LABEL: Record<AgentTask['state'], string> = { working: 'Task working', done: 'Task done', ended: 'Task ended' }
+
+/** A task's state as a badge says it: who works on it, when it is Claude. */
+export function taskLabel(task: Pick<AgentTask, 'state' | 'worker'>): string {
+  return claudeWorks(task) ? 'Claude works on it' : TASK_LABEL[task.state]
+}
 
 export function taskTone(task: Pick<AgentTask, 'state'>): 'success' | 'warning' | 'neutral' {
   return task.state === 'working' ? 'neutral' : task.state === 'done' ? 'success' : 'warning'

@@ -466,6 +466,11 @@ def test_trades_are_sorted_and_narrowed_and_days_carry_their_regime(tmp_path, re
     # Its session's type as the Market days page gave it, in the page's own words.
     assert days["items"][0]["labels"] == {"shape": "mixed", "size": "expansion", "gap": "gap_up", "us_open": "Open flat"}
     assert days["items"][0]["signals"] == {"executed": 1, "refused": 7, "ignored": 1}
+    # What its trades risked on the way, its lowest set against the run's own day's loss cap.
+    cap = research.backtests.day_cap(run_id)
+    # Its one trade is the day: no best trade said apart, no streak of losses.
+    assert days["items"][0]["risk"] == {"lowest": 0.0, "lowest_within": -1.0, "to_cap": round(-cap, 2)}
+    assert cap is not None and cap < 0
     assert answer(research, "backtest_days", {"run_id": run_id, "day": "2026-10-13"})["total"] == 1
     assert answer(research, "backtest_days", {"run_id": run_id, "day": "2026-10-14"})["total"] == 0
     assert "turbo.issuer" in table.splitlines()[0]

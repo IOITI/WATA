@@ -13,12 +13,15 @@ import pathlib
 import pytest
 from mcp import Client
 
+from src.admin.agent.store import ConversationStore
 from src.admin.mcp_server.facade import ResearchServices
 from src.admin.mcp_server.limits import McpLimits
 from src.admin.mcp_server.server import build_server
 from src.admin.ta_scripts import ScriptStore
 from tests.test_admin_api import config_path, make_ctx  # noqa: F401 (fixtures)
 from tests.test_admin_ta_rules import BANDS, MATHS, STRATEGY
+from tests.test_agent_loop import FakeProvider
+from tests.test_agent_tasks import agent_of
 from tests.test_mcp_gate import mcp_ctx
 from tests.test_mcp_tools_read import FakeQueries
 
@@ -52,7 +55,8 @@ ALLOWED_IMPORTS = (
     "src.ta_engine.tickers",
     # The study child reads the configuration for the database's address, as a backtest's child does.
     "src.configuration",
-    # The AI agent's memory, which the endpoint reads and never changes.
+    # The AI agent's memory, which the endpoint reads, and keeps entries in as Claude (memory_write): never forgets,
+    # locks or renames one.
     "src.admin.agent_memory",
     # Pure: the bar a run is held to (as the pages judge it), the criteria an experiment set itself, and the record of
     # how the families' kept conclusions held on later days.
@@ -111,6 +115,7 @@ CALLS = {
     "rule_list": {}, "edge_watch": {}, "rule_compare": {"rule_id": "0123456789ab", "day": "2026-10-13"},
     "rule_live_check": {"rule_id": "0123456789ab"},
     "market_days": {"part": "table", "by": "gap"},
+    "day_map": {"day": "2026-10-13"}, "day_map_note": {"day": "2026-10-13", "causes": ["other"], "text": "A note."},
     "exp_new": {"title": "T", "hypothesis": "H", "family": "F"}, "exp_get": {},
     "exp_conclude": {"experiment_id": "nothere", "verdict": "kept", "notes": "n"},
     "exp_trials": {"experiment_id": "nothere", "trials": 1, "note": "n"},
@@ -125,6 +130,11 @@ CALLS = {
                          "alerts": {"Up": "long"}},
     "rule_shadow_remove": {"rule_id": "0123456789ab"}, "rule_set_reference": {"run_id": "20261019-200000-abcdef"},
     "memory_list": {}, "memory_read": {"names": ["range-ticks"]},
+    "memory_write": {"name": "boundary-note", "kind": "lesson", "description": "A line", "body": "A text."},
+    "task_get": {}, "task_new": {"goal": "Reach the goal", "backtests": 1, "hours": 1},
+    "task_note": {"task_id": "20261019-200000-abcdef", "text": "A note."},
+    "task_take": {"task_id": "20261019-200000-abcdef"},
+    "task_done": {"task_id": "20261019-200000-abcdef", "conclusion": "Nothing."},
 }
 
 
@@ -143,6 +153,10 @@ def ctx(config_path, tmp_path):
     )
     # Claude's shadow rules switched on: their tools go past the switch.
     ctx.settings.mcp_limits = McpLimits(shadow_rules=True)
+    # The AI agent on, whose research tasks Claude works from outside: the Claude API it would ask fails the test, and
+    # what speaks on Telegram is reached by a task asked to be told alone.
+    ctx.agent, _ = agent_of(ConversationStore(str(tmp_path / "agent")), FakeProvider())
+    ctx.teller = Tripwire("teller")
     for name in FORBIDDEN_CONTEXT:
         setattr(ctx, name, Tripwire(name))
     Tripwire.touched = []
@@ -163,6 +177,18 @@ def test_the_tools_are_given_nothing_that_trades_or_speaks_for_the_operator(ctx)
     asyncio.run(every_tool())
 
     assert Tripwire.touched == []
+    assert ctx.agent._provider.asked == [], "Claude's tasks never ask the Claude API"
+    assert [meta["task"]["worker"] for meta in ctx.agent.store.metas()] == ["claude"]
+
+
+def test_the_research_tasks_are_handed_to_the_agent_by_the_operator_alone(ctx):
+    """What the endpoint is given of the AI agent: Claude's side of its tasks, never a request of its own."""
+    work = ResearchServices.from_context(ctx).tasks
+
+    given = {name: value for name, value in vars(work).items() if name != "asking"}
+    assert set(given) == {"tasks", "task", "new", "note", "take", "room", "ran", "done"}
+    asking = {"create", "create_task", "ask", "retry", "answer_question", "hand_to_agent", "stop", "stop_task", "settle"}
+    assert not asking & {getattr(value, "__name__", "") for value in given.values()}
 
 
 def test_the_facade_takes_none_of_them_from_the_context(ctx):

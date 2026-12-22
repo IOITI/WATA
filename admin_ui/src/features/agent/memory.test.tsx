@@ -115,9 +115,9 @@ describe("the AI agent's memory page", () => {
     expect(await screen.findByText('range-ticks')).toBeInTheDocument()
     expect(screen.queryByText('answer-short')).toBeNull()
     await waitFor(() => expect(screen.getByText('thousandths')).toBeVisible())
-    expect(screen.getByText(/Read last by Claude Code \(claude-mac\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Read last by Claude \(claude-mac\)/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Its history' })).toHaveAttribute('href', '/agent/memory?tab=history&find=range-ticks')
-    await user.click(screen.getByRole('button', { name: 'Lock: the agent only reads it' }))
+    await user.click(screen.getByRole('button', { name: 'Lock: the agent and Claude only read it' }))
 
     await waitFor(() => expect(posted('/api/agent/memory/range-ticks/lock')?.body).toEqual({ locked: true }))
   })

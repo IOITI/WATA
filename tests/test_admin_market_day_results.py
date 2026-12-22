@@ -7,7 +7,17 @@ import random
 from datetime import datetime
 
 from src.admin import trade_autopsy
-from src.admin.market_day_results import best_of, fdr, matrix, moment_of, ranking, session_results
+from src.admin.market_day_results import (
+    best_of,
+    fdr,
+    kind_figures,
+    kind_table,
+    matrix,
+    moment_of,
+    rank_correlation,
+    ranking,
+    session_results,
+)
 
 
 def at(text: str) -> float:
@@ -57,6 +67,20 @@ TRADES = [
     # Still open at the end of the run: no result.
     {"id": 6, "day": "2026-11-05", "performance_percent": None, "entry": {"filled_at": "2026-11-05T10:00:00Z"}, "exit": {}},
 ]
+
+
+def test_each_window_says_what_its_trades_risked_and_the_day_how_far_it_stood_from_its_cap():
+    first = session_results(DAYS, TRADES, SESSIONS, cap=-25.0)["sessions"]["2026-11-04"]["windows"]
+    said = ("lowest", "lowest_within", "drawdown", "losing_streak", "best_trade", "without_best", "one_trade", "to_cap")
+
+    # Closed in the order 2 (-10 %, -11 % at worst), 1 (+4 %, -2.5 % at worst), 3 (+5 %).
+    assert {key: first["day"][key] for key in said} == {
+        "lowest": -10.0, "lowest_within": -12.25, "drawdown": -10.0, "losing_streak": 1, "best_trade": 5.0,
+        "without_best": -6.4, "one_trade": False, "to_cap": 15.0,
+    }
+    # Only the trading hours are set against the day's cap.
+    assert first["us"]["lowest"] == -10.0 and "to_cap" not in first["us"]
+    assert "to_cap" not in session_results(DAYS, TRADES, SESSIONS)["sessions"]["2026-11-04"]["windows"]["day"]
 
 
 def test_a_moment_of_a_runs_files_is_read_in_utc():
@@ -221,3 +245,56 @@ def test_a_kind_that_holds_every_session_has_nothing_to_be_set_against():
                    ["quiet", "normal", "expansion"])
     assert found["tested"] == 0 and found["rows"][0]["cells"][0]["p"] is None
     assert matrix([], {}, ["quiet"])["rows"] == []
+
+
+# ── a kind of day, every configuration on it ──
+
+
+def _result(percent: float, **more) -> dict:
+    return {"percent": percent, "trades": 1, "wins": int(percent > 0), **more}
+
+
+def test_a_configurations_sessions_of_a_kind_say_their_count_mean_and_risks():
+    found = kind_figures([_result(2.0, lowest=-1.0, drawdown=-27.5, to_cap=24.0),
+                          _result(-4.0, lowest=-6.0, drawdown=-6.0, to_cap=19.0),
+                          _result(1.0, lowest=-26.0, drawdown=-26.0, to_cap=-1.0, one_trade=True)])
+
+    assert found == {"n": 3, "mean": -0.333, "median": 1.0, "up": 2, "best": 2.0, "worst": -4.0, "lowest": -26.0,
+                     "drawdown": -27.5, "cap_reached": 1, "one_trade": 1}
+    assert kind_figures([]) == {"n": 0}
+
+
+def test_ranks_are_correlated_as_spearman_says_ties_sharing_their_rank():
+    assert rank_correlation([1, 2, 3, 4], [10, 20, 30, 40]) == 1.0
+    assert rank_correlation([1, 2, 3, 4], [4, 3, 2, 1]) == -1.0
+    assert rank_correlation([1, 2, 2, 3], [1, 2, 3, 4]) == 0.949
+    assert rank_correlation([1, 2], [2, 1]) is None and rank_correlation([1, 1, 1], [1, 2, 3]) is None
+
+
+def _row(name: str, early: float, late: float, days: list[str], cut: int) -> dict:
+    return {"configuration": name * 12, "name": name, "results": {
+        day: _result(early if place < cut else late) for place, day in enumerate(days)}}
+
+
+def test_a_choice_by_kind_of_day_is_judged_on_the_later_sessions_it_was_not_made_on():
+    days = [f"2026-11-{number:02d}" for number in range(2, 22)]
+    # Twenty sessions: twelve to choose on, eight to judge.
+    held = kind_table([_row("a", 3.0, 2.0, days, 12), _row("b", 1.0, 0.5, days, 12), _row("c", -1.0, -2.0, days, 12)],
+                      days, minimum=5)
+
+    assert held["sessions"] == 20 and [row["name"] for row in held["rows"]] == ["a", "b", "c"]
+    assert held["rows"][0]["earlier"]["n"] == 12 and held["rows"][0]["later"]["n"] == 8
+    check = held["check"]
+    assert check["chosen_on"] == {"sessions": 12, "from": "2026-11-02", "to": "2026-11-13"}
+    assert check["judged_on"] == {"sessions": 8, "from": "2026-11-14", "to": "2026-11-21"}
+    assert (check["first_earlier"], check["its_later_rank"], check["said"]) == ("aaaaaaaaaaaa", 1, "held")
+    assert check["rank_correlation"] == 1.0
+
+    # The first on the earlier sessions comes last on the later ones: the kind does not tell.
+    turned = kind_table([_row("a", 3.0, -2.0, days, 12), _row("b", 1.0, 0.5, days, 12), _row("c", -1.0, 2.0, days, 12)],
+                        days, minimum=5)
+    assert (turned["check"]["its_later_rank"], turned["check"]["said"]) == (3, "did_not_hold")
+    assert turned["check"]["rank_correlation"] == -1.0
+
+    few = kind_table([_row("a", 3.0, 2.0, days[:6], 4)], days[:6], minimum=5)
+    assert few["check"]["said"] == "too_few" and few["check"]["compared"] == 0

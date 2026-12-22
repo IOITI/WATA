@@ -36,10 +36,11 @@ def served(tmp_path, config_path, reader, backtests, research):  # noqa: F811
     return research
 
 
-def test_the_tools_are_handed_four_reads_and_never_the_service(tmp_path, config_path, reader):  # noqa: F811
+def test_the_tools_are_handed_reads_and_never_the_service(tmp_path, config_path, reader):  # noqa: F811
     service = make(tmp_path, config_path, reader)
     handed = {field.name for field in dataclasses.fields(MarketDayReads)}
-    assert handed == {"overview", "day", "alike", "today"}
+    # The page's four, and the day map's three (tests/test_mcp_tools_day_map.py).
+    assert handed == {"overview", "day", "alike", "today", "by_kind", "similar", "notes"}
     # What saves the page's thresholds or computes sessions again is not among them.
     for never in ("save_settings", "recompute", "catch_up", "keep", "settings", "calibration"):
         assert hasattr(service, never) and never not in handed

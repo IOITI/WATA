@@ -5,6 +5,8 @@ import type { BadgeTone } from 'ioiti-ui'
 
 import type { BacktestAutopsy, ExperimentCriterion, QueueDraft, QueueItem, QueueState } from '@/lib/types'
 
+import { claudeBy } from './claudeWork'
+
 export const QUEUE_STATE: Record<QueueState, { label: string; tone: BadgeTone }> = {
   waiting: { label: 'Waiting', tone: 'neutral' },
   taken: { label: 'Being tried', tone: 'warning' },
@@ -20,13 +22,16 @@ export function sourceRun(item: Pick<QueueItem, 'source'>): string | null {
   return item.source?.startsWith('autopsy:') ? item.source.slice('autopsy:'.length) : null
 }
 
-/** The research task that filed a hypothesis, or null for the operator's. */
-export function filedByTask(item: Pick<QueueItem, 'by'>): string | null {
+/** The research task that filed a hypothesis (the agent's, or one Claude concluded), or null for the operator's. */
+export function filedByTask(item: Pick<QueueItem, 'by' | 'conversation_from'>): string | null {
+  if (claudeBy(item.by)) return item.conversation_from
   return item.by.startsWith('agent:') ? item.by.slice('agent:'.length) : null
 }
 
 /** Who filed it, in words. */
-export function filedBy(item: Pick<QueueItem, 'by' | 'source'>): string {
+export function filedBy(item: Pick<QueueItem, 'by' | 'source' | 'conversation_from'>): string {
+  const claude = claudeBy(item.by)
+  if (claude) return `${claude}${filedByTask(item) ? ', in a research task' : ''}`
   if (filedByTask(item)) return 'A research task'
   return sourceRun(item) ? 'You, from a run’s autopsy' : 'You'
 }

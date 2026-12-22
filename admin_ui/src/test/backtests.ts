@@ -137,7 +137,7 @@ export function configurationRun(changes: Partial<BacktestConfigurationRun> = {}
     id: RUN_ID, kind: 'run', name: 'Smoke EMA cross', from: '2026-10-14', to: '2026-10-16', state: 'done', error: null,
     created_at: '2026-10-19T20:33:49Z', finished_at: '2026-10-19T20:33:54Z', seconds: 5, position: null,
     total_percent: 5.21, trades: 3, days: 3, beaten: 85, profit_loss: 532.93, nightly: false, kept: [], derived: null,
-    remade_by: null, remade_from: null, stale: false, favourite: false, made_by: null, experiment: null, tags: [],
+    of: null, remade_by: null, remade_from: null, stale: false, favourite: false, made_by: null, experiment: null, tags: [],
     ...changes,
   }
 }

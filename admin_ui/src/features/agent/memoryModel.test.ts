@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentMemoryChange, AgentMemoryEntry } from '@/lib/types'
 
 import {
+  authorSaid,
   changedParts,
   changeSentence,
   conversationOfReader,
@@ -15,6 +16,8 @@ import {
   nameProblem,
   readerSaid,
   restorable,
+  reviewSaid,
+  reviewTone,
   versionOf,
 } from './memoryModel'
 
@@ -67,10 +70,29 @@ describe("the AI agent's memory", () => {
       .toBe('You renamed tick-sizes (it was range-ticks)')
     expect(changeSentence(line({ action: 'forgotten', why: 'Said twice', after: null, before: VERSION })))
       .toBe('The AI agent forgot range-ticks: Said twice')
-    expect(changeSentence(line({ action: 'paused', by: 'operator', name: null, after: null }))).toBe("You paused the agent's changes")
+    expect(changeSentence(line({ action: 'paused', by: 'operator', name: null, after: null })))
+      .toBe("You paused the agent's and Claude's changes")
+    expect(changeSentence(line({ by: 'claude', via: 'desktop', conversation: null }))).toBe('Claude (desktop) saved range-ticks')
     expect(changedParts(line({ action: 'changed', before: VERSION, after: { ...VERSION, body: 'New.', locked: true } })))
       .toEqual(['text', 'lock'])
     expect(changedParts(line({}))).toEqual([])
+    const reviewed = { ...VERSION, kind: 'finding' as const, review: { status: 'holds' as const, new_days: 12, at: '2026-12-21' } }
+    expect(changedParts(line({ action: 'changed', before: reviewed, after: { ...reviewed, review: { ...reviewed.review } } })))
+      .toEqual([])
+    expect(changedParts(line({ action: 'changed', before: { ...VERSION, kind: 'finding' }, after: reviewed }))).toEqual(['review'])
+  })
+
+  it("says who wrote an entry, Claude by its token's name, and a finding's last review", () => {
+    expect(authorSaid('operator')).toBe('You')
+    expect(authorSaid('agent')).toBe('The AI agent')
+    expect(authorSaid('claude', 'desktop')).toBe('Claude (desktop)')
+    expect(authorSaid('claude')).toBe('Claude')
+    expect(reviewSaid({ status: 'weakening', new_days: 1, at: '2026-12-21' })).toBe('Weakening on 1 day after it, checked 2026-12-21')
+    expect([3, 0].map((days) => reviewSaid({ status: 'too_few_days', new_days: days, at: '2026-12-21' })))
+      .toEqual(['Too few new days: 3 so far, checked 2026-12-21', 'Too few new days: none so far, checked 2026-12-21'])
+    expect(reviewSaid({ status: 'doubtful', new_days: 0, at: '2026-12-21' })).toBe('Doubtful on its own days, checked 2026-12-21')
+    expect([reviewTone('holds'), reviewTone('weakening'), reviewTone('doubtful'), reviewTone('too_few_days')])
+      .toEqual(['success', 'warning', 'danger', 'neutral'])
   })
 
   it('brings back the version a line left, or the one a forgetting took away', () => {
@@ -82,7 +104,7 @@ describe("the AI agent's memory", () => {
   it('says who read an entry last and leads to it', () => {
     expect(readerSaid('agent:20261029-080000-a1b2c3')).toBe('The AI agent')
     expect(conversationOfReader('agent:20261029-080000-a1b2c3')).toBe('20261029-080000-a1b2c3')
-    expect(readerSaid('claude-mac')).toBe('Claude Code (claude-mac)')
+    expect(readerSaid('claude-mac')).toBe('Claude (claude-mac)')
     expect(conversationOfReader('claude-mac')).toBeNull()
     expect(readerSaid(null)).toBeNull()
     expect(memoryLink('range-ticks')).toBe('/agent/memory?find=range-ticks')
@@ -92,12 +114,13 @@ describe("the AI agent's memory", () => {
     const entries = [
       entry({}),
       entry({ name: 'answer-short', kind: 'preference', created_by: 'operator', locked: true, updated_at: '2026-10-29T09:00:00Z' }),
+      entry({ name: 'late-entries', kind: 'finding', created_by: 'claude', created_via: 'desktop' }),
     ]
 
-    expect(memoryFigures(entries)).toEqual({ entries: 2, operator: 1, agent: 1, locked: 1, last: '2026-10-29T09:00:00Z' })
+    expect(memoryFigures(entries)).toEqual({ entries: 3, operator: 1, agent: 1, claude: 1, locked: 1, last: '2026-10-29T09:00:00Z' })
     expect(memoryFigures([]).last).toBeNull()
     const file = JSON.parse(exportedMemory(entries, null, new Date('2026-10-29T10:00:00Z')))
     expect(file.exported_at).toBe('2026-10-29T10:00:00.000Z')
-    expect(file.entries.map((kept: AgentMemoryEntry) => kept.name)).toEqual(['range-ticks', 'answer-short'])
+    expect(file.entries.map((kept: AgentMemoryEntry) => kept.name)).toEqual(['range-ticks', 'answer-short', 'late-entries'])
   })
 })

@@ -300,6 +300,39 @@ def test_a_research_task_is_started_bounded_and_stopped_from_the_pages(config_pa
     assert [item["task"]["state"] for item in listed] == ["ended"]
 
 
+def test_a_task_claude_works_on_is_read_and_handed_to_the_agent_from_its_page(config_path, tmp_path):
+    provider = FakeProvider(answer(text("Going on.")), *[answer(text("A look.")) for _ in range(5)])
+    ctx = with_agent(make_ctx(config_path, tmp_path), tmp_path, provider)
+    client = signed_in(ctx, tmp_path)
+    try:
+        task = ctx.agent.new_claude_task("Halve the fall of 2 Nov", 5, 2, "claude-mac")["id"]
+        ctx.agent.claude_note(task, "The stop at -8 % halves it.", "claude-mac")
+        address = f"/api/agent/conversations/{task}"
+        shown = client.get(address).json()
+        listed = client.get("/api/agent/conversations").json()["items"]
+        asked = client.post(f"{address}/requests", json={"prompt": "What do you think?"}, headers=SAME_ORIGIN)
+        window = client.get(f"{address}/context")
+        no_dollars = client.post(f"{address}/task/agent", json={"usd": 0}, headers=SAME_ORIGIN)
+        too_dear = client.post(f"{address}/task/agent", json={"usd": 500}, headers=SAME_ORIGIN)
+        handed = client.post(f"{address}/task/agent", json={"usd": 2}, headers=SAME_ORIGIN)
+        twice = client.post(f"{address}/task/agent", json={"usd": 2}, headers=SAME_ORIGIN)
+        client.post(f"{address}/task/stop", headers=SAME_ORIGIN)
+        after = until_settled(client, task)
+    finally:
+        client.__exit__(None, None, None)
+
+    assert shown["status"] == "idle" and shown["requests"] == [] and shown["task"]["worker"] == "claude"
+    assert [line["event"] for line in shown["claude_work"]] == ["took", "note"]
+    assert [(item["id"], item["task"]["worker"]) for item in listed] == [(task, "claude")]
+    assert asked.status_code == 409 and "Claude works on this research task" in asked.json()["detail"]
+    assert window.status_code == 200
+    assert (no_dollars.status_code, too_dear.status_code) == (422, 422) and "max_task_usd" in too_dear.json()["detail"]
+    assert handed.status_code == 200 and handed.json()["task"]["worker"] == "agent"
+    assert twice.status_code == 409
+    assert after["claude_work"][-1]["event"] == "handed" and after["claude_work"][-1]["usd"] == 2.0
+    assert "The stop at -8 % halves it." in after["requests"][0]["prompt"]
+
+
 # ── files of the operator's computer, attached to a request ──
 
 

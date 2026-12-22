@@ -545,9 +545,22 @@ def test_runs_are_listed_by_configuration_named_after_their_oldest_without_again
     assert mine["nightly"]["on"] is False and mine["nightly"]["next"]["to"] == "2026-10-20"
     assert found["day"] == "2026-10-20" and found["most_days"] == 365
 
+    assert next(line for line in mine["runs"] if line["id"] == stressed)["of"] == second
+    assert next(line for line in mine["runs"] if line["id"] == second)["of"] is None
+
     page = setup.nightly.page(setup.backtests.configuration_of(first))
     assert [related["id"] for related in page["related"]] == [theirs["id"]]
     assert page["related"][0]["differences"] == [{"name": "capital", "here": 1000.0, "there": 100}]
+
+
+def test_the_day_map_is_given_every_run_of_a_configuration_and_the_page_its_newest(tmp_path, scripts, setup, monkeypatch):
+    monkeypatch.setattr("src.admin.backtest_nightly.ROW_RUNS", 2)
+    runs = [made(tmp_path, setup.backtests, pine(scripts, **{"to": f"2026-10-{day}"}), name="Cross R60") for day in (15, 16, 19)]
+
+    (row,), (whole,) = setup.nightly.configurations()["items"], setup.nightly.configurations(every_run=True)["items"]
+
+    assert [line["id"] for line in row["runs"]] == runs[:0:-1] and row["count"] == 3
+    assert [line["id"] for line in whole["runs"]] == runs[::-1]
 
 
 def test_a_named_configuration_keeps_its_name_and_takes_its_runs_again_once_unnamed(tmp_path, scripts, setup):

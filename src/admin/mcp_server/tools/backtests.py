@@ -17,6 +17,7 @@ from src.admin.autopsy import run_autopsy
 from src.admin.mcp_server.gate import current_caller
 from src.admin.sweep_plateau import plateau_of
 from src.admin.mcp_server.shape import DEFAULT_PAGE, compacted, csv_text, page
+from src.admin.mcp_server.tools import tasks
 from src.research.requests import body_of, neighbour_values, trials_of, value_of
 
 PARTS = ("summary", "edge", "breakdowns", "baseline", "sweep", "reconciliation", "model_check", "settings", "r_series",
@@ -164,11 +165,12 @@ REGIME_SAID = (("gap", "gap_percent"), ("range", "range_percent"), ("volatility"
                ("efficiency", "efficiency"), ("day_type", "day_type"), ("us_open", "us_open_move_percent"), ("news", "news"))
 
 
-def _day_line(day: dict) -> dict:
+def _day_line(day: dict, risk: dict | None = None) -> dict:
     """
     A run's day in a line, held small enough for a run of 92 days in one answer: the fates its signals had, its
     regime by short names, and only the labels its figures do not say already: its session's shape, size and gap
-    (the page's own words: trend_up, quiet, gap_up...), and how the US open went.
+    (the page's own words: trend_up, quiet, gap_up...), and how the US open went; for a day with trades, what they
+    risked on their way (src/admin/day_risk.py).
     """
     regime = day.get("regime") or {}
     recorded = day.get("recorded") or {}
@@ -180,7 +182,7 @@ def _day_line(day: dict) -> dict:
         "day_percent": day.get("day_percent"), "profit_loss": day.get("profit_loss"),
         "signals": {fate: count for fate, count in (day.get("signals") or {}).items() if count} or None,
         "recorded_minutes": recorded.get("minutes"), "turbos": {"long": recorded.get("long"), "short": recorded.get("short")},
-        "regime": figures or None, "labels": labels or None,
+        "regime": figures or None, "labels": labels or None, "risk": risk or None,
     }
     return {key: value for key, value in line.items() if value is not None}
 
@@ -356,9 +358,16 @@ def register(server, research) -> None:
         first half hour; macro news), with labels: its session's shape (trend_up, trend_down, reversal, range,
         mixed), size (quiet, normal, expansion) and gap as the Market days page typed it when the run started, known
         only once the session was over, so never something an entry could have read; none for a session without a
-        type; a run of before v0.110.0 has its own older groups (day_type, volatility). day gives one alone."""
+        type; a run of before v0.110.0 has its own older groups (day_type, volatility). risk, for a day with trades,
+        in points of its compounded result, each said when it says something: how low it went at a close (lowest)
+        and with each trade's worst while held (lowest_within), its deepest fall from its own high (drawdown), its
+        most trades lost in a row (losing_streak), its best_trade and the day without it (without_best), one_trade
+        when only that trade made it positive, and how far lowest stood above the run's max_day_loss (to_cap: 0 or
+        less, the cap was reached). day gives one alone."""
         _format(format)
-        rows = [_day_line(line) for line in await run_in_threadpool(research.service().days, run_id)
+        service = research.service()
+        risk = await run_in_threadpool(service.day_risk, run_id, True)
+        rows = [_day_line(line, risk.get(str(line.get("day")))) for line in await run_in_threadpool(service.days, run_id)
                 if not day or line.get("day") == day]
         if format == "csv":
             return _table(compacted(rows))
@@ -425,8 +434,9 @@ START_DESCRIPTION = (
     "script input in_N); its trials before are the family's, counted here. source.kind \"journal\" replays the "
     'signals WATA received (with "chart":{"asset":..,"side":..,"bars":..}); "turbos":"modelled" runs long periods on '
     "turbos made up from the index. A run made from a rule (source.from_rule) takes the rule's own history_days "
-    "unless changes sets it. Days of the lock box only with lockbox_final. Claude's runs wait behind the "
-    "operator's, a few at most at once. Then backtest_wait."
+    "unless changes sets it. Days of the lock box only with lockbox_final. task_id: a research task Claude works "
+    "on (task_get), the run counted in its backtests, refused once none is left or past its deadline. Claude's runs "
+    "wait behind the operator's, a few at most at once. Then backtest_wait."
 )
 DERIVED = ("stress", "noise_stress", "cell", "neighbours", "model_check", "caps_off")
 # Under the 60 s after which Claude Code ends a call: wait again for longer.
@@ -445,19 +455,21 @@ def register_writing(server, research) -> None:
         caller = current_caller()
         return caller.name if caller else None
 
-    async def started(made: dict, experiment_id: str, trials: int, lockbox: dict | None, note: str = "") -> dict:
+    async def started(made: dict, experiment_id: str, trials: int, lockbox: dict | None, counted, note: str = "") -> dict:
         await run_in_threadpool(
             journal.record_run, experiment_id, made["id"], kind=made["kind"], trials=trials, lockbox=bool(lockbox),
             note=note,
         )
+        # A research task's run (task_id): counted in its backtests, what is left said with it.
+        left = await counted(made["id"])
         return compacted({**_run_line(made), "trials_recorded": trials,
                           "family_trials": await run_in_threadpool(journal.family_trials, journal.get(experiment_id)["family"]),
-                          "next": "backtest_wait"})
+                          **({"task": left} if left else {}), "next": "backtest_wait"})
 
     @research_tool(server, calls, name="backtest_start", title="Ask for a backtest", read_only=False,
                    description=START_DESCRIPTION)
     async def backtest_start(experiment_id: str, request: dict, lockbox_final: bool = False,
-                             idempotency_key: str = "") -> dict:
+                             idempotency_key: str = "", task_id: str = "") -> dict:
         experiment = await run_in_threadpool(guards.open_experiment, journal, experiment_id)
         if idempotency_key and idempotency_key in asked:
             return compacted(_run_line(await run_in_threadpool(research.service().get, asked[idempotency_key])))
@@ -465,22 +477,23 @@ def register_writing(server, research) -> None:
         guards.check_source(research, body)
         body = _with_rule_history(research, body)
         first, last = guards.period_of(body)
-        guards.check_room(research, guards.cost_of(body, await run_in_threadpool(guards.trading_days, research, first, last)))
-        lockbox = guards.lockbox_of(journal, first, last, lockbox_final)
-        if isinstance(body.get("sweep"), dict):
-            body["sweep"] = {**body["sweep"], "trials_before": await run_in_threadpool(journal.family_trials, experiment["family"])}
-        made = await backtest_requests.ask_backtest(
-            research.queries, research.service(), body, made_by=CLAUDE, made_via=made_via(),
-            experiment=experiment_id, lockbox=lockbox,
-        )
-        if idempotency_key:
-            asked[idempotency_key] = made["id"]
-        return await started(made, experiment_id, trials_of(body), lockbox)
+        async with tasks.run_for(research, task_id, "backtest_start") as counted:
+            guards.check_room(research, guards.cost_of(body, await run_in_threadpool(guards.trading_days, research, first, last)))
+            lockbox = guards.lockbox_of(journal, first, last, lockbox_final)
+            if isinstance(body.get("sweep"), dict):
+                body["sweep"] = {**body["sweep"], "trials_before": await run_in_threadpool(journal.family_trials, experiment["family"])}
+            made = await backtest_requests.ask_backtest(
+                research.queries, research.service(), body, made_by=CLAUDE, made_via=made_via(),
+                experiment=experiment_id, lockbox=lockbox,
+            )
+            if idempotency_key:
+                asked[idempotency_key] = made["id"]
+            return await started(made, experiment_id, trials_of(body), lockbox, counted)
 
     @research_tool(server, calls, name="backtest_derive", title="A backtest made from another", read_only=False)
     async def backtest_derive(run_id: str, kind: str, experiment_id: str, cell: int = -1, parameter: str = "",
                               values: list[float] | None = None, step: float = 0.0, count: int = 2,
-                              lockbox_final: bool = False) -> dict:
+                              lockbox_final: bool = False, task_id: str = "") -> dict:
         """From a finished run or sweep, for an open experiment. kind="stress": the run again with each order later
         and each fill dearer (a sweep that chooses nothing: no trial counted). kind="noise_stress": the run again
         with each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, each level drawn four times (no
@@ -492,9 +505,15 @@ def register_writing(server, research) -> None:
         trial counted, no random entries), its trades paired by signal with the recorded ones (backtest_result part
         model_check): how far made-up turbos are from what was recorded, before trusting a run on them.
         kind="caps_off": the run again without any cap of the day (target, levels, breakers, cooldown), its random
-        entries kept (one trial): part decomposition says what the caps add and the tail they hide."""
+        entries kept (one trial): part decomposition says what the caps add and the tail they hide. task_id: as
+        backtest_start's."""
         if kind not in DERIVED:
             raise Refused(f"kind is one of {', '.join(DERIVED)}")
+        async with tasks.run_for(research, task_id, "backtest_derive") as counted:
+            return await derived(counted, run_id, kind, experiment_id, cell, parameter, values, step, count, lockbox_final)
+
+    async def derived(counted, run_id: str, kind: str, experiment_id: str, cell: int, parameter: str,
+                      values: list[float] | None, step: float, count: int, lockbox_final: bool) -> dict:
         experiment = await run_in_threadpool(guards.open_experiment, journal, experiment_id)
         service = research.service()
         run = await run_in_threadpool(service.get, run_id)
@@ -504,23 +523,24 @@ def register_writing(server, research) -> None:
         research_fields = {"made_by": CLAUDE, "made_via": made_via(), "experiment": experiment_id, "lockbox": lockbox}
         if kind == "stress":
             guards.check_room(research, days * 16)
-            return await started(service.stress(run_id, **research_fields), experiment_id, 0, lockbox, note=f"stress of {run_id}")
+            return await started(service.stress(run_id, **research_fields), experiment_id, 0, lockbox, counted,
+                                 note=f"stress of {run_id}")
         if kind == "noise_stress":
             guards.check_room(research, days * 12)
             return await started(service.stress(run_id, kind="noise", **research_fields), experiment_id, 0, lockbox,
-                                 note=f"fill-noise stress of {run_id}")
+                                 counted, note=f"fill-noise stress of {run_id}")
         if kind == "model_check":
             guards.check_room(research, days)
-            return await started(service.model_check(run_id, **research_fields), experiment_id, 0, lockbox,
+            return await started(service.model_check(run_id, **research_fields), experiment_id, 0, lockbox, counted,
                                  note=f"model check of {run_id}")
         if kind == "caps_off":
             repetitions = int(((run.get("request") or {}).get("baseline") or {}).get("repetitions") or 0)
             guards.check_room(research, days * (1 + repetitions))
-            return await started(service.without_caps(run_id, **research_fields), experiment_id, 1, lockbox,
+            return await started(service.without_caps(run_id, **research_fields), experiment_id, 1, lockbox, counted,
                                  note=f"without the day's caps: {run_id}")
         if kind == "cell":
             guards.check_room(research, days * 101)
-            return await started(service.run_cell(run_id, cell, **research_fields), experiment_id, 0, lockbox,
+            return await started(service.run_cell(run_id, cell, **research_fields), experiment_id, 0, lockbox, counted,
                                  note=f"cell {cell} of {run_id}")
         if run.get("kind") != "run" or (run.get("status") or {}).get("state") != "done":
             raise Refused("Neighbours are swept around a finished run")
@@ -541,7 +561,8 @@ def register_writing(server, research) -> None:
         body.pop("baseline", None)
         guards.check_room(research, guards.cost_of(body, days))
         made = await backtest_requests.ask_backtest(research.queries, service, body, **research_fields)
-        return await started(made, experiment_id, len(chosen) - 1, lockbox, note=f"neighbours of {parameter} in {run_id}")
+        return await started(made, experiment_id, len(chosen) - 1, lockbox, counted,
+                             note=f"neighbours of {parameter} in {run_id}")
 
     @research_tool(server, calls, name="backtest_wait", title="Wait for backtests", read_only=True)
     async def backtest_wait(run_ids: list[str], seconds: int = 40) -> dict:

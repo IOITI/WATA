@@ -22,7 +22,7 @@ sys.modules.setdefault("aio_pika", types.ModuleType("aio_pika"))
 from src.admin import market_day_features as kinds  # noqa: E402
 from src.admin.data import AssetNotFound  # noqa: E402
 from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun  # noqa: E402
-from src.admin.market_days_service import MarketDaysService, NoSuchSession, Unreadable  # noqa: E402
+from src.admin.market_days_service import MarketDaysService, NoSuchSession, Unreadable, runs_by_day  # noqa: E402
 from src.backtest.rules import compounded  # noqa: E402
 from src.trade.macro_calendar import Calendar, MacroEvent  # noqa: E402
 from src.trade.market_calendar import CLOSED, EARLY_CLOSE, MarketCalendar, MarketDay  # noqa: E402
@@ -1109,3 +1109,219 @@ def test_thresholds_are_suggested_from_the_longest_history_kept(tmp_path, config
     assert service.settings()["revision"] == 0
     # The feed's two weeks are too few to read thresholds from.
     assert asyncio.run(service.calibration("capital/US100"))["suggested"] is None
+
+
+# ── the day map: every configuration by kind of day, the days alike, the notes ──
+
+
+def test_every_configuration_is_set_against_the_sessions_of_a_kind(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+    sessions = asyncio.run(service.overview(configurations=["aaaaaaaaaaaa", "cccccccccccc"]))["sessions"]
+    typed = [row for row in sessions if row["status"] == "typed" and row["us"] != "closed"]
+    size = typed[0]["size"]
+    of_size = [row for row in typed if row["size"] == size]
+
+    found = asyncio.run(service.by_kind(size=size))
+
+    assert found["kind"] == {"size": size} and found["sessions"] == len(of_size) and found["lockbox"] == 0
+    assert (found["first"], found["last"]) == (of_size[0]["day"], of_size[-1]["day"])
+    rows = {row["configuration"]: row for row in found["rows"]}
+    # Every configuration with a result on them, the one that stood aside too; the one whose run is gone has none.
+    assert "cccccccccccc" in rows and "dddddddddddd" not in rows
+    mornings = [row["results"]["aaaaaaaaaaaa"]["percent"] for row in of_size if "aaaaaaaaaaaa" in row["results"]]
+    assert rows["aaaaaaaaaaaa"]["n"] == len(mornings) and rows["aaaaaaaaaaaa"]["mean"] == round(sum(mornings) / len(mornings), 3)
+    assert rows["cccccccccccc"]["mean"] == 0.0 and rows["cccccccccccc"]["up"] == 0
+    # Ten sessions of a fortnight: too few to say whether a choice by kind holds later.
+    assert found["check"]["said"] == "too_few"
+
+    shape = typed[0]["shape"]
+    both = asyncio.run(service.by_kind(size=size, shape=shape))
+    assert both["sessions"] == sum(row["size"] == size and row["shape"] == shape for row in typed)
+    with pytest.raises(InvalidRequest, match="Name the kind of day"):
+        asyncio.run(service.by_kind())
+    with pytest.raises(InvalidRequest, match="shape is one of"):
+        asyncio.run(service.by_kind(shape="weather"))
+
+
+def test_a_kinds_lock_box_sessions_are_counted_and_never_read(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+    backtests.journal.box = {"from": date(2026, 11, 2), "to": None}
+    typed = [row for row in asyncio.run(service.overview())["sessions"] if row["status"] == "typed" and row["us"] != "closed"]
+    size = typed[0]["size"]
+
+    found = asyncio.run(service.by_kind(size=size))
+
+    locked = sum(row["size"] == size and row["day"] >= "2026-11-02" for row in typed)
+    assert found["lockbox"] == locked and found["last"] < "2026-11-02"
+    assert all(row["n"] <= found["sessions"] - locked for row in found["rows"])
+
+
+def test_the_days_alike_come_with_their_best_and_worst_and_the_notes_kept_on_them(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+    wednesday = date(2026, 11, 4)
+    note = asyncio.run(service.add_note(by="claude:desktop", day=wednesday, causes=["release"], text="CPI at 08:30."))
+
+    found = asyncio.run(service.similar(wednesday))
+
+    assert found["notes"] == [note] and set(found["twins"]) == {"whole", "start"}
+    twins = [twin for way in found["twins"].values() for twin in way["twins"]]
+    assert twins
+    for twin in twins:
+        if (twin["tested_by"] if twin["bought_after"] is None else twin["bought_after"]) > 1:
+            assert twin["best"]["percent"] >= twin["worst"]["percent"]
+            assert twin["best"]["name"] in ("Mornings", "US session", "Stood aside")
+        assert twin["notes"] == []
+    # As a whole, standing aside is a result, and each says what its day risked. By how it started, a result is of what
+    # was bought after the minutes compared: a configuration that bought nothing by then is neither best nor worst.
+    # (A session of the other index, from before this one's first, was tested by none.)
+    whole, start = ([twin for twin in found["twins"][way]["twins"] if twin["results"]] for way in ("whole", "start"))
+    traded = [twin["best"] for twin in whole if twin["best"]["trades"]]
+    assert traded and all({"lowest", "drawdown"} <= set(best) for best in traded)
+    assert all(twin["tested_by"] == len(twin["results"]) and twin["bought_after"] is None for twin in whole)
+    assert any(not result["trades"] for twin in start for result in twin["results"].values())
+    for twin in start:
+        bought = {name for name, result in twin["results"].items() if result["trades"]}
+        assert twin["bought_after"] == len(bought) < twin["tested_by"] == len(twin["results"])
+        assert "cccccccccccc" not in bought
+        assert {pick["configuration"] for pick in (twin["best"], twin["worst"]) if pick} <= bought
+    # Every configuration's row, not the page's picked ones alone.
+    assert {row["id"] for row in found["rows"]} == {"aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc", "dddddddddddd"}
+
+
+def test_a_run_made_again_without_the_days_caps_is_no_configuration_of_the_map(tmp_path, config_path, reader, backtests):
+    found = with_runs(backtests)
+    # What caps_off makes: a run of its own configuration that, without a target, outranks every other on every day.
+    backtests.runs["20261107-050505-eeeeee"] = run_of(DAYS, {day: [("04:00", 60.0), ("10:15", 40.0)] for day in DAYS})
+    found += listed(("eeeeeeeeeeee", "Mornings, without the day's caps", "20261107-050505-eeeeee", False))
+    found[-1]["latest"]["decomposes"] = "20261107-010101-aaaaaa"
+    service = filled(make(tmp_path, config_path, reader, backtests, found))
+    friday, wednesday = date(2026, 10, 30), date(2026, 11, 4)
+    size = next(row["size"] for row in asyncio.run(service.overview())["sessions"] if row["day"] == wednesday.isoformat())
+
+    day = asyncio.run(service.day(friday, mapped=True, real=False))["ranking"]["day"]
+    kind = asyncio.run(service.by_kind(size=size))["rows"]
+    alike = asyncio.run(service.similar(wednesday))
+
+    assert [entry["configuration"] for entry in day] == ["cccccccccccc", "bbbbbbbbbbbb", "aaaaaaaaaaaa"]
+    assert {row["configuration"] for row in kind} == {"aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc"}
+    assert "eeeeeeeeeeee" not in {row["id"] for row in alike["rows"]}
+    # The Market days page, asked for every configuration, shows it as it did.
+    every = asyncio.run(service.day(friday, every=True))["ranking"]["day"]
+    assert every[0]["configuration"] == "eeeeeeeeeeee"
+
+
+def line(run: str, first: date, last: date, **more) -> dict:
+    """A run of a configuration, as its page lists it."""
+    return {"id": run, "kind": "run", "from": first.isoformat(), "to": last.isoformat(), "state": "done", "derived": None,
+            "of": None, "stale": False, "experiment": None, **more}
+
+
+def with_reruns(backtests: Backtests) -> list[dict]:
+    """
+    One configuration tested on the first week, then judged on Monday to Wednesday by its forward check, then run
+    again on the last two days for a review; stressed and calibrated in between, which are not the configuration as
+    it is. (Tuesday, the US holiday, is no session.)
+    """
+    week, monday = weekdays(date(2026, 10, 26), date(2026, 10, 30)), date(2026, 11, 2)
+    first, stressed, forward, calibrated, again = (f"20261107-06060{place}-ffffff" for place in range(1, 6))
+    later, last = weekdays(monday, date(2026, 11, 4)), weekdays(date(2026, 11, 5), date(2026, 11, 6))
+    backtests.runs[first] = run_of(week, {day: [("04:00", 1.0)] for day in week})
+    backtests.runs[stressed] = run_of(week, {day: [("04:00", -50.0)] for day in week})
+    backtests.runs[forward] = run_of(later, {day: [("04:00", 2.0)] for day in later})
+    backtests.runs[calibrated] = run_of(DAYS, {day: [("04:00", -60.0)] for day in DAYS})
+    backtests.runs[again] = run_of(last, {day: [("04:00", 3.0)] for day in last})
+    found = listed(("ffffffffffff", "Tested twice", again, False))
+    found[0]["latest"] = {**line(again, last[0], last[-1], experiment="review"), "headline": {}}
+    found[0]["runs"] = [
+        line("20261107-070707-ffffff", DAYS[0], DAYS[-1], state="running"),
+        line(again, last[0], last[-1], experiment="review"),
+        line(calibrated, DAYS[0], DAYS[-1], derived="calibrated", of=first),
+        line(forward, later[0], later[-1], derived="forward", of=first, stale=True),
+        line(stressed, week[0], week[-1], derived="stress", of=first),
+        line(first, week[0], week[-1], experiment="wider1"),
+        # The same days again, by an older run: nothing it could add.
+        line("20261101-010101-ffffff", week[0], week[1], experiment="wider1"),
+    ]
+    return found
+
+
+def test_a_configuration_run_again_on_later_days_keeps_on_the_map_what_it_did_on_the_days_before(
+        tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests) + with_reruns(backtests)))
+
+    def on(day: date) -> dict:
+        ranked = asyncio.run(service.day(day, mapped=True, real=False))["ranking"]["day"]
+        return next(entry for entry in ranked if entry["configuration"] == "ffffffffffff")
+
+    monday, wednesday, friday = on(date(2026, 10, 26)), on(date(2026, 11, 4)), on(date(2026, 11, 6))
+    assert (monday["percent"], monday["run"], monday["experiment"]) == (1.0, "20261107-060601-ffffff", "wider1")
+    # The forward check judges the first run: its days are that experiment's, and say when their code is older.
+    assert (wednesday["percent"], wednesday["run"], wednesday["experiment"], wednesday["stale"]) == (
+        2.0, "20261107-060603-ffffff", "wider1", True)
+    assert (friday["percent"], friday["run"], friday["experiment"], friday["stale"]) == (
+        3.0, "20261107-060605-ffffff", "review", False)
+    # Neither a stress, a calibrated run nor one that adds no day was read.
+    assert not {"20261107-060602-ffffff", "20261107-060604-ffffff", "20261101-010101-ffffff"} & set(backtests.read)
+
+    rows = asyncio.run(service.overview(configurations=["ffffffffffff"]))["sessions"]
+    typed = [row for row in rows if row["status"] == "typed" and row["us"] != "closed"]
+    of_size = [row["day"] for row in typed if row["size"] == typed[0]["size"]]
+    row = next(row for row in asyncio.run(service.by_kind(size=typed[0]["size"]))["rows"] if row["configuration"] == "ffffffffffff")
+    assert row["n"] == len(of_size)
+    used = [on(date.fromisoformat(day))["run"] for day in of_size]
+    assert row["run"] == max(used) and row["other_runs"] == sorted(set(used) - {max(used)}, reverse=True)
+
+    twins = [twin for way in asyncio.run(service.similar(date(2026, 11, 4)))["twins"].values() for twin in way["twins"]]
+    named = {twin["day"]: twin["results"]["ffffffffffff"]["run"] for twin in twins if "ffffffffffff" in twin["results"]}
+    assert named and all(run == on(date.fromisoformat(day))["run"] for day, run in named.items())
+
+    # The page's rows stay each configuration's newest run alone, and it is told nothing of the others.
+    assert [row["day"] for row in rows if "ffffffffffff" in row["results"]] == ["2026-11-05", "2026-11-06"]
+    mine = next(entry for entry in asyncio.run(service.overview())["configurations"] if entry["id"] == "ffffffffffff")
+    assert set(mine) == {"id", "name", "run", "from", "to", "stale", "nightly", "indice", "total_percent", "distinct",
+                         "avoids_releases"}
+
+
+def test_the_results_kept_in_memory_are_bounded_by_their_sessions(tmp_path, config_path, reader, backtests, monkeypatch):
+    monkeypatch.setattr("src.admin.market_days_service.KEPT_SESSIONS", 10)
+    service = make(tmp_path, config_path, reader, backtests, [])
+
+    def of(sessions: int) -> dict:
+        return {"sessions": {str(number): {} for number in range(sessions)}}
+
+    # Many short runs stay, one that could not be read counting as one.
+    for number in range(4):
+        service._keep_results(number, of(2))
+    service._keep_results("unreadable", None)
+    assert list(service._results) == [0, 1, 2, 3, "unreadable"]
+    # A longer one lets go of the first read, as many as it takes.
+    service._keep_results("long", of(6))
+    assert list(service._results) == [3, "unreadable", "long"]
+    # Longer than all that is kept, it is kept alone.
+    service._keep_results("longest", of(40))
+    assert list(service._results) == ["longest"]
+
+
+def test_the_runs_the_map_reads_are_those_that_add_a_day(backtests):
+    found = with_reruns(backtests)[0]
+    assert [(run["run"][9:15], run["experiment"]) for run in runs_by_day(found["latest"], found["runs"])] == [
+        ("060605", "review"), ("060603", "wider1"), ("060601", "wider1")]
+    # One run alone, its other lines not given: itself.
+    assert [run["run"] for run in runs_by_day(found["latest"], [])] == ["20261107-060605-ffffff"]
+
+
+def test_a_note_is_kept_on_a_session_of_the_index_only_and_never_on_the_lock_box(tmp_path, config_path, reader, backtests):
+    service = filled(make(tmp_path, config_path, reader, backtests, with_runs(backtests)))
+
+    kept = asyncio.run(service.add_note(by="agent:20261208-095143-abc123", day=date(2026, 11, 2), window="us",
+                                        causes=["late_entry"], text="Bought at the top of the break."))
+
+    assert kept["by"] == "agent:20261208-095143-abc123"
+    assert asyncio.run(service.day_notes(first=date(2026, 11, 1)))["notes"] == [kept]
+    with pytest.raises(NoSuchSession):
+        asyncio.run(service.add_note(by="claude:desktop", day=date(2026, 11, 7), causes=["other"], text="A Saturday."))
+    with pytest.raises(InvalidRequest, match="window is one of day, before_us, us"):
+        asyncio.run(service.add_note(by="claude:desktop", day=date(2026, 11, 2), window="night", causes=["other"], text="x"))
+    backtests.journal.box = {"from": date(2026, 11, 2), "to": None}
+    with pytest.raises(NotPossible, match="lock box"):
+        asyncio.run(service.add_note(by="claude:desktop", day=date(2026, 11, 4), causes=["other"], text="Hidden."))

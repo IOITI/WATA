@@ -30,6 +30,7 @@ const QUEUE: ResearchQueue = {
     item('q00000001', 'Open block', { criteria: [{ figure: 'edge_t', bound: 'at_least', value: 2.6 }], motivated_by: ['2026-11-11'] }),
     item('q00000002', 'Late entries', { order: 2 }),
     item('q00000003', 'Gap fill', { by: 'agent:20261120-180000-abcdef', family: 'gaps', order: 0 }),
+    item('q00000005', 'A stop by volatility', { by: 'claude:claude-mac', conversation_from: '20261222-080000-abcdef', order: 0 }),
     item('q00000004', 'Slower line', { state: 'done', experiment: 'a4b020', conversation: '20261119-220000-bbbbbb',
       conclusion: 'No edge on 22 days.', family: 'kernel-avg-vwap' }),
   ],
@@ -88,9 +89,13 @@ describe('the research queue page', () => {
 
     const waiting = await screen.findByRole('list', { name: 'Waiting, in the order they are tried' })
     const rows = within(waiting).getAllByRole('listitem')
-    expect(rows.map((row) => within(row).getByText(/^(Open block|Late entries|Gap fill)$/).textContent)).toEqual(['Open block', 'Late entries', 'Gap fill'])
+    expect(rows.map((row) => within(row).getByText(/^(Open block|Late entries|Gap fill|A stop by volatility)$/).textContent))
+      .toEqual(['Open block', 'Late entries', 'Gap fill', 'A stop by volatility'])
     expect(within(rows[0]).getByText(/must show: edge t at least 2\.6/)).toBeInTheDocument()
     expect(within(rows[2]).getByRole('link', { name: 'a research task' })).toHaveAttribute('href', '/agent/20261120-180000-abcdef')
+    // Left by Claude, from outside WATA, at the end of a task of its own.
+    expect(within(rows[3]).getByText(/Left by Claude \(claude-mac\) in/)).toBeInTheDocument()
+    expect(within(rows[3]).getByRole('link', { name: 'a research task' })).toHaveAttribute('href', '/agent/20261222-080000-abcdef')
     expect(screen.getByText(/No research autopilot yet/)).toBeInTheDocument()
     expect(screen.getByText(/these families wait behind the others: kernel-avg-vwap/)).toBeInTheDocument()
     expect(screen.getByText('No edge on 22 days.')).toBeInTheDocument()

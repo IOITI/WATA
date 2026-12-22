@@ -214,7 +214,9 @@ def _one(detail: dict, alike: dict | None, window: str) -> dict:
         "results": [_present({
             "id": entry["configuration"], "name": entry["name"], "kind": entry.get("kind"), "run": entry.get("run"),
             "run_day": entry.get("run_day"), "percent": entry.get("percent"), "trades": entry.get("trades"),
-            "wins": entry.get("wins"), "drawdown": entry.get("drawdown"), "rank": entry.get("rank"),
+            "wins": entry.get("wins"), "drawdown": entry.get("drawdown"), "lowest": entry.get("lowest"),
+            "losing_streak": entry.get("losing_streak"), "without_best": entry.get("without_best"),
+            "one_trade": entry.get("one_trade"), "to_cap": entry.get("to_cap"), "rank": entry.get("rank"),
             "tied": entry.get("tied"), "best": entry.get("best"), "worst": entry.get("worst"),
             "partial": entry.get("partial"), "stale": entry.get("stale"),
         }) for entry in (detail.get("ranking") or {}).get(chosen["name"]) or []],

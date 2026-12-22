@@ -13,6 +13,7 @@ from src.admin.mcp_server.budget import Refused, research_tool
 from src.admin.mcp_server.facade import CLAUDE
 from src.admin.mcp_server.gate import current_caller
 from src.admin.mcp_server.shape import compacted
+from src.admin.mcp_server.tools import tasks
 from src.admin.run_verdict import CRITERIA_FIGURES, criteria_met
 from src.admin.track_record import family_record, record
 from src.research.experiments import JournalError, close_family
@@ -58,7 +59,7 @@ def register(server, research) -> None:
 
     @research_tool(server, calls, name="exp_new", title="Open an experiment", read_only=False, idempotent=False)
     async def exp_new(title: str, hypothesis: str, family: str, plan: str = "", motivated_by: list[str] | None = None,
-                      criteria: list[dict] | None = None, new_family: bool = False) -> dict:
+                      criteria: list[dict] | None = None, new_family: bool = False, task_id: str = "") -> dict:
         """Open an experiment before running anything: a title, a hypothesis the data can refute, and its family
         (the idea it belongs to: experiments of one idea share a family, and every run's figures are corrected with
         every trial of the family). A name like an existing family's is refused unless new_family is true. plan: what
@@ -66,8 +67,9 @@ def register(server, research) -> None:
         and one that needs them is not believed. criteria: what it must show, set now, before any run, each
         {figure, bound: at_least|at_most, value}, figure one of total_percent, trades, days, win_rate, profit_factor,
         worst_drawdown, sharpe, beaten, edge_t, held_out_percent, walk_forward_percent, pbo, deflated_sharpe,
-        family_deflated; checked on the candidate at exp_conclude. Gives the experiment's id, which every
-        backtest_start and backtest_derive names, and its family's record so far."""
+        family_deflated; checked on the candidate at exp_conclude. task_id: the research task Claude works on that it
+        belongs to (its end then names it). Gives the experiment's id, which every backtest_start and backtest_derive
+        names, and its family's record so far."""
         for criterion in criteria or []:
             if isinstance(criterion, dict) and criterion.get("figure") not in CRITERIA_FIGURES:
                 raise Refused(f"{criterion.get('figure')!r} is not a figure criteria take: one of {', '.join(CRITERIA_FIGURES)}")
@@ -79,10 +81,11 @@ def register(server, research) -> None:
                 "new_family true for another idea. Families: "
                 + ", ".join(f"{name} ({trials})" for name, trials in list(families.items())[:12])
             )
+        await tasks.claudes(research, task_id)
         try:
             opened = await run_in_threadpool(lambda: journal.new(
                 title, hypothesis, family, plan=plan, made_by=CLAUDE, made_via=made_via(),
-                motivated_by=motivated_by, criteria=criteria,
+                motivated_by=motivated_by, criteria=criteria, task=task_id or None,
             ))
         except JournalError as e:
             raise Refused(str(e)) from None

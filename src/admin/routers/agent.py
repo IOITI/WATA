@@ -98,6 +98,13 @@ class NewTask(BaseModel):
     tell: bool = False
 
 
+class HandOver(BaseModel):
+    # What the agent may spend on a task Claude worked on, from now (the task's own budget is raised by it).
+    usd: float
+    model: str | None = Field(None, max_length=40)
+    effort: str | None = Field(None, max_length=10)
+
+
 class Review(BaseModel):
     # The operator's question; the review's own when not given.
     prompt: str | None = Field(None, max_length=8000)
@@ -494,6 +501,12 @@ async def answer_task(conversation_id: str, body: Answer, request: Request):
 async def stop_task(conversation_id: str, request: Request):
     """No request of the task follows; the one under way stops between two tool calls."""
     return await run_in_threadpool(_agent(request).stop_task, conversation_id, _by(request))
+
+
+@router.post("/conversations/{conversation_id}/task/agent")
+async def hand_task(conversation_id: str, body: HandOver, request: Request):
+    """A task Claude works on from outside WATA handed to the agent, with the dollars it may spend: it goes on."""
+    return await _agent(request).hand_to_agent(conversation_id, body.usd, _by(request), body.model, body.effort)
 
 
 @router.get("/context")

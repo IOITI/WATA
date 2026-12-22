@@ -67,6 +67,18 @@ def test_the_overview_the_day_and_the_calibration_are_read(client, service):
     assert client.get("/api/market-days/days/someday").status_code == 422
 
 
+def test_the_day_maps_notes_of_a_period_are_read_and_never_written_here(client, service):
+    kept = asyncio.run(service.add_note(by="claude:desktop", day=date(2026, 11, 4), causes=["release"], text="CPI."))
+
+    found = client.get("/api/market-days/notes", params={"from": "2026-11-01", "to": "2026-11-30"}).json()
+
+    assert found["total"] == 1 and found["notes"] == [kept] and found["by_cause"] == {"release": 1}
+    assert client.get("/api/market-days/notes", params={"to": "2026-11-03"}).json()["total"] == 0
+    assert client.get("/api/market-days/notes", params={"cause": "luck"}).status_code == 422
+    assert client.get("/api/market-days/notes", params={"cause": "a b"}).status_code == 422
+    assert client.post("/api/market-days/notes", headers=SAME_ORIGIN, json={}).status_code == 405
+
+
 def test_a_sessions_looks_its_twins_and_the_session_of_now_are_read(client, service):
     alike = client.get("/api/market-days/days/2026-11-04/alike").json()
     assert (alike["day"], alike["window"]) == ("2026-11-04", "day") and [look["minutes"] for look in alike["early"]] == [30, 60]
