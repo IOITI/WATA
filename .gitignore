@@ -27,6 +27,9 @@ src/admin/static/
 src/ta_engine/runner/
 src/ta_engine/checker/
 
+# The skills' zips: built as skills/README.md says, uploaded to Claude
+/skills/dist/
+
 # The research lab's environment (lab/setup.sh)
 .venv-lab/
 # The lab's research: the specs and strategies written while iterating stay on the Mac (the examples are tracked)
