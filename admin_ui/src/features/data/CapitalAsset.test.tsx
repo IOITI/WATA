@@ -1,15 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import { zoneOffsetSeconds } from '@/features/prices/chartData'
-import type { DataAsset, PriceBarRow, Session } from '@/lib/types'
+import type { DataAsset, PriceBarRow, PriceBars, Session } from '@/lib/types'
 import { resetCharts, seriesOf, theChart } from '@/test/fakeCharts'
 import { WithTrail } from '@/test/WithTrail'
 
 import { AssetPage } from './AssetPage'
+import { useLiveTail } from './useLiveTail'
 
 vi.mock('lightweight-charts', async () => (await import('@/test/fakeCharts')).fakeLightweightCharts)
 
@@ -45,6 +47,8 @@ function row(t: number, bid: number, updates = 2): PriceBarRow {
 }
 
 const READ = [row(T0, 25000), row(T0 + 10, 25001), row(T0 + 20, 25002)]
+/** The same period in bars of a minute, the last of them in progress. */
+const READ_BY_MINUTE = [row(T0 - 60, 24990, 20), row(T0, 25000, 6)]
 
 /** A stand-in for the browser's EventSource: the test plays the server's messages. */
 class FakeEventSource {
@@ -97,9 +101,10 @@ function serve() {
       }
       if (url.pathname === '/api/data/assets/capital/US100/bars') {
         barsRead += 1
+        const interval = Number(url.searchParams.get('interval'))
         return json({
-          instrument: US100, from: TODAY, to: TODAY, timezone: ZONE, interval: Number(url.searchParams.get('interval')),
-          columns: [], bars: READ, through: T0 + 20,
+          instrument: US100, from: TODAY, to: TODAY, timezone: ZONE, interval,
+          columns: [], bars: interval === 60 ? READ_BY_MINUTE : READ, through: T0 + 20,
         })
       }
       if (url.pathname === '/api/data/assets/capital/US100/context') {
@@ -187,6 +192,30 @@ describe('a Capital.com asset followed live', () => {
     expect(volume.updates.at(-1)).toEqual({ time: shown(T0 + 30), value: 7 })
   })
 
+  it('draws no ten seconds among bars of a minute, once their length is changed', async () => {
+    const user = userEvent.setup()
+    serve()
+    renderPage()
+    const stream = await opened()
+    stream.send('bar', { type: 'bar', ref: 'capital/US100', bar: row(T0 + 30, 25003, 7) })
+    stream.send('bar', { type: 'bar', ref: 'capital/US100', bar: row(T0 + 40, 25004, 3) })
+    stream.send('quote', { type: 'quote', ref: 'capital/US100', t: null, rx: 0, bid: 25005, ask: 25006, bar: row(T0 + 50, 25005, 1) })
+
+    await user.click(screen.getByRole('button', { name: '1 min' }))
+
+    const candles = () => seriesOf(theChart(), 'Candlestick')!.data
+    await waitFor(() => expect(candles().map(({ time }) => time)).toEqual([shown(T0 - 60), shown(T0)]))
+    // The minute in progress holds what closed since it was read, then moves with each quote.
+    expect(candles().at(-1)).toMatchObject({ open: 25000, high: 25005, close: 25004.5 })
+    stream.send('quote', { type: 'quote', ref: 'capital/US100', t: null, rx: 0, bid: 25009, ask: 25010, bar: row(T0 + 50, 25008, 2) })
+    expect(candles().at(-1)).toMatchObject({ time: shown(T0), high: 25009, close: 25008.5 })
+
+    // Back to ten seconds, from the copy read before two of them closed: each is drawn, not the last alone.
+    await user.click(screen.getByRole('button', { name: '10 s' }))
+    await waitFor(() => expect(candles().map(({ time }) => time)).toEqual([0, 10, 20, 30, 40].map((after) => shown(T0 + after))))
+    expect(barsRead).toBe(2)
+  })
+
   it('reads the bars again when the stream asks it to, and closes it when the page is left', async () => {
     serve()
     const page = renderPage()
@@ -207,5 +236,31 @@ describe('a Capital.com asset followed live', () => {
     stream.send('snapshot', { server_ms: NOW.getTime(), live: false, detail: 'Live prices unavailable (ConnectionError)', quote: null, state: null })
 
     expect(await screen.findByText('Not live: Live prices unavailable (ConnectionError)')).toBeInTheDocument()
+  })
+})
+
+describe('the asset followed', () => {
+  it('changes with its own bars: its stream moves none of the asset before', () => {
+    const read = (asset: DataAsset, bars: PriceBarRow[]): PriceBars => ({
+      instrument: asset, from: TODAY, to: TODAY, timezone: ZONE, interval: 10, columns: [], bars, through: T0 + 20,
+    })
+    const DE40: DataAsset = { ...US100, key: 'DE40', ref: 'capital/DE40', symbol: 'DE40', description: 'Germany 40' }
+    const before = read(US100, READ)
+    const { result, rerender } = renderHook((props: { assetRef: string; prices: PriceBars }) => useLiveTail({ ...props, side: 'bid' }), {
+      initialProps: { assetRef: US100.ref, prices: before },
+    })
+    const closes = () => result.current.chart.current()?.map((bar) => bar.close)
+    expect(closes()).toEqual([25002.5])
+
+    // The page keeps the bars before on screen while those of the asset now followed are read.
+    rerender({ assetRef: DE40.ref, prices: before })
+    const stream = FakeEventSource.opened.at(-1)!
+    expect(stream.url).toBe('/api/data/assets/capital/DE40/live')
+    stream.send('bar', { type: 'bar', ref: DE40.ref, bar: row(T0 + 30, 19000, 7) })
+    expect(closes()).toEqual([])
+
+    // Read: they go on with what closed meanwhile.
+    rerender({ assetRef: DE40.ref, prices: read(DE40, [row(T0 + 20, 18999)]) })
+    expect(closes()).toEqual([19000.5])
   })
 })

@@ -48,47 +48,56 @@ function parse<T>(message: MessageEvent<string>): T | null {
 }
 
 /**
+ * What the chart is given to move: the tail of the bars read, as the stream
+ * goes on from it. Made with those bars: given beside them, it is never the
+ * tail of the bars before, whose ten seconds would be drawn among minutes.
+ */
+function tailOf(prices: PriceBars | undefined, side: Side) {
+  const listeners = new Set<(bars: QuotedCandle[]) => void>()
+  let tail = prices ? startTail(prices.bars, prices.through, prices.interval) : null
+  const drawn = () => (tail ? tailRows(tail).map((row) => rowCandle(row, side)).filter((candle) => candle !== null) : [])
+  let shown = drawn()
+  const chart: CandleLive<QuotedCandle> = {
+    current: () => shown,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return {
+    chart,
+    /** What the stream brought, drawn at once: nothing where the tail has it already, or no bars are read to go on from. */
+    move(change: (tail: LiveTail) => LiveTail) {
+      const next = tail && change(tail)
+      if (next === tail) return
+      tail = next
+      shown = drawn()
+      for (const listener of listeners) listener(shown)
+    },
+  }
+}
+
+/**
  * Follow an asset's live prices: the chart gets a channel that moves its last
  * candles at each quote (its figures with them), the page a status a few times a second. While
  * `assetRef` is null (a period that does not reach today, another provider),
  * nothing is opened.
  */
 export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLiveTailOptions) {
-  const tail = useRef<LiveTail | null>(null)
+  // Another period, length or side, or the same bars read again: another tail to go on from. None while the page still
+  // shows the bars of the asset before: the quotes received are not theirs.
+  const own = prices?.instrument.ref === assetRef ? prices : undefined
+  const tail = useMemo(() => tailOf(own, side), [own, side])
+  const followed = useRef(tail)
   const recent = useRef<PriceBarRow[]>([])
-  const listeners = useRef(new Set<(bars: QuotedCandle[]) => void>())
-  const shown = useRef<QuotedCandle[] | null>(null)
   const callbacks = useRef({ onBar, onResync })
-  const drawing = useRef(side)
   const [status, setStatus] = useState<LiveStatus>(IDLE)
   const pending = useRef<Partial<LiveStatus>>({})
   const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     callbacks.current = { onBar, onResync }
-    drawing.current = side
-  }, [onBar, onResync, side])
-
-  const chart = useMemo<CandleLive<QuotedCandle>>(
-    () => ({
-      current: () => shown.current,
-      subscribe: (listener) => {
-        listeners.current.add(listener)
-        return () => listeners.current.delete(listener)
-      },
-    }),
-    [],
-  )
-
-  /** Draw the tail as it is now, and keep it for a chart that subscribes later. */
-  function emit() {
-    if (!tail.current) return
-    const bars = tailRows(tail.current)
-      .map((row) => rowCandle(row, drawing.current))
-      .filter((candle) => candle !== null)
-    shown.current = bars
-    for (const listener of listeners.current) listener(bars)
-  }
+  }, [onBar, onResync])
 
   function report(changes: Partial<LiveStatus>) {
     pending.current = { ...pending.current, ...changes }
@@ -101,21 +110,11 @@ export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLive
     }, STATUS_EVERY_MS)
   }
 
-  // The bars read (another period, length or side, or the same read again): what the stream adds to.
   useEffect(() => {
-    if (!prices) {
-      tail.current = null
-      shown.current = null
-      return
-    }
-    let next = startTail(prices.bars, prices.through, prices.interval)
-    // What closed since the bars were read and is not in them yet.
-    for (const bar of recent.current) next = withBar(next, bar)
-    tail.current = next
-    emit()
-    // `emit` reads refs only: the bars read are what this follows.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prices, side])
+    followed.current = tail
+    // What closed since the bars were read and is not in them yet: one at a time, the chart keeps each it is given.
+    for (const bar of recent.current) tail.move((now) => withBar(now, bar))
+  }, [tail])
 
   useEffect(() => {
     if (!assetRef || typeof EventSource === 'undefined') {
@@ -134,27 +133,23 @@ export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLive
       if (opened) callbacks.current.onResync?.()
       opened = true
       report({ connected: true, live: snapshot.live, detail: snapshot.detail, market: snapshot.state?.market ?? null })
-      if (snapshot.quote && tail.current) {
-        tail.current = withQuote(tail.current, snapshot.quote.bar)
-        report({ delayMs: quoteAge(snapshot.quote, offsetMs, Date.now()) })
-        emit()
+      const { quote } = snapshot
+      if (quote) {
+        followed.current.move((now) => withQuote(now, quote.bar))
+        report({ delayMs: quoteAge(quote, offsetMs, Date.now()) })
       }
     })
     source.addEventListener('quote', (message) => {
       const quote = parse<LiveQuoteMessage>(message as MessageEvent<string>)
-      if (!quote || !tail.current) return
-      tail.current = withQuote(tail.current, quote.bar)
+      if (!quote) return
+      followed.current.move((now) => withQuote(now, quote.bar))
       report({ delayMs: quoteAge(quote, offsetMs, Date.now()), market: 'open' })
-      emit()
     })
     source.addEventListener('bar', (message) => {
       const closed = parse<LiveBarMessage>(message as MessageEvent<string>)
       if (!closed) return
       recent.current = [...recent.current, closed.bar].slice(-RECENT_BARS)
-      if (tail.current) {
-        tail.current = withBar(tail.current, closed.bar)
-        emit()
-      }
+      followed.current.move((now) => withBar(now, closed.bar))
       callbacks.current.onBar?.()
     })
     source.addEventListener('state', (message) => {
@@ -177,9 +172,9 @@ export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLive
       pending.current = {}
       setStatus(IDLE)
     }
-    // `report` and `emit` read refs only.
+    // `report` reads refs only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetRef])
 
-  return { chart, status }
+  return { chart: tail.chart, status }
 }
