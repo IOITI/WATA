@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import json
 import logging
 import os
@@ -945,6 +946,20 @@ def test_cookie_has_no_prefix_when_it_is_not_limited_to_https(config_path, tmp_p
         assert client.get("/api/session").status_code == 200
         assert client.delete("/api/session", headers={"Origin": "http://admin.test"}).status_code == 204
         assert client.get("/api/session").status_code == 401
+
+
+def test_what_the_start_loaded_is_left_out_of_the_later_collections(ctx, tmp_path, monkeypatch):
+    """A collection made once the admin has started walks what it made since, not all that it holds."""
+    monkeypatch.setattr("src.admin.app.START_SETTLED_SECONDS", 0)
+    held = len(gc.get_objects())
+    try:
+        with TestClient(create_app(ctx, static_dir=str(tmp_path / "no-interface")), base_url=ORIGIN) as client:
+            assert client.get("/api/healthz").status_code == 200
+            walked = len(gc.get_objects())
+    finally:
+        gc.unfreeze()
+
+    assert walked < held / 10
 
 
 def test_wrong_password_is_refused(anonymous):

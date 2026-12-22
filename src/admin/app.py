@@ -6,6 +6,7 @@ other path.
 """
 
 import asyncio
+import gc
 import logging
 import os
 import re
@@ -37,6 +38,9 @@ STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 # How long a stop request waits for the requests in progress. A page left open
 # holds a live-events stream that would otherwise keep the server from stopping.
 SHUTDOWN_GRACE_SECONDS = 5
+
+# By then the start has loaded what it loads: the code, the libraries, what the first looks keep.
+START_SETTLED_SECONDS = 60
 
 # LuxAlgo's preview pictures of its indicators (the LuxAlgo Library's cards and an
 # indicator's page), which the browser loads from LuxAlgo's image host: the one
@@ -191,6 +195,16 @@ async def _load_own_credentials(ctx: AdminContext) -> None:
         logger.warning("The admin's own credentials could not be read: %r", e)
 
 
+def leave_out_of_collections() -> None:
+    """
+    What the admin holds now is left out of every later collection by Python, which would otherwise walk all of it.
+    The server's host takes back the memory left alone, and giving it all back at once held the admin for 5 to 10 s,
+    ten times in thirty hours (December 2026). What is held now is still freed once nothing uses it.
+    """
+    gc.collect()
+    gc.freeze()
+
+
 def create_app(ctx: AdminContext, static_dir: str = STATIC_DIR) -> FastAPI:
     mcp = None
     if ctx.settings.mcp_enabled and ctx.mcp_tokens is not None:
@@ -280,6 +294,7 @@ def create_app(ctx: AdminContext, static_dir: str = STATIC_DIR) -> FastAPI:
         if ctx.vault is not None:
             # Its own credentials laid over its configuration: the Telegram bot of its direct fallback.
             background.append(asyncio.create_task(_load_own_credentials(ctx)))
+        settled = asyncio.get_running_loop().call_later(START_SETTLED_SECONDS, leave_out_of_collections)
         try:
             async with AsyncExitStack() as running:
                 if mcp is not None:
@@ -287,6 +302,7 @@ def create_app(ctx: AdminContext, static_dir: str = STATIC_DIR) -> FastAPI:
                     await running.enter_async_context(mcp.running())
                 yield
         finally:
+            settled.cancel()
             for task in background:
                 task.cancel()
             await ctx.close()

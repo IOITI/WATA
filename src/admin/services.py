@@ -20,6 +20,11 @@ TELEGRAM_QUEUE = "telegram_channel"
 RABBITMQ_MANAGEMENT_PORT = 15672
 
 
+def _said(error: Exception) -> str:
+    """What went wrong, in words: a timeout has none of its own but its name (``ConnectTimeout``)."""
+    return str(error) or type(error).__name__
+
+
 class WataServices:
     def __init__(self, config_manager, http_client: httpx.AsyncClient, web_server_token_getter):
         self._config_manager = config_manager
@@ -57,7 +62,7 @@ class WataServices:
                 response.raise_for_status()
                 return response
         except httpx.HTTPError as e:
-            raise ServiceUnavailable(f"web_server: {e}") from e
+            raise ServiceUnavailable(f"web_server: {_said(e)}") from e
 
     async def latest_signals(self) -> list[dict]:
         response = await self._web_server_request("GET", "/latest-signals")
@@ -93,7 +98,7 @@ class WataServices:
             response = await self._http.get(f"{self._watchlist_url}/healthz")
             snapshot = response.json()
         except (httpx.HTTPError, ValueError) as e:
-            raise ServiceUnavailable(f"watchlist_manager: {e}") from e
+            raise ServiceUnavailable(f"watchlist_manager: {_said(e)}") from e
         if not isinstance(snapshot, dict) or "ready" not in snapshot:
             raise ServiceUnavailable(f"watchlist_manager: unexpected answer (HTTP {response.status_code})")
         return snapshot
@@ -110,7 +115,7 @@ class WataServices:
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as e:
-            raise ServiceUnavailable(f"watchlist_manager: {e}") from e
+            raise ServiceUnavailable(f"watchlist_manager: {_said(e)}") from e
 
     @property
     def watchlist_directions(self) -> list[str]:
@@ -138,7 +143,7 @@ class WataServices:
                     auth=(username, password),
                 )
             except httpx.HTTPError as e:
-                raise ServiceUnavailable(f"rabbitmq: {e}") from e
+                raise ServiceUnavailable(f"rabbitmq: {_said(e)}") from e
             if response.status_code == 404:
                 # Not declared yet: nothing has published to or consumed from it.
                 queues.append({"name": queue_name, "declared": False, "messages": 0, "consumers": 0})
@@ -178,5 +183,5 @@ class WataServices:
         try:
             await run_in_threadpool(self._publish_ops_blocking, message)
         except Exception as e:
-            raise ServiceUnavailable(f"rabbitmq: {e}") from e
+            raise ServiceUnavailable(f"rabbitmq: {_said(e)}") from e
         logger.info(f"Send message to channel {OPS_QUEUE}, message {message}")

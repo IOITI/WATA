@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.114.2 - No more alerts for services that are up
+
+**Release date:** 2026-12-22
+
+On 21 and 22 December, six alerts said on Telegram that RabbitMQ, the watchlist manager or the web server was down. None was: the admin itself had been held for 5 to 10 seconds, and took its own silence for theirs.
+
+- **A service's trouble is announced once two looks in a row see it**, the second 3 seconds after the first; its return is announced at once. It holds for the triage and its Telegram message, the toasts and the bell. A real outage is said about 3 seconds later than before.
+- **What held the admin is no longer set off by its health.** The server's host takes back the memory the server leaves alone, and Python now and then walks the admin's whole memory, which has to be given back first. The health set such a walk off every 43 minutes, by making an object of each line of two logs every 15 seconds: it reads them from their end now, and makes none.
+- **What the admin loads in its first minute is left out of those walks**, so that one set off by something else is shorter.
+- **Fixed: an alert without a reason.** A call that ran out of time said `rabbitmq: ` and nothing more. It says `rabbitmq: ConnectTimeout`.
+- `StateWatcher._watch_health` in `src/admin/events.py`, `last_lifecycle_event` in `src/admin/logs.py`, `leave_out_of_collections` in `src/admin/app.py`, `_said` in `src/admin/services.py`.
+
+**On the live path:** nothing. A deploy recreates admin1 alone, and no run turns "Older code".
+
+**Verification status:** the whole Python suite with Node 24, 5,309 passed and 2 skipped (they need `pgserver`), without the live tests against a PostgreSQL and a RabbitMQ, which are CI's; ten mistakes put back on purpose each fail these tests; the release manifest names admin1 alone, and the backtests' code digest is unchanged. One hold of 6.6 s was seen live on the server on 22 December, the admin waiting for memory its host had taken back; that a walk of the whole memory was what asked for it is deduced from the period of the holds, which a Mac reproduces with the server's log sizes. The interface is untouched. Not seen: the server with this version.
+
 ## v0.114.1 - An experiment's criteria on the Sharpe ratio and the held-out days
 
 **Release date:** 2026-12-22

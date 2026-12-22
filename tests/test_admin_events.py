@@ -1,6 +1,7 @@
 import asyncio
 from unittest.mock import patch
 
+from src.admin.errors import ServiceUnavailable
 from src.admin.events import EventHub, StateWatcher
 
 
@@ -206,17 +207,58 @@ def test_service_and_saxo_changes_are_announced_on_the_slower_round():
             ctx.saxo.expired = True
             skipped = await look()            # round 1: health not looked at
             changed = await look()            # round 2
-            return skipped, changed
+            confirmed = await look()          # round 3: looked at again, a service being in trouble
+            after = await look()              # round 4
+            return skipped, changed, confirmed, after
 
-    skipped, changed = _watch(scenario)
+    skipped, changed, confirmed, after = _watch(scenario)
 
     assert skipped == []
     # Saxo is in the health summary too, but is announced once, by its own event.
-    assert sorted(event["type"] for event in changed) == ["saxo_authorisation_required", "service_status"]
-    by_type = {event["type"]: event for event in changed}
-    assert by_type["service_status"]["id"] == "position_monitor"
-    assert (by_type["service_status"]["previous"], by_type["service_status"]["status"]) == ("ok", "down")
-    assert "saxo_authorisation_required" in by_type
+    assert [event["type"] for event in changed] == ["saxo_authorisation_required"]
+    assert [event["type"] for event in confirmed] == ["service_status"]
+    assert confirmed[0]["id"] == "position_monitor"
+    assert (confirmed[0]["previous"], confirmed[0]["status"]) == ("ok", "down")
+    assert after == []
+
+
+def test_trouble_seen_by_one_look_alone_is_not_announced():
+    """The admin held while it asks takes its own silence for the service's: a second look tells the two apart."""
+    async def scenario(ctx, watcher, look):
+        answering = ctx.services.queue_stats
+
+        async def silent():
+            raise ServiceUnavailable("rabbitmq: ConnectTimeout")
+
+        with patch("src.admin.events.HEALTH_EVERY_N_ROUNDS", 1):
+            await look()
+            told = []
+            for _ in range(3):                # RabbitMQ down, what is read through it unknown, at one look in two
+                ctx.services.queue_stats = silent
+                told += await look()
+                ctx.services.queue_stats = answering
+                told += await look()
+            return told
+
+    assert _watch(scenario) == []
+
+
+def test_trouble_seen_twice_in_a_row_is_announced_once_and_its_end_at_once():
+    async def scenario(ctx, watcher, look):
+        with patch("src.admin.events.HEALTH_EVERY_N_ROUNDS", 1):
+            await look()
+            ctx.services.consumers = 0
+            down = [await look() for _ in range(4)]
+            ctx.services.consumers = 1
+            return down, await look(), await look()
+
+    down, up, after = _watch(scenario)
+
+    assert [len(events) for events in down] == [0, 1, 0, 0]
+    assert (down[1][0]["id"], down[1][0]["status"], down[1][0]["detail"]) == (
+        "position_monitor", "down", "No consumer on trading-ops")
+    assert [(event["id"], event["previous"], event["status"]) for event in up] == [("position_monitor", "down", "ok")]
+    assert after == []
 
 
 def test_a_failing_source_does_not_hide_the_others():

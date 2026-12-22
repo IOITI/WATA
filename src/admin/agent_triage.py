@@ -16,9 +16,10 @@ the one action it may propose.
 
 Bounded: one alert once an hour (the same firing again meanwhile counted, and
 said in its next triage), ``triage_max_per_day`` in all, one at a time (three
-more wait at most). A service is triaged in trading hours only, never during a
-deploy or a restart, nor in the two minutes after one. It lives outside
-src/admin/agent/, which never reaches the notifier nor the services.
+more wait at most). A service is triaged in trading hours only, once the watcher
+found it down at two looks in a row, never during a deploy or a restart, nor in
+the two minutes after one. It lives outside src/admin/agent/, which never
+reaches the notifier nor the services.
 """
 
 import asyncio

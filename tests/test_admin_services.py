@@ -1,13 +1,15 @@
 import asyncio
 import base64
 import datetime
+import gc
 import json
+import random
 
 import httpx
 import pytest
 
 from src.admin.errors import ServiceUnavailable
-from src.admin.logs import TAIL_BYTES, parse_entries, read_tail
+from src.admin.logs import TAIL_BYTES, last_lifecycle_event, parse_entries, read_tail
 from src.admin.services import WataServices
 from src.configuration import ConfigurationManager
 
@@ -148,6 +150,31 @@ def test_queue_stats_report_a_refusing_management_api(config_manager):
         asyncio.run(services.queue_stats())
 
 
+@pytest.mark.parametrize("service, call", [
+    ("web_server", lambda services: services.send_signal({"action": "close-position"})),
+    ("watchlist_manager", lambda services: services.watchlist_health()),
+    ("watchlist_manager", lambda services: services.watchlist_best("us100", "long")),
+    ("rabbitmq", lambda services: services.queue_stats()),
+])
+def test_a_timeout_which_has_no_text_of_its_own_is_named(config_manager, service, call):
+    def handler(request):
+        raise httpx.ConnectTimeout("")
+
+    with pytest.raises(ServiceUnavailable, match=f"^{service}: ConnectTimeout$"):
+        asyncio.run(call(make_services(config_manager, handler)))
+
+
+def test_a_message_the_queue_did_not_take_in_time_says_so(config_manager, monkeypatch):
+    def timed_out(self, message):
+        raise TimeoutError()
+
+    monkeypatch.setattr(WataServices, "_publish_ops_blocking", timed_out)
+    services = make_services(config_manager, lambda request: httpx.Response(200))
+
+    with pytest.raises(ServiceUnavailable, match="^rabbitmq: TimeoutError$"):
+        asyncio.run(services.publish_ops({"action": "daily_stats"}))
+
+
 def test_log_tail_drops_the_partial_first_line(tmp_path):
     path = tmp_path / "service.log"
     path.write_text("first line\nsecond line\nthird line\n")
@@ -168,6 +195,60 @@ def test_unparsed_leading_lines_are_kept_as_entries():
 
     assert entries[0]["level"] is None
     assert entries[1] == {"timestamp": "2026-10-11 08:00:00,000", "level": "INFO", "logger": "root", "message": "ok"}
+
+
+MARKERS = {"ready": "Trader startup complete", "starting": "Starting WATA Async Trader", "stopped": "Shutting down WATA"}
+
+
+def _write_trader_log(tmp_path, text):
+    folder = tmp_path / "wata-trader-async"
+    folder.mkdir(exist_ok=True)
+    (folder / "wata-trader-async.log").write_text(text)
+    return str(tmp_path)
+
+
+def _read_entry_by_entry(text):
+    for entry in reversed(parse_entries(text)):
+        for event, marker in MARKERS.items():
+            if marker in entry["message"]:
+                return {"event": event, "timestamp": (entry["timestamp"] or "").split(",")[0]}
+    return None
+
+
+def test_the_last_start_or_stop_line_is_the_one_its_entries_give(tmp_path):
+    """Read from its last line back, a log gives what it gives entry by entry: tracebacks, cut starts and all."""
+    draw = random.Random(20261222)
+    answers = set()
+    for _ in range(300):
+        lines = ["    a line whose entry was cut off"] * draw.randint(0, 2)
+        if draw.random() < 0.1:
+            lines.append(f"{draw.choice(list(MARKERS.values()))}, its entry cut off")
+        for number in range(draw.randint(0, 12)):
+            marker = draw.choice(list(MARKERS.values())) if draw.random() < 0.15 else None
+            below = marker is not None and draw.random() < 0.3
+            lines.append(f"2026-12-22 08:{number:02d}:00,123 - INFO - src.trader - {marker if marker and not below else 'polling'}")
+            lines += ["Traceback (most recent call last):", ""] * draw.randint(0, 2)
+            if below:
+                lines.append(f"  {marker}, on a line of its entry's own")
+        text = "\n".join(lines)
+        expected = _read_entry_by_entry(text)
+        assert last_lifecycle_event(_write_trader_log(tmp_path, text), "wata-trader-async", MARKERS) == expected, text
+        answers.add((expected or {}).get("event"))
+
+    assert answers == {None, "ready", "starting", "stopped"}
+    assert last_lifecycle_event(str(tmp_path), "wata-scheduler", MARKERS) is None
+
+
+def test_the_health_does_not_make_an_object_of_each_line_of_a_log(tmp_path):
+    """Thousands of them every 15 s set off a collection of the admin's whole memory, which held it for seconds."""
+    line = "2026-12-22 08:00:05,000 - INFO - src.trader - polling the web server\n"
+    path = _write_trader_log(tmp_path, "2026-12-22 08:00:00,000 - INFO - __main__ - Trader startup complete\n" + line * 5000)
+    gc.collect()
+    before = gc.get_stats()[0]["collections"]
+    for _ in range(10):
+        assert last_lifecycle_event(path, "wata-trader-async", MARKERS)["event"] == "ready"
+
+    assert gc.get_stats()[0]["collections"] - before <= 5
 
 
 def test_saxo_token_status_exposes_expiry_but_no_token(tmp_path, config_manager):

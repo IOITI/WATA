@@ -13,7 +13,7 @@ import logging
 import time
 
 
-from src.admin.health import SAXO_SERVICE_ID, collect_health, needs_saxo_authorisation
+from src.admin.health import OK, SAXO_SERVICE_ID, collect_health, needs_saxo_authorisation
 from src.admin.saxo import called
 
 logger = logging.getLogger(__name__)
@@ -90,6 +90,8 @@ class StateWatcher:
         self._decisions_seen = False
         self._paused: bool | None = None
         self._service_statuses: dict[str, str] | None = None
+        # The services the last look found in trouble and that it did not announce: the next one decides.
+        self._doubted: set[str] = set()
         self._saxo_needs_authorisation: bool | None = None
 
     def _forget(self) -> None:
@@ -101,6 +103,7 @@ class StateWatcher:
         self._decisions_seen = False
         self._paused = None
         self._service_statuses = None
+        self._doubted = set()
         self._saxo_needs_authorisation = None
 
     async def _watch_positions(self) -> None:
@@ -185,24 +188,35 @@ class StateWatcher:
         self._paused = paused
 
     async def _watch_health(self) -> None:
+        """
+        What changed of each service. Trouble seen by one look alone is not announced: the admin may have been held
+        itself while it asked, and then takes its own silence for the service's (21-22 Dec 2026: six alerts for
+        services that were up). The next look, on the next round, decides; a return to OK is announced at once.
+        """
         health = await collect_health(self._ctx)
         statuses = {service["id"]: service["status"] for service in health["services"]}
+        doubted = set()
         if self._service_statuses is not None:
             for service in health["services"]:
                 if service["id"] == SAXO_SERVICE_ID:
                     # Announced by its own event, which says what to do about it.
                     continue
                 previous = self._service_statuses.get(service["id"])
-                if previous is not None and previous != service["status"]:
-                    self._hub.publish(
-                        "service_status",
-                        id=service["id"],
-                        name=service["name"],
-                        status=service["status"],
-                        previous=previous,
-                        detail=service["detail"],
-                    )
-        self._service_statuses = statuses
+                if previous is None or previous == service["status"]:
+                    continue
+                if service["status"] != OK and service["id"] not in self._doubted:
+                    doubted.add(service["id"])
+                    statuses[service["id"]] = previous
+                    continue
+                self._hub.publish(
+                    "service_status",
+                    id=service["id"],
+                    name=service["name"],
+                    status=service["status"],
+                    previous=previous,
+                    detail=service["detail"],
+                )
+        self._service_statuses, self._doubted = statuses, doubted
 
     async def _watch_saxo(self) -> None:
         status = await called(self._ctx.saxo.status)
@@ -214,7 +228,7 @@ class StateWatcher:
     async def look(self) -> None:
         """One look at every source; a source that fails does not hide the others."""
         watches = [self._watch_positions, self._watch_journal, self._watch_pause]
-        if self._round % HEALTH_EVERY_N_ROUNDS == 0:
+        if self._round % HEALTH_EVERY_N_ROUNDS == 0 or self._doubted:
             watches += [self._watch_health, self._watch_saxo]
         self._round += 1
         for watch in watches:

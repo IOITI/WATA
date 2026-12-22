@@ -104,13 +104,21 @@ def last_lifecycle_event(log_path: str, service: str, markers: dict[str, str]) -
     """
     The most recent entry of a service's log containing one of ``markers``
     (event name -> text to look for), or None when the current file has none.
+
+    Asked every 15 s for the health: read from its last line back, without the
+    dictionary an entry that ``parse_entries`` makes. Five thousand of them a
+    look set off a collection of the admin's whole memory every 43 minutes,
+    which held it for seconds each time (December 2026).
     """
     path = log_file_path(log_path, service)
     if not os.path.exists(path):
         return None
-    for entry in reversed(parse_entries(read_tail(path))):
-        for event, text in markers.items():
-            if text in entry["message"]:
-                # Without the milliseconds, which nobody reads in a status line.
-                return {"event": event, "timestamp": (entry["timestamp"] or "").split(",")[0]}
+    lines = read_tail(path).splitlines()
+    for number in range(len(lines) - 1, -1, -1):
+        event = next((event for event, text in markers.items() if text in lines[number]), None)
+        if event is not None:
+            # A line that starts no entry belongs to the one before it, whose moment it takes.
+            entry = next(filter(None, (_ENTRY_PATTERN.match(lines[n]) for n in range(number, -1, -1))), None)
+            # Without the milliseconds, which nobody reads in a status line.
+            return {"event": event, "timestamp": entry["timestamp"].split(",")[0] if entry else ""}
     return None
