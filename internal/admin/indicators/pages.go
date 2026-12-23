@@ -2,6 +2,7 @@ package indicators
 
 import (
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -300,11 +301,9 @@ func (p *Pages) setPicture(r *http.Request, in *uploaded) (any, error) {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }()
-	data := make([]byte, min(in.File.Size, MaxPicture+1))
-	if len(data) > 0 {
-		if _, err := file.Read(data); err != nil {
-			return nil, err
-		}
+	data, err := io.ReadAll(io.LimitReader(file, MaxPicture+1))
+	if err != nil {
+		return nil, err
 	}
 	if len(data) > MaxPicture {
 		return nil, tooLarge
