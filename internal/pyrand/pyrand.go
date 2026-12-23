@@ -32,6 +32,12 @@ func New(seed int64) *Random {
 	if seed < 0 {
 		n = -n
 	}
+	return NewUnsigned(n)
+}
+
+// NewUnsigned is random.Random(seed) for a whole number that is not negative: a seed read from eight bytes of a digest
+// does not fit an int64.
+func NewUnsigned(n uint64) *Random {
 	key := []uint32{uint32(n)}
 	if n > math.MaxUint32 {
 		key = append(key, uint32(n>>32))
