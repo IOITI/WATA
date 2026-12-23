@@ -203,7 +203,7 @@ func (r *Runs) update(id string, changes Changes) error {
 		return errUnread
 	}
 	if changes.Name != nil {
-		name, err := checkText(*changes.Name, "The name", longestName, true)
+		name, err := checkText(*changes.Name, "The name", LongestName, true)
 		if err != nil {
 			return err
 		}

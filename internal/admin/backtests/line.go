@@ -205,9 +205,14 @@ func (r *Runs) withdraw(run folder) (bool, error) {
 	return true, run.setStatus("state", string(Cancelled), "finished_at", r.stamp())
 }
 
-// recover says of the runs that a previous admin left waiting, or being made, that they were never finished. A folder left
-// without its request was never a run: it goes.
+// Recover says of the runs that a previous admin left waiting, or being made, that they were never finished. A folder left
+// without its request was never a run: it goes. It is done once: Work begins with it, and so does whoever asks for runs by
+// itself, who would otherwise take those for runs under way.
+func (r *Runs) Recover() { r.recovered.Do(r.recover) }
+
 func (r *Runs) recover() {
+	r.changing.Lock() // no run is asked for meanwhile, whose folder is without its request for a moment
+	defer r.changing.Unlock()
 	for _, run := range r.folders() {
 		if !run.there() {
 			_ = os.RemoveAll(string(run))

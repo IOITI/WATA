@@ -185,7 +185,7 @@ func (r *Runs) check(body *pyjson.Object, given *Given) (*draft, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, err := checkText(body.Get("name"), "The name", longestName, false)
+	name, err := checkText(body.Get("name"), "The name", LongestName, false)
 	if err != nil {
 		return nil, err
 	}

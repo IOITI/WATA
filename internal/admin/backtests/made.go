@@ -224,7 +224,7 @@ func noEntries() *pyjson.Object { return pyjson.Obj("repetitions", 0, "seed", 1)
 
 func againName(asked string, request *pyjson.Object, template string) (string, error) {
 	name := cmp.Or(asked, request.Text("name"), template)
-	return checkText(pytext.Head(name, longestName), "The name", longestName, true)
+	return checkText(pytext.Head(name, LongestName), "The name", LongestName, true)
 }
 
 // Calibration is what WATA's live trades measured of a rule, for a run to be made again with.
@@ -347,7 +347,7 @@ func (r *Runs) RunCell(id string, cell int, by By) (*pyjson.Object, error) {
 		settings: file.Clone().Set("settings", trading.Object()).Set("changed", changes),
 		request: derived(request, "stress_of", "noise_of").
 			Set("kind", "run").Set("sweep", nil).Set("changes", changes).Set("source", source).
-			Set("name", pytext.Head(fmt.Sprintf("%s (%s)", pytext.Str(request.Get("name")), strings.Join(said, ", ")), longestName)).
+			Set("name", pytext.Head(fmt.Sprintf("%s (%s)", pytext.Str(request.Get("name")), strings.Join(said, ", ")), LongestName)).
 			Set("baseline", pyjson.Obj("repetitions", backtest.Repetitions, "seed", backtest.Seed)).
 			Set("asked_at", r.stamp()).Set("from_sweep", pyjson.Obj("id", id, "cell", cell)),
 	}
@@ -408,7 +408,7 @@ func nameOf(what string, request *pyjson.Object, id string) string {
 	if !pyjson.Truthy(name) {
 		name = id
 	}
-	return pytext.Head(what+": "+pytext.Str(name), longestName)
+	return pytext.Head(what+": "+pytext.Str(name), LongestName)
 }
 
 // A stress makes a run again with every order filled later and at a worse price: seconds added to its orders' time, euros

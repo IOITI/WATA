@@ -45,9 +45,10 @@ const (
 	MostListed    = 200
 	// MostRaised is the signals a rule raised that one run replays at most.
 	MostRaised = 20_000
+	// LongestName is that of a run, and of a configuration, in characters.
+	LongestName = 120
 
 	longestModelled = 731 // days, on turbos made up: they cost a few tenths of a second a day
-	longestName     = 120
 	mostTags        = 6
 	longestTag      = 24
 	longestWindow   = 365
@@ -104,9 +105,10 @@ type Runs struct {
 	known   known
 	// changing is held by whoever reads a file, changes it and writes it again: the request of a run, the runs made again,
 	// the days on paper. It is taken before the line's own lock, never after.
-	changing sync.Mutex
-	research research
-	asked    chan measure // the measure of the turbos to make, one at a time
+	changing  sync.Mutex
+	recovered sync.Once
+	research  research
+	asked     chan measure // the measure of the turbos to make, one at a time
 
 	hooks       []Finished
 	kinds       Kinds
@@ -151,7 +153,7 @@ func (r *Runs) Work(ctx context.Context) {
 	defer working.Wait()
 	working.Go(func() { r.measureTurbos(ctx) })
 	working.Go(func() { r.workOutResearch(ctx) })
-	r.recover()
+	r.Recover()
 	r.makeRuns(ctx)
 }
 
@@ -222,7 +224,7 @@ func (r *Runs) Offered(balance *float64) (*pyjson.Object, error) {
 			"held_out", sweep.HeldOut, "least", sweep.LeastHeldOut, "most", sweep.MostHeldOut,
 		),
 		"limits", pyjson.Obj(
-			"period_days", r.Longest, "queued", r.Queued, "name_length", longestName,
+			"period_days", r.Longest, "queued", r.Queued, "name_length", LongestName,
 			"tags", mostTags, "tag_length", longestTag, "modelled_period_days", r.LongestModelled(),
 		),
 		"turbo_model", modelSummary(r.measured()),

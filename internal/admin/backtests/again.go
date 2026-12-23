@@ -382,10 +382,8 @@ func (r *Runs) settleRemakeOf(id, old string, state State, why string) error {
 }
 
 // recoverRemakes takes up the runs that were being made again as the admin stopped: one that was cut is asked for again,
-// and its unfinished run goes; one that ended meanwhile is settled.
+// and its unfinished run goes; one that ended meanwhile is settled. r.changing is held.
 func (r *Runs) recoverRemakes() {
-	r.changing.Lock()
-	defer r.changing.Unlock()
 	batch, changed := r.readRemakes(), false
 	for _, one := range batch.in(askedOf) {
 		run, err := r.folder(one.made)
