@@ -1,14 +1,28 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
 )
 
-// answered is how an answer is written: no blank, letters as they are, and no number that JSON has not.
-var answered = pyjson.Style{Compact: true, Unicode: true, Finite: true}
+// answered is how an answer is written: no blank, letters as they are, no number that JSON has not, and the text of a day
+// or of a moment.
+var answered = pyjson.Style{Compact: true, Unicode: true, Finite: true, Default: dated}
+
+func dated(value any) (any, error) {
+	switch value := value.(type) {
+	case time.Time:
+		return pytime.ISO(value), nil
+	case pytime.Date:
+		return value.String(), nil
+	}
+	return nil, fmt.Errorf("a %T cannot be answered", value)
+}
 
 func write(w http.ResponseWriter, r *http.Request, status int, answer any) error {
 	if by, is := answer.(http.Handler); is {
