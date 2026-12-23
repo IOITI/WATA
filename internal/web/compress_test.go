@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/IOITI/wata/internal/pyjson"
 )
 
 func TestABigAnswerIsCompressedForWhoeverTakesIt(t *testing.T) {
@@ -73,7 +75,7 @@ func TestAStreamIsSentAsItComesUntilItMayNotGoOn(t *testing.T) {
 	allowed <- true
 	may := true
 	server := httptest.NewServer(Compressed(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		(&Events[Event]{Retry: 5 * time.Second, First: Event{"connected", []byte("{}")}, Next: next, Said: func(e Event) Event { return e }, Done: func() { close(ended) }, May: func() bool {
+		(&Events[Event]{Retry: 5 * time.Second, First: Event{"connected", &pyjson.Object{}}, Next: next, Said: func(e Event) Event { return e }, Done: func() { close(ended) }, May: func() bool {
 			select {
 			case may = <-allowed:
 			default:
@@ -97,10 +99,10 @@ func TestAStreamIsSentAsItComesUntilItMayNotGoOn(t *testing.T) {
 		}
 	}
 	read("retry: 5000\n\nevent: connected\ndata: {}\n\n")
-	next <- Event{"position_opened", []byte(`{"id":1}`)}
+	next <- Event{"position_opened", pyjson.Obj("id", 1)}
 	read("event: position_opened\ndata: {\"id\":1}\n\n")
 	allowed <- false
-	next <- Event{"seen", []byte("{}")}
+	next <- Event{"seen", &pyjson.Object{}}
 	select {
 	case <-ended:
 	case <-time.After(5 * time.Second):
