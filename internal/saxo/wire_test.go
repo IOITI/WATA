@@ -212,6 +212,9 @@ func TestWhatGoesWithEachRequest(t *testing.T) {
 			if r.ProtoMajor == 1 {
 				all = append(all, [2]string{"host", "SAXO"})
 			}
+			if q.Call == "authorise" {
+				all = append(all, [2]string{":request", r.Method + " " + r.RequestURI + " " + r.Proto})
+			}
 			for name, values := range r.Header {
 				for _, value := range values {
 					if name == "X-Request-Id" {
@@ -231,13 +234,17 @@ func TestWhatGoesWithEachRequest(t *testing.T) {
 		}
 		defer server.Close()
 		log, _ := newLines()
-		c := NewClient(Options{Environment: Environment{API: server.URL + "/"}, Tokens: always("a.token"), Log: log})
+		c := NewClient(Options{Environment: Environment{API: server.URL + "/", Stream: server.URL + "/"}, Tokens: always("a.token"), Log: log})
 		defer c.Close()
 		if q.Secure {
 			c.wire.trusted = &tls.Config{RootCAs: x509.NewCertPool()}
 			c.wire.trusted.RootCAs.AddCert(server.Certificate())
 		}
-		_, _ = calls[q.Call](t.Context(), c, "3f1c")
+		if q.Call == "authorise" {
+			_ = c.Authorise(t.Context(), "ctx-1", "a.token")
+		} else {
+			_, _ = calls[q.Call](t.Context(), c, "3f1c")
+		}
 		if got := <-heard; !slices.Equal(got, q.Headers) {
 			return reference.Different(q.Call, got, q.Headers)
 		}

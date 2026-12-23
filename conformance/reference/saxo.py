@@ -945,17 +945,31 @@ def cuts(draw, count):
 @answers(SAXO, "headers", count=1)
 def headers(draw, count):
     """What goes with each kind of request, in both versions of HTTP: names and values, in the order of the names."""
+    import types
+
     import h2.config
     import h2.connection
     import h2.events
     from src.saxo_openapi import async_client
+    from src.saxo_streaming import client
 
     calls = the_calls()
 
     async def in_the_open(reader, writer, heard):
         head = (await reader.readuntil(b"\r\n\r\n")).decode().split("\r\n")
         heard.append([line.split(": ", 1) for line in head[1:-2]])
+        if "authorize" in head[0]:
+            heard[-1].append([":request", head[0]])
         writer.write(sized("{}").encode())
+
+    async def authorise(place):
+        """A stream's authorisation, on a connection of its own."""
+        with replaced((client, "TRADING_ENVIRONMENTS", {"live": {"stream": place}})):
+            stream = client.SaxoStreamClient(types.SimpleNamespace(access_token="a.token"), "", "", None, reauth_interval_seconds=0)
+            stream._context_id, stream._running = "ctx-1", True
+            again = asyncio.create_task(stream._reauth_loop())
+            await asyncio.sleep(0.2)
+            again.cancel()
 
     async def in_http2(reader, writer, heard):
         server = h2.connection.H2Connection(config=h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
@@ -979,12 +993,15 @@ def headers(draw, count):
         place = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
         services = services_with(lambda: "a.token")
         with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": f"{'https' if secure else 'http'}://{place}"}})), contextlib.suppress(Exception):
-            await calls[call][1](services)
+            if call == "authorise":
+                await authorise(f"http://{place}")
+            else:
+                await calls[call][1](services)
         await services["client"].close()
         server.close()
         return sorted([name.lower(), "an id" if name.lower() == "x-request-id" else value.replace(place, "SAXO")] for name, value in heard[0])
 
-    with certified() as context, lines_of(FACADE, WIRE):
-        for call in ("positions", "session", "full", "market", "cancel", "watch quotes", "leave quote"):
-            for secure in (False, True):
+    with certified() as context, lines_of(FACADE, WIRE, "src.saxo_streaming.client"):
+        for call in ("positions", "session", "full", "market", "cancel", "watch quotes", "leave quote", "authorise"):
+            for secure in (False, True)[:2 - (call == "authorise")]:
                 yield {"call": call, "secure": secure, "headers": asyncio.run(left(call, secure, context))}

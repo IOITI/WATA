@@ -93,7 +93,7 @@ func (c *Client) Trips(ctx context.Context, n int) ([]Trip, error) {
 	if err := c.Ready(ctx); err != nil {
 		return nil, err
 	}
-	own := newWire()
+	own := c.wire.another()
 	defer own.close()
 	trips := make([]Trip, 0, n)
 	for range n {

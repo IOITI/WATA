@@ -264,15 +264,8 @@ func (c *Client) again(ctx context.Context, r request, address string, refused *
 // send sends a request over a wire, once.
 func (c *Client) send(ctx context.Context, over *wire, r request) (*answer, error) {
 	c.mu.Lock()
-	token := c.used
+	headers := headersWith(c.used)
 	c.mu.Unlock()
-	headers := http.Header{
-		"Accept":          {"*/*"},
-		"Accept-Encoding": {"gzip, deflate"},
-		"Connection":      {"keep-alive"},
-		"User-Agent":      {"python-httpx/0.27.0"},
-		"Authorization":   {"Bearer " + token},
-	}
 	if r.id != "" {
 		headers["X-Request-Id"] = []string{r.id}
 	}
@@ -289,6 +282,17 @@ func (c *Client) send(ctx context.Context, over *wire, r request) (*answer, erro
 		address += "?" + queryText(r.query)
 	}
 	return over.send(ctx, r.method, address, headers, body)
+}
+
+// headersWith are those of every request: httpx's own, and the login's token.
+func headersWith(token string) http.Header {
+	return http.Header{
+		"Accept":          {"*/*"},
+		"Accept-Encoding": {"gzip, deflate"},
+		"Connection":      {"keep-alive"},
+		"User-Agent":      {"python-httpx/0.27.0"},
+		"Authorization":   {"Bearer " + token},
+	}
 }
 
 // readJSON reads the body of an answer.

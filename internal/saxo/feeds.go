@@ -3,6 +3,7 @@ package saxo
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -36,5 +37,21 @@ func (c *Client) Unsubscribe(ctx context.Context, feed Feed, contextID, referenc
 		}
 	}
 	_, err := c.ask(ctx, r)
+	return err
+}
+
+// Authorise tells Saxo that a stream goes on with this token, the login's as it is now: a stream ends with the token it was
+// opened with. Its error is a Refusal when Saxo answered otherwise than it does to a token it takes.
+//
+// It is asked apart from the other requests, on a connection of its own: nothing of theirs, a limit waited for, delays it.
+func (c *Client) Authorise(ctx context.Context, contextID, token string) error {
+	own := c.wire.another()
+	own.patience, own.older = 10*time.Second, true
+	defer own.close()
+	address := c.environment.Stream + "oapi/streaming/ws/authorize?contextid=" + contextID
+	answer, err := own.send(ctx, http.MethodPut, address, headersWith(token), nil)
+	if err == nil && answer.status != http.StatusAccepted {
+		return refuse(answer.status, answer.reason, answer.text())
+	}
 	return err
 }

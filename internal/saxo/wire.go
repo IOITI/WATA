@@ -34,6 +34,7 @@ const (
 type wire struct {
 	cookies  http.CookieJar // a gateway may give some, and wants them back
 	patience time.Duration
+	older    bool // it speaks HTTP/1.1 alone
 	dial     func(ctx context.Context, network, address string) (net.Conn, error)
 	trusted  *tls.Config // a test's; nil for the system's authorities
 
@@ -44,7 +45,14 @@ type wire struct {
 
 func newWire() *wire {
 	cookies, _ := cookiejar.New(nil) // it never fails
-	return &wire{cookies: cookies, patience: patience, dial: (&net.Dialer{Timeout: patience}).DialContext, making: make(turn, 1)}
+	return &wire{cookies: cookies, patience: patience, dial: (&net.Dialer{}).DialContext, making: make(turn, 1)}
+}
+
+// another is a wire to the same place, without a connection yet.
+func (w *wire) another() *wire {
+	other := newWire()
+	other.dial, other.trusted = w.dial, w.trusted
+	return other
 }
 
 // answer is what Saxo answered, whole.
@@ -137,6 +145,8 @@ func (w *wire) connect(ctx context.Context, to *url.URL) (*line, error) {
 	maker := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			ctx, cancel := context.WithTimeout(ctx, w.patience)
+			defer cancel()
 			connection, err := w.dial(ctx, network, address)
 			if err != nil {
 				return nil, err
@@ -145,7 +155,7 @@ func (w *wire) connect(ctx context.Context, to *url.URL) (*line, error) {
 		},
 		TLSClientConfig:     w.trusted.Clone(),
 		TLSHandshakeTimeout: w.patience,
-		ForceAttemptHTTP2:   true,
+		ForceAttemptHTTP2:   !w.older,
 		DisableCompression:  true, // decoded does it, as httpx did
 	}
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{

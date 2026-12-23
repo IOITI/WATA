@@ -531,7 +531,7 @@ func TestAClientThatMayNotOrder(t *testing.T) {
 			}
 			return nil
 		}})
-		if _, err := c.Place(t.Context(), "id", pyjson.Obj("Amount", 1)); err != refused || len(tokens.asked) != 0 {
+		if _, err := c.Place(t.Context(), "id", pyjson.Obj("Amount", 1)); !errors.Is(err, refused) || len(tokens.asked) != 0 {
 			t.Errorf("an order gave %v, and the login was asked %d times", err, len(tokens.asked))
 		}
 		if session, err := c.Session(t.Context()); err != nil || session.TradeLevel != "OrdersOnly" {
