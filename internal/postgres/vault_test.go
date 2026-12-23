@@ -47,6 +47,29 @@ func TestTheCredentialsTablesBesidePython(t *testing.T) {
 	})
 }
 
+func TestWhoeverWritesFirstMakesTheVaultsTables(t *testing.T) {
+	root := t.TempDir()
+	if _, err := vault.MakeKeys(root, vault.Roles); err != nil {
+		t.Fatal(err)
+	}
+	row, err := vault.SealRow(vault.WebhookToken, pyjson.Obj("token", vault.NewToken()), "console", vault.Keys{Folder: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, write := range map[string]func(*postgres.DB) error{
+		"a credential":       func(db *postgres.DB) error { return db.KeepCredential(t.Context(), row) },
+		"a credential, once": func(db *postgres.DB) error { _, err := db.AddCredential(t.Context(), row); return err },
+		"a login expected": func(db *postgres.DB) error {
+			return db.ExpectSaxoLogin(t.Context(), "live", digest("a state"), time.Now())
+		},
+		"a login's code, given": func(db *postgres.DB) error { return db.HandOverSaxoCode(t.Context(), "live", row.Sealed, "") },
+	} {
+		if err := write(postgrestest.New(t).Open(t, nil)); err != nil {
+			t.Errorf("%s, before the tables: %v", name, err)
+		}
+	}
+}
+
 // made says whether the tables are.
 func (s *sealing) made() bool {
 	return len(texts(s.t, s.rows[0], "SELECT 'made' WHERE to_regclass('saxo_token') IS NOT NULL")) > 0
@@ -365,9 +388,16 @@ func (s *sealing) claim() {
 	s.sameOrRefused("a code claimed", s.gave(value, err), s.login("claim_code", environment, role))
 }
 
-// later makes a moment of the login an older one, on both sides: at the edge of what still counts, or long gone.
+// later makes a moment of the login an older one, on both sides: at the edge of what still counts, or long gone. Once in a
+// while it makes the credentials those of another version, or leaves half of a login, which no call does.
 func (s *sealing) later() {
 	if !s.made() {
+		return
+	}
+	if s.IntN(6) == 0 {
+		s.both("UPDATE credential SET readers = '{trader}', set_at = '2026-01-05T10:00:00Z'")
+		half := oneOf(s.beside, "UPDATE saxo_token SET needs_authorization_since = NULL, reminded_at = '2026-01-05T10:00:00Z'", "UPDATE saxo_auth_code SET sealed = NULL")
+		s.both(half+" WHERE environment = $1", s.environment())
 		return
 	}
 	of := oneOf(s.beside, [2]string{"saxo_auth_code", "submitted_at"}, [2]string{"saxo_auth_code", "state_expires_at"},

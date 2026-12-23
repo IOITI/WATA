@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import tempfile
+from datetime import datetime, timedelta, timezone
 
 from conformance.reference import answers, raised
 from conformance.reference.credentials import a_key, drawn, pem
@@ -22,7 +23,8 @@ def moments(draw, count):
 
     def read(text, field):
         at = _parse_datetime_value(text, field)
-        return None if at is None else (at if at.tzinfo else at.replace(tzinfo=__import__("datetime").timezone.utc)).isoformat()
+        # asyncpg takes a moment without an offset for one of UTC.
+        return None if at is None else (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).isoformat()
 
     asked = 0
     while asked < count:
@@ -79,8 +81,6 @@ def fernets(draw, count):
 @answers(VAULT, "web_tokens", count=80)
 def web_tokens(draw, count):
     """The web server's tokens as a service holds them: what it read at its start, or could not, and the file of before."""
-    from datetime import datetime, timedelta, timezone
-
     from cryptography.fernet import Fernet
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC

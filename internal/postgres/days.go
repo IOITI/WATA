@@ -38,8 +38,7 @@ func (db *DB) percentOf(ctx context.Context, day pytime.Date) (float64, error) {
             WHERE position_status = 'Closed'
               AND execution_time_close::date = $1::date
             `, day.String())
-	_, now := rules.BestAndNow(results)
-	return now, err
+	return rules.Compounded(results), err
 }
 
 // ResultsToday are the results of the positions closed today, in percent, in the order they closed: the day's breakers
@@ -214,10 +213,9 @@ func (db *DB) LastDays(ctx context.Context, days int) ([]DayPercents, error) {
 	found := make([]DayPercents, days)
 	for i := range found {
 		day := last.Add(-i)
-		found[i].Day = day
-		found[i].Best = highestStood(results[day])
-		_, found[i].Real = rules.BestAndNow(results[day])
-		_, found[i].AtBest = rules.BestAndNow(bests[day])
+		found[i] = DayPercents{
+			Day: day, Real: rules.Compounded(results[day]), Best: highestStood(results[day]), AtBest: rules.Compounded(bests[day]),
+		}
 	}
 	return found, nil
 }

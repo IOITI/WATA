@@ -45,8 +45,8 @@ func privateKey(path string) (*ecdh.PrivateKey, error) {
 	if err != nil {
 		return nil, fmt.Errorf("The private key at %s cannot be read (ValueError)", path)
 	}
-	private, is := key.(*ecdh.PrivateKey)
-	if !is || private.Curve() != ecdh.X25519() {
+	private, is := key.(*ecdh.PrivateKey) // which x509 gives for X25519 alone
+	if !is {
 		return nil, fmt.Errorf("The key at %s is not an X25519 key", path)
 	}
 	return private, nil
@@ -69,7 +69,7 @@ func (k Keys) Public() (map[string]*ecdh.PublicKey, error) {
 			return nil, fmt.Errorf("The public key at %s cannot be read (ValueError)", path)
 		}
 		public, is := key.(*ecdh.PublicKey)
-		if !is || public.Curve() != ecdh.X25519() {
+		if !is {
 			return nil, fmt.Errorf("The key at %s is not an X25519 key", path)
 		}
 		found[role] = public
