@@ -12,6 +12,7 @@ from conformance.fakes.scripted import Answer, Asked
 
 PASSWORD = "a long password of the tests"
 TOKEN = "internal-token-of-the-tests"
+BOT, CHAT = "123456789:AAabcdefghijklmnopqrstuvwxyz0123456", -100123
 # The moment the made-up WATA is at: when the tests began, a second whole.
 NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 

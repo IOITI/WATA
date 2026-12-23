@@ -35,6 +35,10 @@ def test_the_overview(bench):
     bench.get("/api/overview")
 
 
+def test_the_days_nothing_is_traded_on(bench):
+    bench.get("/api/market-calendar")
+
+
 def test_the_positions(bench):
     for query in ("", "?status=open", "?status=closed", "?limit=7&offset=5", "?offset=5000", "?limit=0", "?limit=2001", "?status=neither", f"?from={day(20)}&to={day(5)}",
                   "?q=citi", "?q=SOCI%C3%89T%C3%89", "?q=%20%20", "?q=S103", "?q=50%25", "?action=long", "?action=long&action=short", "?action=neither", "?q=" + "x" * 101, "?action=" + "&action=".join("abcdefghi"),

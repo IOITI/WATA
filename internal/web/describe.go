@@ -43,7 +43,7 @@ func (one *field) described() *pyjson.Object {
 	if one.shape.null {
 		said = pyjson.Obj("anyOf", []*pyjson.Object{said, pyjson.Obj("type", "null")})
 	}
-	if one.fallback.IsValid() {
+	if one.fallback.IsValid() && !one.empty {
 		said.Set("default", one.fallback.Interface())
 		if one.shape.kind == aList {
 			said.Set("default", []string{})

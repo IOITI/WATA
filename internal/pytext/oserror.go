@@ -4,21 +4,25 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"strings"
 	"syscall"
 )
 
-// OSError is str(e) of the OSError that Python raises where Go gives err: [Errno 2] No such file or directory:
-// '/run/secrets/token'. An error that is not the system's keeps its own words.
+// OSError is what Python says of what the system refused: "[Errno 2] No such file or directory: '/app/etc/config.json'",
+// the file named when it was one. Any other error is said in its own words.
 func OSError(err error) string {
 	number, is := errors.AsType[syscall.Errno](err)
 	if !is {
 		return err.Error()
 	}
-	said := number.Error() // the C library's words, with a small letter first
-	words := fmt.Sprintf("[Errno %d] %s%s", int(number), strings.ToUpper(said[:1]), said[1:])
-	if at, is := errors.AsType[*fs.PathError](err); is {
-		words += ": " + Repr(at.Path)
+	words := number.Error()
+	said := fmt.Sprintf("[Errno %d] %s%s", int(number), strings.ToUpper(words[:1]), words[1:])
+	if file, is := errors.AsType[*fs.PathError](err); is {
+		return said + ": " + Repr(file.Path)
 	}
-	return words
+	if link, is := errors.AsType[*os.LinkError](err); is {
+		return said + ": " + Repr(link.Old) + " -> " + Repr(link.New)
+	}
+	return said
 }

@@ -1,0 +1,600 @@
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "1", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "value": "0", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "3.25", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.retention_months", "value": "0", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "99", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "0", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "-0.5", "refused": "from 0 up to 25 in config.json"}
+{"path": "trade.config.general.streaming.refresh_rate_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.request_timeout_seconds", "value": "-1", "refused": "from 1 up to 30 in config.json"}
+{"path": "trade.config.ta_engine.history_days", "value": "true", "refused": ""}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "-1", "refused": "from 0 up to 3650 in config.json"}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "[1]", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.max_task_usd", "value": "999", "refused": ""}
+{"path": "trade.config.capital_feed.alert_after_seconds", "value": "-1", "refused": "from 30 in config.json"}
+{"path": "admin.ai_agent.max_request_usd", "value": "100", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_minute", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "1000000000000000.0", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.config.ta_engine.shadow_runner_memory_mb", "value": "true", "refused": ""}
+{"path": "trade.config.capital_feed.alert_after_seconds", "value": "30", "refused": ""}
+{"path": "trade.config.watchlist_manager.api_port", "value": "65535.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.retention_months", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "value": "100", "refused": ""}
+{"path": "admin.api_port", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.backtests_max_period_days", "value": "2", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "1", "refused": ""}
+{"path": "trade.config.turbo_preference.max_spread_percent", "value": "null", "refused": ""}
+{"path": "trade.config.watchlist_manager.api_port", "value": "65536", "refused": "from 1 up to 65535 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "value": "-0.5", "refused": "from 0 up to 1000 in config.json"}
+{"path": "admin.mcp.max_day_simulations", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.study_timeout_seconds", "value": "300.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.signal_polling.request_timeout_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "null", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "1", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.max_task_hours", "value": "72", "refused": ""}
+{"path": "admin.ai_agent.max_task_usd", "value": "true", "refused": ""}
+{"path": "reporting.signal_silence_minutes", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "-1", "refused": ""}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "-0.45", "refused": "from 0.05 up to 2 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_minute", "value": "-1", "refused": "from 0 up to 59 in config.json"}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.max_tool_calls", "value": "200.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_task_hours", "value": "-1", "refused": "from 0.5 up to 72 in config.json"}
+{"path": "trade.config.signal_polling.interval_ms", "value": "0", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.signal_polling.startup_replay_max_age_seconds", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "99.5", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.max_task_backtests", "value": "1000000000000000.0", "refused": "from 0 up to 200 in config.json"}
+{"path": "reporting.disk_warning_days_left", "value": "-1", "refused": "from 0 up to 365 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_after", "value": "0", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.watchlist_manager.stale_after_seconds", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "reporting.disk_warning_free_percent", "value": "-1", "refused": "from 1 up to 50 in config.json"}
+{"path": "admin.mcp.max_scripts", "value": "499.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.min_free_disk_gb", "value": "999", "refused": ""}
+{"path": "trade.config.general.streaming.live_value_interval_seconds", "value": "0", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "1000000000000000.0", "refused": "from 0 up to 10 in config.json"}
+{"path": "trade.config.position_sizing.confidence_scaling.default_confidence", "value": "true", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.default_confidence", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.api_limits.top_closed_positions", "value": "0", "refused": "from 1 in config.json"}
+{"path": "trade.config.signal_polling.long_poll_wait_ms", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.capital_feed.alert_after_seconds", "value": "30", "refused": ""}
+{"path": "trade.config.watchlist_manager.stale_after_seconds", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_backtests", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.signal_polling.interval_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "value": "0", "refused": "from 1 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "0", "refused": ""}
+{"path": "trade.config.ta_engine.run_timeout_seconds", "value": "4", "refused": "from 5 up to 600 in config.json"}
+{"path": "admin.ai_agent.max_backtests", "value": "null", "refused": ""}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "1000000000000000.0", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "-1", "refused": "from 1 up to 50 in config.json"}
+{"path": "admin.ai_agent.max_running", "value": "3.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "20.5", "refused": "a whole number in config.json"}
+{"path": "admin.backtests_workers", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.max_running", "value": "2", "refused": ""}
+{"path": "reporting.signal_silence_minutes", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.max_running", "value": "0", "refused": "from 1 up to 4 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "1", "refused": ""}
+{"path": "trade.config.general.streaming.reauth_interval_seconds", "value": "1", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_consecutive_losses", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "9", "refused": ""}
+{"path": "trade.config.position_management.protective_stop.percent", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.triage_max_usd", "value": "3.25", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.bid_calculation", "value": "true", "refused": ""}
+{"path": "admin.mcp.max_day_simulations", "value": "99.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "null", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "9.5", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.max_shadow_rules", "value": "true", "refused": ""}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "2", "refused": ""}
+{"path": "admin.mcp.max_waiting_runs", "value": "true", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "24", "refused": "from 0 up to 23 in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "1000000000000000.0", "refused": "from 20 up to 3600 in config.json"}
+{"path": "reporting.disk_critical_free_percent", "value": "50.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.api_port", "value": "0", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_minute", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.max_task_backtests", "value": "200.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "-1", "refused": "from 1 up to 10000 in config.json"}
+{"path": "trade.config.general.position_check.check_interval_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "null", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "1000000000000000.0", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.general.api_limits.top_positions", "value": "true", "refused": ""}
+{"path": "trade.config.capital_feed.quote_files_retention_days", "value": "3649.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.general.keep_warm_interval_seconds", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.keep_days", "value": "29", "refused": "from 30 up to 3650 in config.json"}
+{"path": "trade.config.signal_polling.interval_ms", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.general.streaming.live_value_interval_seconds", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "true", "refused": ""}
+{"path": "trade.config.ta_engine.shadow_runner_memory_mb", "value": "4095.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_task_hours", "value": "1.0", "refused": ""}
+{"path": "trade.config.general.api_limits.top_instruments", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "-1", "refused": "from 0 up to 25 in config.json"}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "true", "refused": ""}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "0", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.flatten_minutes_before", "value": "119", "refused": ""}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "0", "refused": "from 1 in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "6", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "1001", "refused": "from 1 up to 1000 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "[1]", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "value": "1", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "0", "refused": "from 20 up to 3600 in config.json"}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.streaming.reconcile_interval_seconds", "value": "0.5", "refused": "from 1 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.streaming.live_value_interval_seconds", "value": "0", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "true", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "0", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "1", "refused": ""}
+{"path": "reporting.disk_critical_free_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.signal_polling.long_poll_wait_ms", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "239", "refused": ""}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.keep_warm_interval_seconds", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.max_task_hours", "value": "73", "refused": "from 0.5 up to 72 in config.json"}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "30.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_request_usd", "value": "0.5", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "20", "refused": ""}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "3651", "refused": "from 0 up to 3650 in config.json"}
+{"path": "trade.config.price_recorder.refresh_rate_ms", "value": "100", "refused": ""}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.request_timeout_seconds", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.turbo_preference.max_spread_percent", "value": "99", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "null", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "-100.5", "refused": "from -100 up to 0 in config.json"}
+{"path": "admin.mcp.max_waiting_runs", "value": "1", "refused": ""}
+{"path": "trade.config.price_recorder.max_instruments", "value": "2", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "1000000000000000.0", "refused": "from 0 up to 3 in config.json"}
+{"path": "trade.config.ta_engine.history_days", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.max_tool_calls", "value": "[1]", "refused": ""}
+{"path": "trade.config.general.retry_config.max_retries", "value": "0", "refused": ""}
+{"path": "trade.config.signal_polling.request_timeout_seconds", "value": "0", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.max_backtests", "value": "-1", "refused": "from 0 up to 30 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.bid_calculation", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.keep_days", "value": "null", "refused": ""}
+{"path": "admin.mcp.study_timeout_seconds", "value": "299", "refused": ""}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "5.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_after", "value": "121", "refused": "from 0 up to 120 in config.json"}
+{"path": "trade.config.price_recorder.refresh_rate_ms", "value": "100", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "0", "refused": ""}
+{"path": "trade.config.general.streaming.refresh_rate_ms", "value": "[1]", "refused": ""}
+{"path": "admin.session_idle_minutes", "value": "5", "refused": ""}
+{"path": "admin.mcp.min_free_disk_gb", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "0.5", "refused": ""}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "0", "refused": "from 1 up to 60 in config.json"}
+{"path": "reporting.disk_warning_days_left", "value": "365.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "null", "refused": ""}
+{"path": "trade.config.capital_feed.retention_months", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.general.streaming.reconnect_delay_seconds", "value": "1", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "true", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "-1", "refused": "from 500 up to 10000 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "-1", "refused": "from 20 up to 3600 in config.json"}
+{"path": "admin.session_max_age_minutes", "value": "[1]", "refused": ""}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after", "value": "0", "refused": ""}
+{"path": "admin.mcp.max_waiting_runs", "value": "11", "refused": "from 1 up to 10 in config.json"}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "9", "refused": "from 1 up to 8 in config.json"}
+{"path": "admin.session_max_age_minutes", "value": "10080", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.default_confidence", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.stoploss_percent", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.mcp.max_day_simulations", "value": "null", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.default_confidence", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.max_day_simulations", "value": "0", "refused": "from 100 up to 1e+06 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.session_idle_minutes", "value": "4", "refused": "from 5 up to 1440 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "0", "refused": ""}
+{"path": "admin.mcp.study_memory_mb", "value": "0", "refused": "from 128 up to 1024 in config.json"}
+{"path": "trade.config.capital_feed.quote_files_retention_days", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "[1]", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.price_recorder.max_instruments", "value": "0", "refused": "from 1 in config.json"}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "0", "refused": "from 1 in config.json"}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "29", "refused": "from 30 in config.json"}
+{"path": "trade.config.ta_engine.max_signal_age_seconds", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "postgresql.pool_max_size", "value": "true", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "[1]", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_end_hour", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "501", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "0", "refused": ""}
+{"path": "admin.mcp.study_memory_mb", "value": "1023", "refused": ""}
+{"path": "reporting.disk_critical_free_percent", "value": "50.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "true", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "value": "1001", "refused": "from 0 up to 1000 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "181", "refused": "from 0 up to 180 in config.json"}
+{"path": "admin.api_port", "value": "\"7\"", "refused": ""}
+{"path": "postgresql.pool_min_size", "value": "true", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.stoploss_percent", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "[1]", "refused": ""}
+{"path": "trade.config.signal_polling.long_poll_wait_ms", "value": "0", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "-0.5", "refused": "from 0 up to 25 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "181", "refused": "from 0 up to 180 in config.json"}
+{"path": "admin.ai_agent.keep_days", "value": "3650", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_rate_ms", "value": "-1", "refused": "from 100 in config.json"}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.general.api_limits.top_positions", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "-99", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.shadow_day_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "true", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "value": "3.25", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_rate_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.shadow_day_ms", "value": "10000", "refused": ""}
+{"path": "trade.config.turbo_preference.max_spread_percent", "value": "101", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "31", "refused": "from 1 up to 30 in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "null", "refused": ""}
+{"path": "admin.api_port", "value": "\"7\"", "refused": ""}
+{"path": "admin.backtests_max_queued", "value": "2", "refused": ""}
+{"path": "trade.config.ta_engine.request_timeout_seconds", "value": "30", "refused": ""}
+{"path": "trade.config.general.streaming.reconcile_interval_seconds", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "2", "refused": ""}
+{"path": "trade.config.general.streaming.reconnect_delay_seconds", "value": "0", "refused": ""}
+{"path": "trade.config.ta_engine.run_timeout_seconds", "value": "4", "refused": "from 5 up to 600 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.stoploss_percent", "value": "-1", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "0.5", "refused": ""}
+{"path": "admin.mcp.study_timeout_seconds", "value": "true", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.min", "value": "1", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_consecutive_losses", "value": "1", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "value": "-0.5", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "true", "refused": ""}
+{"path": "trade.config.ta_engine.max_signal_age_seconds", "value": "3599", "refused": ""}
+{"path": "reporting.disk_critical_free_percent", "value": "49", "refused": ""}
+{"path": "reporting.disk_critical_free_percent", "value": "0", "refused": "from 1 up to 50 in config.json"}
+{"path": "admin.ai_agent.triage_max_usd", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "6", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "0", "refused": "from 5 up to 200 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.bid_calculation", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_minute", "value": "0", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "1000000000000000.0", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after", "value": "true", "refused": ""}
+{"path": "trade.config.general.api_limits.top_instruments", "value": "-1", "refused": "from 1 in config.json"}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.max_shadow_rules", "value": "9", "refused": ""}
+{"path": "trade.config.price_recorder.max_instruments", "value": "true", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "value": "-1", "refused": ""}
+{"path": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[macro_news].rule_config.flatten_minutes_before", "value": "1000000000000000.0", "refused": "from 0 up to 120 in config.json"}
+{"path": "admin.mcp.runs_per_day", "value": "0", "refused": "from 1 up to 1000 in config.json"}
+{"path": "admin.backtests_max_period_days", "value": "732", "refused": "from 1 up to 731 in config.json"}
+{"path": "admin.mcp.min_free_disk_gb", "value": "1000000000000000.0", "refused": "from 1 up to 1000 in config.json"}
+{"path": "admin.ai_agent.triage_max_usd", "value": "1000000000000000.0", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "-0.5", "refused": ""}
+{"path": "admin.session_idle_minutes", "value": "true", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "2", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "30.5", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.min_free_disk_gb", "value": "1000000000000000.0", "refused": "from 1 up to 1000 in config.json"}
+{"path": "trade.config.general.position_check.timeout_seconds", "value": "[1]", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "1", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "true", "refused": ""}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "0", "refused": "from 1 up to 60 in config.json"}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.max_task_usd", "value": "0", "refused": "from 1 up to 1000 in config.json"}
+{"path": "admin.session_idle_minutes", "value": "1439", "refused": ""}
+{"path": "trade.config.price_recorder.retention_months", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "0", "refused": "from 1 up to 8 in config.json"}
+{"path": "trade.config.watchlist_manager.request_timeout_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.max_task_usd", "value": "1000000000000000.0", "refused": "from 1 up to 1000 in config.json"}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "1000000000000000.0", "refused": "from 0 up to 180 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.pause_below_balance_eur", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "21", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "-1", "refused": "from 0 up to 25 in config.json"}
+{"path": "admin.ai_agent.max_request_usd", "value": "-1", "refused": "from 0.5 up to 100 in config.json"}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "-1", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_consecutive_losses", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "9999", "refused": ""}
+{"path": "trade.config.general.streaming.reconnect_delay_seconds", "value": "1", "refused": ""}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "null", "refused": ""}
+{"path": "admin.backtests_max_period_days", "value": "true", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "22.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "3600.5", "refused": "a whole number in config.json"}
+{"path": "admin.backtests_signal_cache_mb", "value": "64.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.api_limits.top_instruments", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "true", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "31", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "119.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_minute", "value": "59.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.max_shadow_rules", "value": "0", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "-1", "refused": "from 30 in config.json"}
+{"path": "trade.config.general.streaming.refresh_rate_ms", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.ai_agent.max_task_hours", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.max_task_usd", "value": "true", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.max_running", "value": "4.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.retention_months", "value": "null", "refused": ""}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "1.1", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.bid_calculation", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "5", "refused": ""}
+{"path": "trade.config.general.position_check.timeout_seconds", "value": "[1]", "refused": ""}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "null", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.general.streaming.reconnect_delay_seconds", "value": "0.5", "refused": ""}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "true", "refused": ""}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "[1]", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "value": "true", "refused": ""}
+{"path": "admin.mcp.min_free_disk_gb", "value": "2", "refused": ""}
+{"path": "admin.backtests_max_period_days", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.position_check.timeout_seconds", "value": "-1", "refused": ""}
+{"path": "admin.mcp.max_waiting_runs", "value": "11", "refused": "from 1 up to 10 in config.json"}
+{"path": "reporting.disk_critical_free_percent", "value": "-1", "refused": "from 1 up to 50 in config.json"}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "0", "refused": ""}
+{"path": "trade.config.capital_feed.retention_months", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.capital_feed.quote_files_retention_days", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.api_limits.top_closed_positions", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.ta_engine.run_timeout_seconds", "value": "599.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.turbo_preference.price_range.min", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "[1]", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "179.5", "refused": "a whole number in config.json"}
+{"path": "admin.backtests_max_period_days", "value": "732", "refused": "from 1 up to 731 in config.json"}
+{"path": "trade.config.signal_polling.startup_replay_max_age_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.ai_agent.max_task_backtests", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.streaming.reauth_interval_seconds", "value": "3.25", "refused": ""}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "1", "refused": ""}
+{"path": "reporting.signal_silence_minutes", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.watchlist_manager.stale_after_seconds", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.triage_max_usd", "value": "0.6", "refused": ""}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.session_idle_minutes", "value": "-1", "refused": "from 5 up to 1440 in config.json"}
+{"path": "admin.mcp.runs_per_day", "value": "999", "refused": ""}
+{"path": "trade.config.watchlist_manager.request_timeout_seconds", "value": "null", "refused": ""}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "1000000000000000.0", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "99.5", "refused": ""}
+{"path": "admin.session_max_age_minutes", "value": "16", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "value": "-1", "refused": "from 1 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.bid_calculation", "value": "[1]", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "0.5", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after", "value": "true", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "0", "refused": ""}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "-1", "refused": "from 0 up to 10 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.turbo_preference.max_spread_percent", "value": "true", "refused": ""}
+{"path": "trade.config.signal_polling.long_poll_wait_ms", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "2", "refused": ""}
+{"path": "reporting.signal_silence_minutes", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.keep_days", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.backtests_max_period_days", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.capital_feed.quote_files_retention_days", "value": "0", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "-1", "refused": "from 500 up to 10000 in config.json"}
+{"path": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "value": "-1", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "reporting.disk_critical_free_percent", "value": "50", "refused": ""}
+{"path": "trade.config.signal_polling.request_timeout_seconds", "value": "0", "refused": ""}
+{"path": "trade.config.watchlist_manager.request_timeout_seconds", "value": "true", "refused": ""}
+{"path": "admin.backtests_max_period_days", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "1", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.min", "value": "0", "refused": ""}
+{"path": "reporting.disk_warning_days_left", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.max_request_usd", "value": "0.5", "refused": ""}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "4.5", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "0", "refused": ""}
+{"path": "admin.backtests_signal_cache_mb", "value": "8192", "refused": ""}
+{"path": "admin.mcp.study_timeout_seconds", "value": "[1]", "refused": ""}
+{"path": "admin.mcp.study_timeout_seconds", "value": "9", "refused": "from 10 up to 300 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.trading_end_hour", "value": "23", "refused": ""}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.triage_max_per_day", "value": "1", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.flatten_minutes_before", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.streaming.reconnect_delay_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "30.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.request_timeout_seconds", "value": "31", "refused": "from 1 up to 30 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent", "value": "0", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "value": "true", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.ta_engine.history_days", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "0", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.max_task_backtests", "value": "true", "refused": ""}
+{"path": "admin.mcp.max_day_simulations", "value": "99", "refused": "from 100 up to 1e+06 in config.json"}
+{"path": "admin.ai_agent.debrief_max_usd", "value": "0", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "5", "refused": ""}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "1", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "0.5", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.signal_polling.long_poll_wait_ms", "value": "1", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "-1", "refused": "from 0 up to 3 in config.json"}
+{"path": "trade.config.general.position_check.check_interval_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "1000", "refused": ""}
+{"path": "admin.ai_agent.triage_max_usd", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "10000", "refused": ""}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "2.5", "refused": "from 0.05 up to 2 in config.json"}
+{"path": "trade.config.general.streaming.reauth_interval_seconds", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.max_task_backtests", "value": "true", "refused": ""}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "-1", "refused": "from 1 in config.json"}
+{"path": "admin.mcp.shadow_day_ms", "value": "9999.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.ta_engine.runner_memory_mb", "value": "127.5", "refused": "a whole number in config.json"}
+{"path": "reporting.disk_warning_free_percent", "value": "true", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.max_consecutive_losses", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "101", "refused": "from 1 up to 100 in config.json"}
+{"path": "trade.config.general.api_limits.top_instruments", "value": "-1", "refused": "from 1 in config.json"}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "3649.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.position_check.check_interval_seconds", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.max_scripts", "value": "500", "refused": ""}
+{"path": "reporting.signal_silence_minutes", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "-1", "refused": "from 1 up to 100 in config.json"}
+{"path": "trade.config.ta_engine.run_timeout_seconds", "value": "-1", "refused": "from 5 up to 600 in config.json"}
+{"path": "trade.config.price_recorder.retention_months", "value": "\"7\"", "refused": ""}
+{"path": "admin.backtests_signal_cache_mb", "value": "64", "refused": ""}
+{"path": "admin.mcp.max_shadow_rules", "value": "[1]", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "0", "refused": "from 1 up to 50 in config.json"}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.max_scripts", "value": "\"7\"", "refused": ""}
+{"path": "reporting.disk_warning_free_percent", "value": "2", "refused": ""}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "true", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "null", "refused": ""}
+{"path": "admin.ai_agent.skeptic_max_usd", "value": "\"7\"", "refused": ""}
+{"path": "admin.ai_agent.debrief_max_usd", "value": "\"7\"", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.buying_power.max_account_funds_to_use_percentage", "value": "0", "refused": "from 1 up to 100 in config.json"}
+{"path": "admin.backtests_max_period_days", "value": "[1]", "refused": ""}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "1", "refused": ""}
+{"path": "trade.config.general.api_limits.top_closed_positions", "value": "2", "refused": ""}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "5", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "21", "refused": ""}
+{"path": "admin.session_max_age_minutes", "value": "15", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "19.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.max_task_hours", "value": "73", "refused": "from 0.5 up to 72 in config.json"}
+{"path": "trade.config.position_management.protective_stop.percent", "value": "-1", "refused": ""}
+{"path": "trade.config.watchlist_manager.request_timeout_seconds", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "trade.config.turbo_preference.max_spread_percent", "value": "99", "refused": ""}
+{"path": "trade.config.ta_engine.run_timeout_seconds", "value": "599.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "3650", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.retention_months", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "23.5", "refused": "a whole number in config.json"}
+{"path": "admin.backtests_max_queued", "value": "0", "refused": "from 1 up to 500 in config.json"}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "true", "refused": ""}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "239.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.ta_engine.max_signal_age_seconds", "value": "1000000000000000.0", "refused": "from 5 up to 3600 in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.buying_power.balance_cache_max_age_seconds", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.capital_feed.retention_months", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.capital_feed.day_files_retention_days", "value": "0", "refused": ""}
+{"path": "admin.api_port", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "null", "refused": ""}
+{"path": "admin.backtests_signal_cache_mb", "value": "65", "refused": ""}
+{"path": "trade.config.ta_engine.monitoring_days", "value": "1.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[market_hours].rule_config.trading_end_hour", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "24.5", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.api_port", "value": "true", "refused": ""}
+{"path": "trade.config.watchlist_manager.api_port", "value": "65535", "refused": ""}
+{"path": "trade.config.general.streaming.reconcile_interval_seconds", "value": "0.5", "refused": "from 1 in config.json"}
+{"path": "admin.ai_agent.briefing_minutes_before", "value": "5", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_after_fomc", "value": "-1", "refused": "from 0 up to 180 in config.json"}
+{"path": "admin.backtests_signal_cache_mb", "value": "-1", "refused": "from 64 up to 8192 in config.json"}
+{"path": "admin.ai_agent.max_tool_calls", "value": "199.5", "refused": "a whole number in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "121", "refused": "from 0 up to 120 in config.json"}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "-1", "refused": "from 0 up to 23 in config.json"}
+{"path": "reporting.disk_warning_free_percent", "value": "[1]", "refused": ""}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "0", "refused": "from 1 up to 8 in config.json"}
+{"path": "admin.session_idle_minutes", "value": "-1", "refused": "from 5 up to 1440 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "120", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.flatten_minutes_before", "value": "121", "refused": "from 0 up to 120 in config.json"}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "3", "refused": ""}
+{"path": "trade.config.watchlist_manager.api_port", "value": "65536", "refused": "from 1 up to 65535 in config.json"}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "30.5", "refused": "a whole number in config.json"}
+{"path": "reporting.disk_warning_free_percent", "value": "50", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "0", "refused": ""}
+{"path": "admin.ai_agent.max_request_usd", "value": "-0.5", "refused": "from 0.5 up to 100 in config.json"}
+{"path": "admin.ai_agent.max_task_usd", "value": "0.5", "refused": "from 1 up to 1000 in config.json"}
+{"path": "trade.config.watchlist_manager.stale_after_seconds", "value": "1", "refused": ""}
+{"path": "trade.config.ta_engine.runner_memory_mb", "value": "4097", "refused": "from 128 up to 4096 in config.json"}
+{"path": "reporting.signal_silence_minutes", "value": "1", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.flatten_minutes_before", "value": "1", "refused": ""}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "0", "refused": "from 1 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.pause_after_drawdown_percent", "value": "101", "refused": "from 0 up to 100 in config.json"}
+{"path": "trade.config.general.streaming.reconcile_interval_seconds", "value": "0.5", "refused": "from 1 in config.json"}
+{"path": "admin.api_port", "value": "null", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retry_percent", "value": "0.5", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.max", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "trade.config.signal_polling.interval_ms", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "admin.mcp.study_memory_mb", "value": "-1", "refused": "from 128 up to 1024 in config.json"}
+{"path": "admin.ai_agent.debrief_max_usd", "value": "4.5", "refused": ""}
+{"path": "trade.rules[signal_validation].rule_config.max_signal_age_seconds", "value": "true", "refused": ""}
+{"path": "trade.rules[day_trading].rule_config.max_day_loss_percent", "value": "-99.5", "refused": ""}
+{"path": "trade.config.ta_engine.max_signal_age_seconds", "value": "\"7\"", "refused": ""}
+{"path": "trade.config.ta_engine.shadow_seconds_per_tick", "value": "null", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.max_profit_percent", "value": "3.25", "refused": ""}
+{"path": "trade.config.general.api_limits.top_positions", "value": "true", "refused": ""}
+{"path": "admin.mcp.study_memory_mb", "value": "127", "refused": "from 128 up to 1024 in config.json"}
+{"path": "trade.config.price_recorder.max_instruments", "value": "[1]", "refused": ""}
+{"path": "trade.config.position_sizing.confidence_scaling.min_confidence_threshold", "value": "0.5", "refused": ""}
+{"path": "admin.ai_agent.max_request_usd", "value": "99", "refused": ""}
+{"path": "trade.config.buying_power.reserve_cash_percent", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.study_minutes_per_hour", "value": "1000000000000000.0", "refused": "from 1 up to 60 in config.json"}
+{"path": "trade.config.watchlist_manager.api_port", "value": "0", "refused": "from 1 up to 65535 in config.json"}
+{"path": "admin.ai_agent.triage_max_usd", "value": "-0.9", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "-1", "refused": "from 0 in config.json"}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "[1]", "refused": ""}
+{"path": "trade.config.general.streaming.refresh_rate_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent", "value": "3.25", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_start_hour", "value": "0", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.risky_trading_start_hour", "value": "1", "refused": ""}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.signal_polling.request_timeout_seconds", "value": "0.5", "refused": ""}
+{"path": "admin.ai_agent.monthly_budget_usd", "value": "-1", "refused": "from 1 up to 10000 in config.json"}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "0.5", "refused": "a whole number in config.json"}
+{"path": "admin.mcp.max_shadow_rules", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.signal_polling.interval_ms", "value": "null", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "499.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.watchlist_manager.refresh_interval_seconds", "value": "[1]", "refused": ""}
+{"path": "admin.mcp.runs_per_day", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "trade.config.turbo_cache.ttl_seconds", "value": "1", "refused": ""}
+{"path": "trade.config.general.api_limits.top_positions", "value": "[1]", "refused": ""}
+{"path": "trade.config.price_recorder.alert_after_seconds", "value": "30", "refused": ""}
+{"path": "trade.config.general.retry_config.retry_sleep_seconds", "value": "1000000000000000.0", "refused": ""}
+{"path": "postgresql.pool_max_size", "value": "\"7\"", "refused": ""}
+{"path": "trade.rules[market_hours].rule_config.trading_end_hour", "value": "null", "refused": ""}
+{"path": "trade.config.ta_engine.stale_feed_seconds", "value": "19.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.price_recorder.refresh_interval_seconds", "value": "30.5", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.triage_max_usd", "value": "1000000000000000.0", "refused": "from 0.1 up to 5 in config.json"}
+{"path": "trade.config.general.streaming.max_reconnect_delay_seconds", "value": "0", "refused": ""}
+{"path": "admin.mcp.max_waiting_runs", "value": "9", "refused": ""}
+{"path": "admin.ai_agent.briefing_max_usd", "value": "-0.45", "refused": "from 0.05 up to 2 in config.json"}
+{"path": "trade.config.capital_feed.retention_months", "value": "true", "refused": ""}
+{"path": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "value": "3.25", "refused": ""}
+{"path": "trade.config.general.position_check.timeout_seconds", "value": "3.25", "refused": "a whole number in config.json"}
+{"path": "admin.ai_agent.keep_days", "value": "3649.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.position_management.protective_stop.percent", "value": "true", "refused": ""}
+{"path": "trade.config.buying_power.safety_margins.funds_retries", "value": "2", "refused": ""}
+{"path": "trade.config.turbo_preference.price_range.min", "value": "-0.5", "refused": "from 0 in config.json"}
+{"path": "trade.rules[risk_management].rule_config.max_trades_per_day", "value": "-0.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.retry_config.max_retries", "value": "null", "refused": ""}
+{"path": "trade.rules[macro_news].rule_config.minutes_before", "value": "120.5", "refused": "a whole number in config.json"}
+{"path": "trade.config.general.websocket.refresh_rate_ms", "value": "null", "refused": ""}
+{"path": "admin.backtests_max_period_days", "value": "\"7\"", "refused": ""}
+{"path": "admin.mcp.shadow_day_ms", "value": "null", "refused": ""}
+{"path": "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "value": "null", "refused": ""}
+{"path": "admin.session_max_age_minutes", "value": "14.5", "refused": "a whole number in config.json"}

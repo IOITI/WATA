@@ -47,11 +47,16 @@ func FromConfig(c *config.Config) (Bot, bool) {
 	if !pyjson.Truthy(token) || !pyjson.Truthy(chat) {
 		return Bot{}, false
 	}
-	bot := Bot{Token: pytext.Str(token), Chat: chat}
+	return BotOf(pytext.Str(token), chat), true
+}
+
+// BotOf is a bot by its token, and the chat it writes to.
+func BotOf(token string, chat any) Bot {
+	bot := Bot{Token: token, Chat: chat}
 	if given := os.Getenv(StandIn); here(given) {
 		bot.API = given
 	}
-	return bot, true
+	return bot
 }
 
 // here says whether an address is one of this machine.

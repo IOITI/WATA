@@ -117,6 +117,35 @@ def trailing_commas(draw, count):
             yield {"text": text, **raised(lambda: json.dumps(json.loads(text)))}
 
 
+def nearly(draw, value):
+    """The same value, or one close to it."""
+    if draw.random() < 0.06:
+        return draw.choice((None, True, False, 0, 1, 1.0, "", "1", [], {}, float("nan"), 2 ** 63, 2.0 ** 63))
+    if isinstance(value, dict):
+        keys = list(value)
+        draw.shuffle(keys)
+        return {key: nearly(draw, value[key]) for key in keys if draw.random() < 0.98}
+    if isinstance(value, list):
+        return [nearly(draw, item) for item in value if draw.random() < 0.98]
+    if isinstance(value, bool):
+        return draw.choice((value, int(value), float(value)))
+    if isinstance(value, float) and value.is_integer():
+        return draw.choice((value, int(value)))
+    if isinstance(value, int) and abs(value) < 10 ** 30:
+        return draw.choice((value, value, float(value)))
+    return value
+
+
+@answers(JSON, "equal", count=500)
+def equal(draw, count):
+    for asked in range(count):
+        first = json.loads(written(draw, 2 if asked % 3 else 1))
+        second = nearly(draw, first)
+        first, second = json.dumps(first), json.dumps(second)
+        if len(first) < 1000:
+            yield {"a": first, "b": second, "want": json.loads(first) == json.loads(second)}
+
+
 @answers(TEXT, "texts", count=300)
 def texts(draw, count):
     ends = LETTERS + ("\v", "\x1c", "\x1d", "\x1e", "\x85", "\u2029", "\u3000", "\r\n", "\n", "\n")
