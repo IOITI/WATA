@@ -1,6 +1,7 @@
 """What the services say of a server that does not answer as it should: ``internal/ask``."""
 
 import asyncio
+import re
 import socket
 import struct
 import threading
@@ -28,6 +29,10 @@ def _play(listener: socket.socket, sent: bytes, then: str, over: threading.Event
     asked = b""
     while b"\r\n\r\n" not in asked:
         asked += line.recv(65536)
+    head, _, body = asked.partition(b"\r\n\r\n")
+    if length := re.search(rb"(?i)\r\ncontent-length: (\d+)", head):  # a line closed on what is not read is reset
+        while len(body) < int(length[1]):
+            body += line.recv(65536)
     line.sendall(sent)
     if then == "silence":
         over.wait()

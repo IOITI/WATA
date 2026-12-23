@@ -45,16 +45,22 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 		return err
 	}
 	defer db.Close()
+	s.run(ctx, func() {
+		credentials := program.Credentials(role, db, c, log)
+		s.token = credentials.WebTokens(credentials.ReadWaiting(ctx, credentialsWithin)).Internal
+	})
+	return nil
+}
 
+// run does the jobs until ctx ends, once ready has what they need.
+func (s *service) run(ctx context.Context, ready func()) {
 	// The hours are set first: what falls due while the credentials are waited for is done as soon as they are there.
 	jobs := s.agenda()
 	jobs.plan(pytime.Now())
-	credentials := program.Credentials(role, db, c, log)
-	s.token = credentials.WebTokens(credentials.ReadWaiting(ctx, credentialsWithin)).Internal
-	log.Info("WATA scheduler is running")
+	ready()
+	s.log.Info("WATA scheduler is running")
 	jobs.run(ctx)
-	log.Info("WATA scheduler stopped")
-	return nil
+	s.log.Info("WATA scheduler stopped")
 }
 
 // service is what the jobs share.
@@ -76,14 +82,21 @@ type service struct {
 }
 
 func newService(c *config.Config, log *slog.Logger) (*service, error) {
-	name := c.Text("trade.config.general.timezone", "Europe/Paris")
-	trading, err := pytime.Zone(name)
-	if err != nil {
-		return nil, err
-	}
 	sale := c.Rule("day_trading")
 	if sale == nil { // which the configuration does without in another trading mode
 		return nil, errors.New("Rule with type 'day_trading' not found in the configuration.")
+	}
+	name := c.Text("trade.config.general.timezone", "Europe/Paris")
+	lines, wrong := rules.Lines(name, c.Rule("risk_management"))
+	for _, line := range lines {
+		log.Info(line)
+	}
+	if wrong != nil {
+		return nil, wrong
+	}
+	trading, err := pytime.Zone(name)
+	if err != nil {
+		return nil, err
 	}
 	hours := c.Rule("market_hours")
 	zone := trading
@@ -108,9 +121,6 @@ func newService(c *config.Config, log *slog.Logger) (*service, error) {
 	}
 	s.post = toWebServer(c)
 	s.put = toQueue(rabbit.FromConfig(c, log))
-	for _, line := range rules.Lines(name, c.Rule("risk_management")) {
-		log.Info(line)
-	}
 	return s, nil
 }
 
@@ -195,6 +205,8 @@ func (s *service) tell(ctx context.Context, text string) {
 
 // send puts a message in a queue. One that RabbitMQ does not take is lost, and said.
 func (s *service) send(ctx context.Context, queue rabbit.Queue, message []byte) {
+	ctx, cancel := program.Grace(ctx, putAtStop)
+	defer cancel()
 	if err := s.put(ctx, queue, message); err != nil {
 		s.log.Error("Failed to connect to RabbitMQ: " + err.Error())
 		return
