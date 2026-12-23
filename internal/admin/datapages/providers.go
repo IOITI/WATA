@@ -82,7 +82,7 @@ func begun(provider string, status health.Status, detail string, enabled, active
 			said = entry.Object()
 		}
 	}
-	return said.Set("status", status).Set("detail", detail).Set("enabled", enabled).Set("active", active)
+	return said.Set("status", string(status)).Set("detail", detail).Set("enabled", enabled).Set("active", active)
 }
 
 const noDatabase = "The database is unavailable"
@@ -494,7 +494,11 @@ func (p *Pages) removeInstrument(_ *http.Request, in *struct {
 	if err != nil {
 		return nil, err
 	}
-	return nil, files.Remove(label)
+	if err := files.Remove(label); err != nil {
+		return nil, err
+	}
+	// Nothing is said, under the type FastAPI gives a route that says nothing.
+	return &web.Content{Status: http.StatusNoContent, Type: "application/json"}, nil
 }
 
 // defaultCoverageDays is what the history panel shows when it is not told a period.

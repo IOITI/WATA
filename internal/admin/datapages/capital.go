@@ -15,7 +15,12 @@ var notHereYet = web.Refuse(http.StatusNotImplemented, "The Capital.com feed's p
 
 func (p *Pages) capitalDetails(context.Context) (any, error) { return nil, notHereYet }
 
-func (p *Pages) capitalAssetDetails(context.Context, string) (any, error) { return nil, notHereYet }
+func (p *Pages) capitalAssetDetails(ctx context.Context, key string) (any, error) {
+	if _, err := p.capitalRow(ctx, key); err != nil {
+		return nil, err
+	}
+	return nil, notHereYet
+}
 
 func (p *Pages) capitalTrading(context.Context, []any) (func(time.Time) bool, error) {
 	return nil, notHereYet
