@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"testing"
@@ -291,6 +292,18 @@ func TestAnOddListIsNeverAnEmptyOne(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// Saxo refuses an order whose id it had within fifteen seconds: two orders never share one.
+func TestEachRequestHasAnIDOfItsOwn(t *testing.T) {
+	uuid4, given := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`), map[string]bool{}
+	for range 5000 {
+		id := RequestID()
+		if !uuid4.MatchString(id) || given[id] {
+			t.Fatalf("%q, given before: %v", id, given[id])
+		}
+		given[id] = true
+	}
 }
 
 func TestTheAccountIsReadAsPythonReadsIt(t *testing.T) {
