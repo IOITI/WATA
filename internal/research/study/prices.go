@@ -2,6 +2,7 @@ package study
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/IOITI/wata/internal/history"
 )
@@ -10,12 +11,7 @@ import (
 // did.
 type kept struct {
 	from  *history.Assets
-	asked map[asked]history.Recording
-}
-
-type asked struct {
-	provider, key string
-	start, end    int64
+	asked map[string]history.Recording
 }
 
 // open opens the prices an asset of a provider is read from.
@@ -24,14 +20,14 @@ func (s *Study) open(provider string) (*kept, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &kept{from: from, asked: map[asked]history.Recording{}}, nil
+	return &kept{from: from, asked: map[string]history.Recording{}}, nil
 }
 
 func (k *kept) Close() { k.from.Close() }
 
 // Bars is what was recorded of an asset from start to end.
 func (k *kept) Bars(ctx context.Context, provider, key string, start, end int64) (history.Recording, error) {
-	what := asked{provider, key, start, end}
+	what := fmt.Sprintf("%q %q %d %d", provider, key, start, end)
 	if found, is := k.asked[what]; is {
 		return found, nil
 	}
