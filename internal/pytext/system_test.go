@@ -32,13 +32,13 @@ func TestAnErrorOfTheSystemIsSaidAsPythonSaysIt(t *testing.T) {
 		want := strings.Replace(c.Text, "[Errno N]", fmt.Sprintf("[Errno %d]", int(number)), 1)
 		// As the system gives it, and as an operation on a file already open does, whose name Python does not know.
 		for _, err := range []error{number, os.NewSyscallError("connect", number), &fs.PathError{Op: "write", Path: "/x", Err: number}} {
-			if kind, text := OSError(fmt.Errorf("wrapped: %w", err)); kind != c.Kind || text != want {
+			if kind, text := OSErrorKind(fmt.Errorf("wrapped: %w", err)); kind != c.Kind || text != want {
 				return reference.Different(c.Name, kind+": "+text, c.Kind+": "+want)
 			}
 		}
 		return nil
 	})
-	if kind, text := OSError(errors.New("something else")); kind != "" || text != "" {
+	if kind, text := OSErrorKind(errors.New("something else")); kind != "" || text != "" {
 		t.Errorf("an error of no system is said %q, %q", kind, text)
 	}
 }
@@ -65,7 +65,7 @@ func TestAnErrorOnAFileNamesIt(t *testing.T) {
 	}
 	type question struct{ Does, Path, Other, Kind, Text string }
 	reference.Each(t, "files", func(c question) error {
-		kind, text := OSError(does[c.Does](filepath.Join(folder, c.Path), filepath.Join(folder, c.Other)))
+		kind, text := OSErrorKind(does[c.Does](filepath.Join(folder, c.Path), filepath.Join(folder, c.Other)))
 		text = strings.ReplaceAll(numbered.ReplaceAllString(text, "[Errno N]"), folder, "FOLDER")
 		if kind != c.Kind || text != c.Text {
 			return reference.Different(c.Does+" "+c.Path, kind+": "+text, c.Kind+": "+c.Text)

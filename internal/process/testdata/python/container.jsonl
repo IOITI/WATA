@@ -1,0 +1,120 @@
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 108290013\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.current": "1617316433\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "1726420121\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "264761\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 101810\nactive_file 3\n"}, "memory": [162951, 1000000], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 461225\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.current": "2095444119\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 2739194815\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "2614397611\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 467764480\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [2146633131, 3221225472], "kills": 2}
+{"files": {"memory.max": "1000000000", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 131668175\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": null, "kills": 2}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 258498\nactive_file 3\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "183262123\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 910084446\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "1886960322\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [1886960322, 3221225472], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "1061633040\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "208237\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": [208237, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "379015\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 518406\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "900881\n", "memory.stat": "inactive_file many\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "1805025912\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": [1805025912, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "244571\n", "memory.events": "oom_kill none\n"}, "memory": [244571, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.current": "2443038613\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "509631\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": [509631, 1000000], "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "433804413\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [433804413, 3221225472], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "994105\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 192929\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": [801176, 1000000], "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "268946\n", "memory.events": "low 0\n"}, "memory": [268946, 1000000], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "468574\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [468574, 1000000], "kills": 2}
+{"files": {"memory.max": "1000000000", "memory.current": "374681471\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [374681471, 1000000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": null, "kills": 0}
+{"files": {"memory.max": "1000000000\n", "memory.current": "478379284\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [478379284, 1000000000], "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "920087344\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 672425504\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [247661840, 1000000000], "kills": 2}
+{"files": {"memory.max": "3221225472\n", "memory.current": "2327972021\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [2327972021, 3221225472], "kills": 0}
+{"files": {"memory.max": "1000000\n", "memory.current": "793143\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 113706\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [679437, 1000000], "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "317605999\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 2071612557\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 1\noom_group_kill 0\n"}, "memory": [0, 3221225472], "kills": 1}
+{"files": {"memory.max": "1000000000\n", "memory.current": "778604873\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [778604873, 1000000000], "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "16090210\n", "memory.stat": "inactive_file many\n"}, "memory": [16090210, 1000000000], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "44582\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [44582, 1000000], "kills": null}
+{"files": {"memory.current": "\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 566156379\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": null, "kills": 0}
+{"files": {"memory.max": "1000000", "memory.current": "483941\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [483941, 1000000], "kills": 0}
+{"files": {"memory.max": "3221225472", "memory.current": "444201493\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 1525126812\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [0, 3221225472], "kills": 0}
+{"files": {"memory.max": "1000000", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 513361\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 4\noom_group_kill 0\n"}, "memory": null, "kills": 4}
+{"files": {"memory.current": "94532656\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "833840703\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [833840703, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 218750\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": null, "kills": 0}
+{"files": {"memory.max": "max\n", "memory.current": "440896\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "972598\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [972598, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "486553663\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 1622205144\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "283286709\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 879015072\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [0, 3221225472], "kills": 0}
+{"files": {"memory.max": "1000000000\n", "memory.current": "670150723\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 1\noom_group_kill 0\n"}, "memory": [670150723, 1000000000], "kills": 1}
+{"files": {"memory.max": "3221225472", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 1972072064\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": null, "kills": 2}
+{"files": {"memory.max": "3221225472\n", "memory.current": "639944187\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 2322283772\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [0, 3221225472], "kills": 0}
+{"files": {"memory.max": "max\n", "memory.current": "234536231\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 467469463\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "219659\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 573258\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": [0, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "1178423054\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 1\noom_group_kill 0\n"}, "memory": null, "kills": 1}
+{"files": {"memory.max": "3221225472\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "185893968\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [185893968, 1000000000], "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "2562522567\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 1602346270\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [960176297, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "494578\n", "memory.events": "oom_kill none\n"}, "memory": [494578, 1000000], "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "446301779\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 565422080\nactive_file 3\n"}, "memory": [0, 1000000000], "kills": null}
+{"files": {"memory.current": "\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "845506743\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 671696684\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "956975\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [956975, 1000000], "kills": null}
+{"files": {"memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "72708\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": [72708, 1000000], "kills": null}
+{"files": {"memory.max": "1000000000", "memory.current": "228729889\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 942867268\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [0, 1000000000], "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "3160051601\n", "memory.events": "low 0\n"}, "memory": [3160051601, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "88715\n"}, "memory": [88715, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "983158554\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "710606\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": [710606, 1000000], "kills": null}
+{"files": {"memory.max": "1000000000", "memory.current": "\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 344224\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "747412\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 437362\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [310050, 1000000], "kills": 0}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "668\n", "memory.events": "oom_kill none\n"}, "memory": [668, 1000000], "kills": null}
+{"files": {"memory.current": "192109408\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": null, "kills": 0}
+{"files": {"memory.max": "1000000000\n", "memory.current": "264307542\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 630977385\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [0, 1000000000], "kills": 2}
+{"files": {"memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 935532702\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "1428571229\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 2152189548\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 1\noom_group_kill 0\n"}, "memory": [0, 3221225472], "kills": 1}
+{"files": {"memory.max": "1000000\n", "memory.current": "842193\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [842193, 1000000], "kills": null}
+{"files": {"memory.max": "1000000000", "memory.current": "462552675\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 4\noom_group_kill 0\n"}, "memory": [462552675, 1000000000], "kills": 4}
+{"files": {"memory.max": "3221225472", "memory.current": "490071218\n", "memory.events": "low 0\n"}, "memory": [490071218, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000", "memory.current": "180788\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 3\noom_group_kill 0\n"}, "memory": [180788, 1000000], "kills": 3}
+{"files": {"memory.max": "1000000000", "memory.current": "460075845\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 908226672\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [0, 1000000000], "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "2888899141\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 0\noom_group_kill 0\n"}, "memory": [2888899141, 3221225472], "kills": 0}
+{"files": {"memory.max": "1000000", "memory.current": "328897\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 4\noom_group_kill 0\n"}, "memory": [328897, 1000000], "kills": 4}
+{"files": {"memory.max": "1000000", "memory.current": "895725\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [895725, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "1361000150\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 3\noom_group_kill 0\n"}, "memory": null, "kills": 3}
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "854994\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 772069\nactive_file 3\n", "memory.events": "oom_kill none\n"}, "memory": [82925, 1000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "380750140\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 3\noom_group_kill 0\n"}, "memory": null, "kills": 3}
+{"files": {"memory.max": "3221225472\n", "memory.current": "3141559981\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": [3141559981, 3221225472], "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "801714505\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": [801714505, 1000000000], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 453168\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 4\noom_group_kill 0\n"}, "memory": null, "kills": 4}
+{"files": {"memory.current": "3001793740\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 2795030323\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "2572256865\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 1475194298\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 1\noom_group_kill 0\n"}, "memory": [1097062567, 3221225472], "kills": 1}
+{"files": {"memory.max": "1000000", "memory.current": "\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472", "memory.current": "250094349\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [250094349, 3221225472], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "101628\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": null, "kills": 2}
+{"files": {"memory.max": "1000000\n", "memory.current": "726820\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 966352\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [0, 1000000], "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "553902848\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 177724748\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": [376178100, 1000000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "456661\n", "memory.stat": "inactive_file many\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "781210\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": [781210, 1000000], "kills": null}
+{"files": {"memory.current": "3197252225\n", "memory.stat": "anon 12\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "\n", "memory.stat": "inactive_file many\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "175142741\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": [175142741, 1000000000], "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "463546\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 92442\nactive_file 3\n", "memory.events": "low 0\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "3221225472\n", "memory.current": "2210895527\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [2210895527, 3221225472], "kills": 2}
+{"files": {"memory.max": "max\n", "memory.stat": "anon 12\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 3\noom_group_kill 0\n"}, "memory": null, "kills": 3}
+{"files": {"memory.current": "764316\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "130012\n", "memory.stat": "anon 12\nfile 40\ninactive_anon 7\ninactive_file 736935\nactive_file 3\n", "memory.events": "low 0\nhigh 0\nmax 4\noom 1\noom_kill 2\noom_group_kill 0\n"}, "memory": [0, 1000000], "kills": 2}
+{"files": {"memory.max": "1000000000\n", "memory.current": "205668338\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": [205668338, 1000000000], "kills": null}
+{"files": {"memory.max": "1000000\n", "memory.current": "\n", "memory.stat": "anon 12\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "max\n", "memory.current": "2967091942\n", "memory.stat": "inactive_file many\n", "memory.events": "oom_kill none\n"}, "memory": null, "kills": null}
+{"files": {"memory.max": "1000000000\n", "memory.current": "374764633\n", "memory.stat": "anon 12\n"}, "memory": [374764633, 1000000000], "kills": null}

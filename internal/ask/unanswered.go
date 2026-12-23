@@ -10,6 +10,8 @@ import (
 	"net"
 	"strings"
 	"syscall"
+
+	"github.com/IOITI/wata/internal/pytext"
 )
 
 // Unanswered is a request that got no answer, or not the whole of it.
@@ -48,6 +50,8 @@ func unanswered(err error, connected bool, cut *cutShort) *Unanswered {
 		return &Unanswered{"ConnectError", "[Errno -2] Name or service not known", err}
 	case !connected && name != nil:
 		return &Unanswered{"ConnectError", "[Errno -3] Temporary failure in name resolution", err}
+	case !connected && errors.As(err, &dialled) && dialled.Op == "dial" && dialled.Net == "unix":
+		return &Unanswered{"ConnectError", pytext.OSError(err), err}
 	case !connected && errors.As(err, &dialled) && dialled.Op == "dial":
 		return &Unanswered{"ConnectError", "All connection attempts failed", err}
 	case !connected:

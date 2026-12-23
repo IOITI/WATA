@@ -93,9 +93,11 @@ const (
 	Unpriced = "unpriced" // nothing was recorded to trade it on
 	Closed   = "closed"
 	Ignored  = "ignored"
+	// NotASignal is an alert of a script that its rule reads as none: it never reaches an account.
+	NotASignal = "not_a_signal"
 )
 
-// Fates are all of them, in the order a day counts them.
+// Fates are those of the signals that reach an account, in the order a day counts them.
 var Fates = []string{Executed, Refused, Failed, Unpriced, Closed, Ignored}
 
 // The names of what a signal failed on, beside those of the rules that refuse one.

@@ -3,7 +3,8 @@ What WATA's own tests ask of the Python, written down with its answers, for the 
 
 The seeded questions (conformance/reference) go far and wide; the tests hold the cases someone thought of. While they run,
 each call of a function marked ``@heard`` becomes a question of the same shape as the seeded ones, in a file beside
-theirs (``guard.recorded.jsonl``), which the same Go test reads.
+theirs (``guard.recorded.jsonl``), which the same Go test reads. A subject hears the tests it names and no other, so that
+what is written of it is the same whichever subjects are asked for beside it.
 
     python -m conformance.recording write [names or packages] [--to folder]
     python -m conformance.recording check
@@ -31,6 +32,7 @@ class Recorder:
         self.lines: dict[Heard, dict[str, None]] = {subject: {} for subject in subjects}
         self.unreadable: dict[Heard, set[str]] = {subject: set() for subject in subjects}
         self._asking = False
+        self._running = ""  # the file of the test under way
         self._before = []
 
     def pytest_configure(self):
@@ -44,12 +46,17 @@ class Recorder:
             before = inspect.getattr_static(owner, name)
             if not inspect.isfunction(before) or inspect.iscoroutinefunction(before):
                 raise TypeError(f"{function} is no plain function or method: it cannot be heard")
-            self._before.append((owner, name, before))
-            setattr(owner, name, self._wrapped(before, subjects))
+            wrapped = self._wrapped(before, subjects)
+            for holder, held in {(owner, name), *taken(before)}:
+                self._before.append((holder, held, before))
+                setattr(holder, held, wrapped)
 
     def pytest_unconfigure(self):
         for owner, name, before in reversed(self._before):
             setattr(owner, name, before)
+
+    def pytest_runtest_logstart(self, nodeid, location):
+        self._running = nodeid.partition("::")[0]
 
     def _wrapped(self, function, subjects):
         signature = inspect.signature(function)
@@ -62,7 +69,8 @@ class Recorder:
                     given = signature.bind(*arguments, **named)
                     given.apply_defaults()
                     for subject in subjects:
-                        self._ask(subject, given)
+                        if self._running in subject.tests:
+                            self._ask(subject, given)
                 finally:
                     self._asking = False
             return function(*arguments, **named)
@@ -76,6 +84,12 @@ class Recorder:
                 self.lines[subject][line(asked)] = None
         except Exception as e:  # a stand-in given by the test, a value the function refuses
             self.unreadable[subject].add(f"{type(e).__name__}: {e}")
+
+
+def taken(function) -> list[tuple]:
+    """The modules of WATA that took a function by its name before it is heard, loaded for another subject's sake."""
+    return [(module, name) for path, module in list(sys.modules.items()) if path.startswith("src.")
+            for name, value in list(vars(module).items()) if value is function]
 
 
 def recorded(subjects: list[Heard]) -> tuple[int, Recorder]:

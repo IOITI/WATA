@@ -9,7 +9,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"testing/synctest"
@@ -108,6 +111,7 @@ func TestAServerThatIsNotThere(t *testing.T) {
 		"ConnectError: [Errno -2] Name or service not known":            nowhere(&net.OpError{Op: "dial", Err: &net.DNSError{IsNotFound: true}}),
 		"ConnectError: [Errno -3] Temporary failure in name resolution": nowhere(&net.OpError{Op: "dial", Err: &net.DNSError{IsTemporary: true}}),
 		"ConnectTimeout: ": nowhere(nil),
+		"ConnectError: [Errno 2] No such file or directory": Through("/nowhere/docker.sock", time.Second),
 	} {
 		_, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: "http://127.0.0.1:1/"})
 		lost := (*Unanswered)(nil)
@@ -262,6 +266,36 @@ func TestAServerThatLeftWhileAConnectionToItWasKept(t *testing.T) {
 	}
 }
 
+func TestAServerAtASocketIsAskedOnce(t *testing.T) {
+	folder, err := os.MkdirTemp("", "wata") // of its own: a socket's path has some hundred characters at most
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(folder)
+	listener, err := net.Listen("unix", filepath.Join(folder, "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked atomic.Int32
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked.Add(1) > 1 {
+			panic(http.ErrAbortHandler) // the connection closed without a word
+		}
+		_, _ = fmt.Fprintf(w, "%s %s of %s", r.Method, r.URL, r.Host)
+	})}
+	defer server.Close()
+	go func() { _ = server.Serve(listener) }()
+	client := Through(filepath.Join(folder, "s"), time.Second)
+	defer client.Close()
+	ask := Request{Method: http.MethodGet, URL: "http://docker/_ping"}
+	if answer, err := client.Do(t.Context(), ask); err != nil || string(answer.Body) != "GET /_ping of docker" {
+		t.Errorf("asked at a socket: %v %v", answer, err)
+	}
+	if _, err := client.Do(t.Context(), ask); fmt.Sprint(err) != "Server disconnected without sending a response." || asked.Load() != 2 {
+		t.Errorf("a server that closes without a word is said %v, asked %d times", err, asked.Load())
+	}
+}
+
 func TestWhatIsSent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body := make([]byte, r.ContentLength)
@@ -283,21 +317,22 @@ func TestWhatIsSent(t *testing.T) {
 	}
 }
 
-func TestAnAddressIsShownWithoutItsUsualPort(t *testing.T) {
-	for address, want := range map[string]string{
-		"http://web_server1:80/internal/signal": "http://web_server1/internal/signal",
-		"http://web_server1:8081/x":             "http://web_server1:8081/x",
-		"http://web_server1/x":                  "http://web_server1/x",
-		"https://a:443/x":                       "https://a/x",
-		"http://a:443/x":                        "http://a:443/x",
-		"http://[::1]:80/x":                     "http://[::1]/x",
-	} {
-		at, err := url.Parse(address)
+func TestAnAddressIsSaidAsPythonSaysIt(t *testing.T) {
+	reference.Each(t, "addresses", func(c struct {
+		Address, Shown string
+		Query          map[string]string
+	}) error {
+		asked := Request{Method: http.MethodGet, URL: c.Address, Query: url.Values{}}
+		for key, value := range c.Query {
+			asked.Query.Set(key, value)
+		}
+		made, err := asked.made(t.Context())
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		if got := shown(*at); got != want {
-			t.Errorf("%s is shown as %s, wanted %s", address, got, want)
+		if got := shown(*made.URL); got != c.Shown {
+			return reference.Different(c.Address, got, c.Shown)
 		}
-	}
+		return nil
+	})
 }

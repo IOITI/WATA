@@ -155,7 +155,7 @@ func checkRule(rule *pyjson.Object) error {
 		return noAttribute(settings, "get")
 	}
 	if err := check(object); err != nil {
-		var crash *unreadable
+		var crash *Crash
 		if errors.As(err, &crash) {
 			return err
 		}
@@ -164,9 +164,11 @@ func checkRule(rule *pyjson.Object) error {
 	return nil
 }
 
-// unreadable is a value the check could not even look at: Python stopped there with words of its own, without the
-// rule's name.
-type unreadable struct{ error }
+// Crash is a value that a check could not even look at: Python stopped there on an error of its own, which the console says
+// with its kind.
+type Crash struct{ Kind, Said string }
+
+func (c *Crash) Error() string { return c.Said }
 
 var ruleChecks = map[string]func(*pyjson.Object) error{
 	"allowed_indices":     checkAllowedIndices,
@@ -205,7 +207,7 @@ var (
 
 // notAText is Python's refusal of a value handed to a pattern that is no text.
 func notAText(value any) error {
-	return &unreadable{fmt.Errorf("expected string or bytes-like object, got '%s'", pyjson.TypeName(value))}
+	return &Crash{"TypeError", fmt.Sprintf("expected string or bytes-like object, got '%s'", pyjson.TypeName(value))}
 }
 
 func checkClosedDates(settings *pyjson.Object) error {
@@ -615,7 +617,7 @@ func checkDirections(at string, given any) error {
 		}
 		text, is := direction.(string)
 		if !is {
-			return fmt.Errorf("sequence item %d: expected str instance, %s found", len(invalid), pyjson.TypeName(direction))
+			return &Crash{"TypeError", fmt.Sprintf("sequence item %d: expected str instance, %s found", len(invalid), pyjson.TypeName(direction))}
 		}
 		invalid = append(invalid, text)
 	}

@@ -124,7 +124,7 @@ func (r *Reader) read(ctx context.Context, names []string) (*Credentials, error)
 
 func (r *Reader) readOne(log *slog.Logger, one Credential, envelope *pyjson.Object, own func() (*ecdh.PrivateKey, error)) (*pyjson.Object, Source) {
 	if envelope == nil {
-		value := r.former(one.Name)
+		value := r.Former(one.Name)
 		if value == nil {
 			return nil, Missing
 		}
@@ -137,6 +137,32 @@ func (r *Reader) readOne(log *slog.Logger, one Credential, envelope *pyjson.Obje
 		return nil, Unreadable
 	}
 	return value, FromDatabase
+}
+
+// Closed is why a credential cannot be opened: a key that is not there, or an envelope made for another.
+type Closed struct{ error }
+
+func (c *Closed) Unwrap() error { return c.error }
+
+// Open gives one credential as it is now, for what reads it only when it uses it: at its place of before while it has no row,
+// nil when it is nowhere. It is laid over nothing. The error is a Closed, or the database's own.
+func (r *Reader) Open(ctx context.Context, name string) (*pyjson.Object, error) {
+	rows, err := r.Rows(ctx, []string{name})
+	if err != nil {
+		return nil, err
+	}
+	envelope, there := rows[name]
+	if !there {
+		return r.Former(name), nil
+	}
+	value, err := openWith(name, envelope, r.Role, r.Keys.Private)
+	if err != nil {
+		return nil, &Closed{err}
+	}
+	if one, known := Named(name); known {
+		r.hide(one, value)
+	}
+	return value, nil
 }
 
 func openWith(name string, envelope *pyjson.Object, role string, own func() (*ecdh.PrivateKey, error)) (*pyjson.Object, error) {

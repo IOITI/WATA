@@ -21,6 +21,7 @@ import httpx
 
 from conformance.admin import compare, world
 from conformance.fakes.scripted import Scripted
+from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Runtime, until
 from conformance.queues import Queues
 
@@ -41,15 +42,15 @@ class Side:
             address = self.broker.stdout.readline().strip()
             self.queues = Queues(address)
             self.place = Place(runtime, folder, postgres, address)
-            self.web_server, self.watchlist = Scripted(world.web_server), Scripted(world.watchlist)
-            self.web_server.__enter__()
-            self.watchlist.__enter__()
+            self.web_server, self.watchlist, self.telegram = Scripted(world.web_server), Scripted(world.watchlist), Telegram(world.BOT, world.CHAT)
+            for fake in (self.web_server, self.watchlist, self.telegram):
+                fake.__enter__()
             self.place.tables()
             world.made(self.place)
             if more := getattr(tests, "made", None):
                 more(self.place)
             changes = {**world.settings(self), **getattr(tests, "SETTINGS", {})}
-            self.service = self.place.start("admin", changes=changes).listening()
+            self.service = self.place.start("admin", changes=changes, environment=self.telegram.environment).listening()
         except BaseException:
             self.close()
             raise
@@ -65,8 +66,8 @@ class Side:
     def close(self) -> None:
         if self.place is not None:
             self.place.close()
-            self.web_server.__exit__()
-            self.watchlist.__exit__()
+            for fake in (self.web_server, self.watchlist, self.telegram):
+                fake.__exit__()
         self.broker.kill()
         self.broker.wait()
         self.broker.stdout.close()
@@ -80,7 +81,8 @@ class Bench:
         self.management.__enter__()
         try:
             for runtime in (Runtime("python"), Runtime("go", programs)):
-                self.sides.append(Side(runtime, os.path.join(folder, runtime.name), postgres, tests))
+                # Their folders are as long: some answers say a file's size.
+                self.sides.append(Side(runtime, os.path.join(folder, runtime.name.ljust(6, "_")), postgres, tests))
         except BaseException:
             self.close()
             raise
@@ -98,12 +100,13 @@ class Bench:
 
     # ── asking both ──
 
-    def ask(self, method: str, path: str, *, own=(), near=(), status: int | None = None, **request) -> httpx.Response:
+    def ask(self, method: str, path: str, *, own=(), near=(), status: int | None = None, each=None, **request) -> httpx.Response:
         """
         Both asked, their answers compared; Python's is given. ``own`` and ``near`` are compare.differences's; ``status`` is
-        what the test takes the answer to be, so that it never compares two refusals by mistake.
+        what the test takes the answer to be, so that it never compares two refusals by mistake; ``each`` gives what a side is
+        asked with of its own, the revision of its file say.
         """
-        python, go = (side.browser.request(method, path, **request) for side in self.sides)
+        python, go = (side.browser.request(method, path, **request, **(each(side) if each else {})) for side in self.sides)
         found = [] if python.status_code == go.status_code else [f"the status: Go {go.status_code}, Python {python.status_code}"]
         for name in COMPARED_HEADERS:
             if python.headers.get(name) != go.headers.get(name):
@@ -125,8 +128,13 @@ class Bench:
 
     @staticmethod
     def _here(side: Side, text: str) -> str:
-        """An answer that names a folder of its side's names the same as the other's."""
-        return text.replace(side.place.folder, "/app").replace(side.service.url, "http://admin")
+        """An answer that names what is its side's own, a folder or an address, names the same as the other's."""
+        for its, everyones in (
+            (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.web_server.address, "http://web_server"),
+            (side.watchlist.address, "http://watchlist"),
+        ):
+            text = text.replace(its, everyones)
+        return text
 
     def get(self, path: str, *, status: int = 200, **more) -> httpx.Response:
         return self.ask("GET", path, status=status, **more)

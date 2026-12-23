@@ -21,7 +21,7 @@ func Words(err error) (kind, text string) {
 	case errors.As(err, &name):
 		return "gaierror", "[Errno -3] Temporary failure in name resolution"
 	}
-	if kind, text = pytext.OSError(err); kind == "" {
+	if kind, text = pytext.OSErrorKind(err); kind == "" {
 		text = err.Error()
 	}
 	return kind, text

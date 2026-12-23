@@ -1,0 +1,40 @@
+{"sent": ["a"], "value": "a"}
+{"sent": ["\u00c3\u00a9\u00a0127.0.0.1", ",\u0085"], "value": "\u00c3\u00a9\u00a0127.0.0.1"}
+{"sent": ["\u0085127.0.0.1,\u00a0"], "value": "\u0085127.0.0.1,\u00a0"}
+{"sent": ["Bearer \u00e9127.0.0.1", "\u00a0\u00e9\u0085"], "value": "Bearer \u00e9127.0.0.1"}
+{"sent": ["127.0.0.1a,a"], "value": "127.0.0.1a,a"}
+{"sent": ["\u00e9", "\u00e9\u00e9\u00a0"], "value": "\u00e9"}
+{"sent": [""], "value": ""}
+{"sent": [], "value": null}
+{"sent": ["\u0085"], "value": "\u0085"}
+{"sent": ["127.0.0.1", "\u00e9127.0.0.1\u00e9"], "value": "127.0.0.1"}
+{"sent": [""], "value": ""}
+{"sent": ["\u00a0"], "value": "\u00a0"}
+{"sent": ["127.0.0.1Bearer "], "value": "127.0.0.1Bearer "}
+{"sent": ["", ""], "value": ""}
+{"sent": ["\u0085127.0.0.1,\u0085", ","], "value": "\u0085127.0.0.1,\u0085"}
+{"sent": [], "value": null}
+{"sent": ["a\u00c3\u00a9"], "value": "a\u00c3\u00a9"}
+{"sent": [",,"], "value": ",,"}
+{"sent": [""], "value": ""}
+{"sent": ["", ",,\u0085"], "value": ""}
+{"sent": ["\u00e9127.0.0.1a\u00e9"], "value": "\u00e9127.0.0.1a\u00e9"}
+{"sent": ["", "\u0085127.0.0.1Bearer "], "value": ""}
+{"sent": ["a\u00a0\u00a0"], "value": "a\u00a0\u00a0"}
+{"sent": ["\u00e9", ""], "value": "\u00e9"}
+{"sent": ["127.0.0.1Bearer "], "value": "127.0.0.1Bearer "}
+{"sent": ["Bearer a", ""], "value": "Bearer a"}
+{"sent": ["a127.0.0.1"], "value": "a127.0.0.1"}
+{"sent": ["a\u00a0\u00a0\u0085"], "value": "a\u00a0\u00a0\u0085"}
+{"sent": [""], "value": ""}
+{"sent": [], "value": null}
+{"sent": ["\u00e9\u00a0"], "value": "\u00e9\u00a0"}
+{"sent": ["Bearer \u00c3\u00a9\u00c3\u00a9"], "value": "Bearer \u00c3\u00a9\u00c3\u00a9"}
+{"sent": [""], "value": ""}
+{"sent": ["\u00c3\u00a9", "\u0085\u00e9"], "value": "\u00c3\u00a9"}
+{"sent": ["\u00a0,\u00a0"], "value": "\u00a0,\u00a0"}
+{"sent": ["\u0085"], "value": "\u0085"}
+{"sent": [], "value": null}
+{"sent": ["\u0085"], "value": "\u0085"}
+{"sent": ["127.0.0.1"], "value": "127.0.0.1"}
+{"sent": ["\u00c3\u00a9"], "value": "\u00c3\u00a9"}

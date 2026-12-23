@@ -72,7 +72,7 @@ func New(data *pyjson.Object) (*Config, error) {
 // noAttribute is Python's refusal of a value that is not of the kind the code takes it for: a text where an object is
 // expected. The configuration is then as wrong as any other, in words of its own.
 func noAttribute(value any, name string) error {
-	return fmt.Errorf("'%s' object has no attribute '%s'", pyjson.TypeName(value), name)
+	return &Crash{"AttributeError", fmt.Sprintf("'%s' object has no attribute '%s'", pyjson.TypeName(value), name)}
 }
 
 // lookup gives what is at a dotted path, nil when there is nothing, or fails on a step that is no object.

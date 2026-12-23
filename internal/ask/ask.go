@@ -42,22 +42,36 @@ func Over(transport http.RoundTripper) Option {
 // New is a client that waits within for a connection, for its handshake, for the beginning of an answer, and for each part
 // of it after. It keeps a connection for as long as said without a request, and never follows a redirection.
 func New(within, keep time.Duration, options ...Option) *Client {
-	only := new(http.Protocols)
-	only.SetHTTP1(true)
-	c := &Client{within: within, http: &http.Client{
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport: &http.Transport{
-			Proxy:               http.ProxyFromEnvironment,
-			DialContext:         (&net.Dialer{}).DialContext,
-			Protocols:           only,
-			IdleConnTimeout:     keep,
-			MaxIdleConnsPerHost: 20,
-		},
-	}}
+	c := by(&http.Transport{
+		Proxy:               http.ProxyFromEnvironment,
+		DialContext:         (&net.Dialer{}).DialContext,
+		IdleConnTimeout:     keep,
+		MaxIdleConnsPerHost: 20,
+	}, within)
 	for _, option := range options {
 		option(c)
 	}
 	return c
+}
+
+// Through is a client of the one server that listens at a socket of this machine, whatever host its requests name. It makes
+// a connection for each: Go asks a GET again by itself when the server closes a connection that was kept instead of
+// answering, and nobody is told.
+func Through(socket string, within time.Duration) *Client {
+	return by(&http.Transport{
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return new(net.Dialer).DialContext(ctx, "unix", socket)
+		},
+		DisableKeepAlives: true,
+	}, within)
+}
+
+func by(way *http.Transport, within time.Duration) *Client {
+	way.Protocols = new(http.Protocols)
+	way.Protocols.SetHTTP1(true)
+	return &Client{within: within, http: &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: way,
+	}}
 }
 
 // Close closes the connections that are kept.

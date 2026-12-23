@@ -24,7 +24,7 @@ func (c *console) trading() {
 	}
 	c.add(&trading.Pages{
 		Book: c.book, Config: c.config, Zone: c.Zone, Beats: health.Database{DB: c.reader}.Beats,
-		SetAt: func(string) any { return nil },
+		SetAt: setAt,
 	})
 }
 

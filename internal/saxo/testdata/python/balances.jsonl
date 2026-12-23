@@ -1,0 +1,80 @@
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 1000, \"Currency\": 0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000, \"Currency\": 0}", "power": "-0x1.c000000000000p+1", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": -3.5, \"Currency\": -3.5}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000000.0, \"Currency\": 21.82}", "power": "-0x1.c000000000000p+1", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"TotalValue\": 0}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 1000000.0, \"Currency\": 0}", "power": "0x1.f400000000000p+9", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"TotalValue\": -3.5}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"Currency\": 0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"Currency\": -3.5}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": -3.5, \"Currency\": 0}", "power": "0x1.f400000000000p+9", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 1000, \"Currency\": 1000000.0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 21.82}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 1000000.0, \"Currency\": 0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000000.0, \"Currency\": -3.5}", "power": "-0x1.c000000000000p+1", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 21.82, \"Currency\": 21.82}", "power": "-0x1.c000000000000p+1", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 0, \"Currency\": 1000}", "power": "-0x1.c000000000000p+1", "value": "0x0.0p+0", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": -3.5, \"Currency\": 1000}", "power": "0x1.f400000000000p+9", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"Currency\": 1000}", "power": "0x1.f400000000000p+9", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000, \"Currency\": -3.5}", "power": "-0x1.c000000000000p+1", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"TotalValue\": 0}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"TotalValue\": -3.5, \"Currency\": 1000000.0}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": -3.5}", "power": "0x1.5d1eb851eb852p+4", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000, \"Currency\": 21.82}", "power": "-0x1.c000000000000p+1", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": -3.5, \"Currency\": 1000000.0}", "power": "0x1.5d1eb851eb852p+4", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"TotalValue\": 1000000.0}", "power": "0x0.0p+0", "value": "0x1.e848000000000p+19", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5}", "power": "-0x1.c000000000000p+1", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 1000000.0, \"Currency\": 1000000.0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000000.0, \"TotalValue\": 1000, \"Currency\": 1000}", "power": "0x1.e848000000000p+19", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"TotalValue\": 1000, \"Currency\": 1000}", "power": "0x0.0p+0", "value": "0x1.f400000000000p+9", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"Currency\": -3.5}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"TotalValue\": 1000, \"Currency\": 0}", "power": "0x0.0p+0", "value": "0x1.f400000000000p+9", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"TotalValue\": 21.82}", "power": "0x0.0p+0", "value": "0x1.5d1eb851eb852p+4", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": -3.5}", "power": "0x1.f400000000000p+9", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 1000000.0, \"Currency\": 0}", "power": "-0x1.c000000000000p+1", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 1000, \"Currency\": 1000}", "power": "0x1.f400000000000p+9", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000000.0, \"TotalValue\": 1000, \"Currency\": -3.5}", "power": "0x1.e848000000000p+19", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": 1000000.0, \"Currency\": 1000000.0}", "power": "0x0.0p+0", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": 0, \"Currency\": 0}", "power": "-0x1.c000000000000p+1", "value": "0x0.0p+0", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 1000000.0, \"Currency\": 0}", "power": "0x1.f400000000000p+9", "value": "0x1.e848000000000p+19", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 0, \"Currency\": 1000}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": -3.5, \"Currency\": 1000000.0}", "power": "-0x1.c000000000000p+1", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 1000, \"Currency\": 0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.f400000000000p+9", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": -3.5, \"Currency\": 21.82}", "power": "0x1.5d1eb851eb852p+4", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 21.82, \"TotalValue\": 21.82, \"Currency\": 1000000.0}", "power": "0x1.5d1eb851eb852p+4", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 21.82, \"Currency\": 1000}", "power": "0x1.f400000000000p+9", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 21.82, \"Currency\": 0}", "power": "0x1.f400000000000p+9", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": 0, \"Currency\": 1000000.0}", "power": "0x1.f400000000000p+9", "value": "0x0.0p+0", "power_error": "", "value_error": ""}
+{"body": "{\"TotalValue\": 1000000.0, \"Currency\": 1000}", "power": "0x0.0p+0", "value": "0x1.e848000000000p+19", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"TotalValue\": -3.5, \"Currency\": 0}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 1000, \"TotalValue\": -3.5, \"Currency\": 1000000.0}", "power": "0x1.f400000000000p+9", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"TotalValue\": -3.5, \"Currency\": 21.82}", "power": "-0x1.c000000000000p+1", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000, \"Currency\": -3.5}", "power": "0x1.f400000000000p+9", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": -3.5, \"Currency\": 1000}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": 0, \"Currency\": 21.82}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 0}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"TotalValue\": 0, \"Currency\": -3.5}", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": ""}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": 21.82, \"Currency\": 1000000.0}", "power": "0x0.0p+0", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "null", "power": "0x0.0p+0", "value": "0x0.0p+0", "power_error": "SaxoApiError: Invalid balance response, missing SpendingPower.", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": -3.5, \"Currency\": 1000000.0}", "power": "0x0.0p+0", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 1000000.0, \"TotalValue\": -3.5, \"Currency\": -3.5}", "power": "0x1.e848000000000p+19", "value": "-0x1.c000000000000p+1", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": 0, \"TotalValue\": 21.82, \"Currency\": 0}", "power": "0x0.0p+0", "value": "0x1.5d1eb851eb852p+4", "power_error": "", "value_error": ""}
+{"body": "{\"SpendingPower\": -3.5, \"Currency\": 1000}", "power": "-0x1.c000000000000p+1", "value": "0x0.0p+0", "power_error": "", "value_error": "SaxoApiError: Invalid balance response, missing TotalValue."}

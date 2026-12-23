@@ -1,0 +1,60 @@
+{"address": "https://a-443:80", "query": {"FieldGroups": "a,b c"}, "shown": "https://a-443:80?FieldGroups=a%2Cb%20c"}
+{"address": "https://[::1]/a:443", "query": {"after": "5", "wait": "25"}, "shown": "https://[::1]/a:443?after=5&wait=25"}
+{"address": "http://127.0.0.1:8081/a/80:80", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://127.0.0.1:8081/a/80:80?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "https://watchlist1:4430", "query": {"after": "5", "wait": "25"}, "shown": "https://watchlist1:4430?after=5&wait=25"}
+{"address": "http://127.0.0.1:8/trade/v1/prices/", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://127.0.0.1:8/trade/v1/prices/?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://a-443:8/internal/signal", "query": {"after": "5", "wait": "25"}, "shown": "http://a-443:8/internal/signal?after=5&wait=25"}
+{"address": "http://[::1]:80/trade/v1/prices/", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[::1]/trade/v1/prices/?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://web_server1:8", "query": {}, "shown": "http://web_server1:8"}
+{"address": "http://[::1]:443", "query": {}, "shown": "http://[::1]:443"}
+{"address": "https://web_server1:8/internal/signal", "query": {}, "shown": "https://web_server1:8/internal/signal"}
+{"address": "http://localhost:80/trade/v1/prices/", "query": {}, "shown": "http://localhost/trade/v1/prices/"}
+{"address": "https://a-443:8/internal/signal", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://a-443:8/internal/signal?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "https://admin.example.org:8081", "query": {}, "shown": "https://admin.example.org:8081"}
+{"address": "http://[::1]:8/a/80:80", "query": {}, "shown": "http://[::1]:8/a/80:80"}
+{"address": "http://web_server1", "query": {"after": "5", "wait": "25"}, "shown": "http://web_server1?after=5&wait=25"}
+{"address": "http://[::1]/trade/v1/prices/", "query": {"after": "5", "wait": "25"}, "shown": "http://[::1]/trade/v1/prices/?after=5&wait=25"}
+{"address": "http://127.0.0.1:443/a:443", "query": {"FieldGroups": "a,b c"}, "shown": "http://127.0.0.1:443/a:443?FieldGroups=a%2Cb%20c"}
+{"address": "https://a-443:443", "query": {"after": "5", "wait": "25"}, "shown": "https://a-443?after=5&wait=25"}
+{"address": "http://80:443/a:443", "query": {"after": "5", "wait": "25"}, "shown": "http://80:443/a:443?after=5&wait=25"}
+{"address": "https://[::1]:4430", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://[::1]:4430?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://[fe80::1]:180/trade/v1/prices/", "query": {}, "shown": "http://[fe80::1]:180/trade/v1/prices/"}
+{"address": "http://[fe80::1]:180/trade/v1/prices/", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[fe80::1]:180/trade/v1/prices/?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://web_server1", "query": {}, "shown": "http://web_server1"}
+{"address": "https://localhost:8/a:443", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://localhost:8/a:443?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://[fe80::1]/trade/v1/prices/", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[fe80::1]/trade/v1/prices/?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://watchlist1/a/80:80", "query": {}, "shown": "http://watchlist1/a/80:80"}
+{"address": "http://[::1]:80/internal/signal", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[::1]/internal/signal?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "https://watchlist1:8081/a/80:80", "query": {}, "shown": "https://watchlist1:8081/a/80:80"}
+{"address": "http://80:443/a:443", "query": {}, "shown": "http://80:443/a:443"}
+{"address": "https://127.0.0.1:80/trade/v1/prices/", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://127.0.0.1:80/trade/v1/prices/?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://80:8081", "query": {"after": "5", "wait": "25"}, "shown": "http://80:8081?after=5&wait=25"}
+{"address": "https://localhost/a:443", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://localhost/a:443?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://[fe80::1]:443/a:443", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[fe80::1]:443/a:443?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://admin.example.org:8081/a/80:80", "query": {}, "shown": "http://admin.example.org:8081/a/80:80"}
+{"address": "http://localhost:8/a/80:80", "query": {"after": "5", "wait": "25"}, "shown": "http://localhost:8/a/80:80?after=5&wait=25"}
+{"address": "http://[fe80::1]:443/internal/signal", "query": {"FieldGroups": "a,b c"}, "shown": "http://[fe80::1]:443/internal/signal?FieldGroups=a%2Cb%20c"}
+{"address": "http://[::1]:443/trade/v1/prices/", "query": {}, "shown": "http://[::1]:443/trade/v1/prices/"}
+{"address": "http://127.0.0.1:180", "query": {}, "shown": "http://127.0.0.1:180"}
+{"address": "https://localhost:443/a/80:80", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "https://localhost/a/80:80?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "https://admin.example.org", "query": {"after": "5", "wait": "25"}, "shown": "https://admin.example.org?after=5&wait=25"}
+{"address": "http://web_server1/a/80:80", "query": {}, "shown": "http://web_server1/a/80:80"}
+{"address": "http://watchlist1:8081/trade/v1/prices/", "query": {}, "shown": "http://watchlist1:8081/trade/v1/prices/"}
+{"address": "http://[fe80::1]:8081/a:443", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://[fe80::1]:8081/a:443?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://admin.example.org:4430", "query": {}, "shown": "http://admin.example.org:4430"}
+{"address": "http://[::1]:80/trade/v1/prices/", "query": {}, "shown": "http://[::1]/trade/v1/prices/"}
+{"address": "https://localhost:443/a:443", "query": {"FieldGroups": "a,b c"}, "shown": "https://localhost/a:443?FieldGroups=a%2Cb%20c"}
+{"address": "http://watchlist1:80/internal/signal", "query": {}, "shown": "http://watchlist1/internal/signal"}
+{"address": "http://admin.example.org:4430", "query": {"after": "5", "wait": "25"}, "shown": "http://admin.example.org:4430?after=5&wait=25"}
+{"address": "http://watchlist1:4430/a/80:80", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://watchlist1:4430/a/80:80?at=2026-12-23T10%3A00%3A00%2B01%3A00"}
+{"address": "http://[::1]/internal/signal", "query": {"FieldGroups": "a,b c"}, "shown": "http://[::1]/internal/signal?FieldGroups=a%2Cb%20c"}
+{"address": "http://admin.example.org", "query": {}, "shown": "http://admin.example.org"}
+{"address": "https://a-443:4430", "query": {}, "shown": "https://a-443:4430"}
+{"address": "http://watchlist1:443/internal/signal", "query": {"after": "5", "wait": "25"}, "shown": "http://watchlist1:443/internal/signal?after=5&wait=25"}
+{"address": "https://127.0.0.1/a:443", "query": {"after": "5", "wait": "25"}, "shown": "https://127.0.0.1/a:443?after=5&wait=25"}
+{"address": "http://admin.example.org/a/80:80", "query": {}, "shown": "http://admin.example.org/a/80:80"}
+{"address": "http://[fe80::1]:443", "query": {"FieldGroups": "a,b c"}, "shown": "http://[fe80::1]:443?FieldGroups=a%2Cb%20c"}
+{"address": "https://a-443:180", "query": {}, "shown": "https://a-443:180"}
+{"address": "http://localhost/internal/signal", "query": {}, "shown": "http://localhost/internal/signal"}
+{"address": "http://[::1]:8081/trade/v1/prices/", "query": {"after": "5", "wait": "25"}, "shown": "http://[::1]:8081/trade/v1/prices/?after=5&wait=25"}
+{"address": "http://80/internal/signal", "query": {"at": "2026-12-23T10:00:00+01:00"}, "shown": "http://80/internal/signal?at=2026-12-23T10%3A00%3A00%2B01%3A00"}

@@ -1,0 +1,150 @@
+{"query": "\u00e9=%E9&nee+ded=%2", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=%zz&needed=%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"%zz\"}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=%26&nee+ded=\u00e9%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=a+b&needed=\u00e9%A9&nee+ded=\u65e5", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00c3\u00a9\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "n%65eded=%26&\u00e9=&", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%26;from=%C3\u00e9;nee+ded=\u65e5", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\"&;from=\ufffd\u00c3\u00a9;nee ded=\u00e6\u0097\u00a5\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "=%E9;=%zz;from", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "nee+ded&needed=\u65e5&needed=\u00e9%A9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00c3\u00a9\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "=a%", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short==&&needed%=%2&&n%65eded=%zz", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%zz\",\"short\":\"=\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "=%E9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=a%&from=a%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a%\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"a%\"}"}
+{"query": "needed%=a;b&from=a+b&nee+ded", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=\u00e9%A9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00c3\u00a9\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "short=a&needed=\u65e5&needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":\"a\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "n%65eded=%26", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "&short=%E9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=\u00e9%A9&needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "n%65eded=\u00e9%A9&&needed%=%c3%a9&&\u00e9=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00c3\u00a9\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%E9&=%4", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "=%zz&&from=%2&&short=a=b", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=%", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=\u65e5", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=\u00e9%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=;n%65eded=%zz;=a", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\";needed=%zz;=a\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "needed&&from=%E9&&needed%=%26", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"\ufffd\"}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=%00&from=%00", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short=%00&&short&&needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":\"\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "\u00e9=%4", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=a;b&\u00e9=%00&n%65eded=%00", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\\u0000\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "=%26", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=%zz", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=%c3%a9&needed%", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=\u00e9%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=a", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed%=a;b&&needed=%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed%=%C3%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short=%E9&\u00e9=a;b&needed=%4", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%4\",\"short\":\"\ufffd\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%4&needed%=%4&from=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%4\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\";\"}"}
+{"query": "needed%=a;b&needed=%C3\u00e9&needed=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%C3%A9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00e9\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short&needed%=", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=%25", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=%C3%A9&=a", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=%00&&short=a%20b&&needed=%c3%a9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00e9\",\"short\":\"a b\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "from=a+b&nee+ded&needed==", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"=\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"a b\"}"}
+{"query": "n%65eded=%4", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%4\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "\u00e9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "nee+ded=;&&needed%=%00", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%26&short=%25&from=%2", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":\"%\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"%2\"}"}
+{"query": "short&nee+ded=%E9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=a%&from=a+b&needed=a+b", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a b\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"a b\"}"}
+{"query": "short=%00&from=%4", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=a=b", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a=b\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=a=b&&from", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=\u00e9&nee+ded=%C3\u00e9&short=a+b", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "=a%20b&needed=%zz", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%zz\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=\u00e9%A9;needed%;needed=%C3%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\"\u00c3\u00a9\ufffd;needed%;needed=\u00e9\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "=%2&needed=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "nee+ded=\u00e9&needed=%00", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\\u0000\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "from=%00;short=%00", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=%zz&n%65eded=%2&needed=%26", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "\u00e9=%C3%A9;needed%=%;\u00e9=%4", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=a+b;needed=%26;nee+ded", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=a%;from=%2;n%65eded=%4", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\"a%;from=%2;needed=%4\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from=%4&from=a%20b", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short=%00", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%4;n%65eded=%25", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\"%4;needed=%\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "\u00e9=%E9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=a;needed%=%E9;short=\u65e5", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%C3%A9&nee+ded=a%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00e9\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "\u00e9&needed=%E9&from=a%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"a%\"}"}
+{"query": "needed=%C3\u00e9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\u00c3\u00a9\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "\u00e9=%25;needed;short", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%2&&needed=a+b", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a b\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "nee+ded=\u00e9&&from=%00", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%2", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%2\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short==", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%C3%A9&needed=%26&nee+ded", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed%=a", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=a=b&needed&from", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"\"}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%&n%65eded&=a%20b", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "==", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=%26&nee+ded", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=a;from=a+b;needed=%25", "status": 422, "answer": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"needed\"],\"msg\":\"String should have at most 5 characters\",\"input\":\"a;from=a b;needed=%\",\"ctx\":{\"max_length\":5}}]}"}
+{"query": "needed=a%20b&&needed&&\u00e9=\u00e9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=a=b", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a=b\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "nee+ded=%C3%A9&short&n%65eded=;", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":\"\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=a", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%c3%a9&&n%65eded=%zz", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%zz\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed;\u00e9=", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed%=\u00e9;n%65eded=a%;needed%=%C3\u00e9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=a%20b&nee+ded=%C3\u00e9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"a b\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%26", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"&\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "nee+ded=a", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded&&nee+ded=", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed%", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=;&\u00e9=%2&from=a", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\";\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"a\"}"}
+{"query": "==&needed=%4", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"%4\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "short", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9=a%&&n%65eded", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "short=%c3%a9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "from&\u00e9=a+b", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed=%E9&from=%c3%a9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"\u00e9\"}"}
+{"query": "needed=\u00e9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00c3\u00a9\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=%C3\u00e9&short&\u00e9=a", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\u00c3\u00a9\",\"short\":\"\",\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed%=%C3%A9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "n%65eded=%E9&from=%E9", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\ufffd\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":\"\ufffd\"}"}
+{"query": "", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "\u00e9", "status": 422, "answer": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"needed\"],\"msg\":\"Field required\",\"input\":null}]}"}
+{"query": "needed==&needed&nee+ded=a%", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=a=b&needed=\u65e5", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\u00e6\u0097\u00a5\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}
+{"query": "needed=%00", "status": 200, "answer": "{\"plain\":\"none\",\"needed\":\"\\u0000\",\"short\":null,\"between\":null,\"status\":null,\"order\":\"asc\",\"from\":null}"}

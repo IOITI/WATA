@@ -1,0 +1,24 @@
+{"variable": "", "app": null, "redirect": ""}
+{"variable": "", "app": {}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": null}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": []}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": ["http://localhost/", "http://other/"]}, "redirect": "http://localhost/"}
+{"variable": "", "app": {"RedirectUrls": [""]}, "redirect": ""}
+{"variable": "", "app": null, "redirect": ""}
+{"variable": "", "app": {}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": null}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": []}, "redirect": ""}
+{"variable": "", "app": {"RedirectUrls": ["http://localhost/", "http://other/"]}, "redirect": "http://localhost/"}
+{"variable": "", "app": {"RedirectUrls": [""]}, "redirect": ""}
+{"variable": "  ", "app": null, "redirect": ""}
+{"variable": "  ", "app": {}, "redirect": ""}
+{"variable": "  ", "app": {"RedirectUrls": null}, "redirect": ""}
+{"variable": "  ", "app": {"RedirectUrls": []}, "redirect": ""}
+{"variable": "  ", "app": {"RedirectUrls": ["http://localhost/", "http://other/"]}, "redirect": "http://localhost/"}
+{"variable": "  ", "app": {"RedirectUrls": [""]}, "redirect": ""}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": null, "redirect": "https://admin.example.com/api/saxo/callback"}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": {}, "redirect": "https://admin.example.com/api/saxo/callback"}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": {"RedirectUrls": null}, "redirect": "https://admin.example.com/api/saxo/callback"}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": {"RedirectUrls": []}, "redirect": "https://admin.example.com/api/saxo/callback"}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": {"RedirectUrls": ["http://localhost/", "http://other/"]}, "redirect": "https://admin.example.com/api/saxo/callback"}
+{"variable": " https://admin.example.com/api/saxo/callback\n", "app": {"RedirectUrls": [""]}, "redirect": "https://admin.example.com/api/saxo/callback"}
