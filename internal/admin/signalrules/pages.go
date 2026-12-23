@@ -121,8 +121,8 @@ type ruleFields struct {
 	Side           string         `json:"side" default:"bid" max_length:"4"`
 	Bars           barsAsked      `json:"bars"`
 	Script         scriptPin      `json:"script"`
-	Inputs         []ruleInput    `json:"inputs" max_length:"200" optional:""`
-	Alerts         []alertMapping `json:"alerts" max_length:"100" optional:""`
+	Inputs         []ruleInput    `json:"inputs" max_length:"200" empty:""`
+	Alerts         []alertMapping `json:"alerts" max_length:"100" empty:""`
 	AlertCalls     string         `json:"alert_calls" default:"ignore" max_length:"16"`
 	ConfidencePlot *string        `json:"confidence_plot" max_length:"120"`
 	Indice         string         `json:"indice" max_length:"32"`

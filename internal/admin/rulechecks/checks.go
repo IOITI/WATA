@@ -326,7 +326,9 @@ func (c *Checks) OfLuxAlgo(ctx context.Context, slug, text string) (*pyjson.Obje
 }
 
 // LuxAlgoSummary is what the Library's cards say of an indicator: its newest report, never made here.
-func (c *Checks) LuxAlgoSummary(slug string) *pyjson.Object { return Summary(c.Store.OfLuxAlgo(slug), nil) }
+func (c *Checks) LuxAlgoSummary(slug string) *pyjson.Object {
+	return Summary(c.Store.OfLuxAlgo(slug), nil)
+}
 
 // matching is the newest run test of a report made as a rule runs: its asset, side, bars, inputs and history.
 func matching(entry *pyjson.Object, rule *pine.Rule) *pyjson.Object {
