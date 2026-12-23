@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -117,6 +120,132 @@ func TestAServerThatIsNotThere(t *testing.T) {
 	if _, err := New(time.Second, time.Second).Do(ended, Request{Method: http.MethodGet, URL: "http://127.0.0.1:1/"}); !errors.Is(err, context.Canceled) {
 		t.Errorf("a request nobody waits for: %v", err)
 	}
+}
+
+// otherwise is a way to servers that is not the network's.
+type otherwise func(*http.Request) (*http.Response, error)
+
+func (f otherwise) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestEachRequestIsHeardAsPythonsWere(t *testing.T) {
+	type step struct {
+		Method, URL, JSON, Line, Sent string
+		Query, Headers, Heard         map[string]string
+		Gives                         []string
+	}
+	reference.Each(t, "requests", func(c struct {
+		Cookies bool
+		Steps   []step
+	}) error {
+		var wanted step
+		var wrong error
+		options := []Option{Over(otherwise(func(r *http.Request) (*http.Response, error) {
+			heard := map[string]string{}
+			for name, values := range r.Header {
+				heard[name] = strings.Join(values, ", ")
+			}
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				return nil, err
+			}
+			got := fmt.Sprintln(r.Method, r.URL.RequestURI(), heard, string(body))
+			if want := fmt.Sprintln(wanted.Line, wanted.Heard, wanted.Sent); wrong == nil && got != want {
+				wrong = reference.Different(wanted.URL, got, want)
+			}
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Set-Cookie": wanted.Gives}, Body: http.NoBody, Request: r}, nil
+		}))}
+		if c.Cookies {
+			options = append(options, Cookies)
+		}
+		client := New(time.Second, time.Second, options...)
+		for _, wanted = range c.Steps {
+			query, body := url.Values{}, any(nil)
+			for name, value := range wanted.Query {
+				query.Set(name, value)
+			}
+			if wanted.JSON != "null" {
+				var err error
+				if body, err = pyjson.UnmarshalString(wanted.JSON); err != nil {
+					return err
+				}
+			}
+			if _, err := client.Do(t.Context(), Request{Method: wanted.Method, URL: wanted.URL, Query: query, Headers: wanted.Headers, JSON: body}); err != nil {
+				return err
+			}
+		}
+		return wrong
+	})
+}
+
+func TestEachPartOfAnAnswerIsWaitedForOnItsOwn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const within, almost = 10 * time.Second, 9 * time.Second
+		client := New(within, time.Second, Over(&http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
+			time.Sleep(almost)
+			near, far := net.Pipe()
+			go func() {
+				defer func() { _ = far.Close() }()
+				if _, err := far.Read(make([]byte, 1<<16)); err != nil {
+					return
+				}
+				for _, part := range []string{"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n", "1", "2", "3"} {
+					time.Sleep(almost)
+					_, _ = io.WriteString(far, part)
+				}
+			}()
+			return near, nil
+		}}))
+		defer client.Close()
+		began := time.Now()
+		answer, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: "http://demo.example/"})
+		if err != nil || string(answer.Body) != "123" || time.Since(began) != 5*almost {
+			t.Errorf("%+v, %v after %v", answer, err, time.Since(began))
+		}
+	})
+}
+
+func TestAServerGoneSinceItAnsweredIsNotThere(t *testing.T) {
+	near, far := net.Pipe()
+	go func() {
+		asked := make([]byte, 1<<16)
+		_, _ = far.Read(asked)
+		_, _ = io.WriteString(far, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+		_, _ = far.Read(asked) // the next request, which is sent as the connection closes
+		_ = far.Close()
+	}()
+	dialled := 0
+	client := New(time.Second, time.Minute, Over(&http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
+		if dialled++; dialled > 1 {
+			return nil, &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}
+		}
+		return near, nil
+	}}))
+	for _, want := range []string{"<nil>", "All connection attempts failed"} {
+		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: "http://demo.example/"}); fmt.Sprint(err) != want {
+			t.Errorf("said %v, wanted %s", err, want)
+		}
+	}
+	if dialled != 2 {
+		t.Errorf("%d connections", dialled)
+	}
+}
+
+func TestAHandshakeHasItsOwnTime(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		near, far := net.Pipe()
+		defer func() { _ = far.Close() }() // the transport goes on with a handshake nobody waits for
+		client := New(10*time.Second, time.Second, Over(&http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
+			time.Sleep(9 * time.Second)
+			go func() { _, _ = io.Copy(io.Discard, far) }() // and never a word
+			return near, nil
+		}}))
+		began := time.Now()
+		_, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: "https://demo.example/"})
+		lost := (*Unanswered)(nil)
+		if !errors.As(err, &lost) || lost.Kind != "ConnectTimeout" || time.Since(began) != 19*time.Second {
+			t.Errorf("%v after %v", err, time.Since(began))
+		}
+	})
 }
 
 func TestWhatIsSent(t *testing.T) {

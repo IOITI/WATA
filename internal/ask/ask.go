@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptrace"
 	"net/url"
 	"strings"
@@ -25,12 +26,25 @@ type Client struct {
 	http   *http.Client
 }
 
-// New is a client that waits within for a connection, for the beginning of an answer, and for each part of it after. It
-// keeps a connection for as long as said without a request, and never follows a redirection.
-func New(within, keep time.Duration) *Client {
+// Option is something a client does besides.
+type Option func(*Client)
+
+// Cookies gives each server back the cookies it gave, for as long as the client lives.
+func Cookies(c *Client) {
+	c.http.Jar, _ = cookiejar.New(nil) // it never fails
+}
+
+// Over asks over something else than the network.
+func Over(transport http.RoundTripper) Option {
+	return func(c *Client) { c.http.Transport = transport }
+}
+
+// New is a client that waits within for a connection, for its handshake, for the beginning of an answer, and for each part
+// of it after. It keeps a connection for as long as said without a request, and never follows a redirection.
+func New(within, keep time.Duration, options ...Option) *Client {
 	only := new(http.Protocols)
 	only.SetHTTP1(true)
-	return &Client{within: within, http: &http.Client{
+	c := &Client{within: within, http: &http.Client{
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		Transport: &http.Transport{
 			Proxy:               http.ProxyFromEnvironment,
@@ -40,6 +54,10 @@ func New(within, keep time.Duration) *Client {
 			MaxIdleConnsPerHost: 20,
 		},
 	}}
+	for _, option := range options {
+		option(c)
+	}
+	return c
 }
 
 // Close closes the connections that are kept.
@@ -50,10 +68,10 @@ type Request struct {
 	Method   string
 	URL      string
 	Query    url.Values
-	Headers  map[string]string
-	JSON     any    // the body, written as JSON; nil for none
-	Body     []byte // or as it is
-	User     string // for a server that asks who, with their password
+	Headers  map[string]string // sent under the names they have here, their capitals kept
+	JSON     any               // the body, written as JSON; nil for none
+	Body     []byte            // or as it is
+	User     string            // for a server that asks who, with their password
 	Password string
 	Within   time.Duration // instead of the client's own
 }
@@ -87,7 +105,7 @@ func (r *Request) made(ctx context.Context) (*http.Request, error) {
 		request.Header.Set("Content-Type", kind)
 	}
 	for name, value := range r.Headers {
-		request.Header.Set(name, value)
+		request.Header[name] = []string{value}
 	}
 	if r.User != "" {
 		request.SetBasicAuth(r.User, r.Password)
@@ -107,6 +125,9 @@ func (c *Client) Do(ctx context.Context, r Request) (*Answer, error) {
 	silent := time.AfterFunc(within, func() { end(errSilent) })
 	defer silent.Stop()
 	request, err := r.made(httptrace.WithClientTrace(asking, &httptrace.ClientTrace{
+		// Once more when a connection that was kept turns out to be closed: another is made then.
+		GetConn:           func(string) { connected.Store(false) },
+		TLSHandshakeStart: func() { silent.Reset(within) },
 		GotConn: func(httptrace.GotConnInfo) {
 			connected.Store(true)
 			silent.Reset(within)

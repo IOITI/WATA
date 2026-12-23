@@ -1,6 +1,7 @@
 """What the services say of a server that does not answer as it should: ``internal/ask``."""
 
 import asyncio
+import json
 import socket
 import struct
 import threading
@@ -66,3 +67,40 @@ def faults(draw, count):
                 over.set()
                 playing.join()
         yield {"name": name, "sent": sent.decode(), "then": then, "status": status, "body": body, "kind": kind, "words": words}
+
+
+ITS_OWN = {"host", "accept", "accept-encoding", "connection", "user-agent", "content-length"}  # httpx's, whatever is asked
+
+
+@answers("internal/ask", "requests", count=60)
+def requests(draw, count):
+    """
+    What a server hears of a few requests: the line, the headers under their names as they were written, the body, and the
+    cookies it gave before, if the client is kept from one to the next.
+    """
+    import httpx
+
+    for _ in range(count):
+        steps, cookies = [], draw.random() < 0.7
+
+        def heard(request):
+            given = [f"{name}={draw.randint(1, 99)}; {draw.choice(('Path=/', 'Path=/a', 'Path=/; Max-Age=0', 'Path=/; Secure; HttpOnly'))}"
+                     for name in draw.sample("abc", draw.choice((0, 0, 1, 2)))]
+            steps[-1].update(
+                line=f"{request.method} {request.url.raw_path.decode()}", heard={
+                    name.decode(): value.decode() for name, value in request.headers.raw if name.decode().lower() not in ITS_OWN
+                }, sent=request.content.decode(), gives=given)
+            return httpx.Response(200, headers=[("Set-Cookie", one) for one in given])
+
+        client = httpx.Client(transport=httpx.MockTransport(heard))
+        for _ in range(draw.randint(1, 5)):
+            step = {
+                "method": draw.choice(("GET", "POST", "DELETE")), "url": f"https://demo.example{draw.choice(('/', '/a', '/a/b', '/c'))}",
+                "query": {name: draw.choice(("a b", "c+d", "é", "", "a&b=c", "~*'()", "2026-12-01T00:00:00")) for name in draw.sample("abc", draw.choice((0, 0, 1, 3)))},
+                "headers": {name: f"value {draw.randint(1, 9)}" for name in draw.sample(("X-KEY-OF-MINE", "CST", "x-lower", "Authorization"), draw.choice((0, 1, 3)))},
+                "json": json.dumps(draw.choice((None, None, {"é": 1.0, "a": [True, None]}, ["x"]))),
+            }
+            steps.append(step)
+            asked = {"params": dict(sorted(step["query"].items())) or None, "headers": step["headers"], "json": json.loads(step["json"])}
+            (client if cookies else httpx.Client(transport=httpx.MockTransport(heard))).request(step["method"], step["url"], **asked)
+        yield {"cookies": cookies, "steps": steps}
