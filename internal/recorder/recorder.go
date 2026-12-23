@@ -357,8 +357,10 @@ func (r *recorder) sayUnquoted(now time.Time) {
 	r.mu.Unlock()
 	for _, one := range silent {
 		name := "the underlying"
-		if known := either(one.Description, one.Symbol); known != nil {
-			name = *known
+		for _, known := range []*string{one.Symbol, one.Description} {
+			if known != nil && *known != "" {
+				name = *known
+			}
 		}
 		r.log.Warn(fmt.Sprintf(
 			"Saxo sends no quote for %s (UIC %d, %s): the index of %s is not being recorded. Look for an instrument your account gets prices for with "+
@@ -525,10 +527,6 @@ func (r *recorder) watchVolume(ctx context.Context) {
 	// While the market is closed nothing was lost by trying, and it is tried again the next day. In the trading hours it may
 	// have cost quotes: not again by itself.
 	r.tomorrow = !r.settings.TradingAt(at)
-	again := "no longer asked for until the recorder restarts (" + section + ".record_volume)."
-	if r.tomorrow {
-		again = "asked for again tomorrow."
-	}
 	alone := r.recorded.subscriptions(r.fields())
 	r.mu.Unlock()
 	err := r.prices.Follow(ctx, alone)
@@ -539,6 +537,12 @@ func (r *recorder) watchVolume(ctx context.Context) {
 		// The next search for the turbos asks for them again, without the volume.
 		r.log.Error("Could not ask Saxo for the quotes alone: " + err.Error())
 	}
+	again := "no longer asked for until the recorder restarts (" + section + ".record_volume)."
+	r.mu.Lock()
+	if r.tomorrow { // unless the day changed while Saxo was asked
+		again = "asked for again tomorrow."
+	}
+	r.mu.Unlock()
 	r.say(ctx, fmt.Sprintf("WATA price recorder: Saxo did not take the subscriptions that ask for the volume for %d min. "+
 		"The quotes are asked for alone, as before; the volume is %s", int(volumeWithin.Minutes()), again))
 }
