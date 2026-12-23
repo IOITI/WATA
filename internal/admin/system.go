@@ -25,7 +25,7 @@ func (c *console) system() {
 	c.watcher.Sources.Login = func(ctx context.Context) (health.Login, error) { return c.health.Login(ctx) }
 	c.add(&system.Pages{
 		Desk: c.desk, Health: c.health, Services: c.services, Hub: c.hub, Logs: folder, Secrets: c.log.Secrets,
-		Failures: &logs.Failures{Log: c.log.Logger}, Indices: c.indices(),
+		Failures: &logs.Failures{Log: c.as("client_errors")}, Indices: c.indices(),
 	})
 }
 
