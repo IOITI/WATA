@@ -177,3 +177,280 @@ def near_thresholds(draw, count):
                  "run_id": "near", "options": options, "tracks": [track[0] for track in tracks], "none": []}
         yield {"in": text(asked), "blocks": digest(blocks), "model": digest(model), "usable": model["usable"],
                "tracks": [text(track[1]) for track in tracks]}
+
+
+# ── the signals side by side ──
+
+COMPARED = "internal/admin/compared"
+LIVE_CHECK = "internal/admin/livecheck"
+ACTIONS = ("long", "short", "close-position", "close-long", "close-short", "message", None)
+BASE = datetime(2026, 10, 26, 7, 0, tzinfo=timezone.utc)  # the week Europe changes its clocks
+
+
+def stamp(seconds: float) -> str:
+    return (BASE + timedelta(seconds=seconds)).isoformat()
+
+
+@answers(COMPARED, "compare", count=60)
+def comparisons(draw, count):
+    from src.admin.ta_compare import compare, default_tolerance
+
+    frames = ("10S", "45S", "1", "5", "60", "1440", "1441", "5S", "0", "01", "x", "86400S", "86410S", "10s", "")
+    for _ in range(count):
+        bars = draw.choice(({"type": "range", "range": 60}, {"type": "time", "timeframe": draw.choice(frames)}, {}))
+        tolerance = draw.choice((default_tolerance(bars), 0, 30, 60, 120))
+        sides = []
+        for moment in ("bar_time", "signal_timestamp"):
+            rows = []
+            for number in range(draw.randint(0, 9)):
+                at = draw.choice((0, 30, 60, 90, 120, 150, 180, 600)) + draw.choice((0, 0, 0.5, 1.5, 0.000001))
+                row = {moment: None if draw.random() < 0.1 else stamp(at), "action": draw.choice(ACTIONS), "n": number}
+                if draw.random() < 0.05:
+                    del row["action"]
+                rows.append(row)
+            sides.append(rows)
+
+        def read(rows, column):
+            return [{**row, column: row[column] and datetime.fromisoformat(row[column])} for row in rows]
+
+        found = compare(read(sides[0], "bar_time"), read(sides[1], "signal_timestamp"), tolerance)
+        yield {"in": text({"bars": bars, "wata": sides[0], "tradingview": sides[1], "tolerance": tolerance}),
+               "default": default_tolerance(bars), "want": json.dumps(found, default=lambda value: value.isoformat())}
+
+
+# ── the live check ──
+
+def maybe(draw, value, chance=0.08):
+    return None if draw.random() < chance else value
+
+
+def a_price(draw):
+    return draw.choice((None, 0, 0.0, 4.5, 5, "5.25", "x", True, round(draw.uniform(1, 20), 2), round(draw.uniform(1, 20), 2)))
+
+
+def a_percent(draw):
+    return draw.choice((None, 0.0, 0, -0.0, round(draw.gauss(0.3, 4), 2), round(draw.gauss(0.3, 4), 2), -7, 12.5))
+
+
+def good(draw, low=1.0, high=20.0):
+    return round(draw.uniform(low, high), 2) if draw.random() < 0.92 else a_price(draw)
+
+
+class ADay:
+    """One day's signals as the four paths saw them: most alike, some missing, some at another bar, some otherwise."""
+
+    def __init__(self, draw, day_number: int, present=None, measured=0.8, closed=0.92):
+        self.draw, self.measured, self.closed = draw, measured, closed
+        start = day_number * 86400
+        taken: set[int] = set()
+        self.run = {name: ([], []) for name in ("backtest", "calibrated", "paper")}
+        self.rows, self.positions, self.ledger = [], [], []
+        drawn = [name for name in ("backtest", "calibrated", "paper", "live") if draw.random() < 0.75]
+        self.present = present or drawn or ["live"]
+        for number in range(draw.randint(0, 7)):
+            at = start + draw.randrange(0, 30) * draw.choice((60, 300)) + draw.choice((0, 0, 0, 10))
+            while at in taken:
+                at += 10
+            taken.add(at)
+            action = draw.choice(("long", "short", "long", "short", "close-position", "close-long", "close-short", "message"))
+            title = draw.choice(("In Long", "In Short", "Out", "é|x"))
+            later = at
+            if draw.random() < 0.3:  # the engine raised it at another bar than the replay
+                later = at + draw.choice((-120, -60, -30, 30, 60, 120, 600))
+                while later in taken:
+                    later += 1
+                taken.add(later)
+            uic = draw.choice((101, 101, 101, 102, None, 101.0))
+            for name in ("backtest", "calibrated", "paper"):
+                seen = draw.random() < 0.8
+                if seen:
+                    self.run_signal(name, number, later if name == "paper" else at, action, title, uic)
+            if draw.random() < 0.8:
+                self.live_signal(number, later, action, title, uic)
+
+    def run_signal(self, name, number, at, action, title, uic):
+        draw = self.draw
+        signals, trades = self.run[name]
+        identity = draw.choice((f"s{number}", number, float(number))) if draw.random() < 0.95 else None
+        record = {"id": identity, "action": action, "bar_time": maybe(draw, stamp(at).replace("+00:00", draw.choice(("Z", "+00:00", ""))), 0.03),
+                  "bar_closed_at": stamp(at + 60) if draw.random() < self.closed else None, "alert": maybe(draw, {"title": maybe(draw, title, 0.03)}, 0.03),
+                  "fate": draw.choice(("traded", "refused", None)), "reason": draw.choice((None, "Outside trading hours")),
+                  "rule": draw.choice((None, "market_hours")), "arrived_at": maybe(draw, stamp(at + 62.5)),
+                  "decided_at": maybe(draw, stamp(at + 63.4)), "trade_id": draw.choice((None, f"t{number}"))}
+        signals.append(record)
+        if draw.random() < 0.04:
+            signals.append(dict(record, fate="twice"))
+        for twice in range(2 if draw.random() < 0.08 else 1):
+            if draw.random() < 0.75:
+                entry = {"decided_at": stamp(at + 63), "filled_at": maybe(draw, stamp(at + 64.7)), "price": good(draw)}
+                exit_ = {"filled_at": maybe(draw, stamp(at + 600)), "price": good(draw), "reason": draw.choice(
+                    (None, "", "Performance (Stoploss (-15%) hit at -16.2%)", "Explicit Close (All)", "other")),
+                    "group": draw.choice((None, "", "Stop-loss"))}
+                if draw.random() < 0.8:
+                    exit_["bid"] = good(draw) if draw.random() < 0.9 else None
+                trade = {"id": f"t{number}-{twice}", "signal_id": identity if draw.random() < 0.9 else draw.choice(("none", number)),
+                         "direction": action, "turbo": maybe(draw, {"uic": uic, "description": "US100 TURBO"}, 0.03),
+                         "entry": maybe(draw, entry, 0.03), "exit": maybe(draw, exit_, 0.05), "performance_percent": a_percent(draw),
+                         "max_performance_percent": a_percent(draw), "min_performance_percent": a_percent(draw),
+                         "units": draw.choice((None, 100)), "flags": draw.choice((None, [], ["carried"]))}
+                trades.append(trade)
+
+    def live_signal(self, number, at, action, title, uic):
+        draw = self.draw
+        position = f"p{number}" if draw.random() < 0.8 else number
+        trader = None
+        if draw.random() < 0.75:
+            trader = {"decided_at": maybe(draw, stamp(at + 64)), "outcome": draw.choice(("traded", "traded", "refused", None)),
+                      "reason": draw.choice((None, "Cooldown")), "position_id": maybe(draw, position, 0.2)}
+        row = {"id": number + 1, "bar_time": maybe(draw, stamp(at), 0.03), "bar_closed_at": maybe(draw, stamp(at + 60)),
+               "alert_title": maybe(draw, title, 0.03), "action": action, "mode": draw.choice(("live", "live", "live", "shadow")),
+               "outcome": draw.choice(("sent", "sent", "refused", "failed", "shadow", "other", None)),
+               "raised_at": maybe(draw, stamp(at + 60.04)), "sent_at": maybe(draw, stamp(at + 60.26)),
+               "http_status": draw.choice((None, 0, 500)), "detail": draw.choice((None, "", "x" * 320, "Not alone")),
+               "signal_uuid": draw.choice((None, "0f8fad5b-d9cb-469f-a165-70867728950e", "not-one")), "trader": trader}
+        self.rows.append(row)
+        if draw.random() < 0.05:
+            self.rows.append(dict(row, id=number + 100, raised_at=draw.choice((None, stamp(at + 59)))))
+        if draw.random() < 0.85:
+            self.positions.append({
+                "position_id": position, "action": action, "instrument_uic": uic, "instrument_name": "US100 TURBO",
+                "execution_time_open": stamp(at + 64.6), "execution_time_close": maybe(draw, stamp(at + 640)),
+                "position_open_price": good(draw), "position_close_price": good(draw),
+                "position_total_performance_percent": a_percent(draw), "position_max_performance_percent": a_percent(draw),
+                "position_min_performance_percent": a_percent(draw),
+                "position_close_reason": draw.choice((None, "SaxoAPI", "Performance (Takeprofit hit)"))})
+        if draw.random() < self.measured:
+            figure = lambda: draw.choice((None, 0.0, round(draw.uniform(-1, 3), 2), round(draw.uniform(0, 3), 3)))
+            self.ledger.append({"position_id": str(position), "signal_to_received": figure(), "received_to_order": figure(),
+                                "price_decided": draw.choice((None, 6.1, round(draw.uniform(1, 20), 2))), "ask_decided": figure(),
+                                "decided_on": draw.choice((None, "Saxo's quote")), "entry_slippage_percent": figure(),
+                                "exit_slippage_percent": figure(), "delay_percent": figure()})
+
+    def tracks(self, lc):
+        found = {name: lc.run_track(*self.run[name]) for name in self.present if name != "live"}
+        if "live" in self.present:
+            found["live"] = lc.live_track(self.rows, self.positions, self.ledger)
+        return found
+
+    def asked(self, day_number):
+        return {"day": (date(2026, 10, 26) + timedelta(days=day_number)).isoformat(), "present": self.present,
+                "run": {name: {"signals": signals, "trades": trades} for name, (signals, trades) in self.run.items()},
+                "rows": self.rows, "positions": self.positions, "ledger": self.ledger}
+
+
+@answers(LIVE_CHECK, "days", count=9)
+def days(draw, count):
+    from src.admin import live_check as lc
+    from src.admin.live_check_service import _gap, _without_keys
+
+    # A case in three is made for what the drawn ones reach seldom: no ledger, no time of close, two tracks alone.
+    made = ({"present": ["paper", "live"], "measured": 0.0}, {"present": ["backtest", "paper"], "closed": 0.0},
+            {"present": ["backtest", "calibrated"]})
+    for index in range(count):
+        asked, answered, whole = [], [], []
+        for day_number in range(draw.choice((1, 1, 2, 4))):
+            day = ADay(draw, day_number, **(made[index % 9 // 3] if index % 3 == 0 else {}))
+            tolerance = draw.choice((0, 30, 120, 120, 600))
+            closes = day_number * 86400
+            starts = [(BASE + timedelta(seconds=closes + draw.choice((-60, 0, 100, 3000, 20000, 90000)))).timestamp()
+                      for _ in range(draw.choice((0, 0, 1, 2)))]
+            kept = draw.choice((None, (BASE + timedelta(seconds=closes - 10)).timestamp(), (BASE + timedelta(seconds=closes + 4000)).timestamp()))
+            found = day.tracks(lc)
+            compared = lc.day_comparison(date.fromisoformat(day.asked(day_number)["day"]), found, tolerance,
+                                         engine_starts=starts, kept_since=kept)
+            whole.append(compared)
+            asked.append({**day.asked(day_number), "tolerance": tolerance, "starts": starts, "kept": kept})
+            live_trades = list(found["live"]["trades"].values()) if "live" in found else []
+            missing = draw.choice(([], ["order times"], ["purchases", "sales"]))
+            balance = draw.choice((None, 0.0, -5.0, 21.82, 1234.567))
+            template = draw.choice(({}, {"signal_delay_seconds": 2, "execution": "fixed", "capital": 1000},
+                                    {"signal_delay_seconds": 1.3, "execution": "measured", "capital": 21.82}))
+            factor = draw.choice((1, 1, 5, 12))  # enough live entries, or too few
+            calibration = lc.calibration(live_trades * factor, samples_missing=missing, balance=balance, template=template)
+            asked[-1].update(missing=missing, balance=balance, template=template, factor=factor)
+            answered.append({"day": digest(compared), "gap": _gap(compared), "bridge": digest(_without_keys(compared["bridge"])),
+                             "calibration": text(calibration), "changes": text(lc.changes_of(calibration))})
+        yield {"in": text(asked), "days": [text(one) for one in answered], "summary": text(lc.summary(whole))}
+
+
+def a_strategy(draw):
+    """A rule, and a run of it with a few things changed."""
+    rule = {"script": {"id": "a1", "version": 3, "sha256": "abc"}, "libraries": [{"name": "lib", "sha256": "l1"}, {"name": "B", "sha256": "l2"}],
+            "asset": {"provider": "capital", "key": "US100"}, "side": "mid", "bars": {"type": "range", "range": 60},
+            "alerts": [{"title": "In Long", "action": "long"}, {"title": "Out", "action": "close-position"}],
+            "inputs": [{"id": "in_0", "value": 14}, {"id": "in_1", "value": "close"}, {"id": "in_2", "value": True},
+                       {"id": "in_3", "value": [1, {"b": 2, "a": 1.5}]}, {"id": "in_4", "value": None}]}
+    ran = json.loads(json.dumps(rule))
+    changes = {
+        "script": lambda: (ran["script"] or {}).update(draw.choice(({"sha256": "def"}, {"sha256": None}, {"id": "zz", "version": 1}))),
+        "noscript": lambda: (ran.update(script=None), rule.update(script=draw.choice((None, rule["script"])))),
+        "libraries": lambda: ran.update(libraries=draw.choice((None, [], [{"name": "lib", "sha256": "l9"}],
+                                                               [{"name": "B", "sha256": "l2"}, {"name": "C", "sha256": "1"}, {"sha256": "x"}, 5],
+                                                               {"lib": "l1", "B": "l2"}))),
+        "nolibraries": lambda: (ran.update(libraries=None), rule.update(libraries=[])),
+        "asset": lambda: ran.update({draw.choice(("asset", "side", "bars")): "other"}),
+        "bars": lambda: ran.update(bars={"range": 60.0, "type": "range"}),
+        "alerts": lambda: ran.update(alerts=draw.choice(([], rule["alerts"][:1], [{"title": "In Long", "action": "short"}]))),
+        "inputs": lambda: ran.update(inputs=draw.choice(([], [{"id": "in_0", "value": 20}, {"id": "in_3", "value": [2]}],
+                                                         [{"id": "in_0", "value": 14.0}, {"id": "in_2", "value": 1}],
+                                                         {"in_0": 14, "in_9": 2.5}, [{"id": "in_1", "value": "é'"}, {"id": "in_7", "value": 1}]))),
+    }
+    for name in draw.sample(sorted(changes), draw.randint(0, 3)):
+        changes[name]()
+    if draw.random() < 0.3:
+        rule["history_days"] = draw.choice((0, 3, 5.0, None))
+    settings = draw.choice(({}, {"history_days": 3}, {"history_days": 1.0}, {"history_days": 2}, {"history_days": None}))
+    request = draw.choice(({"source": {"kind": "pine", "rule": ran}},) * 9 + ({"source": {"kind": "journal"}}, {}))
+    return rule, request, settings, draw.choice((1, 3, 1.0))
+
+
+@answers(LIVE_CHECK, "strategy", count=90)
+def strategies(draw, count):
+    from src.admin.live_check import same_strategy
+
+    for _ in range(count):
+        rule, request, settings, history = a_strategy(draw)
+        yield {"in": text({"rule": rule, "request": request, "settings": settings, "history": history}),
+               "want": text(same_strategy(rule, request, settings, history))}
+
+
+@answers(LIVE_CHECK, "moments", count=60)
+def moments(draw, count):
+    from src.admin.live_check import iso, moment, number
+
+    values = [None, True, 0, 1.5, 2.5, -0.5, 1792999999.5, "2026-10-25T02:30:00", "2026-10-25T02:30:00Z", "2026-10-25 02:30:00.5+01:00",
+              "2026-10-25", "x", "", [1], "1.5", " 2 ", "1e3", "inf", "nan", "0x1p3", "1_0", "1_0_0", "1__0", float("inf"), float("nan"), 1e10]
+    for index in range(count):
+        value = values[index] if index < len(values) else draw.choice(values + [stamp(draw.uniform(-1e6, 1e6))])
+        found = moment(value)
+        yield {"in": text([value]), "moment": None if found is None else found.hex(), "iso": iso(value), "number": text(number(value))}
+
+
+@answers(LIVE_CHECK, "split", count=80)
+def splits(draw, count):
+    from src.admin.live_check import same_turbo_split
+
+    for _ in range(count):
+        price = lambda: draw.choice((None, 0.0, round(draw.uniform(1, 20), 2), round(draw.uniform(1, 20), 2),
+                                     round(draw.uniform(1, 20), 2), draw.uniform(1, 20)))
+        paper = {"result": round(draw.gauss(0, 4), 2), "entry_price": price(), "exit_price": price()}
+        live = {"result": round(draw.gauss(0, 4), 2), "entry_price": price(), "decided_price": price()}
+        yield {"in": text({"paper": paper, "live": live}), "want": text(same_turbo_split(paper, live))}
+
+
+@answers(LIVE_CHECK, "calibration", count=40)
+def calibrations(draw, count):
+    from src.admin.live_check import calibration, changes_of
+
+    for index in range(count):
+        figure = lambda low, high: draw.choice((None, round(draw.uniform(low, high), 1), round(draw.uniform(low, high), 3), 0.0))
+        trades = [{"order_seconds": figure(-1, 4), "entry_slippage_percent": figure(-2, 2), "exit_slippage_percent": figure(-2, 2)}
+                  for _ in range(index if index < 14 else draw.randint(0, 30))]
+        missing = draw.choice(([], [], ["order times"], ["purchases", "sales"]))
+        balance = draw.choice((None, 0.0, -5.0, 21.82, 1234.567, 100.005))
+        template = draw.choice(({}, {"signal_delay_seconds": 2, "execution": "fixed", "capital": 1000},
+                                {"signal_delay_seconds": 1.3, "execution": "measured", "capital": 21.82},
+                                {"signal_delay_seconds": None, "capital": 100.0}))
+        found = calibration(trades, samples_missing=missing, balance=balance, template=template)
+        yield {"in": text({"trades": trades, "missing": missing, "balance": balance, "template": template}),
+               "want": text(found), "changes": text(changes_of(found))}
