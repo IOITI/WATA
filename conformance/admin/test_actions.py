@@ -2,13 +2,19 @@
 
 import pytest
 
+from conformance.admin.trades import Trades
+
 SETTINGS = {"admin.actions_enabled": True}
-STATE = "SELECT key, value IS NULL AS none FROM trade_risk_state ORDER BY key"
+STATE = "SELECT key, value_time IS NULL AS none FROM trade_risk_state ORDER BY key"
+
+
+def made(place) -> None:
+    Trades().put(place)
 
 
 @pytest.mark.parametrize("body, status", (
     ({"action": "long", "indice": "us100"}, 200), ({"action": "short", "indice": "us100", "confidence": 1.5}, 200), ({"action": "close-position"}, 200),
-    ({"action": "long"}, 422), ({"action": "long", "indice": "dax"}, 422), ({"action": "buy", "indice": "us100"}, 422), ({}, 422),
+    ({"action": "long"}, 422), ({"action": "long", "indice": "dax"}, 200), ({"action": "long", "indice": "none"}, 422), ({"action": "buy", "indice": "us100"}, 422), ({}, 422),
     ({"action": "long", "indice": "us100", "confidence": 3}, 422),
 ))
 def test_a_signal(bench, body, status):
