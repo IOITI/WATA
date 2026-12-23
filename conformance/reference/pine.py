@@ -68,6 +68,33 @@ def settings(draw, count):
         yield {"config": json.dumps(values), **written(read, values)}
 
 
+CLOCKS = ("21:15", "00:00", "23:59", "2115", "21-15", "21:5", "21:60", "23:60", "24:00", "25:00", "99:99", "", "9", "9:15", " 9:15", "9 :15", "21", "21:", "aa:bb", "2a:15",
+          "+9:15", "-1:15", "00:-5", "01:-5", "- :15", "1_:15", "21:15:30", "21:15\n", "21:\n5", "٢١:١٥", "𝟐𝟏:𝟏𝟓", "²1:15", "é1:15", "\xa09:15", "\x859:15", "\x1c9:15")
+
+
+@answers(PINE, "restart_times", count=200)
+def restart_times(draw, count):
+    """One typed by hand, which no configuration has checked, up to the days it makes."""
+    from src.ta_engine.replay import engine_windows, restart_minute_of
+
+    for asked in range(count):
+        clock = CLOCKS[asked] if asked < len(CLOCKS) else "".join(draw.choice("0012345679:::-+ _٣é²\n\xa0\x1c") for _ in range(draw.randrange(7)))
+        if asked >= len(CLOCKS) and draw.random() < 0.5:
+            clock = f"{draw.randrange(-9, 30):02d}{draw.choice('::-. ٣')}{draw.randrange(-9, 80):02d}"
+        try:
+            minute = restart_minute_of(clock)
+        except ValueError as refused:
+            yield {"clock": clock, "refused": str(refused)}
+            continue
+        try:
+            engine_windows(0, 1, minute)
+        except ValueError as refused:
+            assert str(refused).startswith("hour must be in 0..23")
+            yield {"clock": clock, "refused": f"hour must be in 0..23, not {minute // 60}"}  # as 3.14 says it: 3.12 leaves the hour out
+            continue
+        yield {"clock": clock, "want": minute}
+
+
 # ── what a script runs on ──
 
 KEYS = {"CAPITAL_": ("US100", "us100", "EURUSD", "Us.100_A", "ı", "A" * 64, "A" * 65, "_A", "", "US100é"),

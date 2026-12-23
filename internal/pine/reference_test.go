@@ -1,7 +1,6 @@
 package pine
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"math"
@@ -207,10 +206,19 @@ func TestARuleGivenOtherInputs(t *testing.T) {
 	}
 }
 
-func TestARestartTimeThatIsNone(t *testing.T) {
-	for _, clock := range []string{"", "21:5", "24:00", "21:60", "+1:15", "21-15", "21:15 "} {
-		if minute, err := RestartMinute(clock); err == nil || cmp.Compare(minute, 0) != 0 {
-			t.Errorf("%q: %d, %v", clock, minute, err)
+func TestARestartTimeTypedByHand(t *testing.T) {
+	reference.Each(t, "restart_times", func(c struct {
+		Clock, Refused string
+		Want           int
+	}) error {
+		minute, err := RestartMinute(c.Clock)
+		said := ""
+		if err != nil {
+			said = err.Error()
 		}
-	}
+		if minute != c.Want || said != c.Refused {
+			return reference.Different(fmt.Sprintf("%q", c.Clock), fmt.Sprint(minute, said), fmt.Sprint(c.Want, c.Refused))
+		}
+		return nil
+	})
 }

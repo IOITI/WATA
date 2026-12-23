@@ -37,7 +37,7 @@ type Asked struct {
 	First, Last pytime.Date // the last one counts too
 	Messages    bool        // each alert the rule says nothing of, and each alert() call, is read as a message
 	HistoryDays *int        // nil for the rule's own, or else the engine's
-	RestartTime string      // HH:MM in UTC, "" for the engine's
+	RestartTime *string     // HH:MM in UTC, nil for the engine's
 }
 
 // Place is what the command finds where it runs.
@@ -92,7 +92,7 @@ func (a Asked) Replay(ctx context.Context, place *Place) (*pyjson.Object, error)
 		return nil, err
 	}
 	historyDays := *cmp.Or(a.HistoryDays, rule.HistoryDays, &place.Engine.HistoryDays)
-	restartTime := cmp.Or(a.RestartTime, place.Engine.RestartTime)
+	restartTime := *cmp.Or(a.RestartTime, &place.Engine.RestartTime)
 	prices, err := place.Prices(rule.Asset.Provider)
 	if err != nil {
 		return nil, err
