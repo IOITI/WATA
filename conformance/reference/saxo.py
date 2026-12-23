@@ -364,6 +364,27 @@ def lists(draw, count):
         yield case
 
 
+@answers(SAXO, "accounts", count=40)
+def accounts(draw, count):
+    """The account WATA trades on, the first Saxo tells of, or what the services stop with when it is not there."""
+    from src.trader import get_account_info_async
+
+    class Answering:
+        async def request(self, _):
+            return json.loads(body)
+
+    odd = (None, 7, {}, {"Data": None}, {"Data": 7}, {"Data": []}, {"Data": [None]}, {"Data": [{}]})
+    for i in range(count):
+        told = [{name: value for name, value in (("AccountId", f"{n}/2EUR"), ("AccountKey", draw.choice(A_KEY)), ("ClientId", "12"), ("ClientKey", CLIENT))
+                 if draw.random() < 0.95} for n in range(draw.choice((1, 1, 2, 3)))]
+        body, account, error = json.dumps(odd[i] if i < len(odd) else {"Data": told}), [""] * 4, ""
+        try:
+            account = list(asyncio.run(get_account_info_async(Answering())))
+        except Exception as why:
+            error = failure(why)
+        yield {"body": body, "account": account, "error": error}
+
+
 @answers(SAXO, "balances", count=80)
 def balances(draw, count):
     """The spending power and the total value of a balance, or why there is none."""

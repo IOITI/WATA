@@ -226,13 +226,17 @@ type odd struct{ kind, message string }
 func (o *odd) Kind() string  { return o.kind }
 func (o *odd) Error() string { return o.message }
 
-// noObject says that a value is none of JSON's objects, noList that it is no list.
+// noObject says that a value is none of JSON's objects, noList that it is no list, noParts that it is neither.
 func noObject(value any) error {
 	return &odd{"AttributeError", "'" + pyjson.TypeName(value) + "' object has no attribute 'get'"}
 }
 
 func noList(value any) error {
 	return &odd{"TypeError", "'" + pyjson.TypeName(value) + "' object is not iterable"}
+}
+
+func noParts(value any) error {
+	return &odd{"TypeError", "'" + pyjson.TypeName(value) + "' object is not subscriptable"}
 }
 
 // OrderRefusal is an order that Saxo did not take, with the order.

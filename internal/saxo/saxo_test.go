@@ -293,6 +293,27 @@ func TestAnOddListIsNeverAnEmptyOne(t *testing.T) {
 	})
 }
 
+func TestTheAccountIsReadAsPythonReadsIt(t *testing.T) {
+	type question struct {
+		Body    string    `json:"body"`
+		Account [4]string `json:"account"`
+		Error   string    `json:"error"`
+	}
+	reference.Each(t, "accounts", func(q question) error {
+		answered := read(t, q.Body)
+		a, err := firstAccount(answered)
+		if got := [4]string{a.ClientID, a.ClientKey, a.ID, a.Key}; got != q.Account || named(err) != q.Error {
+			return reference.Different(q.Body, fmt.Sprint(got, named(err)), fmt.Sprint(q.Account, q.Error))
+		}
+		if answer, is := answered.(*pyjson.Object); is && err == nil {
+			if all, err := rows(answer); err != nil || accountOf(all[0]) != a {
+				return reference.Different(q.Body, "the first of all", a)
+			}
+		}
+		return nil
+	})
+}
+
 func TestABalanceIsReadAsPythonReadsIt(t *testing.T) {
 	type question struct {
 		Body       string          `json:"body"`

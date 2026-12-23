@@ -15,15 +15,51 @@ type Account struct {
 	ClientID, ClientKey string
 }
 
-// Accounts are those of the login. WATA trades on the first.
+func whichAccounts() request {
+	return request{name: "AccountsMe", method: http.MethodGet, path: "openapi/port/v1/accounts/me", want: http.StatusOK}
+}
+
+// Accounts are those of the login, what Saxo does not say of one left empty.
 func (c *Client) Accounts(ctx context.Context) ([]Account, error) {
-	rows, err := c.list(ctx, request{name: "AccountsMe", method: http.MethodGet, path: "openapi/port/v1/accounts/me", want: http.StatusOK})
-	return each(rows, func(row *pyjson.Object) Account {
-		return Account{
-			ID: text(row.Get("AccountId")), Key: text(row.Get("AccountKey")),
-			ClientID: text(row.Get("ClientId")), ClientKey: text(row.Get("ClientKey")),
+	rows, err := c.list(ctx, whichAccounts())
+	return each(rows, accountOf), err
+}
+
+// Account is the one WATA trades on: the first of the login's. Its error says what Saxo left out of its answer, in the words
+// the services stop with when they start.
+func (c *Client) Account(ctx context.Context) (Account, error) {
+	answered, err := c.ask(ctx, whichAccounts())
+	if err != nil {
+		return Account{}, err
+	}
+	return firstAccount(answered)
+}
+
+func firstAccount(answered any) (Account, error) {
+	data, err := item(answered, "Data")
+	if err != nil {
+		return Account{}, err
+	}
+	all, is := data.([]any)
+	if !is {
+		return Account{}, noParts(data)
+	}
+	if len(all) == 0 {
+		return Account{}, &odd{"IndexError", "list index out of range"}
+	}
+	for _, name := range [...]string{"ClientId", "ClientKey", "AccountId", "AccountKey"} {
+		if _, err := item(all[0], name); err != nil {
+			return Account{}, err
 		}
-	}), err
+	}
+	return accountOf(all[0].(*pyjson.Object)), nil
+}
+
+func accountOf(raw *pyjson.Object) Account {
+	return Account{
+		ID: text(raw.Get("AccountId")), Key: text(raw.Get("AccountKey")),
+		ClientID: text(raw.Get("ClientId")), ClientKey: text(raw.Get("ClientKey")),
+	}
 }
 
 // Balance is the cash that can be spent, and what the account is worth: cash and positions.
