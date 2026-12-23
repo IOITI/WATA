@@ -24,7 +24,7 @@ const (
 
 var inside = []string{pollPath, signalPath, warmPath, alertsPath}
 
-// known are the addresses that the rest is taken from: this machine's, the operator's, TradingView's.
+// known are the addresses that the rest is taken from, TradingView's among them.
 var known = []string{
 	"127.0.0.1", "192.168.65.1", "83.195.218.196",
 	"52.89.214.238", "34.212.75.30", "54.218.53.128", "52.32.178.7",
