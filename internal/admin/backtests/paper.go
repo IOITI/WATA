@@ -121,7 +121,9 @@ func (r *Runs) ReportSince(owner string) (since, nothingTo string) {
 }
 
 // KeepReportSince keeps the day an owner's report starts at.
-func (r *Runs) KeepReportSince(owner string, day pytime.Date) error { return r.keepOfReport(owner, "since", day) }
+func (r *Runs) KeepReportSince(owner string, day pytime.Date) error {
+	return r.keepOfReport(owner, "since", day)
+}
 
 // MarkNothingToReport says that an owner has no entry signal to make a report of, up to a day.
 func (r *Runs) MarkNothingToReport(owner string, day pytime.Date) error {

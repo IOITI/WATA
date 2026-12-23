@@ -456,7 +456,9 @@ func refused(err error) error {
 }
 
 // invalid makes any error the request's.
-func invalid(err error) error { return &refuse.Error{Kind: refuse.Invalid, Said: err.Error(), Cause: err} }
+func invalid(err error) error {
+	return &refuse.Error{Kind: refuse.Invalid, Said: err.Error(), Cause: err}
+}
 
 // valueOr is what an object has under a key, and else what it is when nothing is said of it.
 func valueOr(of *pyjson.Object, key string, otherwise any) any {
