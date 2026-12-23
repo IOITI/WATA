@@ -127,21 +127,35 @@ func sleep(ctx context.Context, wait time.Duration) error {
 
 // pacer spaces the orders, since Saxo refuses a second one within a second of the session's last. A position sold while
 // another is (the monitor sells three at a time), or the other side sold right after a purchase, waits under a second
-// instead of being refused.
+// instead of being refused. They leave in the order they were asked in.
 //
 // The services share one session at Saxo: two of them ordering in the same second can still be refused, and wait as
 // waitAfter says.
 type pacer struct {
-	turn turn
-	last time.Time
+	mu   sync.Mutex
+	line chan struct{} // closed once the last one in line has left, or waits no longer
+	last time.Time     // when one last left: for the first in line alone
 }
 
 // wait returns when the next order may leave, and marks it as leaving.
 func (p *pacer) wait(ctx context.Context) error {
-	if err := p.turn.take(ctx); err != nil {
-		return err
+	p.mu.Lock()
+	ahead, gone := p.line, make(chan struct{})
+	p.line = gone
+	p.mu.Unlock()
+	InLine(ctx)
+	if ahead != nil {
+		select {
+		case <-ahead:
+		case <-ctx.Done():
+			go func() { // those behind it wait for the one ahead all the same
+				<-ahead
+				close(gone)
+			}()
+			return ctx.Err()
+		}
 	}
-	defer p.turn.give()
+	defer close(gone)
 	if !p.last.IsZero() {
 		if left := orderSpacing - time.Since(p.last); left > 0 {
 			if err := sleep(ctx, left); err != nil {
@@ -151,6 +165,21 @@ func (p *pacer) wait(ctx context.Context) error {
 	}
 	p.last = time.Now()
 	return nil
+}
+
+type inLine struct{}
+
+// WhenInLine gives a context under which an order calls then once it has its place in the line of orders (as httptrace
+// does of a request's moments): one asked from there on leaves after it.
+func WhenInLine(ctx context.Context, then func()) context.Context {
+	return context.WithValue(ctx, inLine{}, then)
+}
+
+// InLine says that an order has its place in line, to whoever asked to know: for what stands in for Saxo.
+func InLine(ctx context.Context) {
+	if then, is := ctx.Value(inLine{}).(func()); is {
+		then()
+	}
 }
 
 // limiter slows the requests down as the minute's run out, as the last answer says.

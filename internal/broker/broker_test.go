@@ -71,10 +71,14 @@ func (s *stage) answer(ctx context.Context, kind, path string, asked any) (*pyjs
 	s.mu.Lock()
 	some := s.answers[kind]
 	answer := some[0]
-	if len(some) > 1 {
+	switch {
+	case kind != "place" && kind != "cancel": // what Saxo shows at that moment, however many ask
+		answer = some[min(len(some)-1, int(time.Since(s.begun).Round(time.Millisecond)/(700*time.Millisecond)))]
+	case len(some) > 1: // one after the other
 		s.answers[kind] = some[1:]
 	}
 	s.mu.Unlock()
+	saxo.InLine(ctx)
 	after, _ := pyjson.Real(answer.Get("after"))
 	if err := pause(ctx, time.Duration(math.Round(after*1000))*time.Millisecond); err != nil {
 		return nil, err
@@ -320,7 +324,7 @@ func acted(t *testing.T, play *pyjson.Object) (results any, events []event) {
 		then, _ := pyjson.Real(step.Get("then"))
 		time.Sleep(time.Duration(math.Round(then*1000)) * time.Millisecond)
 	}
-	sales.Wait(10 * time.Second)
+	sales.Wait(time.Minute)
 	records.Wait()
 	all = append(all, sorted(sales.underWay))
 	if worth := b.LastWorth(); worth.At.IsZero() {
@@ -396,6 +400,7 @@ func one(ctx context.Context, step *pyjson.Object, b *Broker, sales *Sales, reco
 			return failure(err)
 		}
 		unsold := []any{}
+		slices.SortFunc(closed.Unsold, func(a, b Unsold) int { return cmp.Compare(a.PositionID, b.PositionID) })
 		for _, one := range closed.Unsold {
 			unsold = append(unsold, []any{one.PositionID, none(one.Direction), one.Reason, one.Why})
 		}

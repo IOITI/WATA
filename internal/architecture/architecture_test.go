@@ -42,6 +42,7 @@ var outside = map[string]string{
 	"github.com/coder/websocket":      "saxo capital",
 	"github.com/anthropics/":          "admin/agent",
 	"github.com/modelcontextprotocol": "admin",
+	"golang.org/x/image":              "research/picture",
 }
 
 // What a computation has no use for.

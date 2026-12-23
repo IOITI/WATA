@@ -60,8 +60,8 @@ type Client struct {
 func NewClient(o Options) *Client {
 	c := &Client{
 		environment: o.Environment, tokens: o.Tokens, allowed: o.Allowed, wire: newWire(),
-		pacer: pacer{turn: make(turn, 1)}, checking: make(turn, 1),
-		sent: logging.Named(o.Log, "src.saxo_openapi.async_client"), log: logging.Named(o.Log, "src.trade.async_services"),
+		checking: make(turn, 1),
+		sent:     logging.Named(o.Log, "src.saxo_openapi.async_client"), log: logging.Named(o.Log, "src.trade.async_services"),
 	}
 	c.limiter = limiter{turn: make(turn, 1), log: c.sent, left: requestsAMinute}
 	return c
