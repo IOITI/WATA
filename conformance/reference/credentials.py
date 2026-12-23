@@ -96,6 +96,7 @@ def checked(draw, count):
         if draw.random() < 0.1:
             given.pop(draw.choice(sorted(given)))
         name = credential.name if draw.random() < 0.97 else "no.such"
+        given = given if draw.random() < 0.97 else draw.choice((None, [], "text"))
         answer = raised(credentials.checked, name, given)
         case = {"name": name, "given": json.dumps(given)}
         if "error" in answer:

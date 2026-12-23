@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -54,22 +55,39 @@ func (f Floats) Values() []float64 {
 const told = 8
 
 // Each reads testdata/python/<name>.jsonl and hands each question and its answer to check, which says how Go's answer
-// differs from it, or nil. With WATA_REFERENCE naming a folder, the answers are read there, under the package's own
-// path: how a run makes many more of them than the repository keeps.
+// differs from it, or nil. What WATA's own tests asked of the Python (<name>.recorded.jsonl, conformance/recording.py)
+// is asked too, where there is some. With WATA_REFERENCE naming a folder, the answers are read there, under the
+// package's own path: how a run makes many more of them than the repository keeps.
 func Each[C any](t *testing.T, name string, check func(c C) error) {
 	t.Helper()
 	path := answers(t, name)
-	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) && os.Getenv("WATA_REFERENCE") == "" {
+	asked, found := each(t, path, name, check)
+	if !found {
+		if os.Getenv("WATA_REFERENCE") != "" {
+			t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
+		}
 		// Not kept yet: only the image's Python gives them, and CI asks it at each run.
 		t.Logf("%s: no answer is kept here, CI alone holds Go to them", path)
 		return
 	}
+	if asked == 0 {
+		t.Fatalf("%s holds no answer", path)
+	}
+	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check)
+}
+
+// each asks what one file holds: how many questions, and whether the file is there.
+func each[C any](t *testing.T, path, name string, check func(c C) error) (asked int, found bool) {
+	t.Helper()
+	file, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, false
+	}
 	if err != nil {
-		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %v", err)
+		t.Fatal(err)
 	}
 	defer file.Close()
-	asked, wrong := 0, 0
+	wrong := 0
 	lines := bufio.NewScanner(file)
 	lines.Buffer(nil, 1<<26)
 	for lines.Scan() {
@@ -89,12 +107,10 @@ func Each[C any](t *testing.T, name string, check func(c C) error) {
 	if err := lines.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if asked == 0 {
-		t.Fatalf("%s holds no answer", path)
-	}
 	if wrong > told {
 		t.Errorf("%s: %d answers of %d differ from Python's", name, wrong, asked)
 	}
+	return asked, true
 }
 
 func answers(t *testing.T, name string) string {

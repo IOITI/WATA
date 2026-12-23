@@ -30,7 +30,8 @@ CHANGES = {
     "trade.config.buying_power.safety_margins.bid_calculation": [], "trade.config.buying_power.safety_margins.funds_retry_percent": [25, 26, 4.5],
     "trade.config.buying_power.safety_margins.funds_retries": [3, 4, 2.0], "trade.config.position_management.performance_thresholds.stoploss_percent": [-15.5, 80],
     "trade.config.position_management.performance_thresholds.max_profit_percent": [-30], "trade.config.position_management.protective_stop": [
-        {"enabled": True, "percent": -30}, {"enabled": True, "percent": -10.5}, {"enabled": True}, {"enabled": "yes"}, {"order_type": 5}, {"enabled": None}],
+        {"enabled": True, "percent": -30}, {"enabled": True, "percent": -10.5}, {"enabled": True, "percent": -100}, {"enabled": True, "percent": True},
+        {"enabled": True}, {"enabled": "yes"}, {"order_type": 5}, {"enabled": None}],
     "trade.config.position_management.wait_for_fresh_quote": [], "trade.config.position_management.index_between_quotes": [],
     "trade.config.position_management.close_on_refused_entry": [], "trade.config.saxo_session": [{"full_trading_level": 1}, {"full_trading_level": None}],
     "trade.config.signal_sources": [{"us100": "engine"}, {"us100": "nobody"}, {"dax": "engine"}, {"us100": "tradingview"}, {"us100": 5}],
@@ -99,7 +100,55 @@ def outcome(config: dict, folder: str) -> dict:
     return {name: str(manager.get_config_value(path)) for name, path in (("timezone", "trade.config.general.timezone"), ("format", "logging.format"))}
 
 
-@answers(PACKAGE, "refusals", count=700)
+def one_by_one(config: dict):
+    """Each value listed, alone in the example's configuration: every check is met at least once."""
+    for path, values in sorted(CHANGES.items()):
+        for value in values:
+            yield [[path, value, False]]
+        yield [[path, "text" if path.endswith((".min", ".max", "percent", "retries", "seconds", "port")) else 5, False]]
+        if not path[-1].isdigit():
+            yield [[path, None, True]]
+    kinds = [rule["rule_type"] for rule in config["trade"]["rules"]]
+    for kind, settings in RULES.items():
+        for key, values in settings.items():
+            for value in [*values, "text", None]:
+                if kind in kinds:
+                    yield [[f"trade.rules.{kinds.index(kind)}.rule_config.{key}", value, False]]
+                else:
+                    rule = {"rule_type": kind, "rule_name": f"my {kind}", "rule_config": {key: value}}
+                    yield [["trade.rules", [*config["trade"]["rules"], rule], False]]
+
+
+def at_random(draw, config: dict):
+    """One or two changes, among the values listed or any other, and at times a rule of its own."""
+    kinds = [rule["rule_type"] for rule in config["trade"]["rules"]]
+    changes = []
+    if draw.random() < 0.15:  # wherever in the list
+        kind = draw.choice(("macro_news", "risk_management", "day_trading"))
+        rule = {"rule_type": kind, "rule_name": f"my {kind}", "rule_config": {}}
+        if kind == "day_trading":
+            rule["rule_config"] = {"percent_profit_wanted_per_days": 2.0, "max_day_loss_percent": -20.0,
+                                   "dont_enter_trade_if_day_profit_is_more_than": 1.5, "close_position_time": "21:50"}
+        else:
+            settings = RULES[kind]
+            for key in draw.sample(sorted(settings), draw.randint(1, 2)):
+                rule["rule_config"][key] = draw.choice(settings[key] + ANYTHING if draw.random() < 0.7 else settings[key] or [5])
+        changes.append(["trade.rules", [rule] + config["trade"]["rules"], False])
+        kinds.insert(0, kind)
+    for _ in range(draw.choice((0, 1, 1, 1, 2)) if changes else draw.choice((1, 1, 1, 2))):
+        if draw.random() < 0.45:
+            kind = draw.choice([kind for kind in kinds if kind in RULES])
+            key = draw.choice(sorted(RULES[kind]))
+            path, usual = f"trade.rules.{kinds.index(kind)}.rule_config.{key}", RULES[kind][key]
+        else:
+            path = draw.choice(sorted(CHANGES))
+            usual = CHANGES[path]
+        value = draw.choice(usual) if usual and draw.random() < 0.5 else draw.choice(ANYTHING)
+        changes.append([path, value, not path[-1].isdigit() and draw.random() < 0.15])
+    return changes
+
+
+@answers(PACKAGE, "refusals", count=300)
 def refusals(draw, count):
     before = logging.root.manager.disable
     logging.disable(logging.CRITICAL)
@@ -107,39 +156,24 @@ def refusals(draw, count):
     for name in BASES:
         with open(os.path.join(ROOT, name), encoding="utf-8") as source:
             bases[name] = json.load(source)
+
+    def asked():
+        for changes in one_by_one(bases[BASES[1]]):
+            yield BASES[1], changes
+        while True:
+            name = draw.choice(BASES)
+            yield name, at_random(draw, bases[name])
+
     try:
         with tempfile.TemporaryDirectory() as folder:
-            asked = 0
-            while asked < count:
-                name = draw.choice(BASES)
+            left = count + sum(1 for _ in one_by_one(bases[BASES[1]]))
+            for name, changes in asked():
                 config = copy.deepcopy(bases[name])
-                kinds = [rule["rule_type"] for rule in config["trade"]["rules"]]
-                changes = []
-                if draw.random() < 0.15:  # a rule of its own, wherever in the list
-                    kind = draw.choice(("macro_news", "risk_management", "day_trading"))
-                    rule = {"rule_type": kind, "rule_name": f"my {kind}", "rule_config": {}}
-                    if kind == "day_trading":
-                        rule["rule_config"] = {"percent_profit_wanted_per_days": 2.0, "max_day_loss_percent": -20.0,
-                                               "dont_enter_trade_if_day_profit_is_more_than": 1.5, "close_position_time": "21:50"}
-                    else:
-                        settings = RULES[kind]
-                        for key in draw.sample(sorted(settings), draw.randint(1, 2)):
-                            rule["rule_config"][key] = draw.choice(settings[key] + ANYTHING if draw.random() < 0.7 else settings[key] or [5])
-                    changes.append(["trade.rules", [rule] + config["trade"]["rules"], False])
-                    kinds.insert(0, kind)
-                for _ in range(draw.choice((0, 1, 1, 1, 2)) if changes else draw.choice((1, 1, 1, 2))):
-                    if draw.random() < 0.45:
-                        kind = draw.choice([kind for kind in kinds if kind in RULES])
-                        key = draw.choice(sorted(RULES[kind]))
-                        path, usual = f"trade.rules.{kinds.index(kind)}.rule_config.{key}", RULES[kind][key]
-                    else:
-                        path = draw.choice(sorted(CHANGES))
-                        usual = CHANGES[path]
-                    value = draw.choice(usual) if usual and draw.random() < 0.5 else draw.choice(ANYTHING)
-                    changes.append([path, value, not path[-1].isdigit() and draw.random() < 0.15])
                 if not all(put(config, path, copy.deepcopy(value), absent=absent) for path, value, absent in changes):
                     continue
-                asked += 1
                 yield {"base": name, "changes": [[path, None if absent else json.dumps(value)] for path, value, absent in changes], **outcome(config, folder)}
+                left -= 1
+                if not left:
+                    return
     finally:
         logging.disable(before)

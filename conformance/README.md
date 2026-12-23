@@ -1,0 +1,43 @@
+# Holding Go to Python
+
+The Go (`cmd/`, `internal/`) must do what the Python (`src/`) does, to the last bit of a number and the last word of a
+text. Three things hold it to that; `docs/go-port/README.md` says how the port goes.
+
+## 1. Reference answers: function by function
+
+Python is asked many questions and its answers are kept; the Go tests ask the same ones.
+
+```bash
+python -m conformance.reference write [round internal/config ...]    # after a change of the questions
+python -m conformance.reference check                                # Python still gives the answers kept (CI)
+python -m conformance.recording write | check                        # what WATA's own tests ask, as questions too
+python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
+WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more, for one run
+```
+
+- `reference/` holds the questions: a function marked `@answers("internal/pynum", "round")` yields them answered, from a
+  seeded draw, into `internal/pynum/testdata/python/round.jsonl`. The Go test reads them with `reference.Each`.
+- A function marked `@heard(...)` turns a call made by WATA's own tests into one of the same questions
+  (`recording.py`), in a file beside.
+- Make the questions reach every line of the Python they ask about, refusals included: `coverage` says which are not.
+- The reference is the image's Python (3.14, Linux, x86-64). What differs elsewhere (the C library's last digit, words
+  changed since 3.12) is marked `image=True` and made in CI alone.
+- **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
+
+## 2. The ledger: nothing forgotten
+
+`docs/go-port/ledger.csv` has a line for each Python file: to do, ported (into which Go packages, from which version),
+ported in part (what is left), or skipped (why).
+
+```bash
+python -m conformance.ledger check | update | progress
+python -m conformance.ledger ported src/trade/day_breakers.py --go internal/rules
+```
+
+## 3. Outside behaviour: service by service
+
+Each service is run as a process, in Python then in Go, against the same stand-ins, and must do the same things: the
+requests it sends, its answers, rows, messages, files and log lines (`services/`).
+
+- `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
+  CI uses a real one, and a real PostgreSQL.

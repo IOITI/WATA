@@ -1,8 +1,7 @@
 import argparse
-import os
 import sys
 
-from conformance.reference import SEED, is_the_reference, lines_of, load
+from conformance.reference import SEED, difference, is_the_reference, lines_of, load, write
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,22 +28,11 @@ def main(argv: list[str] | None = None) -> int:
             left += 1
             continue
         lines = lines_of(subject, seed=arguments.seed, scale=arguments.scale)
-        path = subject.under(arguments.to)
         if arguments.action == "write":
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="ascii") as out:
-                out.write("".join(f"{line}\n" for line in lines))
-            continue
-        try:
-            with open(path, encoding="ascii") as kept:
-                before = kept.read().splitlines()
-        except FileNotFoundError:
-            before = []
-        if before != lines:
+            write(subject.under(arguments.to), lines)
+        elif said := difference(subject.path, subject.under(arguments.to), lines):
             different += 1
-            first = next((i for i, (old, new) in enumerate(zip(before, lines)) if old != new), min(len(before), len(lines)))
-            print(f"{subject.path}: {len(before)} answers kept, {len(lines)} given now; the first to differ is line {first + 1}")
-            print(f"  kept: {before[first] if first < len(before) else 'none'}\n  now:  {lines[first] if first < len(lines) else 'none'}")
+            print(said)
     if left:
         print(f"{left} left alone: this is not the image's Python, which they come from")
     if arguments.action == "check" and not different:

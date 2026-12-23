@@ -108,6 +108,11 @@ func (c *DaysCalendar) Upkeep(today pytime.Date) string {
 	}
 }
 
+// NewYorkDay is the market's day at a moment.
+func NewYorkDay(moment float64) pytime.Date {
+	return pytime.DateOf(pytime.FromTimestamp(moment, newYork))
+}
+
 // Clock is an hour and a minute of the day, as the configuration gives them.
 type Clock struct{ Hour, Minute int }
 

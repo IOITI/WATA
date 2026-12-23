@@ -122,6 +122,8 @@ func TestTheDaysOfTheMarketArePythons(t *testing.T) {
 		SaleMoment reference.Float  `json:"sale_moment"`
 		Upkeep     *string          `json:"upkeep"`
 		Digest     string           `json:"digest"`
+		Moment     reference.Float  `json:"moment"`
+		NewYorkDay string           `json:"new_york_day"`
 	}
 	calendar := Days()
 	reference.Each(t, "days", func(c question) error {
@@ -153,6 +155,9 @@ func TestTheDaysOfTheMarketArePythons(t *testing.T) {
 		}
 		if got := calendar.Upkeep(day); got != said(c.Upkeep) || calendar.Digest != c.Digest {
 			return reference.Different("the upkeep on "+c.Day, got, said(c.Upkeep))
+		}
+		if got := NewYorkDay(float64(c.Moment)); got.String() != c.NewYorkDay {
+			return reference.Different(fmt.Sprint("the market's day at ", float64(c.Moment)), got, c.NewYorkDay)
 		}
 		return nil
 	})

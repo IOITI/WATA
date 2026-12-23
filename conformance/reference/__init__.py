@@ -63,6 +63,38 @@ def answers(package: str, name: str, *, count: int = 400, image: bool = False):
     return kept
 
 
+@dataclasses.dataclass(frozen=True)
+class Heard:
+    """A function of WATA whose calls, while its own tests run, are questions too (conformance/recording.py)."""
+
+    package: str
+    name: str
+    function: str
+    tests: tuple[str, ...]
+    ask: Callable[..., dict]
+
+    @property
+    def path(self) -> str:
+        return os.path.join(self.package, "testdata", "python", f"{self.name}.recorded.jsonl")
+
+    def under(self, folder: str | None) -> str:
+        return os.path.join(ROOT, self.path) if folder is None else os.path.join(folder, self.package, f"{self.name}.recorded.jsonl")
+
+
+HEARD: list[Heard] = []
+
+
+def heard(package: str, name: str, function: str, *tests: str):
+    """
+    Each call of ``function`` ("src.trade.account_guard:AccountGuard.trip") made while ``tests`` run asks ``name`` too:
+    given the call's arguments, the function so marked gives the question, answered, as ``answers`` writes it.
+    """
+    def kept(ask):
+        HEARD.append(Heard(package, name, function, tests, ask))
+        return ask
+    return kept
+
+
 def plain(value):
     """``value`` as JSON can hold it without losing a bit."""
     if isinstance(value, bool) or value is None or isinstance(value, (int, str)):
@@ -78,10 +110,34 @@ def plain(value):
     raise TypeError(f"No way to write a {type(value).__name__} as an answer")
 
 
+def line(case: dict) -> str:
+    return json.dumps(plain(case), ensure_ascii=True)
+
+
 def lines_of(subject: Subject, *, seed: int = SEED, scale: float = 1.0) -> list[str]:
     draw = random.Random(f"{subject.package}/{subject.name}:{seed}")
     count = max(1, int(subject.count * scale))
-    return [json.dumps(plain(case), ensure_ascii=True) for case in subject.ask(draw, count)]
+    return [line(case) for case in subject.ask(draw, count)]
+
+
+def write(path: str, lines: list[str]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="ascii") as out:
+        out.write("".join(f"{text}\n" for text in lines))
+
+
+def difference(name: str, path: str, lines: list[str]) -> str:
+    """How the answers kept in ``path`` differ from ``lines``, "" when they are the same."""
+    try:
+        with open(path, encoding="ascii") as kept:
+            before = kept.read().splitlines()
+    except FileNotFoundError:
+        before = []
+    if before == lines:
+        return ""
+    first = next((i for i, (old, new) in enumerate(zip(before, lines)) if old != new), min(len(before), len(lines)))
+    return (f"{name}: {len(before)} answers kept, {len(lines)} given now; the first to differ is line {first + 1}\n"
+            f"  kept: {before[first] if first < len(before) else 'none'}\n  now:  {lines[first] if first < len(lines) else 'none'}")
 
 
 def is_the_reference() -> bool:

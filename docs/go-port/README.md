@@ -1,0 +1,66 @@
+# WATA in Go
+
+WATA's backend moves from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
+regression. The Python stays: until a service's switch it is what runs, and after it, the reference and the way back.
+
+| File | What it holds |
+|---|---|
+| `ledger.csv` | every Python file, what became of it in Go, and the version it was ported from (`python -m conformance.ledger`) |
+| `contracts/` | what each service promises outside itself, read in the Python before the port |
+| `../../conformance/` | what holds Go to Python: reference answers, and tests run on both languages |
+
+## Order
+
+| Phase | What moves |
+|---|---|
+| 0 | the foundations: numbers, dates, configuration, logs, credentials, database, queue; both languages in one image |
+| 1 | backtests and studies |
+| 2 | web server, watchlist manager, scheduler, Telegram, control service; price recorder, Capital.com feed |
+| 3 | TA engine |
+| 4 | trader, then position monitor |
+| 5 | admin, MCP endpoint, AI agent |
+| 6 | the server's commands; the image without Python |
+
+A service is switched once it gives the same answers from outside (`conformance/`) and has run five trading days beside
+its Python version, ordering nothing. `watadeploy runtime <container> go` switches it, `python` brings it back.
+
+## While both live
+
+- **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since
+  it was ported (`python -m conformance.ledger check`), until its line says it again.
+- **No format changes**: tables, files, messages, log lines and texts stay what they are, so that either language can
+  take over from the other.
+- `src/backtest`, the files its digest covers and the built Pine runner are not touched: every kept run would turn stale.
+
+## Python's habits, which Go has to copy
+
+| Python | Go |
+|---|---|
+| `sum()` corrects its rounding errors, `round()` works on the exact value, `statistics` is exact | `internal/pynum` |
+| `log`, `exp`, `pow` and `erfc` are the C library's | `internal/pynum`; `math`'s differ in the last digit |
+| `random.Random` seeded with a text | `internal/pyrand` |
+| `-7` and `-7.0` of config.json stay two things, and are printed so | `pyjson.Object` keeps `int64` and `float64` apart |
+| JSON text (separators, escapes, `1e-05`, key order), which several identifiers are hashes of | `internal/pyjson` |
+| lengths in characters, `repr`, `strip` and `splitlines` as Unicode says | `internal/pytext` |
+| a date and hour with a zone moves on the wall clock | convert first, then add (`internal/pytime`) |
+| sorts keep the order of equals; dictionaries keep the order of their keys | `slices.SortStableFunc`; never a map's order |
+| `x*y + z` is two operations | `float64(x*y) + z`: Go may do them as one on arm64 |
+| nothing happens between two `await`s | one goroutine owns the state |
+| containers have no time zone of their own: "today" is UTC's | `time.UTC`, said |
+
+## Differences made on purpose
+
+- The scheduler does its daily jobs once on the Saturday before the autumn clock change; Python's library does them
+  twice, an hour apart.
+- A secret stuck to an accented letter is masked in the logs; Python takes the letter for a part of the word.
+- After a loss, RabbitMQ is tried again after 1, 2, then 5 s, instead of 5 s each time.
+- JSON is read as UTF-8 alone, and dates in the forms WATA writes: Python also guesses UTF-16 and takes rarer ISO forms.
+
+## Known limits, copied as they are
+
+They were there before the port and are the operator's to decide on, not the port's to change:
+- the trader and the position monitor can both sell one position at the same moment: Saxo's refusal alone stops the
+  second sale;
+- a close asked from the admin and still being tried is forgotten if the position monitor restarts;
+- a balance read just before a sale can be kept after it, until the next reading (30 s);
+- a sale waiting for its turn when the position monitor is told to stop may still leave.
