@@ -50,3 +50,13 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 - A test looks from outside only: never at a class or a function of either language.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
   CI uses a real one, and a real PostgreSQL.
+
+## 4. How long it takes today
+
+`backtest_parts.py` makes a finished backtest again on the server's own prices, in a copy of its folder that is removed at
+the end, with a clock around each part: what the Go has to beat, and whether the same run gives the same files twice. The
+operator runs it, while no backtest is under way; it prints durations and counts alone.
+
+```bash
+ssh <server> docker exec -i admin1 nice -n 19 python3 - < conformance/backtest_parts.py
+```
