@@ -59,8 +59,8 @@ type Finder struct {
 	saxo     Saxo
 	account  saxo.Account
 	log      *slog.Logger
-	most     pynum.Number // turbos listed by a search
-	attempts int          // at having their quotes
+	most     any // turbos listed by a search, a number as config.json has it
+	attempts int // at having their quotes
 	wanted   turbo.Preference
 	keeps    bool // what was found is given again for a while
 	keptFor  float64
@@ -96,7 +96,7 @@ func New(c *config.Config, client Saxo, account saxo.Account, log *slog.Logger) 
 	}
 	f := &Finder{
 		saxo: client, account: account, log: logging.Named(log, "src.trade.async_services"),
-		most:     number("general.api_limits.top_instruments", mostListed),
+		most:     c.Value("trade.config.general.api_limits.top_instruments"),
 		attempts: min(c.Whole("trade.config.general.retry_config.max_retries", 3), 3),
 		wanted: turbo.Preference{
 			MinPrice:  number("turbo_preference.price_range.min", 4),
@@ -108,8 +108,8 @@ func New(c *config.Config, client Saxo, account saxo.Account, log *slog.Logger) 
 		kept:    map[place]found{},
 		details: map[instrument]*pyjson.Object{},
 	}
-	if f.most.Float() > mostListed {
-		f.most = pynum.Whole(mostListed)
+	if most, is := pyjson.Number(f.most); !is || most > mostListed {
+		f.most = mostListed
 	}
 	return f
 }
@@ -292,15 +292,7 @@ func (f *Finder) search(ctx context.Context, s Search) (Known, []group, error) {
 		nearest = append(nearest, one.Row)
 	}
 	groups, err := grouped(nearest)
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, row := range nearest {
-		if !row.Has("Identifier") {
-			return nil, nil, missing("Identifier")
-		}
-	}
-	return known, groups, nil
+	return known, groups, err
 }
 
 // level is the one the turbo is knocked out at, by its name.
@@ -386,12 +378,17 @@ func (f *Finder) withTerms(ctx context.Context, s Search, rows []*pyjson.Object,
 // together asks for something of each group at once, and gives the rows that came, in the groups' order. A group whose
 // request failed is said, and left out.
 func (f *Finder) together(ctx context.Context, s Search, groups []group, id, fields, failed string) ([]*pyjson.Object, error) {
+	numbers := make([]string, len(groups))
+	for i, one := range groups {
+		var err error
+		if numbers[i], err = one.numbers(id); err != nil {
+			return nil, err
+		}
+	}
 	rows, errs := make([][]*pyjson.Object, len(groups)), make([]error, len(groups))
 	var asked sync.WaitGroup
 	for i, one := range groups {
-		asked.Go(func() {
-			rows[i], errs[i] = f.infoPrices(ctx, s, one.assetType, one.numbers(id), len(one.rows), fields)
-		})
+		asked.Go(func() { rows[i], errs[i] = f.infoPrices(ctx, s, one.assetType, numbers[i], len(one.rows), fields) })
 	}
 	asked.Wait()
 	if err := ctx.Err(); err != nil {
@@ -454,15 +451,20 @@ func typeOf(row *pyjson.Object) (string, error) {
 	return assetType, nil
 }
 
-// numbers are the turbos' own, as a query lists them: their Uic, or the Identifier a search gives.
-func (g group) numbers(key string) string {
+// numbers are the turbos' own, as a query lists them: their Uic, of those that have one, or the Identifier a search gives.
+func (g group) numbers(key string) (string, error) {
 	var numbers []string
 	for _, row := range g.rows {
-		if key != "Uic" || row.Get(key) != nil {
-			numbers = append(numbers, pytext.Str(row.Get(key)))
+		number := row.Get(key)
+		if key == "Uic" && number == nil {
+			continue
 		}
+		if !row.Has(key) {
+			return "", missing(key)
+		}
+		numbers = append(numbers, pytext.Str(number))
 	}
-	return strings.Join(numbers, ",")
+	return strings.Join(numbers, ","), nil
 }
 
 func (g group) uics() []int {

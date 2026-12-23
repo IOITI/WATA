@@ -1,12 +1,10 @@
 package finder
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/IOITI/wata/internal/message"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/saxo"
 	"github.com/IOITI/wata/internal/turbo"
 )
@@ -167,12 +165,17 @@ type Turbo struct {
 	CostBuy, CostSell             any // what Saxo takes, nil when it does not say
 }
 
-// TurboOf reads the turbo of an answer; an error when there is none that an order can name.
+// TurboOf reads the turbo of an answer; an error when it has none that an order can name.
 func TurboOf(answer *pyjson.Object) (Turbo, error) {
 	of := answer.In("selected_instrument")
 	uic, is := pyjson.Whole(of.Get("uic"))
-	if !is || of.Text("asset_type") == "" {
-		return Turbo{}, errors.New("no turbo in " + pytext.ReprOf(answer))
+	switch {
+	case of == nil:
+		return Turbo{}, missing("selected_instrument")
+	case !is:
+		return Turbo{}, missing("uic")
+	case of.Text("asset_type") == "":
+		return Turbo{}, missing("asset_type")
 	}
 	quote, costs := of.In("quote"), of.In("commissions")
 	ask := of.Get("latest_ask")
