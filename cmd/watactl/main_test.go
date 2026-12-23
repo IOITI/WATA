@@ -65,12 +65,12 @@ func TestWhatIsNotAskedAsItShouldBeIsNotDone(t *testing.T) {
 		"ta-replay --rule a --from 2026-10-13 --appends 2": {2, "flag provided but not defined: -appends\n"},
 		"ta-replay --rule a --from 2026-10-13 today":       {2, "watactl ta-replay: nothing is taken but flags: today\n"},
 		"ta-replay --rule a --from 2026-10-13 --map Up":    {2, "--map 'Up': TITLE=ACTION, the action one of "},
-		"ta-replay -h":                          {0, "Usage of watactl ta-replay:\n"},
-		"ta-bench --rule a":                     {2, "watactl ta-bench: a day is asked, with --day\n"},
-		"ta-bench --script a --day 2026-10-133": {2, "invalid value \"2026-10-133\" for flag -day: "},
+		"ta-replay -h":                                          {0, "Usage of watactl ta-replay:\n"},
+		"ta-bench --rule a":                                     {2, "watactl ta-bench: a day is asked, with --day\n"},
+		"ta-bench --script a --day 2026-10-133":                 {2, "invalid value \"2026-10-133\" for flag -day: "},
 		"ta-bench --rule a --day 2026-10-13 --history-days few": {2, "invalid value \"few\" for flag -history-days: "},
 		"ta-bench --rule a --day 2026-10-13 --map Up=buy":       {2, "--map 'Up=buy': TITLE=ACTION, the action one of "},
-		"ta-bench --help": {0, "Usage of watactl ta-bench:\n"},
+		"ta-bench --help":                                       {0, "Usage of watactl ta-bench:\n"},
 	} {
 		var out, wrong bytes.Buffer
 		if code := run(t.Context(), strings.Fields(asked), &out, &wrong); code != want.code || !strings.HasPrefix(wrong.String(), want.said) || out.Len() > 0 {

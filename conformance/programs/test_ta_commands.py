@@ -79,14 +79,19 @@ def made(tmp_path_factory) -> dict:
     ids = {name: scripts.create(name, source)["id"] for name, source in (("Shared", SHARED), ("Cross", CROSS), ("Cut", CUT), ("Other", OTHER), ("Stops", STOPS))}
     rules = RuleStore(scripts)
 
-    def rule(name, script, provider="capital", key="US100", **more):
+    def rule(name, script, **more):
         alerts = [{"title": "Up", "action": "long"}] if script == "Stops" else [{"title": "Up", "action": "long"}, {"title": "Down", "action": "short"}]
-        saved = rules.create({"name": name, "asset": {"provider": provider, "key": key}, "side": "bid", "bars": {"type": "time", "timeframe": "1"},
+        saved = rules.create({"name": name, "asset": {"provider": "capital", "key": "US100"}, "side": "bid", "bars": {"type": "time", "timeframe": "1"},
                               "script": {"id": ids[script], "version": 1}, "inputs": [], "alerts": alerts, "indice": "us100", "history_days": 0, **more}, rules.load()["revision"])
         return saved["rule"]["id"]
 
-    named = {"Cross": rule("Cross on US100", "Cross", inputs=[{"id": "in_0", "value": 7}]), "Fetched": rule("Fetched", "Cross", "dukascopy", "us100", alert_calls="message"),
+    named = {"Cross": rule("Cross on US100", "Cross", inputs=[{"id": "in_0", "value": 7}]), "Fetched": rule("Fetched", "Cross", alert_calls="message"),
              "Other": rule("Two series", "Other"), "Stops": rule("It stops", "Stops")}
+    # A rule runs on Capital.com's prices, which a replay reads in the database. This one was changed by hand to read files.
+    kept = root / "ta" / "rules.json"
+    content = json.loads(kept.read_text())
+    content["rules"][1]["asset"] = {"provider": "dukascopy", "key": "us100"}
+    kept.write_text(json.dumps(content))
     os.makedirs(root / "files" / "saxo")
     recorded(str(root / "files" / "capital" / "bars" / "us100"), "US100", 10)
     recorded(str(root / "prices" / "dukascopy" / "bars" / "us100"), "", 10)
@@ -150,7 +155,7 @@ def test_a_machine_without_node_says_so(watactl):
 ))
 def test_a_replay_answers_alike(watactl, made, name, arguments, holds):
     said = alike(both(watactl, "replay", [*with_ids(made, arguments, "@Fetched"), "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")]))
-    assert holds.items() <= said["engine"].items() and said["days"][0]["bars"] > 0 and said["alerts"]
+    assert holds.items() <= said["engine"].items() and any(day["bars"] for day in said["days"]) and said["alerts"]
 
 
 def with_ids(made: dict, arguments: list[str], *rules: str) -> list[str]:

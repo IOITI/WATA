@@ -45,14 +45,18 @@ func tryRunner(ctx context.Context, out, wrong io.Writer) int {
 // where is where a command finds what it runs, when the configuration is not to say it.
 type where struct{ scripts, prices, files, node string }
 
-// place opens it, as the configuration of WATA_CONFIG_PATH says when there is one.
-func (w *where) place(log *slog.Logger) (*replay.Place, error) {
+// place opens it, as the configuration of WATA_CONFIG_PATH says when there is one. What is to be told of either is said on
+// wrong.
+func (w *where) place(wrong io.Writer) (*replay.Place, error) {
 	c, err := program.Config()
 	if err != nil {
 		return nil, err
 	}
-	engine, scripts, prices := pine.DefaultEngineSettings(), "/app/var/lib/admin/ta", history.Folder
+	log, engine, scripts, prices := onlyWarnings(wrong), pine.DefaultEngineSettings(), "/app/var/lib/admin/ta", history.Folder
 	if c != nil {
+		for _, warning := range c.Warnings {
+			fmt.Fprintln(wrong, warning)
+		}
 		settings, err := admin.SettingsFrom(c)
 		if err != nil {
 			return nil, err
@@ -149,7 +153,7 @@ func replayDays(ctx context.Context, arguments []string, out, wrong io.Writer) i
 	if code, done := parse(flags, arguments, "from"); done {
 		return code
 	}
-	return asked.Print(ctx, func() (*replay.Place, error) { return w.place(onlyWarnings(wrong)) }, out, wrong)
+	return asked.Print(ctx, func() (*replay.Place, error) { return w.place(wrong) }, out, wrong)
 }
 
 func measureRuns(ctx context.Context, arguments []string, out, wrong io.Writer) int {
@@ -169,5 +173,5 @@ func measureRuns(ctx context.Context, arguments []string, out, wrong io.Writer) 
 	if code, done := parse(flags, arguments, "day"); done {
 		return code
 	}
-	return asked.Print(ctx, func() (*replay.Place, error) { return w.place(onlyWarnings(wrong)) }, out, wrong)
+	return asked.Print(ctx, func() (*replay.Place, error) { return w.place(wrong) }, out, wrong)
 }
