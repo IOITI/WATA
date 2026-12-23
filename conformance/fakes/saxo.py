@@ -45,6 +45,7 @@ class Turbo:
     ask: float
     kind: str = "MiniFuture"
     underlying: int = 4910
+    volume: float | None = None  # its day's
 
     @property
     def shown(self) -> dict:
@@ -58,6 +59,12 @@ class Turbo:
     @property
     def priced(self) -> dict:
         return {"AssetType": self.kind, "DisplayAndFormat": self.shown, "LastUpdated": now(), "PriceSource": "SG", "Quote": self.quote, "Uic": self.uic}
+
+    def told(self, groups) -> dict:
+        """What is told of it when these are asked for (FieldGroups)."""
+        more = {"Commissions": {"CostBuy": 2.5, "CostSell": 2.5}, "InstrumentPriceDetails": {"IsMarketOpen": True},
+                "PriceInfoDetails": {} if self.volume is None else {"Volume": self.volume}}
+        return self.priced | {name: more[name] for name in groups if name in more}
 
     @property
     def found(self) -> dict:
@@ -275,7 +282,7 @@ class Saxo(Scripted):
                 case "GET", "openapi", "ref", "v1", "instruments", "details", uic, _:
                     return Answer(200, self._detailed(self.turbos[int(uic)])) if int(uic) in self.turbos else Answer(404)
                 case "GET", "openapi", "trade", "v1", "infoprices", "list":
-                    return _listed([turbo.priced for turbo in self._those(query["Uics"])])
+                    return _listed([turbo.told(query.get("FieldGroups", "").split(",")) for turbo in self._those(query["Uics"])])
                 case "POST", "openapi", "trade", "v2", "orders":
                     return self._order(request)
                 case "DELETE", "openapi", "trade", "v2", "orders", numbers:
@@ -379,7 +386,8 @@ class Saxo(Scripted):
     def _subscribe(self, what: str, asked: dict) -> Answer:
         about = asked["Arguments"]
         self.feeds.setdefault(asked["ContextId"], Feed()).about[asked["ReferenceId"]] = (what, about)
-        rows = list(self.positions.values()) if what == "positions" else [turbo.priced for turbo in self._those(str(about.get("Uics", about.get("Uic"))))]
+        rows = list(self.positions.values()) if what == "positions" else [
+            turbo.told(about.get("FieldGroups", ())) for turbo in self._those(str(about.get("Uics", about.get("Uic"))))]
         return Answer(201, {
             "ContextId": asked["ContextId"], "Format": "application/json", "InactivityTimeout": 30, "ReferenceId": asked["ReferenceId"], "RefreshRate": asked["RefreshRate"],
             "Snapshot": rows[0] if what == "prices" else {"__count": len(rows), "Data": rows}, "State": "Active",
