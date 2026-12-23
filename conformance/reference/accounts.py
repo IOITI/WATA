@@ -112,7 +112,7 @@ def traded(draw, settings, days, samples, seed, held):
     account = Simulator(settings, TradingClock(settings.timezone), fills=fills_for(settings, samples, seed))
     asked, first_id = [], 1
     for day in days:
-        with_index, with_asset = draw.random() < 0.85, draw.random() < 0.8
+        with_index, with_asset = draw.random() < (0.7 if held else 0.85), draw.random() < 0.8
         recorded = recorded_day(day, with_index, with_asset)
         events = some_events(draw, day, settings, first_id, held)
         first_id += len(events)
@@ -132,7 +132,7 @@ def traded(draw, settings, days, samples, seed, held):
 def account(draw, count):
     for number in range(count):
         settings, first = trading_settings(draw), draw.choice(FIRST_DAYS)
-        days, level, hour = [], round(draw.uniform(24_000, 26_000), 1), draw.choice((8, 13, 14, 15, 20))
+        level, hour = round(draw.uniform(24_000, 26_000), 1), draw.choice((8, 13, 14, 15, 20))
         if number % 3 == 1:
             # A day of the CPI, at 8:30 in New York, half an hour or so after the first signal can come.
             first, hour = date(2026, 12, 10), {"Europe/Paris": 14, "America/New_York": 8, "UTC": 13}[settings.timezone]
@@ -140,11 +140,12 @@ def account(draw, count):
                                            news_minutes_before=draw.choice((2, 5)), day_profit_target=90, stoploss_percent=-15)
         held = draw.random() < 0.5
         if held:
-            settings = dataclasses.replace(settings, stoploss_percent=draw.choice((-7.5, -30, -90)), max_profit_percent=60, max_spread_percent=0.0,
+            settings = dataclasses.replace(settings, stoploss_percent=draw.choice((-7.5, -30, -90, -99)), max_profit_percent=60, max_spread_percent=0.0,
                                            day_profit_target=draw.choice((8, 90)), turbo_min_price=0, min_confidence=0.0, closed_dates=())
-        for later in range(draw.choice((1, 2, 3))):
-            days.append(markets.a_day(draw, first + timedelta(days=later), settings.timezone, hour=hour, minutes=draw.choice((10, 25, 60) if count < 10 else (15, 60, 120)), level=level,
-                                      turbos=draw.choice((0, 2, 6, 6, 9, 9, 24)), trouble=draw.choice((1, 1, 5))))
+        days = markets.some_days(
+            draw, first, settings.timezone, draw.choice((1, 2, 3)), hour=hour, minutes=draw.choice((10, 25, 60) if count < 10 else (15, 60, 120)),
+            level=level, turbos=draw.choice((0, 2, 6, 6, 9, 9, 24)), troubles=markets.TROUBLES if held else (markets.USUAL, *markets.TROUBLES),
+        )
         samples = some_samples(draw) if settings.execution == "measured" else None
         seed = f"{draw.randint(1, 5)}:run"
         kept, asked = traded(draw, settings, days, samples, seed, held)
@@ -156,3 +157,35 @@ def account(draw, count):
         yield {"settings": differing(settings), "samples": measured, "seed": seed, "days": asked,
                "signals": [json.dumps(one) for one in kept.signals], "trades": [json.dumps(one) for one in kept.trades],
                "kept": [json.dumps(one) for one in kept.days]}
+
+
+@answers(SIMULATED, "fills", count=60)
+def fills(draw, count):
+    """The orders' times and prices, one after the other, of a run's settings or of a stressed combination of them."""
+    from src.backtest.execution import fills_for
+
+    for _ in range(count):
+        base = dataclasses.replace(trading_settings(draw), execution=draw.choice(("fixed", "measured", "measured")))
+        settings = dataclasses.replace(base, order_seconds=base.order_seconds + draw.choice((0, 5, 15)), slippage=base.slippage + draw.choice((0, 0.02)))
+        samples = {name: values[:draw.choice((0, 3, 9, 10, 40, 40, 40, 40, 40))] for name, values in some_samples(draw).items()}
+        given = draw.choice((samples, samples, samples, None))
+        case = {"settings": differing(settings), "base": None, "seed": f"{draw.randint(1, 3)}:run", "refused": None,
+                "samples": {name: [float(one) for one in values] for name, values in (given or {}).items()}, "asked": [], "at_fill": None}
+        stressed = draw.random() < 0.8
+        case["base"] = differing(base if stressed else settings)
+        try:
+            kept = fills_for(settings, given, case["seed"], base=base if stressed else None)
+        except ValueError as e:
+            case["refused"] = str(e)
+        else:
+            case["at_fill"] = kept.at_fill
+            for day in ("2026-12-01", "2026-12-02"):
+                kept.start_day(day)
+                case["asked"].append({"what": "day", "day": day})
+                for _ in range(6):
+                    left, filled = round(draw.uniform(3, 9), 2), round(draw.uniform(3, 9), 2)
+                    what = draw.choice(("order", "exit", "buy", "sell", "sell_decided"))
+                    answer = {"order": lambda: kept.order_seconds(), "exit": lambda: kept.exit_seconds(), "buy": lambda: kept.purchase(left, filled),
+                              "sell": lambda: kept.sale(left, filled), "sell_decided": lambda: kept.sale(left, filled, decided=True)}[what]()
+                    case["asked"].append({"what": what, "left": left, "filled": filled, "answer": float(answer)})
+        yield case

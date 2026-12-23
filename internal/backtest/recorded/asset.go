@@ -3,6 +3,7 @@ package recorded
 import (
 	"sort"
 
+	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -13,6 +14,21 @@ const levelFresh = 30
 type Asset struct {
 	Times  []int64
 	Closes []float64
+}
+
+// NewAsset are the closes of one side of an asset's bars, the bid's where there is no ask.
+func NewAsset(rows bars.Rows, side bars.Side) *Asset {
+	a := &Asset{Times: make([]int64, 0, rows.Len()), Closes: make([]float64, 0, rows.Len())}
+	for i, at := range rows.Start {
+		closed := rows.Of(side).Close[i]
+		if bars.IsMissing(closed) {
+			closed = rows.Bid.Close[i]
+		}
+		if !bars.IsMissing(closed) {
+			a.Add(at, closed)
+		}
+	}
+	return a
 }
 
 // Add adds a bar.
@@ -43,6 +59,27 @@ type IndexBar struct{ Open, High, Low, Close float64 }
 type Index struct {
 	Times []int64
 	Bars  []IndexBar
+}
+
+// NewIndex are the bars of an index in which it was quoted.
+func NewIndex(rows bars.Rows) *Index {
+	x := &Index{Times: make([]int64, 0, rows.Len()), Bars: make([]IndexBar, 0, rows.Len())}
+	for i, at := range rows.Start {
+		bid, ask := rows.Bid.At(i), rows.Ask.At(i)
+		if rows.Updates[i] == 0 || bars.IsMissing(bid.Open) || bars.IsMissing(bid.High) || bars.IsMissing(bid.Low) || bars.IsMissing(bid.Close) {
+			continue
+		}
+		x.Add(at, IndexBar{middle(bid.Open, ask.Open), middle(bid.High, ask.High), middle(bid.Low, ask.Low), middle(bid.Close, ask.Close)})
+	}
+	return x
+}
+
+// middle is that of a bid and an ask, or the bid when nobody asked anything.
+func middle(bid, ask float64) float64 {
+	if bars.IsMissing(ask) {
+		return bid
+	}
+	return (bid + ask) / 2
 }
 
 // Add adds a bar.
