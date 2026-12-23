@@ -22,6 +22,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -613,6 +614,9 @@ func writeText(path, content string) error {
 func (l *living) take(number int, asks *step) error {
 	do, is := asked[asks.Do]
 	if !is {
+		do, is = reads[asks.Do]
+	}
+	if !is {
 		return fmt.Errorf("step %d: nothing is named %s", number, asks.Do)
 	}
 	before := l.runs()
@@ -670,6 +674,9 @@ func (l *living) answered(what string, asks *step, said string, err error) error
 	}
 	if err == nil {
 		return reference.Different(what, said, asks.Error)
+	}
+	if asks.Error[0] == "database" && postgres.Failed(err) {
+		return nil
 	}
 	refused, is := errors.AsType[*refuse.Error](err)
 	if !is {

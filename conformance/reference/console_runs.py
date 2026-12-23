@@ -463,7 +463,7 @@ class Life:
         return whole.hexdigest()[:16]
 
     async def step(self, what: str, given: dict) -> dict:
-        from src.admin.errors import InvalidRequest, NotPossible, UnknownRun
+        from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun
 
         before, self.heard = set(self.runs()), []
         self.now += 60
@@ -480,6 +480,8 @@ class Life:
             made["error"] = ["invalid", str(e).replace(self.root, "<root>")]
         except NotPossible as e:
             made["error"] = ["not possible", str(e).replace(self.root, "<root>")]
+        except DatabaseUnavailable:
+            made["error"] = ["database"]
         except Exception as e:
             # Nothing caught it: a page is answered 500. Go refuses what was asked, and leaves the same files.
             made["error"] = ["crash", type(e).__name__]
@@ -505,7 +507,7 @@ async def inline(function, *arguments):
     return function(*arguments)
 
 
-def played(world: dict, told: dict, plan, works=True) -> dict:
+def played(world: dict, told: dict, plan, works=True, player=Life) -> dict:
     """A life lived: ``plan(life)`` gives its steps one by one, each once the one before is over."""
     from src.price_history import process
 
@@ -521,7 +523,7 @@ def played(world: dict, told: dict, plan, works=True) -> dict:
     with tempfile.TemporaryDirectory() as folder:
         root = os.path.realpath(folder)
         with mock.patch("src.admin.backtests.code_digest", lambda: "today"):
-            life = Life(root, world, told)
+            life = player(root, world, told)
         logger = logging.getLogger("src.admin.backtests")
         handler = Heard(life)
         logger.addHandler(handler)

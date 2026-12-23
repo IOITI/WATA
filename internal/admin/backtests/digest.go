@@ -3,7 +3,6 @@ package backtests
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"hash"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,28 +22,23 @@ var decides = []string{
 	"src/ta_engine/runner/runner.mjs", // PineTS and WATA's runner around it, built: counted when it is there
 }
 
-// Digest is the one of the code that decides a run's result, from the folder WATA is installed in.
+// Digest is the one of the code that decides a run's result, from the folder WATA is installed in. A file that is not
+// there is not counted.
 func Digest(root string) string {
-	digest := sha256.New()
+	var all []byte
 	for _, part := range decides {
+		names := []string{part}
 		if info, err := os.Stat(filepath.Join(root, part)); err == nil && info.IsDir() {
-			for _, name := range modules(root, part) {
-				add(digest, root, name)
-			}
-			continue
+			names = modules(root, part)
 		}
-		add(digest, root, part)
+		for _, name := range names {
+			if content, err := os.ReadFile(filepath.Join(root, name)); err == nil {
+				all = append(append(all, name...), content...)
+			}
+		}
 	}
-	return hex.EncodeToString(digest.Sum(nil))[:16]
-}
-
-func add(digest hash.Hash, root, name string) {
-	content, err := os.ReadFile(filepath.Join(root, name))
-	if err != nil {
-		return
-	}
-	digest.Write([]byte(name))
-	digest.Write(content)
+	digest := sha256.Sum256(all)
+	return hex.EncodeToString(digest[:])[:16]
 }
 
 // modules are the Python files under a folder, in the order of their paths.

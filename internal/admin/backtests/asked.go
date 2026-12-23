@@ -672,15 +672,14 @@ func checkPaper(asked any, request *pyjson.Object) error {
 
 // drawsFills says whether a run, or a combination of its sweep, draws its fills from WATA's own orders.
 func drawsFills(request *pyjson.Object, s *settings.Settings) bool {
-	if s.Execution == settings.Measured {
-		return true
-	}
-	for _, axis := range request.In("sweep").Objects("axes") {
-		if axis.Get("name") == "execution" && slices.Contains(axis.List("values"), any(settings.Measured)) {
-			return true
-		}
-	}
-	return false
+	return s.Execution == settings.Measured || triesMeasured(request)
+}
+
+// triesMeasured says whether a combination of a sweep draws its fills from WATA's own orders.
+func triesMeasured(request *pyjson.Object) bool {
+	return slices.ContainsFunc(request.In("sweep").Objects("axes"), func(axis *pyjson.Object) bool {
+		return axis.Get("name") == "execution" && slices.Contains(axis.List("values"), any(settings.Measured))
+	})
 }
 
 // checkText reads a text of a request, without the blanks around it.
