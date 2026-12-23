@@ -108,12 +108,12 @@ func (q queries) priceIndexOf(ctx context.Context, indice any, from, to time.Tim
 }
 
 type run struct {
-	Instrument                      int64
-	First, Last                     int64
-	Bars                            int32
-	Updates                         int64
-	WithoutAsk, DelayedMinutes      *int32
-	High, LastBid                   *float64
+	Instrument                 int64
+	First, Last                int64
+	Bars                       int32
+	Updates                    int64
+	WithoutAsk, DelayedMinutes *int32
+	High, LastBid              *float64
 }
 
 func number(value *float64) float64 {
