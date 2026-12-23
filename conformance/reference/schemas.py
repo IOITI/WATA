@@ -372,6 +372,13 @@ def corners():
         yield draft, {"additionalProperties": {"type": "integer"}, "unevaluatedProperties": False}, ({"a": 1}, {"type": 1}, {"a": "a"})
         yield draft, {"allOf": [{"additionalProperties": True}], "unevaluatedProperties": False}, ({"a": 1},)
         yield draft, {"allOf": [{"unevaluatedProperties": {"type": "integer"}, "properties": {"b": True}}], "unevaluatedProperties": False}, ({"a": 1}, {"b": "b", "a": 1}, {"type": 1})
+    # A part with an address of its own refers to a name of the draft's own schema: whether that address is known by then.
+    for own in ({}, {"$id": "http://a.b/r"}):
+        for word in ("$ref", "$dynamicRef"):
+            part = {"$id": "/four", word: "https://json-schema.org/draft/2020-12/meta/core#meta"}
+            for before in ({}, {"$ref": "#here", "$defs": {"a": {"$anchor": "here"}}}, {"$ref": "/four"}):
+                yield 2020, {**own, **before, "properties": {"a": part}}, ({"a": {"b": 1}}, {"a": {"$id": 1}})
+            yield 2020, {**own, "properties": {"a": {"$id": "/four", "$ref": "#x", "$defs": {"x": {**part, "$id": "five", "$anchor": "x"}, "y": {**part, "$id": "four", "$anchor": "x"}}}}}, ({"a": {"b": 1}}, {"a": {"$id": 1}})
 
 
 @answers(SCHEMA, "followed", count=1)

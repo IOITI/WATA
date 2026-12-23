@@ -301,24 +301,29 @@ func (r resolver) to(address string) resolver {
 
 // resource finds what has an address.
 func (r resolver) resource(address string) (resource, resolver, bool, error) {
-	if !r.whole && address == r.library.address {
-		return r.library.root, r, true, nil
-	}
-	if !r.whole {
-		if found, known := official().resources[address]; known {
-			return found, r, true, nil
-		}
-	}
-	inside, err := r.library.inside()
-	if err != nil {
-		return resource{}, r, false, err
+	if found, known, err := r.known(address); known || r.whole || err != nil {
+		return found, r, known, err
 	}
 	r.whole = true
-	if found, known := inside.resources[address]; known {
-		return found, r, true, nil
+	found, known, err := r.known(address)
+	return found, r, known, err
+}
+
+// known finds what has an address in what was gone through so far: the root and the official schemas, or the whole.
+func (r resolver) known(address string) (found resource, known bool, err error) {
+	if r.whole {
+		inside, err := r.library.inside()
+		if err != nil {
+			return resource{}, false, err
+		}
+		if found, known = inside.resources[address]; known {
+			return found, true, nil
+		}
+	} else if address == r.library.address {
+		return r.library.root, true, nil
 	}
-	found, known := official().resources[address]
-	return found, r, known, nil
+	found, known = official().resources[address]
+	return found, known, nil
 }
 
 // anchor finds what has a name in the resource of an address.
@@ -344,7 +349,7 @@ func (r resolver) anchor(address, name string) (anchor, resolver, error) {
 	if found, known := named(address); known {
 		return found, whole, nil
 	}
-	in, _, known, err := whole.resource(strings.TrimRight(address, "#"))
+	in, known, err := r.known(strings.TrimRight(address, "#"))
 	if err != nil {
 		return anchor{}, r, err
 	}
