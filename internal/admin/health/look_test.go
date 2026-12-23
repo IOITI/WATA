@@ -34,7 +34,7 @@ func alone(t *testing.T) (*Health, *config.Config) {
 	}
 	c.Lay("trade.config.signal_polling", pyjson.Obj("service_url", "http://127.0.0.1:1"))
 	c.Lay("trade.config.watchlist_manager", pyjson.Obj("service_url", "http://127.0.0.1:1"))
-	c.Lay("rabbitmq.hostname", "127.0.0.1:1")
+	c.Lay("rabbitmq.hostname", "nowhere.invalid")
 	silent := slog.New(slog.DiscardHandler)
 	db, err := postgres.Open("postgresql://wata:wata@127.0.0.1:1/wata", postgres.Options{Max: 1}, silent)
 	if err != nil {
