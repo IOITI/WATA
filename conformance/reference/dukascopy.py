@@ -91,7 +91,7 @@ def damaged(draw) -> bytes:
     elif kind == "dictionary":
         stream[1:5] = struct.pack("<I", draw.choice((0, 1, 2, 3, 100, 4097, 0xFFFFFFFF, 0xFFFFFFFE, 3 << 10, 16, 48)))
     elif kind == "junk":
-        stream = bytearray(draw.choice((b"", b"<html><body>503</body></html>", b"x", bytes(draw.randrange(256) for _ in range(40)),
+        stream = bytearray(draw.choice((b"", b"<html><body>503</body></html>", b"x", b"\x0d\x00\x00\x80\x00" + b"\x00" * 20, bytes(draw.randrange(256) for _ in range(40)),
                                         b"]\x00\x00\x80\x00" + bytes(draw.randrange(256) for _ in range(30)),
                                         b"]\x00\x00\x80\x00" + b"\xff" * 8 + b"\x00" + b"\xff" * draw.randrange(4, 8))))
     return bytes(stream)
