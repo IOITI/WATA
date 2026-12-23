@@ -5,13 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"syscall"
 
 	"github.com/coder/websocket"
 
-	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/logging"
 )
 
 // Why the stream was cut is said in the words of the library WATA's Python had, websockets: they are what the log, the
@@ -32,14 +31,7 @@ func unopened(err error, connected bool, answer *http.Response) error {
 	case connected:
 		return errors.New("did not receive a valid HTTP response")
 	}
-	if name := (*net.DNSError)(nil); errors.As(err, &name) {
-		// In the words of the C library.
-		if name.IsNotFound {
-			return errors.New("[Errno -2] Name or service not known")
-		}
-		return errors.New("[Errno -3] Temporary failure in name resolution")
-	}
-	if _, text := pytext.OSError(err); text != "" {
+	if kind, text := logging.Words(err); kind != "" {
 		return errors.New(text)
 	}
 	return err // the certificate, most likely
