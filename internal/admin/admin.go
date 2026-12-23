@@ -5,6 +5,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -56,6 +57,7 @@ type console struct {
 	proposed       *proposed.Actions
 	watcher        *events.Watcher
 	health         *health.Health
+	operator       *session
 
 	parts []routed
 	work  []func(context.Context)
@@ -97,24 +99,25 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	}
 	one.atEnd(one.writer.Close)
 	one.credentials = program.Credentials(role, one.reader, c, log)
-	one.services = services.New(c, one.internalToken, log.Logger)
+	one.services = services.New(c, one.internalToken, one.as("services"))
 	one.atEnd(one.services.Close)
 	one.telegram = telegram.NewSender(c, log.Logger)
 	one.atEnd(one.telegram.Close)
 	one.desk = &operator.Desk{
-		Credentials: operator.NewCredentials(settings.Password, log.Logger),
+		Credentials: operator.NewCredentials(settings.Password, one.as("auth")),
 		Sessions:    &operator.Sessions{Idle: settings.Idle, Most: settings.Session},
-		Proxies:     operator.NewProxies(settings.Proxies, log.Logger),
+		Proxies:     operator.NewProxies(settings.Proxies, one.as("auth")),
 		Trail: &operator.Trail{
-			Path: filepath.Join(settings.Logs, ownLog, "audit.jsonl"), Log: logging.Named(log.Logger, "src.admin.audit"), Tell: one.telegram.Send,
+			Path: filepath.Join(settings.Logs, ownLog, "audit.jsonl"), Log: one.as("context"), Tell: one.telegram.Send,
 		},
-		Log: log.Logger, Secure: settings.Secure, ActionsOn: settings.ActionsOn, EditingOn: settings.EditingOn,
+		Log: one.as("routers.session"), Secure: settings.Secure, ActionsOn: settings.ActionsOn, EditingOn: settings.EditingOn,
 	}
 	one.atEnd(one.desk.Trail.Wait)
-	one.proposed = &proposed.Actions{Log: log.Logger}
-	one.watcher = &events.Watcher{Hub: one.hub, Log: log.Logger}
+	one.proposed = &proposed.Actions{Log: one.as("proposed_actions")}
+	one.watcher = &events.Watcher{Hub: one.hub, Log: one.as("events")}
 
 	// In the order of their routes: the first that matches a request answers it.
+	one.session()
 	one.system()
 
 	one.behind(one.watcher.Run)
@@ -122,6 +125,9 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.behind(one.ownBot)
 	return one, nil
 }
+
+// as is the log under the name of a module of the Python's admin, which its lines have always had.
+func (c *console) as(module string) *slog.Logger { return logging.Named(c.log.Logger, "src.admin."+module) }
 
 // add takes a part's routes.
 func (c *console) add(part routed) { c.parts = append(c.parts, part) }
@@ -141,9 +147,10 @@ func (c *console) close() {
 // run answers the operator's browser until ctx ends.
 func (c *console) run(ctx context.Context, interfaceIn string) error {
 	defer c.close()
-	c.log.Info(fmt.Sprintf("--- Starting WATA Admin v%s ---", c.version))
+	log := logging.Named(c.log.Logger, "__main__")
+	log.Info(fmt.Sprintf("--- Starting WATA Admin v%s ---", c.version))
 	if !c.desk.Credentials.Configured() {
-		c.log.Warn("No admin password is set: logins are refused until wataadminpasswd has been run")
+		log.Warn("No admin password is set: logins are refused until wataadminpasswd has been run")
 	}
 	working, stop := context.WithCancel(ctx)
 	defer stop()
@@ -151,8 +158,8 @@ func (c *console) run(ctx context.Context, interfaceIn string) error {
 	for _, work := range c.work {
 		under.Go(func() { work(working) })
 	}
-	err := web.Serve(ctx, newServer(c.desk, c.parts, interfaceIn, c.log.Logger), web.Serving{
-		Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: c.log.Logger,
+	err := web.Serve(ctx, newServer(c.desk, c.parts, interfaceIn, c.as("app")), web.Serving{
+		Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: log,
 	})
 	stop()
 	ended := make(chan struct{})
@@ -160,7 +167,7 @@ func (c *console) run(ctx context.Context, interfaceIn string) error {
 	select {
 	case <-ended:
 	case <-time.After(leaving):
-		c.log.Warn("What goes on behind the pages had not ended as the console stopped")
+		log.Warn("What goes on behind the pages had not ended as the console stopped")
 	}
 	return err
 }

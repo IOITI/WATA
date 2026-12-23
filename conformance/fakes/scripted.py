@@ -40,11 +40,11 @@ CUT = "the connection closed without a word"
 class Scripted:
     """The server, from ``with Scripted(...) as server`` on. ``usual(request)`` answers what the test has no answer for."""
 
-    def __init__(self, usual=lambda request: Answer()):
+    def __init__(self, usual=lambda request: Answer(), port: int = 0):
         self.asked: list[Asked] = []
         self.closing = threading.Event()
         self._usual, self._next = usual, collections.defaultdict(collections.deque)
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
         self.address = f"http://127.0.0.1:{self._server.server_port}"
 
     def __enter__(self):

@@ -1,0 +1,73 @@
+"""What two answers have of different, in order, but for what each of the two programs makes up by itself."""
+
+import datetime
+import json
+import re
+
+# A moment both wrote as they were asked is not the same to the millisecond.
+CLOSE = 5.0
+
+
+class Written(str):
+    """A number, as it was written: 1 and 1.0 are two."""
+
+    @property
+    def value(self) -> float:
+        return float(self)
+
+
+def read(text: str | bytes):
+    return json.loads(text, parse_int=Written, parse_float=Written, parse_constant=Written)
+
+
+def _moment(text) -> datetime.datetime | None:
+    if not isinstance(text, str) or not re.match(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d", text):
+        return None
+    try:
+        moment = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=datetime.timezone.utc)
+
+
+def _just_now(python: str, go: str) -> bool:
+    """Two moments, written alike, of a moment ago."""
+    one, other = _moment(python), _moment(go)
+    if one is None or other is None or shape(python) != shape(go):
+        return False
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return abs((one - other).total_seconds()) <= CLOSE and abs((now - one).total_seconds()) < 120
+
+
+def shape(text: str) -> str:
+    """A text without what it says: its digits, its letters, and all else as it is."""
+    return re.sub(r"[a-z]", "a", re.sub(r"[A-Z]", "A", re.sub(r"\d", "0", re.sub(r"\.\d+(?=[+Z])", ".0", text))))
+
+
+def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
+    """
+    ``own`` names what each makes by itself, an id say: only its shape is compared. ``near`` names what counts the seconds:
+    numbers a few apart are the same, in a text too. A name is a key's, wherever it is.
+    """
+    name = re.sub(r"\[\d+\]$", "", at).rpartition(".")[2]
+    if isinstance(python, dict) and isinstance(go, dict):
+        found = [] if list(python) == list(go) else [f"{at or 'the answer'}: its keys are {list(go)}, Python's {list(python)}"]
+        for key in python:
+            if key in go:
+                found += differences(python[key], go[key], own=own, near=near, at=f"{at}.{key}" if at else key)
+        return found
+    if isinstance(python, list) and isinstance(go, list):
+        found = [] if len(python) == len(go) else [f"{at or 'the answer'}: {len(go)} items, Python {len(python)}"]
+        for i, (one, other) in enumerate(zip(python, go)):
+            found += differences(one, other, own=own, near=near, at=f"{at}[{i}]")
+        return found
+    if python == go and type(python) is type(go):
+        return []
+    if isinstance(python, str) and isinstance(go, str) and type(python) is type(go):
+        if name in own and shape(python) == shape(go) or _just_now(python, go):
+            return []
+        if name in near:
+            words, others = re.split(r"(\d+(?:\.\d+)?)", python), re.split(r"(\d+(?:\.\d+)?)", go)
+            if words[::2] == others[::2] and all(abs(float(a) - float(b)) <= CLOSE for a, b in zip(words[1::2], others[1::2])):
+                return []
+    return [f"{at or 'the answer'}: Go {go!r}, Python {python!r}"]
