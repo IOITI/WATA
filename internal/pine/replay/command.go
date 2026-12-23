@@ -239,10 +239,8 @@ func barsOf(text string) (pine.Bars, error) {
 	if text == "" || text[0] != 'R' && text[0] != 'r' {
 		return pine.CheckBars(pyjson.Obj("type", pine.TimeBars, "timeframe", text))
 	}
-	ticks, err := strconv.ParseUint(text[1:], 10, 63)
-	if err != nil {
-		ticks = 0 // which no bars have
-	}
+	// What is no number gives 0, and one too large the largest there is: no bars have either.
+	ticks, _ := strconv.ParseUint(text[1:], 10, 63)
 	return pine.CheckBars(pyjson.Obj("type", pine.RangeBars, "ticks", int64(ticks)))
 }
 
