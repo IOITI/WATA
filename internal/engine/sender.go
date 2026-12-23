@@ -139,11 +139,9 @@ func unanswered(err error) (kind, said string) {
 
 // pause waits, unless ctx ends first, and says whether it has ended.
 func pause(ctx context.Context, long time.Duration) (ended bool) {
-	if long > 0 {
-		select {
-		case <-ctx.Done():
-		case <-time.After(long):
-		}
+	select {
+	case <-ctx.Done():
+	case <-time.After(long):
 	}
 	return ctx.Err() != nil
 }

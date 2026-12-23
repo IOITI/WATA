@@ -29,10 +29,11 @@ type world struct {
 	ctx   context.Context
 	rules []*pine.Program
 
-	covered   int64 // the feed has written all its ten seconds before it
-	from      int64 // and began then
-	read      []string
-	gone      error // the database, while it does not answer
+	covered   int64    // the feed has written all its ten seconds before it
+	from      int64    // and began then
+	sought    []string // the epics asked for by name
+	read      []string // the rows asked for: of which epic, from when to when after begins
+	gone      error    // the database, while it does not answer
 	forLive   *fakeRunner
 	forShadow *fakeRunner
 	server    *webServer
@@ -131,14 +132,23 @@ func (w *world) CapitalWrittenUntil(context.Context) (int64, bool, error) {
 	return w.covered, w.covered != 0, w.gone
 }
 
+// recordedEpics are those of the feed, by their ids. It records the second one since the engine's last restart time.
+var recordedEpics = []string{"US100", "GOLD"}
+
 func (w *world) CapitalAsset(_ context.Context, epic string) (postgres.CapitalAsset, bool, error) {
-	return postgres.CapitalAsset{ID: 1, Decimals: new(1)}, epic == "US100", w.gone
+	w.sought = append(w.sought, epic)
+	id := slices.Index(recordedEpics, epic)
+	return postgres.CapitalAsset{ID: int64(id), Decimals: new(1)}, id >= 0, w.gone
 }
 
-func (w *world) CapitalBars(_ context.Context, _ int64, from, until time.Time) (bars.Rows, error) {
-	w.read = append(w.read, fmt.Sprintf("%d to %d", from.Unix()-begins.Unix(), until.Unix()-begins.Unix()))
+func (w *world) CapitalBars(_ context.Context, id int64, from, until time.Time) (bars.Rows, error) {
+	w.read = append(w.read, fmt.Sprintf("%s %d to %d", recordedEpics[id], from.Unix()-begins.Unix(), until.Unix()-begins.Unix()))
+	first := max(from.Unix(), w.from)
+	if id > 0 {
+		first = max(first, begins.Add(-10*time.Hour-45*time.Minute).Unix())
+	}
 	var rows bars.Rows
-	for at := max(from.Unix(), w.from); at < until.Unix(); at += 10 {
+	for at := first; at < until.Unix(); at += 10 {
 		price := 24_000 + float64(at/10%7)
 		bid := bars.OHLC{Open: price, High: price + 2, Low: price - 1, Close: price + 1}
 		rows.Add(at, bid, bars.OHLC{Open: price + 1, High: price + 3, Low: price, Close: price + 2}, 1)
@@ -319,6 +329,18 @@ func (r *fakeRunner) Check(ctx context.Context, rule string) (*runner.Checked, e
 
 func (r *fakeRunner) Unload(ctx context.Context, rule string) error {
 	return r.request(ctx, "unload", rule)
+}
+
+// ran are the runs of the last tick, by the first letter of their rules, with the bars each was given.
+func (w *world) ran() string {
+	var ran []string
+	at := w.measures.ticks[len(w.measures.ticks)-1].At
+	for _, run := range w.measures.runs {
+		if run.Tick.Equal(at) {
+			ran = append(ran, fmt.Sprintf("%.1s %s %d", run.RuleID, run.Kind, run.BarsGiven))
+		}
+	}
+	return strings.Join(ran, ", ")
 }
 
 // sinceLast is what the runner was asked since this was last asked.

@@ -125,6 +125,28 @@ func TestWhyALiveSignalIsNotSent(t *testing.T) {
 	}
 }
 
+// To the last moment: a bar may be as old as the limits say, the feed too.
+func TestASignalIsSentUpToItsLimits(t *testing.T) {
+	for name, one := range map[string]struct {
+		oldest time.Duration // of a signal
+		after  time.Duration // the bar's close and the feed's last row
+	}{
+		"its bar's":  {time.Minute, time.Minute},
+		"the feed's": {time.Hour, 90 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			aroundWith(t, func(s *pine.EngineSettings) { s.MaxSignalAge = one.oldest }, func(w *world) {
+				w.forLive.raises = on("Up", 0)
+				w.tick()
+				w.covered += 60
+				w.until(begins.Add(time.Minute + one.after))
+				w.tick()
+				w.is("became", w.why(), "sent")
+			}, aRule("mode", "live"))
+		})
+	}
+}
+
 // One moment, one trade: an entry sells the other side before it buys, and a close taken after it would sell what it bought.
 func TestTheEntryOfABarWinsOverItsClose(t *testing.T) {
 	around(t, func(w *world) {
@@ -168,6 +190,23 @@ func TestABarEvaluatedAgainSendsNothingAgain(t *testing.T) {
 	}, aRule("mode", "live"))
 }
 
+// Nor does an alert of an earlier bar, whatever it was then.
+func TestAnAlertOfAnEarlierBarIsNoSignal(t *testing.T) {
+	around(t, func(w *world) {
+		w.tick()
+		w.after(12)
+		run, given := w.runs[0], w.forLive.given
+		w.forLive.raises = on("Up", 0, 60)
+		t := &tickMark{}
+		t.At = pytime.Now()
+		if err := w.engine.signals(w.ctx, t, run, w.forLive.answer(run.rule.ID, given, false), given[1:]); err != nil {
+			w.Error(err)
+		}
+		w.is("journaled", len(w.journaled), 1)
+		w.is("its bar", w.journaled[0].BarTime, begins.Add(time.Minute))
+	}, aRule("mode", "live"))
+}
+
 func TestAMessageThatNoActionIsReadInIsRefused(t *testing.T) {
 	around(t, func(w *world) {
 		w.forLive.raises, w.forLive.messages = on("Down", 0), map[string]string{"Down": `{"action": "close-long"}`}
@@ -186,6 +225,8 @@ func TestWhatBecameOfASignalIsKeptAndSaid(t *testing.T) {
 		{[]any{taken}, "sent", ""},
 		{[]any{noServer, noServer, taken}, "sent: Sent at attempt 3: the web server had not taken it before", ""},
 		{[]any{said(503, "unavailable")}, "failed: unavailable", "❌ WATA TA engine, rule 'Cross on US100': long on us100 could not be sent (unavailable)."},
+		{[]any{noServer, said(503, "unavailable")}, "failed: unavailable",
+			"❌ WATA TA engine, rule 'Cross on US100': long on us100 could not be sent in 2 attempts (unavailable)."},
 		{[]any{noServer}, "failed: ConnectError: All connection attempts failed",
 			"❌ WATA TA engine, rule 'Cross on US100': long on us100 could not be sent in 5 attempts (ConnectError: All connection attempts failed)."},
 	} {
@@ -421,10 +462,28 @@ func TestARuleHasTheHistoryItAsksFor(t *testing.T) {
 		w.is("asked", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append")
 		w.is("the first begins", openingOf(w.forShadow.loads[0].Bars[0]), restart)
 		w.is("the second begins", openingOf(w.forShadow.loads[1].Bars[0]), restart.AddDate(0, 0, -1))
-		w.is("read", w.read, "[-38700 to 0 -125100 to -38700 0 to 60]")
+		w.is("read", w.read, "[US100 -38700 to 0 US100 -125100 to -38700 US100 0 to 60]")
+		// The rows from before moved the place of the first in them: it has its new bar, and that one alone.
+		w.is("given", w.ran(), "b load 2086, a append 1")
 		w.after(6)
-		w.is("then", fmt.Sprint(w.forShadow.sinceLast(), len(w.forShadow.given), openingOf(w.forShadow.given[0])), fmt.Sprint("append, append bbbbbbbbbbbb", 1, begins.Add(time.Minute)))
+		w.is("then", w.ran()+" "+openingOf(w.forShadow.given[0]).String(), "a append 1, b append 1 "+begins.Add(time.Minute).String())
 	}, aRule())
+}
+
+// What is read of an epic, and from when, is no other's.
+func TestTheEpicsOfTheRulesAreReadApart(t *testing.T) {
+	gold, unknown := pyjson.Obj("provider", "capital", "key", "GOLD"), pyjson.Obj("provider", "capital", "key", "DE40")
+	around(t, func(w *world) {
+		w.from = begins.AddDate(0, 0, -3).Unix()
+		w.tick()
+		w.is("sought, each once", w.sought, "[US100 GOLD DE40]")
+		w.is("read, each once", w.read, "[US100 -38700 to 0 GOLD -38700 to 0]")
+		w.is("run", w.ran(), "a load 645, b load 645, c load 645")
+		w.is("a rule without bars", w.fares["dddddddddddd"].State+", "+w.fares["dddddddddddd"].Detail, "waiting, The Capital.com feed has not recorded DE40")
+		w.rules = append(w.rules, aRule("id", "ffffffffffff", "history_days", 1))
+		w.after(6)
+		w.is("run with one that has more history", w.ran(), "f load 2086, a append 1, b append 1, c append 1")
+	}, aRule(), aRule("id", "bbbbbbbbbbbb"), aRule("id", "cccccccccccc", "asset", gold), aRule("id", "dddddddddddd", "asset", unknown), aRule("id", "eeeeeeeeeeee", "asset", unknown))
 }
 
 func TestARunnerIsToldWhatItsRuleReads(t *testing.T) {
@@ -749,6 +808,12 @@ func TestAScriptReadsTheOtherBarsOfTheFeed(t *testing.T) {
 			"The Capital.com feed has not recorded DE40",
 		}, "\n"))
 		w.is("measured", w.measures.runs[0].Asks, len(asks))
+		// From where the rule's own bars begin, whatever history another one has.
+		got, asks = nil, asks[:1]
+		w.from = begins.AddDate(0, 0, -3).Unix()
+		w.rules = append(w.rules, aRule("id", "bbbbbbbbbbbb", "history_days", 1))
+		w.after(30)
+		w.is("given", got, "[418 from 21:15:00 130 from 21:15:00]")
 	}, aRule())
 }
 

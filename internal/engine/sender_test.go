@@ -109,7 +109,7 @@ func TestASignalWithoutAnAnswerIsSentAgain(t *testing.T) {
 
 func TestASignalIsSentAgainAsLongAsItMayBeSent(t *testing.T) {
 	for patience, attempts := range map[time.Duration]int{
-		0: 1, 249 * time.Millisecond: 1, 300 * time.Millisecond: 2, 1200 * time.Millisecond: 3, time.Minute: 5,
+		-time.Second: 1, 249 * time.Millisecond: 1, 250 * time.Millisecond: 2, 1200 * time.Millisecond: 3, time.Minute: 5,
 	} {
 		synctest.Test(t, func(t *testing.T) {
 			server := &webServer{answers: []any{noServer}, tokens: []string{"secret"}}
@@ -163,6 +163,14 @@ func TestNothingIsSentWithoutAToken(t *testing.T) {
 	if became.taken || became.attempts != 1 || became.why != "The web server's token could not be read: PostgresError" || len(server.asked) != 0 {
 		t.Errorf("%+v", became)
 	}
+	// Nor once the one held was refused.
+	synctest.Test(t, func(t *testing.T) {
+		server := &webServer{answers: []any{noServer, said(401, ""), taken}, tokens: []string{"old"}}
+		became := handedTo(server).send(t.Context(), pyjson.Obj(), "rule:7", time.Minute)
+		if became.taken || became.attempts != 2 || became.why != "The web server's token could not be read: PostgresError" || len(server.asked) != 2 {
+			t.Errorf("%+v", became)
+		}
+	})
 }
 
 func TestTheTokenIsReadAheadAndHeld(t *testing.T) {

@@ -66,7 +66,7 @@ func (e *engine) signals(ctx context.Context, t *tickMark, run *ruleRun, answer 
 	for _, alert := range answer.Alerts {
 		bar, is := at[alert.Time]
 		if !is {
-			continue // a run says the alerts of all its bars, when it is whole
+			continue // whatever a runner says of an earlier bar, its signals were sent when it was new
 		}
 		signal := run.rule.Interpret(alert, bar, answer.Plots, t.At)
 		if signal == nil {
@@ -140,9 +140,9 @@ func (e *engine) refusal(rule *pine.Program, bar bars.Candle, now time.Time) str
 	return ""
 }
 
-// stale says whether the feed records no more: the bars of now are not known.
+// stale says whether the feed records no more: the bars of now are not known. A feed that never wrote is as old as 1970.
 func (e *engine) stale(now time.Time) bool {
-	return e.covered == 0 || since(time.Unix(e.covered, 0), now) > e.settings.StaleFeed.Seconds()
+	return since(time.Unix(e.covered, 0), now) > e.settings.StaleFeed.Seconds()
 }
 
 // send takes a journaled signal to the web server, and writes what became of it.
@@ -158,7 +158,7 @@ func (e *engine) send(ctx context.Context, t *tickMark, run *ruleRun, signal *pi
 	body := rule.Payload(signal, closeOf(bar), t.At)
 	// Under its key: the web server stores a key once. Without an answer it is sent again, never past the age that a signal
 	// may have.
-	patience := max(0, closeOf(bar).Add(e.settings.MaxSignalAge).Sub(pytime.Now()))
+	patience := closeOf(bar).Add(e.settings.MaxSignalAge).Sub(pytime.Now())
 	became := e.hand.send(ctx, body, fmt.Sprintf("%s:%d", rule.ID, id), patience)
 	if became.taken {
 		done := postgres.SentSignal{Outcome: wasSent, At: pytime.Now(), HTTPStatus: became.status, UUID: became.uuid}
