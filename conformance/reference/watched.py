@@ -454,3 +454,89 @@ def calibrations(draw, count):
         found = calibration(trades, samples_missing=missing, balance=balance, template=template)
         yield {"in": text({"trades": trades, "missing": missing, "balance": balance, "template": template}),
                "want": text(found), "changes": text(changes_of(found))}
+
+
+# ── a run's settings applied to WATA ──
+
+TO_LIVE = "internal/admin/tolive"
+
+
+def a_config(draw):
+    config = json.loads(open("etc/config_example.json", encoding="utf-8").read())
+    trade = config["trade"]
+    config = {"trade": trade, "logging": {"level": "INFO"}}
+    rules = {rule["rule_type"]: rule for rule in trade["rules"]}
+    for kind in ("market_hours", "risk_management", "day_trading", "signal_validation"):
+        if draw.random() < 0.08:
+            trade["rules"].remove(rules[kind])
+    if draw.random() < 0.45:
+        news = {"minutes_before": draw.choice((5, 30)), "minutes_after": 10, "minutes_after_fomc": 60,
+                "flatten_minutes_before": draw.choice((0, 5))}
+        if draw.random() < 0.5:
+            news["events"] = draw.choice((["FOMC"], ["CPI", "PPI"], ["FOMC", "CPI", "NFP", "PCE"]))
+        trade["rules"].append({"rule_name": "macro_news", "rule_type": "macro_news", "rule_config": news})
+    if "market_hours" in rules and draw.random() < 0.4:
+        rules["market_hours"]["rule_config"]["timezone"] = "America/New_York"
+    for section in ("ta_engine", "position_sizing", "position_management", "buying_power"):
+        if draw.random() < 0.15:
+            trade["config"].pop(section, None)
+    return config
+
+
+def another(draw, field, held):
+    """A value a run could hold for a setting: mostly another, sometimes one config.json would not take."""
+    if field.kind == "boolean":
+        return not held if draw.random() < 0.9 else held
+    if field.kind == "time":
+        return draw.choice(("00:00", "13:30", "21:55", held))
+    if field.kind == "choice":
+        return draw.choice(field.choices)
+    low, high = float(field.least or 0), float(field.most or 100)
+    value = draw.choice((low, high, high + 1, low - 1, (held or 0) + 1, held, round(draw.uniform(low, min(high, low + 100)), 1),
+                         float(draw.randint(int(low), int(min(high, low + 100))))))
+    return int(value) if field.kind == "integer" and draw.random() < 0.5 else value
+
+
+@answers(TO_LIVE, "apply", count=16)
+def applications(draw, count):
+    from src.admin import run_to_live
+    from src.admin.errors import InvalidRequest
+    from src.backtest.settings import FIELDS, from_config
+
+    for _ in range(count):
+        config = a_config(draw)
+        live = from_config(config).to_dict()
+        settings = dict(live)
+        changed = {}
+        share = draw.choice((0.03, 0.15, 0.5))
+        for field in FIELDS:
+            if draw.random() < share or field.name.startswith("news") and draw.random() < 0.35:
+                settings[field.name] = another(draw, field, settings.get(field.name))
+                if draw.random() < 0.6:
+                    changed[field.name] = settings[field.name]
+            if draw.random() < 0.01:
+                settings.pop(field.name, None)
+        if draw.random() < 0.08:
+            for name in run_to_live.NEWS_EVENTS:
+                settings[name] = False
+            settings["news_window"] = True
+        if draw.random() < 0.3:
+            settings["market_timezone"] = "trading"
+        run_file = {"settings": settings, "changed": changed}
+        found = run_to_live.differences(run_file, config)
+        names = [row["setting"] for row in found["differences"]]
+        choices = [[row["setting"] for row in found["differences"] if row["apply"]]]
+        if names:
+            choices.append(draw.sample(names, draw.randint(1, len(names))) + draw.choice(([], [names[0]], ["nothing", "x"])))
+            choices.append(names)
+        choices.append([])
+        applied = []
+        for chosen in choices:
+            try:
+                applied.append({"chosen": chosen, "placed": digest(run_to_live.placed(run_file, config, chosen)),
+                                "said": run_to_live.said(found["differences"], chosen)})
+            except KeyError:  # a run without one of the window's minutes: Python fails
+                applied.append({"chosen": chosen, "failed": True, "said": run_to_live.said(found["differences"], chosen)})
+            except InvalidRequest as refused:
+                applied.append({"chosen": chosen, "refused": str(refused), "said": run_to_live.said(found["differences"], chosen)})
+        yield {"in": text({"run": run_file, "config": config, "live": live}), "found": text(found), "applied": text(applied)}
