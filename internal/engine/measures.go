@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"time"
 
 	"github.com/IOITI/wata/internal/bars"
@@ -20,10 +21,17 @@ import (
 
 // How a run ended.
 const (
-	answered = "ok"
-	refused  = "failed" // by the runner: it is the script's
-	ended    = "ended"  // with the runner, which ended or took too long
+	ranWell    = "ok"
+	ranRefused = "failed" // by the runner, which goes on: the script's own failure
+	ranOut     = "ended"  // with the runner, which ended or took too long
 )
+
+func outcomeOf(err error) string {
+	if _, is := gone(err); is {
+		return ranOut
+	}
+	return ranRefused
+}
 
 // detailCharacters are those kept of what a run or a tick failed for.
 const detailCharacters = 1000
@@ -41,11 +49,12 @@ type runMark struct {
 }
 
 // answered notes what the runner said of the bars given.
-func (m *runMark) answered(at time.Time, answer *runner.Answer, given map[int64]bars.Candle) {
+func (m *runMark) answered(at time.Time, answer *runner.Answer, given []bars.Candle) {
 	m.EndedAt = at
-	m.PineTS, m.BarsHeld = whole(answer.Said, "milliseconds"), whole(answer.Said, "bars")
+	m.PineTS, m.BarsHeld = new(int(answer.Milliseconds)), new(int(answer.Bars))
+	opened := byOpening(given)
 	for _, alert := range answer.Alerts {
-		if _, is := given[alert.Time]; is {
+		if _, is := opened[alert.Time]; is {
 			m.Alerts++
 		}
 	}
@@ -54,8 +63,8 @@ func (m *runMark) answered(at time.Time, answer *runner.Answer, given map[int64]
 	}
 }
 
-func (m *runMark) endedWith(at time.Time, outcome string, why error) {
-	m.EndedAt, m.Outcome, m.Detail = at, outcome, pytext.Head(why.Error(), detailCharacters)
+func (m *runMark) failed(at time.Time, err error) {
+	m.EndedAt, m.Outcome, m.Detail = at, outcomeOf(err), pytext.Head(err.Error(), detailCharacters)
 }
 
 // leftContinued marks where the new bars of its rule stopped continuing its run: why, and what made it.
@@ -85,8 +94,11 @@ type checkMark struct {
 	left, cause        string // why the new bars of its rule stopped continuing its run there, and what made it
 }
 
-func (m *checkMark) endedWith(at time.Time, outcome string, why error) {
-	m.ended, m.outcome, m.detail = at, outcome, pytext.Head(why.Error(), detailCharacters)
+func (m *checkMark) answered(at time.Time, said *runner.Checked, err error) {
+	m.ended, m.said = at, said
+	if err != nil {
+		m.outcome, m.detail = outcomeOf(err), pytext.Head(err.Error(), detailCharacters)
+	}
 }
 
 func (m *checkMark) leftContinued(why, cause string) {
@@ -127,10 +139,10 @@ func (t *tickMark) row(at time.Time, held memory) (postgres.EngineTick, []postgr
 	row, runs := t.EngineTick, make([]postgres.RuleRun, len(t.runs))
 	for i, run := range t.runs {
 		runs[i] = run.row()
-		if run.Kind == loads {
+		if run.Kind == aLoad {
 			row.Loads++
 		}
-		if run.Outcome != answered {
+		if run.Outcome != ranWell {
 			row.Failed++
 		}
 	}
@@ -164,9 +176,10 @@ type memory struct {
 	kills                *int // the programs of the container that the kernel stopped for memory
 }
 
-func readMemory(kernel process.Kernel, pid int, live, shadow scripts) memory {
+func readMemory(live, shadow scripts) memory {
+	kernel := process.Kernel{}
 	return memory{
-		live: known(live.Memory()), shadow: known(shadow.Memory()), engine: known(kernel.Memory(pid)),
+		live: known(live.Memory()), shadow: known(shadow.Memory()), engine: known(kernel.Memory(os.Getpid())),
 		container: known(kernel.ContainerMemory()), kills: known(kernel.Kills()),
 	}
 }
@@ -195,13 +208,6 @@ func (m memory) in(row *postgres.EngineTick) {
 }
 
 func inMB(bytes int64) float64 { return pynum.Round(float64(bytes)/(1<<20), 1) }
-
-func whole(object *pyjson.Object, key string) *int {
-	if n, is := pyjson.Whole(object.Get(key)); is {
-		return new(int(n))
-	}
-	return nil
-}
 
 func orNull(text string) any {
 	if text == "" {

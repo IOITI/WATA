@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
@@ -208,17 +207,4 @@ func inSeconds(t time.Time) any {
 		return nil
 	}
 	return pytime.Timestamp(t)
-}
-
-// named is a failure with the name of its kind, as the engine's state and its measures show one. Python's name for a wait
-// that was too long has no words after it.
-func named(err error) string {
-	kind := postgres.Kind(err)
-	switch {
-	case errors.Is(err, context.DeadlineExceeded):
-		return kind + ": "
-	case strings.Contains(kind, " "): // no name, but the words of what is not met in a normal day
-		return err.Error()
-	}
-	return kind + ": " + err.Error()
 }
