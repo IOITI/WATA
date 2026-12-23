@@ -236,3 +236,56 @@ def test_both_pictures_show_the_same(answers, name):
             total = found.histogram()[255]
             missing = ImageChops.subtract(found, near).histogram()[255]
             assert missing <= max(40, 0.04 * total), f"{label}: {missing} of {total} pixels are in one picture only"
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory) -> str:
+    root = tmp_path_factory.mktemp("alone")
+    os.symlink(os.path.join(ROOT, "src"), root / "src")
+    subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{root}/bin/", "./cmd/wata-study"], cwd=ROOT, check=True)
+    return str(root / "bin" / "wata-study")
+
+
+def both(program: str, arguments: list[str], folder, config: str = "") -> list[tuple]:
+    """One study by each program: its exit code and its answer."""
+    around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
+    around.update(TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join((ROOT, os.path.join(ROOT, "src"))))
+    if config:
+        around["WATA_CONFIG_PATH"] = config
+    found = []
+    for name, command in (("python", [sys.executable, "-W", "ignore", "-m", "src.research.study"]), ("go", [program])):
+        out = folder / f"{name}.json"
+        out.unlink(missing_ok=True)
+        done = subprocess.run([*command, *arguments, "--out", str(out)], capture_output=True, text=True, cwd=ROOT, env=around, timeout=90)
+        found.append((done.returncode, timeless(out.read_text() if out.exists() else None)))
+    return found
+
+
+@pytest.mark.parametrize("arguments, request_, code", (
+    (["trade"], "{}", 2),
+    (["check", "--memory-mb", "much"], "{}", 2),
+    (["check"], None, 1),
+    (["check"], "not json", 1),
+    (["run", "--data", "nowhere"], "{}", 1),
+), ids=("no mode", "no number", "no request", "not JSON", "no data"))
+def test_what_is_no_study_ends_alike(program, made, tmp_path, arguments, request_, code):
+    if request_ is not None:
+        (tmp_path / "request.json").write_text(request_)
+    theirs, ours = both(program, [*arguments, "--request", str(tmp_path / "request.json"), "--root", str(made["root"] / "ta")], tmp_path)
+    assert ours == theirs
+    assert ours[0] == code
+
+
+def test_the_same_from_a_database(program, made, place, tmp_path):
+    place.tables()
+    place.on_a_connection(lambda connection: backtests.keep_in_tables(connection, str(made["root"] / "files")))
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps(place.configured({})))
+    for mode, request in (("run", {**cross(made), "from": "2026-10-14", "points": 5}),
+                          ("view", {**cross(made), "day": "2026-10-14", "view": bounds(date(2026, 10, 14)), "picture": False}),
+                          ("view", {"asset": "saxo/999", "day": "2026-10-14", "view": bounds(date(2026, 10, 14))})):
+        (tmp_path / "request.json").write_text(json.dumps(request))
+        theirs, ours = both(program, [mode, "--request", str(tmp_path / "request.json"), "--root", str(made["root"] / "ta"),
+                                      "--prices", str(tmp_path / "none"), *SMALL], tmp_path, str(config))
+        assert ours == theirs, mode
+        assert mode != "run" or ours[0] == 0, ours
