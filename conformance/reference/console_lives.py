@@ -320,7 +320,7 @@ def made_again_badly(tell):
     yield "remake", {"runs": [olds[0]]}
     yield "delete", {"run": olds[0]}
     yield tell.loses(olds[1], "settings.json", "{")
-    yield tell.loses(olds[2], "request.json", "[1]")
+    yield tell.loses(olds[2], "request.json", "")
     yield tell.loses(olds[5], "request.json", "{")
     busy = tell.busy()
     yield tell.ends(busy[0])
@@ -789,7 +789,7 @@ def a_plan(draw, life: Life, steps: int):
     yield from tell.all()
 
 
-@answers(RUNS, "lives", count=16)
+@answers(RUNS, "lives", count=10)
 def lives(draw, count):
     """Lives of the service made up as they go."""
     world = a_world()

@@ -7,7 +7,6 @@ With CONFORMANCE_WHOLE set, texts and files are written whole instead of by thei
 """
 
 import asyncio
-import contextlib
 import copy
 import hashlib
 import json
@@ -213,13 +212,15 @@ class Life:
         self.working = asyncio.get_running_loop().create_task(self.service.run())
 
     async def stop(self):
-        """As the admin stops: its tasks first, then the programs they had started."""
+        """As the admin stops (its lifespan): its tasks are cancelled, the programs asked to stop, and the loop ends."""
+        left = [task for task in (self.working, self.service._measure_task) if task is not None]
         if self.working is not None:
             self.working.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self.working
-            self.working = None
         await self.service.close()
+        for task in left:
+            task.cancel()
+        await asyncio.gather(*left, return_exceptions=True)
+        self.working = None
 
     async def quiet(self):
         for _ in range(80):

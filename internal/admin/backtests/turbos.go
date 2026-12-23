@@ -110,7 +110,10 @@ func (r *Runs) askMeasure(first, last pytime.Date) error {
 	return nil
 }
 
+// measureTurbos makes the measures asked for until ctx is done. One cut by the end keeps its status, and reads as
+// interrupted from then on.
 func (r *Runs) measureTurbos(ctx context.Context) {
+	defer r.endMeasure()
 	for {
 		select {
 		case <-ctx.Done():
@@ -118,11 +121,18 @@ func (r *Runs) measureTurbos(ctx context.Context) {
 		case asked := <-r.asked:
 			why := r.measure(ctx, asked)
 			if ctx.Err() != nil {
-				return // left as it is: the next start says that it was interrupted
+				return
 			}
 			r.settleMeasure(why)
 		}
 	}
+}
+
+// endMeasure lets the next measure be asked for.
+func (r *Runs) endMeasure() {
+	r.line.mu.Lock()
+	defer r.line.mu.Unlock()
+	r.line.measuring, r.line.measure = false, nil
 }
 
 // measure runs the program that measures. It says why it failed, "" when it did not.

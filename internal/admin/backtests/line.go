@@ -295,7 +295,8 @@ func (r *Runs) make(ctx context.Context, one *making) {
 	}
 	ended, err := r.execute(ctx, one, request)
 	if ctx.Err() != nil {
-		return // the admin stops: the run is left as it is, and said to be interrupted at the next start
+		r.leaveCut(one)
+		return
 	}
 	if err == nil {
 		ended, err = r.end(one, ended)
@@ -346,6 +347,14 @@ func (r *Runs) leaveUnread(one *making) {
 	if err := one.run.setStatus("state", string(Failed), "error", "What was asked cannot be read"); err != nil {
 		r.Log.Error(fmt.Sprintf("Backtest %s failed outside the command itself: %v", one.run.id(), err))
 	}
+}
+
+// leaveCut takes out of the line a run that the admin's stop cut. What was written of it stays: it reads as interrupted
+// from then on, and is said to be at the next start.
+func (r *Runs) leaveCut(one *making) {
+	r.line.mu.Lock()
+	defer r.line.mu.Unlock()
+	r.line.done(one)
 }
 
 // execute runs a run's program until it ends.

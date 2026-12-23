@@ -22,7 +22,7 @@ func (f folder) list(name string) []*pyjson.Object {
 	return pyjson.Obj("rows", read(f.file(name))).Objects("rows")
 }
 
-// rows are those of a file of results.
+// rows are those of a file of results, never nil.
 func (r *Runs) rows(id, name string) ([]*pyjson.Object, error) {
 	run, err := r.folder(id)
 	if err != nil {
@@ -32,7 +32,10 @@ func (r *Runs) rows(id, name string) ([]*pyjson.Object, error) {
 	if content == nil {
 		return nil, ErrNoResults
 	}
-	return pyjson.Obj("rows", content).Objects("rows"), nil
+	if rows := pyjson.Obj("rows", content).Objects("rows"); rows != nil {
+		return rows, nil
+	}
+	return []*pyjson.Object{}, nil // there are none, which is not the same as none known
 }
 
 // Days are the days of a run, as it left them.
@@ -246,7 +249,10 @@ func each(ids []string, do func(id string) error) (made []string, left []Left, e
 
 // SetFavourites puts several runs among the favourites, or out of them.
 func (r *Runs) SetFavourites(ids []string, favourite bool) (changed []string, left []Left, err error) {
-	return each(ids, func(id string) error { return r.update(id, Changes{Favourite: &favourite}) })
+	return each(ids, func(id string) error {
+		_, err := r.Update(id, Changes{Favourite: &favourite})
+		return err
+	})
 }
 
 // Delete removes a run that neither waits nor is made.
