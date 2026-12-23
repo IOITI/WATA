@@ -9,6 +9,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -65,14 +66,14 @@ type listed struct {
 func main() {
 	folder := flag.String("o", "bin", "the folder the programs are built in, emptied first")
 	flag.Parse()
-	if err := build(*folder); err != nil {
+	if err := build(context.Background(), *folder); err != nil {
 		fmt.Fprintln(os.Stderr, "programs:", err)
 		os.Exit(1)
 	}
 }
 
-func build(folder string) error {
-	packages, err := list()
+func build(ctx context.Context, folder string) error {
+	packages, err := list(ctx)
 	if err != nil {
 		return err
 	}
@@ -87,7 +88,7 @@ func build(folder string) error {
 		return err
 	}
 	// The same code gives the same bytes wherever it is built: no path, no time, no commit of this machine.
-	command := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", folder+string(filepath.Separator), "./cmd/...")
+	command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", folder+string(filepath.Separator), "./cmd/...")
 	command.Env = append(os.Environ(), target...)
 	command.Stdout, command.Stderr = os.Stdout, os.Stderr
 	if err := command.Run(); err != nil {
@@ -139,8 +140,8 @@ func empty(folder string) error {
 }
 
 // list asks go list for the programs and every package they are made of, as built for the server.
-func list() (map[string]listed, error) {
-	command := exec.Command("go", "list", "-deps", "-json=ImportPath,Name,Dir,Standard,Module,GoFiles,EmbedFiles,Deps", "./cmd/...")
+func list(ctx context.Context) (map[string]listed, error) {
+	command := exec.CommandContext(ctx, "go", "list", "-deps", "-json=ImportPath,Name,Dir,Standard,Module,GoFiles,EmbedFiles,Deps", "./cmd/...")
 	command.Env = append(os.Environ(), target...)
 	command.Stderr = os.Stderr
 	output, err := command.Output()
@@ -216,7 +217,7 @@ func digest(name string, content []byte) string {
 			continue
 		}
 		if kind != token.RPAREN && kind != token.RBRACE && kind != token.RBRACK {
-			io.WriteString(hashed, separator)
+			hashed.Write([]byte(separator))
 		}
 		separator = ""
 		switch kind {
