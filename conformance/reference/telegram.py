@@ -231,14 +231,3 @@ def failures(draw, count):
         yield {"case": case, "requests": name(lambda: requests.post(url, data="{}", timeout=0.5)), "httpx": name(lambda: asyncio.run(direct(url)))}
         if wire:
             wire.close()
-
-
-@answers("internal/postgres", "glance", count=1)
-def glance(draw, count):
-    """What the bot's commands ask of the database, and how long that may take."""
-    from src.mq_telegram import commands
-
-    yield {
-        "statements": list(commands.STATEMENTS), "connects": commands.CONNECT_TIMEOUT_SECONDS,
-        "reads": commands.STATEMENT_TIMEOUT_SECONDS,
-    }

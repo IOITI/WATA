@@ -1,0 +1,8 @@
+{"body": "{\"a\": 1.5}", "status": 200, "kind": "application/json", "answer": "{\"a\":1.5}"}
+{"body": "NaN", "status": 500, "kind": "text/plain; charset=utf-8", "answer": "Internal Server Error"}
+{"body": "{\"a\": [Infinity]}", "status": 500, "kind": "text/plain; charset=utf-8", "answer": "Internal Server Error"}
+{"body": "\"\\ud800\"", "status": 500, "kind": "text/plain; charset=utf-8", "answer": "Internal Server Error"}
+{"body": "{\"\\udfff\": 1}", "status": 500, "kind": "text/plain; charset=utf-8", "answer": "Internal Server Error"}
+{"body": "[\"a\\ud83d\\ude00\"]", "status": 200, "kind": "application/json", "answer": "[\"a\ud83d\ude00\"]"}
+{"body": "\"\u00e9\"", "status": 200, "kind": "application/json", "answer": "\"\u00e9\""}
+{"body": "-Infinity", "status": 500, "kind": "text/plain; charset=utf-8", "answer": "Internal Server Error"}

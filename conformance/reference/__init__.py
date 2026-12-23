@@ -16,7 +16,8 @@ Those marked ``image=True`` are not (the C library's last digit in a logarithm, 
 are written there and nowhere else. CI's ``go`` job makes every answer again there, and fails when one differs from what
 is kept.
 
-Nothing WATA recorded is ever asked: the repository is public. The questions are made up, from a seed.
+Nothing WATA recorded is ever asked: the repository is public. The questions are made up, from a seed. And none leaves
+this machine: the command refuses it, and fails (``stay_here``).
 """
 
 import dataclasses

@@ -1,0 +1,300 @@
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}], \"__count\": 2}", "positions": ["9", "7"], "positions_error": "", "closed": ["9", "7"], "closed_error": "", "orders": ["9", "7"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}]}", "positions": ["9", "8", "8"], "positions_error": "", "closed": ["9", "8", "8"], "closed_error": "", "orders": ["9", "8", "8"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}, {\"PositionId\": \"8\"}]}", "positions": ["7", "7", "8"], "positions_error": "", "closed": ["7", "7", "8"], "closed_error": "", "orders": ["7", "7", "8"], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}], \"__count\": 3}", "positions": ["9", "9", "9"], "positions_error": "", "closed": ["9", "9", "9"], "closed_error": "", "orders": ["9", "9", "9"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}], \"__count\": 2}", "positions": ["7", "9"], "positions_error": "", "closed": ["7", "9"], "closed_error": "", "orders": ["7", "9"], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}], \"__count\": 3}", "positions": ["9", "9", "7"], "positions_error": "", "closed": ["9", "9", "7"], "closed_error": "", "orders": ["9", "9", "7"], "orders_error": ""}
+{"body": "{\"Data\": 0, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [null, {\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}]}", "positions": null, "positions_error": "AttributeError: 'NoneType' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'NoneType' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'NoneType' object has no attribute 'get'"}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 0, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"7\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]}", "positions": ["8", "8", "9"], "positions_error": "", "closed": ["8", "8", "9"], "closed_error": "", "orders": ["8", "8", "9"], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"7\"}]}", "positions": ["8", "7"], "positions_error": "", "closed": ["8", "7"], "closed_error": "", "orders": ["8", "7"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 3, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": null, "orders_error": "TypeError: 'int' object is not iterable"}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}], \"__count\": 2}", "positions": ["9", "8"], "positions_error": "", "closed": ["9", "8"], "closed_error": "", "orders": ["9", "8"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 0, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}]}", "positions": ["9"], "positions_error": "", "closed": ["9"], "closed_error": "", "orders": ["9"], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}]}", "positions": ["9"], "positions_error": "", "closed": ["9"], "closed_error": "", "orders": ["9"], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}], \"__count\": 1}", "positions": ["7"], "positions_error": "", "closed": ["7"], "closed_error": "", "orders": ["7"], "orders_error": ""}
+{"body": "[{\"PositionId\": \"7\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 0, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": null, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'NoneType' object is not iterable", "closed": null, "closed_error": "TypeError: 'NoneType' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}], \"__count\": 3}", "positions": ["8", "7", "9"], "positions_error": "", "closed": ["8", "7", "9"], "closed_error": "", "orders": ["8", "7", "9"], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}]}", "positions": ["9"], "positions_error": "", "closed": ["9"], "closed_error": "", "orders": ["9"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"7\"}], \"__count\": 3}", "positions": ["7", "8", "7"], "positions_error": "", "closed": ["7", "8", "7"], "closed_error": "", "orders": ["7", "8", "7"], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}]}", "positions": ["7", "7"], "positions_error": "", "closed": ["7", "7"], "closed_error": "", "orders": ["7", "7"], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": \"\", \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}]}", "positions": ["7"], "positions_error": "", "closed": ["7"], "closed_error": "", "orders": ["7"], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}], \"__count\": 1}", "positions": ["8"], "positions_error": "", "closed": ["8"], "closed_error": "", "orders": ["8"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}], \"__count\": 3}", "positions": ["9", "7", "9"], "positions_error": "", "closed": ["9", "7", "9"], "closed_error": "", "orders": ["9", "7", "9"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}], \"__count\": 2}", "positions": ["8", "8"], "positions_error": "", "closed": ["8", "8"], "closed_error": "", "orders": ["8", "8"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}]}", "positions": ["9"], "positions_error": "", "closed": ["9"], "closed_error": "", "orders": ["9"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}], \"__count\": 2}", "positions": ["7", "7"], "positions_error": "", "closed": ["7", "7"], "closed_error": "", "orders": ["7", "7"], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 3, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": null, "orders_error": "TypeError: 'int' object is not iterable"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}]}", "positions": ["9", "8"], "positions_error": "", "closed": ["9", "8"], "closed_error": "", "orders": ["9", "8"], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}]}", "positions": ["7", "9"], "positions_error": "", "closed": ["7", "9"], "closed_error": "", "orders": ["7", "9"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"7\"}]}", "positions": ["9", "8", "7"], "positions_error": "", "closed": ["9", "8", "7"], "closed_error": "", "orders": ["9", "8", "7"], "orders_error": ""}
+{"body": "{\"Data\": 3, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": null, "orders_error": "TypeError: 'int' object is not iterable"}
+{"body": "[null, {\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}]}", "positions": ["9", "9", "8"], "positions_error": "", "closed": ["9", "9", "8"], "closed_error": "", "orders": ["9", "9", "8"], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": \"\", \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": \"\", \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}], \"__count\": 1}", "positions": ["7"], "positions_error": "", "closed": ["7"], "closed_error": "", "orders": ["7"], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}]}", "positions": ["7", "9"], "positions_error": "", "closed": ["7", "9"], "closed_error": "", "orders": ["7", "9"], "orders_error": ""}
+{"body": "{\"Data\": 0, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}], \"__count\": 1}", "positions": ["8"], "positions_error": "", "closed": ["8"], "closed_error": "", "orders": ["8"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}]}", "positions": ["9"], "positions_error": "", "closed": ["9"], "closed_error": "", "orders": ["9"], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": 3, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'int' object is not iterable", "closed": null, "closed_error": "TypeError: 'int' object is not iterable", "orders": null, "orders_error": "TypeError: 'int' object is not iterable"}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "[{\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "[{\"PositionId\": \"8\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}]}", "positions": ["7", "9", "9"], "positions_error": "", "closed": ["7", "9", "9"], "closed_error": "", "orders": ["7", "9", "9"], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}]}", "positions": ["9", "9", "8"], "positions_error": "", "closed": ["9", "9", "8"], "closed_error": "", "orders": ["9", "9", "8"], "orders_error": ""}
+{"body": "[{\"PositionId\": \"7\"}, \"a\", {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, \"a\", {\"PositionId\": \"9\"}]}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}], \"__count\": 2}", "positions": ["8", "9"], "positions_error": "", "closed": ["8", "9"], "closed_error": "", "orders": ["8", "9"], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": {}, \"__count\": 1}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [], \"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": []}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": null, \"__count\": 1}", "positions": null, "positions_error": "TypeError: 'NoneType' object is not iterable", "closed": null, "closed_error": "TypeError: 'NoneType' object is not iterable", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": \"a\", \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}, {\"PositionId\": \"8\"}], \"__count\": 3}", "positions": ["9", "7", "8"], "positions_error": "", "closed": ["9", "7", "8"], "closed_error": "", "orders": ["9", "7", "8"], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}], \"__count\": 1}", "positions": ["8"], "positions_error": "", "closed": ["8"], "closed_error": "", "orders": ["8"], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}], \"__count\": 2}", "positions": ["8", "8"], "positions_error": "", "closed": ["8", "8"], "closed_error": "", "orders": ["8", "8"], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}]}", "positions": ["7"], "positions_error": "", "closed": ["7"], "closed_error": "", "orders": ["7"], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}], \"__count\": 3}", "positions": ["7", "8", "8"], "positions_error": "", "closed": ["7", "8", "8"], "closed_error": "", "orders": ["7", "8", "8"], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}]}", "positions": ["7", "7"], "positions_error": "", "closed": ["7", "7"], "closed_error": "", "orders": ["7", "7"], "orders_error": ""}
+{"body": "{\"Data\": [\"a\"], \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "[{\"PositionId\": \"7\"}, {\"PositionId\": \"7\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{\"__count\": 0}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "null", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "{}", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "0", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[]", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "[{\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": \"a\", \"__count\": 1}", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "\"\"", "positions": [], "positions_error": "", "closed": [], "closed_error": "", "orders": [], "orders_error": ""}
+{"body": "\"a text\"", "positions": null, "positions_error": "AttributeError: 'str' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'str' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'str' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"7\"}]}", "positions": ["9", "7"], "positions_error": "", "closed": ["9", "7"], "closed_error": "", "orders": ["9", "7"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, [\"a\"]], \"__count\": 2}", "positions": null, "positions_error": "AttributeError: 'list' object has no attribute 'get'", "closed": null, "closed_error": "AttributeError: 'list' object has no attribute 'get'", "orders": null, "orders_error": "AttributeError: 'list' object has no attribute 'get'"}
+{"body": "{\"Data\": [{\"PositionId\": \"9\"}, {\"PositionId\": \"8\"}]}", "positions": ["9", "8"], "positions_error": "", "closed": ["9", "8"], "closed_error": "", "orders": ["9", "8"], "orders_error": ""}
+{"body": "{\"Data\": [{\"PositionId\": \"8\"}, {\"PositionId\": \"8\"}, {\"PositionId\": \"9\"}]}", "positions": ["8", "8", "9"], "positions_error": "", "closed": ["8", "8", "9"], "closed_error": "", "orders": ["8", "8", "9"], "orders_error": ""}

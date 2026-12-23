@@ -17,30 +17,58 @@ import (
 )
 
 // Len is len(text): how many characters it has.
-func Len(text string) int { return utf8.RuneCountInString(text) }
+func Len(text string) int {
+	n := utf8.RuneCountInString(text)
+	for at := strings.IndexByte(text, halfMark); at >= 0; at = strings.IndexByte(text, halfMark) {
+		if text = text[at:]; isHalf(text) {
+			n -= 2 // each of its three bytes was counted
+		}
+		text = text[1:]
+	}
+	return n
+}
 
 // Head is text[:n]: its first n characters, or all of it when it has fewer.
 func Head(text string, n int) string {
 	if len(text) <= n {
 		return text
 	}
-	for i := range text {
-		if n == 0 {
-			return text[:i]
-		}
-		n--
+	at := 0
+	for ; n > 0 && at < len(text); n-- {
+		_, size := first(text[at:])
+		at += size
 	}
-	return text
+	return text[:at]
 }
 
 // Tail is text[-n:], n being 1 at least: its last n characters, or all of it when it has fewer.
 func Tail(text string, n int) string {
 	at := len(text)
 	for ; n > 0 && at > 0; n-- {
+		if at >= 3 && isHalf(text[at-3:]) {
+			at -= 3
+			continue
+		}
 		_, size := utf8.DecodeLastRuneInString(text[:at])
 		at -= size
 	}
 	return text[at:]
+}
+
+// Half of a pair of UTF-16 is a character to Python, which JSON may hold ("\ud800") and no file. pyjson keeps it as the
+// three bytes UTF-8 would give it, which Go takes for three characters: this is the first of them.
+const halfMark = 0xed
+
+func isHalf(text string) bool {
+	return len(text) >= 3 && text[0] == halfMark && text[1] >= 0xa0 && text[1] < 0xc0 && text[2]&0xc0 == 0x80
+}
+
+// first is a text's first character, and how many bytes it takes.
+func first(text string) (rune, int) {
+	if isHalf(text) {
+		return 0xd000 | rune(text[1]&0x3f)<<6 | rune(text[2]&0x3f), 3
+	}
+	return utf8.DecodeRuneInString(text)
 }
 
 // IsSpace is Python's isspace() of one character: Go's, and the four separators of ASCII.
@@ -92,7 +120,10 @@ func Unquote(text string) string {
 }
 
 // SplitLines is text.splitlines(). Python ends a line at a form feed, at U+2028 and at seven others too.
-func SplitLines(text string) []string {
+func SplitLines(text string) []string { return linesOf(text, false) }
+
+// linesOf is text.splitlines(keepends).
+func linesOf(text string, keepEnds bool) []string {
 	lines := []string{}
 	start := 0
 	for i := 0; i < len(text); {
@@ -107,8 +138,12 @@ func SplitLines(text string) []string {
 			i += size
 			continue
 		}
-		lines = append(lines, text[start:i])
+		end := i
 		i += size
+		if keepEnds {
+			end = i
+		}
+		lines = append(lines, text[start:end])
 		start = i
 	}
 	if start < len(text) {
@@ -127,7 +162,7 @@ func Repr(text string) string {
 	b := make([]byte, 0, len(text)+2)
 	b = append(b, quote)
 	for i := 0; i < len(text); {
-		r, size := utf8.DecodeRuneInString(text[i:])
+		r, size := first(text[i:])
 		switch {
 		case r == rune(quote) || r == '\\':
 			b = append(b, '\\', byte(r))
