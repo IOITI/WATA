@@ -24,10 +24,10 @@ import (
 // Go beside Python: the same calls, drawn from a seed, made to the managers of src/database/postgres.py on one schema and
 // to this package on another. Everything they give is compared, then every row of every table.
 //
-//	go test ./internal/postgres/ -run Beside -args -draws 50 -calls 400      many more of them, for one run
+//	go test ./internal/postgres/ -run Beside -args -draws 50 -calls 800      many more of them, for one run
 var (
 	draws = flag.Int("draws", 2, "how many sequences of calls each group of tables is given")
-	calls = flag.Int("calls", 150, "how many calls a sequence holds")
+	calls = flag.Int("calls", 400, "how many calls a sequence holds")
 )
 
 const managers = "src.database.postgres:"
@@ -37,11 +37,11 @@ type beside struct {
 	*rand.Rand
 	t      *testing.T
 	db     *postgres.DB // ours
+	theirs *postgres.DB // on the tables of the Python
 	python *postgrestest.Python
 	rows   [2]*pgx.Conn // ours, then the Python's
 	began  time.Time
 	made   []string // the calls so far, for what goes wrong
-	starts []int64  // the ten seconds drawn so far, for the recorders' bars
 	// opened gives a row with what is sealed in it opened, since nothing is sealed twice the same.
 	opened func(table, row string) string
 }
@@ -73,11 +73,11 @@ func newBeside(t *testing.T, seed uint64, made func(testing.TB) *postgrestest.Da
 	}
 	ours, theirs := made(t), made(t)
 	b := &beside{
-		Rand: rand.New(rand.NewPCG(seed, 20261223)), t: t, db: ours.Open(t, nil), python: theirs.Python(t),
+		Rand: rand.New(rand.NewPCG(seed, 20261223)), t: t, db: ours.Open(t, nil), theirs: theirs.Open(t, nil), python: theirs.Python(t),
 		rows: [2]*pgx.Conn{ours.Connect(t), theirs.Connect(t)}, began: time.Now().Add(-time.Second),
 		opened: func(_, row string) string { return row },
 	}
-	for _, db := range []*postgres.DB{b.db, theirs.Open(t, nil)} {
+	for _, db := range []*postgres.DB{b.db, b.theirs} {
 		if err := tables(db, t.Context()); err != nil {
 			t.Fatal(err)
 		}
@@ -263,7 +263,13 @@ func orNone[T any](b *beside, in int, value T) *T {
 	return &value
 }
 
-func (b *beside) id(kind string) string { return fmt.Sprintf("%s %d", kind, b.IntN(20)) }
+func (b *beside) id(kind string) string {
+	of := 20
+	if kind == "position" { // whose row is written once, and says the most
+		of = 60
+	}
+	return fmt.Sprintf("%s %d", kind, b.IntN(of))
+}
 
 func (b *beside) price() float64 { return pynum.Round(b.Float64()*20, 2) }
 

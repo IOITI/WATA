@@ -71,14 +71,19 @@ func firstOfMonth(day pytime.Date, later int) pytime.Date {
 	return pytime.NewDate(year, month+time.Month(later), 1)
 }
 
+// month is the partition of the month so many months after that of a day: its name, its first day, and that of the next.
+func (r recorder) month(day pytime.Date, later int) (name string, first, next pytime.Date) {
+	first = firstOfMonth(day, later)
+	return r.bars + first.Format("_y2006m01"), first, firstOfMonth(first, 1)
+}
+
 // makeMonths makes the partitions of a day's month and of the next, so that a bar never comes to a month without one. Their
 // bounds are in UTC, whatever the session's zone: a bar belongs to the month it starts in there.
 func (db *DB) makeMonths(ctx context.Context, r recorder, today pytime.Date) error {
 	for later := range 2 {
-		first, next := firstOfMonth(today, later), firstOfMonth(today, later+1)
+		name, first, next := r.month(today, later)
 		_, err := db.exec(ctx, fmt.Sprintf(
-			"CREATE TABLE IF NOT EXISTS %s_y%s PARTITION OF %s FOR VALUES FROM ('%s 00:00:00+00') TO ('%s 00:00:00+00')",
-			r.bars, first.Format("2006m01"), r.bars, first, next))
+			"CREATE TABLE IF NOT EXISTS %s PARTITION OF %s FOR VALUES FROM ('%s 00:00:00+00') TO ('%s 00:00:00+00')", name, r.bars, first, next))
 		if err != nil {
 			return err
 		}
