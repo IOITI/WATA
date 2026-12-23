@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net"
@@ -30,8 +31,9 @@ func Failed(err error) bool {
 const stopped = "57014"
 
 // inWords says a failure as the services' lines do: what the server refused in its own words, with its detail and its
-// hint, and a failed connection on one line, where pgx writes one for each address it tried. A command stopped once its
-// context had ended failed for that, whatever the server says of it.
+// hint; a connection that could not be made, or that was lost, in Python's words, or on one line where it has none, pgx
+// writing one for each address it tried. A command stopped once its context had ended failed for that, whatever the server
+// says of it.
 func inWords(ctx context.Context, err error) error {
 	var refused *pgconn.PgError
 	var failed *pgconn.ConnectError
@@ -40,8 +42,9 @@ func inWords(ctx context.Context, err error) error {
 		return nil
 	case errors.As(err, &refused) && refused.Code == stopped && ctx.Err() != nil:
 		return &failure{ctx.Err().Error(), ctx.Err()}
-	case errors.As(err, &failed):
-		return &failure{strings.Join(strings.Fields(err.Error()), " "), err}
+	case errors.As(err, &failed), lost(err):
+		kind, words := Words(err)
+		return &failure{strings.Join(strings.Fields(cmp.Or(words, kind)), " "), err}
 	case errors.As(err, &refused):
 		words := refused.Message
 		if refused.Detail != "" {

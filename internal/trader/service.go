@@ -65,8 +65,8 @@ type rows interface {
 
 // Run is the trader: it handles the signals until ctx ends, then finishes the one in hand and writes down what it did.
 func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
-	version := program.Version()
-	log.Info(fmt.Sprintf("--- Starting WATA Async Trader v%s ---", version))
+	version, main := program.Version(), logging.Named(log.Logger, mainLog)
+	main.Info(fmt.Sprintf("--- Starting WATA Async Trader v%s ---", version))
 	sender := telegram.NewSender(c, log.Logger)
 	if err := sender.Connect(ctx); err != nil {
 		return err
@@ -77,17 +77,18 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 		return nil
 	}
 	if ctx.Err() != nil { // stopped while it started: nothing was in hand
-		log.Info(shuttingDown)
+		main.Info(shuttingDown)
 		return nil
 	}
-	log.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
+	main.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
 	_ = sender.Send(ctx, "CRITICAL STARTUP FAILURE: "+err.Error())
-	log.Info(shuttingDown)
+	main.Info(shuttingDown)
 	return err
 }
 
 func run(ctx context.Context, c *config.Config, version string, say func(ctx context.Context, text string) error, log *logging.Log) error {
-	log.Info("Connecting to PostgreSQL...")
+	main := logging.Named(log.Logger, mainLog)
+	main.Info("Connecting to PostgreSQL...")
 	db, err := postgres.FromConfig(c, log.Logger)
 	if err != nil {
 		return err
@@ -113,13 +114,13 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 		return wrong
 	}
 
-	log.Info("Initialising Saxo API client...")
+	main.Info("Initialising Saxo API client...")
 	exchange, err := access.Open(ctx, access.Options{Reader: reader, Credentials: credentials, Rows: db, Log: log})
 	if err != nil {
 		return err
 	}
 	defer exchange.Close()
-	log.Info("Saxo account read (its keys are kept out of the logs)")
+	main.Info("Saxo account read (its keys are kept out of the logs)")
 
 	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
 	defer queue.Close()
@@ -154,9 +155,9 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err := say(ctx, fmt.Sprintf("WATA Async Trader v%s is running (%s on %s/latest-signals).", version, mode, signals.address)); err != nil {
 		return err
 	}
-	log.Info(fmt.Sprintf("Trader startup complete. Waiting for signals (%s)...", mode))
+	main.Info(fmt.Sprintf("Trader startup complete. Waiting for signals (%s)...", mode))
 	t.run(ctx, signals, newInbox(c, t.journal, t.log))
-	log.Info(shuttingDown)
+	main.Info(shuttingDown)
 	return nil
 }
 

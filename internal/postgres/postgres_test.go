@@ -264,7 +264,7 @@ func TestABalanceThatCannotBeKeptIsSaidAndStopsNothing(t *testing.T) {
 	}
 	defer db.Close()
 	db.RecordBalance(t.Context(), pytime.NewDate(2026, 11, 3), 1000)
-	for _, want := range []string{"level=ERROR", `msg="Failed to record the account balance: `, "connection refused", "src.database.postgres"} {
+	for _, want := range []string{"level=ERROR", `msg="Failed to record the account balance: `, "Connection refused", "src.database.postgres"} {
 		if !strings.Contains(lines.String(), want) {
 			t.Errorf("no %s in: %s", want, &lines)
 		}
