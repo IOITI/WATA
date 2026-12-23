@@ -11,6 +11,9 @@ from datetime import date, timedelta
 from conformance.reference import answers, heard
 
 TRADES = "internal/trades"
+ROBUSTNESS = "internal/backtest/robustness"
+
+ROBUSTNESS_TESTS = "tests/test_backtest_robustness.py"
 
 REASONS = (
     "Performance (Stoploss (-15%) hit at -16.2%)", "Performance (Takeprofit (60%) hit at 61%)", "Performance (Trailing Stop: peak 9.1%, now 0.8%)",
@@ -118,3 +121,129 @@ def holding(draw, count):
     for number in range(count):
         seconds = [None, -0.0, -1e-9, 300.0, 899.9999, 900.0, 3600.0, 14_400.0, float("inf")][number] if number < 9 else draw.uniform(-100, 20_000)
         yield {"seconds": seconds, "labels": list(HOLDING_LABELS), "want": holding_bucket(seconds)}
+
+
+# ── whether a result holds ──
+
+
+@heard(ROBUSTNESS, "risk", "src.backtest.robustness:risk_figures", ROBUSTNESS_TESTS)
+def risk_asked(day_percents, trades):
+    from src.backtest.robustness import daily_sharpe, risk_figures
+
+    return {"days": written(day_percents), "trades": written(trades), "sharpe": daily_sharpe(day_percents), "want": written(risk_figures(day_percents, trades))}
+
+
+@answers(ROBUSTNESS, "risk", count=110)
+def risk(draw, count):
+    for _ in range(count):
+        trades = []
+        for _ in range(draw.choice((0, 1, 2, 8, 25))):
+            result = a_result(draw)
+            trade = {"performance_percent": result, "max_performance_percent": draw.choice((max(result, 0.0), round(abs(result) + draw.uniform(0, 5), 2), 0.0, None)),
+                     "holding_seconds": draw.choice((None, 0, 45, draw.randint(1, 30_000)))}
+            for name in ("max_performance_percent", "holding_seconds"):
+                if draw.random() < 0.05:
+                    del trade[name]
+            trades.append(trade)
+        days = some_results(draw, 140)
+        if draw.random() < 0.03 and days:
+            days[draw.randrange(len(days))] = -100.0
+        yield risk_asked(days, trades)
+    # Results too far apart for a ratio.
+    yield risk_asked([1.0], [{"performance_percent": 1e200, "max_performance_percent": 1e-200}, {"performance_percent": -1e-200}])
+
+
+def some_curves(draw, least: int, most: int) -> list[dict]:
+    """What the combinations of a sweep made each day: some of them the same, or nearly, some days missing from some."""
+    days = some_days(draw.choice((0, 1, 3, 7, 8, 9, 11, 16, 20, 29)))
+    curves = []
+    for _ in range(draw.randint(least, most)):
+        if curves and draw.random() < 0.25:
+            before = draw.choice(curves)
+            curves.append(dict(before) if draw.random() < 0.5 else {day: percent + draw.choice((0.0, 0.0, 0.01)) for day, percent in before.items()})
+            continue
+        steady = draw.choice((None, None, None, 0.0, 0.5, -1.0))
+        curves.append({day: a_result(draw) if steady is None else steady for day in days if draw.random() < 0.97})
+    return curves
+
+
+@heard(ROBUSTNESS, "walk_forward", "src.backtest.robustness:walk_forward", ROBUSTNESS_TESTS)
+def walk_forward_asked(curves, train_days, test_days, values=None):
+    from src.backtest.robustness import walk_forward
+
+    return {"curves": written(curves), "train": train_days, "test": test_days, "values": written(values),
+            "want": written(walk_forward(curves, train_days, test_days, values=values))}
+
+
+@answers(ROBUSTNESS, "walk_forward", count=50)
+def walked_forward(draw, count):
+    for _ in range(count):
+        curves = some_curves(draw, 0 if draw.random() < 0.1 else 1, 6)
+        values = draw.choice((None, [[place, round(place * 0.5, 1)] for place in range(len(curves))], [["é", None, True]] * len(curves)))
+        yield walk_forward_asked(curves, draw.choice((0, 1, 2, 3, 5, 10)), draw.choice((0, 1, 2, 3, 5)), values)
+
+
+@heard(ROBUSTNESS, "overfitting", "src.backtest.robustness:pbo", ROBUSTNESS_TESTS)
+def overfitting_asked(curves, splits=8):
+    from src.backtest.robustness import pbo
+
+    return {"curves": written(curves), "want": written(pbo(curves, splits=splits))} if splits == 8 else None
+
+
+@answers(ROBUSTNESS, "overfitting", count=50)
+def overfitting(draw, count):
+    for _ in range(count):
+        yield overfitting_asked(some_curves(draw, 1, 7))
+
+
+@heard(ROBUSTNESS, "deflated", "src.backtest.robustness:deflated_sharpe", ROBUSTNESS_TESTS)
+def deflated_asked(day_percents, trials, trial_sharpes=None):
+    from src.backtest.robustness import deflated_sharpe
+
+    return {"days": written(day_percents), "trials": trials, "others": trial_sharpes, "want": written(deflated_sharpe(day_percents, trials, trial_sharpes=trial_sharpes))}
+
+
+@answers(ROBUSTNESS, "deflated", count=150)
+def deflated(draw, count):
+    from src.backtest.robustness import deflated_sharpe
+
+    for _ in range(count):
+        days = some_results(draw, 70)
+        if draw.random() < 0.4:  # a run that wins most of its days, so that its chance is not nothing
+            days = [round(percent * 0.3 + draw.uniform(0, 1.2), 2) for percent in days]
+        if draw.random() < 0.05:  # four days in twenty far above the others: a ratio whose own spread is nothing
+            spread = draw.uniform(0.1, 3)
+            mean = 4 / 3 * spread * (20 / 19) ** 0.5
+            days = [mean + 2 * spread] * 4 + [mean - spread / 2] * 16
+        trials = draw.choice((0, 1, 1, 2, 3, 20, 64, 500, 100_000, -4))
+        if draw.random() < 0.05:  # a chance a hair under what is not taken for luck
+            days, trials = [draw.gauss(0, 1) for _ in range(40)], 1
+            while (deflated_sharpe(days, trials) or {"probability": 0})["probability"] < 0.946:
+                days = [percent + 0.01 for percent in days]
+        others = draw.choice((None, [], [0.1], [None, 0.2], [0.3, 0.3, 0.3], [draw.choice((None, draw.uniform(-0.6, 0.6))) for _ in range(draw.randint(2, 20))]))
+        yield deflated_asked(days, trials, others)
+
+
+@answers(ROBUSTNESS, "chance", count=150)
+def chance(draw, count):
+    """
+    The deflated ratio itself and the best of so many trials, before they are rounded: its own logarithms and powers are the C
+    library's, whose last digit is not everywhere the same.
+    """
+    from src.backtest.robustness import deflated_sharpe_probability, expected_maximum_sharpe
+
+    asked = [(2.5 / 250 ** 0.5, 1250, 100, 0.5 / 250, -3, 10)]  # Bailey and López de Prado's own example
+    asked += [(draw.uniform(-1, 1), draw.choice((0, 1, 2, draw.randint(0, 500), draw.randint(0, 500))), draw.choice((-1, 1, 2, 3, 64, 5000)), draw.choice((-0.1, 0.0, draw.uniform(0, 0.2))),
+               draw.uniform(-6, 6), draw.uniform(1, 40)) for _ in range(count - 1)]
+    for sharpe, days, trials, variance, skew, kurtosis in asked:
+        yield {"sharpe": float(sharpe), "days": days, "trials": trials, "variance": float(variance), "skew": float(skew), "kurtosis": float(kurtosis),
+               "best": expected_maximum_sharpe(trials, variance), "want": deflated_sharpe_probability(sharpe, days, trials, variance, skew, kurtosis)}
+
+
+@answers(ROBUSTNESS, "redrawn", count=40)
+def redrawn(draw, count):
+    from src.backtest.robustness import monte_carlo_drawdown, without_best_days
+
+    for _ in range(count):
+        days = some_results(draw, 90)
+        yield {"days": written(days), "drawdown": written(monte_carlo_drawdown(days)), "without_best": written(without_best_days(days))}
