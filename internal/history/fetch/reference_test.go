@@ -85,7 +85,7 @@ type server struct {
 func (s *server) fetch(_ context.Context, url string) ([]byte, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	key := strings.TrimPrefix(url, baseURL+"/")
+	key := strings.TrimPrefix(url, address()+"/")
 	s.asked = append(s.asked, key)
 	s.times[key]++
 	answer, listed := s.served[key]
