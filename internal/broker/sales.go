@@ -347,8 +347,8 @@ func (s *Sales) closeOne(ctx context.Context, held saxo.Position, one Unsold, la
 	if !s.Claim(one.PositionID) {
 		return
 	}
+	trace, err := s.Sell(saxo.WhenInLine(ctx, onItsWay), held, one.PositionID, one.Direction, one.Reason)
 	onItsWay()
-	trace, err := s.Sell(ctx, held, one.PositionID, one.Direction, one.Reason)
 	if err != nil {
 		s.Release(one.PositionID)
 		s.log().Error(fmt.Sprintf("Failed closing %s: %s", one.PositionID, err))

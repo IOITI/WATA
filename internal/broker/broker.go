@@ -144,6 +144,9 @@ func (b *Broker) place(ctx context.Context, body, order *pyjson.Object, why Why,
 		}
 		return "", saxo.OrderRefused(body, err)
 	}
+	if answer == nil && why.Purpose == ToProtect {
+		answer = &pyjson.Object{} // as an empty answer to a stop is written down
+	}
 	id := idIn(answer)
 	if id == "" {
 		err := saxo.OrderUnnamed(body, answer)
