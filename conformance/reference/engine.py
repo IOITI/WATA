@@ -570,8 +570,8 @@ class Story:
         }
 
 
-# The stories kept, by their kind and the seed of their draw: few, and between them they go each way the code has
-# (all that 400 drawn stories do).
+# The stories kept, by their kind and the seed of their draw: few, chosen to go nearly every way the code has. The others
+# need a thousand drawn ones (--scale 50).
 CHOSEN = (
     (7, 9), (7, 0), (18, 0), (2, 10), (0, 1), (15, 0), (5, 1), (7, 4), (13, 9), (18, 9), (4, 10), (2, 7), (16, 3), (9, 4), (17, 6), (5, 2), (1, 0), (18, 6),
 )
