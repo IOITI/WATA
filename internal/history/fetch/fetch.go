@@ -27,7 +27,6 @@ import (
 )
 
 const (
-	baseURL = "https://datafeed.dukascopy.com/datafeed"
 	// Symbol is Dukascopy's name of the US Tech 100.
 	Symbol = "USATECHIDXUSD"
 	// Prices are whole numbers in the files: thousandths of a point.
@@ -86,7 +85,7 @@ type Source struct {
 func (s Source) url(hour time.Time) string {
 	hour = hour.UTC()
 	// Months are counted from zero in the address.
-	return fmt.Sprintf("%s/%s/%d/%02d/%02d/%02dh_ticks.bi5", baseURL, s.Symbol, hour.Year(), hour.Month()-1, hour.Day(), hour.Hour())
+	return fmt.Sprintf("%s/%s/%d/%02d/%02d/%02dh_ticks.bi5", address(), s.Symbol, hour.Year(), hour.Month()-1, hour.Day(), hour.Hour())
 }
 
 // RawPath is where an hour's file is kept.

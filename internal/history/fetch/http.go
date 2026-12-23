@@ -48,7 +48,7 @@ func fetchOver(client *http.Client, most int, silence time.Duration) Fetch {
 		if response.StatusCode < 200 || response.StatusCode > 299 {
 			return nil, false, fmt.Errorf("the server answered %s", response.Status)
 		}
-		if response.Request.URL.Scheme != "https" {
+		if response.Request.URL.Scheme != scheme() {
 			return nil, false, fmt.Errorf("sent elsewhere than over HTTPS: %s", response.Request.URL.Hostname())
 		}
 		var body []byte
