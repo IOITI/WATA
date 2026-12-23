@@ -43,6 +43,7 @@ FALLS = Trouble(jumps=0.0, ends=0.0, silences=(0,), calm=(12, 20), steps=(12, 25
 LOST = Trouble(cut=0.8, jumps=0.02, stays=0.4, levels=(60, 150, 400))
 AWAY = Trouble(away=0.03, gaps=(5, 40, 90), frozen=0.05, holes=0.02)
 STILL = Trouble(silences=(4, 9), frozen=0.08, stays=0.4)  # the same quote on both sides of a silence
+LEAPS = Trouble(jumps=0.15, levels=(300, 400, 600), ends=0.0)
 TROUBLES = (HOLES, FROZEN, KNOCKS, SILENT, FALLS, FALLS, LOST, AWAY, STILL)
 
 
@@ -67,6 +68,7 @@ class Day:
     turbos: list[Turbo]
     # The boundaries the recorder was listening at, None when it says nothing of the day.
     listened: set[int] | None
+    moments: list[int] = dataclasses.field(default_factory=list)  # the ten seconds of its session
 
 
 def day_bounds(day: date, zone: str) -> tuple[int, int]:
@@ -75,12 +77,17 @@ def day_bounds(day: date, zone: str) -> tuple[int, int]:
     return midnight(day), midnight(day + timedelta(days=1))
 
 
-def a_walk(draw, start: int, bars: int, level: float, trouble: Trouble = USUAL) -> list[tuple]:
-    """The index, ten seconds at a time: calm, then not, a jump now and then, some seconds without a quote."""
-    rows, step, away = [], draw.choice(trouble.calm), 0
+def a_walk(draw, start: int, bars: int, level: float, trouble: Trouble = USUAL, cut: int | None = None) -> tuple[list[tuple], list[tuple]]:
+    """
+    The index, ten seconds at a time: calm, then not, a jump now and then. Where it went, and what its feed says of it:
+    some seconds without a quote. It goes far once the recorder has stopped.
+    """
+    rows, seen, step, away = [], [], draw.choice(trouble.calm), 0
     for place in range(bars):
         if draw.random() < 0.01:
             step = draw.choice(trouble.steps)
+        if cut is not None and start + place * STEP >= cut:
+            step = 40
         if draw.random() < trouble.jumps:
             level += draw.choice((-1, 1)) * draw.uniform(60, 250)
         opened = round(level, 1)
@@ -93,10 +100,10 @@ def a_walk(draw, start: int, bars: int, level: float, trouble: Trouble = USUAL) 
         if draw.random() < 0.004:
             ask = (None, None, None, None)
         away = max(0, away - 1) or (draw.choice(trouble.gaps) if draw.random() < trouble.away else 0)
-        if away:
-            continue  # the feed was not there
         rows.append((start + place * STEP, *bid, *ask, quotes))
-    return rows
+        if not away:
+            seen.append(rows[-1])
+    return rows, seen
 
 
 def a_turbo(draw, number: int, direction: str, level: float) -> Turbo:
@@ -150,15 +157,16 @@ def a_day(draw, day: date, zone: str, *, hour: int, minutes: int, level: float, 
     opens = int(pytz.timezone(zone).localize(datetime(day.year, day.month, day.day, hour)).timestamp())
     if before is not None and before.index:
         level = before.index[-1][4]
-    index = a_walk(draw, opens, minutes * 60 // STEP, level, trouble)
     moments = [opens + place * STEP for place in range(minutes * 60 // STEP)]
+    cut = draw.choice(moments[len(moments) // 2:]) if moments and draw.random() < trouble.cut else None
+    walk, index = a_walk(draw, opens, len(moments), level, trouble, cut)
     silent: set[int] = set()
     for _ in range(draw.choice(trouble.silences)):
         if moments:
             begins = draw.choice(moments)
             silent |= set(range(begins, begins + STEP * draw.choice((1, 3, 12, 60)), STEP))
-    if moments and draw.random() < trouble.cut:
-        silent |= set(range(draw.choice(moments[len(moments) // 2:]), end, STEP))
+    if cut is not None:
+        silent |= set(range(cut, end, STEP))
     if before is None:
         known = []
         for number in range(turbos):
@@ -167,9 +175,9 @@ def a_day(draw, day: date, zone: str, *, hour: int, minutes: int, level: float, 
             known.append(a_turbo(draw, number + 1, direction, round(level - away if direction == "long" else level + away, draw.choice((0, 1)))))
     else:
         known = [one for one in before.turbos if draw.random() < trouble.stays]
-    found = [quoted(draw, one, index, silent, trouble) for one in known]
+    found = [quoted(draw, one, walk, silent, trouble) for one in known]
     listened = {moment for moment in moments if moment not in silent} if draw.random() < 0.8 else None
-    return Day(day, start, end, index, [one for one in found if one.bars], listened)
+    return Day(day, start, end, index, [one for one in found if one.bars], listened, moments)
 
 
 def some_days(draw, first: date, zone: str, count: int, *, hour: int, minutes: int, level: float, turbos: int,
