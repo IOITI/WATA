@@ -5,8 +5,11 @@ tests make too: a question holds the seed alone.
 """
 
 import asyncio
+import calendar
 import contextlib
+import csv
 import dataclasses
+import gzip
 import hashlib
 import io
 import json
@@ -14,7 +17,9 @@ import os
 import random
 import sys
 import tempfile
+import time
 from pathlib import Path
+from unittest import mock
 
 from conformance.reference import answers
 from conformance.reference.pine_runs import HELLO, STAND_IN, a_number_or_a_text
@@ -212,7 +217,7 @@ def lines(steps) -> list:
     return [["say", '{"id": @id, ' + json.dumps(steps)[1:]]]
 
 
-def the_part(draw, session, runs) -> list:
+def the_part(draw, session, runs, *, dies=0.04) -> list:
     """The part of the runner that these runs will speak to, written on the bars each will give it."""
     part, answered = [HELLO], set()
     for run in runs:
@@ -234,7 +239,7 @@ def the_part(draw, session, runs) -> list:
         if end < 0.06:
             part.append([["say", '{"id": @id, "error": {"message": "Undeclared", "line": 3}}']])
             continue
-        if end < 0.1:
+        if end < 0.06 + dies:
             part.append([["complain", "FATAL ERROR: heap\n"], ["exit", 134]])
             break
         part.append(lines(a_reply(draw, bars, run["span"], run["detail"])))
@@ -314,3 +319,119 @@ def sessions(draw, count):
             again = [dict(run) for run in runs[:2]]
             runs += ([{"spoil": draw.choice(("", "{", "é"))}] if draw.random() < 0.3 else []) + again
         yield session_asked(draw, program, prices, runs, lean=draw.random() < 0.5, messages=draw.random() < 0.3, kept=kept)
+
+
+# ── the command ──
+
+SAVED = "2026-10-12T00:00:00Z"
+UP = "//@version=6\nindicator('Up and down')\nimport U/Lib/1 as l\n"
+LIB = "//@version=6\nlibrary('Lib') // é\n"
+FORMER = "//@version=6\nindicator('Up')\nplot(close)\n"
+PLAIN = "//@version=6\nstrategy('Plain')\n"
+
+
+def a_folder() -> dict:
+    """The files of a folder of scripts and rules, by their names."""
+    files = {}
+    for letter, name, kind, sources in (("a", "Up and down", "indicator", (FORMER, UP)), ("b", "Lib", "library", (LIB,)), ("c", "Plain", "strategy", (PLAIN,))):
+        versions = [{"number": place + 1, "saved_at": SAVED, "size": len(source.encode()), "sha256": digest(source)} for place, source in enumerate(sources)]
+        files[f"scripts/{letter * 12}/script.json"] = json.dumps({
+            "id": letter * 12, "name": name, "description": "", "kind": kind, "pine_version": 6, "library_name": name if kind == "library" else None, "imports": [],
+            "version": len(sources), "versions": versions, "created_at": SAVED, "updated_at": SAVED})
+        files.update({f"scripts/{letter * 12}/v{place + 1:04d}.pine": source for place, source in enumerate(sources)})
+    rule = {**RULE, "id": "1" * 12, "name": "Trend", "asset": {"provider": "dukascopy", "key": "us100"}, "bars": {"type": "time", "timeframe": "5"}, "inputs": [],
+            "alerts": [{"title": "Up", "action": "long"}, {"title": "Down", "action": "close-position"}], "alert_calls": "message", "confidence_plot": "Conf", "mode": "live",
+            "script": {"id": "a" * 12, "version": 2, "sha256": digest(UP)}, "libraries": [{"name": "Lib", "id": "b" * 12, "version": 1, "sha256": digest(LIB)}]}
+    files["rules.json"] = json.dumps({"rules": [
+        rule, {**rule, "id": "2" * 12, "name": "Changed", "script": {"id": "a" * 12, "version": 2, "sha256": "0" * 64}},
+        {**rule, "id": "3" * 12, "name": "A day less", "history_days": 0, "side": "ask"}, {**rule, "id": "4" * 12, "name": "The feed's", "asset": {"provider": "capital", "key": "US100"}},
+    ]})
+    return files
+
+
+def day_files(folder, rows):
+    """The bars as Dukascopy's days are kept, one file for each day of UTC."""
+    names = ("ts", "role", "indice", "asset_type", "uic", *(f"{side}_{price}" for side in ("bid", "ask") for price in ("open", "high", "low", "close")), "updates")
+    days = {}
+    for row in rows:
+        at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(row[0]))
+        days.setdefault(at[:10], []).append([at, "underlying", "us100", "Dukascopy", 0, *("" if value is None else value for value in row[1:])])
+    for day, lines in days.items():
+        path = Path(folder, "dukascopy", "bars", "us100", f"{day}.csv.gz")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(path, "wt", newline="") as out:
+            csv.writer(out).writerows([names, *lines])
+
+
+def often(draw, usual, other, share=0.12):
+    return draw.choice(other) if draw.random() < share else draw.choice(usual)
+
+
+def an_asking(draw) -> dict:
+    """The command's arguments, by their names."""
+    first = draw.choice(("2026-10-12", "2026-10-13", "2026-10-13", "2026-10-14"))
+    asked = {"from": first, "to": draw.choice((None, None, first, "2026-10-14", "2026-10-12")), "messages": draw.random() < 0.3, "history-days": draw.choice((None, None, None, 0, 2)),
+             "restart-time": draw.choice((None, None, None, "00:00", "12:30")), "map": [], "node": often(draw, ("node",), ("nowhere",), 0.03)}
+    if draw.random() < 0.35:
+        return {**asked, "rule": often(draw, ("1", "1", "3", "3", "2", "4"), ("9", "x"), 0.1) * 12}
+    return {
+        **asked, "script": often(draw, ("a", "a", "c"), ("b", "9", "../a")) * 12, "version": draw.choice((None, None, 1, 2, 0) if draw.random() < 0.9 else (3, -1)),
+        "asset": often(draw, ("dukascopy/us100",), ("dukascopy/none", "capital/US100", "saxo/12", "us100", "", "tv/NDX", None), 0.15), "side": draw.choice(("bid", "bid", "ask")),
+        "bars": often(draw, ("1", "5", "45S", "90S", " 60 ", "R60", "r600", "R6000"), ("R0", "R", "Rx", "", "5S", "D", "R-6", "R200000")), "indice": draw.choice(("us100", "us100", "de40")),
+        "inputs": often(draw, ("{}", "{}", '{"in_0": 12}', '{"in_1": "é", "in_0": 1.0, "in_2": true}'), ("no", "[]", "", '{"x": 1}', '{"in_0": null}', '{"in_0": NaN}')),
+        "map": [] if draw.random() < 0.2 else often(draw, (["Up=long", "Down = short "], ["Up=long", "Down=close-position", "Both=message"], ["é=ignore", "Up=short"], ["a=b=long"]),
+                                                    (["Up"], ["Up=Long"], ["=long"], ["Up=long", "Up=short"], ["it's=buy"])),
+    }
+
+
+@answers(REPLAY, "commands", count=5)
+def commands(draw, count):
+    from src.admin.ta_rules import InvalidRule, RuleStore
+    from src.admin.ta_scripts import ScriptNotFound, ScriptStore
+    from src.ta_engine import replay
+
+    files = a_folder()
+    for _ in range(count):
+        made = [draw.randrange(10 ** 6), MONDAY + 21 * HOUR, draw.randrange(200, 400), 1000, 4000, draw.choice((20, 30))]
+        done = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ), mock.patch.object(replay, "RUNNER_PATH", f"{folder}/part"):
+            os.environ.pop("WATA_CONFIG_PATH", None)
+            for name, text in files.items():
+                path = Path(folder, "ta", name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            day_files(Path(folder, "prices"), walk(*made))
+            Path(folder, "stand_in.py").write_text(STAND_IN)
+            node = Path(folder, "node")
+            node.write_text(f"#!/bin/sh\nfor program; do :; done\nexec '{sys.executable}' -I -S '{folder}/stand_in.py' \"$program\"\n")
+            node.chmod(0o755)
+            for _ in range(14):
+                asked = an_asking(draw)
+                argv = [f"--root={folder}/ta", f"--prices={folder}/prices", f"--node={node if asked['node'] == 'node' else asked['node']}"]
+                for name, value in asked.items():
+                    if name not in ("node", "messages") and value is not None:
+                        argv += [f"--{name}={one}" for one in (value if isinstance(value, list) else [value])]
+                argv += ["--messages"] if asked["messages"] else []
+
+                def played():
+                    args, scripts = replay._parse(argv), ScriptStore(f"{folder}/ta")
+                    rule = RuleStore(scripts).rule(args.rule) if args.rule else replay._script_rule(args, scripts)
+                    session = replay.ReplaySession(rule, replay.engine_rule_of(rule, scripts), replay.AssetRows(args.prices), command=["node"])
+                    first, last = (calendar.timegm(day.timetuple()) for day in (args.first, args.last or args.first))
+                    days = rule.get("history_days", 1) if args.history_days is None else args.history_days
+                    return the_part(draw, session, [{"span": span, "detail": False, "history_days": days} for span in replay.engine_windows(
+                        first, last + DAY, replay.restart_minute_of(args.restart_time or "21:15"))], dies=0)
+
+                try:
+                    part = played()
+                except (InvalidRule, ScriptNotFound, ValueError):
+                    part = [HELLO]
+                Path(folder, "part").write_text(json.dumps(part))
+                Path(folder, "part.heard").unlink(missing_ok=True)
+                out, wrong = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(wrong):
+                    code = replay.main(argv)
+                heard = Path(folder, "part.heard")
+                done.append({**{name: value for name, value in asked.items() if value is not None}, "part": part,
+                             "heard": digest(heard.read_text()) if heard.exists() else "", "out": out.getvalue(), "wrong": wrong.getvalue().replace(folder, "<folder>"), "code": code})
+        yield {"files": files, "walk": made, "asked": done}
