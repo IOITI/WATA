@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net"
@@ -43,7 +44,11 @@ type Settings struct {
 
 // SettingsFrom reads them.
 func SettingsFrom(c *config.Config) (*Settings, error) {
-	zone, err := pytime.Zone(c.Text("trade.config.general.timezone", "Europe/Paris"))
+	written := c.Value("admin")
+	if _, is := written.(*pyjson.Object); !is && c.Holds("admin") {
+		return nil, &config.Crash{Kind: "AttributeError", Said: "'" + pyjson.TypeName(written) + "' object has no attribute 'get'"}
+	}
+	zone, err := pytime.Zone(cmp.Or(c.Text("trade.config.general.timezone", ""), "Europe/Paris"))
 	if err != nil {
 		return nil, err
 	}
