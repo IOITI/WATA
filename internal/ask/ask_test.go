@@ -119,6 +119,20 @@ func TestAServerThatIsNotThere(t *testing.T) {
 	}
 }
 
+func TestAServerThatLeftWhileAConnectionToItWasKept(t *testing.T) {
+	client := New(time.Second, 8)
+	for range 40 { // the client sees the kept connection closed as it asks, or before: both are met
+		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); err != nil {
+			t.Fatal(err)
+		}
+		server.Close()
+		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); fmt.Sprint(err) != "All connection attempts failed" {
+			t.Fatalf("a server gone is said %v", err)
+		}
+	}
+}
+
 func TestWhatIsSent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body := make([]byte, r.ContentLength)

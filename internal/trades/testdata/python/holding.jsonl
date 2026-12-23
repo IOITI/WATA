@@ -1,0 +1,60 @@
+{"seconds": null, "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": null}
+{"seconds": "-0x0.0p+0", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Under 5 min"}
+{"seconds": "-0x1.12e0be826d695p-30", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": null}
+{"seconds": "0x1.2c00000000000p+8", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "5 to 15 min"}
+{"seconds": "0x1.c1fffcb923a2ap+9", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "5 to 15 min"}
+{"seconds": "0x1.c200000000000p+9", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.c200000000000p+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.c200000000000p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "inf", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.04511c732a153p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.83b6febcae977p+10", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.7fa94bc3e00bbp+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.22d91f67a6d73p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.04d4920e36aa0p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.2f68674ca4dd4p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.1be7d43c0b2e6p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.1e51253e0d7f8p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.23455795ec4acp+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.a39e857074e25p+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.7cb6b4290a0f4p+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.d59df1fa1fdf8p+9", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.d6cfcad45ba04p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.2247152770a94p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.1bbd97ac4ad6dp+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.f7fe8b4324201p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.7cb8d569bda65p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.7db3854a704a7p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.97b38e12215e5p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.098ddc70a90a2p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.d25f7172b3443p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.12de0a6f92e07p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.541893a024a90p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.d292685998d36p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.2dc907c90bcaap+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.1bd8cc4250532p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.e65e2306ee0f2p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.73e81fc26d132p+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.84e0b5a7a2a28p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.9bdc259c284a9p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.ff8fcc73e8dbap+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.52ad498ec2411p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.ea05383735d6ap+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.424170fcb2b77p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.4067e95c00121p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.48248e0c9c24cp+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.024f23537563ap+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.400b4695c9d20p+10", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.8567ed359becbp+10", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.8409e3a38e009p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.ce1e38c9120a5p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.b7ec3fce8d50ep+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.e152c182ced70p+12", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.8082e7317e3e4p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.33f257634b323p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.1a3a606db3216p+14", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "Over 4 h"}
+{"seconds": "0x1.2efce15cc90c9p+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.f6d3c2180fefep+9", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.3a69346fd36b4p+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}
+{"seconds": "0x1.677366019dc5ap+13", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "1 to 4 h"}
+{"seconds": "0x1.acf236307906fp+11", "labels": ["Under 5 min", "5 to 15 min", "15 min to 1 h", "1 to 4 h", "Over 4 h"], "want": "15 min to 1 h"}

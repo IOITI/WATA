@@ -13,7 +13,7 @@ func (r NewsRule) Upcoming(calendar *NewsCalendar, moment float64, days int) (Ne
 		releases := slices.Clone(calendar.On(yesterday.Add(offset)))
 		slices.SortStableFunc(releases, func(a, b Release) int { return cmp.Compare(a.Moment, b.Moment) })
 		for _, release := range releases {
-			if window := r.window(release); window.End > moment && slices.Contains(r.Kinds, release.Kind) {
+			if window := r.Window(release); window.End > moment && slices.Contains(r.Kinds, release.Kind) {
 				return window, true
 			}
 		}

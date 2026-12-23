@@ -129,9 +129,9 @@ func TestAnObjectKeepsItsOrder(t *testing.T) {
 func TestWhatGoGives(t *testing.T) {
 	value := Obj("ints", []int{1, 2}, "none", []string(nil), "floats", []float64{1, 0.5}, "wide", []int64{1 << 40},
 		"big", new(big.Int).Lsh(big.NewInt(1), 70), "null", (*Object)(nil), "objects", []*Object{Obj("a", 1.0)}, "text", "é",
-		"kept", []any{pynum.Whole(-15), pynum.Real(-15)}, "raw", Raw("[1, 2.50]"))
+		"kept", []any{pynum.Whole(-15), pynum.Real(-15)}, "raw", Raw("[1, 2.50]"), "there", OrNull(new(2.5)), "not there", OrNull[float64](nil))
 	want := `{"ints":[1,2],"none":[],"floats":[1.0,0.5],"wide":[1099511627776],"big":1180591620717411303424,"null":null,` +
-		`"objects":[{"a":1.0}],"text":"é","kept":[-15,-15.0],"raw":[1, 2.50]}`
+		`"objects":[{"a":1.0}],"text":"é","kept":[-15,-15.0],"raw":[1, 2.50],"there":2.5,"not there":null}`
 	if got := string(MustMarshal(value, Style{Compact: true, Unicode: true})); got != want {
 		t.Errorf("%s, not %s", got, want)
 	}

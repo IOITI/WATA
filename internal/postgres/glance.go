@@ -28,7 +28,7 @@ const (
 
 // Look opens one on the configuration's database.
 func Look(ctx context.Context, c *config.Config, log *slog.Logger) (*Glance, error) {
-	db, err := Open(dsnOf(c), Options{Max: 1, Settings: ReadOnly}, log)
+	db, err := Open(Address(c), Options{Max: 1, Settings: ReadOnly}, log)
 	if err != nil {
 		return nil, err
 	}

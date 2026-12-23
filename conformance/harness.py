@@ -197,7 +197,7 @@ class Place:
         async def put(connection):
             await writer.put(connection, name, value, by="the tests", keys_dir=self.keys)
 
-        self._on_a_connection(put)
+        self.on_a_connection(put)
 
     @contextlib.contextmanager
     def a_way_to_the_database(self):
@@ -217,15 +217,15 @@ class Place:
             for statements in (postgres.SCHEMA_SQL, postgres.PRICE_HISTORY_SCHEMA_SQL, postgres.CAPITAL_SCHEMA_SQL, postgres.TA_SCHEMA_SQL):
                 await connection.execute(statements)
 
-        self._on_a_connection(make)
+        self.on_a_connection(make)
 
     def sql(self, statement: str, *arguments) -> list[dict]:
         async def ask(connection):
             return [dict(row) for row in await connection.fetch(statement, *arguments)]
 
-        return self._on_a_connection(ask)
+        return self.on_a_connection(ask)
 
-    def _on_a_connection(self, use):
+    def on_a_connection(self, use):
         import asyncpg
 
         async def run():

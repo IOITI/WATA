@@ -166,6 +166,33 @@ func TestStatisticsArePythons(t *testing.T) {
 	})
 }
 
+// Python's sort is stable, and 0.0 and -0.0 are equal: a day that lost a few thousandths of a percent is -0.0 once
+// rounded, and is the median day under that name when it came at the right place among the days without a trade.
+func TestTheMedianKeepsTheZerosInTheOrderTheyCame(t *testing.T) {
+	draw := rand.New(rand.NewPCG(1, 2))
+	for range 500 {
+		values := make([]float64, 2*draw.IntN(40)+1)
+		var zeros []float64
+		below := 0
+		for i := range values {
+			values[i] = float64(draw.IntN(5) - 2)
+			if values[i] == 0 {
+				values[i] = math.Copysign(0, draw.Float64()-0.5)
+				zeros = append(zeros, values[i])
+			} else if values[i] < 0 {
+				below++
+			}
+		}
+		place := len(values)/2 - below
+		if place < 0 || place >= len(zeros) {
+			continue
+		}
+		if got := Median(values); math.Signbit(got) != math.Signbit(zeros[place]) {
+			t.Fatalf("the median of %v is %v, not %v", values, got, zeros[place])
+		}
+	}
+}
+
 func TestNumbersAreWrittenAsPythonWritesThem(t *testing.T) {
 	type text struct {
 		X             reference.Float `json:"x"`

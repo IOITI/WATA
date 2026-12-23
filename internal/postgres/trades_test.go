@@ -45,6 +45,15 @@ func (b *beside) grownOld() {
 	}
 }
 
+// laid makes the positions lie the same on both sides, in an order that no statement asks for. What a statement does not
+// order comes as its table lies, and a server puts a row that is written again in a hole it finds, at its own time: a sum of
+// profits would differ in its last bit, and the best that a day stood at by more.
+func (b *beside) laid() {
+	b.t.Helper()
+	b.both("CREATE INDEX IF NOT EXISTS laid ON turbo_data_position (md5(position_id))")
+	b.both("CLUSTER turbo_data_position USING laid")
+}
+
 const positions = "AsyncDbPositionManager."
 
 func (b *beside) recordPosition() {
@@ -111,6 +120,7 @@ func (b *beside) keepWorst() {
 }
 
 func (b *beside) readPositions() {
+	b.laid()
 	ctx := b.t.Context()
 	open, err := b.db.OpenPositions(ctx)
 	ids, both := []any{}, []any{}
@@ -126,6 +136,7 @@ func (b *beside) readPositions() {
 }
 
 func (b *beside) readDay() {
+	b.laid()
 	ctx := b.t.Context()
 	trades, err := b.db.TradesToday(ctx)
 	b.same("the trades of the day", b.gave(trades, err), b.asked(positions+"get_today_trade_count"))
@@ -149,6 +160,7 @@ func (b *beside) readDay() {
 }
 
 func (b *beside) readDays() {
+	b.laid()
 	ctx := b.t.Context()
 	days := 1 + b.IntN(9)
 	last, err := b.db.LastDays(ctx, days)
@@ -183,6 +195,7 @@ func (b *beside) keepToday() {
 	if b.IntN(4) == 0 { // so that the day is written again, once more is closed
 		b.both("DELETE FROM trade_performance")
 	}
+	b.laid()
 	python := b.asked("AsyncDbTradePerformanceManager.create_last_day_trade_performance_data")
 	b.same("the day kept", b.done(b.db.KeepToday(b.t.Context())), python)
 }

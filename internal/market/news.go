@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -82,6 +83,13 @@ func ReadNews(content string) (*NewsCalendar, error) {
 		}
 	}
 	return c, nil
+}
+
+// All are the releases it holds, those of the first day first.
+func (c *NewsCalendar) All() []Release {
+	all := slices.Concat(slices.Collect(maps.Values(c.byDay))...)
+	slices.SortStableFunc(all, func(a, b Release) int { return a.Day.Compare(b.Day) })
+	return all
 }
 
 // On are the releases of a day.
@@ -225,8 +233,9 @@ type NewsWindow struct {
 	Start, End float64
 }
 
-// window goes from the earlier of the entries' and the sales' starts: a position bought then would be sold at once.
-func (r NewsRule) window(release Release) NewsWindow {
+// Window is the time the rule keeps around a release, whether or not it names its kind. It starts at the earlier of the
+// entries' and the sales' starts: a position bought between the two would be sold at once.
+func (r NewsRule) Window(release Release) NewsWindow {
 	after := r.MinutesAfter
 	if release.Kind == "FOMC" {
 		after = r.MinutesAfterFOMC
@@ -242,7 +251,7 @@ func (r NewsRule) windows(calendar *NewsCalendar, moment float64) []NewsWindow {
 	for offset := -1; offset <= 1; offset++ {
 		for _, release := range calendar.On(day.Add(offset)) {
 			if slices.Contains(r.Kinds, release.Kind) {
-				found = append(found, r.window(release))
+				found = append(found, r.Window(release))
 			}
 		}
 	}
@@ -290,7 +299,7 @@ func (r NewsRule) Flats(calendar *NewsCalendar, from, until float64) Flats {
 	for day := pytime.DateOf(pytime.FromTimestamp(from, newYork)).Add(-1); !day.After(last); day = day.Add(1) {
 		for _, release := range calendar.On(day) {
 			if slices.Contains(r.Kinds, release.Kind) {
-				flats.windows = append(flats.windows, r.window(release))
+				flats.windows = append(flats.windows, r.Window(release))
 			}
 		}
 	}
