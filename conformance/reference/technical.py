@@ -81,7 +81,7 @@ def candles(draw, start: int, end: int) -> list:
     return rows
 
 
-@answers(SIGNALRULES, "history", count=10)
+@answers(SIGNALRULES, "history", count=8)
 def history(draw, count):
     from src.admin.routers.ta import _moment
     from src.admin.ta_history import HistoryCount, last_restart
@@ -94,7 +94,9 @@ def history(draw, count):
         side = draw.choice(("bid", "ask"))
         decimals = draw.choice((None, 1, 2))
         now = NOW.timestamp() + draw.choice((0.0, 0.5, draw.uniform(-86400, 86400)))
-        minute = draw.choice((0, 21 * 60 + 15, draw.randrange(1440)))
+        minute = draw.choice((0, 21 * 60, 21 * 60 + 15, draw.randrange(1440)))
+        if i % 5 == 0:
+            now = float(last_restart(now, minute))  # the very moment of the restart
         restart = last_restart(now, minute)
         days = draw.choice((0, 1, 3, 7, 9))
         start = restart - days * 86400
@@ -104,6 +106,9 @@ def history(draw, count):
         for _ in range(draw.randrange(0, 4)):
             begins = draw.randrange(first, int(now))
             rows += candles(draw, begins, min(begins + draw.randrange(600, 14400), int(now)))
+        if i % 2 == 0:
+            # Bars that close on the restart itself.
+            rows += candles(draw, restart - 7200, restart + 600)
         if i % 7 == 0:
             rows += candles(draw, int(now) - 3000, int(now))
         rows = sorted({row[0]: row for row in rows}.values())
@@ -175,7 +180,7 @@ def audit(draw, history: list) -> list:
     moments = [line["at"] for line in history] or [NOW.isoformat()]
     found = []
     for _ in range(draw.randrange(0, 6)):
-        at = datetime.fromisoformat(draw.choice(moments)) + timedelta(seconds=draw.choice((0, 0.5, 3, 12, 4000)))
+        at = datetime.fromisoformat(draw.choice(moments)) + timedelta(seconds=draw.choice((0, 0.5, 3, 10, -10, 11, 12, 4000)))
         rule = draw.choice((RULE, RULE, "000000000000"))
         action = draw.choice((
             "signal rule live", "signal rule no longer live (shadow)", "signal rule no longer live (off)",
@@ -194,7 +199,8 @@ def audit(draw, history: list) -> list:
         if draw.random() < 0.3:
             moved, fields = changed_fields(draw, history)
             if moved:
-                entry = {**entry, "at": moved, "action": "live signal rule changed",
+                later = timedelta(seconds=draw.choice((0, 0, 10, -10, 11)), microseconds=draw.choice((0, 0, 500000)))
+                entry = {**entry, "at": (datetime.fromisoformat(moved) + later).isoformat(), "action": "live signal rule changed",
                          "detail": f"rule 'é' ({RULE}): indice=us100 changed={fields}"}
         if draw.random() < 0.1:
             entry["at"] = draw.choice(("never", True, None))
