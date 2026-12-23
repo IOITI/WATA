@@ -1,0 +1,300 @@
+{"hex": "2561c2f0c3a9", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc2 in position 2: invalid continuation byte"}
+{"hex": "20c3a9c3a961ede080c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 6: invalid continuation byte"}
+{"hex": "25", "want": "%"}
+{"hex": "f09f9880e28220", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 4-5: invalid continuation byte"}
+{"hex": "6125efbfbfc3a9e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 7: unexpected end of data"}
+{"hex": "c3a9f48fbfbff48fbfbf20dff08025", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 11: invalid continuation byte"}
+{"hex": "20", "want": " "}
+{"hex": "efbfbf25f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 4-5: unexpected end of data"}
+{"hex": "c3a925efbfbf", "want": "\u00e9%\uffff"}
+{"hex": "efbbbff48fbfbfefbfbfbff09f9880ff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 10: invalid start byte"}
+{"hex": "202561f48fbfbff09f98efbfbfeda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-9: invalid continuation byte"}
+{"hex": "61f48fbfbfe282ace2f09f9880efbbbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 8: invalid continuation byte"}
+{"hex": "f48fbfbfc3a9616120", "want": "\udbff\udfff\u00e9aa "}
+{"hex": "2061e282acf09f9880efbfbfc2f09f98", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc2 in position 12: invalid continuation byte"}
+{"hex": "f09f9880c3a92061bff09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 8: invalid start byte"}
+{"hex": "f48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-1: unexpected end of data"}
+{"hex": "2025e282acc3a9efbfbf", "want": " %\u20ac\u00e9\uffff"}
+{"hex": "e282ac20", "want": "\u20ac "}
+{"hex": "e282acc1efbbbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 3: invalid start byte"}
+{"hex": "c3a9efbbbfefbbbf", "want": "\u00e9\ufeff\ufeff"}
+{"hex": "6125f48fbfbf", "want": "a%\udbff\udfff"}
+{"hex": "c3a9efbbbff48fbfbff09f9880c3a9bf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 15: invalid start byte"}
+{"hex": "c3a9", "want": "\u00e9"}
+{"hex": "2025", "want": " %"}
+{"hex": "20efbfbfefbfbff09f9880c3a9f09f9880eda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 17: invalid continuation byte"}
+{"hex": "61efbfbfc3a9efbbbfedf09ff4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 9: invalid continuation byte"}
+{"hex": "61f080ed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 1: invalid continuation byte"}
+{"hex": "c3a9efbfbf61", "want": "\u00e9\uffffa"}
+{"hex": "c3a9c3a9c3a9f48fbfbfefbbbfc3a9", "want": "\u00e9\u00e9\u00e9\udbff\udfff\ufeff\u00e9"}
+{"hex": "f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-1: unexpected end of data"}
+{"hex": "f09f9880efbfbf2061", "want": "\ud83d\ude00\uffff a"}
+{"hex": "e282ac", "want": "\u20ac"}
+{"hex": "dfc2e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 0: invalid continuation byte"}
+{"hex": "c3a920f0c1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 3: invalid continuation byte"}
+{"hex": "efbfbff09f988025e282acc0f080f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 11: invalid start byte"}
+{"hex": "eda080f48fed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 0: invalid continuation byte"}
+{"hex": "f48fbfbff48fbfbf20", "want": "\udbff\udfff\udbff\udfff "}
+{"hex": "20f09f9880c3a9efbfbfeda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 10: invalid continuation byte"}
+{"hex": "efbfbfe282ace282acbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 9: invalid start byte"}
+{"hex": "f48fbfbf6125e282acf09f9880ed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 13: unexpected end of data"}
+{"hex": "e282acc3a9f48fbfbfe2e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 9: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "25efbfbf61efbfbfefbbbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 11: invalid start byte"}
+{"hex": "f490f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 0: invalid continuation byte"}
+{"hex": "25f48fbfbff4908080e282c1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 5: invalid continuation byte"}
+{"hex": "e282aceda080c1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 3: invalid continuation byte"}
+{"hex": "f48fbfbfe282ac25f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 8: invalid start byte"}
+{"hex": "efbbbff48fbfbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 7: invalid start byte"}
+{"hex": "f09f9880c3a9f09f98f09ff5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 6-8: invalid continuation byte"}
+{"hex": "f09f98806120", "want": "\ud83d\ude00a "}
+{"hex": "f09f9880", "want": "\ud83d\ude00"}
+{"hex": "f09f9880c3a9efbbbf61", "want": "\ud83d\ude00\u00e9\ufeffa"}
+{"hex": "6125efbfbfe282ac20eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 9: invalid continuation byte"}
+{"hex": "f48fbfbfefbfbfefbbbff48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 10-11: unexpected end of data"}
+{"hex": "f48fbfbf252025f09f9880c3a9f080c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 13: invalid continuation byte"}
+{"hex": "61f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 1: invalid start byte"}
+{"hex": "c3a961c3a9", "want": "\u00e9a\u00e9"}
+{"hex": "c3a9efbbbfefbfbf", "want": "\u00e9\ufeff\uffff"}
+{"hex": "efbbbfefbfbfc1e282acc0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 6: invalid start byte"}
+{"hex": "6161f48fbfbfefbfbf", "want": "aa\udbff\udfff\uffff"}
+{"hex": "efbfbff48fbfbff48fbfbff080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 11: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "efbbbfe282acefbbbfe282ac25f4908080fff09f9880", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 13: invalid continuation byte"}
+{"hex": "efbfbf20f4908080f09f9880f48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 4: invalid continuation byte"}
+{"hex": "efbbbfefbbbfc0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 6: invalid start byte"}
+{"hex": "efbfbfefbbbfe080c2eda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 6: invalid continuation byte"}
+{"hex": "c3a920efbbbff09f98806120", "want": "\u00e9 \ufeff\ud83d\ude00a "}
+{"hex": "61efbfbfc3a9f09f9880bff48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 10: invalid start byte"}
+{"hex": "80e282acff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte"}
+{"hex": "61f09f9880f09f9880", "want": "a\ud83d\ude00\ud83d\ude00"}
+{"hex": "efbbbfc3a9f48fbfbfefbbbf61e282efbbbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 13-14: invalid continuation byte"}
+{"hex": "61efbfbf25e2e0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 5: invalid continuation byte"}
+{"hex": "e282ace282ac20e080f080e282", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 7: invalid continuation byte"}
+{"hex": "c3a9c3a9c3a9e282acf09f9880", "want": "\u00e9\u00e9\u00e9\u20ac\ud83d\ude00"}
+{"hex": "efbbbff48fbfbf61", "want": "\ufeff\udbff\udfffa"}
+{"hex": "efbbbf61e0c1e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 4: invalid continuation byte"}
+{"hex": "f48fbfbff09f9880f48fbfbf", "want": "\udbff\udfff\ud83d\ude00\udbff\udfff"}
+{"hex": "f09f9880f09f9880f09f9880efbbbfefbbbf20", "want": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ufeff\ufeff "}
+{"hex": "f09f9880f09f9880f09f9880efbfbf61", "want": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\uffffa"}
+{"hex": "efbfbff09f98802525efbfbff0dfc3a9", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 12: invalid continuation byte"}
+{"hex": "e282acf48fbfbfc3a925e282acf09f9880eda080c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 17: invalid continuation byte"}
+{"hex": "f490eda080e282", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 0: invalid continuation byte"}
+{"hex": "efbbbfdfede282", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 3: invalid continuation byte"}
+{"hex": "20f48fbfbfe282acf09f9880f09f98eda0f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 12-14: invalid continuation byte"}
+{"hex": "f48fbfbfe282ace0e2f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 7: invalid continuation byte"}
+{"hex": "25f09f9880c3a9e080efbfbff4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 7: invalid continuation byte"}
+{"hex": "61c3a9f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte"}
+{"hex": "efbbbf20c3a961eda0ed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 7: invalid continuation byte"}
+{"hex": "efbbbf6161", "want": "\ufeffaa"}
+{"hex": "25efbfbf61f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 5: invalid continuation byte"}
+{"hex": "20e282acf48fbfbfeda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 8: invalid continuation byte"}
+{"hex": "c3a961f48fbfbf2020258020", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 10: invalid start byte"}
+{"hex": "f48fbfbf2020c3a925f09fc1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 9-10: invalid continuation byte"}
+{"hex": "c3a9f09f98c3a9f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 2-4: invalid continuation byte"}
+{"hex": "25efbfbff09f988061e282f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 9-10: invalid continuation byte"}
+{"hex": "efbfbff09f9880f09f9880efbbbfed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 14: unexpected end of data"}
+{"hex": "2025e282ac2520bf80df", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 7: invalid start byte"}
+{"hex": "e282acf5e080f48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 3: invalid start byte"}
+{"hex": "c3a9efbbbfefbfbff080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 8: invalid continuation byte"}
+{"hex": "c3a920e282ac20efbbbfefbbbfe282acf48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 16-17: unexpected end of data"}
+{"hex": "c3a980", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 2: invalid start byte"}
+{"hex": "61efbfbff09f9880e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 8: unexpected end of data"}
+{"hex": "efbfbfc3a9c3a9e282ac25", "want": "\uffff\u00e9\u00e9\u20ac%"}
+{"hex": "efbfbfefbfbfc3a9efbbbfe282acf4908080df20", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 14: invalid continuation byte"}
+{"hex": "e282ace282acc3a9e282acefbfbf", "want": "\u20ac\u20ac\u00e9\u20ac\uffff"}
+{"hex": "e282ace282acc0e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 6: invalid start byte"}
+{"hex": "20efbbbfefbfbf25", "want": " \ufeff\uffff%"}
+{"hex": "25f09f9880efbfbfefbfbfedc1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 11: invalid continuation byte"}
+{"hex": "f09f988020f48f80", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 5-7: unexpected end of data"}
+{"hex": "20f48fbfbf25", "want": " \udbff\udfff%"}
+{"hex": "20c3a9efbbbfe282acefbbbff48fe282e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 12-13: invalid continuation byte"}
+{"hex": "efbbbf20c3a9", "want": "\ufeff \u00e9"}
+{"hex": "61", "want": "a"}
+{"hex": "f09f988020c1c3a9f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 5: invalid start byte"}
+{"hex": "c3a9efbfbfc3a9f09f9880efbfbff48fbfbf", "want": "\u00e9\uffff\u00e9\ud83d\ude00\uffff\udbff\udfff"}
+{"hex": "efbfbff0f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 3: invalid continuation byte"}
+{"hex": "e282acefbbbfefbbbf6120f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 11: invalid continuation byte"}
+{"hex": "c3a9f0f09f9880", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 2: invalid continuation byte"}
+{"hex": "25", "want": "%"}
+{"hex": "e282ace282acefbfbf", "want": "\u20ac\u20ac\uffff"}
+{"hex": "e282acc0e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 3: invalid start byte"}
+{"hex": "e282ace282ace282ace282ac", "want": "\u20ac\u20ac\u20ac\u20ac"}
+{"hex": "f5f48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 0: invalid start byte"}
+{"hex": "25e282acc3a9", "want": "%\u20ac\u00e9"}
+{"hex": "efbfbf256120", "want": "\uffff%a "}
+{"hex": "f09f9880efbfbfe0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-8: unexpected end of data"}
+{"hex": "efbbbff48fbfbfff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte"}
+{"hex": "61e282acc3a9efbbbff09f9880", "want": "a\u20ac\u00e9\ufeff\ud83d\ude00"}
+{"hex": "efbfbfefbfbf61f49025", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 7: invalid continuation byte"}
+{"hex": "f48fbfbfefbfbff09f9880c2e080f09f9880", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc2 in position 11: invalid continuation byte"}
+{"hex": "f48fbfbf", "want": "\udbff\udfff"}
+{"hex": "efbbbf2561f490f09f9880", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 5: invalid continuation byte"}
+{"hex": "efbfbfefbfbff09f9880", "want": "\uffff\uffff\ud83d\ude00"}
+{"hex": "f09f9880efbbbf25", "want": "\ud83d\ude00\ufeff%"}
+{"hex": "efbbbfed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 3: unexpected end of data"}
+{"hex": "20f09f9880", "want": " \ud83d\ude00"}
+{"hex": "e282ace282ac", "want": "\u20ac\u20ac"}
+{"hex": "efbbbf2525f09f9880", "want": "\ufeff%%\ud83d\ude00"}
+{"hex": "efbfbfc3a96120", "want": "\uffff\u00e9a "}
+{"hex": "e282ace282ac61f48fbfbff48fbfbff5f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 15: invalid start byte"}
+{"hex": "efbfbff48fbfbf61c3a9", "want": "\uffff\udbff\udfffa\u00e9"}
+{"hex": "6120efbbbff09f98", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 5-7: unexpected end of data"}
+{"hex": "efbfbff48fbfbff48f25e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-8: invalid continuation byte"}
+{"hex": "e282ac61f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 4: invalid continuation byte"}
+{"hex": "c3a925efbbbff09f9880f09f9880fff48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 14: invalid start byte"}
+{"hex": "61c3a92520c1fff48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 5: invalid start byte"}
+{"hex": "61efbbbff09fc0bf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 4-5: invalid continuation byte"}
+{"hex": "e2f490f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 0: invalid continuation byte"}
+{"hex": "f09f9880efbbbfe282ac", "want": "\ud83d\ude00\ufeff\u20ac"}
+{"hex": "e282ac", "want": "\u20ac"}
+{"hex": "efbbbfefbbbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 6: invalid start byte"}
+{"hex": "25f48f61e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 1-2: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "c3a9f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 2-3: unexpected end of data"}
+{"hex": "ed20e0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 0: invalid continuation byte"}
+{"hex": "25c3a961e282acf09f9880eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 11: invalid continuation byte"}
+{"hex": "efbfbff09f9880e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 7: unexpected end of data"}
+{"hex": "f09f9880e282acf48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-8: unexpected end of data"}
+{"hex": "f09f988061f0e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 5: invalid continuation byte"}
+{"hex": "20e282eda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 1-2: invalid continuation byte"}
+{"hex": "20efbfbff48fbfbfefbbbff48fbfbfc0efbbbf20", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 15: invalid start byte"}
+{"hex": "f48fbfbfc3a9", "want": "\udbff\udfff\u00e9"}
+{"hex": "efbfbfe282acefbbbfefbbbfc3a920c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc2 in position 15: unexpected end of data"}
+{"hex": "efbbbff48fbfbfefbfbfe0a0e080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 10-11: invalid continuation byte"}
+{"hex": "20e080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 1: invalid continuation byte"}
+{"hex": "efbbbfe282acefbbbfe28220e0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 9-10: invalid continuation byte"}
+{"hex": "c1eda0eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 0: invalid start byte"}
+{"hex": "efbfbf20efbbbf", "want": "\uffff \ufeff"}
+{"hex": "c1c0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 0: invalid start byte"}
+{"hex": "20efbbbf", "want": " \ufeff"}
+{"hex": "f48fbfbff48fbfbfc3a920f4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 11: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "f09f98e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-2: invalid continuation byte"}
+{"hex": "efbbbfc3a920", "want": "\ufeff\u00e9 "}
+{"hex": "efbfbf2561e0f09f98f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 5: invalid continuation byte"}
+{"hex": "6125efbfbf20f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 6: invalid start byte"}
+{"hex": "eda080f09f98", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 0: invalid continuation byte"}
+{"hex": "25c3a9206120e282acf490eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 9: invalid continuation byte"}
+{"hex": "c3a920f490f5e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte"}
+{"hex": "6125eda0f4908080f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 2: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "efbfbf20efbfbff48fbfbf20", "want": "\uffff \uffff\udbff\udfff "}
+{"hex": "f09f9880c3a961c3a9df", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 9: unexpected end of data"}
+{"hex": "f09f9880efbbbff080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 7: invalid continuation byte"}
+{"hex": "efbbbff09f9880ff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte"}
+{"hex": "f48fbfbfefbbbff48fbfbff48fbfbf", "want": "\udbff\udfff\ufeff\udbff\udfff\udbff\udfff"}
+{"hex": "e2c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 0: invalid continuation byte"}
+{"hex": "20", "want": " "}
+{"hex": "e282acc3a9efbfbf61f080f0eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 9: invalid continuation byte"}
+{"hex": "20", "want": " "}
+{"hex": "efbfbf25c3a9e080e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 6: invalid continuation byte"}
+{"hex": "e282ace282ac61f48fbfbfeda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 11: invalid continuation byte"}
+{"hex": "25efbbbfbfe282aceda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 4: invalid start byte"}
+{"hex": "e080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 0: invalid continuation byte"}
+{"hex": "c3a92061efbfbfc3a9dfed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 9: invalid continuation byte"}
+{"hex": "efbfbf20e282ace282ac", "want": "\uffff \u20ac\u20ac"}
+{"hex": "25f09f98802525f580", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 7: invalid start byte"}
+{"hex": "2520f48fbfbf612520", "want": "% \udbff\udfffa% "}
+{"hex": "efbfbf25", "want": "\uffff%"}
+{"hex": "61efbbbfefbfbfffc1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte"}
+{"hex": "efbbbfe282ac", "want": "\ufeff\u20ac"}
+{"hex": "f09f988020efbfbf25e282ac", "want": "\ud83d\ude00 \uffff%\u20ac"}
+{"hex": "efbbbf2020f48fbfbfe282acf490808020f080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 12: invalid continuation byte"}
+{"hex": "e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 0: unexpected end of data"}
+{"hex": "f48fbfbfefbfbff09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-8: unexpected end of data"}
+{"hex": "2025c3a9", "want": " %\u00e9"}
+{"hex": "c3a925f48fbfbf252080e2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 9: invalid start byte"}
+{"hex": "25f48fbfbfe282ac61efbbbfe282acc1c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc1 in position 15: invalid start byte"}
+{"hex": "c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc2 in position 0: unexpected end of data"}
+{"hex": "efbfbff4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte"}
+{"hex": "f09f988025e282ac61", "want": "\ud83d\ude00%\u20aca"}
+{"hex": "e282acefbfbfc3a9efbfbff09f9880efbbbfc0f48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 18: invalid start byte"}
+{"hex": "2520bfff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 2: invalid start byte"}
+{"hex": "25f09f9880", "want": "%\ud83d\ude00"}
+{"hex": "c3a9efbbbff48fbfbff48fbfbf20", "want": "\u00e9\ufeff\udbff\udfff\udbff\udfff "}
+{"hex": "efbfbfc3a9f09f9880", "want": "\uffff\u00e9\ud83d\ude00"}
+{"hex": "e282acf490f4908080ff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte"}
+{"hex": "f09f9880efbbbf61f48fbfbfe282ac2080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 16: invalid start byte"}
+{"hex": "efbbbfeda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 3: invalid continuation byte"}
+{"hex": "f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 0: invalid start byte"}
+{"hex": "20", "want": " "}
+{"hex": "2020f48fbfbf", "want": "  \udbff\udfff"}
+{"hex": "e282acf09f9880f48fbfbf", "want": "\u20ac\ud83d\ude00\udbff\udfff"}
+{"hex": "25ffc2c0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte"}
+{"hex": "c3a9c3a9efbfbfefbbbf", "want": "\u00e9\u00e9\uffff\ufeff"}
+{"hex": "f48fbfbf", "want": "\udbff\udfff"}
+{"hex": "61e282acf09f9880e282ace0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 11: unexpected end of data"}
+{"hex": "61f09f9880f09ff5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 5-6: invalid continuation byte"}
+{"hex": "20e282ac20efbfbfc3a9", "want": " \u20ac \uffff\u00e9"}
+{"hex": "efbbbfc3a9f48fbfbff080e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf0 in position 9: invalid continuation byte"}
+{"hex": "f48fbfbf2025df", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 6: unexpected end of data"}
+{"hex": "", "want": ""}
+{"hex": "20efbbbff48fbfbff5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 8: invalid start byte"}
+{"hex": "f09f988061c3a9e282acefbbbf", "want": "\ud83d\ude00a\u00e9\u20ac\ufeff"}
+{"hex": "f48fbfbf20e282acefbfbff09f98ed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 11-13: invalid continuation byte"}
+{"hex": "25efbfbf20efbfbff09ff48fff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 8-9: invalid continuation byte"}
+{"hex": "2561256161e282acf48fbfbfc3a9", "want": "%a%aa\u20ac\udbff\udfff\u00e9"}
+{"hex": "f48fbfbfeda0c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 4: invalid continuation byte"}
+{"hex": "e282ace282ace0a0f09ff0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 6-7: invalid continuation byte"}
+{"hex": "f48fbfbfe282acf09f9880f09f9880efbbbff09ff0f09f98", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 18-19: invalid continuation byte"}
+{"hex": "25e282ac25efbfbf2525f48ff4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 10-11: invalid continuation byte"}
+{"hex": "2525e2c0e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe2 in position 2: invalid continuation byte"}
+{"hex": "61e282ac20e280", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 5-6: unexpected end of data"}
+{"hex": "efbbbf", "want": "\ufeff"}
+{"hex": "61efbbbfc3a9e0a020", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 6-7: invalid continuation byte"}
+{"hex": "25efbfbfc3a961", "want": "%\uffff\u00e9a"}
+{"hex": "efbbbf61f48fbfbf2025f5c1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 10: invalid start byte"}
+{"hex": "e0c3a9f4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 0: invalid continuation byte"}
+{"hex": "", "want": ""}
+{"hex": "efbbbf25c3a9", "want": "\ufeff%\u00e9"}
+{"hex": "bf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 0: invalid start byte"}
+{"hex": "612025f09f988080f48f20", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 7: invalid start byte"}
+{"hex": "f490c2e0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 0: invalid continuation byte"}
+{"hex": "efbbbff48fbfbfefbbbfe282acc3a9", "want": "\ufeff\udbff\udfff\ufeff\u20ac\u00e9"}
+{"hex": "efbbbf25e282ace282acf48fbfbff4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 14: invalid continuation byte"}
+{"hex": "f48fbfbf6125efbbbff4908080c0c1", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 9: invalid continuation byte"}
+{"hex": "efbbbf6120bff490eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 5: invalid start byte"}
+{"hex": "c3a9f09f80", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 2-4: unexpected end of data"}
+{"hex": "efbbbff09f98e0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 3-5: invalid continuation byte"}
+{"hex": "efbfbf20efbbbf25ffe282acf0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 8: invalid start byte"}
+{"hex": "eda061e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 0: invalid continuation byte"}
+{"hex": "25f48fbfbf61e282acf09f9880f09f98", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 13-15: unexpected end of data"}
+{"hex": "f48fbfbf", "want": "\udbff\udfff"}
+{"hex": "e282ace282acefbfbff48fbfbff09f9880ff", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 17: invalid start byte"}
+{"hex": "efbfbfefbfbfe080f0f48fbfbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 6: invalid continuation byte"}
+{"hex": "61bff5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 1: invalid start byte"}
+{"hex": "efbbbff48fbfbff48fbfbfc0eda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 11: invalid start byte"}
+{"hex": "efbfbf", "want": "\uffff"}
+{"hex": "20f09f9880f09f9880efbbbfe282ac", "want": " \ud83d\ude00\ud83d\ude00\ufeff\u20ac"}
+{"hex": "c3a920efbfbf20c3a9", "want": "\u00e9 \uffff \u00e9"}
+{"hex": "", "want": ""}
+{"hex": "efbbbfe282acf09f9880eda080efbbbf", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 10: invalid continuation byte"}
+{"hex": "f09f9880f48fbfbf25e0c2", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 9: invalid continuation byte"}
+{"hex": "f48fbfbfeda080f490", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 4: invalid continuation byte"}
+{"hex": "efbbbf61c3a9efbbbf", "want": "\ufeffa\u00e9\ufeff"}
+{"hex": "25f48fbfbff48fbfbfefbfbf", "want": "%\udbff\udfff\udbff\udfff\uffff"}
+{"hex": "80c2f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte"}
+{"hex": "2061efbbbfefbfbff09f9880c0e282", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 12: invalid start byte"}
+{"hex": "25f48fbfbfe080e0a0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 5: invalid continuation byte"}
+{"hex": "c3a9c3a9", "want": "\u00e9\u00e9"}
+{"hex": "25f09f988025c3a9", "want": "%\ud83d\ude00%\u00e9"}
+{"hex": "c3a920f4908080f5", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte"}
+{"hex": "c3a980", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 2: invalid start byte"}
+{"hex": "c3a9eda0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 2: invalid continuation byte"}
+{"hex": "25bfeda08080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 1: invalid start byte"}
+{"hex": "ed", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xed in position 0: unexpected end of data"}
+{"hex": "efbfbfe282acf48fbfbfe080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 10: invalid continuation byte"}
+{"hex": "e0a0f4908080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 0-1: invalid continuation byte"}
+{"hex": "df", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xdf in position 0: unexpected end of data"}
+{"hex": "fff080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"}
+{"hex": "f48fbfbf61f48fbfbf61", "want": "\udbff\udfffa\udbff\udfffa"}
+{"hex": "80f48ff48f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte"}
+{"hex": "f09f9880e282ace282", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 7-8: unexpected end of data"}
+{"hex": "61ffeda080", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte"}
+{"hex": "efbfbfc0", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 3: invalid start byte"}
+{"hex": "c3a920e282acc3a9f48fbfbf61", "want": "\u00e9 \u20ac\u00e9\udbff\udfffa"}
+{"hex": "efbfbff09f98c0e282ac", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode bytes in position 3-5: invalid continuation byte"}
+{"hex": "e282acf09f9880e282acefbbbff09f9880bfc1f09f", "want": "", "error": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xbf in position 17: invalid start byte"}
+{"hex": "f48fbfbf", "want": "\udbff\udfff"}
+{"hex": "6125", "want": "a%"}
