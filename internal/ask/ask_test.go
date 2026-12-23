@@ -139,3 +139,22 @@ func TestWhatIsSent(t *testing.T) {
 		t.Errorf("sent %s, wanted %s", answer.Body, want)
 	}
 }
+
+func TestAnAddressIsShownWithoutItsUsualPort(t *testing.T) {
+	for address, want := range map[string]string{
+		"http://web_server1:80/internal/signal": "http://web_server1/internal/signal",
+		"http://web_server1:8081/x":             "http://web_server1:8081/x",
+		"http://web_server1/x":                  "http://web_server1/x",
+		"https://a:443/x":                       "https://a/x",
+		"http://a:443/x":                        "http://a:443/x",
+		"http://[::1]:80/x":                     "http://[::1]/x",
+	} {
+		at, err := url.Parse(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := shown(*at); got != want {
+			t.Errorf("%s is shown as %s, wanted %s", address, got, want)
+		}
+	}
+}
