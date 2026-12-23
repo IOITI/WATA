@@ -83,11 +83,10 @@ func (h hour) daily(now, last time.Time) time.Time {
 	if !last.IsZero() && next.Sub(now) <= day || sinceMidnight(next) <= sinceMidnight(now) {
 		return next
 	}
-	today := next.Add(-day)
-	if pytime.DateOf(today.In(h.zone)) == pytime.DateOf(last.In(h.zone)) {
-		return next
+	if today := next.Add(-day); today.Sub(last) > day/2 {
+		return today
 	}
-	return today
+	return next
 }
 
 // sinceMidnight is how long a moment is after UTC's midnight.

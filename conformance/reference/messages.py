@@ -199,7 +199,7 @@ def sections(draw, count):
 
 
 def a_percent(draw):
-    return draw.choice((None, 0.0, 0, -100.0, -130.5) + (round(draw.uniform(-15, 15), 2), draw.gauss(0.5, 6), round(draw.uniform(-3, 3), 4), draw.randint(-9, 9)) * 9)
+    return draw.choice((None, 0.0, -0.0, -100.0, -130.5) + (round(draw.uniform(-15, 15), 2), draw.gauss(0.5, 6), round(draw.uniform(-3, 3), 4), draw.randint(-9, 9)) * 9)
 
 
 def a_history(draw) -> dict:
@@ -258,13 +258,13 @@ def answered(function, *arguments, **named) -> dict:
 
 def told(history: dict) -> dict:
     """The history as the question writes it: a trade is a row, a day its own name."""
-    from src.message_helper import _coerce_date, _coerce_datetime
+    from src.message_helper import _as_float, _coerce_date, _coerce_datetime
 
     return {
         "day": _coerce_date(history["report_date"]),
         "trades": [[trade["position_id"], trade["action"] or "", _coerce_datetime(trade["execution_time_close"]).isoformat(),
-                    float(trade["performance_percent"] or 0), float(trade["profit_loss"] or 0)] for trade in history["closed_trades"]],
-        "days": {str(_coerce_date(row["day_date"])): float(row["sum_profit"] or 0) for row in history["daily_profit_history"]},
+                    _as_float(trade["performance_percent"]), _as_float(trade["profit_loss"])] for trade in history["closed_trades"]],
+        "days": {str(_coerce_date(row["day_date"])): _as_float(row["sum_profit"]) for row in history["daily_profit_history"]},
         **{name: {key.replace("/", "-"): float(value) for key, value in history[f"daily_{name}"].items()} for name in ("real", "best", "max")},
         "balance": history["current_balance"], "milestones": history["milestones_eur"],
     }

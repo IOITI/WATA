@@ -3,7 +3,8 @@ A service's Python entry, run as its container runs it (python -u src/<service>/
 port the tests give: python -m conformance.run_python src/web_server/__init__.py 40123
 
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
-API is (WATA_TELEGRAM_API, which the Go reads itself), and the port of a RabbitMQ named ``host:port``.
+API is (WATA_TELEGRAM_API, which the Go reads itself), the port of a RabbitMQ named ``host:port``, the folder that the
+image's /app is, and the moment it is.
 """
 
 import os
@@ -12,6 +13,8 @@ import runpy
 import sys
 
 import uvicorn
+
+from conformance.fakes import clock
 
 TELEGRAM = "https://api.telegram.org"
 
@@ -49,13 +52,23 @@ def with_ports_in_names() -> None:
     pika.ConnectionParameters = named
 
 
+def with_the_disk_sampled_here() -> None:
+    """The scheduler and the admin read the newest sample of the disk in /app/var/lib/disk: in the folder they are run from."""
+    from src.disk import files
+
+    files.LATEST = os.path.join(os.getcwd(), "var", "lib", "disk", files.LATEST)  # whole: what it is joined to is dropped
+
+
 def main() -> None:
     entry, port = sys.argv[1], int(sys.argv[2])
+    if os.environ.get(clock.VARIABLE):
+        clock.lead(os.environ[clock.VARIABLE])
     serve = uvicorn.run
     uvicorn.run = lambda app, **settings: serve(app, **{**settings, "host": "127.0.0.1", "port": port})
     if os.environ.get("WATA_TELEGRAM_API"):
         lead_to_telegram(os.environ["WATA_TELEGRAM_API"])
     with_ports_in_names()
+    with_the_disk_sampled_here()
     sys.argv, sys.path[0] = [entry], os.path.dirname(os.path.abspath(entry))
     runpy.run_path(entry, run_name="__main__")
 

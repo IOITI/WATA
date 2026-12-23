@@ -154,21 +154,22 @@ func TestWhatIsSent(t *testing.T) {
 	}
 }
 
-func TestAnAddressIsShownWithoutItsUsualPort(t *testing.T) {
-	for address, want := range map[string]string{
-		"http://web_server1:80/internal/signal": "http://web_server1/internal/signal",
-		"http://web_server1:8081/x":             "http://web_server1:8081/x",
-		"http://web_server1/x":                  "http://web_server1/x",
-		"https://a:443/x":                       "https://a/x",
-		"http://a:443/x":                        "http://a:443/x",
-		"http://[::1]:80/x":                     "http://[::1]/x",
-	} {
-		at, err := url.Parse(address)
+func TestAnAddressIsSaidAsPythonSaysIt(t *testing.T) {
+	reference.Each(t, "addresses", func(c struct {
+		Address, Shown string
+		Query          map[string]string
+	}) error {
+		asked := Request{Method: http.MethodGet, URL: c.Address, Query: url.Values{}}
+		for key, value := range c.Query {
+			asked.Query.Set(key, value)
+		}
+		made, err := asked.made(t.Context())
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		if got := shown(*at); got != want {
-			t.Errorf("%s is shown as %s, wanted %s", address, got, want)
+		if got := shown(*made.URL); got != c.Shown {
+			return reference.Different(c.Address, got, c.Shown)
 		}
-	}
+		return nil
+	})
 }
