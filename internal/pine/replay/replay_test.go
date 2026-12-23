@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -172,16 +173,20 @@ func TestWhatAnswersIsToldAsPythonTellsIt(t *testing.T) {
 		Command       []string
 		Program, Want string
 	}
-	t.Chdir(t.TempDir())
+	var questions []question
 	reference.Each(t, "runners", func(c question) error {
-		if err := os.WriteFile("runner.mjs", []byte(c.Program), 0o666); err != nil {
-			return err
-		}
-		if got, err := whatAnswers(c.Command); err != nil || got != c.Want {
-			return reference.Different(fmt.Sprint(c.Command, c.Program), fmt.Sprint(got, err), c.Want)
-		}
+		questions = append(questions, c)
 		return nil
 	})
+	t.Chdir(t.TempDir()) // where the name of the runner in a command finds it
+	for _, c := range questions {
+		if err := os.WriteFile("runner.mjs", []byte(c.Program), 0o666); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := whatAnswers(c.Command); err != nil || got != c.Want {
+			t.Error(reference.Different(fmt.Sprint(c.Command, c.Program), fmt.Sprint(got, err), c.Want))
+		}
+	}
 }
 
 // seconds is a stretch of time as Python's pairs write it.
@@ -222,10 +227,10 @@ func TestASessionRunsAsPythonsDoes(t *testing.T) {
 		options := Options{
 			Command: command, Lean: c.Lean, Messages: c.Messages, Timeout: 20 * time.Second, Log: slog.New(slog.DiscardHandler),
 			Before: func(start time.Time, bars int, peak *float64) error {
-				if peak != nil {
-					return errors.New("the memory of a process is not known here")
+				if known := runtime.GOOS == "linux"; (peak != nil) != known || known && *peak <= 0 {
+					return fmt.Errorf("the most memory it held: %v", peak)
 				}
-				told = append(told, []any{start.Unix(), bars, nil})
+				told = append(told, []any{start.Unix(), bars})
 				return nil
 			},
 		}

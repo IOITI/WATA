@@ -82,6 +82,9 @@ func TestTheEnginesSettings(t *testing.T) {
 	}) error {
 		config, _ := parsed(t, c.Config).(*pyjson.Object)
 		settings, err := ReadEngineSettings(given{config})
+		if err != nil && settings != DefaultEngineSettings() {
+			return fmt.Errorf("%s: refused, and yet %+v", c.Config, settings)
+		}
 		return c.against(c.Config, settings.object(), err)
 	})
 }

@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -47,6 +50,7 @@ type Assets struct {
 	dukascopy *Dukascopy
 	db        Database
 	files     *Files
+	close     func()
 
 	mu    sync.Mutex
 	epics map[string]postgres.CapitalAsset // those the feed was found to record
@@ -55,8 +59,33 @@ type Assets struct {
 // NewAssets reads the recorded bars from the database and, where it is nil, from files. Without either, only Dukascopy's
 // days can be read.
 func NewAssets(dukascopy *Dukascopy, db Database, files *Files) *Assets {
-	return &Assets{dukascopy: dukascopy, db: db, files: files, epics: map[string]postgres.CapitalAsset{}}
+	return &Assets{dukascopy: dukascopy, db: db, files: files, close: func() {}, epics: map[string]postgres.CapitalAsset{}}
 }
+
+// Open reads the assets of a provider for a program that runs beside the services: from the recorded days of a folder when
+// one is named, or else, but for Dukascopy's, from the database of the configuration, through one connection that cannot
+// write. prices is the folder of WATA's prices. c is nil for a program that runs without a configuration.
+func Open(c *config.Config, provider, prices, files string, log *slog.Logger) (*Assets, error) {
+	dukascopy := NewDukascopy(prices)
+	switch {
+	case files != "":
+		return NewAssets(dukascopy, nil, NewFiles(files)), nil
+	case provider != "capital" && provider != "saxo":
+		return NewAssets(dukascopy, nil, nil), nil
+	case c == nil || !pyjson.Truthy(c.Value("postgresql.dsn")):
+		return nil, errors.New("No database to read Capital.com's or Saxo's bars from (WATA_CONFIG_PATH)")
+	}
+	db, err := postgres.ForLooking(c, 1, log)
+	if err != nil {
+		return nil, err
+	}
+	assets := NewAssets(dukascopy, db, nil)
+	assets.close = db.Close
+	return assets, nil
+}
+
+// Close gives back the connection that Open made.
+func (a *Assets) Close() { a.close() }
 
 // Bars is what was recorded of an asset from start to end.
 func (a *Assets) Bars(ctx context.Context, provider, key string, start, end int64) (Recording, error) {

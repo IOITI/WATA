@@ -265,7 +265,7 @@ def session_asked(draw, program, prices, runs, *, lean, messages, kept) -> dict:
         stand_in, part, cache = Path(folder, "stand_in.py"), Path(folder, "part"), Path(folder, "kept")
         stand_in.write_text(STAND_IN)
         session = replay.ReplaySession(rule, engine_rule, Walked(prices), command=[sys.executable, "-I", "-S", str(stand_in), str(part)], lean=lean, messages=messages,
-                                       cache=str(cache) if kept else None, on_window=lambda *of: told.append(of))
+                                       cache=str(cache) if kept else None, on_window=lambda begin, bars, peak: told.append([begin, bars]))
         session._runner_digest = "the runner"  # its command is not the one of the Go tests
         played = the_part(draw, session, runs)
         part.write_text(json.dumps(played))

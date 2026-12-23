@@ -101,7 +101,7 @@ func ParseTicker(text string) (Ticker, bool) {
 		case Capital:
 			ticker.Key = upper(ticker.Key)
 		case Dukascopy:
-			ticker.Key = cases.Lower(language.Und).String(ticker.Key)
+			ticker.Key = pytext.Lower(ticker.Key)
 		}
 		return ticker, feed.key.MatchString(ticker.Key)
 	}

@@ -58,7 +58,8 @@ func DefaultEngineSettings() EngineSettings {
 	}
 }
 
-// ReadEngineSettings reads the engine's section of the configuration, and refuses what it could not run with.
+// ReadEngineSettings reads the engine's section of the configuration. When the engine could not run with it, they are the
+// default ones, with the refusal: a backtest goes on with those.
 func ReadEngineSettings(config interface{ Value(path string) any }) (EngineSettings, error) {
 	settings := DefaultEngineSettings()
 	given := config.Value(engineSection)
@@ -79,7 +80,10 @@ func ReadEngineSettings(config interface{ Value(path string) any }) (EngineSetti
 	settings.ShadowTime = section.seconds("shadow_seconds_per_tick", settings.ShadowTime, 1, 8)
 	settings.RequestTimeout = section.seconds("request_timeout_seconds", settings.RequestTimeout, 1, 30)
 	settings.MonitoringDays = section.whole("monitoring_days", settings.MonitoringDays, 1, 30)
-	return settings, section.refusal
+	if section.refusal != nil {
+		return DefaultEngineSettings(), section.refusal
+	}
+	return settings, nil
 }
 
 func webServerOf(polling any) string {

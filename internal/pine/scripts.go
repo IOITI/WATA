@@ -17,8 +17,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"golang.org/x/text/cases"
-
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -312,7 +310,7 @@ func (s *Scripts) checkUnique(name, library, except string) error {
 }
 
 // sameName says whether two names are one but for their capitals.
-func sameName(a, b string) bool { return cases.Fold().String(a) == cases.Fold().String(b) }
+func sameName(a, b string) bool { return pytext.Fold(a) == pytext.Fold(b) }
 
 // Draft is a script to be made.
 type Draft struct {
