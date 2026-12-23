@@ -1,0 +1,173 @@
+// Command wata-study makes one study of a Pine script, in a process of its own that the console starts:
+//
+//	wata-study check|run|signals|rule|view --request request.json --out answer.json
+//
+// Everything it needs to know is in the request; it writes nothing but the answer and what the replay keeps of the
+// runner's answers. It exits 0 when the answer is a study, 1 when it says why there is none (or when it could say
+// nothing) and 2 when it was not asked as above.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/IOITI/wata/internal/admin"
+	"github.com/IOITI/wata/internal/history"
+	"github.com/IOITI/wata/internal/pine"
+	"github.com/IOITI/wata/internal/process"
+	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/research/rulecheck"
+	"github.com/IOITI/wata/internal/research/study"
+)
+
+// A study gives way to the trading services, not as far down as a backtest: an answer is being waited for.
+const niceness = 10
+
+func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
+
+type asked struct {
+	mode, request, out, data string
+	node, root, prices       string
+	cache, runner, checker   string
+	command                  []string
+	memory, timeout          int
+}
+
+func parse(args []string, errout io.Writer) (*asked, error) {
+	a := &asked{}
+	var command string
+	flags := flag.NewFlagSet("wata-study", flag.ContinueOnError)
+	flags.SetOutput(errout)
+	flags.StringVar(&a.request, "request", "", "the `file` of the request")
+	flags.StringVar(&a.out, "out", "", "the `file` the answer is written to")
+	flags.IntVar(&a.memory, "memory-mb", study.DefaultMemory, "the runner's memory, in `megabytes`")
+	flags.IntVar(&a.timeout, "timeout", int(study.DefaultTimeout/time.Second), "the `seconds` the runner may take over one request")
+	flags.StringVar(&a.node, "node", "node", "the `program` that runs the Pine scripts")
+	flags.StringVar(&a.root, "root", "", "the Technical Analysis `folder` (the configuration's by default)")
+	flags.StringVar(&a.prices, "prices", "", "the price history `folder` (the configuration's by default)")
+	flags.StringVar(&a.cache, "signal-cache", "", "the runner's answers kept in a `folder`, shared with the backtests")
+	flags.StringVar(&a.data, "data", "database",
+		"where Capital.com's and Saxo's bars are read: database (the configuration's), or files:<folder>")
+	flags.StringVar(&a.runner, "runner", filepath.Join(program.Root(), "src", "ta_engine", "runner", "runner.mjs"), "the Pine runner's `path`")
+	flags.StringVar(&a.checker, "checker", rulecheck.CheckerPath(), "the Pine checker's `path`")
+	flags.StringVar(&command, "runner-command", "", "a `command` in the place of Node and the Pine runner, its parts separated by U+001F")
+	// The mode may stand anywhere among the flags.
+	var modes []string
+	for {
+		if err := flags.Parse(args); err != nil {
+			return nil, err
+		}
+		if flags.NArg() == 0 {
+			break
+		}
+		modes, args = append(modes, flags.Arg(0)), flags.Args()[1:]
+	}
+	switch {
+	case len(modes) != 1 || !slices.Contains(study.Modes, modes[0]):
+		return nil, fmt.Errorf("a study is one of %s", strings.Join(study.Modes, ", "))
+	case a.request == "" || a.out == "":
+		return nil, errors.New("--request and --out are asked")
+	}
+	a.mode = modes[0]
+	if command != "" {
+		a.command = strings.Split(command, "\x1f")
+	}
+	return a, nil
+}
+
+func run(args []string, errout io.Writer) int {
+	a, err := parse(args, errout)
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	if err != nil {
+		fmt.Fprintln(errout, "wata-study:", err)
+		return 2
+	}
+	process.Yield(niceness)
+	runtime.GOMAXPROCS(1)
+	log := slog.New(slog.NewTextHandler(errout, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	answer, err := a.study(context.Background(), log)
+	if err == nil {
+		err = write(a.out, answer)
+	}
+	if err != nil {
+		fmt.Fprintf(errout, "The study failed: %v\n", err)
+		return 1
+	}
+	if !pyjson.Truthy(answer.Get("ok")) {
+		return 1
+	}
+	return 0
+}
+
+func (a *asked) study(ctx context.Context, log *slog.Logger) (*pyjson.Object, error) {
+	text, err := os.ReadFile(a.request)
+	if err != nil {
+		return nil, err
+	}
+	read, err := pyjson.UnmarshalString(string(text))
+	if err != nil {
+		return nil, err
+	}
+	request, is := read.(*pyjson.Object)
+	if !is {
+		return nil, errors.New("the request is not an object")
+	}
+	config, err := program.Config()
+	if err != nil {
+		return nil, err
+	}
+	made := &study.Study{
+		Config: config, Engine: pine.DefaultEngineSettings(), Node: a.node, Runner: a.runner, Checker: a.checker,
+		Command: a.command, Memory: a.memory, Timeout: time.Duration(a.timeout) * time.Second, Cache: a.cache, Log: log,
+	}
+	root, prices := "/app/var/lib/admin/ta", history.Folder
+	if config != nil {
+		settings, err := admin.SettingsFrom(config)
+		if err != nil {
+			return nil, err
+		}
+		root, prices = settings.Scripts, settings.Prices
+		if made.Engine, err = pine.ReadEngineSettings(config); err != nil {
+			return nil, err
+		}
+	}
+	if a.root != "" {
+		root = a.root
+	}
+	if a.prices != "" {
+		prices = a.prices
+	}
+	made.Scripts, made.Prices = pine.NewScripts(root), prices
+	if files, is := strings.CutPrefix(a.data, "files:"); is {
+		made.Files = files
+	} else if a.data != "database" {
+		return study.Failed(errors.New("--data is database or files:<folder>"))
+	}
+	return made.Do(ctx, a.mode, request)
+}
+
+// write puts the answer in place at once: whoever reads it never sees a part of it.
+func write(path string, answer *pyjson.Object) error {
+	text, err := pyjson.Marshal(answer, pyjson.Style{})
+	if err != nil {
+		return err
+	}
+	partial := path + ".part"
+	if err := os.WriteFile(partial, text, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(partial, path)
+}
