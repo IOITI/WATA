@@ -10,7 +10,7 @@ RULES = "internal/rules"
 MARKET = "internal/market"
 
 
-@heard(RULES, "guard", "src.trade.account_guard:AccountGuard.trip", "tests/test_account_guard.py")
+@heard(RULES, "guard", "src.trade.account_guard:AccountGuard.trip", "tests/test_account_guard.py", "tests/test_backtest_parity.py")
 def guard_heard(rule, value, peak):
     if value is None:
         return None  # an account not read yet: the Go asks nothing of the guard then

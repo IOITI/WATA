@@ -33,6 +33,14 @@ func Obj(keysAndValues ...any) *Object {
 	return o
 }
 
+// OrNull is what a pointer leads to, null when it leads nowhere: how a figure that there may not be is written.
+func OrNull[T any](value *T) any {
+	if value == nil {
+		return nil
+	}
+	return *value
+}
+
 func (o *Object) find(key string) int {
 	if o == nil {
 		return -1

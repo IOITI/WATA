@@ -1,0 +1,10 @@
+{"password": "a password of the tests", "salt": "b1", "n": 16384, "r": 8, "p": 1, "key": "fcfc2fa09273d435b9172edfcc8744b0509d6426747cb754403cc1fda3bdba69"}
+{"password": "p\u00e4ssw\u00f6rd \u2713", "salt": "2d933add3253b30e5d209773827b50c4b30e3382b92e2fd38f11d56ae26df68bdc719a9129f0519b", "n": 64, "r": 4, "p": 2, "key": "9dab33062ca9e3b2a62032fab6a64830b8037586d0b0deb2d6e4eb322c0293ab"}
+{"password": "", "salt": "90", "n": 64, "r": 4, "p": 2, "key": "96e6b3fa4a67f11328ccfa29110f6ed0564a818be0bd53c34616a779cd596dfa"}
+{"password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "salt": "94", "n": 1024, "r": 8, "p": 1, "key": "03f01fce813fdd69efeac65a4e53abdb6ebca4ed2a71d5bbb4488cb9a1f98abe"}
+{"password": "", "salt": "73f160572b17b02c8e557703ec4fed0b67531f12aa9f1415836c2b6e5d9f8a13da9e519d7a401b1d", "n": 64, "r": 4, "p": 2, "key": "3a96b432c3b343934e2d16c5d01c141d5dadf2ca180df9c3627d3b9dc6fc53f9"}
+{"password": "a password of the tests", "salt": "196e5ef058ed555accdafdd157b007b0", "n": 16384, "r": 8, "p": 1, "key": "93209eeeee01acee6099ed27a3fa76c30d171c9e32e6b30f20cc6fbfe1f46d4d"}
+{"password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "salt": "16c427b62936dfee08a0e7880e6e3c9e108fdd58ae3e4b15737648ebd3ead6f42a78ff72abcafefe", "n": 64, "r": 4, "p": 2, "key": "6b7f478bc9cf73900ada3fefc08a1d2d1416885034d89796ec0059bf7355bc25"}
+{"password": "a password of the tests", "salt": "5c32b2d104be2367d96460d2ad95e4a475364a49ab0d43fc80dfc16a9cbf0bdf848e299c9dddaab2", "n": 2, "r": 1, "p": 1, "key": "7d02c1a5e8a2d4ed828f08e4f00569d0a0def81fd44c416de6bd1d9d486f9e3f"}
+{"password": "", "salt": "6d67805703893a6962d205f61e6041d2449f498395ab8555d10df55e1c4388c2373b47c2f7ecb168", "n": 16384, "r": 8, "p": 1, "key": "43984c65ed2681c8b5a40623407fedd2cacfe243bf79575e6ae7dc208be7e5ea"}
+{"password": "p\u00e4ssw\u00f6rd \u2713", "salt": "7f11cc310088f1d4db15000b5cdb8fff9bc65e25bbcfac0a8fea100ce683fb1be727608a6abc577a", "n": 64, "r": 4, "p": 2, "key": "13414274e2cf0e5e1790413a8fbcf96b8cabc1edf97339fae9913ee01b92f9d3"}

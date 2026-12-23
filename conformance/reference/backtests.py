@@ -1,5 +1,6 @@
 """What a backtest's own packages must answer: its settings, the recorded turbos it reads its prices from."""
 
+import asyncio
 import dataclasses
 import json
 import math
@@ -143,13 +144,23 @@ def days(draw, count):
         }
 
 
+class OneAsset:
+    """The rows of an asset, whatever it is asked for."""
+
+    def __init__(self, rows):
+        self._rows = rows
+
+    async def rows(self, provider, key, start, end):
+        return self._rows, None
+
+
 @answers(RECORDED, "index", count=30)
 def index(draw, count):
-    from src.backtest.data import AssetSeries, index_series
+    from src.backtest.data import index_series
+    from src.backtest.run import _asset_series
 
     for _ in range(count):
         start, rows, level = 1_792_000_000, [], 25_000.0
-        asset = AssetSeries()
         for place in range(draw.choice((0, 1, 40))):
             if draw.random() < 0.15:
                 continue
@@ -158,9 +169,11 @@ def index(draw, count):
             asks = [None if draw.random() < 0.05 else bid + 1.4 for bid in bids]
             if draw.random() < 0.05:
                 bids[1] = None
-            rows.append([start + 10 * place, *bids, *asks, draw.choice((0, 3, 9, None))])
-            asset.ts.append(start + 10 * place)
-            asset.close.append(level)
+            if draw.random() < 0.05:
+                bids[3] = None
+            rows.append([start + 10 * place, *bids, *asks, draw.choice((0, 3, 9))])
+        chart = {"asset": {"provider": "saxo", "key": "1"}, "side": draw.choice(("bid", "ask"))}
+        asset = asyncio.run(_asset_series(OneAsset(rows), chart, start, start + 400))
         kept = index_series(rows)
         asked = []
         for _ in range(10):
@@ -172,7 +185,7 @@ def index(draw, count):
                 "middle": None if place is None else kept.middle(place), "until": float(until), "knock": knock,
                 "long": kept.crossing(moment, until, knock, "long"), "short": kept.crossing(moment, until, knock, "short"),
             })
-        yield {"rows": rows, "asset": [list(asset.ts), list(asset.close)], "bars": len(kept), "asked": asked}
+        yield {"rows": rows, "side": chart["side"], "closes": len(asset.ts), "bars": len(kept), "asked": asked}
 
 
 @answers(RECORDED, "moments", count=60)

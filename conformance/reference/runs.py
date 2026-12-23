@@ -103,10 +103,9 @@ def random(draw, count):
     for number in range(count):
         settings = trading_settings(draw)
         clock, first = TradingClock(settings.timezone), draw.choice((*FIRST_DAYS, date(2026, 10, 25), date(2027, 3, 28)))
-        days, level, hour = [], round(draw.uniform(24_000, 26_000), 1), draw.choice((1, 8, 14, 20))
-        for later in range(draw.choice((1, 2))):
-            days.append(markets.a_day(draw, first + timedelta(days=later), settings.timezone, hour=hour, minutes=draw.choice((20, 60)), level=level,
-                                      turbos=draw.choice((0, 2, 6)), trouble=draw.choice((1, 5))))
+        days = markets.some_days(draw, first, settings.timezone, draw.choice((1, 2)), hour=draw.choice((1, 8, 14, 20)), minutes=draw.choice((20, 60)),
+                                 level=round(draw.uniform(24_000, 26_000), 1), turbos=draw.choice((0, 2, 6)),
+                                 troubles=(markets.USUAL, *markets.TROUBLES))
         opened = days[0].index[0][0] if days[0].index else days[0].start
         events = [SignalEvent(id=place, source="pine", action=an_action(draw) or "long", arrived_at=opened + draw.uniform(0, 3500), alert_at=0.0, indice="us100")
                   for place in range(draw.randint(0, 6))]

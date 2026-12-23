@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
 	"github.com/IOITI/wata/internal/turbo"
@@ -28,7 +29,7 @@ func number(value any) float64 {
 	return math.NaN()
 }
 
-func bars(rows []row) []Bar {
+func barsOf(rows []row) []Bar {
 	var all []Bar
 	for _, one := range rows {
 		all = append(all, Bar{
@@ -68,7 +69,7 @@ func TestATurbosBarsAreReadAsPythonReadsThem(t *testing.T) {
 		} `json:"asked"`
 	}
 	reference.Each(t, "series", func(c question) error {
-		series := &Series{Bars: bars(c.Bars)}
+		series := &Series{Bars: barsOf(c.Bars)}
 		if got := series.Decimals(); got != c.Decimals {
 			return reference.Different(fmt.Sprint("decimals of ", c.Bars), got, c.Decimals)
 		}
@@ -128,7 +129,7 @@ func TestADayIsPythons(t *testing.T) {
 	reference.Each(t, "day", func(c question) error {
 		var turbos []*Series
 		for _, one := range c.Turbos {
-			turbos = append(turbos, &Series{Turbo: Turbo{ID: one.ID, Level: float64(one.Level), Direction: one.Direction}, Bars: bars(one.Bars)})
+			turbos = append(turbos, &Series{Turbo: Turbo{ID: one.ID, Level: float64(one.Level), Direction: one.Direction}, Bars: barsOf(one.Bars)})
 		}
 		day := NewDay(pytime.NewDate(2026, 10, 14), c.Start, c.End, "us100", turbos, c.Listened)
 		for direction, want := range map[turbo.Direction][]int64{turbo.Long: c.Long, turbo.Short: c.Short} {
@@ -171,6 +172,65 @@ func TestADayIsPythons(t *testing.T) {
 	})
 }
 
+func TestTheIndexIsReadAsPythonReadsIt(t *testing.T) {
+	type question struct {
+		Rows   []row     `json:"rows"`
+		Side   bars.Side `json:"side"`
+		Closes int       `json:"closes"`
+		Bars   int       `json:"bars"`
+		Asked  []struct {
+			Moment   reference.Float  `json:"moment"`
+			Level    *reference.Float `json:"level"`
+			Asset    *reference.Float `json:"asset"`
+			Boundary int64            `json:"boundary"`
+			Middle   *reference.Float `json:"middle"`
+			Until    reference.Float  `json:"until"`
+			Knock    reference.Float  `json:"knock"`
+			Long     *int64           `json:"long"`
+			Short    *int64           `json:"short"`
+		} `json:"asked"`
+	}
+	agree := func(got float64, found bool, want *reference.Float) bool {
+		return found == (want != nil) && (!found || want.Is(got))
+	}
+	reference.Each(t, "index", func(c question) error {
+		var rows bars.Rows
+		for _, one := range c.Rows {
+			var x [8]float64
+			for i := range x {
+				if x[i] = bars.Missing(); one[i+1] != nil {
+					x[i] = number(one[i+1])
+				}
+			}
+			rows.Add(int64(number(one[0])), bars.OHLC{Open: x[0], High: x[1], Low: x[2], Close: x[3]},
+				bars.OHLC{Open: x[4], High: x[5], Low: x[6], Close: x[7]}, int64(number(one[9])))
+		}
+		index, asset := NewIndex(rows), NewAsset(rows, c.Side)
+		if len(index.Bars) != c.Bars || len(asset.Closes) != c.Closes {
+			return fmt.Errorf("%v: %d bars and %d closes, not %d and %d", c.Rows, len(index.Bars), len(asset.Closes), c.Bars, c.Closes)
+		}
+		for _, one := range c.Asked {
+			moment := float64(one.Moment)
+			if level, found := index.Level(moment); !agree(level, found, one.Level) {
+				return reference.Different(fmt.Sprint("the index at ", moment), level, one.Level)
+			}
+			if price, found := asset.At(moment); !agree(price, found, one.Asset) {
+				return reference.Different(fmt.Sprint("the asset at ", moment), price, one.Asset)
+			}
+			if bar, found := index.At(one.Boundary); !agree(bar.Middle(), found, one.Middle) {
+				return reference.Different(fmt.Sprint("the bar at ", one.Boundary), bar, one.Middle)
+			}
+			for direction, want := range map[turbo.Direction]*int64{turbo.Long: one.Long, turbo.Short: one.Short} {
+				at, found := index.Crossing(moment, float64(one.Until), float64(one.Knock), direction)
+				if found != (want != nil) || found && at != *want {
+					return reference.Different(fmt.Sprintf("%s of %v from %v to %v", direction, one.Knock, moment, one.Until), at, want)
+				}
+			}
+		}
+		return nil
+	})
+}
+
 func TestAMomentIsPythons(t *testing.T) {
 	type question struct {
 		Moment   reference.Float `json:"moment"`
@@ -196,4 +256,21 @@ func TestAMomentIsPythons(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestALastPriceIsOneForTwoMinutes(t *testing.T) {
+	asset := &Asset{}
+	asset.Add(1000, 25_000)
+	asset.Add(1010, 25_010)
+	for _, one := range []struct {
+		at     float64
+		place  int
+		quoted bool
+	}{
+		{1009.9, 0, false}, {1010, 0, true}, {1019.9, 0, true}, {1020, 1, true}, {1140, 1, true}, {1140.1, 0, false},
+	} {
+		if place, quoted := asset.Recent(one.at); place != one.place || quoted != one.quoted {
+			t.Errorf("at %v: %d, %t", one.at, place, quoted)
+		}
+	}
 }

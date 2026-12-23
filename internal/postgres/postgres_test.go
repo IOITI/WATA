@@ -1,6 +1,7 @@
 package postgres_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -195,7 +198,7 @@ func TestACommandGivenUpIsCancelledAtTheServer(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	began := time.Now()
-	if err := db.Beat(ctx, "trader", time.Now(), "0.115.0", pyjson.Obj()); err == nil || !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if err := db.Beat(ctx, "trader", time.Now(), "0.115.0", pyjson.Obj()); !errors.Is(err, context.DeadlineExceeded) || !postgres.Failed(err) {
 		t.Errorf("a command past its time: %v", err)
 	}
 	if took := time.Since(began); took > 3*time.Second {
@@ -203,6 +206,68 @@ func TestACommandGivenUpIsCancelledAtTheServer(t *testing.T) {
 	}
 	if left := texts(t, c, "SELECT query FROM pg_stat_activity WHERE application_name = 'given-up' AND state = 'active'"); len(left) != 0 {
 		t.Errorf("still running at the server: %v", left)
+	}
+
+	// Stopped by somebody else, it failed for that.
+	failed := make(chan error, 1)
+	go func() { failed <- db.Beat(t.Context(), "trader", time.Now(), "0.115.0", pyjson.Obj()) }()
+	const stop = "SELECT pg_cancel_backend(pid)::text FROM pg_stat_activity WHERE application_name = 'given-up' AND state = 'active'"
+	for operator := database.Connect(t); len(texts(t, operator, stop)) == 0; {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := <-failed; err == nil || err.Error() != "canceling statement due to user request" {
+		t.Errorf("a command stopped at the server: %v", err)
+	}
+
+	hurried, err := postgres.Open(database.Address(), postgres.Options{Max: 1, Within: 200 * time.Millisecond}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hurried.Close()
+	began = time.Now()
+	if _, err := hurried.Heartbeats(t.Context()); postgres.Kind(err) != "TimeoutError" || time.Since(began) > 3*time.Second {
+		t.Errorf("a command past the time its pool gives: %v after %v", err, time.Since(began))
+	}
+}
+
+func TestAProgramThatRarelyAsksKeepsOneConnectionAtMost(t *testing.T) {
+	database := postgrestest.New(t)
+	c, err := config.Load("../../tests/test_config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Lay("postgresql.dsn", database.Address())
+	db, err := postgres.Occasional(c, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var asking sync.WaitGroup
+	for range 4 {
+		asking.Go(func() {
+			if err := db.CreateTables(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	asking.Wait()
+	if opened := database.Connections(t); opened != 1 {
+		t.Errorf("%d connections", opened)
+	}
+}
+
+func TestABalanceThatCannotBeKeptIsSaidAndStopsNothing(t *testing.T) {
+	var lines bytes.Buffer
+	db, err := postgres.Open("postgresql://wata:wata@127.0.0.1:9/wata", postgres.Options{Max: 1}, slog.New(slog.NewTextHandler(&lines, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.RecordBalance(t.Context(), pytime.NewDate(2026, 11, 3), 1000)
+	for _, want := range []string{"level=ERROR", `msg="Failed to record the account balance: `, "connection refused", "src.database.postgres"} {
+		if !strings.Contains(lines.String(), want) {
+			t.Errorf("no %s in: %s", want, &lines)
+		}
 	}
 }
 

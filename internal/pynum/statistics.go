@@ -1,6 +1,7 @@
 package pynum
 
 import (
+	"cmp"
 	"math"
 	"math/big"
 	"slices"
@@ -25,11 +26,12 @@ func Mean(values []float64) float64 {
 	return ratio(sum, big.NewInt(int64(len(values))), exponent)
 }
 
-// Median is Python's statistics.median(values): the middle one, or halfway between the middle two.
+// Median is Python's statistics.median(values): the middle one, or halfway between the middle two. 0.0 and -0.0 are
+// equal, and Python leaves equals in the order they came: the one in the middle shows its sign.
 func Median(values []float64) float64 {
 	needs(values, 1, "Median")
 	sorted := slices.Clone(values)
-	slices.Sort(sorted)
+	slices.SortStableFunc(sorted, cmp.Compare[float64])
 	return MedianSorted(sorted)
 }
 
