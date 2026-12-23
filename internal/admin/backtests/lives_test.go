@@ -720,28 +720,37 @@ func apart(ours, theirs string) (int, string, string) {
 	return line + 1, around(here), around(there)
 }
 
-// live lives a life again, in a time of its own.
-func live(t *testing.T, of *world, told *life) (err error) {
+// before is where a life starts from: its folder holds the scripts and its configuration.
+func before(t *testing.T, of *world, told *life) (*living, error) {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for path, content := range of.Scripts {
 		if err := writeText(filepath.Join(root, "ta", path), content); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if config, is := of.Configs[told.Config]; is {
 		if err := writeText(filepath.Join(root, "config.json"), config); err != nil {
-			return err
+			return nil, err
 		}
 	}
+	return &living{
+		root: root, told: told, code: "today", programs: map[string]*standIn{},
+		now: time.Date(2026, 10, 19, 20, 0, 0, 0, time.UTC),
+	}, nil
+}
+
+// live lives a life again, in a time of its own.
+func live(t *testing.T, of *world, told *life) error {
+	t.Helper()
+	l, err := before(t, of, told)
+	if err != nil {
+		return err
+	}
 	synctest.Test(t, func(*testing.T) {
-		l := &living{
-			root: root, told: told, code: "today", programs: map[string]*standIn{},
-			now: time.Date(2026, 10, 19, 20, 0, 0, 0, time.UTC),
-		}
 		l.born()
 		if told.Works {
 			l.work()
