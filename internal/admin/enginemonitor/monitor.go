@@ -68,8 +68,9 @@ var deliverySteps = []struct{ key, label, moments string }{
 	{"close_to_position", "Bar close → position confirmed", "e.confirmed_at - s.bar_closed_at"},
 }
 
+// startOf is a text the engine writes up to its first value.
 func startOf(template string) string {
-	start, _, _ := strings.Cut(template, "{")
+	start, _, _ := strings.Cut(template, "%")
 	return start
 }
 
@@ -422,7 +423,7 @@ func (w Watched) runsCheck(runs []*pyjson.Object) *pyjson.Object {
 		}
 	}
 	for _, row := range onLive {
-		measure(row, row.Get("appendedmax_ms"), w.ruleLimit(w.Rules.In(pytext.Str(row.Get("rule_id")))), false)
+		measure(row, row.Get("append_max_ms"), w.ruleLimit(w.Rules.In(pytext.Str(row.Get("rule_id")))), false)
 		measure(row, row.Get("load_max_ms"), timeout, true)
 	}
 	if worst == nil {
@@ -575,7 +576,7 @@ func (w Watched) notes(recent Recent, kept *pyjson.Object) ([]any, error) {
 	for _, row := range recent.Runs {
 		id := pytext.Str(row.Get("rule_id"))
 		name, rule := w.name(id), w.Rules.In(id)
-		shadow, appended := row.Get("runner") == shadowOne, row.Get("appendedmax_ms")
+		shadow, appended := row.Get("runner") == shadowOne, row.Get("append_max_ms")
 		if shadow && pyjson.Truthy(row.Get("ended")) {
 			notes = append(notes, fmt.Sprintf(
 				"The shadow rules' runner ended while it ran %s (%s): the shadow rules loaded again, no live rule was touched.",
