@@ -99,6 +99,17 @@ func (l *Log) ForDocker() *slog.Logger {
 	return slog.New(h)
 }
 
+// OnTerminal is the log of a command run by hand: what is wrong alone, written where the command says it, each line in the
+// form given. Its lines are cleaned as the files' are.
+func OnTerminal(out io.Writer, format string) *Log {
+	secrets := &Secrets{}
+	h, err := newHandler(out, secrets, format, slog.LevelWarn)
+	if err != nil {
+		panic(err) // the format is part of the program
+	}
+	return &Log{Logger: slog.New(h), Secrets: secrets, file: io.NopCloser(nil)}
+}
+
 // Check says why Open would refuse a configuration that passed its own checks.
 func Check(c *config.Config) error {
 	_, err := partsOf(c.Text("logging.format", config.DefaultLogFormat))
