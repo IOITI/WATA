@@ -6,12 +6,15 @@ its exit code and what it says must be the same. They compare the two languages,
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
+import sys
+from datetime import date
 
 import pytest
 
-from conformance import backtests
+from conformance import backtests, markets
 from conformance.harness import ROOT
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
@@ -23,14 +26,19 @@ def runs_scripts() -> bool:
 
 
 @pytest.fixture(scope="session")
-def program(request, tmp_path_factory) -> str:
-    """The Go program, in a folder that stands for WATA's: it finds the Pine runner there."""
+def programs(request, tmp_path_factory) -> str:
+    """The folder of the Go programs, in one that stands for WATA's: they find the Pine runner there."""
     if given := request.config.getoption("--programs"):
-        return os.path.join(os.path.abspath(given), "wata-backtest")
+        return os.path.abspath(given)
     root = tmp_path_factory.mktemp("backtests")
     os.symlink(os.path.join(ROOT, "src"), root / "src")
-    subprocess.run(["go", "build", "-buildvcs=false", "-o", str(root / "bin" / "wata-backtest"), "./cmd/wata-backtest"], cwd=ROOT, check=True)
-    return str(root / "bin" / "wata-backtest")
+    subprocess.run(["go", "build", "-buildvcs=false", "-o", f"{root}/bin/", "./cmd/wata-backtest", "./cmd/wata-turbo-model"], cwd=ROOT, check=True)
+    return str(root / "bin")
+
+
+@pytest.fixture(scope="session")
+def program(programs) -> str:
+    return os.path.join(programs, "wata-backtest")
 
 
 @pytest.fixture(scope="module")
@@ -85,3 +93,24 @@ def test_a_folder_without_a_run_is_refused_alike(program, tmp_path):
     one = backtests.make(random.Random(f"{SEED}:empty"), str(tmp_path), "journal")
     os.remove(os.path.join(one.folder, "run", "settings.json"))
     assert not backtests.compared(program, [one])[one.folder]
+
+
+@pytest.mark.parametrize("more", (
+    ["--underlying", "capital/US100"], ["--underlying", "capital/US100", "--side", "ask", "--timezone", "America/New_York"],
+    ["--underlying", "dukascopy/us100"], ["--underlying", "capital/US100", "--indice", "dax"], ["--underlying", "capital/US100", "--from", "yesterday"],
+), ids=("bid", "ask", "nothing of the index", "no turbo", "no day"))
+def test_the_turbos_are_measured_alike(programs, tmp_path, more):
+    """How the recorded turbos follow the index, which turbos are made up from it by: the file and what is said."""
+    draw, folder = random.Random(f"{SEED}:measured"), tmp_path / "files"
+    days = markets.some_days(draw, date(2026, 11, 23), "Europe/Paris", 5, hour=14, minutes=200, level=25_000.0, turbos=12)
+    backtests.keep_files(draw, days, str(folder))
+    asked = ["calibrate", "--from", "2026-11-23", "--to", "2026-11-27", "--data", f"files:{folder}", "--prices", str(tmp_path / "none"), *more]
+    around, found = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}, []
+    for name, command in (("python", [sys.executable, "-m", "src.backtest.turbo_model"]), ("go", [os.path.join(programs, "wata-turbo-model")])):
+        out = tmp_path / name / "calibration.json"
+        done = subprocess.run([*command, *asked, "--out", str(out)], capture_output=True, text=True, cwd=ROOT, timeout=60,
+                              env={**around, "TZ": "UTC", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
+        content = re.sub(r'"made_at": "[^"]*"', "", out.read_text()) if out.exists() else None
+        found.append((done.returncode, done.stdout, done.stderr.strip().splitlines()[-1:], content))
+    assert found[0] == found[1]
+    assert (found[0][0] == 0) == ("--from" not in more and "dax" not in more and "dukascopy/us100" not in more)

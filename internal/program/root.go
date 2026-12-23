@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/IOITI/wata/internal/config"
 )
 
 // Root is the folder WATA is installed in, /app in its image: the one that the program's own folder is in, or, for one
@@ -19,6 +21,15 @@ func Root() string {
 		return "/app"
 	}
 	return here
+}
+
+// Config reads the configuration of a program that may run without one: nil where WATA_CONFIG_PATH names none.
+func Config() (*config.Config, error) {
+	path := os.Getenv("WATA_CONFIG_PATH")
+	if path == "" {
+		return nil, nil
+	}
+	return config.Load(path)
 }
 
 // Version is WATA's, "unknown" where nothing says it.

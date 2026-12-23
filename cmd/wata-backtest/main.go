@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/IOITI/wata/internal/backtest"
-	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/program"
 )
@@ -24,19 +23,13 @@ func main() { os.Exit(run()) }
 func run() int {
 	asked := backtest.Asked{
 		Version: program.Version(), Out: os.Stdout, Log: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
-		Config: func() (*config.Config, error) {
-			path := os.Getenv("WATA_CONFIG_PATH")
-			if path == "" {
-				return nil, nil
-			}
-			return config.Load(path)
-		},
+		Prices: backtest.Prices{Config: program.Config},
 	}
 	flag.StringVar(&asked.Folder, "run", "", "the run's `folder`")
-	flag.StringVar(&asked.Data, "data", "database",
+	flag.StringVar(&asked.Prices.Data, "data", "database",
 		"database (the configuration's), files:<folder>, or model:<calibration.json> (turbos made up from an index)")
-	flag.StringVar(&asked.Files, "files", "", "with model:, the `folder` of recorded files the index is read from (else the database)")
-	flag.StringVar(&asked.Prices, "prices", "", "the price history `folder` (Dukascopy's days); the admin's by default")
+	flag.StringVar(&asked.Prices.Files, "files", "", "with model:, the `folder` of recorded files the index is read from (else the database)")
+	flag.StringVar(&asked.Prices.Folder, "prices", "", "the price history `folder` (Dukascopy's days); the admin's by default")
 	flag.StringVar(&asked.Node, "node", "node", "the `program` that runs the Pine scripts")
 	flag.StringVar(&asked.SignalCache, "signal-cache", "", "a `folder` where the runner's answers are kept, and read back by later runs")
 	flag.StringVar(&asked.Code, "code", "", "the `digest` of the code that decides a run's result, which the run is said to be made with")
