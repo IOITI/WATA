@@ -1,0 +1,15 @@
+{"case": "nobody listens", "requests": "ConnectionError", "httpx": "ConnectError"}
+{"case": "no such name", "requests": "ConnectionError", "httpx": "ConnectError"}
+{"case": "a handshake with no answer", "requests": "ReadTimeout", "httpx": "ConnectTimeout"}
+{"case": "hung up in the handshake", "requests": "SSLError", "httpx": "ConnectError"}
+{"case": "no TLS where it is expected", "requests": "SSLError", "httpx": "ConnectError"}
+{"case": "nor anything known", "requests": "SSLError", "httpx": "ConnectError"}
+{"case": "a certificate of nobody's", "requests": "SSLError", "httpx": "ConnectError"}
+{"case": "a handshake refused", "requests": "SSLError", "httpx": "ConnectError"}
+{"case": "hung up before an answer", "requests": "ConnectionError", "httpx": "RemoteProtocolError"}
+{"case": "reset before an answer", "requests": "ConnectionError", "httpx": "ReadError"}
+{"case": "no answer in time", "requests": "ReadTimeout", "httpx": "ReadTimeout"}
+{"case": "what is no HTTP", "requests": "ConnectionError", "httpx": "RemoteProtocolError"}
+{"case": "half an answer", "requests": "ChunkedEncodingError", "httpx": "RemoteProtocolError"}
+{"case": "half an answer, then reset", "requests": "ChunkedEncodingError", "httpx": "ReadError"}
+{"case": "an answer that stops", "requests": "ConnectionError", "httpx": "ReadTimeout"}

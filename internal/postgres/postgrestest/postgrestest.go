@@ -1,4 +1,4 @@
-// Package postgrestest gives a test a PostgreSQL of its own: a schema made for it, and dropped after it.
+// Package postgrestest gives a test a PostgreSQL of its own: a schema or a database made for it, and dropped after it.
 //
 // The server is the one WATA_TEST_POSTGRES_DSN names, one that can be thrown away. Without it the test is passed over,
 // unless WATA_TEST_REQUIRE_LIVE says that this run is meant to use one (CI's).
@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"log/slog"
 	"maps"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -18,13 +19,37 @@ import (
 	"github.com/IOITI/wata/internal/postgres"
 )
 
-// Database is a schema of a test's own.
+// Database is a schema of a test's own, in the server's database or in one of its own too.
 type Database struct {
 	dsn, schema string
 }
 
 // New makes one, empty.
 func New(t testing.TB) *Database {
+	t.Helper()
+	d := &Database{dsn: server(t), schema: newName()}
+	d.setUp(t, "CREATE SCHEMA "+d.schema)
+	t.Cleanup(func() { d.setUp(t, "DROP SCHEMA "+d.schema+" CASCADE") })
+	return d
+}
+
+// NewApart makes one in a database of its own, for what looks further than its schema: the months of the recorders' bars
+// are found by their table's name, in whichever schema.
+func NewApart(t testing.TB) *Database {
+	t.Helper()
+	dsn, name := server(t), newName()
+	address, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := &Database{dsn: dsn}
+	whole.setUp(t, "CREATE DATABASE "+name)
+	t.Cleanup(func() { whole.setUp(t, "DROP DATABASE "+name+" WITH (FORCE)") })
+	address.Path = "/" + name
+	return &Database{dsn: address.String(), schema: "public"}
+}
+
+func server(t testing.TB) string {
 	t.Helper()
 	dsn := os.Getenv("WATA_TEST_POSTGRES_DSN")
 	if dsn == "" {
@@ -33,11 +58,10 @@ func New(t testing.TB) *Database {
 		}
 		t.Skip("WATA_TEST_POSTGRES_DSN names no PostgreSQL")
 	}
-	d := &Database{dsn: dsn, schema: "wata_test_" + strings.ToLower(rand.Text()[:12])}
-	d.setUp(t, "CREATE SCHEMA "+d.schema)
-	t.Cleanup(func() { d.setUp(t, "DROP SCHEMA "+d.schema+" CASCADE") })
-	return d
+	return dsn
 }
+
+func newName() string { return "wata_test_" + strings.ToLower(rand.Text()[:12]) }
 
 func (d *Database) setUp(t testing.TB, sql string) {
 	t.Helper()

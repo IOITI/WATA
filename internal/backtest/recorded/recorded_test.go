@@ -257,3 +257,20 @@ func TestAMomentIsPythons(t *testing.T) {
 		return nil
 	})
 }
+
+func TestALastPriceIsOneForTwoMinutes(t *testing.T) {
+	asset := &Asset{}
+	asset.Add(1000, 25_000)
+	asset.Add(1010, 25_010)
+	for _, one := range []struct {
+		at     float64
+		place  int
+		quoted bool
+	}{
+		{1009.9, 0, false}, {1010, 0, true}, {1019.9, 0, true}, {1020, 1, true}, {1140, 1, true}, {1140.1, 0, false},
+	} {
+		if place, quoted := asset.Recent(one.at); place != one.place || quoted != one.quoted {
+			t.Errorf("at %v: %d, %t", one.at, place, quoted)
+		}
+	}
+}

@@ -1,0 +1,276 @@
+{"text": "/status", "command": "/status"}
+{"text": "/Status@wata_bot extra", "command": "/status"}
+{"text": "  /day", "command": "/day"}
+{"text": "status", "command": ""}
+{"text": "", "command": ""}
+{"text": " ", "command": ""}
+{"text": "/", "command": "/"}
+{"text": "//", "command": "//"}
+{"text": "/@wata_bot", "command": "/"}
+{"text": "@wata_bot /day", "command": ""}
+{"text": "\u00a0/DAY\u2003x", "command": "/day"}
+{"text": "\u001c/day", "command": "/day"}
+{"text": "/d\u00c9@a@b", "command": "/d\u00e9"}
+{"text": "\n/signals\n", "command": "/signals"}
+{"text": "/a\u200bb", "command": "/a\u200bb"}
+{"text": "\u200b/day", "command": ""}
+{"text": "", "longest": 40, "cleaned": ""}
+{"text": "", "longest": 60, "cleaned": ""}
+{"text": "", "longest": 140, "cleaned": ""}
+{"text": "", "longest": 1, "cleaned": ""}
+{"text": "", "longest": 2, "cleaned": ""}
+{"text": " ", "longest": 40, "cleaned": ""}
+{"text": " ", "longest": 60, "cleaned": ""}
+{"text": " ", "longest": 140, "cleaned": ""}
+{"text": " ", "longest": 1, "cleaned": ""}
+{"text": " ", "longest": 2, "cleaned": ""}
+{"text": "Take profit reached at 0.6 %", "longest": 40, "cleaned": "Take profit reached at 0.6 %"}
+{"text": "Take profit reached at 0.6 %", "longest": 60, "cleaned": "Take profit reached at 0.6 %"}
+{"text": "Take profit reached at 0.6 %", "longest": 140, "cleaned": "Take profit reached at 0.6 %"}
+{"text": "Take profit reached at 0.6 %", "longest": 1, "cleaned": "\u2026"}
+{"text": "Take profit reached at 0.6 %", "longest": 2, "cleaned": "T\u2026"}
+{"text": "Stop loss hit at -1.20 %", "longest": 40, "cleaned": "Stop loss hit at -1.20 %"}
+{"text": "Stop loss hit at -1.20 %", "longest": 60, "cleaned": "Stop loss hit at -1.20 %"}
+{"text": "Stop loss hit at -1.20 %", "longest": 140, "cleaned": "Stop loss hit at -1.20 %"}
+{"text": "Stop loss hit at -1.20 %", "longest": 1, "cleaned": "\u2026"}
+{"text": "Stop loss hit at -1.20 %", "longest": 2, "cleaned": "S\u2026"}
+{"text": "Explicit Close (long)", "longest": 40, "cleaned": "Explicit Close (long)"}
+{"text": "Explicit Close (long)", "longest": 60, "cleaned": "Explicit Close (long)"}
+{"text": "Explicit Close (long)", "longest": 140, "cleaned": "Explicit Close (long)"}
+{"text": "Explicit Close (long)", "longest": 1, "cleaned": "\u2026"}
+{"text": "Explicit Close (long)", "longest": 2, "cleaned": "E\u2026"}
+{"text": "Performance (End of the day)", "longest": 40, "cleaned": "Performance (End of the day)"}
+{"text": "Performance (End of the day)", "longest": 60, "cleaned": "Performance (End of the day)"}
+{"text": "Performance (End of the day)", "longest": 140, "cleaned": "Performance (End of the day)"}
+{"text": "Performance (End of the day)", "longest": 1, "cleaned": "\u2026"}
+{"text": "Performance (End of the day)", "longest": 2, "cleaned": "P\u2026"}
+{"text": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45.", "longest": 40, "cleaned": "Breaking trading rule: no entry around\u2026"}
+{"text": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45.", "longest": 60, "cleaned": "Breaking trading rule: no entry around CPI (14:30) from 14:\u2026"}
+{"text": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45.", "longest": 140, "cleaned": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45."}
+{"text": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45.", "longest": 1, "cleaned": "\u2026"}
+{"text": "Breaking trading rule: no entry around CPI (14:30) from 14:25 to 14:45.", "longest": 2, "cleaned": "B\u2026"}
+{"text": "Breaking trading rule: ", "longest": 40, "cleaned": "Breaking trading rule:"}
+{"text": "Breaking trading rule: ", "longest": 60, "cleaned": "Breaking trading rule:"}
+{"text": "Breaking trading rule: ", "longest": 140, "cleaned": "Breaking trading rule:"}
+{"text": "Breaking trading rule: ", "longest": 1, "cleaned": "\u2026"}
+{"text": "Breaking trading rule: ", "longest": 2, "cleaned": "B\u2026"}
+{"text": "breaking trading rule: 1", "longest": 40, "cleaned": "breaking trading rule: 1"}
+{"text": "breaking trading rule: 1", "longest": 60, "cleaned": "breaking trading rule: 1"}
+{"text": "breaking trading rule: 1", "longest": 140, "cleaned": "breaking trading rule: 1"}
+{"text": "breaking trading rule: 1", "longest": 1, "cleaned": "\u2026"}
+{"text": "breaking trading rule: 1", "longest": 2, "cleaned": "b\u2026"}
+{"text": "OpenAPIError: order 5005123456 refused for AccountKey=Ab3dEfGh1jKlMn0pQ", "longest": 40, "cleaned": "OpenAPIError: order \u2026 refused for Accou\u2026"}
+{"text": "OpenAPIError: order 5005123456 refused for AccountKey=Ab3dEfGh1jKlMn0pQ", "longest": 60, "cleaned": "OpenAPIError: order \u2026 refused for AccountKey=***"}
+{"text": "OpenAPIError: order 5005123456 refused for AccountKey=Ab3dEfGh1jKlMn0pQ", "longest": 140, "cleaned": "OpenAPIError: order \u2026 refused for AccountKey=***"}
+{"text": "OpenAPIError: order 5005123456 refused for AccountKey=Ab3dEfGh1jKlMn0pQ", "longest": 1, "cleaned": "\u2026"}
+{"text": "OpenAPIError: order 5005123456 refused for AccountKey=Ab3dEfGh1jKlMn0pQ", "longest": 2, "cleaned": "O\u2026"}
+{"text": "position 7829220002,7829220003 and x7829220004, 7829220005", "longest": 40, "cleaned": "position \u2026,\u2026 and x7829220004, \u2026"}
+{"text": "position 7829220002,7829220003 and x7829220004, 7829220005", "longest": 60, "cleaned": "position \u2026,\u2026 and x7829220004, \u2026"}
+{"text": "position 7829220002,7829220003 and x7829220004, 7829220005", "longest": 140, "cleaned": "position \u2026,\u2026 and x7829220004, \u2026"}
+{"text": "position 7829220002,7829220003 and x7829220004, 7829220005", "longest": 1, "cleaned": "\u2026"}
+{"text": "position 7829220002,7829220003 and x7829220004, 7829220005", "longest": 2, "cleaned": "p\u2026"}
+{"text": "12345678", "longest": 40, "cleaned": "\u2026"}
+{"text": "12345678", "longest": 60, "cleaned": "\u2026"}
+{"text": "12345678", "longest": 140, "cleaned": "\u2026"}
+{"text": "12345678", "longest": 1, "cleaned": "\u2026"}
+{"text": "12345678", "longest": 2, "cleaned": "\u2026"}
+{"text": "1234567", "longest": 40, "cleaned": "\u2026"}
+{"text": "1234567", "longest": 60, "cleaned": "\u2026"}
+{"text": "1234567", "longest": 140, "cleaned": "\u2026"}
+{"text": "1234567", "longest": 1, "cleaned": "\u2026"}
+{"text": "1234567", "longest": 2, "cleaned": "\u2026"}
+{"text": "123456", "longest": 40, "cleaned": "123456"}
+{"text": "123456", "longest": 60, "cleaned": "123456"}
+{"text": "123456", "longest": 140, "cleaned": "123456"}
+{"text": "123456", "longest": 1, "cleaned": "\u2026"}
+{"text": "123456", "longest": 2, "cleaned": "1\u2026"}
+{"text": "\u00e91234567", "longest": 40, "cleaned": "\u00e91234567"}
+{"text": "\u00e91234567", "longest": 60, "cleaned": "\u00e91234567"}
+{"text": "\u00e91234567", "longest": 140, "cleaned": "\u00e91234567"}
+{"text": "\u00e91234567", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u00e91234567", "longest": 2, "cleaned": "\u00e9\u2026"}
+{"text": "1234567\u00e9", "longest": 40, "cleaned": "1234567\u00e9"}
+{"text": "1234567\u00e9", "longest": 60, "cleaned": "1234567\u00e9"}
+{"text": "1234567\u00e9", "longest": 140, "cleaned": "1234567\u00e9"}
+{"text": "1234567\u00e9", "longest": 1, "cleaned": "\u2026"}
+{"text": "1234567\u00e9", "longest": 2, "cleaned": "1\u2026"}
+{"text": "_1234567", "longest": 40, "cleaned": "_1234567"}
+{"text": "_1234567", "longest": 60, "cleaned": "_1234567"}
+{"text": "_1234567", "longest": 140, "cleaned": "_1234567"}
+{"text": "_1234567", "longest": 1, "cleaned": "\u2026"}
+{"text": "_1234567", "longest": 2, "cleaned": "_\u2026"}
+{"text": "1234567_", "longest": 40, "cleaned": "1234567_"}
+{"text": "1234567_", "longest": 60, "cleaned": "1234567_"}
+{"text": "1234567_", "longest": 140, "cleaned": "1234567_"}
+{"text": "1234567_", "longest": 1, "cleaned": "\u2026"}
+{"text": "1234567_", "longest": 2, "cleaned": "1\u2026"}
+{"text": "-1234567.7654321", "longest": 40, "cleaned": "-\u2026.\u2026"}
+{"text": "-1234567.7654321", "longest": 60, "cleaned": "-\u2026.\u2026"}
+{"text": "-1234567.7654321", "longest": 140, "cleaned": "-\u2026.\u2026"}
+{"text": "-1234567.7654321", "longest": 1, "cleaned": "\u2026"}
+{"text": "-1234567.7654321", "longest": 2, "cleaned": "-\u2026"}
+{"text": "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667", "longest": 40, "cleaned": "\u2026"}
+{"text": "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667", "longest": 60, "cleaned": "\u2026"}
+{"text": "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667", "longest": 140, "cleaned": "\u2026"}
+{"text": "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667", "longest": 2, "cleaned": "\u2026"}
+{"text": "\u00bd1234567", "longest": 40, "cleaned": "\u00bd1234567"}
+{"text": "\u00bd1234567", "longest": 60, "cleaned": "\u00bd1234567"}
+{"text": "\u00bd1234567", "longest": 140, "cleaned": "\u00bd1234567"}
+{"text": "\u00bd1234567", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u00bd1234567", "longest": 2, "cleaned": "\u00bd\u2026"}
+{"text": "\u65e51234567", "longest": 40, "cleaned": "\u65e51234567"}
+{"text": "\u65e51234567", "longest": 60, "cleaned": "\u65e51234567"}
+{"text": "\u65e51234567", "longest": 140, "cleaned": "\u65e51234567"}
+{"text": "\u65e51234567", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u65e51234567", "longest": 2, "cleaned": "\u65e5\u2026"}
+{"text": "https://api.telegram.org/bot123456789:made-up-for-the-tests/sendMessage", "longest": 40, "cleaned": "https://api.telegram.org/bot***/sendMes\u2026"}
+{"text": "https://api.telegram.org/bot123456789:made-up-for-the-tests/sendMessage", "longest": 60, "cleaned": "https://api.telegram.org/bot***/sendMessage"}
+{"text": "https://api.telegram.org/bot123456789:made-up-for-the-tests/sendMessage", "longest": 140, "cleaned": "https://api.telegram.org/bot***/sendMessage"}
+{"text": "https://api.telegram.org/bot123456789:made-up-for-the-tests/sendMessage", "longest": 1, "cleaned": "\u2026"}
+{"text": "https://api.telegram.org/bot123456789:made-up-for-the-tests/sendMessage", "longest": 2, "cleaned": "h\u2026"}
+{"text": "Bearer made.up.token~1", "longest": 40, "cleaned": "Bearer ***"}
+{"text": "Bearer made.up.token~1", "longest": 60, "cleaned": "Bearer ***"}
+{"text": "Bearer made.up.token~1", "longest": 140, "cleaned": "Bearer ***"}
+{"text": "Bearer made.up.token~1", "longest": 1, "cleaned": "\u2026"}
+{"text": "Bearer made.up.token~1", "longest": 2, "cleaned": "B\u2026"}
+{"text": "amqp://wata:made-up@rabbitmq", "longest": 40, "cleaned": "amqp://wata:***@rabbitmq"}
+{"text": "amqp://wata:made-up@rabbitmq", "longest": 60, "cleaned": "amqp://wata:***@rabbitmq"}
+{"text": "amqp://wata:made-up@rabbitmq", "longest": 140, "cleaned": "amqp://wata:***@rabbitmq"}
+{"text": "amqp://wata:made-up@rabbitmq", "longest": 1, "cleaned": "\u2026"}
+{"text": "amqp://wata:made-up@rabbitmq", "longest": 2, "cleaned": "a\u2026"}
+{"text": "two\nlines\r\nand 9999999\na third", "longest": 40, "cleaned": "two lines\r and \u2026 a third"}
+{"text": "two\nlines\r\nand 9999999\na third", "longest": 60, "cleaned": "two lines\r and \u2026 a third"}
+{"text": "two\nlines\r\nand 9999999\na third", "longest": 140, "cleaned": "two lines\r and \u2026 a third"}
+{"text": "two\nlines\r\nand 9999999\na third", "longest": 1, "cleaned": "\u2026"}
+{"text": "two\nlines\r\nand 9999999\na third", "longest": 2, "cleaned": "t\u2026"}
+{"text": "\u00a0 a space that is not one \u2003", "longest": 40, "cleaned": "a space that is not one"}
+{"text": "\u00a0 a space that is not one \u2003", "longest": 60, "cleaned": "a space that is not one"}
+{"text": "\u00a0 a space that is not one \u2003", "longest": 140, "cleaned": "a space that is not one"}
+{"text": "\u00a0 a space that is not one \u2003", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u00a0 a space that is not one \u2003", "longest": 2, "cleaned": "a\u2026"}
+{"text": "\u001c\u001ffrom a file\u001d", "longest": 40, "cleaned": "from a file"}
+{"text": "\u001c\u001ffrom a file\u001d", "longest": 60, "cleaned": "from a file"}
+{"text": "\u001c\u001ffrom a file\u001d", "longest": 140, "cleaned": "from a file"}
+{"text": "\u001c\u001ffrom a file\u001d", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u001c\u001ffrom a file\u001d", "longest": 2, "cleaned": "f\u2026"}
+{"text": "Turbo Long NASDAQ 100 23500 BNP", "longest": 40, "cleaned": "Turbo Long NASDAQ 100 23500 BNP"}
+{"text": "Turbo Long NASDAQ 100 23500 BNP", "longest": 60, "cleaned": "Turbo Long NASDAQ 100 23500 BNP"}
+{"text": "Turbo Long NASDAQ 100 23500 BNP", "longest": 140, "cleaned": "Turbo Long NASDAQ 100 23500 BNP"}
+{"text": "Turbo Long NASDAQ 100 23500 BNP", "longest": 1, "cleaned": "\u2026"}
+{"text": "Turbo Long NASDAQ 100 23500 BNP", "longest": 2, "cleaned": "T\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 2, "cleaned": "x\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yz", "longest": 2, "cleaned": "x\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 2, "cleaned": "x\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 2, "cleaned": "x\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y", "longest": 2, "cleaned": "x\u2026"}
+{"text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ", "longest": 40, "cleaned": "a b a b a b a b a b a b a b a b a b a b\u2026"}
+{"text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ", "longest": 60, "cleaned": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b\u2026"}
+{"text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ", "longest": 140, "cleaned": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b\u2026"}
+{"text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ", "longest": 1, "cleaned": "\u2026"}
+{"text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ", "longest": 2, "cleaned": "a\u2026"}
+{"text": "1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 ", "longest": 40, "cleaned": "\u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026\u2026"}
+{"text": "1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 ", "longest": 60, "cleaned": "\u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026"}
+{"text": "1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 ", "longest": 140, "cleaned": "\u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026 \u2026"}
+{"text": "1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 ", "longest": 1, "cleaned": "\u2026"}
+{"text": "1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 1234567 ", "longest": 2, "cleaned": "\u2026\u2026"}
+{"text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "longest": 40, "cleaned": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u2026"}
+{"text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "longest": 60, "cleaned": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u2026"}
+{"text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "longest": 140, "cleaned": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u2026"}
+{"text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9", "longest": 2, "cleaned": "\u00e9\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb", "longest": 40, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb", "longest": 60, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb", "longest": 140, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb", "longest": 1, "cleaned": "\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb", "longest": 2, "cleaned": "\ud83d\udc69\u2026"}
+{"text": "Position sold", "longest": 40, "cleaned": "Position sold"}
+{"text": "Position sold", "longest": 60, "cleaned": "Position sold"}
+{"text": "Position sold", "longest": 140, "cleaned": "Position sold"}
+{"text": "Position sold", "longest": 1, "cleaned": "\u2026"}
+{"text": "Position sold", "longest": 2, "cleaned": "P\u2026"}
+{"text": "", "longest": 40, "cleaned": ""}
+{"text": "", "longest": 60, "cleaned": ""}
+{"text": "", "longest": 140, "cleaned": ""}
+{"text": "", "longest": 1, "cleaned": ""}
+{"text": "", "longest": 2, "cleaned": ""}
+{"text": " ", "longest": 40, "cleaned": ""}
+{"text": " ", "longest": 60, "cleaned": ""}
+{"text": " ", "longest": 140, "cleaned": ""}
+{"text": " ", "longest": 1, "cleaned": ""}
+{"text": " ", "longest": 2, "cleaned": ""}
+{"text": "\ud83d\uded1 WATA: Disk: 3 % free.", "longest": 40, "cleaned": "\ud83d\uded1 WATA: Disk: 3 % free."}
+{"text": "\ud83d\uded1 WATA: Disk: 3 % free.", "longest": 60, "cleaned": "\ud83d\uded1 WATA: Disk: 3 % free."}
+{"text": "\ud83d\uded1 WATA: Disk: 3 % free.", "longest": 140, "cleaned": "\ud83d\uded1 WATA: Disk: 3 % free."}
+{"text": "\ud83d\uded1 WATA: Disk: 3 % free.", "longest": 1, "cleaned": "\u2026"}
+{"text": "\ud83d\uded1 WATA: Disk: 3 % free.", "longest": 2, "cleaned": "\ud83d\uded1\u2026"}
+{"text": "\u00c9t\u00e9: 1 234,50 \u20ac", "longest": 40, "cleaned": "\u00c9t\u00e9: 1 234,50 \u20ac"}
+{"text": "\u00c9t\u00e9: 1 234,50 \u20ac", "longest": 60, "cleaned": "\u00c9t\u00e9: 1 234,50 \u20ac"}
+{"text": "\u00c9t\u00e9: 1 234,50 \u20ac", "longest": 140, "cleaned": "\u00c9t\u00e9: 1 234,50 \u20ac"}
+{"text": "\u00c9t\u00e9: 1 234,50 \u20ac", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u00c9t\u00e9: 1 234,50 \u20ac", "longest": 2, "cleaned": "\u00c9\u2026"}
+{"text": "Two\nlines\r\n\tand a tab", "longest": 40, "cleaned": "Two lines\r \tand a tab"}
+{"text": "Two\nlines\r\n\tand a tab", "longest": 60, "cleaned": "Two lines\r \tand a tab"}
+{"text": "Two\nlines\r\n\tand a tab", "longest": 140, "cleaned": "Two lines\r \tand a tab"}
+{"text": "Two\nlines\r\n\tand a tab", "longest": 1, "cleaned": "\u2026"}
+{"text": "Two\nlines\r\n\tand a tab", "longest": 2, "cleaned": "T\u2026"}
+{"text": "She said \"no\" \\ then </b>", "longest": 40, "cleaned": "She said \"no\" \\ then </b>"}
+{"text": "She said \"no\" \\ then </b>", "longest": 60, "cleaned": "She said \"no\" \\ then </b>"}
+{"text": "She said \"no\" \\ then </b>", "longest": 140, "cleaned": "She said \"no\" \\ then </b>"}
+{"text": "She said \"no\" \\ then </b>", "longest": 1, "cleaned": "\u2026"}
+{"text": "She said \"no\" \\ then </b>", "longest": 2, "cleaned": "S\u2026"}
+{"text": "\u0000\u0007\u001b[0m\u007f", "longest": 40, "cleaned": "\u0000\u0007\u001b[0m\u007f"}
+{"text": "\u0000\u0007\u001b[0m\u007f", "longest": 60, "cleaned": "\u0000\u0007\u001b[0m\u007f"}
+{"text": "\u0000\u0007\u001b[0m\u007f", "longest": 140, "cleaned": "\u0000\u0007\u001b[0m\u007f"}
+{"text": "\u0000\u0007\u001b[0m\u007f", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u0000\u0007\u001b[0m\u007f", "longest": 2, "cleaned": "\u0000\u2026"}
+{"text": "\u2028\u2029\ufeff", "longest": 40, "cleaned": "\ufeff"}
+{"text": "\u2028\u2029\ufeff", "longest": 60, "cleaned": "\ufeff"}
+{"text": "\u2028\u2029\ufeff", "longest": 140, "cleaned": "\ufeff"}
+{"text": "\u2028\u2029\ufeff", "longest": 1, "cleaned": "\ufeff"}
+{"text": "\u2028\u2029\ufeff", "longest": 2, "cleaned": "\ufeff"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb ", "longest": 40, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb ", "longest": 60, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb ", "longest": 140, "cleaned": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb ", "longest": 1, "cleaned": "\u2026"}
+{"text": "\ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb \ud83d\udc69\ud83c\udffd\u200d\ud83d\udcbb ", "longest": 2, "cleaned": "\ud83d\udc69\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 40, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 60, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 140, "cleaned": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 1, "cleaned": "\u2026"}
+{"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "longest": 2, "cleaned": "x\u2026"}
+{"text": "\u22120.52 %", "longest": 40, "cleaned": "\u22120.52 %"}
+{"text": "\u22120.52 %", "longest": 60, "cleaned": "\u22120.52 %"}
+{"text": "\u22120.52 %", "longest": 140, "cleaned": "\u22120.52 %"}
+{"text": "\u22120.52 %", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u22120.52 %", "longest": 2, "cleaned": "\u2212\u2026"}
+{"text": "\u65e5\u672c", "longest": 40, "cleaned": "\u65e5\u672c"}
+{"text": "\u65e5\u672c", "longest": 60, "cleaned": "\u65e5\u672c"}
+{"text": "\u65e5\u672c", "longest": 140, "cleaned": "\u65e5\u672c"}
+{"text": "\u65e5\u672c", "longest": 1, "cleaned": "\u2026"}
+{"text": "\u65e5\u672c", "longest": 2, "cleaned": "\u65e5\u672c"}
+{"text": "\ud83d", "longest": 40, "cleaned": "\ud83d"}
+{"text": "\ud83d", "longest": 60, "cleaned": "\ud83d"}
+{"text": "\ud83d", "longest": 140, "cleaned": "\ud83d"}
+{"text": "\ud83d", "longest": 1, "cleaned": "\ud83d"}
+{"text": "\ud83d", "longest": 2, "cleaned": "\ud83d"}

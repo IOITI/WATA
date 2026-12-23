@@ -54,7 +54,7 @@ def some_events(draw, day, settings, first_id, held):
     """
     from src.backtest.simulator import SignalEvent
 
-    moments = [row[0] for row in day.index]
+    moments = day.moments
     # While an order is on its way, or the moment it is over.
     near = (0.0, draw.uniform(0, 4), settings.order_seconds, settings.order_seconds + settings.close_wait_seconds, 2 * settings.order_seconds)
     events, at = [], 0.0
@@ -130,28 +130,36 @@ def traded(draw, settings, days, samples, seed, held):
     return account, asked
 
 
-@answers(SIMULATED, "account", count=3)
+@answers(SIMULATED, "account", count=5)
 def account(draw, count):
     for number in range(count):
         settings, first = trading_settings(draw), draw.choice(FIRST_DAYS)
         level, hour = round(draw.uniform(24_000, 26_000), 1), draw.choice((8, 13, 14, 15, 20))
-        if number % 3 == 1:
+        # Five kinds by turns: anything, the day of a release, turbos knocked out or no longer recorded, a few euros and
+        # prices that leap, quotes that stand still.
+        turn = number % 5
+        if turn == 1:
             # A day of the CPI, at 8:30 in New York, half an hour or so after the first signal can come.
             first, hour = date(2026, 12, 10), {"Europe/Paris": 14, "America/New_York": 8, "UTC": 13}[settings.timezone]
             settings = dataclasses.replace(settings, news_window=True, news_cpi=True, news_flatten_minutes_before=draw.choice((0, 5, 12, 25)),
                                            news_minutes_before=draw.choice((2, 5)), day_profit_target=90, stoploss_percent=-15)
-        # Every third one sees its turbos knocked out, or the recorder stop, with or without the index to tell.
-        lost = number % 3 == 2
-        held = lost or draw.random() < 0.5
+        lost, leaps, still = turn == 2, turn == 3, turn == 4
+        held = lost or not leaps and not still and draw.random() < 0.5
         if held:
             settings = dataclasses.replace(settings, stoploss_percent=draw.choice((-7.5, -30, -99, -99.9)), max_profit_percent=60, max_spread_percent=0.0,
                                            day_profit_target=draw.choice((8, 90)), turbo_min_price=0, min_confidence=0.0, closed_dates=())
         if lost:
             settings = dataclasses.replace(settings, stoploss_percent=-99.9, day_profit_target=90, capital=1000.0, news_window=False, index_epic=draw.choice(("", "US100")))
+        if leaps:
+            settings = dataclasses.replace(settings, capital=draw.choice((5, 7.5, 9.5, 14.0)), funds_retry_percent=draw.choice((4, 10)), funds_retries=draw.choice((2, 3)),
+                                           order_seconds=draw.choice((12.5, 20)), turbo_min_price=0, max_spread_percent=0.0, funds_percent=100, reserve_cash_percent=0)
+        if still:
+            settings = dataclasses.replace(settings, index_epic="US100", max_spread_percent=0.0, turbo_min_price=0, capital=1000.0)
+        troubles = {2: (markets.FALLS, markets.LOST), 3: (markets.LEAPS,), 4: (markets.STILL, markets.AWAY)}
         days = markets.some_days(
             draw, first, settings.timezone, draw.choice((1, 2, 3)), hour=hour, minutes=draw.choice((10, 25, 60) if count < 10 else (15, 60, 120)),
             level=level, turbos=6 if lost else draw.choice((0, 2, 6, 6, 9, 9, 24)),
-            troubles=(markets.FALLS, markets.LOST) if lost else markets.TROUBLES if held else (markets.USUAL, *markets.TROUBLES),
+            troubles=troubles.get(turn) or (markets.TROUBLES if held else (markets.USUAL, *markets.TROUBLES)),
         )
         samples = some_samples(draw) if settings.execution == "measured" else None
         seed = f"{draw.randint(1, 5)}:run"

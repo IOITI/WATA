@@ -1,0 +1,161 @@
+{"description": "NASDAQ 100 TurboXL Long 29041.6342 Saxo", "want": {"name": "NASDAQ 100", "kind": "TurboXL", "buysell": "Long", "price": "29041.6342", "from": "Saxo"}}
+{"description": "NASDAQ 100 Turbo Short 30000 SG", "want": {"name": "NASDAQ 100", "kind": "Turbo", "buysell": "Short", "price": "30000", "from": "SG"}}
+{"description": "NASDAQ 100 Turbo Long 24150 SG\n", "want": {"name": "NASDAQ 100", "kind": "Turbo", "buysell": "Long", "price": "24150", "from": "SG"}}
+{"description": "NASDAQ 100 Turbo Long 24800", "want": null}
+{"description": "Turbo Long 1 SG", "want": null}
+{"description": "", "want": null}
+{"description": "A\nB Turbo Long 24150 SG", "want": null}
+{"description": " Turbo Long 24150 SG", "want": {"name": "", "kind": "Turbo", "buysell": "Long", "price": "24150", "from": "SG"}}
+{"description": "x  Turbo Long 24150 SG", "want": {"name": "x ", "kind": "Turbo", "buysell": "Long", "price": "24150", "from": "SG"}}
+{"description": "DAX Turbo Long 24150 SG x", "want": null}
+{"description": "DAX Turbo Long 24150 SG\n\n", "want": null}
+{"description": "DAX DAX 100 Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "100", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "Turbo short 100 SG", "want": null}
+{"description": "DAX DAX Turbo Saxo 24150 TurboXL", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Saxo", "price": "24150", "from": "TurboXL"}}
+{"description": "DAX Saxo Short 24150.5 24150", "want": {"name": "DAX", "kind": "Saxo", "buysell": "Short", "price": "24150.5", "from": "24150"}}
+{"description": "DAX DAX 24150. 29041.6342 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo Long 100 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "100", "from": "SG"}}
+{"description": "DAX DAX Soci\u00e9t\u00e9 short Soci\u00e9t\u00e9 SG", "want": null}
+{"description": "Turbo  24150.5 \u00b2", "want": null}
+{"description": "DAX DAX Turbo Long SG NASDAQ", "want": null}
+{"description": "Turbo Long 24150 29041.6342", "want": null}
+{"description": "5.5.5 Saxo NASDAQ short", "want": null}
+{"description": "DAX DAX a_b Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "a_b", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "Turbo .5 Short NASDAQ", "want": null}
+{"description": "DAX DAX TurboXL 24150 Soci\u00e9t\u00e9 .5", "want": null}
+{"description": "Turbo 100 24150.5 SG", "want": null}
+{"description": "DAX Short Long SG 29041.6342", "want": null}
+{"description": "NASDAQ Long 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 Soci\u00e9t\u00e9", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "Soci\u00e9t\u00e9"}}
+{"description": "DAX \u00b2 24150 24150.5 SG", "want": {"name": "DAX", "kind": "\u00b2", "buysell": "24150", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX  Long NASDAQ 100", "want": null}
+{"description": "BNP-P  24150.5 \n", "want": null}
+{"description": "DAX DAX Turbo Long a_b SG", "want": null}
+{"description": "DAX DAX Turbo TurboXL \n SG", "want": null}
+{"description": "\n \u2167 5.5.5 SG", "want": null}
+{"description": "BNP-P Long SG SG", "want": null}
+{"description": "DAX DAX 5.5.5 Long 24150.5 Soci\u00e9t\u00e9", "want": null}
+{"description": "Soci\u00e9t\u00e9 \u2167 SG SG", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 short", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "short"}}
+{"description": "DAX TurboXL .5 24150.5 Soci\u00e9t\u00e9", "want": null}
+{"description": "DAX \u2167 24150. Saxo a_b", "want": null}
+{"description": "Turbo Long short SG", "want": null}
+{"description": "DAX Turbo Long 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo Long \u00b2 TurboXL", "want": null}
+{"description": "DAX DAX Turbo Long 24150 \u00b2", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150", "from": "\u00b2"}}
+{"description": "DAX DAX Turbo Long \u00b2 NASDAQ", "want": null}
+{"description": "Turbo Long \n SG", "want": null}
+{"description": "29041.6342 Long 24150.5 SG", "want": null}
+{"description": "Turbo SG 100 BNP-P", "want": null}
+{"description": "DAX DAX Turbo 100 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "100", "price": "24150.5", "from": "SG"}}
+{"description": "DAX Turbo Short 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Short", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo short 24150.5 a_b", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "short", "price": "24150.5", "from": "a_b"}}
+{"description": "TurboXL short Turbo Short", "want": null}
+{"description": "DAX DAX Turbo Short 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Short", "price": "24150.5", "from": "SG"}}
+{"description": "DAX Turbo Short short SG", "want": null}
+{"description": "Turbo 100 short SG", "want": null}
+{"description": "DAX SG Long 100 SG", "want": {"name": "DAX", "kind": "SG", "buysell": "Long", "price": "100", "from": "SG"}}
+{"description": "DAX DAX Turbo TurboXL 24150.5 .5", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Short 24150.5 ", "want": null}
+{"description": "Turbo Long short SG", "want": null}
+{"description": "DAX \n BNP-P 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 \n", "want": null}
+{"description": "DAX DAX Turbo 100 .5 SG", "want": null}
+{"description": ".5 Long TurboXL SG", "want": null}
+{"description": "DAX \n Long 24150.5 SG", "want": null}
+{"description": "DAX Turbo Long 24150.5 ", "want": null}
+{"description": "DAX DAX Turbo Turbo 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Turbo", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo Long a_b Soci\u00e9t\u00e9", "want": null}
+{"description": "DAX DAX \n Long 24150.5 SG", "want": null}
+{"description": "DAX Turbo  29041.6342 Long", "want": null}
+{"description": "NASDAQ Long \u2167 SG", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 5.5.5", "want": null}
+{"description": "Turbo Long 29041.6342 SG", "want": null}
+{"description": "DAX Turbo Long 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX short Long 24150.5 TurboXL", "want": {"name": "DAX", "kind": "short", "buysell": "Long", "price": "24150.5", "from": "TurboXL"}}
+{"description": "DAX 24150 Long 24150.5 SG", "want": {"name": "DAX", "kind": "24150", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "Turbo Long Turbo NASDAQ", "want": null}
+{"description": "DAX Turbo Long Saxo SG", "want": null}
+{"description": "DAX Turbo SG 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "SG", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX 5.5.5 24150. 24150.5 SG", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo Long TurboXL a_b", "want": null}
+{"description": "DAX Turbo Long 24150.5 Long", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "Long"}}
+{"description": "Turbo Long 24150.5 short", "want": null}
+{"description": "DAX Turbo Long Saxo short", "want": null}
+{"description": "DAX Turbo Long 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX Turbo .5 BNP-P SG", "want": null}
+{"description": "DAX SG Long 29041.6342 .5", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}
+{"description": "\u2167 Long 24150.5 Turbo", "want": null}
+{"description": "Long SG Long a_b", "want": null}
+{"description": "Long 24150 24150.5 NASDAQ", "want": null}
+{"description": "Turbo a_b BNP-P \u2167", "want": null}
+{"description": "DAX Turbo Long 24150.5 Long", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "Long"}}
+{"description": "DAX DAX .5 Turbo 24150.5 5.5.5", "want": null}
+{"description": "DAX DAX 100 5.5.5 \u2167 SG", "want": null}
+{"description": "DAX \u2167 Long 100 NASDAQ", "want": {"name": "DAX", "kind": "\u2167", "buysell": "Long", "price": "100", "from": "NASDAQ"}}
+{"description": "DAX DAX Turbo Long 24150.5 TurboXL", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "TurboXL"}}
+{"description": "Turbo \u2167 24150.5 SG", "want": null}
+{"description": "DAX 5.5.5 Short \n SG", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}
+{"description": "Turbo a_b 24150.5 24150", "want": null}
+{"description": "Turbo TurboXL .5 Saxo", "want": null}
+{"description": "DAX 29041.6342 Long 29041.6342 Saxo", "want": null}
+{"description": "DAX DAX Turbo BNP-P \u2167 SG", "want": null}
+{"description": "DAX TurboXL BNP-P 24150. \u2167", "want": null}
+{"description": "Saxo Long 24150.5 SG", "want": null}
+{"description": "DAX Turbo Saxo 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Saxo", "price": "24150.5", "from": "SG"}}
+{"description": "Saxo Long 24150.5 TurboXL", "want": null}
+{"description": "DAX DAX 5.5.5 Long NASDAQ SG", "want": null}
+{"description": "DAX Turbo 24150.  24150", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX 100 Long Soci\u00e9t\u00e9 SG", "want": null}
+{"description": ".5 Turbo 24150.5 SG", "want": null}
+{"description": "DAX 24150. Long NASDAQ SG", "want": null}
+{"description": "29041.6342 Long 24150.5 24150", "want": null}
+{"description": "DAX Turbo Long 100 24150", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "100", "from": "24150"}}
+{"description": "DAX Soci\u00e9t\u00e9 100 NASDAQ SG", "want": null}
+{"description": "DAX Turbo Turbo 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Turbo", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX short Long short SG", "want": null}
+{"description": "DAX .5 Long 24150.5 SG", "want": null}
+{"description": "Turbo .5 100 SG", "want": null}
+{"description": "DAX Turbo TurboXL 24150. SG", "want": null}
+{"description": "24150 Saxo 24150.5 24150", "want": null}
+{"description": "DAX DAX 29041.6342 Long .5 SG", "want": null}
+{"description": "DAX DAX NASDAQ Turbo 24150.5 NASDAQ", "want": {"name": "DAX DAX", "kind": "NASDAQ", "buysell": "Turbo", "price": "24150.5", "from": "NASDAQ"}}
+{"description": "DAX DAX Turbo Long Saxo short", "want": null}
+{"description": "DAX Turbo a_b 24150.5 \n", "want": null}
+{"description": "DAX Turbo Turbo 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Turbo", "price": "24150.5", "from": "SG"}}
+{"description": "DAX DAX Turbo Long Short SG", "want": null}
+{"description": "NASDAQ 100 24150.5 \u00b2", "want": null}
+{"description": "DAX \u2167 Soci\u00e9t\u00e9 24150.5 SG", "want": {"name": "DAX", "kind": "\u2167", "buysell": "Soci\u00e9t\u00e9", "price": "24150.5", "from": "SG"}}
+{"description": "DAX Turbo NASDAQ 29041.6342 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "NASDAQ", "price": "29041.6342", "from": "SG"}}
+{"description": "DAX DAX 100 Long \u2167 Long", "want": null}
+{"description": "DAX Saxo Long 24150.5 BNP-P", "want": null}
+{"description": "Turbo Long 29041.6342 .5", "want": null}
+{"description": "DAX DAX Turbo Long 24150.5 a_b", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "a_b"}}
+{"description": "DAX DAX Turbo Long 24150.5 SG", "want": {"name": "DAX DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "Turbo 29041.6342 a_b \n", "want": null}
+{"description": "DAX DAX Turbo  24150.5 Soci\u00e9t\u00e9", "want": null}
+{"description": "DAX Soci\u00e9t\u00e9 BNP-P 24150.5 Turbo", "want": null}
+{"description": "DAX Turbo 24150 24150.5 Soci\u00e9t\u00e9", "want": {"name": "DAX", "kind": "Turbo", "buysell": "24150", "price": "24150.5", "from": "Soci\u00e9t\u00e9"}}
+{"description": "Long Long 100 SG", "want": null}
+{"description": "Turbo Long 5.5.5 SG", "want": null}
+{"description": "DAX DAX  5.5.5 24150.5 BNP-P", "want": null}
+{"description": "DAX Turbo 100 TurboXL \n", "want": null}
+{"description": "DAX Soci\u00e9t\u00e9 Long NASDAQ SG", "want": null}
+{"description": "Turbo 29041.6342 24150.5 SG", "want": null}
+{"description": "Turbo .5 24150.5 BNP-P", "want": null}
+{"description": "29041.6342 Long 24150. 100", "want": null}
+{"description": "DAX Turbo a_b 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "a_b", "price": "24150.5", "from": "SG"}}
+{"description": "DAX Turbo \n NASDAQ Long", "want": null}
+{"description": "DAX Turbo Long 24150.5 SG", "want": {"name": "DAX", "kind": "Turbo", "buysell": "Long", "price": "24150.5", "from": "SG"}}
+{"description": "Turbo 24150. 24150.5 SG", "want": null}
+{"description": "DAX DAX Turbo 5.5.5 24150.5 TurboXL", "want": null}
+{"description": "\n 5.5.5 24150.5 SG", "want": null}
+{"description": "Turbo Long 24150.5 SG", "want": null}

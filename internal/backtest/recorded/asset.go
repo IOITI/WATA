@@ -7,8 +7,12 @@ import (
 	"github.com/IOITI/wata/internal/turbo"
 )
 
-// levelFresh is how old, in seconds, the index's last bar may be to say where it was.
-const levelFresh = 30
+// How old, in seconds, a last bar may be: the index's to say where it was, the asset's to say its price where a move is
+// measured from it or to it.
+const (
+	levelFresh = 30
+	priceFresh = 120
+)
 
 // Asset are the ten-second closes of the asset a run's signals and chart are of, whose price is noted beside each trade.
 type Asset struct {
@@ -44,6 +48,16 @@ func (a *Asset) At(moment float64) (float64, bool) {
 		return 0, false
 	}
 	return a.Closes[place], true
+}
+
+// Recent is the place of the bar whose close was the asset's price at a moment: the last one over by then, if that was
+// lately. There is none while the asset was not quoted.
+func (a *Asset) Recent(moment float64) (place int, quoted bool) {
+	place = after(a.Times, moment-Step) - 1
+	if place < 0 || moment-float64(a.Times[place]+Step) > priceFresh {
+		return 0, false
+	}
+	return place, true
 }
 
 // after is the place of the first of the times past a moment.
