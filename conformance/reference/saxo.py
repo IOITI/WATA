@@ -970,7 +970,11 @@ def headers(draw, count):
             stream._context_id, stream._running = "ctx-1", True
             again = asyncio.create_task(stream._reauth_loop())
             await asyncio.sleep(0.2)
+            # A cancellation that comes as a connection opens is lost in anyio: the loop is told to end as well, and waited
+            # for before the real addresses are back.
+            stream._running = False
             again.cancel()
+            await asyncio.wait([again])
 
     async def in_http2(reader, writer, heard):
         server = h2.connection.H2Connection(config=h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
@@ -986,8 +990,8 @@ def headers(draw, count):
         heard = []
 
         async def serve(reader, writer):
-            await (in_http2 if secure else in_the_open)(reader, writer, heard)
-            await writer.drain()
+            with contextlib.suppress(asyncio.IncompleteReadError):  # the loop of authorisations ended as it connected
+                await (in_http2 if secure else in_the_open)(reader, writer, heard)
             writer.close()
 
         server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context if secure else None)
