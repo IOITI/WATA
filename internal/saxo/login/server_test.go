@@ -87,6 +87,7 @@ type endpoint struct {
 	t     *testing.T
 	given []answer
 	begun time.Time
+	after time.Duration // how long it takes to answer
 
 	mu    sync.Mutex
 	asked []asked
@@ -116,6 +117,7 @@ func (e *endpoint) dial(context.Context, string, string) (net.Conn, error) {
 		if given.Status == 0 {
 			return
 		}
+		time.Sleep(e.after)
 		headers := ""
 		if given.Type != "" {
 			headers = "Content-Type: " + given.Type + "\r\n"

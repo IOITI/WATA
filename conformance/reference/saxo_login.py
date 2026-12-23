@@ -390,11 +390,28 @@ def a_life(draw, i, folder, view, readers, authen, token_store, keys, sealed) ->
     codes = [{"at": at, "code": f"code-{at}"} for at in sorted(draw.sample((0, 4, 5, 11, 150, 299, 300, 700, 1900), draw.choice((0, 1, 1, 2))))]
     renewed = [{"at": at, "tokens": {**some_tokens(draw, f"another-{at}"), "date_saved": (BEGUN + datetime.timedelta(seconds=at)).isoformat()}}
                for at in sorted(draw.sample((3, 20, 400, 1300), draw.choice((0, 0, 1))))]
-    first_lost = draw.randrange(12)
+    first_lost = draw.choice((0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 6, 8, 11))  # the tokens Saxo gives are written at 2 or 3
     lost = list(range(first_lost, first_lost + draw.choice((1, 2, 3, 80)))) if draw.random() < 0.35 else []
     given = [an_answer(draw, str(n), "refresh-row") for n in range(draw.randrange(1, 9))]
     silent, redirect = draw.random() < 0.15, draw.random() < 0.9
     calls = sorted(draw.sample((0, 0, 1, 40, 700, 1090, 1300, 2500, 4300), draw.choice((1, 2, 3, 4))))
+
+    # What seldom comes together, once in twenty lives each.
+    old = {"refresh_token": "refresh-row", "expires_in": 1200, "refresh_token_expires_in": 3600, "date_saved": (BEGUN - datetime.timedelta(seconds=1200)).isoformat()}
+    match i % 20:
+        case 3:  # nothing but the spool to go on from, and it is at its end
+            row, spool = None, {"environment": environment, "generation": 5, "tokens": {**some_tokens(draw, "spool"), **old}}
+            lost = [1] if i % 40 == 3 else [0, 1, 2]
+        case 6:  # a spool that cannot be read
+            spool = {"environment": environment, "generation": 41, "tokens": {"broken": True}}
+        case 9:  # a code, and nowhere to exchange it for
+            row, spool, lost, codes, redirect = None, None, [], [{"at": 0, "code": "code-0"}], False
+        case 15:  # tokens that do not say when they were given
+            row, spool, lost = {"generation": 2, "tokens": some_tokens(draw, "row")}, None, []
+        case 18:  # while Saxo is asked again, another service writes without the lock, or the database goes
+            row, spool, calls = {"generation": 2, "tokens": {**some_tokens(draw, "row"), **old}}, None, [0, 40]
+            given[:2] = [{"status": 503, "type": "", "body": ""}, {"status": 201, "type": "application/json", "body": json.dumps(some_tokens(draw, "0"))}]
+            renewed, lost = ([{"at": 1, "tokens": {**some_tokens(draw, "another-1"), "date_saved": BEGUN.isoformat()}}], []) if i % 40 == 18 else ([], [2])
 
     clock, told, spool_path = Clock(), [], os.path.join(folder, "token_spool.json")
     rows = Rows(clock, row and {"generation": row["generation"], "sealed": row["tokens"] and seal("tokens", row["tokens"]), "since": None, "reminded": None, "refusal": None},
