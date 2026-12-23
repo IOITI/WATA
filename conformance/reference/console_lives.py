@@ -665,3 +665,137 @@ def stories(draw, count):
     for number in range(count):
         tell, told = STORIES[number % len(STORIES)]
         yield played(world, a_told(**told), lambda life, tell=tell: tell(Teller(draw, life)))
+
+
+# ── made up as they go ──
+
+def a_plan(draw, life: Life, steps: int):
+    """A life made up as it goes, from what is there: what is asked, by whom, and how what is made ends."""
+    tell = Teller(draw, life)
+
+    def some(*, done=False):
+        runs = [run for run in life.runs() if not done or tell.state(run) == "done"]
+        if not runs or draw.random() < 0.04:
+            return draw.choice(["20261019-200000-ffffff", "../secret", "nothing"])
+        return draw.choice(runs)
+
+    def a_run():
+        kind = draw.choice(["pine", "pine", "sweep", "journal", "raised", "paper_live", "paper_live", "paper", "paper", "report", "report_live"])
+        more = {}
+        if draw.random() < 0.15 and Path(life.root, "backtests", "_turbo_model", "calibration.json").exists():
+            more["turbos"] = "modelled"
+        return tell.asks(kind, a_by(draw), days=6, **more)
+
+    def ends():
+        if not life.programs:
+            return a_run()
+        run = draw.choice(sorted(life.programs))
+        way = draw.random()
+        if run == "measure":
+            return "end", {"run": run, "code": 0 if way < 0.7 else 1, "files": {"calibration.json": calibration_file(draw)} if way < 0.7 else {},
+                           "said": pick(draw, "", "no day to measure\n")}
+        if way < 0.75:
+            return tell.ends(run, pick(draw, life.code, life.code, "older", "yesterday"))
+        progress = pick(draw, {}, {"phase": "signals", "engine_day": "2026-10-13", "bars": 23160, "runner_peak_mb": 640.5},
+                        {"phase": "days", "day": "2026-10-14", "done": 1, "total": 4})
+        return "end", {"run": run, "code": draw.choice([0, 1, 2, -9, -6, -15]), "files": {"progress.json": json.dumps(progress)},
+                       "said": pick(draw, "", "Traceback\nValueError: no\n", "1\n2\n3\n4\n5\n6\r\n7", "\n\n"),
+                       "kernel": pick(draw, None, {**CGROUP, "memory.events": f"oom 1\noom_kill {draw.randrange(1, 4)}\n"})}
+
+    def derived():
+        run = some(done=draw.random() < 0.9)
+        what = draw.choice(["cell", "model_check", "stress", "stress", "without_caps", "extend", "extend", "calibrate"])
+        given = {"run": run, "by": a_by(draw)}
+        if what == "cell":
+            sweeps = [one for one in life.runs() if (tell.request(one).get("sweep")) and tell.state(one) == "done"]
+            given.update(run=draw.choice(sweeps) if sweeps else run, cell=draw.choice([0, 1, 2, 3, 99, -1]))
+        elif what == "stress":
+            given["kind"] = draw.choice(["fills", "fills", "noise", "other"])
+        elif what == "extend":
+            first, last = a_period(draw)
+            given = {"run": run, "from": first.isoformat(), "to": pick(draw, last, last, last, date(2026, 10, 1), date(2027, 10, 18)).isoformat(),
+                     "name": pick(draw, "", "Its days", "y" * 130), **pick(draw, {"nightly": {"configuration": "0a1b2c3d4e5f"}}, {"forward": {"check": "f0123456"}},
+                                                                           {"nightly": {"configuration": "0a1b2c3d4e5f"}}, {}, {"nightly": {}, "forward": {}})}
+            source = (tell.request(run).get("source") or {}).get("kind")
+            if source == "journal":
+                given.update(signals=given_rows(pick(draw, received(draw, first, last), received(draw, first, last), [])), positions=pick(draw, None, []))
+            elif source == "ta_signals":
+                given["signals"] = given_rows(raised_rows(draw, first))
+        elif what == "calibrate":
+            changes = pick(draw, {"signal_delay_seconds": 0.6}, {"signal_delay_seconds": 0.62, "execution": "measured", "capital": 105.2}, {}, {"unknown": 1})
+            given = {"run": run, "name": pick(draw, "Calibrated: x", ""), "changes": changes, "orders": pick(draw, None, orders_of(draw), orders_of(draw, enough=False)),
+                     "calibrated": {"rule": RULE, "values": {"capital": 105.2}}}
+        return what, given
+
+    def remakes():
+        what = draw.choice(["remake", "remake", "remake", "remake_preview", "remaking", "stop_remaking", "newest_of"])
+        if what == "remake":
+            return what, pick(draw, {"stale": True}, {"runs": [some(done=True) for _ in range(draw.randrange(1, 4))]}, {"runs": []})
+        return what, {"run": some()} if what == "newest_of" else {}
+
+    def papers():
+        what = draw.choice(["paper", "paper", "no_entry", "keep_since", "nothing_to", "report_since", "newest_report", "settle_reports", "settle_reports", "set_reference",
+                            "set_reference", "reference", "stale_paper", "prune_paper"])
+        owner = draw.choice(["live", RULE, OTHER_RULE])
+        day = (date(2026, 10, 1) + timedelta(days=draw.randrange(0, 18))).isoformat()
+        return what, {
+            "paper": {"reports": draw.random() < 0.8}, "no_entry": {"day": day}, "keep_since": {"owner": owner, "day": day}, "nothing_to": {"owner": owner, "day": day},
+            "report_since": {"owner": owner}, "newest_report": {"owner": owner}, "set_reference": {"run": some(done=True)}, "reference": {"run": some()},
+            "prune_paper": {"days": draw.choice([0, 3, 5, 60]), "today": "2026-10-19", "keep": pick(draw, [], [RULE], ["live"])},
+        }.get(what, {})
+
+    def reads():
+        what = draw.choice(["get", "get", "list", "list", "state", "line", "results", "sweep", "breakdowns", "breakdowns", "risks", "to_live", "judged", "judged", "chosen_in",
+                            "identity", "twins", "decomposition", "decomposition", "offered", "kept", "storage", "turbo_model"])
+        run = some(done=draw.random() < 0.8)
+        return what, {
+            "list": {"offset": draw.choice([0, 0, 1, 50]), "limit": draw.choice([200, 2]),
+                     **pick(draw, {}, {}, {"made_by": "claude"}, {"experiment": EXPERIMENT}, {"script": CROSS_ID})},
+            "line": {}, "offered": {"balance": pick(draw, None, 21.82)}, "storage": {}, "turbo_model": {},
+            "results": {"run": run, "day": pick(draw, None, "2026-10-13"), "fate": pick(draw, None, "executed")},
+            "risks": {"run": run, "short": draw.random() < 0.5}, "kept": {"run": run, "name": pick(draw, "research.json", "summary.json", "decomposition.json")},
+        }.get(what, {"run": run})
+
+    def changes():
+        what = draw.choice(["update", "update", "favourites", "delete", "delete_many", "cancel", "cancel", "keep", "measure", "wait", "cannot_start", "file", "file",
+                            "clear_answers", "prune_answers", "delete_former"])
+        run = some()
+        if what == "file":
+            path, text = pick(
+                draw, ("_signal_cache/2026-10-13/a.json", "x" * draw.randrange(1, 900)), ("_signal_cache/b.json", "x" * 300), ("_fetch/old.json", "{}"),
+                ("20250101-120000-abcdef/summary.json", "{}"), (f"runs/{run}/request.json", pick(draw, None, "{")), (f"runs/{run}/settings.json", "{"),
+                (f"runs/{run}/status.json", pick(draw, None, "[]")), (f"runs/{run}/output.log", "a\nb"))
+            if path.startswith("runs/") and (run not in life.runs() or run in life.programs):
+                return a_run()  # nobody takes a file away from a run while it is made
+            return what, {"path": f"backtests/{path}", "text": text, "used": int(NOW) - draw.randrange(1000)}
+        return what, {
+            "update": {"run": run, "changes": pick(draw, {"name": " New "}, {"name": ""}, {"tags": ["x", "x"]}, {"favourite": True}, {"favourite": False}, {"name": "x" * 121}, {},
+                                                   {"name": "Both", "tags": [], "favourite": True})},
+            "favourites": {"runs": [some(), some()], "favourite": draw.random() < 0.7}, "delete_many": {"runs": [some(), some()]},
+            "keep": {"run": run, "name": pick(draw, "propfirms.json", "autopsy.json", "days.json"), "content": {"version": 1, "x": 1.0}},
+            "measure": pick(draw, {"from": "2026-10-13", "to": "2026-10-16"}, {"from": "2026-10-16", "to": "2026-10-13"}, {"from": "2026-07-13", "to": "2026-10-16"},
+                            {"from": "2026-10-20", "to": "2026-10-21"}),
+            "wait": {"seconds": draw.choice([1, 700])}, "cannot_start": {"why": pick(draw, None, "no such program")},
+            "clear_answers": {}, "prune_answers": {}, "delete_former": {},
+        }.get(what, {"run": run})
+
+    yield tell.writes()
+    yield a_run()
+    for _ in range(steps):
+        if draw.random() < 0.03:
+            yield "stop", {}
+            yield "start", {"code": pick(draw, life.code, "tomorrow")}
+        yield draw.choices([a_run, ends, derived, remakes, papers, reads, changes], weights=[3, 8, 4, 3, 4, 5, 4])[0]()
+    yield from tell.all()
+
+
+@answers(RUNS, "lives", count=16)
+def lives(draw, count):
+    """Lives of the service made up as they go."""
+    world = a_world()
+    for _ in range(count):
+        told = a_told(
+            workers=draw.choice([1, 1, 1, 2, 3]), queued=draw.choice([3, 10, 50, 50]), kept=draw.choice([None, 1000, 0]), deaf=draw.random() < 0.1,
+            data=draw.choice(["database", "files:<root>/recorded"]), kinds=pick(draw, None, {"digest": "digest-1"}, {"digest": "digest-2"}, {"digest": None},
+                                                                               {"digest": "digest-1", "fails": "no such table"}))
+        yield played(world, told, lambda life: a_plan(draw, life, 30))
