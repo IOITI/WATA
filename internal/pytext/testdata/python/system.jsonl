@@ -1,0 +1,22 @@
+{"name": "ENOENT", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory"}
+{"name": "EEXIST", "kind": "FileExistsError", "text": "[Errno N] File exists"}
+{"name": "EISDIR", "kind": "IsADirectoryError", "text": "[Errno N] Is a directory"}
+{"name": "ENOTDIR", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory"}
+{"name": "EACCES", "kind": "PermissionError", "text": "[Errno N] Permission denied"}
+{"name": "EPERM", "kind": "PermissionError", "text": "[Errno N] Operation not permitted"}
+{"name": "EAGAIN", "kind": "BlockingIOError", "text": "[Errno N] Resource temporarily unavailable"}
+{"name": "EINTR", "kind": "InterruptedError", "text": "[Errno N] Interrupted system call"}
+{"name": "ECHILD", "kind": "ChildProcessError", "text": "[Errno N] No child processes"}
+{"name": "ESRCH", "kind": "ProcessLookupError", "text": "[Errno N] No such process"}
+{"name": "EPIPE", "kind": "BrokenPipeError", "text": "[Errno N] Broken pipe"}
+{"name": "ECONNREFUSED", "kind": "ConnectionRefusedError", "text": "[Errno N] Connection refused"}
+{"name": "ECONNRESET", "kind": "ConnectionResetError", "text": "[Errno N] Connection reset by peer"}
+{"name": "EINVAL", "kind": "OSError", "text": "[Errno N] Invalid argument"}
+{"name": "EIO", "kind": "OSError", "text": "[Errno N] Input/output error"}
+{"name": "EMFILE", "kind": "OSError", "text": "[Errno N] Too many open files"}
+{"name": "ENOSPC", "kind": "OSError", "text": "[Errno N] No space left on device"}
+{"name": "EROFS", "kind": "OSError", "text": "[Errno N] Read-only file system"}
+{"name": "ENOTEMPTY", "kind": "OSError", "text": "[Errno N] Directory not empty"}
+{"name": "ENETUNREACH", "kind": "OSError", "text": "[Errno N] Network is unreachable"}
+{"name": "EHOSTUNREACH", "kind": "OSError", "text": "[Errno N] No route to host"}
+{"name": "EXDEV", "kind": "OSError", "text": "[Errno N] Cross-device link"}

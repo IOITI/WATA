@@ -24,6 +24,11 @@ class Asked:
     at: float  # time.monotonic()
 
     @property
+    def name(self) -> str:
+        """The end of its path."""
+        return self.path.partition("?")[0].rpartition("/")[2]
+
+    @property
     def json(self):
         return json.loads(self.body)
 
@@ -78,10 +83,10 @@ class Scripted:
 
     def of(self, name: str) -> list[Asked]:
         """The requests whose path ends with ``name``."""
-        return [request for request in self.asked if request.path.rsplit("/", 1)[1] == name]
+        return [request for request in self.asked if request.name == name]
 
     def _answer(self, request: Asked):
-        waiting = self._next[request.path.rsplit("/", 1)[1]]
+        waiting = self._next[request.name]
         self.asked.append(request)
         return waiting.popleft() if waiting else self._usual(request)
 
