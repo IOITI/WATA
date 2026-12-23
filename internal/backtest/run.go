@@ -20,6 +20,7 @@ import (
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -142,7 +143,7 @@ func read(asked Asked) (*run, error) {
 	for name, into := range map[string]**pyjson.Object{"request.json": &r.request, "settings.json": &resolved} {
 		object, err := jsonfile.Object(r.folder.path(name))
 		if err != nil {
-			return nil, &NotARun{"The run's folder cannot be read: " + err.Error()}
+			return nil, &NotARun{"The run's folder cannot be read: " + pytext.OSError(err)}
 		}
 		*into = object
 	}

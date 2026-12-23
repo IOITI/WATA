@@ -136,3 +136,22 @@ func TestASettingOfAnotherKindIsRefused(t *testing.T) {
 		t.Error("a timezone of the hours that is none was taken")
 	}
 }
+
+func TestTheLiveConfigurationIsReadAsPythonReadsIt(t *testing.T) {
+	type question struct {
+		Config   string           `json:"config"`
+		Capital  *reference.Float `json:"capital"`
+		Settings string           `json:"settings"`
+	}
+	reference.Each(t, "live", func(c question) error {
+		config, err := object(c.Config)
+		if err != nil {
+			return err
+		}
+		live := Live(config, (*float64)(c.Capital))
+		if got := said(live.Object()); got != c.Settings {
+			return reference.Different(c.Config, got, c.Settings)
+		}
+		return nil
+	})
+}

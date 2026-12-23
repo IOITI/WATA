@@ -32,6 +32,73 @@ def read(draw, count):
         }
 
 
+def some_configuration(draw) -> dict:
+    """A config.json WATA takes, cut to what the settings of a run are read from."""
+    from conformance.reference.settings_described import example, likely, read_whole
+
+    while True:
+        config = example()
+        rules, parts = config["trade"]["rules"], config["trade"]["config"]
+        closed = next(rule["rule_config"] for rule in rules if rule["rule_type"] == "market_closed_dates")
+        closed["market_closed_dates"] = closed["market_closed_dates"][:draw.randint(0, 4)]
+        likely(draw, config)
+        for _ in range(draw.randint(0, 3)):
+            likely(draw, config)
+        if draw.random() < 0.5:
+            rules.append({"rule_type": "macro_news", "rule_name": "News", "rule_config": draw.choice((
+                {"minutes_before": 10}, {"events": ["CPI", "JOLTS", "FOMC"], "minutes_after": 30, "minutes_after_fomc": 90, "flatten_minutes_before": 5},
+                {"events": ["PPI"], "minutes_before": 0}, {"minutes_after": 7}))})
+        if draw.random() < 0.3:
+            rules.remove(draw.choice(rules))
+        if draw.random() < 0.4:
+            hours = next((rule["rule_config"] for rule in rules if rule["rule_type"] == "market_hours"), {})
+            hours["timezone"] = draw.choice(("America/New_York", "Europe/Paris", "Asia/Tokyo"))
+        if draw.random() < 0.6:
+            parts["position_sizing"] = {
+                "time_of_day_scaling": {"enabled": draw.random() < 0.7, "periods": [
+                    {"start_hour": hour, "end_hour": hour + 3, **draw.choice(({}, {"start_minute": 30, "end_minute": 15}, {"scale_percent": 62.5, "label": "Été"}))}
+                    for hour in draw.sample(range(20), draw.randint(0, 3))]},
+                "confidence_scaling": {"enabled": draw.random() < 0.7, **draw.choice(({}, {"min_confidence_threshold": 0.4, "default_confidence": 1})), "scaling_rules": [
+                    {"min_confidence": least, "max_confidence": least + 0.25, **draw.choice(({}, {"scale_percent": 50, "label": "low"}))} for least in (0, 0.25)[:draw.randint(0, 2)]]},
+            }
+        if draw.random() < 0.5:
+            parts["position_management"]["performance_thresholds"]["trailing_stop"] = draw.choice((
+                {"enabled": True, "activation_percent": 4.5, "drawdown_percent": 6}, {"enabled": 1}, {"enabled": False, "drawdown_percent": 3.0}, None))
+        if draw.random() < 0.5:
+            parts["capital_feed"] = draw.choice(({"enabled": True}, {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}, {"epic": "DE40", "label": "dax"}]},
+                                                 {"enabled": False, "instruments": []}, {"instruments": [{"epic": "US500", "label": "us500"}]}))
+        if draw.random() < 0.5:
+            parts["ta_engine"] = draw.choice(({"history_days": 3, "restart_time": "20:45"}, {"history_days": 2.5}, {"restart_time": "9:00"}, {"history_days": 0}))
+        try:
+            read_whole(config)
+        except (ValueError, TypeError, AttributeError, KeyError):  # WATA would not start with it
+            continue
+        kept = {name: parts[name] for name in ("position_management", "turbo_preference", "buying_power", "position_sizing", "capital_feed", "ta_engine") if name in parts}
+        return {"trade": {"rules": rules, "config": {"general": {key: value for key, value in parts["general"].items() if key == "timezone"}, **kept}}}
+
+
+@answers(SETTINGS, "live", count=40)
+def live(draw, count):
+    from src.backtest.settings import BacktestSettings, from_config
+
+    def kind(value) -> str:
+        return "number" if type(value) in (int, float) else type(value).__name__
+
+    usual, given = BacktestSettings().to_dict(), 0
+    while given < count:
+        config = some_configuration(draw) if given else {}
+        capital = draw.choice((None, None, 250, 21.82))
+        try:
+            found = from_config(config, capital=capital).to_dict()
+        except (TypeError, AttributeError, KeyError):  # a number where a list goes: the trader itself would not size an order
+            continue
+        # What is no number where one goes is taken as it is, to fail later: the editor lets none through.
+        if any(kind(found[name]) != kind(usual[name]) for name in found):
+            continue
+        given += 1
+        yield {"config": json.dumps(config, ensure_ascii=False, separators=(",", ":")), "capital": None if capital is None else float(capital), "settings": json.dumps(found)}
+
+
 @answers(SETTINGS, "changes", count=120)
 def changes(draw, count):
     from src.backtest.settings import FIELDS, BacktestSettings, InvalidSettings, with_changes

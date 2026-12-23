@@ -54,11 +54,15 @@ if up and close > open
 
 @dataclasses.dataclass
 class Backtest:
-    """A made-up run: ``folder`` holds its ``run`` and what it is run on; ``arguments`` come after ``--run``."""
+    """
+    A made-up run: ``folder`` holds its ``run`` and what it is run on; ``arguments`` come after ``--run``. ``config`` is
+    the config.json it is run with, "" for none.
+    """
 
     kind: str
     folder: str
     arguments: list[str]
+    config: str = ""
 
 
 # ── what was recorded ──
@@ -112,6 +116,58 @@ def keep_files(draw, days: list[markets.Day], root: str) -> None:
                 begins = min(day.listened, default=day.start)
                 for ts in range(begins, max(day.listened, default=begins) + 1, markets.STEP):
                     writer.writerow((written(ts), "true" if ts in day.listened else "false"))
+
+
+async def keep_in_tables(connection, root: str) -> None:
+    """The same days in a database, read back from their files: the rows of the recorder and of the Capital.com feed."""
+    from src.database.postgres import month_partition
+
+    def table(path):
+        with gzip.open(path, "rt", newline="", encoding="utf-8") as in_file:
+            return list(csv.DictReader(in_file))
+
+    def moment(text: str) -> datetime:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+    def bar(row: dict, instrument: int) -> tuple:
+        prices = (row[f"{side}_{name}"] for side in ("bid", "ask") for name in ("open", "high", "low", "close"))
+        return (moment(row["ts"]), instrument, *(float(price) if price else None for price in prices), int(row["updates"]), int(row["delayed_minutes"] or 0))
+
+    columns = ["ts", "instrument_id", *(f"{side}_{name}" for side in ("bid", "ask") for name in ("open", "high", "low", "close")), "updates", "delayed_minutes"]
+    folder = os.path.join(root, "saxo")
+    saxo = [row for name in sorted(os.listdir(folder)) if name.endswith(".csv.gz") for row in table(os.path.join(folder, name))]
+    folder = os.path.join(root, "capital", "bars", "us100")
+    capital = [row for name in sorted(os.listdir(folder)) for row in table(os.path.join(folder, name))]
+    for name, rows in (("price_bar_10s", saxo), ("capital_bar_10s", capital)):
+        for month in {month_partition(name, moment(row["ts"]).date()) for row in rows}:
+            await connection.execute(f"CREATE TABLE {month[0]} PARTITION OF {name} FOR VALUES FROM ('{month[1]}') TO ('{month[2]}')")
+    seen: dict[int, list] = {}
+    for row in saxo:
+        seen.setdefault(int(row["instrument_id"]), []).append(row)
+    await connection.executemany(
+        """INSERT INTO price_instrument (id, uic, asset_type, symbol, description, role, indice, direction, barrier, issuer, first_seen_at, last_seen_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)""",
+        [(instrument, int(rows[0]["uic"]), rows[0]["asset_type"], rows[0]["symbol"] or None, rows[0]["description"], rows[0]["role"], rows[0]["indice"],
+          rows[0]["direction"] or None, float(rows[0]["barrier"]) if rows[0]["barrier"] else None, rows[0]["issuer"] or None,
+          min(moment(row["ts"]) for row in rows), max(moment(row["ts"]) for row in rows)) for instrument, rows in seen.items()],
+    )
+    await connection.copy_records_to_table("price_bar_10s", columns=columns, records=[bar(row, int(row["instrument_id"])) for row in saxo])
+    began = datetime(2026, 10, 1, tzinfo=timezone.utc)
+    await connection.execute(
+        "INSERT INTO capital_instrument (id, epic, label, name, decimals, first_seen_at, last_seen_at) VALUES (1, $1, 'us100', 'US Tech 100', 1, $2, $2)", EPIC, began)
+    await connection.copy_records_to_table("capital_bar_10s", columns=columns, records=[bar(row, 1) for row in capital])
+    for name in sorted(os.listdir(os.path.join(root, "saxo"))):
+        if name.startswith("coverage-"):
+            with open(os.path.join(root, "saxo", name), newline="", encoding="utf-8") as in_file:
+                heard = [(moment(row["ts"]), row["feed_ok"] == "true", 1, 1) for row in csv.DictReader(in_file)]
+            await connection.copy_records_to_table("price_recorder_coverage", columns=["ts", "feed_ok", "instruments", "bars"], records=heard)
+
+
+def on_the_database(one: Backtest, config: str) -> Backtest:
+    """The run, its prices read from the database that a config.json names."""
+    data = one.arguments[one.arguments.index("--data") + 1]
+    prices = one.arguments[one.arguments.index("--prices"):]
+    return dataclasses.replace(one, arguments=["--data", data if data.startswith("model:") else "database", *prices], config=config)
 
 
 # ── what a run is given ──
@@ -319,31 +375,36 @@ def make(draw, folder: str, kind: str) -> Backtest:
 
 def by_python(runs: list[Backtest]) -> None:
     """Python's run of each, in ``python`` beside it: its files, its exit code and what it said. One program for them all."""
-    asked = [[copied(one, "python"), *one.arguments] for one in runs]
+    asked = [{"config": one.config, "arguments": ["--run", copied(one, "python"), *one.arguments]} for one in runs]
     # As in the containers: a clock in UTC, and no configuration but what a run is given.
     around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
     subprocess.run([sys.executable, "-m", "conformance.backtests", "--python"], input=json.dumps(asked), text=True, cwd=ROOT, check=True,
                    env={**around, "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
 
 
-def _python(asked: list[list[str]]) -> None:
+def _python(asked: list[dict]) -> None:
     import contextlib
     import io
 
     from src.backtest import run
 
-    for folder, *arguments in asked:
+    for one in asked:
+        os.environ.pop("WATA_CONFIG_PATH", None)
+        if one["config"]:
+            os.environ["WATA_CONFIG_PATH"] = one["config"]
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = run.main(["--run", folder, *arguments])
-        _said(folder, code, out.getvalue(), err.getvalue())
+            code = run.main(one["arguments"])
+        _said(one["arguments"][1], code, out.getvalue(), err.getvalue())
 
 
 def by_go(program: str, runs: list[Backtest]) -> None:
     """The Go's run of each, in ``go`` beside it."""
     for one in runs:
-        folder = copied(one, "go")
-        done = subprocess.run([program, "--run", folder, *one.arguments], capture_output=True, text=True, env={**os.environ, "TZ": "UTC"})
+        folder, around = copied(one, "go"), {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
+        if one.config:
+            around["WATA_CONFIG_PATH"] = one.config
+        done = subprocess.run([program, "--run", folder, *one.arguments], capture_output=True, text=True, env={**around, "TZ": "UTC"})
         _said(folder, done.returncode, done.stdout, done.stderr)
 
 
@@ -375,7 +436,7 @@ def differences(one: Backtest) -> list[str]:
         if name == "summary.json":
             texts = [_without_its_maker(text) for text in texts]
         if name == "said.json":
-            texts = [_as_said(text) for text in texts]
+            texts = [_as_said(text).replace(folder, "/run") for text, folder in zip(texts, folders)]
         if texts[0] != texts[1]:
             at = next((place for place, pair in enumerate(zip(*texts)) if pair[0] != pair[1]), min(map(len, texts)))
             theirs, ours = (text[max(0, at - 160):at + 60] for text in texts)
