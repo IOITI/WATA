@@ -1,0 +1,16 @@
+{"does": "open", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "open", "path": "nowhere/\u00e9t\u00e9", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere/\u00e9t\u00e9'"}
+{"does": "open", "path": "it's written/file", "other": "", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory: \"FOLDER/it's written/file\""}
+{"does": "write", "path": "days", "other": "", "kind": "IsADirectoryError", "text": "[Errno N] Is a directory: 'FOLDER/days'"}
+{"does": "write", "path": "nowhere/file", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere/file'"}
+{"does": "mkdir", "path": "days", "other": "", "kind": "FileExistsError", "text": "[Errno N] File exists: 'FOLDER/days'"}
+{"does": "mkdir", "path": "nowhere/days", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere/days'"}
+{"does": "mkdir", "path": "it's written/days", "other": "", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory: \"FOLDER/it's written/days\""}
+{"does": "remove", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "rename", "path": "nowhere", "other": "elsewhere", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere' -> 'FOLDER/elsewhere'"}
+{"does": "rename", "path": "days", "other": "it's written", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory: 'FOLDER/days' -> \"FOLDER/it's written\""}
+{"does": "list", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "list", "path": "it's written", "other": "", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory: \"FOLDER/it's written\""}
+{"does": "stat", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "truncate", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "truncate", "path": "days", "other": "", "kind": "IsADirectoryError", "text": "[Errno N] Is a directory: 'FOLDER/days'"}

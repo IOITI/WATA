@@ -12,17 +12,70 @@ import (
 // OSError is what Python says of what the system refused: "[Errno 2] No such file or directory: '/app/etc/config.json'",
 // the file named when it was one. Any other error is said in its own words.
 func OSError(err error) string {
-	number, is := errors.AsType[syscall.Errno](err)
-	if !is {
-		return err.Error()
+	if kind, text := OSErrorKind(err); kind != "" {
+		return text
 	}
+	return err.Error()
+}
+
+// OSErrorKind is the class that Python gives what the system refused, FileNotFoundError, beside its text. Both are "" for
+// any other error.
+func OSErrorKind(err error) (kind, text string) {
+	number := syscall.Errno(0)
+	if !errors.As(err, &number) {
+		return "", ""
+	}
+	// Go has the C library's words, but for their first capital.
 	words := number.Error()
-	said := fmt.Sprintf("[Errno %d] %s%s", int(number), strings.ToUpper(words[:1]), words[1:])
-	if file, is := errors.AsType[*fs.PathError](err); is {
-		return said + ": " + Repr(file.Path)
+	text = fmt.Sprintf("[Errno %d] %s", int(number), strings.ToUpper(words[:1])+words[1:])
+	if at := (*fs.PathError)(nil); errors.As(err, &at) && !onOpenFile(at.Op) {
+		text += ": " + Repr(at.Path)
 	}
-	if link, is := errors.AsType[*os.LinkError](err); is {
-		return said + ": " + Repr(link.Old) + " -> " + Repr(link.New)
+	if two := (*os.LinkError)(nil); errors.As(err, &two) {
+		text += ": " + Repr(two.Old) + " -> " + Repr(two.New)
 	}
-	return said
+	return kindOf(number), text
+}
+
+// onOpenFile says whether an operation is one on a file already open, of which Python knows no name to give.
+func onOpenFile(operation string) bool {
+	switch operation {
+	case "read", "write", "seek", "sync", "close":
+		return true
+	}
+	return false
+}
+
+func kindOf(number syscall.Errno) string {
+	switch number {
+	case syscall.ENOENT:
+		return "FileNotFoundError"
+	case syscall.EEXIST:
+		return "FileExistsError"
+	case syscall.EISDIR:
+		return "IsADirectoryError"
+	case syscall.ENOTDIR:
+		return "NotADirectoryError"
+	case syscall.EACCES, syscall.EPERM:
+		return "PermissionError"
+	case syscall.EAGAIN, syscall.EALREADY, syscall.EINPROGRESS:
+		return "BlockingIOError"
+	case syscall.EINTR:
+		return "InterruptedError"
+	case syscall.ECHILD:
+		return "ChildProcessError"
+	case syscall.ESRCH:
+		return "ProcessLookupError"
+	case syscall.ETIMEDOUT:
+		return "TimeoutError"
+	case syscall.EPIPE, syscall.ESHUTDOWN:
+		return "BrokenPipeError"
+	case syscall.ECONNREFUSED:
+		return "ConnectionRefusedError"
+	case syscall.ECONNRESET:
+		return "ConnectionResetError"
+	case syscall.ECONNABORTED:
+		return "ConnectionAbortedError"
+	}
+	return "OSError"
 }
