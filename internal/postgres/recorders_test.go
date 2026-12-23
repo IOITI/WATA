@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -29,11 +30,12 @@ func TestTheRecordersTablesBesidePython(t *testing.T) {
 		b.capitalBars()
 		b.recordedSince()
 		b.recordedBars()
+		b.recorderBars()
 	}, func(b *beside) {
 		oneOf(b,
 			b.makeMonths, b.makeMonths, b.makeMonths, b.dropMonths, b.aPartitionOfAnotherName,
 			b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket,
-			b.keepRecorderInstrument, b.keepRecorderInstrument, b.keepVolumes, b.recordedSince, b.recordedBars, b.recordedBars,
+			b.keepRecorderInstrument, b.keepRecorderInstrument, b.keepVolumes, b.recordedSince, b.recordedBars, b.recordedBars, b.recorderBars, b.recorderBars,
 			b.keepCapitalInstrument, b.keepCapitalInstrument, b.keepCapitalMinutes, b.keepCapitalMinutes, b.writeFeedState,
 			b.capitalAsset, b.capitalWrittenUntil, b.firstCapitalBar, b.capitalBars, b.capitalBars, b.capitalBars,
 		)()
@@ -380,6 +382,18 @@ func (b *beside) firstCapitalBar() {
 		b.t.Errorf("the first bar is said to be there (%v), at %v", there, at)
 	}
 	b.same("the first bar", b.gave(at, err), python)
+}
+
+// recorderBars reads those of an instrument of Saxo's, as a replay of a script does.
+func (b *beside) recorderBars() {
+	id := 1 + b.IntN(3)
+	from, until := b.window("price_bar_10s")
+	found, err := b.db.RecorderBars(b.t.Context(), int64(id), time.Unix(from, 0), time.Unix(until, 0))
+	rows := []any{}
+	for i, start := range found.Start {
+		rows = append(rows, append(append([]any{start}, inRow(found.Bid.At(i), found.Ask.At(i))...), found.Updates[i]))
+	}
+	b.same("a turbo's bars", b.gave([]any{rows, nil}, err), b.asked("src.ta_engine.replay:AssetRows.rows", "saxo", strconv.Itoa(id), from, until))
 }
 
 // capitalBars reads those of an instrument as the engine does, then as the day files do: ours are the same call.
