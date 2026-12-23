@@ -26,7 +26,7 @@ func TestTheTradesTablesBesidePython(t *testing.T) {
 			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
 			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
-			b.recordLoss, b.pause, b.resume, b.readRisk, b.readRisk,
+			b.recordLoss, b.pause, b.pause, b.resume, b.readRisk,
 			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.recordRequest, b.readRequests,
 			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld,
 		)()
@@ -210,10 +210,12 @@ func (b *beside) pause() {
 		paused, err := b.db.PauseByEdgeGuard(ctx, at, judged)
 		b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
 	}
+	b.readRisk()
 }
 
 func (b *beside) resume() {
 	b.same("a resume", b.done(b.db.ResumeEntries(b.t.Context())), b.asked(risk+"resume_entries"))
+	b.readRisk()
 }
 
 func (b *beside) readRisk() {
