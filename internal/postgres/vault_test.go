@@ -42,10 +42,12 @@ func TestTheCredentialsTablesBesidePython(t *testing.T) {
 		s.readCredentials()
 		s.readLogin()
 	}, func(b *beside) {
+		of := func(call func(environment string)) func() { return func() { call(s.environment()) } }
+		remind, handOver, claim := of(s.remind), of(s.handOver), of(s.claim)
 		oneOf(b,
 			s.keepCredential, s.keepCredential, s.removeCredential, s.recordCheck, s.readCredentials, s.readCredentials,
-			s.renewTokens, s.renewTokens, s.renewTokens, s.lapse, s.lapse, s.remind, s.remind, s.refuse, s.readLogin, s.readLogin,
-			s.expect, s.expect, s.useState, s.handOver, s.handOver, s.claim, s.claim, s.claim, s.later, s.later,
+			s.renewTokens, s.renewTokens, s.renewTokens, s.lapse, s.lapse, remind, remind, s.refuse, s.readLogin, s.readLogin,
+			s.expect, s.expect, s.useState, handOver, handOver, claim, claim, claim, s.later, s.later, s.later,
 		)()
 	})
 }
@@ -326,8 +328,8 @@ func (s *sealing) lapse() {
 	s.sameOrRefused("a login lapsed", s.gave(first, err), s.login("needs_authorization", environment, "trader", null(refusal)))
 }
 
-func (s *sealing) remind() {
-	environment, every := s.environment(), oneOf(s.beside, 0, 60, 1800)
+func (s *sealing) remind(environment string) {
+	every := oneOf(s.beside, 0, 60, 1800)
 	due, err := s.db.SaxoReminderDue(s.t.Context(), environment, time.Duration(every)*time.Second)
 	s.sameOrRefused("a reminder", s.gave(due, err), s.login("reminder_due", environment, "trader", every))
 }
@@ -368,15 +370,15 @@ func (s *sealing) useState() {
 	s.sameOrRefused("a login that comes back", s.gave(null(environment), err), s.asked(adminSaxo+"_state_environment", s.admin("live"), state))
 }
 
-func (s *sealing) handOver() {
-	environment, code, by := s.environment(), s.id("code")[5:]+"-made-up", oneOf(s.beside, "10.0.0.1", "")
+func (s *sealing) handOver(environment string) {
+	code, by := s.id("code")[5:]+"-made-up", oneOf(s.beside, "10.0.0.1", "")
 	sealed := s.seal("saxo."+environment+".code", pyjson.Obj("code", code))
 	python := s.asked(adminSaxo+"hand_over", s.admin(environment), code, postgrestest.By{Object: pyjson.Obj("environment", environment, "by", null(by))})
 	s.same("a code handed over", s.gave(environment, s.db.HandOverSaxoCode(s.t.Context(), environment, sealed, by)), python)
 }
 
-func (s *sealing) claim() {
-	environment, role := s.environment(), oneOf(s.beside, vault.SaxoReaders...)
+func (s *sealing) claim(environment string) {
+	role := oneOf(s.beside, vault.SaxoReaders...)
 	envelope, err := s.db.ClaimSaxoCode(s.t.Context(), environment, role)
 	var value any
 	if envelope != nil {
@@ -391,20 +393,41 @@ func (s *sealing) claim() {
 	s.sameOrRefused("a code claimed", s.gave(value, err), s.login("claim_code", environment, role))
 }
 
-// later makes a moment of the login an older one, on both sides: at the edge of what still counts, or long gone. Once in a
-// while it makes the credentials those of another version, or leaves half of a login, which no call does.
+// later makes a moment of the login an older one, on both sides, at the edge of what still counts or long gone, and asks for
+// what rests on it. Once in a while it makes the credentials those of another version, or leaves half of a login, which no
+// call does.
 func (s *sealing) later() {
+	environment := s.environment()
 	if !s.made() {
 		return
 	}
-	if s.IntN(6) == 0 {
-		s.both("UPDATE credential SET readers = '{trader}', set_at = '2026-01-05T10:00:00Z'")
-		half := oneOf(s.beside, "UPDATE saxo_token SET needs_authorization_since = NULL, reminded_at = '2026-01-05T10:00:00Z'", "UPDATE saxo_auth_code SET sealed = NULL")
-		s.both(half+" WHERE environment = $1", s.environment())
-		return
+	aged := func(table, column string, ago time.Duration) {
+		s.both("UPDATE "+table+" SET "+column+" = $1 WHERE environment = $2 AND "+column+" IS NOT NULL", time.Now().Add(-ago).Truncate(time.Second), environment)
 	}
-	of := oneOf(s.beside, [2]string{"saxo_auth_code", "submitted_at"}, [2]string{"saxo_auth_code", "state_expires_at"},
-		[2]string{"saxo_token", "needs_authorization_since"}, [2]string{"saxo_token", "reminded_at"})
-	ago := oneOf(s.beside, 0, time.Minute, 10*time.Minute, 30*time.Minute, 24*time.Hour) + oneOf(s.beside, -time.Minute, 5*time.Second)
-	s.both("UPDATE "+of[0]+" SET "+of[1]+" = $1 WHERE environment = $2 AND "+of[1]+" IS NOT NULL", time.Now().Add(-ago).Truncate(time.Second), s.environment())
+	ago := oneOf(s.beside, 0, time.Minute, 30*time.Minute, 24*time.Hour) + oneOf(s.beside, -time.Minute, 5*time.Second)
+	switch s.IntN(7) {
+	case 0:
+		s.both("UPDATE credential SET readers = '{trader}', set_at = '2026-01-05T10:00:00Z'")
+		s.readCredentials()
+	case 1:
+		s.both("UPDATE saxo_token SET needs_authorization_since = NULL, reminded_at = '2026-01-05T10:00:00Z' WHERE environment = $1", environment)
+		s.remind(environment)
+	case 2:
+		s.handOver(environment)
+		s.both("UPDATE saxo_auth_code SET sealed = NULL WHERE environment = $1", environment)
+		s.claim(environment)
+	case 3:
+		s.handOver(environment)
+		aged("saxo_auth_code", "submitted_at", oneOf(s.beside, 9*time.Minute, 10*time.Minute+5*time.Second))
+		s.claim(environment)
+	case 4:
+		aged("saxo_auth_code", "state_expires_at", ago)
+		s.useState()
+	case 5:
+		aged("saxo_token", "needs_authorization_since", ago)
+		s.remind(environment)
+	default:
+		aged("saxo_token", "reminded_at", ago)
+		s.remind(environment)
+	}
 }

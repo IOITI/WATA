@@ -87,6 +87,8 @@ class Python:
             from src.saxo_authen.token_store import DatabaseThread
 
             return kind(DatabaseThread(self._connect), **of)
+        if kind.__name__ == "AssetRows":
+            return kind(prices_root="", db=self.db)
         if kind.__name__ == "AdminSaxo":
             return kind(reader=self.db, writer=self.db, config_manager=Settings(of["settings"]), keys_dir=of["keys_dir"], environ={})
         return kind(self.db, **of)

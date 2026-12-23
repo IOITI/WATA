@@ -65,7 +65,7 @@ func (p *pages) page(_ *http.Request, in *addressed) (any, error) {
 
 // asset answers with a file the page is made of.
 func (p *pages) asset(_ *http.Request, in *addressed) (any, error) {
-	if file := p.file(path.Clean("/assets/" + in.Path)[1:], ""); file != nil {
+	if file := p.file(path.Join("assets", path.Clean("/"+in.Path)), ""); file != nil {
 		return file, nil
 	}
 	return nil, web.Refuse(http.StatusNotFound, "Not Found")

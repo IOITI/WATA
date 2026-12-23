@@ -19,11 +19,13 @@ import (
 //
 // It is for the pages of the admin, whose queries are their own. A service reads what it works with into types.
 func (db *DB) Objects(ctx context.Context, sql string, arguments ...any) ([]*pyjson.Object, error) {
-	rows, err := all(ctx, db, objectOfRow, sql, arguments...)
-	if noSuchTable(err) {
-		return nil, nil
-	}
-	return rows, err
+	return IfMade(db.StrictObjects(ctx, sql, arguments...))
+}
+
+// StrictObjects is Objects for the tables a WATA cannot be without: one that is not there is a failure as another, since a
+// page without positions says that none is held.
+func (db *DB) StrictObjects(ctx context.Context, sql string, arguments ...any) ([]*pyjson.Object, error) {
+	return all(ctx, db, objectOfRow, sql, arguments...)
 }
 
 // Object is the first of Objects, nil without a row.
@@ -33,6 +35,24 @@ func (db *DB) Object(ctx context.Context, sql string, arguments ...any) (*pyjson
 		return nil, err
 	}
 	return rows[0], err
+}
+
+// Rows runs a query and reads its rows into structs, whose fields are the columns in their order, pointers where a column
+// may be null: for what is computed, and not shown as it is. A table that is not there is a failure; IfMade says otherwise.
+func Rows[T any](ctx context.Context, db *DB, sql string, arguments ...any) ([]T, error) {
+	return all(ctx, db, pgx.RowToStructByPos[T], sql, arguments...)
+}
+
+// NotMade says whether a query failed because it names a table that no service has made yet: each makes its own as it first
+// starts.
+func NotMade(err error) bool { return noSuchTable(err) }
+
+// IfMade is what a query gave, and nothing when its table is not made yet.
+func IfMade[T any](rows []T, err error) ([]T, error) {
+	if noSuchTable(err) {
+		return nil, nil
+	}
+	return rows, err
 }
 
 func objectOfRow(row pgx.CollectableRow) (*pyjson.Object, error) {

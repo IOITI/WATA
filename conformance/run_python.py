@@ -7,6 +7,7 @@ API is (WATA_TELEGRAM_API, which the Go reads itself), and the port of a RabbitM
 """
 
 import os
+import re
 import runpy
 import sys
 
@@ -28,8 +29,16 @@ def lead_to_telegram(address: str) -> None:
 
 
 def with_ports_in_names() -> None:
-    """pika takes a host and a port apart, where aio-pika and the Go read them in one name."""
+    """
+    pika takes a host and a port apart, where aio-pika and the Go read them in one name; and the admin asks RabbitMQ how
+    its queues are on another port of that host.
+    """
+    import httpx
     import pika
+
+    request = httpx.AsyncClient.request
+    httpx.AsyncClient.request = lambda self, method, url, *more, **settings: request(
+        self, method, re.sub(r"^(http://[^:/]+):\d+(:15672/)", r"\1\2", str(url)), *more, **settings)
 
     parameters = pika.ConnectionParameters
 
