@@ -42,7 +42,7 @@ def on_files(draw, count):
         with open(os.path.join(folder, "it's written"), "w"):
             pass
         for does, path, other in (
-            ("open", "nowhere", ""), ("open", "nowhere/été", ""), ("open", "it's written/file", ""), ("write", "days", ""),
+            ("open", "nowhere", ""), ("open", "days", ""), ("open", "nowhere/été", ""), ("open", "it's written/file", ""), ("write", "days", ""),
             ("write", "nowhere/file", ""), ("mkdir", "days", ""), ("mkdir", "nowhere/days", ""), ("mkdir", "it's written/days", ""),
             ("remove", "nowhere", ""), ("rename", "nowhere", "elsewhere"), ("rename", "days", "it's written"),
             ("list", "nowhere", ""), ("list", "it's written", ""), ("stat", "nowhere", ""),
