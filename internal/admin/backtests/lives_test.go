@@ -28,7 +28,7 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
-// The lives of the service, as Python lived them: conformance/reference/console_runs.py.
+// The lives of the service, as Python lived them: conformance/reference/console_runs.py and console_lives.py.
 
 // world is what each of them starts from: the scripts, and the configurations by name.
 type world struct {
@@ -44,6 +44,7 @@ type life struct {
 	Longest int                `json:"longest"`
 	Kept    *int64             `json:"kept"`
 	Kinds   map[string]*string `json:"kinds"`
+	Deaf    bool               `json:"deaf"` // what is told of the runs that ended says that it failed
 	Works   bool               `json:"works"`
 	Steps   []step             `json:"steps"`
 }
@@ -84,22 +85,28 @@ func (l *living) Read(id []byte) (int, error) {
 	return copy(id, binary.BigEndian.AppendUint32(nil, l.numbered)[1:]), nil
 }
 
-// standIn stands for a program: it ends when a step says so.
+// standIn stands for a program: it ends when a step says so, or when the service stops it.
 type standIn struct {
-	once  sync.Once
+	life  *living
+	name  string
 	ended chan struct{}
 	exit  process.Exit
 }
 
 func (p *standIn) Ended() <-chan struct{} { return p.ended }
 func (p *standIn) Exit() process.Exit     { return p.exit }
-func (p *standIn) Terminate()             { p.end(-15) }
 func (p *standIn) Kill()                  { p.end(-9) }
+func (p *standIn) Terminate() {
+	p.life.hear("asked " + p.name + " to stop")
+	p.end(-15)
+}
+
 func (p *standIn) end(exit process.Exit) {
-	p.once.Do(func() {
-		p.exit = exit
-		close(p.ended)
-	})
+	p.life.mu.Lock()
+	defer p.life.mu.Unlock()
+	delete(p.life.programs, p.name)
+	p.exit = exit
+	close(p.ended)
 }
 
 func (l *living) hear(line string) {
@@ -148,7 +155,7 @@ func (l *living) start(name string, arguments []string, output string) (Child, e
 		return nil, err
 	}
 	defer file.Close()
-	program := &standIn{ended: make(chan struct{})}
+	program := &standIn{life: l, name: folder, ended: make(chan struct{})}
 	l.programs[folder] = program
 	_, err = file.WriteString("started\n")
 	return program, err
@@ -172,6 +179,9 @@ func (l *living) born() {
 	l.Queued = l.told.Queued // none at all is a limit too
 	l.OnFinished(func(id string, state State, request *pyjson.Object) error {
 		l.hear(fmt.Sprintf("told %s %s %s", id, state, orElse(request.Get("name"), "None")))
+		if l.told.Deaf {
+			return errors.New("nobody listens")
+		}
 		return nil
 	})
 	if l.told.Kinds != nil {
@@ -564,14 +574,15 @@ var asked = map[string]func(l *living, given *pyjson.Object) (any, error){
 		}
 		l.mu.Lock()
 		program := l.programs[run]
-		delete(l.programs, run)
 		l.mu.Unlock()
 		program.end(process.Exit(count(given, "code")))
 		return nil, nil
 	},
-	"restart": func(l *living, given *pyjson.Object) (any, error) {
+	"stop": func(l *living, _ *pyjson.Object) (any, error) {
 		l.stop()
-		clear(l.programs)
+		return nil, nil
+	},
+	"start": func(l *living, given *pyjson.Object) (any, error) {
 		l.code = given.Text("code")
 		l.born()
 		l.work()
@@ -763,5 +774,9 @@ func TestARunIsAskedForAsPythonReadsIt(t *testing.T) {
 
 func TestTheServiceLivesAsPythons(t *testing.T) {
 	of := worldOf(t)
-	reference.Each(t, "lives", func(told life) error { return live(t, of, &told) })
+	for _, subject := range []string{"stories", "lives"} {
+		t.Run(subject, func(t *testing.T) {
+			reference.Each(t, subject, func(told life) error { return live(t, of, &told) })
+		})
+	}
 }
