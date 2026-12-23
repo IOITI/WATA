@@ -153,3 +153,18 @@ func TestTheAutopsyAndTheTailArePythons(t *testing.T) {
 		t.Run(subject, func(t *testing.T) { asked(t, subject, answer) })
 	}
 }
+
+// Four days on each side of a cut are enough, and of two cuts that separate as much, the first is kept.
+func TestTheCutChosenOnTheEdge(t *testing.T) {
+	var rows []row
+	for i := range 24 {
+		value := float64(i / 8) // three values: the quartiles cut at 0 and 1
+		rows = append(rows, row{day: []string{"a", "b", "c", "d"}[i%4], result: value,
+			features: map[string]any{"move_5": value}})
+	}
+	cut, difference, found := choose(rows, feature{name: "move_5", number: true})
+	// Above 0: 1.5 against 0; above 1: 2 against 0.5.
+	if !found || cut != 0.0 || difference != 1.5 {
+		t.Error(cut, difference, found)
+	}
+}

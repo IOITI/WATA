@@ -658,6 +658,15 @@ def minute_bars(draw, day, how_many, gaps=False):
 
 @answers(WHY, "features", count=30)
 def one_trade(draw, count):
+    # On the edges: a minute that ends as the signal is raised, ten and eleven closes, a trade sold as the next is bought.
+    start = datetime.fromisoformat(stamp(0, 0)).timestamp()
+    for how_many, seconds in ((10, 600), (11, 660), (12, 660), (6, 360), (16, 959)):
+        first, then = a_trade(draw, 0, 0, plain=True), a_trade(draw, 0, 1, plain=True)
+        first["exit"] = {"filled_at": then["entry"]["decided_at"]}
+        given = {"trade": then, "raised": start + seconds, "bars": minute_bars(draw, 0, how_many), "day": [first, then],
+                 "regime": None}
+        yield case("features", given, lambda g: dict(sorted(trade_autopsy.trade_features(
+            g["trade"], g["raised"], g["bars"], g["day"], g["regime"]).items())))
     for _ in range(count):
         day = draw.randint(0, 20)
         trades = [a_trade(draw, day, n) for n in range(draw.randint(1, 5))]
@@ -709,6 +718,14 @@ def whole_autopsy(g):
 
 @answers(WHY, "autopsy", count=3)
 def autopsies(draw, count):
+    # Just enough to choose a cut: thirty trades over ten days.
+    made = a_run_of_days(draw, 10, [3], leaning=True)
+    for n, day in enumerate(made["days"]):
+        day.update(day=day_name(n), status="tested")
+    for trade in made["trades"]:
+        trade["performance_percent"] = trade["performance_percent"] or 1.0
+    made["trades"] = [dict(trade, day=day_name(n // 3)) for n, trade in enumerate(made["trades"])]
+    yield case("autopsy", made, whole_autopsy)
     for index in range(count):
         days, per_day = pick(draw, (9, [3, 4, 5]), (10, [3, 4]), (12, [1]), (16, [2, 3, 4]), (18, [1, 2, 3]), (14, [3]))
         if index == 0:
@@ -838,6 +855,15 @@ def tails(draw, count):
 
 @answers(WHY, "replay", count=300)
 def replays(draw, count):
+    # On the edges: the day at the level that stops entries, or at its floor; an entry as the cooldown ends.
+    caps = {"day_profit_target": 50.0, "no_entry_above_day_profit": 1.25, "max_day_loss": -5.0,
+            "cooldown_after_loss_minutes": 5}
+    for first in (1.25, -5.0, -1.0):
+        for opened in (399.0, 400.0, 401.0):
+            day = [{"result": first, "best": 0.0, "opened": 0.0, "closed": 100.0},
+                   {"result": 0.5, "best": 0.0, "opened": opened, "closed": 500.0}]
+            yield case("replay", {"day": day, "settings": caps, "bound": "results"}, lambda g: day_tail.replay(
+                g["day"], BacktestSettings.from_dict(g["settings"]), g["bound"]))
     for _ in range(count):
         day = [{"result": num(draw, 0.0, -1.0, 1.7, -5.0, low=-9, high=9), "best": num(draw, 0.0, 1.7, 3.0, low=0, high=9),
                 "opened": pick(draw, None, 100.0 * n, 2000.0 * n), "closed": pick(draw, None, 100.0 * n + 50)}
@@ -895,6 +921,14 @@ def boards(draw, count):
 
 @answers(HELD, "record", count=40)
 def records(draw, count):
+    # Four judged forward checks give no share, five do.
+    for judged in (4, 5):
+        found = [{"id": "e%d" % n, "family": "f", "made_via": "mac", "trials": 1, "verdict": "kept", "checks": None}
+                 for n in range(judged)]
+        checks = {entry["id"]: {"verdict": "as_expected", "state": "ended"} for entry in found}
+        yield case("record", {"experiments": found, "checks": checks, "family": "f"}, lambda g: [
+            track_record.record(g["experiments"], g["checks"]),
+            track_record.family_record(g["experiments"], g["checks"], g["family"])])
     for _ in range(count):
         found, checked = [], {}
         for n in range(draw.choice([0, 1, 3, 8, 20])):
