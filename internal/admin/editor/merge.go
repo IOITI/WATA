@@ -88,6 +88,9 @@ func remove(config *pyjson.Object, path string) {
 	}
 }
 
+// Protected are the paths of the keys that say where a service connects, which no page may change nor be given to keep.
+func Protected() []string { return slices.Clone(protected) }
+
 // Masked is a configuration, or a part of it, without its secrets.
 func Masked(node any) any { return masked(node, "") }
 
