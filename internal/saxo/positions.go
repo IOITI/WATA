@@ -142,10 +142,12 @@ func (c *Client) OpenOrders(ctx context.Context, account Account) ([]OpenOrder, 
 		name: "GetOpenOrdersMe", method: http.MethodGet, path: "openapi/port/v1/orders/me/", want: http.StatusOK,
 		query: pyjson.Obj("ClientKey", account.ClientKey, "FieldGroups", "DisplayAndFormat"),
 	})
-	return each(rows, func(row *pyjson.Object) OpenOrder {
-		uic, _ := pyjson.Whole(row.Get("Uic"))
-		return OpenOrder{identifier(row.Get("OrderId")), Side(text(row.Get("BuySell"))), int(uic)}
-	}), err
+	return each(rows, openOrderOf), err
+}
+
+func openOrderOf(raw *pyjson.Object) OpenOrder {
+	uic, _ := pyjson.Whole(raw.Get("Uic"))
+	return OpenOrder{identifier(raw.Get("OrderId")), Side(text(raw.Get("BuySell"))), int(uic)}
 }
 
 func each[T any](rows []*pyjson.Object, read func(*pyjson.Object) T) []T {
