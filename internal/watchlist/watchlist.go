@@ -18,6 +18,7 @@ import (
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/saxo"
 	"github.com/IOITI/wata/internal/saxo/access"
 	"github.com/IOITI/wata/internal/saxo/stream"
 	"github.com/IOITI/wata/internal/web"
@@ -42,19 +43,19 @@ func Service(listen string) program.Service {
 		defer db.Close()
 		reader := program.Credentials(role, db, c, log)
 		// They are waited for while the database cannot be read: the trader searches by itself meanwhile.
-		saxo, err := access.Open(ctx, access.Options{Reader: reader, Credentials: reader.ReadWaiting(ctx, 0), Rows: db, Log: log})
+		exchange, err := access.Open(ctx, access.Options{Reader: reader, Credentials: reader.ReadWaiting(ctx, 0), Rows: db, Log: log})
 		switch {
 		case ctx.Err() != nil:
 			return nil
-		case errors.Is(err, access.ErrNoAccount):
+		case errors.Is(err, saxo.ErrNoAccount):
 			return errors.New("No Saxo accounts returned for watchlist manager startup")
 		case err != nil:
 			return err
 		}
-		defer saxo.Close()
+		defer exchange.Close()
 
-		m := newManager(c, finder.New(c, saxo, saxo.Account, log.Logger), log.Logger)
-		m.stream = stream.New(followed(c, saxo, m.takePrices, log.Logger))
+		m := newManager(c, finder.New(c, exchange, exchange.Account, log.Logger), log.Logger)
+		m.stream = stream.New(followed(c, exchange, m.takePrices, log.Logger))
 		faults := log.ForDocker()
 		return m.run(ctx, func() error {
 			defer own.Info("--- Shutting down WATA Watchlist Manager ---")

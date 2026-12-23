@@ -4,7 +4,6 @@ package access
 
 import (
 	"context"
-	"errors"
 
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/rabbit"
@@ -13,9 +12,6 @@ import (
 	"github.com/IOITI/wata/internal/telegram"
 	"github.com/IOITI/wata/internal/vault"
 )
-
-// ErrNoAccount is a login Saxo gives no account for, in the words the services always had for it.
-var ErrNoAccount = errors.New("list index out of range")
 
 // Options are what a service brings.
 type Options struct {
@@ -66,16 +62,13 @@ func (a *Access) account(ctx context.Context, secrets *logging.Secrets) (saxo.Ac
 	if err := a.Ready(ctx); err != nil {
 		return saxo.Account{}, err
 	}
-	accounts, err := a.Accounts(ctx)
+	account, err := a.Client.Account(ctx)
 	if err != nil {
 		return saxo.Account{}, err
 	}
-	if len(accounts) == 0 {
-		return saxo.Account{}, ErrNoAccount
-	}
-	secrets.Register("saxo.account_key", accounts[0].Key)
-	secrets.Register("saxo.client_key", accounts[0].ClientKey)
-	return accounts[0], nil
+	secrets.Register("saxo.account_key", account.Key)
+	secrets.Register("saxo.client_key", account.ClientKey)
+	return account, nil
 }
 
 // Close ends the connections to Saxo, once a renewal of the login under way is written.

@@ -35,6 +35,9 @@ func (c *Client) Account(ctx context.Context) (Account, error) {
 	return firstAccount(answered)
 }
 
+// ErrNoAccount is a login that Saxo gives no account for.
+var ErrNoAccount error = &odd{"IndexError", "list index out of range"}
+
 func firstAccount(answered any) (Account, error) {
 	data, err := item(answered, "Data")
 	if err != nil {
@@ -45,7 +48,7 @@ func firstAccount(answered any) (Account, error) {
 		return Account{}, noParts(data)
 	}
 	if len(all) == 0 {
-		return Account{}, &odd{"IndexError", "list index out of range"}
+		return Account{}, ErrNoAccount
 	}
 	for _, name := range [...]string{"ClientId", "ClientKey", "AccountId", "AccountKey"} {
 		if _, err := item(all[0], name); err != nil {

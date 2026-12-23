@@ -22,11 +22,11 @@ import (
 
 const role = "trader"
 
-// How long what is written beside the trades may take once the trader is asked to stop.
-const (
-	closuresWithin = 10 * time.Second
-	ordersWithin   = 5 * time.Second
-)
+// closuresWithin is how long the sales under way may take to be written down once the trader is asked to stop.
+const closuresWithin = 10 * time.Second
+
+// worthLasts is how old the account's value may be for its guard.
+const worthLasts = 2 * time.Minute
 
 // Run is the trader: it handles the signals until ctx ends, then finishes the one in hand and writes down what it did.
 func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
@@ -66,7 +66,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
-	lines, wrong := rules.Lines(settings.entry.Trading.String(), c.Rule("risk_management"))
+	lines, wrong := rules.Lines(c.Text("trade.config.general.timezone", "Europe/Paris"), c.Rule("risk_management"))
 	for _, line := range lines {
 		log.Info(line)
 	}
@@ -86,7 +86,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
-	defer t.close(log)
+	defer t.finish()
 	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
 	defer queue.Close()
 	t.hand = toMonitor(queue.Publish, log.Logger)
@@ -125,10 +125,6 @@ func newTrader(
 	if err != nil {
 		return nil, err
 	}
-	turbos, err := finder.New(c, exchange, exchange.Account, log.Logger)
-	if err != nil {
-		return nil, err
-	}
 	report := &broker.DailyReport{Broker: orders, Days: db, Milestones: milestonesOf(c), Say: say, Log: log.Logger}
 	enough := settings.entry.Limits.NoEntryAbove.Float()
 	t := &trader{
@@ -148,7 +144,8 @@ func newTrader(
 		guard: &guard{rule: settings.entry.Guard, rows: db, say: say, log: log.Logger, since: time.Now()},
 	}
 	t.buyer = &buyer{
-		log: logging.Named(log.Logger, servicesLog), settings: settings, stop: stopFrom(c), broker: orders, records: records, turbos: turbos,
+		log: logging.Named(log.Logger, servicesLog), settings: settings, stop: stopFrom(c), broker: orders, records: records,
+		turbos:    finder.New(c, exchange, exchange.Account, log.Logger),
 		watchlist: newWatchlist(c), balance: t.balance, rows: db, timings: c.Text("logging.persistant.log_path", "."),
 	}
 	return t, nil
@@ -165,11 +162,21 @@ func milestonesOf(c *config.Config) []pynum.Number {
 	return all
 }
 
-// close waits for what is written beside the trades.
-func (t *trader) finish(log *logging.Log) {
+// worth is what the account is worth for the account guard: as it was last read with the balance, every 30 s, or read again
+// once that is old. It is nil when Saxo does not say it.
+func (t *trader) worth(ctx context.Context) *float64 {
+	if seen := t.broker.LastWorth(); seen.At.IsZero() || time.Since(seen.At) > worthLasts {
+		if _, err := t.balance.refresh(ctx); err != nil {
+			t.buyer.log.Warn("The account's value could not be read for the account guard: " + err.Error())
+		}
+	}
+	return t.lastWorth()
+}
+
+// finish waits for what is written beside the trades.
+func (t *trader) finish() {
 	t.sales.Wait(closuresWithin)
 	t.journal.wait()
 	t.buyer.records.Wait()
 	t.buyer.watchlist.client.Close()
-	log.Debug("What was written beside the trades is written.")
 }
