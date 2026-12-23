@@ -1,22 +1,15 @@
 """
-WATA's Pine scripts and the signal rules that run them (src/admin/ta_scripts.py, src/admin/ta_rules.py), the engine's
-settings and tickers (src/ta_engine). Scripts, names and rules are made up. What is JSON in WATA is a text here, whose
-every letter counts.
+What is given to a signal rule and what a Pine source declares (src/admin/ta_rules.py, src/admin/ta_scripts.py), the TA
+engine's settings and tickers (src/ta_engine). Everything is made up. What is JSON in WATA is a text here, whose every
+letter counts.
 """
 
 import dataclasses
-import hashlib
 import json
-import tempfile
-from datetime import datetime, timezone
-from pathlib import Path
-from unittest import mock
 
-from conformance.reference import answers, raised
+from conformance.reference import answers, heard, raised
 
 PINE = "internal/pine"
-# 12 Oct 2026, 00:00:00 UTC, a Monday.
-MONDAY = 1_791_763_200
 
 
 def written(function, *arguments) -> dict:
@@ -82,17 +75,22 @@ KEYS = {"CAPITAL_": ("US100", "us100", "EURUSD", "Us.100_A", "ı", "A" * 64, "A"
 VARIANTS = (".ASK", ".ask", ".aſK", ".R60", ".r007", ".R1", ".R0", ".R000000", ".R1234567", ".R٣", ".BID", ".R", ".", "\n")
 
 
-@answers(PINE, "ticker", count=500)
-def ticker(draw, count):
+@heard(PINE, "ticker", "src.ta_engine.tickers:parse_ticker", "tests/test_ta_engine.py")
+def ticker_asked(text) -> dict:
     from src.ta_engine.tickers import parse_ticker
 
+    found = parse_ticker(text)
+    return {"text": text, "want": None if found is None else [found.ref, found.side, found.range_ticks or 0, found.text()]}
+
+
+@answers(PINE, "ticker", count=500)
+def ticker(draw, count):
     for _ in range(count):
         feed, wild = draw.choice(tuple(KEYS)), draw.random() < 0.3
         name = draw.choice((feed.lower(), feed.title(), "CAPıTAL_", "ſaxo_", feed[:-1], "OANDA_", "")) if wild else feed
         text = draw.choice(("", "", "", " ", "CAPITAL:", "A:B:", "\u00a0")) + name + draw.choice(KEYS[feed][:None if wild else 4])
         text += "".join(draw.choice(VARIANTS[:None if wild else 6]) for _ in range(draw.choice((0, 0, 1, 1, 2, 3)))) + draw.choice(("", "", "", "\n", " ", ":" if wild else ""))
-        found = parse_ticker(text)
-        yield {"text": text, "want": None if found is None else [found.ref, found.side, found.range_ticks or 0, found.text()]}
+        yield ticker_asked(text)
 
 
 @answers(PINE, "timeframe", count=300)
@@ -219,13 +217,21 @@ def a_source(draw):
     return "\n".join([*head, *lines]) + draw.choice(("", "\n", "\n\n", "\\", "//"))
 
 
-@answers(PINE, "facts", count=400)
-def facts(draw, count):
-    from src.admin.ta_scripts import pine_facts, strip_comments
+@heard(PINE, "facts", "src.admin.ta_scripts:pine_facts", "tests/test_admin_ta.py", "tests/test_admin_ta_rules.py")
+def facts_asked(source) -> dict | None:
+    from src.admin.ta_scripts import MAX_SOURCE_BYTES, pine_facts, strip_comments
 
-    def read(source):
+    if MAX_SOURCE_BYTES != 256 * 1024:
+        return None  # a test's own limit
+
+    def read():
         found = pine_facts(source)
         return {"kind": found.kind, "pine_version": found.pine_version, "library_name": found.library_name, "imports": list(found.imports)}
 
+    return {"source": source, "code": strip_comments(source), **written(read)}
+
+
+@answers(PINE, "facts", count=400)
+def facts(draw, count):
     for source in ("", " \n\t", "\\", "'\\", *(a_source(draw) for _ in range(count))):
-        yield {"source": source, "code": strip_comments(source), **written(read, source)}
+        yield facts_asked(source)
