@@ -170,7 +170,7 @@ func (r *recorder) take(q capital.Quote) {
 	bar := of.forming.take(bars.StartOf(at), quote)
 	came := arrival{at: seconds(at), timed: !q.Quoted.IsZero()}
 	if came.timed {
-		came.late = came.at*1000 - float64(q.Quoted.UnixMilli())
+		came.late = float64(came.at*1000) - float64(q.Quoted.UnixMilli())
 	}
 	r.arrivals = append(r.arrivals, came)
 	of.lastQuote = at

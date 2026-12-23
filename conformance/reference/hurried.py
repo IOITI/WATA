@@ -4,6 +4,19 @@ it makes meanwhile, in memory.
 """
 
 import asyncio
+from concurrent.futures import Future, ThreadPoolExecutor
+
+
+class Inline(ThreadPoolExecutor):
+    """What it is given is done at once, by whoever gives it: no thread the clock would not wait for."""
+
+    def submit(self, do, /, *arguments, **named):
+        done = Future()
+        try:
+            done.set_result(do(*arguments, **named))
+        except Exception as e:
+            done.set_exception(e)
+        return done
 
 
 class Hurried(asyncio.SelectorEventLoop):
@@ -14,6 +27,7 @@ class Hurried(asyncio.SelectorEventLoop):
 
     def __init__(self, late: float = 0.0):
         super().__init__()
+        self.set_default_executor(Inline())
         self._now, self._late = 0.0, late
         self.connects = None  # what makes a connection of a protocol's factory: nothing reaches the network
 

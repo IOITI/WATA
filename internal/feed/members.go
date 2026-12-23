@@ -49,12 +49,7 @@ func (r *readFrom) count(n int, err error) error {
 
 // wholeMembers counts the bytes of a file that are whole members. What follows the last one, a member cut off or the zeros
 // that a power cut leaves, is not counted.
-func wholeMembers(path string) (whole int64, err error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = file.Close() }()
+func wholeMembers(file io.Reader) (whole int64, err error) {
 	from := &readFrom{Reader: bufio.NewReaderSize(file, 64<<10)}
 	member := new(gzip.Reader)
 	for member.Reset(from) == nil {
@@ -69,16 +64,21 @@ func wholeMembers(path string) (whole int64, err error) {
 
 // repair cuts a file after its last whole member, and gives how many bytes that took off.
 func repair(path string) (cut int64, err error) {
-	is, err := os.Stat(path)
+	file, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return 0, err
 	}
-	whole, err := wholeMembers(path)
+	defer func() { _ = file.Close() }()
+	is, err := file.Stat()
+	if err != nil {
+		return 0, err
+	}
+	whole, err := wholeMembers(file)
 	if err != nil {
 		return 0, err
 	}
 	if whole < is.Size() {
-		err = os.Truncate(path, whole)
+		err = file.Truncate(whole)
 	}
 	return is.Size() - whole, err
 }

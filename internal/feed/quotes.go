@@ -155,16 +155,21 @@ func (q *quoteFiles) write() {
 	defer func() { <-q.turn }()
 	if !q.ready {
 		cut, mine, err := q.open()
+		if err == nil && !mine {
+			q.giveUp()
+			return
+		}
+		q.mu.Lock()
+		if err != nil {
+			q.done.err = said(err)
+		} else {
+			q.done.lockedOut = false
+		}
+		q.mu.Unlock()
 		switch {
 		case err != nil:
 			// Written all the same: the lines of a file that cannot be go on waiting.
 			q.log.Warn("Quote files could not be checked: " + said(err))
-			q.mu.Lock()
-			q.done.err = said(err)
-			q.mu.Unlock()
-		case !mine:
-			q.giveUp()
-			return
 		case cut > 0:
 			q.log.Warn(fmt.Sprintf("Quote files: %d byte(s) of a write cut off were removed.", cut))
 		}
@@ -267,9 +272,6 @@ func (q *quoteFiles) open() (cut int64, mine bool, err error) {
 		}
 		cut += off
 	}
-	q.mu.Lock()
-	q.done.lockedOut = false
-	q.mu.Unlock()
 	return cut, true, nil
 }
 

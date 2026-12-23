@@ -28,7 +28,7 @@ func heardAt(at time.Time, q capital.Quote) heard {
 	h := heard{Quote: bars.Quote{Bid: q.Bid, Ask: q.Ask}, received: seconds(at), timed: !q.Quoted.IsZero()}
 	if h.timed {
 		h.quoted = float64(q.Quoted.UnixMilli()) / 1000
-		h.late = h.received*1000 - float64(q.Quoted.UnixMilli())
+		h.late = float64(h.received*1000) - float64(q.Quoted.UnixMilli())
 	}
 	return h
 }
