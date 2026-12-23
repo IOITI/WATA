@@ -376,6 +376,33 @@ func TestARunnerThatHearsOrSaysNoMore(t *testing.T) {
 	}
 }
 
+func TestALongAnswerIsReadWhole(t *testing.T) {
+	// Around what is read at a time, and far over it, as what a script says of a day often is.
+	lengths := []int{1<<16 - 1, 1 << 16, 1<<16 + 1, 1 << 17, 1<<17 + 1, 1_000_000}
+	part, long := "["+hello, make([]string, len(lengths))
+	for i, length := range lengths {
+		// So that the line is of that length, its end and the number of the message counted: one is asked between two of them.
+		long[i] = strings.Repeat("a", length-len(fmt.Sprintf(`{"id": %d, "ok": true, "said": ""}`+"\n", 2*i+2)))
+		part += fmt.Sprintf(`, [["say", "{\"id\": @id, \"ok\": true, \"said\": \"%s\"}"]], %s`, long[i], fine)
+	}
+	r, _ := playing(t, part+"]", Options{})
+	if _, err := r.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for i, length := range lengths {
+		answer, err := r.Request(t.Context(), op("talk"))
+		if err != nil {
+			t.Fatalf("a line of %d: %v", length, err)
+		}
+		if answer.Get("said") != long[i] {
+			t.Errorf("a line of %d is not read as it was said", length)
+		}
+		if _, err := r.Request(t.Context(), op("next")); err != nil {
+			t.Fatalf("after a line of %d: %v", length, err)
+		}
+	}
+}
+
 func TestALineTooLongIsNotRead(t *testing.T) {
 	r, _ := playing(t, "["+hello+fmt.Sprintf(`, [["say much", %d]]]`, longestLine+1), Options{})
 	if _, err := r.Start(t.Context()); err != nil {
@@ -498,7 +525,7 @@ func TestBarsThatAreNoNumbersAreNotGiven(t *testing.T) {
 	if _, err := r.Start(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	for _, price := range []float64{math.NaN(), math.Inf(1)} {
+	for _, price := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		made := trialMade(1)
 		made[0].Low = price
 		if text, err := Text(made, false); err == nil {
