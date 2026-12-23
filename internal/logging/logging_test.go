@@ -264,6 +264,51 @@ func TestAServicesLogIsWrittenAsPythonWritesIt(t *testing.T) {
 	}
 }
 
+func TestAProgramWithoutAConfigurationHasItsLogToo(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "wata-service-control", "wata-service-control.log")
+	l, err := OpenAt(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Secrets.Register("service_control.token", "the-token-of-a-test-0123456789ab")
+	Named(l.Logger, "src.service_control.app").Info("Restart of trader1 asked with the-token-of-a-test-0123456789ab")
+	l.Debug("nobody reads this")
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - INFO - src.service_control.app - Restart of trader1 asked with \*\*\*\n$`).Match(content) {
+		t.Errorf("the log holds %q", content)
+	}
+	if _, err := OpenAt(filepath.Join(path, "a.log")); err == nil || !strings.HasPrefix(err.Error(), "the log "+path) {
+		t.Errorf("a log in what is no folder: %v", err)
+	}
+}
+
+func TestWhatIsForDockerIsNotInTheFile(t *testing.T) {
+	folder := t.TempDir()
+	l, err := Open(settings(t, folder), "wata-api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := saidOnStderr(t, func() {
+		l.ForDocker().Error("A request could not be answered", "error", "the-app-secret-of-a-test")
+		l.ForDocker().Debug("nobody reads this")
+	})
+	if !regexp.MustCompile(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - ERROR - root - A request could not be answered error=\*\*\*\n$`).MatchString(said) {
+		t.Errorf("Docker is told %q", said)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if content, err := os.ReadFile(filepath.Join(folder, "wata-api", "wata-api.log")); err != nil || strings.Count(string(content), "\n") != 1 {
+		t.Errorf("the log holds %q (%v)", content, err)
+	}
+}
+
 func TestTheFormatOfALineIsTheConfigurations(t *testing.T) {
 	var out bytes.Buffer
 	h, err := newHandler(&out, &Secrets{}, "%(levelname)s %% [%(name)s] %(message)s (%(asctime)s)", slog.LevelDebug)
@@ -323,13 +368,6 @@ func TestThePasswordOfTheDatabaseIsKeptOutWhateverItHolds(t *testing.T) {
 }
 
 func TestWhatCannotBeWrittenIsSaidWhereDockerKeepsIt(t *testing.T) {
-	said := filepath.Join(t.TempDir(), "stderr")
-	stderr, err := os.Create(said)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func(was *os.File) { os.Stderr = was }(os.Stderr)
-	os.Stderr = stderr
 	l, err := Open(settings(t, t.TempDir()), "wata-trader")
 	if err != nil {
 		t.Fatal(err)
@@ -337,9 +375,26 @@ func TestWhatCannotBeWrittenIsSaidWhereDockerKeepsIt(t *testing.T) {
 	if err := l.Close(); err != nil {
 		t.Fatal(err)
 	}
-	l.Info("sold, with token=abcdefgh")
-	content, err := os.ReadFile(said)
-	if text := string(content); err != nil || !strings.Contains(text, "already closed") || !strings.HasSuffix(text, "INFO - root - sold, with token=***\n") {
-		t.Errorf("said %q (%v)", text, err)
+	said := saidOnStderr(t, func() { l.Info("sold, with token=abcdefgh") })
+	if !strings.Contains(said, "already closed") || !strings.HasSuffix(said, "INFO - root - sold, with token=***\n") {
+		t.Errorf("said %q", said)
 	}
+}
+
+// saidOnStderr is what goes there meanwhile, which Docker keeps.
+func saidOnStderr(t *testing.T, meanwhile func()) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "stderr")
+	stderr, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func(was *os.File) { os.Stderr = was }(os.Stderr)
+	os.Stderr = stderr
+	meanwhile()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }
