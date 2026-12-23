@@ -300,6 +300,107 @@ def words(draw, count):
                 yield {"schema": document, **refused, "values": [] if refused else [said(checked(validator, json.dumps(one))) for one in values]}
 
 
+HOLDERS = ("$defs", "additionalItems", "additionalProperties", "allOf", "anyOf", "contains", "contentSchema", "definitions", "dependencies", "dependentSchemas", "else", "extends", "if", "items", "not", "oneOf",
+           "patternProperties", "prefixItems", "properties", "propertyNames", "then", "type", "unevaluatedItems", "unevaluatedProperties", "unknown")
+STEPS = ("0", "2", "3", "-0", "-1", "-3", "-4", " 1 ", "+1", "+-1", "0_1", "1_", "_1", "0__1", "a", "1a", "", "1.0", "99999999999999999999", "-99999999999999999999")
+LONG = {"minLength": 3}
+
+
+def corners():
+    """Where two rules meet, which a schema made up seldom comes to: a draft, a schema of it, values."""
+    for draft in DRAFTS:
+        word = "id" if draft < 6 else "$id"
+        one, other = {word: "one.json", "enum": [1]}, {word: "other.json", "enum": [2]}
+        for holder in HOLDERS:  # which words have schemas in them, that an address leads to
+            for held in (one, [{}, one], {"a": {}, "b": one}):
+                yield draft, {"$ref": "one.json", holder: held}, (2,)
+        for beside in ({"additionalItems": False, "additionalProperties": False}, {"dependencies": {}}, {"dependencies": {"b": ["c"], "a": other}}, {"dependencies": {"a": other, "b": ["c"]}}, {"items": True}, {"items": []}):
+            yield draft, {"$ref": "one.json", **beside, "definitions": {"a": one}}, (2,)
+            yield draft, {"$ref": "other.json", **beside, "definitions": {"a": one}}, (3,)
+        for name, thing in (("title", "ab"), ("minimum", 5), ("required", ["a"]), ("uniqueItems", True), ("default", None), ("properties", {"a": {"enum": [1]}}), ("enum", [5, "a", None, True, ["a"], {"enum": [2]}])):
+            for step in ("", "/0", "/a", "/3", "/5") if name == "enum" else ("", "/0", "/a"):
+                yield draft, {"$ref": f"#/{name}{step}", name: thing}, (2,)
+        for step in STEPS if draft in (7, 2020) else ():
+            yield draft, {"$ref": f"#/enum/{step}", "enum": [{"enum": [1]}, {"enum": [2]}, {"enum": [3]}]}, ({"enum": [3]},)
+        yield draft, {"$ref": "one.json", "additionalItems": False, "additionalProperties": one}, (2,)
+        yield draft, {"$ref": "one.json", "dependencies": {"a": one}}, (2,)
+        for thing in (5, None, "ab", ["a"], {"type": 5}, {"type": [None]}, {"type": {"a": 1}}, {"type": [["a"]]}, {"type": [{"a": 1}]}):  # no draft looks at what is under a word it has not
+            yield draft, {"$ref": "#/unknown/a", "unknown": {"a": {"properties": {"a": thing}}}}, ({"a": 1}, {"b": 1})
+        for named in ({word: "#x"}, {"$anchor": "x"}):  # what a name leads to refers from where it is
+            yield draft, {word: "http://example.com/root.json", "$ref": "two/one.json#x", "definitions": {
+                "a": {word: "two/one.json", "definitions": {"b": {**named, "properties": {"a": {"$ref": "three.json"}}}, "c": {word: "three.json", "enum": [1]}}}, "d": {word: "three.json", "enum": [2]}}}, ({"a": 3},)
+        for choice in ("anyOf", "oneOf"):  # of the causes of a choice, the one about a value of the type asked
+            yield draft, {choice: [{"type": "string", **LONG}, {"type": "integer", "minimum": 5}, {"type": ["array", "null"]}]}, (3, "a", None, [], 1.5, {})
+            yield draft, {choice: [{"type": "integer", "minimum": 5}, {"type": "string", **LONG}]}, (3, "a", None)
+            yield draft, {choice: [{"type": "integer", "minimum": 5}, {"type": "integer", "maximum": 1}]}, (3, "a")
+            yield draft, {choice: [{"minimum": 5}, {"type": "integer", "maximum": 1}]}, (3,)
+            yield draft, {choice: [{"type": ["string", "integer"], "minimum": 5}, {"type": ["boolean"], **LONG}]}, (3, "a")
+            yield draft, {"properties": {"a": {choice: [{"type": "string"}, {"properties": {"b": {"type": "string"}, "c": {"enum": [1]}}}]}}}, ({"a": {"b": 1}}, {"a": {"b": 1, "c": 2}}, {"a": 1})
+        yield draft, {"enum": [{"a": 1}, {"b": None}]}, ({"a": 1}, {"a": 2}, {"a": None}, {"b": None}, {"b": 1}, {"a": 1, "b": None})
+        yield draft, {"const": {"a": [1, {"b": None}]}}, ({"a": [1, {"b": None}]}, {"a": [1, {"c": None}]}, {"a": [1, {"b": 1}]}, {"b": [1, {"b": None}]})
+        yield draft, {"uniqueItems": True}, ([{"a": 1}, {"a": 2}], [{"a": None}, {"b": None}], [{"a": 1, "b": 2}, {"b": 2, "a": 1}], [[1, 2], [1, 2]], [[2], [1], [2]], [3, 1, 2, 1.0])
+        for by in (2, 0.5, 2.0):
+            yield draft, {"multipleOf" if draft > 3 else "divisibleBy": by}, (4.0, 3.0, 4.5, 4, 3, 1e400, -1e400)
+        yield draft, {"type": "integer"}, (-1e400, -1.0, -1.5, -7)
+        yield draft, {"type": ["string", "integer"]}, (True, 1.0, "a")
+        yield draft, {"properties": {"a": {"type": "string", "required": True}, "b": {"type": "string", "required": True}} if draft == 3 else {"a": STRING, "b": STRING}}, ({}, {"b": 1}, {"a": 1}, {"a": 1, "b": 1}, {"a": "a", "b": 1})
+    root = "http://example.com/root.json"
+    inner = {"$id": "one.json", "type": "object", "properties": {"a": {"$recursiveRef": "#"}}}
+    for anchored in (True, False):
+        for within in ({"$recursiveAnchor": True}, {"$recursiveAnchor": False}, {}):
+            yield 2019, {"$id": root, "$recursiveAnchor": anchored, "$ref": "one.json", "required": ["a"], "$defs": {"a": {**inner, **within}}}, ({"a": {}}, {"a": {"a": 1}}, {"a": 1})
+            yield 2019, {"$id": root, "$recursiveAnchor": anchored, "$ref": "two.json", "required": ["a"], "$defs": {
+                "a": {**inner, **within}, "b": {"$id": "two.json", "$ref": "one.json", "maxProperties": 1}}}, ({"a": {}}, {"a": {"a": {}}}, {"a": {"b": 1, "a": {}}})
+    for first, second in (("$dynamicAnchor", "$dynamicAnchor"), ("$anchor", "$dynamicAnchor"), ("$dynamicAnchor", "$anchor"), ("title", "$dynamicAnchor"), ("$dynamicAnchor", "title")):
+        yield 2020, {"$id": root, "$ref": "two.json", "$defs": {
+            "leaf": {first: "leaf", "enum": [1]}, "b": {"$id": "two.json", "$ref": "one.json", "$defs": {"leaf": {second: "leaf", "enum": [2]}}},
+            "a": {"$id": "one.json", "properties": {"a": {"$dynamicRef": "#leaf"}}, "$defs": {"leaf": {"$dynamicAnchor": "leaf", "enum": [3]}}}}}, ({"a": 1}, {"a": 2}, {"a": 3})
+    for word in ("$ref", "$dynamicRef"):  # a schema that takes an address of the drafts' own
+        for address in ("https://json-schema.org/draft/2020-12/meta/core", "https://json-schema.org/draft/2020-12/schema", root):
+            for named in ("$anchor", "$dynamicAnchor"):
+                yield 2020, {"$id": address, word: "#meta", "$defs": {"a": {named: "meta", "enum": [1]}}}, (1, 2, {"$id": 5})
+                yield 2020, {"$id": address, word: "https://json-schema.org/draft/2020-12/meta/core#meta", "$defs": {"a": {named: "meta", "enum": [1]}, "b": {"$ref": "nowhere.json"}}}, (1, 2, {"$id": 5})
+    core = "https://json-schema.org/draft/2020-12/meta/core"
+    for named, reference in (("$anchor", "#x"), ("$dynamicAnchor", "#x"), ("$id", "one.json"), ("title", "#/$defs/a")):  # the drafts' own is found first, until the whole schema was gone through
+        yield 2020, {"$id": root, "$ref": reference, "$defs": {"a": {named: reference.lstrip("#"), "$ref": core}, "b": {"$id": core, "enum": [1]}}}, (1, 2, {"$id": 5})
+    for draft in (2019, 2020):
+        some = {"b": {"properties": {"b": True}}, "a": {"properties": {"a": True, "c": True}}}
+        yield draft, {"dependentSchemas": some, "unevaluatedProperties": False}, ({"a": 1}, {"b": 1}, {"a": 1, "c": 1}, {"c": 1})
+        yield draft, {"anyOf": [{"type": "string"}, {"properties": {"a": INTEGER}}, {"properties": {"b": True}}], "unevaluatedProperties": False}, ({"a": 1}, {"a": "a", "b": 1}, {"a": 1, "b": 1})
+        yield draft, {"if": {"properties": {"a": INTEGER}, "required": ["a"]}, "then": {"properties": {"b": True}}, "else": {"properties": {"c": True}}, "unevaluatedProperties": False}, ({"a": 1, "b": 1}, {"a": 1, "c": 1}, {"b": 1}, {"c": 1})
+        yield draft, {"if": {"properties": {"a": INTEGER}}, "else": {"properties": {"c": True}}, "unevaluatedProperties": False}, ({"a": 1}, {"a": "a", "c": 1}, {"c": 1})
+        yield draft, {"additionalProperties": {"type": "integer"}, "unevaluatedProperties": False}, ({"a": 1}, {"type": 1}, {"a": "a"})
+        yield draft, {"allOf": [{"additionalProperties": True}], "unevaluatedProperties": False}, ({"a": 1},)
+        yield draft, {"allOf": [{"unevaluatedProperties": {"type": "integer"}, "properties": {"b": True}}], "unevaluatedProperties": False}, ({"a": 1}, {"b": "b", "a": 1}, {"type": 1})
+
+
+@answers(SCHEMA, "followed", count=1)
+def followed(draw, count):
+    """Through which words a pointer comes to a part that refers from its own address."""
+    with in_order():
+        for draft in DRAFTS:
+            word = "id" if draft < 6 else "$id"
+            part = {word: "t/1", "properties": {"a": {"$ref": "3"}}}
+            for holder in HOLDERS:
+                for pointer, held in (("", part), ("/1", [{}, part]), ("/b", {"a": {}, "b": part})):
+                    document = json.dumps({"$schema": DRAFTS[draft].META_SCHEMA["$schema"], word: "http://a.b/r", "$ref": f"#/{holder}{pointer}", holder: held,
+                                           "definitions" if holder != "definitions" else "$defs": {"2": {word: "3", "enum": [2]}, "3": {word: "http://a.b/t/3", "enum": [3]}}})
+                    validator, refused = read(document)
+                    if not refused:
+                        yield {"schema": document, "values": [said(checked(validator, '{"a": 1}'))]}
+
+
+@answers(SCHEMA, "corners", count=1)
+def cornered(draw, count):
+    """Where two rules of a draft meet."""
+    with in_order():
+        for draft, made, values in corners():
+            document = json.dumps({"$schema": DRAFTS[draft].META_SCHEMA["$schema"], **made})
+            validator, refused = read(document)
+            if not refused:
+                yield {"schema": document, "values": [said(checked(validator, json.dumps(one))) for one in values]}
+
+
 def said(one: dict) -> dict:
     """The answer without its long text."""
     return {key: text for key, text in one.items() if key != "text"}
@@ -425,7 +526,7 @@ def addressed(draw, draft: int) -> dict:
     root = {"$schema": DRAFTS[draft].META_SCHEMA["$schema"], "title": "ab", **({word: draw.choice(ROOTS)} if draw.random() < 0.7 else {}), "definitions": held("definitions", 1)}
     if draw.random() < 0.5:
         root |= {"$dynamicAnchor": "node"} if draft == 2020 else {"$recursiveAnchor": True} if draft == 2019 else {}
-    if draw.random() < 0.6:
+    if ids and draw.random() < 0.6:
         root["definitions"]["tree"] = part(1, base=True)
     root |= {place: held(place, 1) for place in draw.sample(PLACES[1:], draw.randint(1, 3))}
     if draft > 7 or draw.random() < 0.3:
@@ -459,7 +560,14 @@ def addresses(draw, count):
     for start in STARTS:
         for end in ENDS:
             yield {"base": start, "ref": end, **parsed(start, end + draw.choice(FRAGMENTS) if end and not end.endswith(" ") else end)}
+    for start in ("http://example.com/a?q=1", "urn:example:root"):
+        for end in HOSTS:
+            yield {"base": start, "ref": end, **parsed(start, end)}
 
+
+HOSTS = ("//[::1]/b", "//[::1]:80", "//a@[::1]/b", "//[fe80::1%en0]/b", "//[fe80::1%a%b]/b", "//[v1.a]/b", "//[v1.]/b", "//[vg.a]/b", "//[w1.a]/b", "//[v.a]/b", "//[a1.a]/b", "//[1v.a]/b", "//[::1/b", "//::1]/b",
+         "//a[::1]/b", "//[::1]a/b", "//[1.2.3.4]/b", "//[::ffff:1.2.3.4]/b", "//]a[/b", "//[]/b", "//[a]/b", "///b", "///", "//?q", "http:/b", "http:///b", "http:b", "file:/b", "HTTP:/b", "Ab:c", "A0:c", "z9+:c",
+         "http:?q", "http:", "x:/b", "x:///b", "//\u2100/b", "//a\uff0fb/c", "//a/\u2100", "git+ssh:/b", "Zz:b")
 
 PIECES = ("http:", "https:", "HTTP:", "urn:", "mailto:", "file:", "x-y.z+1:", "1a:", ":", "", "", "//", "//example.com", "//user@example.com:80", "//EXAMPLE.com", "//[::1]", "//[::1]:80", "//[fe80::1%en0]",
           "//[v1.a]", "//[v1.]", "//[vx.a]", "//[V1f.a]:1", "//a@[::1]", "//[::1", "//::1]", "//a[::1]", "//[::1]a", "//[1.2.3.4]", "//[::ffff:1.2.3.4]", "//]a[", "//[]", "//\u00e9.example", "//\u2100", "//a\uff0fb", "///",

@@ -82,7 +82,7 @@ func (c checked) by(s *Schema) error {
 }
 
 func TestAValueIsCheckedAsByJsonschema(t *testing.T) {
-	for _, name := range []string{"checks", "words", "evaluated", "references"} {
+	for _, name := range []string{"checks", "words", "corners", "followed", "evaluated", "references"} {
 		t.Run(name, func(t *testing.T) { reference.Each(t, name, answer) })
 	}
 }

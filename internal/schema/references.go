@@ -476,7 +476,7 @@ func index(text string, size int) (int, error) {
 	if digits == "" {
 		return 0, unusable("ValueError", "invalid literal for int() with base 10: %s", pytext.Repr(text))
 	}
-	if minus {
+	if minus && place > 0 {
 		place = size - place
 	}
 	if place < 0 || place >= size {

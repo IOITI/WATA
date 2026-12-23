@@ -457,3 +457,85 @@
 {"base": "http://example.com/a/../b/./c", "ref": "\u00e9#x?y", "joined": {"is": "http://example.com/b/\u00e9#x?y"}, "whole": {"is": ["\u00e9", "x?y"]}, "again": {"is": ["\u00e9#x?y", ""]}}
 {"base": "http://example.com/a/../b/./c", "ref": "%2E%2E/b#x#y", "joined": {"is": "http://example.com/b/%2E%2E/b#x#y"}, "whole": {"is": ["%2E%2E/b", "x#y"]}, "again": {"is": ["%2E%2E/b#x#y", ""]}}
 {"base": "http://example.com/a/../b/./c", "ref": "b\\c#x#y", "joined": {"is": "http://example.com/b/b\\c#x#y"}, "whole": {"is": ["b\\c", "x#y"]}, "again": {"is": ["b\\c#x#y", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//[::1]/b", "joined": {"is": "http://[::1]/b"}, "whole": {"is": ["//[::1]/b", ""]}, "again": {"is": ["//[::1]/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//[::1]:80", "joined": {"is": "http://[::1]:80"}, "whole": {"is": ["//[::1]:80", ""]}, "again": {"is": ["//[::1]:80", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//a@[::1]/b", "joined": {"is": "http://a@[::1]/b"}, "whole": {"is": ["//a@[::1]/b", ""]}, "again": {"is": ["//a@[::1]/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//[fe80::1%en0]/b", "joined": {"is": "http://[fe80::1%en0]/b"}, "whole": {"is": ["//[fe80::1%en0]/b", ""]}, "again": {"is": ["//[fe80::1%en0]/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//[fe80::1%a%b]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[fe80::1%a%b]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[v1.a]/b", "joined": {"is": "http://[v1.a]/b"}, "whole": {"is": ["//[v1.a]/b", ""]}, "again": {"is": ["//[v1.a]/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//[v1.]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[v1.]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[vg.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[vg.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[w1.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[w1.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[v.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[v.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[a1.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[a1.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[1v.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[1v.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[::1/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[::1/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//::1]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//::1]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//a[::1]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//a[::1]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[::1]a/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[::1]a/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[1.2.3.4]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[1.2.3.4]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[::ffff:1.2.3.4]/b", "joined": {"is": "http://[::ffff:1.2.3.4]/b"}, "whole": {"is": ["//[::ffff:1.2.3.4]/b", ""]}, "again": {"is": ["//[::ffff:1.2.3.4]/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//]a[/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//]a[/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//[a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "///b", "joined": {"is": "http://example.com/b"}, "whole": {"is": ["///b", ""]}, "again": {"is": ["/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "///", "joined": {"is": "http://example.com/"}, "whole": {"is": ["///", ""]}, "again": {"is": ["/", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//?q", "joined": {"is": "http://example.com/a?q"}, "whole": {"is": ["//?q", ""]}, "again": {"is": ["?q", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "http:/b", "joined": {"is": "http://example.com/b"}, "whole": {"is": ["http:/b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "http:///b", "joined": {"is": "http://example.com/b"}, "whole": {"is": ["http:///b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "http:b", "joined": {"is": "http://example.com/b"}, "whole": {"is": ["http:b", ""]}, "again": {"is": ["http:b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "file:/b", "joined": {"is": "file:/b"}, "whole": {"is": ["file:/b", ""]}, "again": {"is": ["file:///b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "HTTP:/b", "joined": {"is": "http://example.com/b"}, "whole": {"is": ["HTTP:/b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "Ab:c", "joined": {"is": "Ab:c"}, "whole": {"is": ["Ab:c", ""]}, "again": {"is": ["ab:c", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "A0:c", "joined": {"is": "A0:c"}, "whole": {"is": ["A0:c", ""]}, "again": {"is": ["a0:c", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "z9+:c", "joined": {"is": "z9+:c"}, "whole": {"is": ["z9+:c", ""]}, "again": {"is": ["z9+:c", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "http:?q", "joined": {"is": "http://example.com/a?q"}, "whole": {"is": ["http:?q", ""]}, "again": {"is": ["http://?q", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "http:", "joined": {"is": "http://example.com/a?q=1"}, "whole": {"is": ["http:", ""]}, "again": {"is": ["http://", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "x:/b", "joined": {"is": "x:/b"}, "whole": {"is": ["x:/b", ""]}, "again": {"is": ["x:/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "x:///b", "joined": {"is": "x:///b"}, "whole": {"is": ["x:///b", ""]}, "again": {"is": ["x:/b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "//\u2100/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//\u2100/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//a\uff0fb/c", "joined": {"kind": "ValueError"}, "whole": {"is": ["//a\uff0fb/c", ""]}, "again": {"kind": "ValueError"}}
+{"base": "http://example.com/a?q=1", "ref": "//a/\u2100", "joined": {"is": "http://a/\u2100"}, "whole": {"is": ["//a/\u2100", ""]}, "again": {"is": ["//a/\u2100", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "git+ssh:/b", "joined": {"is": "git+ssh:/b"}, "whole": {"is": ["git+ssh:/b", ""]}, "again": {"is": ["git+ssh:///b", ""]}}
+{"base": "http://example.com/a?q=1", "ref": "Zz:b", "joined": {"is": "Zz:b"}, "whole": {"is": ["Zz:b", ""]}, "again": {"is": ["zz:b", ""]}}
+{"base": "urn:example:root", "ref": "//[::1]/b", "joined": {"is": "//[::1]/b"}, "whole": {"is": ["//[::1]/b", ""]}, "again": {"is": ["//[::1]/b", ""]}}
+{"base": "urn:example:root", "ref": "//[::1]:80", "joined": {"is": "//[::1]:80"}, "whole": {"is": ["//[::1]:80", ""]}, "again": {"is": ["//[::1]:80", ""]}}
+{"base": "urn:example:root", "ref": "//a@[::1]/b", "joined": {"is": "//a@[::1]/b"}, "whole": {"is": ["//a@[::1]/b", ""]}, "again": {"is": ["//a@[::1]/b", ""]}}
+{"base": "urn:example:root", "ref": "//[fe80::1%en0]/b", "joined": {"is": "//[fe80::1%en0]/b"}, "whole": {"is": ["//[fe80::1%en0]/b", ""]}, "again": {"is": ["//[fe80::1%en0]/b", ""]}}
+{"base": "urn:example:root", "ref": "//[fe80::1%a%b]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[fe80::1%a%b]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[v1.a]/b", "joined": {"is": "//[v1.a]/b"}, "whole": {"is": ["//[v1.a]/b", ""]}, "again": {"is": ["//[v1.a]/b", ""]}}
+{"base": "urn:example:root", "ref": "//[v1.]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[v1.]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[vg.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[vg.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[w1.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[w1.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[v.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[v.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[a1.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[a1.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[1v.a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[1v.a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[::1/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[::1/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//::1]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//::1]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//a[::1]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//a[::1]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[::1]a/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[::1]a/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[1.2.3.4]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[1.2.3.4]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[::ffff:1.2.3.4]/b", "joined": {"is": "//[::ffff:1.2.3.4]/b"}, "whole": {"is": ["//[::ffff:1.2.3.4]/b", ""]}, "again": {"is": ["//[::ffff:1.2.3.4]/b", ""]}}
+{"base": "urn:example:root", "ref": "//]a[/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//]a[/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//[a]/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//[a]/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "///b", "joined": {"is": "///b"}, "whole": {"is": ["///b", ""]}, "again": {"is": ["/b", ""]}}
+{"base": "urn:example:root", "ref": "///", "joined": {"is": "///"}, "whole": {"is": ["///", ""]}, "again": {"is": ["/", ""]}}
+{"base": "urn:example:root", "ref": "//?q", "joined": {"is": "//?q"}, "whole": {"is": ["//?q", ""]}, "again": {"is": ["?q", ""]}}
+{"base": "urn:example:root", "ref": "http:/b", "joined": {"is": "http:/b"}, "whole": {"is": ["http:/b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "urn:example:root", "ref": "http:///b", "joined": {"is": "http:///b"}, "whole": {"is": ["http:///b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "urn:example:root", "ref": "http:b", "joined": {"is": "http:b"}, "whole": {"is": ["http:b", ""]}, "again": {"is": ["http:b", ""]}}
+{"base": "urn:example:root", "ref": "file:/b", "joined": {"is": "file:/b"}, "whole": {"is": ["file:/b", ""]}, "again": {"is": ["file:///b", ""]}}
+{"base": "urn:example:root", "ref": "HTTP:/b", "joined": {"is": "HTTP:/b"}, "whole": {"is": ["HTTP:/b", ""]}, "again": {"is": ["http:///b", ""]}}
+{"base": "urn:example:root", "ref": "Ab:c", "joined": {"is": "Ab:c"}, "whole": {"is": ["Ab:c", ""]}, "again": {"is": ["ab:c", ""]}}
+{"base": "urn:example:root", "ref": "A0:c", "joined": {"is": "A0:c"}, "whole": {"is": ["A0:c", ""]}, "again": {"is": ["a0:c", ""]}}
+{"base": "urn:example:root", "ref": "z9+:c", "joined": {"is": "z9+:c"}, "whole": {"is": ["z9+:c", ""]}, "again": {"is": ["z9+:c", ""]}}
+{"base": "urn:example:root", "ref": "http:?q", "joined": {"is": "http:?q"}, "whole": {"is": ["http:?q", ""]}, "again": {"is": ["http://?q", ""]}}
+{"base": "urn:example:root", "ref": "http:", "joined": {"is": "http:"}, "whole": {"is": ["http:", ""]}, "again": {"is": ["http://", ""]}}
+{"base": "urn:example:root", "ref": "x:/b", "joined": {"is": "x:/b"}, "whole": {"is": ["x:/b", ""]}, "again": {"is": ["x:/b", ""]}}
+{"base": "urn:example:root", "ref": "x:///b", "joined": {"is": "x:///b"}, "whole": {"is": ["x:///b", ""]}, "again": {"is": ["x:/b", ""]}}
+{"base": "urn:example:root", "ref": "//\u2100/b", "joined": {"kind": "ValueError"}, "whole": {"is": ["//\u2100/b", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//a\uff0fb/c", "joined": {"kind": "ValueError"}, "whole": {"is": ["//a\uff0fb/c", ""]}, "again": {"kind": "ValueError"}}
+{"base": "urn:example:root", "ref": "//a/\u2100", "joined": {"is": "//a/\u2100"}, "whole": {"is": ["//a/\u2100", ""]}, "again": {"is": ["//a/\u2100", ""]}}
+{"base": "urn:example:root", "ref": "git+ssh:/b", "joined": {"is": "git+ssh:/b"}, "whole": {"is": ["git+ssh:/b", ""]}, "again": {"is": ["git+ssh:///b", ""]}}
+{"base": "urn:example:root", "ref": "Zz:b", "joined": {"is": "Zz:b"}, "whole": {"is": ["Zz:b", ""]}, "again": {"is": ["zz:b", ""]}}
