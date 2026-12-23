@@ -28,8 +28,8 @@ type Style struct {
 	Finite   bool // allow_nan=False: NaN and the infinities are refused
 }
 
-// Marshal writes a value as json.dumps does. Besides what Unmarshal gives, it takes an int, and slices of strings, of
-// floats, of whole numbers and of objects. A nil slice is [], a nil *Object is null.
+// Marshal writes a value as json.dumps does. Besides what Unmarshal gives, it takes an int, a pynum.Number, and slices of
+// strings, of floats, of whole numbers and of objects. A nil slice is [], a nil *Object is null.
 func Marshal(value any, style Style) ([]byte, error) { return Append(nil, value, style) }
 
 // MustMarshal is Marshal of a value the code made itself, which cannot fail but by a mistake of the code: it panics.
@@ -74,6 +74,12 @@ func (e *encoder) value(value any, depth int) error {
 		e.out = v.Append(e.out, 10)
 	case float64:
 		return e.float(v)
+	case pynum.Number:
+		if v.IsWhole() {
+			e.out = append(e.out, v.String()...)
+			return nil
+		}
+		return e.float(v.Float())
 	case *Object:
 		return e.object(v, depth)
 	case []any:

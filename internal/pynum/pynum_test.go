@@ -3,6 +3,8 @@ package pynum
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
+	"strconv"
 	"testing"
 
 	"github.com/IOITI/wata/internal/reference"
@@ -30,6 +32,62 @@ func TestRoundingIsPythons(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// The quick way is taken for nearly every figure: it must never give another double than the text does.
+func TestTheQuickRoundingIsTheExactOne(t *testing.T) {
+	draw := rand.New(rand.NewPCG(1, 2))
+	quick := 0
+	for i := range 400_000 {
+		digits := i % len(tens)
+		var x float64
+		switch i % 4 {
+		case 0:
+			x = draw.Float64()*40000 - 20000
+		case 1: // a tie, or a double or two away from one
+			x = (float64(draw.IntN(2_000_000)-1_000_000) + 0.5) / tens[digits]
+			for range draw.IntN(3) {
+				x = math.Nextafter(x, math.Inf(draw.IntN(2)*2-1))
+			}
+		case 2:
+			x = (draw.Float64() - 0.5) * math.Pow(10, float64(draw.IntN(40)-20))
+		default:
+			x = math.Float64frombits(draw.Uint64())
+		}
+		got, sure := roundAwayFromTies(x, tens[digits])
+		if !sure {
+			continue
+		}
+		quick++
+		want, err := strconv.ParseFloat(strconv.FormatFloat(x, 'f', digits, 64), 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if math.Float64bits(got) != math.Float64bits(want) {
+			t.Fatalf("round(%v, %d) is %v, not %v", x, digits, want, got)
+		}
+	}
+	if quick < 200_000 {
+		t.Errorf("only %d of the roundings were quick", quick)
+	}
+}
+
+func BenchmarkRound(b *testing.B) {
+	x := 12.3456789
+	for b.Loop() {
+		x = 12.3456789 + Round(x, 2)/1e9
+	}
+}
+
+func TestANumberSaysHowItWasWritten(t *testing.T) {
+	for want, n := range map[string]Number{"0": {}, "-15": Whole(-15), "-15.0": Real(-15), "1.25": Real(1.25), "1e+21": Real(1e21)} {
+		if n.String() != want {
+			t.Errorf("%s is said %s", want, n)
+		}
+	}
+	if Whole(-15).Float() != Real(-15).Float() || !Whole(7).IsWhole() || Real(7).IsWhole() {
+		t.Error("a number changes with the way it is written")
+	}
 }
 
 func TestDivisionIsPythons(t *testing.T) {
