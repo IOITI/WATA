@@ -90,3 +90,20 @@ func TestAValueIsSaidAsPythonSaysIt(t *testing.T) {
 		t.Errorf("a list of texts: %s", got)
 	}
 }
+
+func TestCapitalsAreMadeSmallAsPythonDoes(t *testing.T) {
+	type cased struct {
+		Text  string `json:"text"`
+		Lower string `json:"lower"`
+		Fold  string `json:"casefold"`
+	}
+	reference.Each(t, "cased", func(c cased) error {
+		if got := Lower(c.Text); got != c.Lower {
+			return reference.Different("lower of "+strconv.QuoteToASCII(c.Text), strconv.QuoteToASCII(got), strconv.QuoteToASCII(c.Lower))
+		}
+		if got := Fold(c.Text); got != c.Fold {
+			return reference.Different("casefold of "+strconv.QuoteToASCII(c.Text), strconv.QuoteToASCII(got), strconv.QuoteToASCII(c.Fold))
+		}
+		return nil
+	})
+}

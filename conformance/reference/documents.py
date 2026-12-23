@@ -151,3 +151,19 @@ def values(draw, count):
         value = json.loads(text)
         if not halves(value):
             yield {"text": text, "repr": repr(value), "str": str(value)}
+
+
+# Every letter that has a capital or a small form.
+CASED = [chr(c) for c in range(0x20000) if not chr(c) == chr(c).lower() == chr(c).upper() == chr(c).casefold()]
+AROUND_SIGMA = ("Σ", "Σ", "Σ", "Α", "α", "σ", "ς", " ", "1", ".", "'", "\u0301", "-", "I", "İ", "\u00ad", ":", "_")
+
+
+@answers(TEXT, "cased", count=60)
+def cased(draw, count):
+    """Every letter that has a capital or a small form, some at a time, and the Greek sigma, which ends a word otherwise."""
+    for _ in range(count):
+        if draw.random() < 0.6:
+            text = "".join(draw.choice(CASED) for _ in range(40))
+        else:
+            text = "".join(draw.choice(AROUND_SIGMA) for _ in range(draw.randint(1, 9)))
+        yield {"text": text, "lower": text.lower(), "casefold": text.casefold()}
