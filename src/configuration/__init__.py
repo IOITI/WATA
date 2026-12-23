@@ -1,6 +1,7 @@
 import json
 import os
 import logging
+import re
 
 import pytz
 
@@ -164,7 +165,6 @@ class ConfigurationManager:
                     raise ValueError(error_msg)
                     
                 # Validate date format (DD/MM/YYYY)
-                import re
                 date_pattern = re.compile(r'^\d{2}/\d{2}/\d{4}$')
                 for date in market_dates:
                     if not date_pattern.match(date):

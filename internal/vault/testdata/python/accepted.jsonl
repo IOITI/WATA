@@ -1,0 +1,80 @@
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"yesterday\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": 5}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T11:00:00+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T12:00:01+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T11:44:59+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new", "old"]}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T12:00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"yesterday\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": 5}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T12:00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T11:45:00+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T11:45:00+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"yesterday\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "null", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "webhook.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T11:00:00+00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{\"token\": \"new\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "webhook.token", "value": "{}", "now": "2026-12-01T12:00:00+00:00", "want": []}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T12:00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "internal.token", "value": "{\"token\": \"new\", \"previous\": \"old\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}
+{"name": "telegram.bot", "value": "{\"token\": \"new\", \"previous\": \"old\", \"rotated_at\": \"2026-12-01T12:00:00\"}", "now": "2026-12-01T12:00:00+00:00", "want": ["new"]}

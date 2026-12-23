@@ -1,0 +1,500 @@
+{"values": {"one": "password", "two": "1234567", "three": "motdepass\u00e9password"}, "text": "bearer yF-woQOcUeHpwBqPEcdL_UdTMIEqbTCMMXJ==&x-api-key: PXZgFGwGcMo5hpH8K\u00a0bearer R8Djguw1GSIQZXRM8qO4==&", "want": "bearer ***&x-api-key: ***\u00a0bearer ***&"}
+{"values": {}, "text": "task-ant-GLpaWR23iRlBH6oCUnZ=REFRESH_TOKEN=Q6t7iOqK_mNoMFWKXd45PdbmURE7C2fJE6Z@Account: 1zXugPPicSzmGyD5zLdoxf==, Client: d-w86AF3n9vNEmxlcut86V==user:I@host://x@", "want": "task-ant-GLpaWR23iRlBH6oCUnZ=REFRESH_TOKEN=*** 1zXugPPicSzmGyD5zLdoxf==, Client: ***user:I@host://x@"}
+{"values": {"one": "password"}, "text": "password@tokens=SWfJQvLOwtM7wHf4Pzjxevrrejnm-fT9A2SsG6p-nmY\u00e9", "want": "password@tokens=SWfJQvLOwtM7wHf4Pzjxevrrejnm-fT9A2SsG6p-nmY\u00e9"}
+{"values": {}, "text": "x and then x=user:GWw61K0hJtPWIGWr@host&x=accountkey=PPfJs:", "want": "x and then x=user:GWw61K0hJtPWIGWr@host&x=accountkey=PPfJs:"}
+{"values": {}, "text": "authorization=bearer+bClXN-NwxloBaVH_ZW7X0Fk_2Mg7M>Authorization: Bearer n7JKQTll5iiX&x>x.sk-ant-sRRNEBsSJeN-jMvEe-5AARLJ0of and then ", "want": "authorization=bearer+***>Authorization: Bearer ***&x>x.sk-ant-*** and then "}
+{"values": {}, "text": "x-api-key: EG6bpZF-hQL0pbcSxBY3BFO-KAq2LmYhNef09, x'x@access_token=l7x28rqje7U8Mt6Zg5eyZ3BPHPT8ghI_u9CF0Iug\"x\u00e9", "want": "x-api-key: *** x'x@access_token=***\"x\u00e9"}
+{"values": {}, "text": "x=", "want": "x="}
+{"values": {}, "text": "xbearer 9KLTsG6a4Im-i4BOLhBK6yzopLX1XIl8YQx8==:x, ", "want": "xbearer 9KLTsG6a4Im-i4BOLhBK6yzopLX1XIl8YQx8==:x, "}
+{"values": {}, "text": "\"ClientKey\": \"oUReovA_dVwILD7153KvOwo\", x and then REFRESH_TOKEN=iy9SBnxVdclTgfQOKBhOKMqe6PyP0TW'x\u00e9", "want": "\"ClientKey\": \"***\", x and then REFRESH_TOKEN=***'x\u00e9"}
+{"values": {}, "text": "x\nAuthorization: Bearer wh0K0rjuthGTIaJ_3j://x://", "want": "x\nAuthorization: Bearer ***://x://"}
+{"values": {}, "text": "x, ", "want": "x, "}
+{"values": {}, "text": "postgresql://7C2:k3dYSzsds06BWYFsAO-LBPXzIM9Qs5CC9JC6EXWojo/@host=token=\u00e9 authorization=bearer+wLkiXqh'x token=RK ", "want": "postgresql://7C2:k3dYSzsds06BWYFsAO-LBPXzIM9Qs5CC9JC6EXWojo/@host=token=*** authorization=bearer+***'x token=*** "}
+{"values": {"one": "1234567"}, "text": "postgresql://zDiaS:Ad3LLJ/@host@token=@accountkey=Saz-3PFtqPXI9Hc_ss&1234567&", "want": "postgresql://zDiaS:Ad3LLJ/@host@token=***&1234567&"}
+{"values": {"one": "motdepass\u00e9", "two": "1234567motdepass\u00e9", "three": "motdepass\u00e9"}, "text": "1234567motdepass\u00e9@token=\u00a0motdepass\u00e9\u00e9 1234567motdepass\u00e9://", "want": "***@token=\u00a0motdepass\u00e9\u00e9 ***://"}
+{"values": {"one": "motdepass\u00e9", "two": "dAWSds5FPZKS"}, "text": "AccountKey : B-BsCDpVBO7m3a5dbLl-p.Account: vC://", "want": "AccountKey : *** vC://"}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9@motdepass\u00e9@", "want": "motdepass\u00e9@motdepass\u00e9@"}
+{"values": {"one": "nkxkmr", "two": "1234567nkxkmr"}, "text": "nkxkmr.https://api.telegram.org/bot7483601461:eecMPhWBjsQW-W0yLgdPMje/sendMessage=1234567nkxkmr.Authorization: Bearer _SV31nCLe6Yj1mHelIX3aNoD4bKwZ6\u00e9 token=eEAxEZEw_c0zh4Ut-HnOFsaF, ", "want": "nkxkmr.https://api.telegram.org/bot***/sendMessage=***.Authorization: Bearer ***\u00e9 token=*** "}
+{"values": {"one": "motdepass\u00e9", "two": "ywbhnxkhmqfnziwglo"}, "text": "postgresql://h:JimN-CC8rEr/@host\"https://host:2265/a@b user:xZ0jTDXecJ9Y8QufgyHe@host, motdepass\u00e9'amqp://k-x:Q4Z0_AdTiK1MsBthmRdaxCnrwBQOdaZ0@rabbitmq1:5672/\u00a0", "want": "postgresql://h:JimN-CC8rEr/@host\"https://host:2265/a@b user:xZ0jTDXecJ9Y8QufgyHe@host, motdepass\u00e9'amqp://k-x:***@rabbitmq1:5672/\u00a0"}
+{"values": {"one": "password", "two": "password"}, "text": "amqp://gR:0@rabbitmq1:5672/&access_token=d7ZHnaK3VObzCsnmgh5eHe087BhLB4Gn5kQFlWJfX>", "want": "amqp://gR:***@rabbitmq1:5672/&access_token=***>"}
+{"values": {"one": "password"}, "text": "https://api.telegram.org/bot1725750382:rO4zgsoY88ghaSkyj9DzUi/sendMessage\u00e9 accountkey=L5bXFvXqTyauJPc2KTS0KiCO\u00e9 access_token=rAqTqhPZTzmNN1A_://password&authorization=bearer+-NUNOR7SLgUfL9vxLM7x-RdxeTPM7KW, ", "want": "https://api.telegram.org/bot***/sendMessage\u00e9 accountkey=L5bXFvXqTyauJPc2KTS0KiCO\u00e9 access_token=***&authorization=bearer+*** "}
+{"values": {}, "text": "?authorization=BEARER%205NWav4jQglYD1rBZk6hezbie6E7YuVTGaP2-Z27&x=1'Bearer.x@x&", "want": "?authorization=BEARER%20***&x=1'Bearer.x@x&"}
+{"values": {"one": "password"}, "text": "password\u00a0", "want": "password\u00a0"}
+{"values": {}, "text": "x:x&\"ClientKey\": \"LR9gnJdEVQZO4ISP\"://", "want": "x:x&\"ClientKey\": \"***\"://"}
+{"values": {"one": "password"}, "text": "REFRESH_TOKEN=zUeUI4LUmMk=password and then X-API-Key='7ns4d-HgubPgz352uYTr9oHNH8yKrKI'://", "want": "REFRESH_TOKEN=*** and then X-API-Key='***'://"}
+{"values": {"one": "motdepass\u00e9"}, "text": "REFRESH_TOKEN=wSsu8N ", "want": "REFRESH_TOKEN=*** "}
+{"values": {}, "text": "x\u00a0x and then x:", "want": "x\u00a0x and then x:"}
+{"values": {"one": "motdepass\u00e9"}, "text": "amqp://AJUYPRCpAHH0:n1_e7Dj2deqcG3dF3ueOs77XcMfR-HY@rabbitmq1:5672/motdepass\u00e9\u00e9", "want": "amqp://AJUYPRCpAHH0:***@rabbitmq1:5672/motdepass\u00e9\u00e9"}
+{"values": {"one": "motdepass\u00e9"}, "text": "task-ant-AnVLOLb9LbrLl81xSg7g@motdepass\u00e9'motdepass\u00e9\nmotdepass\u00e9&motdepass\u00e9", "want": "task-ant-AnVLOLb9LbrLl81xSg7g@motdepass\u00e9'motdepass\u00e9\nmotdepass\u00e9&motdepass\u00e9"}
+{"values": {"one": "motdepass\u00e9", "two": "CpaE0Cmotdepass\u00e9"}, "text": "amqp://R-Esxb:oQ@rabbitmq1:5672/@Account: mTk7tmttqYobg1Xk6YVQz==, Client: Ho7-0igKvDplBJ1G6=@x-api-key: 4csEXy-gVHFoQ3_r3u3RmFh6-zgaQoXK\u00a0", "want": "amqp://R-Esxb:***@rabbitmq1:5672/@Account: ***, Client: ***@x-api-key: ***\u00a0"}
+{"values": {"one": "vjdfxjhncm", "two": "1234567"}, "text": "vjdfxjhncm'vjdfxjhncm1234567&task-ant-oFqGtMAFfn-j2'1234567\u00e9", "want": "vjdfxjhncm'vjdfxjhncm1234567&task-ant-oFqGtMAFfn-j2'1234567\u00e9"}
+{"values": {}, "text": "Account: PS8 xAccount: GUP6bvQCgZlnDK2TXAymnz==, Client: SSYr_0C-QukJxz_dD3EIZZ=, user:voE7V8O1I-AOr@host&", "want": "Account: PS8 xAccount: GUP6bvQCgZlnDK2TXAymnz==, Client: ***, user:voE7V8O1I-AOr@host&"}
+{"values": {"one": "password"}, "text": "https://host:33399/a@bpassword:password:", "want": "https://host:33399/a@bpassword:password:"}
+{"values": {"one": "password", "two": "passwordpassword"}, "text": "postgresql://fshahPs:g5/@host@passwordpassword&", "want": "postgresql://fshahPs:g5/@host@***&"}
+{"values": {}, "text": "sk-ant-71WNkAvg1nGj8UrfPZs>x bearer Hxzx0h==\"", "want": "sk-ant-***>x bearer ***\""}
+{"values": {"one": "password"}, "text": "AccountKey : zAm8GfNU8LYAMeADfvrYQEr7M0j0kFBFWAr4\"\"ClientKey\": \"rvkG7uSb1wtIFfMSkkkLcP\"\u00e9", "want": "AccountKey : ***\"\"ClientKey\": \"***\"\u00e9"}
+{"values": {}, "text": "x x and then x\"Authorization: Bearer 5pYsZaZB1bzPa5dAGUA8Fn4cUd\u00a0", "want": "x x and then x\"Authorization: Bearer ***\u00a0"}
+{"values": {"one": "motdepass\u00e9", "two": "1234567motdepass\u00e9"}, "text": "tokens=14B-tZvvfLz_KYo_i7pZJITn68'Nothing to hide\u00e9 1234567motdepass\u00e9\u00e9", "want": "tokens=14B-tZvvfLz_KYo_i7pZJITn68'Nothing to hide\u00e9 ***\u00e9"}
+{"values": {"one": "1234567"}, "text": "\"ClientKey\": \"bCn-38ZZqcz1A5gLleyp8KHoamBYk\">Bearer1234567>", "want": "\"ClientKey\": \"***\">Bearer1234567>"}
+{"values": {}, "text": "x\nhttps://host:94754/a@b.", "want": "x\nhttps://host:94754/a@b."}
+{"values": {"one": "-6093S7I6irVT5heUwKi7P", "two": "1234567", "three": "rxofi"}, "text": "-6093S7I6irVT5heUwKi7P'1234567&postgresql://Kv:50ELu3qvlWNyhgEdz-hKScHsVt6FVr9EGC/@host", "want": "***'1234567&postgresql://Kv:50ELu3qvlWNyhgEdz-hKScHsVt6FVr9EGC/@host"}
+{"values": {"one": "password", "two": "motdepass\u00e9", "three": "cwlvgdjokf"}, "text": "cwlvgdjokf.x-api-key: 3_s3FnMj7bxB5YV70awMI-U7A1vXxRzC2DRoN@Account: CL-QU-vZ6jDhc60X==, Client: PmXgTv2eyzyTsQnzxG0o=\u00e9", "want": "cwlvgdjokf.x-api-key: *** ***, Client: ***\u00e9"}
+{"values": {}, "text": "token=PVlB6UwISQL3pdt\u00e9 x, ", "want": "token=*** x, "}
+{"values": {}, "text": "x>x and then https://api.telegram.org/bot7833907704:3IDsTfd73dATuyz/sendMessage\nAccount: bU1rweoA5c8Zal==, Client: Ie-5-04rj6ROEEOjCFgdR=, authorization=bearer+SIWrF8cbW0IVgUqK00qUnXd and then ", "want": "x>x and then https://api.telegram.org/bot***/sendMessage\nAccount: bU1rweoA5c8Zal==, Client: ***, authorization=bearer+*** and then "}
+{"values": {"one": "hobsvnjeuavz"}, "text": "Account: Gzt_5-t73cxhh3S1EZRjzz==, Client: XkvLhsj2qhLomeRC2Kc=:hobsvnjeuavz@access_token=yxTWG\u00e9 task-ant-DWejpBYqOstcxr:", "want": "Account: ***, Client: ***:hobsvnjeuavz@access_token=*** task-ant-DWejpBYqOstcxr:"}
+{"values": {"one": "eyzregabzbg"}, "text": "eyzregabzbg, eyzregabzbg\u00e9 \"ClientKey\": \"_zZFi92Hn-8-uzoS\"\"eyzregabzbg\nNothing to hide and then ", "want": "eyzregabzbg, eyzregabzbg\u00e9 \"ClientKey\": \"***\"\"eyzregabzbg\nNothing to hide and then "}
+{"values": {"one": "nlsejhon", "two": "c5ctYCW_9nxY12SdjZ6r", "three": "1234567"}, "text": "authorization=bearer+SkDKXxHSm4O\"1234567=REFRESH_TOKEN=so6eGDsGQ7Y&x-api-key: kv, X-API-Key='5EricSovNAZQM'.", "want": "authorization=bearer+***\"1234567=REFRESH_TOKEN=***&x-api-key: *** X-API-Key='***'."}
+{"values": {"one": "password"}, "text": "password@access_token=BUJsAwGKaA6j7sqA2_HR6-Gx-GWiInAV:", "want": "password@access_token=***"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9"}, "text": "motdepass\u00e9'AccountKey=jt-xmZY_hD6brGfOKHEJE5yXD=='motdepass\u00e9&", "want": "motdepass\u00e9'AccountKey=***'motdepass\u00e9&"}
+{"values": {"one": "1234567"}, "text": "1234567.1234567&1234567.https://api.telegram.org/bot1164453821:cNQ1J44OY4ktTH_2wamvWx40dvzHnBwtmRW6U/sendMessage", "want": "1234567.1234567&1234567.https://api.telegram.org/bot***/sendMessage"}
+{"values": {}, "text": "x\u00a0task-ant-6rcVaabP4g4-&", "want": "x\u00a0task-ant-6rcVaabP4g4-&"}
+{"values": {"one": "jrphn", "two": "motdepass\u00e9jrphn"}, "text": "jrphn\"jrphn>token=FzYfAeZJg48TcEGv=", "want": "jrphn\"jrphn>token=***"}
+{"values": {"one": "password", "two": "motdepass\u00e9", "three": "passwordpassword"}, "text": "task-ant-WVDFzwlVVxl5aOKR>", "want": "task-ant-WVDFzwlVVxl5aOKR>"}
+{"values": {"one": "mdtxillpzescsingl", "two": "zttmnrjzoxbnfflglo"}, "text": "zttmnrjzoxbnfflglo://zttmnrjzoxbnfflglo, zttmnrjzoxbnfflglo=zttmnrjzoxbnfflglo ", "want": "***://***, ***=*** "}
+{"values": {}, "text": "x\n", "want": "x\n"}
+{"values": {"one": "1234567", "two": "gfieyivfpsafwza1234567", "three": "nZKtR_DMuC1rfnMKxg0NT"}, "text": "gfieyivfpsafwza1234567\u00a01234567\"", "want": "***\u00a01234567\""}
+{"values": {"one": "1234567", "two": "password"}, "text": "1234567 1234567\u00e9", "want": "1234567 1234567\u00e9"}
+{"values": {"one": "password", "two": "wz6V85p47P3MWwY_HDKtFDpassword"}, "text": "access_token=-'password and then password://password=wz6V85p47P3MWwY_HDKtFDpassword ", "want": "access_token=***'password and then password://password=*** "}
+{"values": {}, "text": "Authorization: Bearer 4jHMICaG6eFoz-6gY9, x>x and then bearer euM-f1BhzuPex-YAiOVjcT3fw3OTgJ177d== ", "want": "Authorization: Bearer ***, x>x and then bearer *** "}
+{"values": {}, "text": "https://api.telegram.org/bot2538368562:sd4uNt1fbTrVGd0LTHn/sendMessage\nbearer smu3IV7fIU-oFPlNrLWZaHTelrmGPVmbqCxLv4k==@", "want": "https://api.telegram.org/bot***/sendMessage\nbearer ***@"}
+{"values": {}, "text": "?authorization=BEARER%20VFvr&x=1>Bearer:Authorization: Bearer AeZjx4SR41BQDywjfO6, x\u00a0", "want": "?authorization=BEARER%20***&x=1>Bearer:Authorization: Bearer ***, x\u00a0"}
+{"values": {}, "text": "Nothing to hide:x>", "want": "Nothing to hide:x>"}
+{"values": {"one": "password", "two": "password", "three": "VOmdgGHhfFjpassword"}, "text": "VOmdgGHhfFjpassword.token=X\npassword and then token=5oaX3EIkS2RLx4vc9wBo=VOmdgGHhfFjpassword>", "want": "***.token=***\npassword and then token=***>"}
+{"values": {}, "text": "x, ", "want": "x, "}
+{"values": {"one": "r0o9dLvTwmu4", "two": "passwordr0o9dLvTwmu4"}, "text": "Nothing to hide&token= passwordr0o9dLvTwmu4@", "want": "Nothing to hide&token= ***@"}
+{"values": {"one": "1234567", "two": "password1234567", "three": "yqwzqokndngubas1234567"}, "text": "REFRESH_TOKEN=AKLAx6x0:", "want": "REFRESH_TOKEN=***"}
+{"values": {}, "text": "token=giXFg-BucvAQ2VxiquQvQUvezJ9Nl40WTmJSr>x and then x&", "want": "token=***>x and then x&"}
+{"values": {"one": "wgkpfg", "two": "1234567", "three": "password"}, "text": "password.token=:wgkpfg, sk-ant-T_qkXyw72lKbdn8x0s73O8oH'", "want": "password.token=*** sk-ant-***'"}
+{"values": {"one": "motdepass\u00e9", "two": "qsbhcwb"}, "text": "qsbhcwb\nqsbhcwb'token=NbcknvQ34wnUyj7LLqD.", "want": "qsbhcwb\nqsbhcwb'token=***"}
+{"values": {"one": "s40TLl7fpNvsS5M", "two": "password", "three": "mPH4UpqhSf9Vs40TLl7fpNvsS5M"}, "text": "mPH4UpqhSf9Vs40TLl7fpNvsS5M s40TLl7fpNvsS5M:Authorization: Bearer V3Z9nGKtNuHybupwserNZYkAoPWuBkDn89zD8oe=Bearer\nAccountKey : Q5sof7VvmlW5SzRu0SUH1b_ye-hw3uikGA42q-A=", "want": "*** ***:Authorization: Bearer ***\nAccountKey : ***"}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9, Bearer\n", "want": "motdepass\u00e9, Bearer\n"}
+{"values": {"one": "motdepass\u00e9", "two": "krwokhyuxmwqb", "three": "nMsEuYV5UyDuFK-PS4AG9Q"}, "text": "motdepass\u00e9 and then motdepass\u00e9'task-ant-bOfm6s8IJP6gGPieHIuyPiSBEvvDw69z03at\"\"ClientKey\": \"7m9A3R5T2ckiw\".", "want": "motdepass\u00e9 and then motdepass\u00e9'task-ant-bOfm6s8IJP6gGPieHIuyPiSBEvvDw69z03at\"\"ClientKey\": \"***\"."}
+{"values": {}, "text": "x.", "want": "x."}
+{"values": {}, "text": "x\u00e9 x://x=", "want": "x\u00e9 x://x="}
+{"values": {"one": "motdepass\u00e9", "two": "password"}, "text": "https://host:53338/a@b\u00e9 password&password, password ", "want": "https://host:53338/a@b\u00e9 password&password, password "}
+{"values": {}, "text": "x&https://api.telegram.org/bot585998516:cZCnGYd6nxh-v/sendMessage'?authorization=BEARER%20UZVg&x=1, access_token=paT4dLIaOCVoIgneK3XDi1ESSTmAIAZo39VKGY7a:", "want": "x&https://api.telegram.org/bot***/sendMessage'?authorization=BEARER%20***&x=1, access_token=***"}
+{"values": {}, "text": "user:TBqdeCuqBTz2tzXiK0trCcNXN@host\nx\nx&REFRESH_TOKEN=xkr0CI6o1rv2Q8joWqy8HLqQ6UC84W.", "want": "user:TBqdeCuqBTz2tzXiK0trCcNXN@host\nx\nx&REFRESH_TOKEN=***"}
+{"values": {"one": "1234567"}, "text": "1234567>1234567>1234567://Nothing to hide=", "want": "1234567>1234567>1234567://Nothing to hide="}
+{"values": {"one": "tzdpydtysbwlf", "two": "G7Ui-oifZqLN", "three": "1234567tzdpydtysbwlf"}, "text": "1234567tzdpydtysbwlf and then AccountKey : NuOEe4PENtmZOVfBRZ0y_oHuEMAT5mPZFku\nhttps://host:22018/a@b>", "want": "*** and then AccountKey : ***\nhttps://host:22018/a@b>"}
+{"values": {"one": "1234567"}, "text": "amqp://ORYWWKxSRX:kJC5HL9PRlwksn63Q5UOxI9HXlnPNxkXqFf8DG@rabbitmq1:5672/sk-ant-6, sk-ant-kDA5C0qD3FD_5RIfo1WJOgcl_mzV@bearer WX0t===1234567>", "want": "amqp://ORYWWKxSRX:***@rabbitmq1:5672/sk-ant-6, sk-ant-***@bearer ***>"}
+{"values": {}, "text": "user:a82eACNzN042Y7Ty9UZMmgkb5qZnwiwv8TvUvjW5xb@host://x:x=Bearer\"", "want": "user:a82eACNzN042Y7Ty9UZMmgkb5qZnwiwv8TvUvjW5xb@host://x:x=Bearer\""}
+{"values": {"one": "wzdfqlezkm", "two": "motdepass\u00e9wzdfqlezkm"}, "text": "wzdfqlezkm=postgresql://kWI:JellRCK_VXr9i1vThCTiMtggk7mgquAnQ2VjowaGH_/@host=motdepass\u00e9wzdfqlezkm\u00a0X-API-Key='N'>token=Gfaq7TN1V45uCiJ5uRAlg8fw6gHX_aDHX\u00e9", "want": "wzdfqlezkm=postgresql://kWI:JellRCK_VXr9i1vThCTiMtggk7mgquAnQ2VjowaGH_/@host=***\u00a0X-API-Key='***'>token=***"}
+{"values": {"one": "1234567", "two": "2wH2_ryjm"}, "text": "1234567>", "want": "1234567>"}
+{"values": {"one": "1234567", "two": "password"}, "text": "1234567=X-API-Key='t1HGfPVAzTuWwt9' and then token=>Bearer@amqp://w:_u2CNiPUk@rabbitmq1:5672/.", "want": "1234567=X-API-Key='***' and then token=>Bearer@amqp://w:***@rabbitmq1:5672/."}
+{"values": {}, "text": "x and then x'?authorization=BEARER%20MoqCY2wlB9JKTTP6fgfl-Z8g&x=1.tokens=0nT-3Vi6tNnyo9EfvFdLQD2jIp, ", "want": "x and then x'?authorization=BEARER%20***&x=1.tokens=0nT-3Vi6tNnyo9EfvFdLQD2jIp, "}
+{"values": {"one": "password"}, "text": "authorization=bearer+On8t39zLItZMfeUu:", "want": "authorization=bearer+***"}
+{"values": {"one": "skdubjpfpxuyn", "two": "password"}, "text": "X-API-Key='E2X-OhhBO3r5LS13KB3wVsd'://passwordbearer lbpHsZ53us54n==@AccountKey : Hxil2AHslLVunqUSHLoqLjhu-KyiNCNRx://", "want": "X-API-Key='***'://passwordbearer lbpHsZ53us54n==@AccountKey : ***"}
+{"values": {"one": "1234567", "two": "password"}, "text": "access_token=cgH8NqbIR-_gx3Et7L86FdCo8OOpVR:", "want": "access_token=***"}
+{"values": {"one": "wuplgoaP01yVYB", "two": "_L9i-o1d9wuplgoaP01yVYB"}, "text": "wuplgoaP01yVYB=wuplgoaP01yVYB:Account: A4eln://", "want": "***=***:Account: A4eln://"}
+{"values": {}, "text": "user:DeIBy3iI3iryV-G3yuB_PaJiaju_h2TI-GF6@hostx.x.x\"https://api.telegram.org/bot7469725070:Tf36pRJWVNy6OX4aEez7cUwAD9Uk6uszYbFPoZnw7D/sendMessage\u00a0", "want": "user:DeIBy3iI3iryV-G3yuB_PaJiaju_h2TI-GF6@hostx.x.x\"https://api.telegram.org/bot***/sendMessage\u00a0"}
+{"values": {}, "text": "X-API-Key='OPCXPd'\u00e9 x@user:0BKaQKvIQI3yBabiwPgeU5zMLHYnR@host>", "want": "X-API-Key='***'\u00e9 x@user:0BKaQKvIQI3yBabiwPgeU5zMLHYnR@host>"}
+{"values": {"one": "0r_mtB6E0xulzLpY_vq0yMM", "two": "nV-opE5VrwF5XaGeS1PzF", "three": "ipzUOaUnpE"}, "text": "ipzUOaUnpE.0r_mtB6E0xulzLpY_vq0yMMnV-opE5VrwF5XaGeS1PzFipzUOaUnpE\u00a0", "want": "ipzUOaUnpE.******ipzUOaUnpE\u00a0"}
+{"values": {"one": "IgwsLjbq", "two": "xdmyehgapzfIgwsLjbq", "three": "g_AY69nNLaGP6il5Kw"}, "text": "IgwsLjbq\u00e9 IgwsLjbq and then https://host:97029/a@b IgwsLjbq\u00e9 X-API-Key='OarMPZPmpaI4Q8ZbC2aCeAW7m' and then ", "want": "IgwsLjbq\u00e9 IgwsLjbq and then https://host:97029/a@b IgwsLjbq\u00e9 X-API-Key='***' and then "}
+{"values": {"one": "1Ps1O38eaNEfe-_YtXVy", "two": "motdepass\u00e9"}, "text": "user:sNoss_u9ke-wHPuNICpg_zhASLDB9pl@host and then Account: bsp:1Ps1O38eaNEfe-_YtXVy&REFRESH_TOKEN=lw8-jO7qHLateDuAkqLdEGvHjf0GH>", "want": "user:sNoss_u9ke-wHPuNICpg_zhASLDB9pl@host and then Account: bsp:***&REFRESH_TOKEN=***>"}
+{"values": {}, "text": "token=:x\nx@", "want": "token=***\nx@"}
+{"values": {"one": "zgafzvjku", "two": "Yz4VvVETKtKG9_eT9vAs", "three": "password"}, "text": "zgafzvjku:bearer nqKZyZ9eZ365==\"zgafzvjku>", "want": "zgafzvjku:bearer ***\"zgafzvjku>"}
+{"values": {"one": "1234567", "two": "j548H5SDWWTZ9a4xYh-g4", "three": "1234567"}, "text": "REFRESH_TOKEN=OSGBXraIlgqalCVJODpo7_d_eO-Uh7 and then tokens=McpLjfJ8ZwtahVU2z\u00a01234567, ", "want": "REFRESH_TOKEN=*** and then tokens=McpLjfJ8ZwtahVU2z\u00a01234567, "}
+{"values": {}, "text": "x\n", "want": "x\n"}
+{"values": {"one": "motdepass\u00e9", "two": "cwSThTQHst79a"}, "text": "Authorization: Bearer Lqo6C0EUyQgaO8Zlb7Zug and then Authorization: Bearer PEmeMXiLYS, cwSThTQHst79a&", "want": "Authorization: Bearer *** and then Authorization: Bearer ***, ***&"}
+{"values": {"one": "1234567", "two": "motdepass\u00e91234567", "three": "password1234567"}, "text": "motdepass\u00e91234567 and then REFRESH_TOKEN=H0UU5Te7rm0ZZz-6n4M7xVxK6v=Bearer&", "want": "*** and then REFRESH_TOKEN=***&"}
+{"values": {"one": "dne_DYyBYzatx0YoijoK687"}, "text": "access_token=Ce25nI6uLCJ-F_eCx_dLsxgfDz1Ro2me6OZ2zT93D&", "want": "access_token=***&"}
+{"values": {"one": "password", "two": "password", "three": "1234567password"}, "text": "password&task-ant-1CLm7SM0QjT8k>password, AccountKey : lkGv99uShPJ4p-aaUEzu0dgHz'", "want": "password&task-ant-1CLm7SM0QjT8k>password, AccountKey : ***'"}
+{"values": {"one": "beubvlmmu"}, "text": "Nothing to hide.beubvlmmu ", "want": "Nothing to hide.beubvlmmu "}
+{"values": {"one": "motdepass\u00e9", "two": "1234567"}, "text": "motdepass\u00e9, AccountKey : yB0kbG9yN6\n?authorization=BEARER%20bFMEnczQMZoRMEzJALLLKrhJQ0GsipYlVOSJ&x=1>Bearer.tokens=aKrx://", "want": "motdepass\u00e9, AccountKey : ***\n?authorization=BEARER%20***&x=1>Bearer.tokens=aKrx://"}
+{"values": {"one": "motdepass\u00e9"}, "text": "https://api.telegram.org/bot8821119271:mqTjH8f8HbPhe3_4b6H/sendMessage://motdepass\u00e9\u00e9 AccountKey : n-5OER3jsX4Q7nIz5DXCxcyQuqpHr7K3.AccountKey=j1==\u00e9", "want": "https://api.telegram.org/bot***/sendMessage://motdepass\u00e9\u00e9 AccountKey : ***"}
+{"values": {"one": "CgNNwFU83Zt", "two": "1234567"}, "text": "CgNNwFU83Zt and then CgNNwFU83Zt'", "want": "*** and then ***'"}
+{"values": {}, "text": "Authorization: Bearer hJvxkn5tTWiH0WwI00u42AzXi0J4j-IiIRB://", "want": "Authorization: Bearer ***://"}
+{"values": {"one": "motdepass\u00e9", "two": "_3bxXsJ2EtKsR", "three": "passwordmotdepass\u00e9"}, "text": "AccountKey : xOhqlgwAPc-kF0BBeUDfx2omn6SITpPtBWxTsJdt8A@Bearer AccountKey : 4aZHUXz4d_v-KUkIqXQ6L_6Tjh1-bMj.passwordmotdepass\u00e9\u00e9", "want": "AccountKey : *** *** : 4aZHUXz4d_v-KUkIqXQ6L_6Tjh1-bMj.***\u00e9"}
+{"values": {"one": "JkMl0E-"}, "text": "AccountKey=qYJ7ON4Jcijpj== and then https://api.telegram.org/bot4873967601:hnO/sendMessage\u00e9 REFRESH_TOKEN=xSByoB8MOHp0motRB\nJkMl0E->", "want": "AccountKey=*** and then https://api.telegram.org/bot***/sendMessage\u00e9 REFRESH_TOKEN=***\nJkMl0E->"}
+{"values": {"one": "1234567", "two": "password1234567"}, "text": "1234567.", "want": "1234567."}
+{"values": {"one": "xcqnlnzybbldlqrcq"}, "text": "bearer w_gTNJQA0OcL_eeZHHhAFXhjrLEAqe0wGtWi4DRk1Sj==\nxcqnlnzybbldlqrcq and then postgresql://O3s:DaI7WDl044lzxYN0kbOndv8pF9L6Cvg59v/@host&Nothing to hide, ", "want": "bearer ***\n*** and then postgresql://O3s:DaI7WDl044lzxYN0kbOndv8pF9L6Cvg59v/@host&Nothing to hide, "}
+{"values": {"one": "oG1s3xKJd4KuwWVWqNBbcp", "two": "fjinnhalcpqith"}, "text": "oG1s3xKJd4KuwWVWqNBbcp\u00a0oG1s3xKJd4KuwWVWqNBbcp://x-api-key: nYR9fs:", "want": "***\u00a0***://x-api-key: ***"}
+{"values": {}, "text": "x@", "want": "x@"}
+{"values": {"one": "1234567", "two": "xavjdxjxxbqsxwnd"}, "text": "X-API-Key='51tEm'\u00a0task-ant-RK-HT7gKGEdoZrIcL0FXMoVWgJRC'", "want": "X-API-Key='***'\u00a0task-ant-RK-HT7gKGEdoZrIcL0FXMoVWgJRC'"}
+{"values": {}, "text": "x\"x\"", "want": "x\"x\""}
+{"values": {"one": "motdepass\u00e9"}, "text": "\"ClientKey\": \"tY0QEk84_0qkVJkpVnDSTLBzYqgR4QhhfOX7\"=access_token=8LF:token=@", "want": "\"ClientKey\": \"***\"=access_token=***"}
+{"values": {"one": "lbkdoqrbcpidsqluz", "two": "-neW00v_lbkdoqrbcpidsqluz", "three": "1234567"}, "text": "1234567://REFRESH_TOKEN=f2wCzJ48xjTIm5SJ1ZT-HZW9nszNzJc\u00a0tokens=qUB2HX8skjK2IsT96ogwxTB0oJPvEM2822Y9BAJUg22d ", "want": "1234567://REFRESH_TOKEN=***\u00a0tokens=qUB2HX8skjK2IsT96ogwxTB0oJPvEM2822Y9BAJUg22d "}
+{"values": {"one": "password"}, "text": "Account: ireBxYgAHLL2vtqswrnLu==, Client: k1IY9Z9VOLil09bFnBcK=\nAccountKey : iE6UfboLoIaXTry6hiS81tS07uapTy31yyX\u00e9 X-API-Key='9R1V4eMtIVRG'.bearer 78R20ImW== and then ", "want": "Account: ***, Client: ***\nAccountKey : *** X-API-Key='***'.bearer *** and then "}
+{"values": {}, "text": "https://api.telegram.org/bot5782706220:3T7YlveDVOApagOHomTg_FSiyxY6-VEi4wjF-/sendMessage and then bearer Jv89pO==&x'access_token=V00mNXJGSZrx ", "want": "https://api.telegram.org/bot***/sendMessage and then bearer ***&x'access_token=*** "}
+{"values": {"one": "password"}, "text": "password&password:passwordtoken=://", "want": "password&password:passwordtoken=://"}
+{"values": {"one": "password", "two": "X4icDr4592slSb6bwpassword", "three": "password"}, "text": "user:SeazXy9YQzFIuZKrekCf4BEJIqVRM@host amqp://IGNa0:O7va6ltaxyxODHsUZ-LKTzVt3F35l-ID4@rabbitmq1:5672/\u00e9 password:password task-ant-LMaEYXT0H-8bqAD6XYj2qwzhUBCECQ7aL\n", "want": "user:SeazXy9YQzFIuZKrekCf4BEJIqVRM@host amqp://IGNa0:***@rabbitmq1:5672/\u00e9 password:password task-ant-LMaEYXT0H-8bqAD6XYj2qwzhUBCECQ7aL\n"}
+{"values": {"one": "password", "two": "zchbwvpki", "three": "qzwtlmtrhkpkokdpassword"}, "text": "qzwtlmtrhkpkokdpassword\n", "want": "***\n"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9motdepass\u00e9", "three": "1234567motdepass\u00e9"}, "text": "motdepass\u00e9motdepass\u00e9\u00a0motdepass\u00e9 task-ant-2DH2D0zTvxk\u00e9", "want": "***\u00a0motdepass\u00e9 task-ant-2DH2D0zTvxk\u00e9"}
+{"values": {"one": "fconopeaayblivvhim", "two": "motdepass\u00e9", "three": "1234567fconopeaayblivvhim"}, "text": "fconopeaayblivvhimmotdepass\u00e9\nAccount: xgghsc5HIZ78_99uwc5VknDu==, Client: raq42vlFZN5CaJdhniWHw= fconopeaayblivvhim:", "want": "***motdepass\u00e9\nAccount: ***, Client: *** ***:"}
+{"values": {"one": "dikzsbontpvwt", "two": "passworddikzsbontpvwt"}, "text": "passworddikzsbontpvwt and then dikzsbontpvwt=dikzsbontpvwt\u00e9 sk-ant-cOhw9zj0_o_IeS_BC6DFrEHAulN, dikzsbontpvwt", "want": "*** and then dikzsbontpvwt=dikzsbontpvwt\u00e9 sk-ant-***, dikzsbontpvwt"}
+{"values": {"one": "ebxtak"}, "text": "task-ant-F\u00a0token=zByJPqAjPT0lUowQsxSdisbudXxgUNlnLLFoWzC and then ebxtak, ebxtak\"", "want": "task-ant-F\u00a0token=*** and then ebxtak, ebxtak\""}
+{"values": {}, "text": "x@", "want": "x@"}
+{"values": {"one": "ilxcgky", "two": "afwnbdsjwtnitbzvtl"}, "text": "ilxcgky://afwnbdsjwtnitbzvtl and then Account: ofawL-fjUM\n", "want": "ilxcgky://*** and then Account: ofawL-fjUM\n"}
+{"values": {}, "text": "x\u00e9 sk-ant-RISGdZl0TEGiqcprVGR-Ww=", "want": "x\u00e9 sk-ant-***="}
+{"values": {"one": "lebtglbrepzmidn"}, "text": "lebtglbrepzmidn\u00a0x-api-key: cRMNFLjlJSrYzKUBDsLYD3TBDTDFGBjn3rAM1bhM\u00e9 amqp://x-_kNK:UfdUlk8@rabbitmq1:5672/=lebtglbrepzmidn://AccountKey : aoxp7cZ58g8mToCIzrZwWa=", "want": "lebtglbrepzmidn\u00a0x-api-key: *** amqp://x-_kNK:***@rabbitmq1:5672/=lebtglbrepzmidn://AccountKey : ***"}
+{"values": {"one": "motdepass\u00e9", "two": "oTER7G8GzdFDVE8oeujPmotdepass\u00e9"}, "text": "motdepass\u00e9'AccountKey : gub-eCNZ70_hDU, ", "want": "motdepass\u00e9'AccountKey : *** "}
+{"values": {}, "text": "x://", "want": "x://"}
+{"values": {"one": "motdepass\u00e9", "two": "pfalvdfzuwopqd"}, "text": "accountkey=wGU-0hsfHnPIQtpqlUpsFf6hUMNQc8-mdUHlsZ41UBHe://pfalvdfzuwopqd\npfalvdfzuwopqd'motdepass\u00e9://pfalvdfzuwopqd\"", "want": "accountkey=wGU-0hsfHnPIQtpqlUpsFf6hUMNQc8-mdUHlsZ41UBHe://pfalvdfzuwopqd\npfalvdfzuwopqd'motdepass\u00e9://pfalvdfzuwopqd\""}
+{"values": {"one": "LHeWHf5", "two": "nbIFIb5HSHd-BCWUEn2Bqgnp", "three": "motdepass\u00e9"}, "text": "LHeWHf5 and then LHeWHf5\u00e9 postgresql://5a5ZuJBJzuS5:hnjIu1XyKWRZjo/@host.tokens=2\n", "want": "LHeWHf5 and then LHeWHf5\u00e9 postgresql://5a5ZuJBJzuS5:hnjIu1XyKWRZjo/@host.tokens=2\n"}
+{"values": {"one": "knubsznzrfv", "two": "password"}, "text": "password:task-ant-4QGYie7SsS6vXKBvYcAriTQMyjv6yVzCdUoTtOsre\"Authorization: Bearer _E6cFdK7cE88wJPfpGxQi9:", "want": "password:task-ant-4QGYie7SsS6vXKBvYcAriTQMyjv6yVzCdUoTtOsre\"Authorization: Bearer ***:"}
+{"values": {}, "text": "x\u00e9 https://host:57914/a@b, ", "want": "x\u00e9 https://host:57914/a@b, "}
+{"values": {"one": "password", "two": "motdepass\u00e9", "three": "vxiozcyraypassword"}, "text": "amqp://kA:XGna30Hlya6a5saiPV8TV1j@rabbitmq1:5672/\u00a0motdepass\u00e9\u00e9 task-ant-5uGf8Q&password and then password, ", "want": "amqp://kA:***@rabbitmq1:5672/\u00a0motdepass\u00e9\u00e9 task-ant-5uGf8Q&password and then password, "}
+{"values": {}, "text": "x&", "want": "x&"}
+{"values": {}, "text": "x:https://host:48212/a@b\u00e9", "want": "x:https://host:48212/a@b\u00e9"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9"}, "text": "Nothing to hide'motdepass\u00e9&", "want": "Nothing to hide'motdepass\u00e9&"}
+{"values": {"one": "tatvijxniaizcqzgis", "two": "motdepass\u00e9"}, "text": "tatvijxniaizcqzgis=motdepass\u00e9\u00e9 tatvijxniaizcqzgis, Account: BpDwvafxEhcyU0WADmV==, Client: miUhAtXVnK3OJgBc= ", "want": "***=motdepass\u00e9\u00e9 ***, Account: ***, Client: *** "}
+{"values": {}, "text": "x\nx\u00e9", "want": "x\nx\u00e9"}
+{"values": {}, "text": "user:Z@host@x:x and then x\"", "want": "user:Z@host@x:x and then x\""}
+{"values": {"one": "password", "two": "motdepass\u00e9password"}, "text": "?authorization=BEARER%20KXypCy7gtj0F1-p8JhXj5fplVDtaDib7lwPyZFY&x=1'Bearer>Nothing to hide://", "want": "?authorization=BEARER%20***&x=1'Bearer>Nothing to hide://"}
+{"values": {"one": "mjpezsc"}, "text": "token=UcxS'mjpezsc.mjpezsc\nmjpezsc, AccountKey : YENGX-R5dDkkeGOrDDOWgKX5scc09\u00e9", "want": "token=***'mjpezsc.mjpezsc\nmjpezsc, AccountKey : ***"}
+{"values": {"one": "password", "two": "motdepass\u00e9password"}, "text": "password:", "want": "password:"}
+{"values": {"one": "password", "two": "1234567", "three": "password"}, "text": "password@\"ClientKey\": \"r_-mVXZZWehQydc7Cu6hYAJxWIyLDIZHhxQBaNp7Ns\"\u00e9", "want": "password@\"ClientKey\": \"***\"\u00e9"}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9://", "want": "motdepass\u00e9://"}
+{"values": {"one": "motdepass\u00e9", "two": "NBtONpd2MD-kZWUnBPp"}, "text": "Bearer ", "want": "Bearer "}
+{"values": {"one": "motdepass\u00e9", "two": "1234567", "three": "xoqvnpjpvtils"}, "text": "token=>1234567, tokens=Wi9ksK9IWFAyigZAIew6gJuRorlV2KWRh4hhbq and then x-api-key: FefY4VnCGGeppbS:", "want": "token=>1234567, tokens=Wi9ksK9IWFAyigZAIew6gJuRorlV2KWRh4hhbq and then x-api-key: ***"}
+{"values": {"one": "password", "two": "motdepass\u00e9password", "three": "password"}, "text": "Nothing to hide>", "want": "Nothing to hide>"}
+{"values": {"one": "iGniqYi-BWWiA9moZ", "two": "motdepass\u00e9iGniqYi-BWWiA9moZ", "three": "zmpnznnmadfguqvp"}, "text": "Bearer@", "want": "Bearer@"}
+{"values": {}, "text": "x\u00e9 x&accountkey=LLJ575MGtfE8mxnI=x://", "want": "x\u00e9 x&accountkey=LLJ575MGtfE8mxnI=x://"}
+{"values": {}, "text": "https://host:59694/a@b:x.", "want": "https://host:59694/a@b:x."}
+{"values": {"one": "motdepass\u00e9", "two": "ldsrbvnolntxogzmotdepass\u00e9"}, "text": "sk-ant--WoYf3aFWCEkWlqCs2=sk-ant-TpxawD3_9Jjx9 and then Authorization: Bearer E=Account: r111GxbR1aU.", "want": "sk-ant-***=sk-ant-*** and then Authorization: Bearer ***: r111GxbR1aU."}
+{"values": {"one": "motdepass\u00e9", "two": "ecmwjtngvtalj"}, "text": "motdepass\u00e9=https://host:83032/a@b'Nothing to hide\u00e9 ecmwjtngvtalj, ", "want": "motdepass\u00e9=https://host:83032/a@b'Nothing to hide\u00e9 ecmwjtngvtalj, "}
+{"values": {"one": "password"}, "text": "password and then password@access_token=Grq'", "want": "password and then password@access_token=***'"}
+{"values": {"one": "motdepass\u00e9", "two": "kvtczhmotdepass\u00e9", "three": "passwordmotdepass\u00e9"}, "text": "authorization=bearer+RzGwi3pt2jUEObiz3jm'", "want": "authorization=bearer+***'"}
+{"values": {"one": "vowsdwkj"}, "text": "AccountKey=2yDUk==\u00a0", "want": "AccountKey=***\u00a0"}
+{"values": {"one": "1234567", "two": "motdepass\u00e9"}, "text": "task-ant-pV9TTRfYIm28SMiAznX4kaL-7gzkI3P_9hjt097P5MzF:Nothing to hide@motdepass\u00e9'access_token=yi2lZCKIxvbVHvbOW4F:Account: icNs7ICQC6=", "want": "task-ant-pV9TTRfYIm28SMiAznX4kaL-7gzkI3P_9hjt097P5MzF:Nothing to hide@motdepass\u00e9'access_token=*** icNs7ICQC6="}
+{"values": {}, "text": "Authorization: Bearer JNtY8RwMDQIRLqTw0EaptqkBaZq1UAPYqZ4\"x@x\"https://api.telegram.org/bot4009470:rkM_DskMI-HPEFfBpzEXIa_nSLKV4fIQ2Ftd_1SC/sendMessage\"", "want": "Authorization: Bearer ***\"x@x\"https://api.telegram.org/bot***/sendMessage\""}
+{"values": {"one": "YW4pBMDQGDukox04sC"}, "text": "tokens=Ch68ZTVWGTG1FpNJPDVo7337zguYvA7D x-api-key: -9token=\u00a0Bearer>", "want": "tokens=Ch68ZTVWGTG1FpNJPDVo7337zguYvA7D x-api-key: ***\u00a0Bearer>"}
+{"values": {}, "text": "x.https://api.telegram.org/bot632425582:w868A6jInDch1fM/sendMessage:", "want": "x.https://api.telegram.org/bot***/sendMessage:"}
+{"values": {"one": "1234567", "two": "password", "three": "motdepass\u00e9"}, "text": "tokens=7BV-m9uqDf2Z8GRktALhSvIS8QIvcGhKR51Ew9M7 ", "want": "tokens=7BV-m9uqDf2Z8GRktALhSvIS8QIvcGhKR51Ew9M7 "}
+{"values": {"one": "tRji2j9dsRrAH", "two": "1234567"}, "text": "x-api-key: rBmjqqOGOSFIt4hkKNpGjY'https://host:25755/a@b and then \"ClientKey\": \"B5eH2mSiU4EUSPXYDmn\" and then ", "want": "x-api-key: ***'https://host:25755/a@b and then \"ClientKey\": \"***\" and then "}
+{"values": {"one": "1234567", "two": "exfmwmjbbsgpkgonx1234567"}, "text": "bearer CDZ12YXZ7T5-jS3vk3tGxJ-TyzttJs8uSUMvrMh==://https://host:44810/a@b://12345671234567:https://host:66626/a@b://", "want": "bearer ***://https://host:44810/a@b://12345671234567:https://host:66626/a@b://"}
+{"values": {"one": "password", "two": "motdepass\u00e9password", "three": "1234567"}, "text": "1234567&password'https://host:79792/a@b\u00a0Account: QivKr97afp\"", "want": "1234567&password'https://host:79792/a@b\u00a0Account: QivKr97afp\""}
+{"values": {"one": "c494tJAXMsaxzqqZa87DK3s", "two": "Dqx9GNKN6vautTgYRHACOXnc494tJAXMsaxzqqZa87DK3s", "three": "password"}, "text": "Dqx9GNKN6vautTgYRHACOXnc494tJAXMsaxzqqZa87DK3s://Dqx9GNKN6vautTgYRHACOXnc494tJAXMsaxzqqZa87DK3s.", "want": "***://***."}
+{"values": {"one": "motdepass\u00e9", "two": "1234567", "three": "dmoqXKcvumyWzf7motdepass\u00e9"}, "text": "dmoqXKcvumyWzf7motdepass\u00e9@token=.user:A@host ", "want": "***@token=*** "}
+{"values": {}, "text": "https://api.telegram.org/bot2000563650:-LUkfT/sendMessage.x>", "want": "https://api.telegram.org/bot***/sendMessage.x>"}
+{"values": {}, "text": "x://x'xNothing to hide&", "want": "x://x'xNothing to hide&"}
+{"values": {"one": "1234567", "two": "gnwtkloiqhkotrzbo", "three": "or7SQOM18t1OFC3y37LLzQ1234567"}, "text": "1234567=1234567 and then sk-ant-HP_iaeMI\u00a0?authorization=BEARER%20N1o0TZIaoofcM_&x=1>authorization=bearer+SdReSOCGVqUmerrFSqYZ79ebs@", "want": "1234567=1234567 and then sk-ant-***\u00a0?authorization=BEARER%20***&x=1>authorization=bearer+***"}
+{"values": {"one": "motdepass\u00e9", "two": "oriomscrcefklgae"}, "text": "https://host:57152/a@b.oriomscrcefklgae'bearer Yd1qnAtP7gt-2qKwCBcDGpoVmjvb0wfxQw2sZCgy=='", "want": "https://host:57152/a@b.***'bearer ***'"}
+{"values": {"one": "password", "two": "passwordpassword"}, "text": "tokens=LHRW7kduX-cVZkGOsKdzGv2U_7Tq_VHyt6Oj--uDof and then password'password\"X-API-Key='Y8G0LljooH5ZngK3Q'&", "want": "tokens=LHRW7kduX-cVZkGOsKdzGv2U_7Tq_VHyt6Oj--uDof and then password'password\"X-API-Key='***'&"}
+{"values": {"one": "password", "two": "password"}, "text": "password.", "want": "password."}
+{"values": {"one": "1234567"}, "text": "amqp://JCy:U-ZlmpiUwEUUA-epLJ4K3PL5@rabbitmq1:5672/=12345671234567", "want": "amqp://JCy:***@rabbitmq1:5672/=12345671234567"}
+{"values": {"one": "C8kmTGYsAe-HBXp4", "two": "motdepass\u00e9C8kmTGYsAe-HBXp4"}, "text": "accountkey=W2J-tSZniRGCcFHXG2yurbp7l7roXTdkkJfql2Q3'motdepass\u00e9C8kmTGYsAe-HBXp4'", "want": "accountkey=W2J-tSZniRGCcFHXG2yurbp7l7roXTdkkJfql2Q3'***'"}
+{"values": {"one": "password", "two": "rB91BkuaLWTfY5EXNJlr"}, "text": "tokens=HexPUYA55=", "want": "tokens=HexPUYA55="}
+{"values": {"one": "password"}, "text": "password@\"ClientKey\": \"z61TnME1_QAxPXJKLOcoF7AP\"AccountKey=_n4LYDie==://", "want": "password@\"ClientKey\": \"***\"AccountKey=***"}
+{"values": {}, "text": "user:HPQCvpXPBULZ6kZy8Q_p3ndXn7@host://postgresql://3SBx90_:mqLdm9TJPH/@host&x>x&x=", "want": "user:HPQCvpXPBULZ6kZy8Q_p3ndXn7@host://postgresql://3SBx90_:mqLdm9TJPH/@host&x>x&x="}
+{"values": {"one": "glejfrhznztegpmpi", "two": "gNS_h8wkUwglejfrhznztegpmpi"}, "text": "glejfrhznztegpmpi, gNS_h8wkUwglejfrhznztegpmpi:access_token=tTiIfKRL1GH glejfrhznztegpmpi>glejfrhznztegpmpi\u00e9", "want": "***, ***:access_token=*** ***>***\u00e9"}
+{"values": {}, "text": "x ", "want": "x "}
+{"values": {}, "text": "x\"", "want": "x\""}
+{"values": {}, "text": "Authorization: Bearer IeX_mHs3fo://x:https://api.telegram.org/bot704384950:JgRpT9eGpOQbpaQRzlIx6duIkGVoh1bXpb/sendMessage\nx&", "want": "Authorization: Bearer ***://x:https://api.telegram.org/bot***/sendMessage\nx&"}
+{"values": {}, "text": "x\u00a0", "want": "x\u00a0"}
+{"values": {"one": "1234567", "two": "qECV8gOG_1"}, "text": "1234567@tokens=4fR3VkpbcecxAQskOUycBxMAK7task-ant-Kh, qECV8gOG_1\nuser:SoVqbAemmqhStyuchHSFjBYAxYQtEZxppU5nwR8@host://", "want": "1234567@tokens=4fR3VkpbcecxAQskOUycBxMAK7task-ant-Kh, ***\nuser:SoVqbAemmqhStyuchHSFjBYAxYQtEZxppU5nwR8@host://"}
+{"values": {}, "text": "postgresql://Y3npfOA7:huPOGzEdRJH6ctYbaGdSkYEqMYaOu/@host:authorization=bearer+lSHVGDklzOw", "want": "postgresql://Y3npfOA7:huPOGzEdRJH6ctYbaGdSkYEqMYaOu/@host:authorization=bearer+***"}
+{"values": {"one": "zwVWmAs-rNs-P8x1Q"}, "text": "zwVWmAs-rNs-P8x1Q\u00a0Account: d4UpCaEiFmu&https://host:69112/a@b and then X-API-Key='nSAjdA_tw9qitd99vFDg_YW4eqmvHqUOt':?authorization=BEARER%20mpq4fjR&x=1:", "want": "***\u00a0Account: d4UpCaEiFmu&https://host:69112/a@b and then X-API-Key='***':?authorization=BEARER%20***&x=1:"}
+{"values": {"one": "qgtpj", "two": "1234567", "three": "1234567"}, "text": "1234567'", "want": "1234567'"}
+{"values": {"one": "ZHhuwQ", "two": "fWaCN9LfzHBMvnFZHhuwQ"}, "text": "accountkey=vtBuYW5-po-BSRFX\"ZHhuwQ", "want": "accountkey=vtBuYW5-po-BSRFX\"ZHhuwQ"}
+{"values": {}, "text": "x and then access_token=35_qq_oGp1Q0sJAEXeI0OYXxVi8qCk\u00e9 x, ", "want": "x and then access_token=*** x, "}
+{"values": {"one": "motdepass\u00e9"}, "text": "postgresql://P:v62pI-ruygPAHR_FMBx6g/@host and then token=KxyMdWI0JntfRxjDd7asIeYc2R'bearer ViunrIaETvgefGGK_DGFuC==\n", "want": "postgresql://P:v62pI-ruygPAHR_FMBx6g/@host and then token=***'bearer ***\n"}
+{"values": {}, "text": "x x@accountkey=wt0brQLMG108_oqvJ0jix_s451Hc.AccountKey=tr9Vaz5X7RmLEM2ogETPJMxPAYmeibnmy37NRdQu==\"x\n", "want": "x x@accountkey=wt0brQLMG108_oqvJ0jix_s451Hc.AccountKey=***\"x\n"}
+{"values": {}, "text": "x=x&token=uyfj03tct72GrT7-cKdhxPc4kFzCVlRjSr-FHvis7.", "want": "x=x&token=***"}
+{"values": {}, "text": "x\"x'x:x and then ?authorization=BEARER%20pexuOV3kUff7fPlmwuRUzfhFS2jxBt&x=1'", "want": "x\"x'x:x and then ?authorization=BEARER%20***&x=1'"}
+{"values": {"one": "motdepass\u00e9", "two": "bwdttquvapiyjmotdepass\u00e9", "three": "motdepass\u00e9"}, "text": "bwdttquvapiyjmotdepass\u00e9\namqp://QQYjd8XpW667:zLSC4ALuxUm@rabbitmq1:5672/=", "want": "***\namqp://QQYjd8XpW667:***@rabbitmq1:5672/="}
+{"values": {}, "text": "tokens=U556jLADV7d3D3SeLSeN23mAmq4RZouaRqcVx, x\u00a0Bearer=", "want": "tokens=U556jLADV7d3D3SeLSeN23mAmq4RZouaRqcVx, x\u00a0Bearer="}
+{"values": {"one": "motdepass\u00e9", "two": "Vg6hJOimotdepass\u00e9"}, "text": "\"ClientKey\": \"EdOvcW1B6Fv2\".Nothing to hide\"", "want": "\"ClientKey\": \"***\".Nothing to hide\""}
+{"values": {"one": "U_WETLXwfISM8"}, "text": "U_WETLXwfISM8://", "want": "***://"}
+{"values": {"one": "jjdchunsm", "two": "1234567", "three": "mtisgxueiorsytbg"}, "text": "access_token=MuWamn8pF-1T4p1rAmn\namqp://d:YHTcsG_23@rabbitmq1:5672/1234567=", "want": "access_token=***\namqp://d:***@rabbitmq1:5672/1234567="}
+{"values": {"one": "cLdFRUSv67GqHUni1Qp"}, "text": "\"ClientKey\": \"69oxztYthRniiS8HIEf8\"\u00a0?authorization=BEARER%2071BBo1xNp31oEfswkszVwZ5tS0ek8NmOZC&x=1://Authorization: Bearer rBQFc3Ryi7mMy2Owv3GyWM1rhOEw1XRGiEYm6Bpmtd cLdFRUSv67GqHUni1Qp.?authorization=BEARER%20QGxKI4&x=1\"", "want": "\"ClientKey\": \"***\"\u00a0?authorization=BEARER%20***&x=1://Authorization: Bearer *** ***.?authorization=BEARER%20***&x=1\""}
+{"values": {"one": "1234567"}, "text": "1234567\"1234567.AccountKey : GNUNsb5wuHMqgWyq3pFDQHYvV08I5xK0vfRIt=1234567\u00a0", "want": "1234567\"1234567.AccountKey : ***\u00a0"}
+{"values": {"one": "1234567", "two": "tbxhacfmvwpxdbfv"}, "text": "x-api-key: Wa8WKC-IJyJQ2UPk1OoVih71\u00a0sk-ant-oNbffNt4-ylJ_BhB4HeKx_BwFqfCpPA4S sk-ant-CuV8ZVwRBQZe-a postgresql://kDPnU87Ftg1:jxPbGmVH/@host.", "want": "x-api-key: ***\u00a0sk-ant-*** sk-ant-*** postgresql://kDPnU87Ftg1:jxPbGmVH/@host."}
+{"values": {"one": "tDeQCNZD", "two": "anpguubj"}, "text": "anpguubj\"anpguubj=anpguubj=tDeQCNZD, ", "want": "anpguubj\"anpguubj=anpguubj=tDeQCNZD, "}
+{"values": {"one": "motdepass\u00e9"}, "text": "Nothing to hide, Nothing to hide\"Account: y3UOgemDGPKc\"motdepass\u00e9.motdepass\u00e9&", "want": "Nothing to hide, Nothing to hide\"Account: y3UOgemDGPKc\"motdepass\u00e9.motdepass\u00e9&"}
+{"values": {"one": "tezqjnzlpfo", "two": "bnt02-nfg-Q_sA", "three": "motdepass\u00e9"}, "text": "Bearer, \"ClientKey\": \"O\"\u00e9 accountkey=rzxrL motdepass\u00e9:tezqjnzlpfo://", "want": "Bearer, \"ClientKey\": \"***\"\u00e9 accountkey=rzxrL motdepass\u00e9:tezqjnzlpfo://"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9motdepass\u00e9"}, "text": "accountkey=UPgpiKpZKfI1uY\u00e9 motdepass\u00e9&motdepass\u00e9=motdepass\u00e9://", "want": "accountkey=UPgpiKpZKfI1uY\u00e9 motdepass\u00e9&motdepass\u00e9=motdepass\u00e9://"}
+{"values": {}, "text": "AccountKey=dCHiP1yl==:AccountKey : KEeOXQ2B\u00a0", "want": "AccountKey=*** : KEeOXQ2B\u00a0"}
+{"values": {}, "text": "x x.x@REFRESH_TOKEN=xceyivt9m5gO and then postgresql://KZqf8_g_pS:EdOlrv6MrCIR3IVbc-C/@host and then ", "want": "x x.x@REFRESH_TOKEN=*** and then postgresql://KZqf8_g_pS:EdOlrv6MrCIR3IVbc-C/@host and then "}
+{"values": {}, "text": "REFRESH_TOKEN=BlPefoCkuqsefqI4Nd4shiVvt7Fopg>", "want": "REFRESH_TOKEN=***>"}
+{"values": {"one": "aoAd_ktyMQAZS0fVY-RHWX", "two": "motdepass\u00e9", "three": "passwordaoAd_ktyMQAZS0fVY-RHWX"}, "text": "motdepass\u00e9'accountkey=7obYY1aDNIHubnWYr6idTUgBsDvc2Kv&Account: 6kwKsaQtg1d\"X-API-Key='n7C8N2mLMLT2SYDFbTqOJNmJhIc-oqnIdu4vr' and then aoAd_ktyMQAZS0fVY-RHWX.", "want": "motdepass\u00e9'accountkey=7obYY1aDNIHubnWYr6idTUgBsDvc2Kv&Account: 6kwKsaQtg1d\"X-API-Key='***' and then ***."}
+{"values": {}, "text": "x\n", "want": "x\n"}
+{"values": {}, "text": "x'x x&x'", "want": "x'x x&x'"}
+{"values": {"one": "password"}, "text": "sk-ant-gD1ksdoTaR8xjt5MiyjtsRugdZRvlYft>X-API-Key='V9u5iZiCEsoaVBh1KXCncDY5IeX'\npassword\"", "want": "sk-ant-***>X-API-Key='***'\npassword\""}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9motdepass\u00e9", "three": "gcwwpmnmhivoxcio"}, "text": "gcwwpmnmhivoxcio and then motdepass\u00e9\u00a0\"ClientKey\": \"KRe1_sTFM5Ceimw-X39VUjnAkNW0o5sAPElQK-g0j\"=", "want": "*** and then motdepass\u00e9\u00a0\"ClientKey\": \"***\"="}
+{"values": {"one": "vmiywvtiiiwjvaff", "two": "motdepass\u00e9vmiywvtiiiwjvaff", "three": "1234567"}, "text": "motdepass\u00e9vmiywvtiiiwjvaff://motdepass\u00e9vmiywvtiiiwjvaff>vmiywvtiiiwjvaff\"vmiywvtiiiwjvaff\u00a01234567>", "want": "***://***>***\"***\u00a01234567>"}
+{"values": {"one": "password"}, "text": "password\u00a0password\u00e9 Account: DCPFnQ09ZPK4:", "want": "password\u00a0password\u00e9 Account: DCPFnQ09ZPK4:"}
+{"values": {"one": "m1fiVUycEfsZMqLf", "two": "passwordm1fiVUycEfsZMqLf"}, "text": "Account: 4Tbw7x5b94yKqTXBdIG==, Client: mDbyz0DJFMllNSV3RJUk8D2_=>m1fiVUycEfsZMqLf://m1fiVUycEfsZMqLf>", "want": "Account: ***, Client: ***>***://***>"}
+{"values": {"one": "motdepass\u00e9", "two": "avbfsrqgrtn"}, "text": "user:w5tZ1zQumQdEoSBpQgXANO60wftc@host>Nothing to hide&task-ant-ikRUayrxAHIGvf5dqwT- and then Authorization: Bearer tH4OXeyQi93DBJe8J4psJ2I\u00e9", "want": "user:w5tZ1zQumQdEoSBpQgXANO60wftc@host>Nothing to hide&task-ant-ikRUayrxAHIGvf5dqwT- and then Authorization: Bearer ***\u00e9"}
+{"values": {"one": "motdepass\u00e9"}, "text": "sk-ant-J6Ckz4rVkfWe4b6Hgfn2Q4QL8boPHb6qh9uuAlULUxa'motdepass\u00e9\nBearer'motdepass\u00e9.AccountKey : tvwGZjUMKH1GmoN6oWm9QZJ8Z6QfoS5yM5K.", "want": "sk-ant-***'motdepass\u00e9\nBearer'motdepass\u00e9.AccountKey : ***"}
+{"values": {}, "text": "Authorization: Bearer eYuW8vEUduFBYswld8d and then x:x>", "want": "Authorization: Bearer *** and then x:x>"}
+{"values": {}, "text": "x, ", "want": "x, "}
+{"values": {"one": "PBFE1NyDkcK4YVOQTi"}, "text": "https://api.telegram.org/bot6828809711:F6DJI7XoFhRUjjr5g1/sendMessage&PBFE1NyDkcK4YVOQTi\"PBFE1NyDkcK4YVOQTi>", "want": "https://api.telegram.org/bot***/sendMessage&***\"***>"}
+{"values": {"one": "password", "two": "password"}, "text": "password\npassword&?authorization=BEARER%20-8WbsVy_jfKLtzYfk&x=1\u00a0", "want": "password\npassword&?authorization=BEARER%20***&x=1\u00a0"}
+{"values": {"one": "wxjxztrshurzd"}, "text": "Authorization: Bearer 4hV2pWXbBRCnVs8w_0H9AslmtxVsueaEW=wxjxztrshurzd&wxjxztrshurzd\u00a0wxjxztrshurzd\n", "want": "Authorization: Bearer ***&wxjxztrshurzd\u00a0wxjxztrshurzd\n"}
+{"values": {"one": "pYFaPOtMUcvBEaTSMGaWHv"}, "text": "pYFaPOtMUcvBEaTSMGaWHv@REFRESH_TOKEN=b6fh57NCoQ-vNr5EEz, token=, bearer d8fw6B0EgI1pbuoUwpduW1mLwCK0IekEQsP9==:", "want": "***@REFRESH_TOKEN=*** token=*** bearer ***:"}
+{"values": {"one": "OtzcNnfBFXF8BOD"}, "text": "\"ClientKey\": \"HOj-DLYGd0xeaUyie92a_V_A5kL6gqWoab-\" OtzcNnfBFXF8BOD https://host:64569/a@b and then ", "want": "\"ClientKey\": \"***\" *** https://host:64569/a@b and then "}
+{"values": {"one": "password"}, "text": "postgresql://QuMety:-wScGDshLMQwJgB/@host", "want": "postgresql://QuMety:-wScGDshLMQwJgB/@host"}
+{"values": {}, "text": "x.x\u00a0x'\"ClientKey\": \"xR7TyUdfc7rptohgt\"\"", "want": "x.x\u00a0x'\"ClientKey\": \"***\"\""}
+{"values": {}, "text": "x:accountkey=HBtzBCcNXmXakBYaykph9KJOdRz660K3wvzdlx and then x&x", "want": "x:accountkey=HBtzBCcNXmXakBYaykph9KJOdRz660K3wvzdlx and then x&x"}
+{"values": {"one": "password"}, "text": "password@password password, ", "want": "password@password password, "}
+{"values": {"one": "wnohdtqjxuvq"}, "text": "bearer Ohz_cNFLpay=='", "want": "bearer ***'"}
+{"values": {"one": "bjueqaeckkjwtlm", "two": "motdepass\u00e9", "three": "aJ6hzBvGt454B9-osEqLbjueqaeckkjwtlm"}, "text": "aJ6hzBvGt454B9-osEqLbjueqaeckkjwtlm ", "want": "*** "}
+{"values": {"one": "1234567", "two": "motdepass\u00e9"}, "text": "motdepass\u00e9>AccountKey : 9o6G6IuyNIa687bbmqtUWmA4xdbdr-PgIaElRgin motdepass\u00e9=1234567@1234567>", "want": "motdepass\u00e9>AccountKey : *** motdepass\u00e9=1234567@1234567>"}
+{"values": {}, "text": "Authorization: Bearer J8kYYVqrkk6MDRsyDV74@x\u00a0amqp://sHzaIBaQ_:Osdmmi7XctReu9oLpBlvOFua0U0SSG_ACaHqhPpGcvv7@rabbitmq1:5672/=x&", "want": "Authorization: Bearer ***@x\u00a0amqp://sHzaIBaQ_:***@rabbitmq1:5672/=x&"}
+{"values": {"one": "motdepass\u00e9", "two": "1234567motdepass\u00e9", "three": "password"}, "text": "token=3UPSsc4vRuk2pvsNHYjJ3jk8GbPa.X-API-Key='J2dRn7n8t3_BI231u89RuSXmI0F-hMLnUeDU1Fo'>\"ClientKey\": \"A3VWDwHaRggW5mRkf441dUjyI6t-s-Hb_5RBjnL9\"://", "want": "token=***'J2dRn7n8t3_BI231u89RuSXmI0F-hMLnUeDU1Fo'>\"ClientKey\": \"***\"://"}
+{"values": {}, "text": "https://api.telegram.org/bot2577427233:irOTRMqM9qkcGVCO/sendMessage@Account: S>x, x'", "want": "https://api.telegram.org/bot***/sendMessage@Account: S>x, x'"}
+{"values": {}, "text": "tokens=QlsByn528D78uE00EEoSYVrLRIx0ga7EDY44eGLNN and then x://x-api-key: QuA2ct1ETj8e91w9xqp6HaCEyQrR, access_token=AXSnTQx\"", "want": "tokens=QlsByn528D78uE00EEoSYVrLRIx0ga7EDY44eGLNN and then x://x-api-key: *** access_token=***\""}
+{"values": {}, "text": "Authorization: Bearer oK-_aQOwMqGdBW485AFq2S3Bezw_, x>token=qbvbuT_N52UXPn-bW5lfbCMbmrMT.accountkey=rsDu&Account: X0OI, ", "want": "Authorization: Bearer ***, x>token=***&Account: X0OI, "}
+{"values": {"one": "QRnc6UG1E"}, "text": "\"ClientKey\": \"FWA6vm97GgNnvIroraATgqxduc3Vzw\">QRnc6UG1E\u00a0QRnc6UG1E>QRnc6UG1E.", "want": "\"ClientKey\": \"***\">***\u00a0***>***."}
+{"values": {"one": "1234567", "two": "motdepass\u00e9"}, "text": "Authorization: Bearer R9jg0mtTkiUFLdzAuthorization: Bearer _3dPOzUfSxLci873r8lgJ2potvkmtEkw2:", "want": "Authorization: Bearer ***: Bearer ***:"}
+{"values": {"one": "motdepass\u00e9", "two": "ulqeddqmotdepass\u00e9", "three": "password"}, "text": "token=password@motdepass\u00e9.\"ClientKey\": \"w_xYORiwL3PnVZTwX35hVfiKmBI1\"@", "want": "token=***\"ClientKey\": \"***\"@"}
+{"values": {"one": "buptbnfcregi", "two": "password"}, "text": "password\u00e9 password=", "want": "password\u00e9 password="}
+{"values": {}, "text": "REFRESH_TOKEN=xY4jhgTyEaJEzoGDawUz49OuoJECDvqKeVE7-Wf\u00a0x:x user:pzYlKQ4L61rm1PE3D@host.", "want": "REFRESH_TOKEN=***\u00a0x:x user:pzYlKQ4L61rm1PE3D@host."}
+{"values": {}, "text": "x\u00e9 authorization=bearer+Do6 and then ", "want": "x\u00e9 authorization=bearer+*** and then "}
+{"values": {"one": "HCEYB7DBe03q", "two": "1234567", "three": "1234567"}, "text": "token=7NR0axi8EUcPmHLMegZ2ausbTTwfxO37S089NXyRd7R and then Bearer\u00a0x-api-key: c0gGYb7TDyLR7YxtjG\u00a0accountkey=WOT7slhFLAm7hvyh0'", "want": "token=*** and then Bearer\u00a0***: c0gGYb7TDyLR7YxtjG\u00a0accountkey=WOT7slhFLAm7hvyh0'"}
+{"values": {"one": "jtiowzkvb", "two": "password"}, "text": "Authorization: Bearer ZzKriV6CklnrWYP-SUrU\naccess_token=QtphWp8QOHmZY8X\naccountkey=Fm3mARd9IWmsgj_V://Authorization: Bearer d6KvjHyU1qXtFAn8WeC6z_QRD2jV5ZhP22DFsVU&", "want": "Authorization: Bearer ***\naccess_token=***\naccountkey=Fm3mARd9IWmsgj_V://Authorization: Bearer ***&"}
+{"values": {}, "text": "X-API-Key='zMyxsWWTq44'.accountkey=tfow-ensbgz\"Account: xqzAw7Kj0Mgi\nx.bearer bN181ngEgyaq==\u00e9", "want": "X-API-Key='***'.accountkey=tfow-ensbgz\"Account: xqzAw7Kj0Mgi\nx.bearer ***\u00e9"}
+{"values": {}, "text": "x@x\u00e9 Bearer\u00e9 x x, ", "want": "x@x\u00e9 Bearer\u00e9 x x, "}
+{"values": {}, "text": "tokens=gJRXJ4phHPFr2zF9AEFa7q8urqjYrac9Xs7x33sx:x\"Bearer\u00a0", "want": "tokens=gJRXJ4phHPFr2zF9AEFa7q8urqjYrac9Xs7x33sx:x\"Bearer\u00a0"}
+{"values": {}, "text": "Bearer&x and then x://", "want": "Bearer&x and then x://"}
+{"values": {"one": "password", "two": "password"}, "text": "password, ", "want": "password, "}
+{"values": {"one": "password", "two": "cnnmkjiimdtgarxhpassword", "three": "YhHmeonwrhv4_u9"}, "text": "YhHmeonwrhv4_u9@YhHmeonwrhv4_u9:AccountKey=DdLEdEKon4WmNp5-UdfTszgp_CteBdYWOig9W7po75eY== https://host:47315/a@b=", "want": "***@***:AccountKey=*** https://host:47315/a@b="}
+{"values": {}, "text": "token=4tJrHbS&sk-ant-IWFm7ERaiQFfHs3QXZ-TP6Pl342CDC3XV8, x&x and then \"ClientKey\": \"T2rv-Ov5j3-gda6Xu4AXHcYAMWlGbx\"", "want": "token=***&sk-ant-***, x&x and then \"ClientKey\": \"***\""}
+{"values": {"one": "motdepass\u00e9", "two": "password"}, "text": "amqp://qz4dLAk-0:LYQNZhVcZwBH@rabbitmq1:5672/\u00e9", "want": "amqp://qz4dLAk-0:***@rabbitmq1:5672/\u00e9"}
+{"values": {}, "text": "x>task-ant-3w3tF2EUWx_N8m\u00a0x and then ", "want": "x>task-ant-3w3tF2EUWx_N8m\u00a0x and then "}
+{"values": {"one": "mawlagdvnly", "two": "9d7OOiaPWVDm85BHzDFPlD"}, "text": "bearer jYj==.X-API-Key='Zjqwe2ONOq84mqHsO2LfjWth91b-8LpXM'>9d7OOiaPWVDm85BHzDFPlD and then Account: sem35\u00e9", "want": "bearer ***'Zjqwe2ONOq84mqHsO2LfjWth91b-8LpXM'>*** and then Account: sem35\u00e9"}
+{"values": {"one": "uwlpmdlljiev", "two": "password", "three": "1234567"}, "text": "1234567\"uwlpmdlljiev&1234567\u00a0uwlpmdlljiev@password:", "want": "1234567\"uwlpmdlljiev&1234567\u00a0uwlpmdlljiev@password:"}
+{"values": {}, "text": "x\"x'\"ClientKey\": \"pOUkLpyfeD9ev1BShckFPJ\"@token=8F8jJd422bGc\nx\u00e9", "want": "x\"x'\"ClientKey\": \"***\"@token=***\nx\u00e9"}
+{"values": {}, "text": "https://host:78770/a@b and then user:9@host ", "want": "https://host:78770/a@b and then user:9@host "}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9://AccountKey=v4q1JICERp1UtaDXSWUIu5L7== and then motdepass\u00e9, ", "want": "motdepass\u00e9://AccountKey=*** and then motdepass\u00e9, "}
+{"values": {}, "text": "authorization=bearer+7pyMn4cJ-Twq0cclf_LeXZ_arE1hPsio>Authorization: Bearer cDpej-CZoJ and then x=Nothing to hide\"AccountKey : isjBU1AuXP101Wqilziw94r9GZP-JhONeIolchx7HjkM=", "want": "authorization=bearer+***>Authorization: Bearer *** and then x=Nothing to hide\"AccountKey : ***"}
+{"values": {"one": "1234567", "two": "gmryuarxerixstekw", "three": "motdepass\u00e9"}, "text": "motdepass\u00e9>motdepass\u00e9", "want": "motdepass\u00e9>motdepass\u00e9"}
+{"values": {}, "text": "AccountKey : Z9HW_fiAfWcEmNmzWz2Ns00xhl0 ", "want": "AccountKey : *** "}
+{"values": {"one": "QQj7neOVhX_Q5hgDk9bBPqX", "two": "password"}, "text": "authorization=bearer+ql9nU4\nsk-ant-RUtwtWcSsDezfrV1CpUi7RGS8-60WzHUDn_amh://", "want": "authorization=bearer+***\nsk-ant-***://"}
+{"values": {"one": "vrdstvomz"}, "text": "vrdstvomzX-API-Key='Bu7gmKgAZJ2xpxogkLdUFV5yRsBpYEmER'\n", "want": "vrdstvomzX-API-Key='Bu7gmKgAZJ2xpxogkLdUFV5yRsBpYEmER'\n"}
+{"values": {}, "text": "task-ant-xISquPauKn-E62ZhwCcbgR7OlxLEEo0\"bearer 6gvzq6moW-EiNsU9g7MKgkY4G4xDonfxPp0KOhWpK5w===x>", "want": "task-ant-xISquPauKn-E62ZhwCcbgR7OlxLEEo0\"bearer ***>"}
+{"values": {"one": "1234567", "two": "a51FArl0Q4rEnqd1TseZr-a41234567"}, "text": "bearer tykpK3EIpUcRrzj==:sk-ant-18tz6IaFZAaaKdnIMY3cmnfujKk8u4OodqpR9M_vAccountKey=763CUKcL_cXmasa==.a51FArl0Q4rEnqd1TseZr-a41234567'1234567", "want": "bearer ***:sk-ant-***=763CUKcL_cXmasa==.***'1234567"}
+{"values": {"one": "AIKfutq9r", "two": "hUVBxT"}, "text": "hUVBxT, ", "want": "hUVBxT, "}
+{"values": {"one": "password", "two": "1234567password", "three": "zuiafq"}, "text": "task-ant-QcMzyvr5HN0W2a, zuiafq>Authorization: Bearer Sr46LjA2a_yOJvHoZkemho64-vfmXAsFC422HM8Ydof\u00a0password.\"ClientKey\": \"upMSGdEHs\"\u00e9", "want": "task-ant-QcMzyvr5HN0W2a, zuiafq>Authorization: Bearer ***\u00a0password.\"ClientKey\": \"***\"\u00e9"}
+{"values": {}, "text": "x\"tokens=b-95GZ\nx&https://api.telegram.org/bot3817733865:F7cXemSMwziU5u36FZnFmZ6U1l_U2OxHaw3ATn4h/sendMessage>", "want": "x\"tokens=b-95GZ\nx&https://api.telegram.org/bot***/sendMessage>"}
+{"values": {}, "text": "x:", "want": "x:"}
+{"values": {"one": "motdepass\u00e9", "two": "1234567"}, "text": "https://api.telegram.org/bot4565882934:XoaBpFxpXRHahBBvJBqG/sendMessage\u00e9 Account: dw3sIMgq0dcUw-n91pGCm==, Client: EC6S1sr-jHElmQiB=1234567>Nothing to hide and then ", "want": "https://api.telegram.org/bot***/sendMessage\u00e9 Account: ***, Client: ***1234567>Nothing to hide and then "}
+{"values": {"one": "password"}, "text": "user:HkfRfXeNhBGXye3xYlePSbDdPWl77VgyOiO5m-@host, password'AccountKey=xxQ8FfKUqgo-K3Nf==postgresql://jwikl:jy7qmorLBVuKzsyZ1UifxvZ1-YR6r49/@host\"", "want": "user:HkfRfXeNhBGXye3xYlePSbDdPWl77VgyOiO5m-@host, password'AccountKey=***\""}
+{"values": {"one": "1234567", "two": "password"}, "text": "sk-ant-3m7Qc://1234567\u00e9 sk-ant-JuIi0X_p85J4rLpCS1sja5Xbq6Gf0gU\"", "want": "sk-ant-3m7Qc://1234567\u00e9 sk-ant-***\""}
+{"values": {}, "text": "x://x@x.Authorization: Bearer Jnu28Z_0SK7>authorization=bearer+pSIG16-uNqG4DwqSMDHgKn4_O3xgBz, ", "want": "x://x@x.Authorization: Bearer ***>authorization=bearer+*** "}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9 motdepass\u00e9 motdepass\u00e9:", "want": "motdepass\u00e9 motdepass\u00e9 motdepass\u00e9:"}
+{"values": {}, "text": "x\"", "want": "x\""}
+{"values": {"one": "4RsA4xh"}, "text": "Nothing to hide\u00e9 4RsA4xh\u00e9", "want": "Nothing to hide\u00e9 4RsA4xh\u00e9"}
+{"values": {"one": "ksowqxwfwaytdhagic"}, "text": "AccountKey : baG4BANENyT1TjEXCwLdbX'", "want": "AccountKey : ***'"}
+{"values": {"one": "password"}, "text": "https://host:4267/a@b.x-api-key: UIH3-vdWWYU8TLZiGy2kN2dzDqsNhR0KaU31FVDuhaQ", "want": "https://host:4267/a@b.x-api-key: ***"}
+{"values": {"one": "password"}, "text": "password\nuser:iLYB6O0QKemVUc-behgWHvus_GkZ5Pir@host and then Account: Fcz869s0HJIkbABbwC0AcM2W==, Client: Ac8SiRi7FZonjLbplS8_t0= and then postgresql://G_W:MzMJ3oO/@host&X-API-Key='knw'=", "want": "password\nuser:iLYB6O0QKemVUc-behgWHvus_GkZ5Pir@host and then Account: ***, Client: *** and then postgresql://G_W:MzMJ3oO/@host&X-API-Key='***'="}
+{"values": {}, "text": "https://host:31700/a@b>x, tokens=wQav8vIBskb2dZffdoPo7obyfWnCyJ1vj x'", "want": "https://host:31700/a@b>x, tokens=wQav8vIBskb2dZffdoPo7obyfWnCyJ1vj x'"}
+{"values": {}, "text": "authorization=bearer+dozHuhWuVqIfpx6Z_\"postgresql://7Y:Jz0zOY0GFY_n93pB/@host\u00a0postgresql://Z3I:3XpX3Z7bAtIWMviYdq8/@host\nauthorization=bearer+h8uaFvyOXqajrdKywm0JicwSP9uyI69cb0H and then x, ", "want": "authorization=bearer+***\"postgresql://7Y:Jz0zOY0GFY_n93pB/@host\u00a0postgresql://Z3I:3XpX3Z7bAtIWMviYdq8/@host\nauthorization=bearer+*** and then x, "}
+{"values": {}, "text": "x@token=3a5eZK8VTmkf5msdk_JEhqYSlUG3l1IAELf\u00e9 accountkey=zCS_1Ii9kSFkyH82zc:sk-ant-tWGGYRHsXO1>x@", "want": "x@token=*** accountkey=zCS_1Ii9kSFkyH82zc:sk-ant-***>x@"}
+{"values": {"one": "xrrkjmmnnluncmgpml"}, "text": "\"ClientKey\": \"vah-wIH6FwykaGNvKT4WQAWOk7sy1BoAZL-FMNs\"&REFRESH_TOKEN=RGtDrj1Bi1vB76Id6HX:xrrkjmmnnluncmgpml@Bearer xrrkjmmnnluncmgpml\n", "want": "\"ClientKey\": \"***\"&REFRESH_TOKEN=*** ***\n"}
+{"values": {"one": "rrxcqmembpdutucii", "two": "E31xlkrTrkk64KUFrrErrxcqmembpdutucii", "three": "s7gUEgFwH"}, "text": "s7gUEgFwH'rrxcqmembpdutucii=", "want": "***'***="}
+{"values": {}, "text": "x&Account: Jmc\"", "want": "x&Account: Jmc\""}
+{"values": {"one": "g-C-AWfOeW1CtATC", "two": "5SKUN9", "three": "1234567g-C-AWfOeW1CtATC"}, "text": "g-C-AWfOeW1CtATC:tokens=s5fTXt3A6lfrMESdm\u00e9 tokens=ZYQdijJQAwjXfE3D9LbT4RBN92q1s=", "want": "***:tokens=s5fTXt3A6lfrMESdm\u00e9 tokens=ZYQdijJQAwjXfE3D9LbT4RBN92q1s="}
+{"values": {"one": "mzoesfqr", "two": "password", "three": "LzFczuK3mzoesfqr"}, "text": "Account: JVbj7RMd7zqSk7ZvOWD==, Client: m14_tFRs2B7ahM2uyrj9Nn=mzoesfqr'Authorization: Bearer LYBl and then ", "want": "Account: ***, Client: ***mzoesfqr'Authorization: Bearer *** and then "}
+{"values": {"one": "password", "two": "4ijAlIu", "three": "1234567"}, "text": "password>", "want": "password>"}
+{"values": {"one": "password", "two": "1234567"}, "text": "password ?authorization=BEARER%20DMBkJV22eYADL&x=1\n", "want": "password ?authorization=BEARER%20***&x=1\n"}
+{"values": {"one": "password", "two": "password"}, "text": "password\u00e9 sk-ant-Hl5x6bp6n02Da6S_5Wc3lOe3kscUSzd:password>password and then ", "want": "password\u00e9 sk-ant-***:password>password and then "}
+{"values": {"one": "1234567", "two": "dO8pO7lpAaUn"}, "text": "12345671234567://1234567 AccountKey=3qI3X3a==://Account: a\u00e9", "want": "12345671234567://1234567 AccountKey=*** a\u00e9"}
+{"values": {}, "text": "Bearer\"x, x", "want": "Bearer\"x, x"}
+{"values": {}, "text": "x=task-ant-GZzc9UDDKXvQpabLPSW\nx@x, x and then ", "want": "x=task-ant-GZzc9UDDKXvQpabLPSW\nx@x, x and then "}
+{"values": {}, "text": "sk-ant-iXokOVXQggklJASpvTkDktQh_6Y7Blp6iJyaTHp2Mv ", "want": "sk-ant-*** "}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9motdepass\u00e9"}, "text": "https://api.telegram.org/bot793424899:sR25kOD/sendMessage>motdepass\u00e9motdepass\u00e9\nmotdepass\u00e9=motdepass\u00e9motdepass\u00e9'", "want": "https://api.telegram.org/bot***/sendMessage>***\nmotdepass\u00e9=***'"}
+{"values": {"one": "password"}, "text": "Nothing to hide\u00e9 task-ant-FfE96tkKhOV=", "want": "Nothing to hide\u00e9 task-ant-FfE96tkKhOV="}
+{"values": {}, "text": "bearer htldrI9_== ", "want": "bearer *** "}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9", "three": "passwordmotdepass\u00e9"}, "text": "task-ant-y6TVkt03TTmG3zeTa2usLplsTL52NwxR9TPj\nuser:U1xTT7b_I@hostAccount: dXhLiX10hTh9ny0KHZ_==, Client: 4jBVNm75bM1B542Ck4yGWXDz= ", "want": "task-ant-y6TVkt03TTmG3zeTa2usLplsTL52NwxR9TPj\nuser:U1xTT7b_I@hostAccount: dXhLiX10hTh9ny0KHZ_==, Client: *** "}
+{"values": {}, "text": "x and then ", "want": "x and then "}
+{"values": {"one": "1TNXf-iC2ey50u", "two": "ktkvfenvxgt1TNXf-iC2ey50u"}, "text": "https://host:61960/a@b'1TNXf-iC2ey50u, AccountKey : ANE77MkRdtnkzWH4sZ8zJM26oJbdzleZIh5ebnuvtoken=&", "want": "https://host:61960/a@b'***, AccountKey : ***&"}
+{"values": {"one": "qybkrzdfeoeqqmkele", "two": "1234567", "three": "password"}, "text": "Account: lV_El\u00a01234567.", "want": "Account: lV_El\u00a01234567."}
+{"values": {"one": "password", "two": "password"}, "text": "password:password password, AccountKey : GrYzw8nBEoSBTpTVp0cF-QnBpwy.password", "want": "password:password password, AccountKey : ***"}
+{"values": {}, "text": "Authorization: Bearer MPjrCewuKDUm5Qo7yt, task-ant-4DhoctfnP7gGMaES1J://Bearer:x\u00a0", "want": "Authorization: Bearer ***, task-ant-4DhoctfnP7gGMaES1J://Bearer:x\u00a0"}
+{"values": {"one": "motdepass\u00e9", "two": "1234567"}, "text": "motdepass\u00e9\nmotdepass\u00e9&1234567\"", "want": "motdepass\u00e9\nmotdepass\u00e9&1234567\""}
+{"values": {}, "text": "x'x and then postgresql://u_C3L6pX8-:vGcEYYzWxHSU3CU482DiSQ7PFYcLSaw1nS_L8T/@host'Bearer'token=W5WqQS_LOyZGcO0BsBwnC\u00a0", "want": "x'x and then postgresql://u_C3L6pX8-:vGcEYYzWxHSU3CU482DiSQ7PFYcLSaw1nS_L8T/@host'Bearer'token=***\u00a0"}
+{"values": {}, "text": "https://host:92264/a@bAccount: xHuqbG.https://api.telegram.org/bot440881388:5_tx_wVldTudbIXxCB877vmAc_T_Ow3C3Ks/sendMessage?authorization=BEARER%20OluUk4o28iErFuyCVHbF9g803VfGTB&x=1\u00e9 x:", "want": "https://host:92264/a@bAccount: xHuqbG.https://api.telegram.org/bot***/sendMessage?authorization=BEARER%20***&x=1\u00e9 x:"}
+{"values": {}, "text": "x@", "want": "x@"}
+{"values": {}, "text": "https://host:17359/a@b://x.", "want": "https://host:17359/a@b://x."}
+{"values": {}, "text": "xx, https://host:65061/a@b x postgresql://oC8CafU0:qPomuJr2r-n/@host, ", "want": "xx, https://host:65061/a@b x postgresql://oC8CafU0:qPomuJr2r-n/@host, "}
+{"values": {"one": "xyduqb", "two": "cclmfioqexyduqb", "three": "password"}, "text": "?authorization=BEARER%20K-W-TktRRL5Bl7vxE8TL5pSk5-vuEpgIQayfY&x=1\u00a0", "want": "?authorization=BEARER%20***&x=1\u00a0"}
+{"values": {}, "text": "x, x\n", "want": "x, x\n"}
+{"values": {}, "text": "x\"x\u00a0x\"Account: 9lAEcyJ://x=", "want": "x\"x\u00a0x\"Account: 9lAEcyJ://x="}
+{"values": {"one": "1234567", "two": "KD0qKDAOba0mWo11234567"}, "text": "KD0qKDAOba0mWo11234567&1234567'1234567@", "want": "***&1234567'1234567@"}
+{"values": {"one": "password", "two": "password", "three": "1234567"}, "text": "Nothing to hide\nREFRESH_TOKEN=_wJP-vzWWpkIhO51xWfZstpB2ImvOPoyN2k, password@password.", "want": "Nothing to hide\nREFRESH_TOKEN=*** password@password."}
+{"values": {}, "text": "amqp://Yi:YAdqKBbyGAsC6DHZXZ3Uw@rabbitmq1:5672/\u00e9 Bearer", "want": "amqp://Yi:***@rabbitmq1:5672/\u00e9 Bearer"}
+{"values": {"one": "patalxhiowlmgpef", "two": "rzwiua", "three": "osswiglkhnrcpgfui"}, "text": "osswiglkhnrcpgfui'AccountKey=XSQJD== and then patalxhiowlmgpef\u00e9 patalxhiowlmgpef.osswiglkhnrcpgfui ", "want": "***'AccountKey=*** and then ***\u00e9 ***.*** "}
+{"values": {"one": "password", "two": "motdepass\u00e9"}, "text": "password&AccountKey=6lu_w-eJ76PcMJZwZH6lrONEGaYS5Xm==\n", "want": "password&AccountKey=***\n"}
+{"values": {"one": "upexckwwxipl", "two": "1234567"}, "text": "?authorization=BEARER%20UshnjcxuiML29xIzipl5YL7vc3GhQ5DQtu472e&x=1\"upexckwwxipl>access_token=ySSA5yuFmox9N-kypT6k3Z7X:", "want": "?authorization=BEARER%20***&x=1\"upexckwwxipl>access_token=***"}
+{"values": {}, "text": "x\u00a0x\nx&https://api.telegram.org/bot2898520936:Lfzd5w3HlmWnxzElO2IAgAL2WGTnSnrejBGOr/sendMessage=AccountKey=O_Oha_qYJrpjiZZaRZS-hsVBix4l7swyS2k9==\u00e9", "want": "x\u00a0x\nx&https://api.telegram.org/bot***/sendMessage=AccountKey=***"}
+{"values": {}, "text": "user:fEbqGT7aR6nOAFVV3p_@host>x", "want": "user:fEbqGT7aR6nOAFVV3p_@host>x"}
+{"values": {"one": "password"}, "text": "password\npassword.AccountKey=Tz4ktQFueLp5w1==\nX-API-Key='Q9EiO8YcgJW', ", "want": "password\npassword.AccountKey=***\nX-API-Key='***', "}
+{"values": {"one": "motdepass\u00e9", "two": "1234567"}, "text": "AccountKey : pga6XUKAP1jtW_PK2U5WPB5RK44EHPE1aNvHx ", "want": "AccountKey : *** "}
+{"values": {}, "text": "AccountKey : SJM7Nyiw1AFIVwJih6rD0-EtgRYicLsFbiUiFIc7Q\nx.x&user:eUj0EQQLjFcjNRAue1@host\"Account: 1XWd9t4SCFcZbQXLtn==, Client: EbqwLo5PKo9QWYylH4X=@", "want": "AccountKey : ***\nx.x&user:eUj0EQQLjFcjNRAue1@host\"Account: ***, Client: ***@"}
+{"values": {"one": "1234567"}, "text": "accountkey=j55zbJJW6E4O8KJvoyP45w-F9YdIuq=1234567\ntoken=, 1234567", "want": "accountkey=j55zbJJW6E4O8KJvoyP45w-F9YdIuq=1234567\ntoken=*** 1234567"}
+{"values": {"one": "password"}, "text": "password&password://password&password'", "want": "password&password://password&password'"}
+{"values": {"one": "eugqznnsjogd"}, "text": "X-API-Key='KMRwbL7H9xUyONeFBSm5d'://eugqznnsjogd'Bearer\"bearer 6VAsR-== ", "want": "X-API-Key='***'://eugqznnsjogd'Bearer\"bearer *** "}
+{"values": {}, "text": "x\u00a0x\u00a0Bearer=https://api.telegram.org/bot6226205343:nJZOyvTb/sendMessage x, ", "want": "x\u00a0x\u00a0Bearer=https://api.telegram.org/bot***/sendMessage x, "}
+{"values": {"one": "qucdampkthbsstuab", "two": "motdepass\u00e9qucdampkthbsstuab", "three": "password"}, "text": "access_token=WrEElDDcaJ3d71E4h0lF_ivgAakp and then sk-ant-6lw-jA=", "want": "access_token=*** and then sk-ant-6lw-jA="}
+{"values": {}, "text": "accountkey=kpoRZgP6A0A, x:", "want": "accountkey=kpoRZgP6A0A, x:"}
+{"values": {}, "text": "REFRESH_TOKEN=OHOJOK9VApG8TgIFoDfu3zAmGeX0U, x=Authorization: Bearer dwrPfPysAdC16pngWLyLA\u00e9 accountkey=zvuxFTnEDlZ@x ", "want": "REFRESH_TOKEN=*** x=Authorization: Bearer ***\u00e9 accountkey=zvuxFTnEDlZ@x "}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9\u00a0accountkey=RJiX'", "want": "motdepass\u00e9\u00a0accountkey=RJiX'"}
+{"values": {"one": "password"}, "text": "bearer rObAyWut3jvpbFC89HE6cv_k_wTXKhKT_A0RYYta==\u00e9 password\u00a0password>Account: JnJOhKS_2cw8, Authorization: Bearer z7T-olCF7Uzwratz6\u00a0", "want": "bearer ***\u00e9 password\u00a0password>Account: JnJOhKS_2cw8, Authorization: Bearer ***\u00a0"}
+{"values": {"one": "anatvowssmjst"}, "text": "anatvowssmjst anatvowssmjst\u00a0postgresql://rNI1o:_GfPO/@host&", "want": "anatvowssmjst anatvowssmjst\u00a0postgresql://rNI1o:_GfPO/@host&"}
+{"values": {}, "text": "user:ZJcNCxUyA@host=", "want": "user:ZJcNCxUyA@host="}
+{"values": {"one": "password", "two": "ypoesfnvtagmqqvzq"}, "text": "tokens=tWvV5'sk-ant-umhrhQ7KI_FXYr0FU5OQSXKXUMwNc&https://api.telegram.org/bot8376657372:OQs5lV_ng96jEQIuAVuPr2a08OMplbC/sendMessage@", "want": "tokens=tWvV5'sk-ant-***&https://api.telegram.org/bot***/sendMessage@"}
+{"values": {"one": "1234567", "two": "motdepass\u00e91234567"}, "text": "bearer CdSVL7SxA5HB==1234567 motdepass\u00e91234567://amqp://XJnsslXMle:KAWX@rabbitmq1:5672/ ", "want": "bearer *** ***://amqp://XJnsslXMle:***@rabbitmq1:5672/ "}
+{"values": {}, "text": "x\u00e9 AccountKey : oAQREQcjUiFMtqfZXf5SmXTEJpmAc4BKsCL7W1M x>REFRESH_TOKEN=tSMb7YiW3-r4KbGkUdu80gH1gpuCGFtqezEJDsR\u00e9", "want": "x\u00e9 AccountKey : *** x>REFRESH_TOKEN=***"}
+{"values": {"one": "password"}, "text": "sk-ant-DNKH57yoy9WV1u3agxk297PtfrZlE5GHKX://Nothing to hide and then ", "want": "sk-ant-***://Nothing to hide and then "}
+{"values": {}, "text": "Bearer\n", "want": "Bearer\n"}
+{"values": {"one": "KMp57T"}, "text": "access_token=xU9OwG1zXQA6Iismndtyll0pmi-DqYzyZB628cY_1S=Authorization: Bearer 3BlmQ0L3:KMp57T ", "want": "access_token=*** Bearer ***:KMp57T "}
+{"values": {"one": "motdepass\u00e9", "two": "1234567", "three": "passwordmotdepass\u00e9"}, "text": "authorization=bearer+VR65\"1234567://token=f17KjYt0-7fhxuyKtQl2lUbPF9 motdepass\u00e9://\"ClientKey\": \"IF9WNmSvccK4rlPH\" ", "want": "authorization=bearer+***\"1234567://token=*** motdepass\u00e9://\"ClientKey\": \"***\" "}
+{"values": {"one": "motdepass\u00e9", "two": "4LXUkM0FohDSMTSDN"}, "text": "amqp://vA_RlFnS:gBSQJn9u1baiP31y_lEOvz@rabbitmq1:5672/ and then motdepass\u00e9://4LXUkM0FohDSMTSDN>4LXUkM0FohDSMTSDN.token=ONkGeBFs-K2b-lvc-_cMriuQ7B1yb2\u00e9", "want": "amqp://vA_RlFnS:***@rabbitmq1:5672/ and then motdepass\u00e9://***>***.token=***"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9"}, "text": "AccountKey : yNaiN9g3mpPmLljo8U-3dckIw32fMT3sZ8AKwv=token=BiHTS", "want": "AccountKey : ***"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9"}, "text": "REFRESH_TOKEN=fKGo-UbYOL9omCPoCzgVxXo, ", "want": "REFRESH_TOKEN=*** "}
+{"values": {}, "text": "x\u00e9", "want": "x\u00e9"}
+{"values": {}, "text": "x\"ClientKey\": \"RGR1Db3QWL6EkS\"\"x&x>", "want": "x\"ClientKey\": \"***\"\"x&x>"}
+{"values": {}, "text": "x, ", "want": "x, "}
+{"values": {}, "text": "x.x&x and then ", "want": "x.x&x and then "}
+{"values": {}, "text": "https://host:21362/a@b@x@Authorization: Bearer 6aG7gw\"", "want": "https://host:21362/a@b@x@Authorization: Bearer ***\""}
+{"values": {"one": "1234567", "two": "qtlofci", "three": "tbzctidoj"}, "text": "tbzctidoj\nAccount: 4sCGP1aaKHXQT5kBcSozoKR==, Client: Mte27xdwrnmb7v8tBHPcd8r=1234567\u00e9", "want": "tbzctidoj\nAccount: ***, Client: ***1234567\u00e9"}
+{"values": {}, "text": "https://host:53360/a@b, x@Account: lBDKmSHQchzLX_==, Client: UEAWiYerDZgW-xODMMfCMOtk=://", "want": "https://host:53360/a@b, x@Account: lBDKmSHQchzLX_==, Client: ***://"}
+{"values": {}, "text": "sk-ant-UqNghdzJ1zfr9j_9qnnw_yFQkN7bn_wjv, \"ClientKey\": \"ce9tOtig_c1Oc1h9_W5BciHpHL1h7I_oALob3GHqhoG\"@accountkey=j0gVVxUdLcqfe3ar9GHH5UYvNXOO\u00a0x\u00e9", "want": "sk-ant-***, \"ClientKey\": \"***\"@accountkey=j0gVVxUdLcqfe3ar9GHH5UYvNXOO\u00a0x\u00e9"}
+{"values": {}, "text": "sk-ant-zhWon5qecBLRbf\"AccountKey=cE1tpdUmazrkxyWWXsG9==.", "want": "sk-ant-***\"AccountKey=***"}
+{"values": {"one": "password", "two": "1234567password", "three": "1234567"}, "text": "1234567password:AccountKey=gR_vm2Z8uMBeTQA0NGeVmkUqu9I==1234567\n", "want": "***:AccountKey=***\n"}
+{"values": {"one": "wuintxestegamvcjja", "two": "motdepass\u00e9wuintxestegamvcjja", "three": "1234567"}, "text": "token=ICzLR670Hr5Dj5:1234567'", "want": "token=***'"}
+{"values": {"one": "cvrfdes"}, "text": "https://host:42613/a@b\"Account: YCB1xEDEEX7W2f==, Client: vVaabkitz8RAEWJgNkhEL=.Account: kmx5, AccountKey : f7V4Z1P2LPDt5TKwhLCmBdjCrUO7OBQr0&cvrfdes\"", "want": "https://host:42613/a@b\"Account: YCB1xEDEEX7W2f==, Client: ***.Account: kmx5, AccountKey : ***&cvrfdes\""}
+{"values": {"one": "cmdnucaiyj", "two": "password"}, "text": "password:", "want": "password:"}
+{"values": {}, "text": "x:x, postgresql://rNR7yQ3G:1Cigwquxe/@host, ", "want": "x:x, postgresql://rNR7yQ3G:1Cigwquxe/@host, "}
+{"values": {"one": "password"}, "text": "AccountKey : YvbgYQZ1HRoP2BdpIOk19WyzvmOGhRso_tOjOk=passwordsk-ant-N-XUlXG\"", "want": "AccountKey : ***\""}
+{"values": {}, "text": "accountkey=yErogTd@", "want": "accountkey=yErogTd@"}
+{"values": {}, "text": "?authorization=BEARER%20l2CQqVhcu5svT2rsCLljXuYS9v6oxDytK&x=1>token=8zduPOVCCSzCOyxFuzmgc-pJ3KD09d3sRG16ZwsW7O>", "want": "?authorization=BEARER%20***&x=1>token=***>"}
+{"values": {"one": "password", "two": "motdepass\u00e9password", "three": "1234567password"}, "text": "motdepass\u00e9password>user:dpf8KSWtuKZeV@host\u00e9 ?authorization=BEARER%20zTJbUkNSoe4hIWz196GXe-DmeygOE4UAvJbp&x=1'", "want": "***>user:dpf8KSWtuKZeV@host\u00e9 ?authorization=BEARER%20***&x=1'"}
+{"values": {}, "text": "x\u00e9 token=Lx52IIaCWx postgresql://GZ9liek:jZXJ-Ph2tkhE-hVz12-0tgwYb7vqVVHKv/@host&\"ClientKey\": \"XVlgefGbqdzV8Qs0aCwezUY0uW86lRYcgUrRWKi\"'", "want": "x\u00e9 token=*** postgresql://GZ9liek:jZXJ-Ph2tkhE-hVz12-0tgwYb7vqVVHKv/@host&\"ClientKey\": \"***\"'"}
+{"values": {}, "text": "Account: I13Da9 and then Authorization: Bearer gAnN5ak\"x&x:", "want": "Account: I13Da9 and then Authorization: Bearer ***\"x&x:"}
+{"values": {"one": "1234567", "two": "motdepass\u00e9"}, "text": "motdepass\u00e9://", "want": "motdepass\u00e9://"}
+{"values": {"one": "nqdxorx", "two": "ihyoygmrvqkhbeoyanqdxorx", "three": "password"}, "text": "bearer I2v5K1n4M1aVmBFF7Xbvqawp==AccountKey=499yv==nqdxorx\u00e9", "want": "bearer ***\u00e9"}
+{"values": {}, "text": "AccountKey : 3aKbRyQtgNpNy8quqmehwAccountKey : b3zXIZAOMqINzR_5QEX4LBo1rJUHjzz\n", "want": "AccountKey : *** : b3zXIZAOMqINzR_5QEX4LBo1rJUHjzz\n"}
+{"values": {"one": "_Ivfw2sdpo0Ca94x84qEA5Yh"}, "text": "_Ivfw2sdpo0Ca94x84qEA5Yh@", "want": "***@"}
+{"values": {"one": "abnwkhxpswkkqmgo", "two": "password"}, "text": "password\u00a0sk-ant-Rx and then ", "want": "password\u00a0sk-ant-Rx and then "}
+{"values": {}, "text": "https://host:37998/a@bpostgresql://km6ScP:tcagtK5vK8WTnKoJToxwBcpRMYig3QLjcOfvyrD/@host x.", "want": "https://host:37998/a@bpostgresql://km6ScP:tcagtK5vK8WTnKoJToxwBcpRMYig3QLjcOfvyrD/@host x."}
+{"values": {"one": "i0RCoAwNsXZe5hU03pw", "two": "lqzffzxtzfi0RCoAwNsXZe5hU03pw", "three": "bfovoovatai"}, "text": "token=\ntoken=F5k@bfovoovatai\"", "want": "token=\ntoken=***\""}
+{"values": {"one": "eoppxgwxsizgqiife", "two": "aszskyec"}, "text": "\"ClientKey\": \"K-nsKhlC5n1y\", amqp://JKkv4MRho:OKX3fs_G1E0oFqIH3OeVnW_LfI@rabbitmq1:5672/ aszskyecaccess_token=uyWG3pkIKr>postgresql://-f4:1BfPOya_E7g_thuUGqJhRj2ECLsPiB/@host@", "want": "\"ClientKey\": \"***\", amqp://JKkv4MRho:***@rabbitmq1:5672/ aszskyecaccess_token=uyWG3pkIKr>postgresql://-f4:1BfPOya_E7g_thuUGqJhRj2ECLsPiB/@host@"}
+{"values": {"one": "motdepass\u00e9", "two": "elwvpzcpjceortqwfd"}, "text": "elwvpzcpjceortqwfd&motdepass\u00e9:elwvpzcpjceortqwfd'elwvpzcpjceortqwfd>", "want": "***&motdepass\u00e9:***'***>"}
+{"values": {}, "text": "x", "want": "x"}
+{"values": {}, "text": "x https://api.telegram.org/bot2860037053:MkXb8A2FdUL9k0O6CVQ4R-7iBQR/sendMessage.bearer hdcpisb4ZhvkyfkLK1ZmbwsHu== xx&", "want": "x https://api.telegram.org/bot***/sendMessage.bearer *** xx&"}
+{"values": {"one": "5DddjyXzNSj", "two": "motdepass\u00e9", "three": "nD_ddAFMhLaLmC8kn_xd5DddjyXzNSj"}, "text": "task-ant-6\u00e9 x-api-key: fJjJGkb6wOGqVhn\u00a0", "want": "task-ant-6\u00e9 x-api-key: ***\u00a0"}
+{"values": {"one": "password", "two": "miuexdpassword", "three": "1234567password"}, "text": "accountkey=XfNwjcvyD>1234567password miuexdpassword, password'", "want": "accountkey=XfNwjcvyD>*** miuexdpassword, password'"}
+{"values": {}, "text": "X-API-Key='PhugkeEqh'@X-API-Key='TyVPD8V50mhrW7OyarWV'\u00e9", "want": "X-API-Key='***'@X-API-Key='***'\u00e9"}
+{"values": {}, "text": "task-ant-WqvCShQeZqagagH9CUWPDck=x-api-key: a2FizTJK6KHoxgPyw4CFkLlyb3cN9xDPWRXuNNYH3s\"", "want": "task-ant-WqvCShQeZqagagH9CUWPDck=x-api-key: ***\""}
+{"values": {"one": "1234567"}, "text": "1234567, ", "want": "1234567, "}
+{"values": {"one": "oqgkzebcy"}, "text": "task-ant-Foqgkzebcy://postgresql://7:NtilY0O7jjdJNcJK0QwEy-h29ZZyzWyd4gIUg/@host\noqgkzebcy@oqgkzebcy.", "want": "task-ant-Foqgkzebcy://postgresql://7:NtilY0O7jjdJNcJK0QwEy-h29ZZyzWyd4gIUg/@host\noqgkzebcy@oqgkzebcy."}
+{"values": {"one": "motdepass\u00e9", "two": "1234567"}, "text": "bearer 5mI448xsxyJYbr0EuJXuHl9AlIE==\u00e9 token==", "want": "bearer ***\u00e9 token=***"}
+{"values": {}, "text": "x://Account: 9QAYGwb8UN9cSgdxUHKK==, Client: K0NWNqwQZjHzFJBhAZ2copjA=x and then Nothing to hide and then ", "want": "x://Account: ***, Client: ***x and then Nothing to hide and then "}
+{"values": {}, "text": "sk-ant-jPB_aeeZttz-0tLpSnz=x and then ", "want": "sk-ant-***=x and then "}
+{"values": {"one": "1234567"}, "text": "Nothing to hide.1234567>1234567'", "want": "Nothing to hide.1234567>1234567'"}
+{"values": {}, "text": "AccountKey : xpz5n6ZIhej7zpY3Q5yEmHSeElLQb:", "want": "AccountKey : ***"}
+{"values": {}, "text": "postgresql://xnSldS5:bZiPSfMRtxYr1-m22kIrQKFMB/@host\u00e9 x@", "want": "postgresql://xnSldS5:bZiPSfMRtxYr1-m22kIrQKFMB/@host\u00e9 x@"}
+{"values": {"one": "motdepass\u00e9", "two": "password"}, "text": "Account: fZVwMYK\npassword://bearer jgttGb1WGWyL-t5t1BYx5EoXekQ4rDpzb==\u00a0motdepass\u00e9\u00a0password.", "want": "Account: fZVwMYK\npassword://bearer ***\u00a0motdepass\u00e9\u00a0password."}
+{"values": {}, "text": "task-ant-2dijUfuVv6ezg08VTtP33PB6dD0\"user:9motkwek@host\nbearer NJcsODIuTg65Pdp==user:VD_QYp_PsawCStX0hQiJ4fwydZUB8@host\u00e9", "want": "task-ant-2dijUfuVv6ezg08VTtP33PB6dD0\"user:9motkwek@host\nbearer ***:VD_QYp_PsawCStX0hQiJ4fwydZUB8@host\u00e9"}
+{"values": {"one": "password", "two": "motdepass\u00e9password", "three": "1234567"}, "text": "motdepass\u00e9password>motdepass\u00e9password\n", "want": "***>***\n"}
+{"values": {"one": "BEFti-_42aNGnefgY2X", "two": "passwordBEFti-_42aNGnefgY2X", "three": "WQf31IXCOhpf0rt0K6usBEFti-_42aNGnefgY2X"}, "text": "\"ClientKey\": \"We7DQi99kOl_1hcWllO\" WQf31IXCOhpf0rt0K6usBEFti-_42aNGnefgY2X\"WQf31IXCOhpf0rt0K6usBEFti-_42aNGnefgY2X>WQf31IXCOhpf0rt0K6usBEFti-_42aNGnefgY2X\n", "want": "\"ClientKey\": \"***\" ***\"***>***\n"}
+{"values": {"one": "motdepass\u00e9", "two": "XKddb5mnpaH15bh0uJ9HHzSN"}, "text": "motdepass\u00e9=XKddb5mnpaH15bh0uJ9HHzSN'Nothing to hide@motdepass\u00e9, ", "want": "motdepass\u00e9=***'Nothing to hide@motdepass\u00e9, "}
+{"values": {}, "text": "postgresql://3p1XflgiJ1N:arGclq-E4XZHeQFWRYmGq7bUhLZljBCH478Mj/@host\nxpostgresql://B-:QkB6G/@host\nx'x'", "want": "postgresql://3p1XflgiJ1N:arGclq-E4XZHeQFWRYmGq7bUhLZljBCH478Mj/@host\nxpostgresql://B-:QkB6G/@host\nx'x'"}
+{"values": {"one": "motdepass\u00e9"}, "text": "Account: EI41-s1YkabQIQV==, Client: mSmGeIlAvqT2g6McgtAY=, motdepass\u00e9'", "want": "Account: EI41-s1YkabQIQV==, Client: ***, motdepass\u00e9'"}
+{"values": {}, "text": "task-ant-V_4gmZv_6fiFa://", "want": "task-ant-V_4gmZv_6fiFa://"}
+{"values": {}, "text": "x\u00a0", "want": "x\u00a0"}
+{"values": {}, "text": "X-API-Key='EVSdUGw6bSVqop6lSKnDBaKuQdnnmeOKgsjtvld'@user:LU80BTlffpiUdTbNNsRpCWA2YRMCyybhdzIlg4@host\u00a0Account: TH1W38 sk-ant-Y@", "want": "X-API-Key='***'@user:LU80BTlffpiUdTbNNsRpCWA2YRMCyybhdzIlg4@host\u00a0Account: TH1W38 sk-ant-Y@"}
+{"values": {"one": "password", "two": "bdVt2LVOARLveb2jtpAuocq"}, "text": "access_token=vsp1RBjicbY_9tFSl\u00a0authorization=bearer+a7RhnmuvwDka6I8oP&AccountKey : D90HewXRSOCmx91XiVjdGok9gtlB.AccountKey=uBwB==", "want": "access_token=***\u00a0authorization=bearer+***&AccountKey : ***"}
+{"values": {"one": "motdepass\u00e9", "two": "XW2NPh4motdepass\u00e9", "three": "motdepass\u00e9"}, "text": "XW2NPh4motdepass\u00e9, Bearer and then amqp://lh0LNHxJh6Ug:bgVLDX073@rabbitmq1:5672/.", "want": "***, Bearer *** then amqp://lh0LNHxJh6Ug:***@rabbitmq1:5672/."}
+{"values": {"one": "1234567", "two": "bMDMWMIG", "three": "password"}, "text": "bMDMWMIG\u00a0", "want": "bMDMWMIG\u00a0"}
+{"values": {"one": "password", "two": "ynpsuteikicd", "three": "hemlhezlsuy"}, "text": "bearer RMjzV_aoIEn3qYfQD4JN232gVJvt4K1nw1==.", "want": "bearer ***"}
+{"values": {"one": "UsYlSKVqs", "two": "motdepass\u00e9", "three": "7kn5vL172ODE3yfRlSoYrbKzUsYlSKVqs"}, "text": "motdepass\u00e9>task-ant-KsWO ", "want": "motdepass\u00e9>task-ant-KsWO "}
+{"values": {"one": "password", "two": "ooquwzhizpealfommupassword"}, "text": "token=JSmbH_PwkFx'passwordsk-ant-lfqIf4_qYrVl8fwTYJtoken=ht\u00e9", "want": "token=***'passwordsk-ant-lfqIf4_qYrVl8fwTYJtoken=ht\u00e9"}
+{"values": {}, "text": "x, x and then x:x\"", "want": "x, x and then x:x\""}
+{"values": {"one": "motdepass\u00e9", "two": "eyrkfshnznwflpgbcx"}, "text": "eyrkfshnznwflpgbcx\u00e9 motdepass\u00e9>", "want": "***\u00e9 motdepass\u00e9>"}
+{"values": {"one": "1234567", "two": "fnresc"}, "text": "token=hehBz4HkAja2p8GRYVCt5B.fnresc@https://api.telegram.org/bot5810952296:TppPfRY3S/sendMessage\u00e9 fnresc>fnresc&", "want": "token=*** fnresc>fnresc&"}
+{"values": {"one": "motdepass\u00e9"}, "text": "https://host:74115/a@b", "want": "https://host:74115/a@b"}
+{"values": {}, "text": "AccountKey=TQNb==.", "want": "AccountKey=***"}
+{"values": {}, "text": "x.x\"", "want": "x.x\""}
+{"values": {}, "text": "user:zaD5Vp7yGEGTD9SI@host://tokens=kMqXSIcB:x, ", "want": "user:zaD5Vp7yGEGTD9SI@host://tokens=kMqXSIcB:x, "}
+{"values": {}, "text": "x-api-key: Yq8IN4LJRUyH2Dnc3rXMBdzvh x.x\u00e9 https://api.telegram.org/bot5814328861:4quD75JE1OD17Ll76G2OXQ2gaZuKhf/sendMessage@", "want": "x-api-key: *** x.x\u00e9 https://api.telegram.org/bot***/sendMessage@"}
+{"values": {"one": "password"}, "text": "password://", "want": "password://"}
+{"values": {}, "text": "AccountKey : tZ9mLiNYqu_7bgLjxtN and then x and then ", "want": "AccountKey : *** and then x and then "}
+{"values": {}, "text": "tokens=0C1dBbfZKsKKZntP9tci2GJqXVf6v", "want": "tokens=0C1dBbfZKsKKZntP9tci2GJqXVf6v"}
+{"values": {}, "text": "x\naccountkey=WtxS3Yz@AccountKey=D8fdvfAWBqRVGGYiA8WwRWquwWtGlej45=='", "want": "x\naccountkey=WtxS3Yz@AccountKey=***'"}
+{"values": {"one": "password", "two": "vtreevZguv0EKpAdTBJ"}, "text": "?authorization=BEARER%20Ul4kKWUhzhzgvMPPodXmy50tDXtmsWjre56&x=1:https://api.telegram.org/bot1408641302:EKQGO/sendMessage=amqp://a1WWb:Zm5Ym02S@rabbitmq1:5672/ and then https://api.telegram.org/bot1867150513:cJfgE4ke8zglQ-z/sendMessage@", "want": "?authorization=BEARER%20***&x=1:https://api.telegram.org/bot***/sendMessage=amqp://a1WWb:***@rabbitmq1:5672/ and then https://api.telegram.org/bot***/sendMessage@"}
+{"values": {"one": "1234567"}, "text": "1234567\n", "want": "1234567\n"}
+{"values": {"one": "password"}, "text": "tokens=kiGqWS1ZU5vdkVUG5rc64-\npassword and then \"ClientKey\": \"zgN\"&password\"postgresql://X7HLgzg4UWf:6cv1ccmHfcCiI5n2seDO4bv4Erw6p/@host://", "want": "tokens=kiGqWS1ZU5vdkVUG5rc64-\npassword and then \"ClientKey\": \"***\"&password\"postgresql://X7HLgzg4UWf:6cv1ccmHfcCiI5n2seDO4bv4Erw6p/@host://"}
+{"values": {"one": "kswwgbyvqliyl", "two": "password", "three": "password"}, "text": "tokens=pQNxsnmpk0&sk-ant-MrAPI4-TaIVX-nMsr=authorization=bearer+HpYm0://", "want": "tokens=pQNxsnmpk0&sk-ant-***=authorization=bearer+***"}
+{"values": {}, "text": "user:xhGfinNXkc@host&x://Bearer\u00e9", "want": "user:xhGfinNXkc@host&x://Bearer\u00e9"}
+{"values": {"one": "pyIBjcSKjLOK1-M_ylR", "two": "0CgR-DFkhRF3w"}, "text": "pyIBjcSKjLOK1-M_ylRbearer K0Fz15wnR5Cqige==\"0CgR-DFkhRF3w:?authorization=BEARER%20N84gzFWeMBjjICDKM6vuGrqX3X2-pIPro3FkZL0fMNK&x=1\n", "want": "***bearer ***\"***:?authorization=BEARER%20***&x=1\n"}
+{"values": {"one": "motdepass\u00e9", "two": "7WMZopGPhO7mdc_"}, "text": "https://api.telegram.org/bot2582088778:VZM6d8ywTor0HMQrL7-mAxpUetaVit7y34Lr8-QG/sendMessage:https://host:53535/a@b'motdepass\u00e9 and then access_token=CrUZxsD8hz-5UFh-zAS5U7t.7WMZopGPhO7mdc_>", "want": "https://api.telegram.org/bot***/sendMessage:https://host:53535/a@b'motdepass\u00e9 and then access_token=***>"}
+{"values": {"one": "motdepass\u00e9", "two": "motdepass\u00e9"}, "text": "postgresql://ar-9Vh:D1Vxo45G-5tlxmXPgoPY_GMIRsun3AUw7F68iVaN/@host and then authorization=bearer+4eYRAwJ=motdepass\u00e9 X-API-Key='ulyvUsgpbgQONIOkMNrk1zo84XupNcsjfNkpq7', ", "want": "postgresql://ar-9Vh:D1Vxo45G-5tlxmXPgoPY_GMIRsun3AUw7F68iVaN/@host and then authorization=bearer+*** X-API-Key='***', "}
+{"values": {}, "text": "x>Bearer.x.", "want": "x>Bearer.x."}
+{"values": {}, "text": "x:x\u00e9", "want": "x:x\u00e9"}
+{"values": {"one": "VRfTl_CB-QjXl6P3Y4y"}, "text": "bearer 1pyl==@VRfTl_CB-QjXl6P3Y4y>https://api.telegram.org/bot3684453532:O5V_lewDT/sendMessage\u00e9 AccountKey : 88gQH8uV82D_fczbqQ62FDrtsCkvT\u00a0", "want": "bearer ***@***>https://api.telegram.org/bot***/sendMessage\u00e9 AccountKey : ***\u00a0"}
+{"values": {}, "text": "postgresql://TN_hP9:oGn-F52L7TXxTU8OZtY7k0M3WZuM/@host, x=Nothing to hide.", "want": "postgresql://TN_hP9:oGn-F52L7TXxTU8OZtY7k0M3WZuM/@host, x=Nothing to hide."}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9", "want": "motdepass\u00e9"}
+{"values": {"one": "hq2L-vnFjYyBAv"}, "text": "amqp://jdv:7r8DZXfQZiN1t0nVrP_OMT@rabbitmq1:5672/\u00a0AccountKey : QrUGSHQK66Layq4Xj@hq2L-vnFjYyBAv@", "want": "amqp://jdv:***@rabbitmq1:5672/\u00a0AccountKey : ***"}
+{"values": {}, "text": "task-ant-PqZ1yUVuU4HwOaU4Xj", "want": "task-ant-PqZ1yUVuU4HwOaU4Xj"}
+{"values": {}, "text": "x-api-key: Yrorzu\n", "want": "x-api-key: ***\n"}
+{"values": {}, "text": "x:x.", "want": "x:x."}
+{"values": {}, "text": "REFRESH_TOKEN=ZH-O9bGBgJ93rnaZ-Yp\u00a0amqp://I6WdgoK:_4LgmsU8eTMB4h7SCfCiA@rabbitmq1:5672/ x\u00e9 x x, ", "want": "REFRESH_TOKEN=***\u00a0amqp://I6WdgoK:***@rabbitmq1:5672/ x\u00e9 x x, "}
+{"values": {}, "text": "x\nAccount: ZVhQdinqy3aLAexyV2IE==, Client: nTPqTdh8oN4wVvK2urOEQm1=://x://x\u00a0", "want": "x\nAccount: ***, Client: ***://x://x\u00a0"}
+{"values": {"one": "LWvaER_SO4P8tA"}, "text": "token=C7gY3WUOALsnfQ:LWvaER_SO4P8tA accountkey=xrD11d and then LWvaER_SO4P8tA, Bearer", "want": "token=*** accountkey=xrD11d and then ***, Bearer"}
+{"values": {}, "text": "x x\nx@x\u00e9 x=", "want": "x x\nx@x\u00e9 x="}
+{"values": {}, "text": "x-api-key: bXCBOJeIvyu1hjk0-vd5u-E-SZKhlZf08uEUvNT:", "want": "x-api-key: ***"}
+{"values": {"one": "YU5rHmiOt6Z0QL", "two": "password", "three": "wfdezpdzqYU5rHmiOt6Z0QL"}, "text": "wfdezpdzqYU5rHmiOt6Z0QL\u00e9 bearer 4E4178iK8U4Scsks3s0== and then ", "want": "***\u00e9 bearer *** and then "}
+{"values": {}, "text": "user:4wJrSBHEEGyXyZJKBxePC@host, x=Bearer\"AccountKey : zNX4CmwaoHXLAnPNUTSuh and then ", "want": "user:4wJrSBHEEGyXyZJKBxePC@host, x=Bearer\"AccountKey : *** and then "}
+{"values": {"one": "ykgFB0cwL9", "two": "F2fp7ehQyF", "three": "uy77Z4bUuiOGBFRDYKN"}, "text": "access_token=r6bRb0imrvNxHmWgYrVGpz8jJDLn11HWVX'", "want": "access_token=***'"}
+{"values": {}, "text": "x.x\u00a0", "want": "x.x\u00a0"}
+{"values": {"one": "password"}, "text": "?authorization=BEARER%20G96NKGy2VClZFx2bCKPyVkTyw&x=1\u00e9 ?authorization=BEARER%206Hi75pZE&x=1, password password\naccess_token=jwwVerN-hMFL672DJyCBEm89rn9Mk__JHIn'", "want": "?authorization=BEARER%20***&x=1\u00e9 ?authorization=BEARER%20***&x=1, password password\naccess_token=***'"}
+{"values": {"one": "password"}, "text": "amqp://8HLxiZX:sI1fLArSO9EWcjLxJ4JPWWCj-aUhnx6@rabbitmq1:5672/://", "want": "amqp://8HLxiZX:***@rabbitmq1:5672/://"}
+{"values": {}, "text": "x and then x-api-key: Xujdw-yjwsblGmtN57ocPUkZJIJSm0e@authorization=bearer+Nv4I159AgU\n", "want": "x and then x-api-key: ***\n"}
+{"values": {"one": "zggdpbljnpbol"}, "text": "zggdpbljnpbol=zggdpbljnpbol, ", "want": "zggdpbljnpbol=zggdpbljnpbol, "}
+{"values": {"one": "iqfnduxsxsyjgeby", "two": "password", "three": "kUAlhu"}, "text": "task-ant-UsiV4RKW3Paa9Za5sfFo8IL8mU'", "want": "task-ant-UsiV4RKW3Paa9Za5sfFo8IL8mU'"}
+{"values": {"one": "1234567"}, "text": "1234567:tokens=zBzpWcS2K8qmLdPk-Gjh1CsQR6M24v-H&access_token=mXlVV7ZYKv8JoY'", "want": "1234567:tokens=zBzpWcS2K8qmLdPk-Gjh1CsQR6M24v-H&access_token=***'"}
+{"values": {}, "text": "Bearer'accountkey=Vadlvu8Pc4DYHB0wBtH8_bP7lXrpEYFaoVcp\u00e9", "want": "Bearer'accountkey=Vadlvu8Pc4DYHB0wBtH8_bP7lXrpEYFaoVcp\u00e9"}
+{"values": {"one": "xppynub", "two": "1234567"}, "text": "1234567\nxppynub\u00a0task-ant-0Ay-eMmL0prT2BsAMytp=amqp://06:ADV8VPG_MHWmocIdIsRYS_eD1jCWaPl66S0M4i0@rabbitmq1:5672/=xppynub\u00a0", "want": "1234567\nxppynub\u00a0task-ant-0Ay-eMmL0prT2BsAMytp=amqp://06:***@rabbitmq1:5672/=xppynub\u00a0"}
+{"values": {}, "text": "Account: RqW121jkd7iWIEba==, Client: 7QZ8TCTcdYUcWf8ccEfc=&REFRESH_TOKEN=dcm_G2XOpJIy9INs6=", "want": "Account: ***, Client: ***&REFRESH_TOKEN=***"}
+{"values": {}, "text": "x&x and then x@AccountKey=_5KXiKqUX7iODZ1lRTfZ_u== x\"", "want": "x&x and then x@AccountKey=*** x\""}
+{"values": {"one": "password"}, "text": "password@", "want": "password@"}
+{"values": {"one": "motdepass\u00e9"}, "text": "Account: qYgM\nREFRESH_TOKEN=5nZwe7csGFa9WLiySebm8Q=token=0WKzU7eMMiax8YkmOHyt4kx\"?authorization=BEARER%201YuuqWv9TV2aF&x=1@", "want": "Account: qYgM\nREFRESH_TOKEN=***\"?authorization=BEARER%20***&x=1@"}
+{"values": {}, "text": "x-api-key: QAVonCv3F-iV'token=J_v0U8SO-wSvF5-yQM1XQ1VGncnusr4>token=0iWvsJcIIEFqk2dnfmFZ9TXzuVP-eTG70\n", "want": "x-api-key: ***'token=***>token=***\n"}
+{"values": {"one": "c-JFeb4wVo", "two": "password", "three": "1234567"}, "text": "postgresql://kxYPKrnC:V/@host.", "want": "postgresql://kxYPKrnC:V/@host."}
+{"values": {"one": "skaaup"}, "text": "skaaup>skaaup=skaaup\u00a0", "want": "skaaup>skaaup=skaaup\u00a0"}
+{"values": {"one": "1234567", "two": "cbsacg", "three": "12345671234567"}, "text": "user:8iZFV3kn0OoqsyrxH@host>cbsacg ", "want": "user:8iZFV3kn0OoqsyrxH@host>cbsacg "}
+{"values": {}, "text": "x\n", "want": "x\n"}
+{"values": {}, "text": "x@x\"sk-ant-bJ0tK_PDtFdXVw_5e\"", "want": "x@x\"sk-ant-***\""}
+{"values": {}, "text": "?authorization=BEARER%20WFsa2w1KWId0EGLpls0UEolTLRIqrkQCToG&x=1=", "want": "?authorization=BEARER%20***&x=1="}
+{"values": {"one": "zapxls"}, "text": "zapxls\u00a0REFRESH_TOKEN=cQ9Tp2gMwg6W1d_g76ltEaQxf7yjke31U_I-zO>zapxls:", "want": "zapxls\u00a0REFRESH_TOKEN=***>zapxls:"}
+{"values": {"one": "1234567", "two": "Zr3iUYI6Ag0", "three": "1234567"}, "text": "user:AurJ-CEG1nFNEoy68d4pw4KKDkcE1BdrfQwmPoua@hostZr3iUYI6Ag0://https://host:30145/a@b&tokens=7wCW3AQQPOqcDGjimJfthbTGSKYwVHy22gA@Zr3iUYI6Ag0.", "want": "user:AurJ-CEG1nFNEoy68d4pw4KKDkcE1BdrfQwmPoua@host***://https://host:30145/a@b&tokens=7wCW3AQQPOqcDGjimJfthbTGSKYwVHy22gA@***."}
+{"values": {"one": "motdepass\u00e9"}, "text": "access_token=XEAmRsgc9X4xi5FeGNr4A7bgA_pCRgxUsaLMStask-ant-OZWgzOyYL694__LS1uJWQNhkD6 and then token=\u00a0", "want": "access_token=*** and then token=\u00a0"}
+{"values": {}, "text": "xtoken='", "want": "xtoken='"}
+{"values": {"one": "jrkjcdfmuhv"}, "text": "Account: AbFegU8ylFDeKWh3xIgPR8==, Client: bwA-cDAojRF_QaEOSSPglhP=, ", "want": "Account: ***, Client: ***, "}
+{"values": {}, "text": "x://", "want": "x://"}
+{"values": {}, "text": "x and then x@task-ant-wt-XS_GGwZvIxsQBmpuY8zoOj2pJpr3P2dExNi>", "want": "x and then x@task-ant-wt-XS_GGwZvIxsQBmpuY8zoOj2pJpr3P2dExNi>"}
+{"values": {}, "text": "x://x, x\u00a0REFRESH_TOKEN=IxxAv9sN5eaJ2jfWUK0wZqBf9H x:", "want": "x://x, x\u00a0REFRESH_TOKEN=*** x:"}
+{"values": {}, "text": "x:Authorization: Bearer F08Ybgjz7k_bgese1F0zCxk\u00e9 x\n", "want": "x:Authorization: Bearer ***\u00e9 x\n"}
+{"values": {}, "text": "token=@x\"x\nuser:mL3Bn8Fvv7WnPxv8UykWVhC0PPu_R@host@x.", "want": "token=***\"x\nuser:mL3Bn8Fvv7WnPxv8UykWVhC0PPu_R@host@x."}
+{"values": {}, "text": "user:eOwxHJ_af@host\nNothing to hide\nx&", "want": "user:eOwxHJ_af@host\nNothing to hide\nx&"}
+{"values": {"one": "oauijhbgzwjcukwakl", "two": "vriryq"}, "text": "oauijhbgzwjcukwakl\u00e9 vriryq and then ", "want": "***\u00e9 vriryq and then "}
+{"values": {}, "text": "x and then x\u00a0x@x-api-key: 68De4UQxWv5A\u00e9", "want": "x and then x\u00a0x@x-api-key: ***"}
+{"values": {"one": "hnoliymjmjwlqkomjj", "two": "cntymmmvdlukgrhfx", "three": "criwbzfphxftsnhnoliymjmjwlqkomjj"}, "text": "X-API-Key='S6S5tPRSuI9Bt4g_9qRJv6R1Lw1sxYZtr2mDdBnwVdCE'\u00e9 hnoliymjmjwlqkomjj>user:V@host\"", "want": "X-API-Key='***'\u00e9 ***>user:V@host\""}
+{"values": {}, "text": "https://api.telegram.org/bot5954644784:slpHM308cpJ1KfYNFUDEFW4m2RVGlHH0Fk9S/sendMessage@x\u00e9", "want": "https://api.telegram.org/bot***/sendMessage@x\u00e9"}
+{"values": {"one": "1koFlq6IjTp9F", "two": "1234567"}, "text": "1234567>", "want": "1234567>"}
+{"values": {}, "text": "x.x ", "want": "x.x "}
+{"values": {}, "text": "token=C9MdyeB@x@x=x, token=", "want": "token=*** token="}
+{"values": {"one": "1234567", "two": "password1234567", "three": "fvQP0naOhTexEub1234567"}, "text": "X-API-Key='8DmE4QOX7HpPPw_'&Bearer", "want": "X-API-Key='***'&Bearer"}
+{"values": {"one": "-vvTQ97"}, "text": "-vvTQ97>", "want": "-vvTQ97>"}
+{"values": {}, "text": "bearer 3DO_7==\"BearerREFRESH_TOKEN=bM9QBPzHdex8MaPPCJGMOnH1qT8SwHFqJ://", "want": "bearer ***\"BearerREFRESH_TOKEN=bM9QBPzHdex8MaPPCJGMOnH1qT8SwHFqJ://"}
+{"values": {"one": "biqqsxtjrd"}, "text": "biqqsxtjrd@tokens=ulB2g0SV1fgXH-24g1F-ZVl_GLruh'Bearer://biqqsxtjrd:biqqsxtjrd and then ", "want": "biqqsxtjrd@tokens=ulB2g0SV1fgXH-24g1F-ZVl_GLruh'Bearer://biqqsxtjrd:biqqsxtjrd and then "}
+{"values": {}, "text": "x-api-key: sN6Jz0Igp6JP0Bof4--LnV5CvY4Vwm_ok'x\"x and then amqp://KdA:ROfu_@rabbitmq1:5672/ and then x", "want": "x-api-key: ***'x\"x and then amqp://KdA:***@rabbitmq1:5672/ and then x"}
+{"values": {}, "text": "X-API-Key='8YIpBiVjHLocAWglnVGPQrr':https://api.telegram.org/bot5910267079:DD7vZuX/sendMessagex\u00a0x:", "want": "X-API-Key='***':https://api.telegram.org/bot***/sendMessagex\u00a0x:"}
+{"values": {"one": "LCMY51gR4", "two": "password"}, "text": "authorization=bearer+U6isArAyo2hc8RI ", "want": "authorization=bearer+*** "}
+{"values": {}, "text": "token=, ", "want": "token=*** "}
+{"values": {"one": "password", "two": "Tf6dVQ1HFbUHXq_EY"}, "text": "Tf6dVQ1HFbUHXq_EY\u00e9", "want": "***\u00e9"}
+{"values": {"one": "kqmWwH"}, "text": "Account: GdEPV8NdvPi2yBuAm==, Client: ohJLTHWoA2yB2lnEaB7a=.", "want": "Account: ***, Client: ***."}
+{"values": {"one": "rviylukaxnjhxrdam", "two": "password"}, "text": "password and then amqp://b4K79C:AT4cwL4Z_ItqSYSR@rabbitmq1:5672/:rviylukaxnjhxrdam, ", "want": "password and then amqp://b4K79C:***@rabbitmq1:5672/:***, "}
+{"values": {}, "text": "amqp://GPe:PqB1JDBuErAJ6BGX972nHXkHhnVK2Tu4sxEn@rabbitmq1:5672/\u00a0postgresql://8:nmD_w1IwfsJoh-7IovuWoVo6_-WmpKMk7HciD/@host>x\"?authorization=BEARER%20NoJp1ZIy4WCpcIMu_nUg&x=1:", "want": "amqp://GPe:***@rabbitmq1:5672/\u00a0postgresql://8:nmD_w1IwfsJoh-7IovuWoVo6_-WmpKMk7HciD/@host>x\"?authorization=BEARER%20***&x=1:"}
+{"values": {"one": "1234567"}, "text": "user:E__JSjN_sor1UBqXvMX3K4a@host, 1234567@bearer Np6Akkz==@1234567>1234567:", "want": "user:E__JSjN_sor1UBqXvMX3K4a@host, 1234567@bearer ***@1234567>1234567:"}
+{"values": {"one": "RSOSPR_4sHrZ7dtuKXcOzJC"}, "text": "RSOSPR_4sHrZ7dtuKXcOzJC\nRSOSPR_4sHrZ7dtuKXcOzJC:tokens=RXab3GajFbNAoAHzdSsaEC=", "want": "***\n***:tokens=RXab3GajFbNAoAHzdSsaEC="}
+{"values": {"one": "iY7JK6ts1hMkqKtGDuZVNDBQ", "two": "password", "three": "yOoXX8h"}, "text": "password://user:nI_hRIM9FZcuC1Ri18sfQS9HYOspvXR_SqXJP0@hostiY7JK6ts1hMkqKtGDuZVNDBQ://", "want": "password://user:***@host***://"}
+{"values": {"one": "NgYOVoXnNcRqtl", "two": "BJ9wFISfNfnquBh3SsTXDz"}, "text": "X-API-Key='okJe6sBC-mufc_MW5uvmIYrO''BJ9wFISfNfnquBh3SsTXDz\namqp://kOy1qM:Ng2wCujSrAIIhq55EUZ5UUY-@rabbitmq1:5672/, ", "want": "X-API-Key='***''***\namqp://kOy1qM:***@rabbitmq1:5672/, "}
+{"values": {"one": "password"}, "text": "token=5r-18D_25WbRc2P, password\u00e9 accountkey=fiqIKl3fl8dAsaJQ2HUD2V-SMsiK-L20a3:password://", "want": "token=*** password\u00e9 accountkey=fiqIKl3fl8dAsaJQ2HUD2V-SMsiK-L20a3:password://"}
+{"values": {"one": "motdepass\u00e9"}, "text": "motdepass\u00e9\u00a0\"ClientKey\": \"nPTrvV1NgcG26om6xToP6igLxMKSimNo4k\".", "want": "motdepass\u00e9\u00a0\"ClientKey\": \"***\"."}
+{"values": {}, "text": "Account: _xO4b-n-J1vpLPcv47f==, Client: -qg3YomMFpvxRPyNgAns=.x>x:", "want": "Account: ***, Client: ***.x>x:"}
+{"values": {}, "text": "authorization=bearer+K6l0rENkWHWKXJ=x\"", "want": "authorization=bearer+***\""}

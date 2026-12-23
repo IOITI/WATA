@@ -176,3 +176,33 @@ func zone(t *testing.T, name string) *time.Location {
 	}
 	return found
 }
+
+func TestTheZonesArePytzs(t *testing.T) {
+	type name struct {
+		Name string `json:"name"`
+		Is   bool   `json:"is"`
+	}
+	kept := 0
+	reference.Each(t, "zones", func(c name) error {
+		zone, err := Zone(c.Name)
+		if (err == nil) != c.Is {
+			return reference.Different(c.Name, err, c.Is)
+		}
+		if c.Is && !strings.EqualFold(zone.String(), c.Name) {
+			return reference.Different(c.Name, zone, c.Name)
+		}
+		if c.Is && zone.String() == c.Name {
+			kept++
+		}
+		return nil
+	})
+	if kept != len(zones()) {
+		t.Errorf("zones.txt holds %d names, and pytz %d", len(zones()), kept)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("a zone the code gives wrong is not a mistake said")
+		}
+	}()
+	MustZone("Nowhere/Nothing")
+}

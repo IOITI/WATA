@@ -125,3 +125,17 @@ def out_of_range(draw, count):
     for _ in range(count):
         text = f"2026-{draw.randint(0, 14):02d}-{draw.randint(0, 33):02d}T{draw.randint(0, 25):02d}:{draw.randint(50, 61):02d}:{draw.randint(50, 61):02d}"
         yield {"text": text, **raised(lambda: datetime.fromisoformat(text).isoformat())}
+
+
+@answers(PACKAGE, "zones")
+def zones(draw, count):
+    """Every name pytz takes, and some it does not."""
+    import pytz
+
+    for name in [*pytz.all_timezones, "europe/paris", "utc", "AMERICA/new_york", "New York", "UTC+1", "", " Europe/Paris", "Europe/Paris "]:
+        try:
+            pytz.timezone(name)
+            taken = True
+        except pytz.UnknownTimeZoneError:
+            taken = False
+        yield {"name": name, "is": taken}

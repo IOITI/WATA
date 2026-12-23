@@ -256,3 +256,15 @@ def test_the_market_hours_may_name_their_timezone(tmp_path, timezone_name):
 def test_a_timezone_the_trader_could_not_read_is_refused(tmp_path, timezone_name):
     with pytest.raises(ValueError, match="timezone must be a timezone name such as America/New_York"):
         ConfigurationManager(_config_with_market_timezone(tmp_path, timezone_name))
+
+
+def test_the_rules_may_come_in_any_order(tmp_path):
+    """The day_trading rule before market_closed_dates stopped every service at its start until v0.115.0."""
+    with open("etc/config_example.json", encoding="utf-8") as config_file:
+        config = json.load(config_file)
+    path = tmp_path / "config.json"
+    rules = config["trade"]["rules"]
+    for ordered in (rules[::-1], sorted(rules, key=lambda rule: rule["rule_type"] != "day_trading")):
+        config["trade"]["rules"] = ordered
+        path.write_text(json.dumps(config))
+        ConfigurationManager(str(path))

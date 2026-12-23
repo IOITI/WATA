@@ -1,0 +1,150 @@
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 100}, "value": "0x1.04aa3d70a3d71p+10", "peak": "0x1.af947ae147ae1p+8", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 100}, "value": "0x1.2f4b851eb851fp+10", "peak": "0x1.00aa3d70a3d71p+10", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.582cccccccccdp+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.5368f5c28f5c3p+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 5}, "value": "0x1.9bacccccccccdp+9", "peak": "0x1.cafd70a3d70a4p+8", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 5}, "value": "0x1.1a0cccccccccdp+8", "peak": "0x1.0533333333333p+6", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.5e73d70a3d70ap+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.f91eb851eb852p+4", "peak": null, "on": true, "want": "The account is worth 31.57 \u20ac, under the account guard's 99.5 \u20ac"}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 100}, "value": "0x1.06951eb851eb8p+10", "peak": "0x1.c4851eb851eb8p+9", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.8d27ae147ae14p+9", "peak": "0x1.3d40000000000p+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.9991eb851eb85p+8", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 5}, "value": "0x1.4660a3d70a3d7p+10", "peak": "0x1.14c851eb851ecp+10", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 100}, "value": "0x1.dce147ae147aep+5", "peak": "0x1.580f5c28f5c29p+7", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.e8ef5c28f5c29p+9", "peak": null, "on": true, "want": "The account is worth 977.87 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.ef147ae147ae1p+7", "peak": "0x1.9f46666666666p+9", "on": true, "want": "The account is worth 247.54 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.18f851eb851ecp+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.4ce147ae147aep+8", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 100}, "value": "0x1.05470a3d70a3dp+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.c92b851eb851fp+9", "peak": "0x1.45fcccccccccdp+10", "on": true, "want": "The account is worth 914.34 \u20ac, 29.9 % under its highest since entries were last resumed (1303.95 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.26a3d70a3d70ap+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.3b570a3d70a3dp+9", "peak": "0x1.30c3333333333p+10", "on": true, "want": "The account is worth 630.68 \u20ac, 48.3 % under its highest since entries were last resumed (1219.05 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.592cccccccccdp+10", "peak": "0x1.1373333333333p+9", "on": true, "want": null}
+{"settings": {}, "value": "0x1.14ee147ae147bp+10", "peak": "0x1.080cccccccccdp+9", "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 5}, "value": "0x1.01dd70a3d70a4p+10", "peak": "0x1.4e347ae147ae1p+10", "on": true, "want": "The account is worth 1031.46 \u20ac, 22.8 % under its highest since entries were last resumed (1336.82 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": 100}, "value": "0x1.7a3d70a3d70a4p+7", "peak": "0x1.4af1eb851eb85p+10", "on": true, "want": "The account is worth 189.12 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.4246666666666p+10", "peak": "0x1.0b8f5c28f5c29p+7", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": 0}, "value": "0x1.0aa0000000000p+10", "peak": null, "on": true, "want": "The account is worth 1066.50 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.3e1cccccccccdp+10", "peak": "0x1.80651eb851eb8p+9", "on": true, "want": null}
+{"settings": {}, "value": "0x1.4d23d70a3d70ap+9", "peak": "0x1.b551eb851eb85p+6", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 0}, "value": "0x1.91e147ae147aep+6", "peak": "0x1.4ee147ae147aep+8", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.4575c28f5c28fp+9", "peak": "0x1.6917ae147ae14p+10", "on": true, "want": "The account is worth 650.92 \u20ac, 54.9 % under its highest since entries were last resumed (1444.37 \u20ac): the account guard pauses at 33.3333 %"}
+{"settings": {}, "value": "0x1.6a6147ae147aep+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 0}, "value": "0x1.e11999999999ap+7", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.2e9999999999ap+6", "peak": "0x1.5947ae147ae14p+10", "on": true, "want": "The account is worth 75.65 \u20ac, under the account guard's 99.5 \u20ac"}
+{"settings": {}, "value": "0x1.1451eb851eb85p+7", "peak": null, "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.01e1eb851eb85p+10", "peak": null, "on": false, "want": null}
+{"settings": {}, "value": "0x1.b3e0000000000p+9", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.c02b851eb851fp+9", "peak": "0x1.65cc28f5c28f6p+10", "on": true, "want": "The account is worth 896.34 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {}, "value": "0x1.1180a3d70a3d7p+10", "peak": "0x1.1248f5c28f5c3p+10", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.5ab851eb851ecp+8", "peak": "0x1.cfd70a3d70a3dp+7", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.551147ae147aep+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.63d851eb851ecp+9", "peak": "0x1.ca547ae147ae1p+9", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.9b4f5c28f5c29p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.2f9999999999ap+9", "peak": "0x1.3d2ae147ae148p+10", "on": true, "want": "The account is worth 607.20 \u20ac, 52.1 % under its highest since entries were last resumed (1268.67 \u20ac): the account guard pauses at 12.5 %"}
+{"settings": {}, "value": "0x1.0f6147ae147aep+8", "peak": null, "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.042999999999ap+10", "peak": "0x1.e311eb851eb85p+8", "on": true, "want": null}
+{"settings": {}, "value": "0x1.c313333333333p+9", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.9ed3333333333p+9", "peak": "0x1.859c28f5c28f6p+8", "on": true, "want": null}
+{"settings": {}, "value": "0x1.ee67ae147ae14p+9", "peak": "0x1.6ea147ae147aep+9", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 100}, "value": "0x1.ba66666666666p+8", "peak": "0x1.22fb851eb851fp+10", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 0}, "value": "0x1.651f5c28f5c29p+10", "peak": "0x1.0df0000000000p+10", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.bd828f5c28f5cp+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.b9147ae147ae1p+7", "peak": "0x1.3c5999999999ap+9", "on": true, "want": "The account is worth 220.54 \u20ac, 65.1 % under its highest since entries were last resumed (632.70 \u20ac): the account guard pauses at 33.3333 %"}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.987ae147ae148p+5", "peak": null, "on": true, "want": null}
+{"settings": {}, "value": "0x1.cc9999999999ap+8", "peak": "0x1.601e147ae147bp+10", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 0}, "value": "0x1.70a3d70a3d70ap+3", "peak": "0x1.20c7ae147ae14p+7", "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.27c6666666666p+9", "peak": "0x1.8d26666666666p+9", "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.5bd999999999ap+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.c42e147ae147bp+8", "peak": "0x1.56970a3d70a3dp+9", "on": true, "want": "The account is worth 452.18 \u20ac, 34.0 % under its highest since entries were last resumed (685.18 \u20ac): the account guard pauses at 33.3333 %"}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.27428f5c28f5cp+10", "peak": "0x1.baca3d70a3d71p+8", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.75ed70a3d70a4p+10", "peak": null, "on": true, "want": "The account is worth 1495.71 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.f347ae147ae14p+8", "peak": "0x1.56d6666666666p+10", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.2fe147ae147aep+8", "peak": "0x1.0806666666666p+9", "on": true, "want": "The account is worth 303.88 \u20ac, 42.5 % under its highest since entries were last resumed (528.05 \u20ac): the account guard pauses at 33.3333 %"}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 5}, "value": "0x1.24feb851eb852p+10", "peak": "0x1.98ecccccccccdp+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.f4d851eb851ecp+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.3ae0a3d70a3d7p+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 100}, "value": "0x1.45ecccccccccdp+9", "peak": "0x1.75dc28f5c28f6p+7", "on": true, "want": "The account is worth 651.85 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": 5}, "value": "0x1.0783d70a3d70ap+9", "peak": "0x1.289999999999ap+10", "on": true, "want": "The account is worth 527.03 \u20ac, 55.6 % under its highest since entries were last resumed (1186.40 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.fd15c28f5c28fp+9", "peak": "0x1.13c3d70a3d70ap+10", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0}, "value": "0x1.15d51eb851eb8p+10", "peak": "0x1.d99eb851eb852p+8", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.1be3d70a3d70ap+8", "peak": "0x1.3d870a3d70a3dp+10", "on": true, "want": "The account is worth 283.89 \u20ac, 77.6 % under its highest since entries were last resumed (1270.11 \u20ac): the account guard pauses at 12.5 %"}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 0}, "value": "0x1.eb851eb851eb8p+6", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.eaee147ae147bp+9", "peak": null, "on": true, "want": "The account is worth 981.86 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.78d47ae147ae1p+9", "peak": null, "on": true, "want": "The account is worth 753.66 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.a51eb851eb852p+5", "peak": "0x1.a4ae147ae147bp+8", "on": true, "want": "The account is worth 52.64 \u20ac, under the account guard's 99.5 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": 100}, "value": "0x1.97aa3d70a3d71p+9", "peak": null, "on": true, "want": "The account is worth 815.33 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 0}, "value": "0x1.483cccccccccdp+10", "peak": "0x1.63a0000000000p+10", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.093ae147ae148p+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.37d5c28f5c28fp+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.535c28f5c28f6p+8", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.5ecc28f5c28f6p+10", "peak": "0x1.d311eb851eb85p+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.5feae147ae148p+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.6435c28f5c28fp+10", "peak": null, "on": true, "want": "The account is worth 1424.84 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 100}, "value": "0x1.1480000000000p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 100}, "value": "0x1.dbc28f5c28f5cp+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.db8a3d70a3d71p+8", "peak": "0x1.60170a3d70a3dp+9", "on": true, "want": "The account is worth 475.54 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 5}, "value": "0x1.de31eb851eb85p+9", "peak": "0x1.36cf5c28f5c29p+10", "on": true, "want": "The account is worth 956.39 \u20ac, 23.1 % under its highest since entries were last resumed (1243.24 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.0160a3d70a3d7p+10", "peak": "0x1.1ad1eb851eb85p+10", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.b475c28f5c28fp+7", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.1e9999999999ap+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.11ba3d70a3d71p+10", "peak": "0x1.072e147ae147bp+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.41a3d70a3d70ap+7", "peak": null, "on": true, "want": "The account is worth 160.82 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.dd70a3d70a3d7p+3", "peak": "0x1.e00a3d70a3d71p+7", "on": true, "want": "The account is worth 14.92 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": 0}, "value": "0x1.89ea3d70a3d71p+9", "peak": "0x1.4ff851eb851ecp+9", "on": true, "want": "The account is worth 787.83 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.6223333333333p+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.776e147ae147bp+8", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.2a270a3d70a3dp+10", "peak": "0x1.7d23d70a3d70ap+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.c65c28f5c28f6p+6", "peak": "0x1.90bc28f5c28f6p+9", "on": true, "want": "The account is worth 113.59 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.59c51eb851eb8p+10", "peak": "0x1.bbe8f5c28f5c3p+8", "on": true, "want": "The account is worth 1383.08 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.2a4a3d70a3d71p+9", "peak": "0x1.2115c28f5c28fp+9", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.32a147ae147aep+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.3af0a3d70a3d7p+8", "peak": "0x1.8b570a3d70a3dp+8", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0}, "value": "0x1.e0d851eb851ecp+9", "peak": "0x1.aec28f5c28f5cp+6", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 1000}, "value": "0x1.5cd5c28f5c28fp+9", "peak": null, "on": true, "want": "The account is worth 697.67 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.840cccccccccdp+9", "peak": null, "on": true, "want": "The account is worth 776.10 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.bb13333333333p+9", "peak": null, "on": true, "want": null}
+{"settings": {}, "value": "0x1.c8ab851eb851fp+8", "peak": "0x1.7775c28f5c28fp+7", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.9f33333333333p+5", "peak": null, "on": true, "want": "The account is worth 51.90 \u20ac, under the account guard's 99.5 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.a093333333333p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 5}, "value": "0x1.9a00000000000p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.76d47ae147ae1p+10", "peak": "0x1.480eb851eb852p+10", "on": true, "want": "The account is worth 1499.32 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 0}, "value": "0x1.45828f5c28f5cp+10", "peak": "0x1.619eb851eb852p+9", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.ec7ae147ae148p+4", "peak": "0x1.754b851eb851fp+9", "on": true, "want": "The account is worth 30.78 \u20ac, 95.9 % under its highest since entries were last resumed (746.59 \u20ac): the account guard pauses at 12.5 %"}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 0}, "value": "0x1.8aa3d70a3d70ap+7", "peak": "0x1.689eb851eb852p+8", "on": true, "want": null}
+{"settings": {}, "value": "0x1.7c970a3d70a3dp+9", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 0}, "value": "0x1.7375c28f5c28fp+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": 5}, "value": "0x1.e29c28f5c28f6p+9", "peak": "0x1.3943d70a3d70ap+10", "on": true, "want": "The account is worth 965.22 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": 5}, "value": "0x1.2e28f5c28f5c3p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.2ddae147ae148p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.f18a3d70a3d71p+7", "peak": null, "on": true, "want": "The account is worth 248.77 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.0265c28f5c28fp+10", "peak": "0x1.3da28f5c28f5cp+10", "on": true, "want": "The account is worth 1033.59 \u20ac, 18.6 % under its highest since entries were last resumed (1270.54 \u20ac): the account guard pauses at 12.5 %"}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.2b10000000000p+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 5}, "value": "0x1.c646666666666p+9", "peak": null, "on": true, "want": "The account is worth 908.55 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6", "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.b3851eb851eb8p+8", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50}, "value": "0x1.020b851eb851fp+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.beab851eb851fp+9", "peak": null, "on": true, "want": "The account is worth 893.34 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 5}, "value": "0x1.d75c28f5c28f6p+7", "peak": "0x1.b97c28f5c28f6p+9", "on": true, "want": "The account is worth 235.68 \u20ac, 73.3 % under its highest since entries were last resumed (882.97 \u20ac): the account guard pauses at 5 %"}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.48da3d70a3d71p+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.8e00000000000p+6"}, "value": "0x1.4948f5c28f5c3p+10", "peak": "0x1.72cf5c28f5c29p+9", "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.6ba8f5c28f5c3p+9", "peak": null, "on": false, "want": null}
+{"settings": {}, "value": "0x1.754851eb851ecp+10", "peak": "0x1.2d63333333333p+10", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 1000}, "value": "0x1.61c51eb851eb8p+10", "peak": "0x1.93b1eb851eb85p+9", "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000}, "value": "0x1.bdc28f5c28f5cp+5", "peak": "0x1.d6b47ae147ae1p+9", "on": true, "want": "The account is worth 55.72 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {}, "value": "0x1.f4628f5c28f5cp+9", "peak": "0x1.ce4f5c28f5c29p+9", "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": 0}, "value": "0x1.cb60000000000p+9", "peak": "0x1.37e6666666666p+9", "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.4fa0000000000p+9", "peak": null, "on": true, "want": "The account is worth 671.25 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.367851eb851ecp+8", "peak": "0x1.01570a3d70a3dp+10", "on": true, "want": "The account is worth 310.47 \u20ac, 69.8 % under its highest since entries were last resumed (1029.36 \u20ac): the account guard pauses at 12.5 %"}
+{"settings": {"pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.6dab851eb851fp+10", "peak": null, "on": true, "want": null}
+{"settings": {"pause_after_drawdown_percent": 5}, "value": "0x1.686a3d70a3d71p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.cb5c28f5c28f6p+7", "peak": null, "on": true, "want": "The account is worth 229.68 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_after_drawdown_percent": 100}, "value": "0x1.04851eb851eb8p+6", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": 5}, "value": "0x1.edc8f5c28f5c3p+9", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": 1000, "pause_after_drawdown_percent": 100}, "value": "0x1.73851eb851eb8p+4", "peak": "0x1.700d70a3d70a4p+10", "on": true, "want": "The account is worth 23.22 \u20ac, under the account guard's 1000 \u20ac"}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13", "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.5ed70a3d70a3dp+6", "peak": null, "on": true, "want": "The account is worth 87.71 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": 0}, "value": "0x1.31ce147ae147bp+10", "peak": "0x1.111eb851eb852p+10", "on": false, "want": null}
+{"settings": {"pause_after_drawdown_percent": "0x1.9000000000000p+3"}, "value": "0x1.43147ae147ae1p+7", "peak": null, "on": true, "want": null}
+{"settings": {"pause_below_balance_eur": "0x1.81cd6c8b43958p+13"}, "value": "0x1.7e3d70a3d70a4p+4", "peak": "0x1.dcd851eb851ecp+9", "on": true, "want": "The account is worth 23.89 \u20ac, under the account guard's 12345.7 \u20ac"}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 0}, "value": "0x1.16ecccccccccdp+10", "peak": null, "on": false, "want": null}
+{"settings": {"pause_below_balance_eur": 50, "pause_after_drawdown_percent": "0x1.0aaaaa7ded6bbp+5"}, "value": "0x1.19ccccccccccdp+6", "peak": "0x1.4c947ae147ae1p+10", "on": true, "want": "The account is worth 70.45 \u20ac, 94.7 % under its highest since entries were last resumed (1330.32 \u20ac): the account guard pauses at 33.3333 %"}
+{"settings": {"pause_below_balance_eur": 0, "pause_after_drawdown_percent": 100}, "value": "0x1.49b851eb851ecp+8", "peak": "0x1.526b851eb851fp+9", "on": true, "want": null}

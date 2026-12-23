@@ -29,6 +29,7 @@ import sys
 from typing import Callable, Iterator
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path[:0] = [path for path in (ROOT, os.path.join(ROOT, "src")) if path not in sys.path]  # WATA's own Python
 SEED = 20261223
 
 
@@ -98,6 +99,6 @@ def raised(function: Callable, *arguments):
 
 def load() -> list[Subject]:
     """Every subject, by package and name."""
-    from conformance.reference import documents, moments, numbers, randomness  # noqa: F401  (each registers its own)
+    from conformance.reference import credentials, documents, logs, moments, numbers, randomness, settings, trading  # noqa: F401  (each registers its own)
 
     return sorted(SUBJECTS, key=lambda subject: (subject.package, subject.name))

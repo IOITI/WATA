@@ -1,0 +1,60 @@
+{"value": null, "live": ["us500", "cac", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100", "us500"]}
+{"value": {"us100": 1, "dax": "tradingview", "cac": "engine", "us500": "engine"}, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "engine", "cac": "engine"}, "unattended": ["cac", "us500"], "unheard": []}
+{"value": 5, "live": ["cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac"]}
+{"value": 5, "live": ["cac", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax"]}
+{"value": {}, "live": ["us500", "cac", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100", "us500"]}
+{"value": {"us100": "x"}, "live": ["dax", "dax", "dax", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100"]}
+{"value": null, "live": ["us100", "us100", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100"]}
+{"value": 5, "live": ["us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us500"]}
+{"value": null, "live": ["dax", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": {"us100": "engine", "dax": "engine", "us500": 1, "cac": "x"}, "live": ["us500", "cac"], "of": {"us100": "engine", "dax": "engine", "us500": "tradingview", "cac": "tradingview"}, "unattended": ["dax", "us100"], "unheard": ["cac", "us500"]}
+{"value": null, "live": ["cac", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax"]}
+{"value": {"dax": 1, "us500": 1}, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": 5, "live": ["us100", "us500", "us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us100", "us500"]}
+{"value": {"us500": "x", "cac": 1}, "live": ["us500", "us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us500"]}
+{"value": 5, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": 5, "live": ["cac", "us100", "cac", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100"]}
+{"value": {"us100": "tradingview", "cac": "x", "dax": "tradingview", "us500": 1}, "live": ["dax", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": null, "live": ["cac", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac"]}
+{"value": {"cac": 1, "us500": "engine"}, "live": ["us500", "us500", "us100", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "engine", "cac": "tradingview"}, "unattended": [], "unheard": ["us100"]}
+{"value": 5, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": null, "live": ["us500", "us500", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us100", "us500"]}
+{"value": {"dax": "x", "us100": "engine", "cac": "engine"}, "live": ["dax", "us100", "us100"], "of": {"us100": "engine", "dax": "tradingview", "us500": "tradingview", "cac": "engine"}, "unattended": ["cac"], "unheard": ["dax"]}
+{"value": null, "live": ["dax", "us500", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100", "us500"]}
+{"value": 5, "live": ["us500", "us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us500"]}
+{"value": null, "live": ["cac", "cac", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax"]}
+{"value": null, "live": ["us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us500"]}
+{"value": null, "live": ["us100", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100"]}
+{"value": 5, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": 5, "live": ["cac", "cac", "cac", "us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us500"]}
+{"value": null, "live": ["us100", "us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100", "us500"]}
+{"value": 5, "live": ["dax", "dax", "us500", "us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us500"]}
+{"value": null, "live": ["cac", "cac", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac"]}
+{"value": 5, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": null, "live": ["dax", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100"]}
+{"value": null, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": 5, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": {"dax": "tradingview", "us100": "x"}, "live": ["dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": 5, "live": ["us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us500"]}
+{"value": null, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": null, "live": ["us500", "us100", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100", "us500"]}
+{"value": 5, "live": ["cac", "dax", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax"]}
+{"value": {"dax": 1}, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": {"us500": "tradingview"}, "live": ["us100", "dax", "us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax", "us100", "us500"]}
+{"value": null, "live": ["us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us100"]}
+{"value": {"cac": 1, "us100": "x", "us500": "x", "dax": "x"}, "live": ["us100", "us500", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us100", "us500"]}
+{"value": null, "live": ["dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": 5, "live": ["dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": null, "live": ["cac", "us100", "us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "us100", "us500"]}
+{"value": {"dax": "engine", "us500": "x"}, "live": ["dax", "dax", "cac"], "of": {"us100": "tradingview", "dax": "engine", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac"]}
+{"value": {"cac": "tradingview"}, "live": ["us100", "dax", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax", "us100"]}
+{"value": null, "live": ["dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": {"cac": "x"}, "live": ["us500", "us500"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us500"]}
+{"value": {"dax": "x", "us500": "engine", "cac": "engine"}, "live": ["us100", "cac", "us500", "us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "engine", "cac": "engine"}, "unattended": [], "unheard": ["us100"]}
+{"value": null, "live": ["us500", "us100", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax", "us100", "us500"]}
+{"value": null, "live": ["dax", "dax"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["dax"]}
+{"value": null, "live": ["dax", "us500", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax", "us500"]}
+{"value": null, "live": ["us100"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["us100"]}
+{"value": {"us100": "engine"}, "live": [], "of": {"us100": "engine", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": ["us100"], "unheard": []}
+{"value": null, "live": [], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": []}
+{"value": 5, "live": ["dax", "dax", "cac"], "of": {"us100": "tradingview", "dax": "tradingview", "us500": "tradingview", "cac": "tradingview"}, "unattended": [], "unheard": ["cac", "dax"]}
