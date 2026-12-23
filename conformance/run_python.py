@@ -3,7 +3,8 @@ A service's Python entry, run as its container runs it (python -u src/<service>/
 port the tests give: python -m conformance.run_python src/web_server/__init__.py 40123
 
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
-API is (WATA_TELEGRAM_API, which the Go reads itself), and the port of a RabbitMQ named ``host:port``.
+API and Capital.com are (WATA_TELEGRAM_API and WATA_CAPITAL_API, which the Go reads itself), and the port of a RabbitMQ
+named ``host:port``. A command is run the same way, on a port it does not use, its arguments after it.
 """
 
 import os
@@ -26,6 +27,13 @@ def lead_to_telegram(address: str) -> None:
 
     for client in (requests.Session, httpx.Client, httpx.AsyncClient):
         client.request = led(client.request)
+
+
+def lead_to_capital(address: str) -> None:
+    """Both kinds of accounts of Capital.com are at ``address``."""
+    from src.capital_feed import settings
+
+    settings.REST_URLS.update(dict.fromkeys(settings.REST_URLS, address))
 
 
 def with_ports_in_names() -> None:
@@ -55,8 +63,10 @@ def main() -> None:
     uvicorn.run = lambda app, **settings: serve(app, **{**settings, "host": "127.0.0.1", "port": port})
     if os.environ.get("WATA_TELEGRAM_API"):
         lead_to_telegram(os.environ["WATA_TELEGRAM_API"])
+    if os.environ.get("WATA_CAPITAL_API"):
+        lead_to_capital(os.environ["WATA_CAPITAL_API"])
     with_ports_in_names()
-    sys.argv, sys.path[0] = [entry], os.path.dirname(os.path.abspath(entry))
+    sys.argv, sys.path[0] = [entry, *sys.argv[3:]], os.path.dirname(os.path.abspath(entry))
     runpy.run_path(entry, run_name="__main__")
 
 

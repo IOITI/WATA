@@ -23,6 +23,11 @@ class Asked:
     at: float  # time.monotonic()
 
     @property
+    def name(self) -> str:
+        """The end of its path."""
+        return self.path.partition("?")[0].rpartition("/")[2]
+
+    @property
     def json(self):
         return json.loads(self.body)
 
@@ -32,6 +37,7 @@ class Answer:
     status: int = 200
     body: object = ""  # written as JSON, but for a text
     after: float = 0.0  # seconds
+    headers: dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 CUT = "the connection closed without a word"
@@ -62,10 +68,10 @@ class Scripted:
 
     def of(self, name: str) -> list[Asked]:
         """The requests whose path ends with ``name``."""
-        return [request for request in self.asked if request.path.rsplit("/", 1)[1] == name]
+        return [request for request in self.asked if request.name == name]
 
     def _answer(self, request: Asked):
-        waiting = self._next[request.path.rsplit("/", 1)[1]]
+        waiting = self._next[request.name]
         self.asked.append(request)
         return waiting.popleft() if waiting else self._usual(request)
 
@@ -89,12 +95,14 @@ class Scripted:
                     self.send_response(answer.status)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(written)))
+                    for name, value in answer.headers.items():
+                        self.send_header(name, value)
                     self.end_headers()
                     self.wfile.write(written)
                 except OSError:  # whoever asked is gone
                     self.close_connection = True
 
-            do_GET = do_POST
+            do_GET = do_DELETE = do_POST
 
             def log_message(self, *_):
                 pass
