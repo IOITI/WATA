@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -51,8 +50,13 @@ func ReadSamples(path string) []Kept {
 
 // ReadLatest is the newest sample with its trend, nil when there is none or it cannot be read.
 func ReadLatest(path string) *pyjson.Object {
-	latest, err := jsonfile.Object(path)
+	content, err := os.ReadFile(path)
 	if err != nil {
+		return nil
+	}
+	value, err := pyjson.Unmarshal(content)
+	latest, is := value.(*pyjson.Object)
+	if err != nil || !is {
 		return nil
 	}
 	return latest

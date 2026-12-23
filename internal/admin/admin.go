@@ -127,6 +127,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.session()
 	one.trading()
 	one.system()
+	one.storage()
 	one.acting()
 	one.configuration()
 

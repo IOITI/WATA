@@ -50,7 +50,9 @@ class Side:
             if more := getattr(tests, "made", None):
                 more(self.place)
             changes = {**world.settings(self), **getattr(tests, "SETTINGS", {})}
-            self.service = self.place.start("admin", changes=changes, environment=self.telegram.environment).listening()
+            around = getattr(tests, "environment", None)  # a part's own settings that its environment says
+            environment = {**self.telegram.environment, **(around(self) if around else {})}
+            self.service = self.place.start("admin", changes=changes, environment=environment).listening()
         except BaseException:
             self.close()
             raise

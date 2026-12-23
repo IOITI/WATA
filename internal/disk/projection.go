@@ -21,10 +21,7 @@ import (
 // its pace. A retention of 0 keeps everything. What a kind's pace is not known for stays as it is.
 
 // retentions are those a projection may change, what each is when nothing says, and what may be asked.
-var retentions = []struct {
-	name                string
-	otherwise, low, top int64
-}{
+var retentions = []retention{
 	{"saxo_retention_months", 0, 0, 120},
 	{"capital_retention_months", 0, 0, 120},
 	{"capital_day_files_days", 0, 0, 3650},
@@ -32,6 +29,11 @@ var retentions = []struct {
 	{"signal_cache_mb", 1024, 64, 8192},
 	{"research_keep_days", 30, 1, 365},
 	{"ta_monitoring_days", 7, 1, 30},
+}
+
+type retention struct {
+	name                string
+	otherwise, low, top int64
 }
 
 // Retentions names each by what it bounds; 0 keeps everything.
@@ -77,10 +79,7 @@ func CheckedRetentions(asked *pyjson.Object, current Retentions) (Retentions, er
 		}
 	}
 	for name, value := range asked.All() {
-		at := slices.IndexFunc(retentions, func(one struct {
-			name                string
-			otherwise, low, top int64
-		}) bool {
+		at := slices.IndexFunc(retentions, func(one retention) bool {
 			return one.name == name
 		})
 		if at < 0 {
