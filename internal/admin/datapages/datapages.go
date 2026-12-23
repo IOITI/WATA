@@ -150,7 +150,7 @@ func (o period) historyWithin(provider string) error {
 func (p *Pages) recorder() *history.Recorder {
 	settings, err := history.RecorderFrom(p.Config)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // settings that are not valid are none, as Python
 	}
 	return settings
 }
