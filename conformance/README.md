@@ -60,7 +60,7 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   its container starts it, its HTTP server on a port of the test's (`run_python.py`; `-listen` in Go).
 - A test looks from outside only: never at a class or a function of either language.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
-  CI uses a real one, and a real PostgreSQL.
+  CI uses a real one, and a real PostgreSQL. `fakes/docker.py` is Docker's Engine at a socket, and never the real one.
 
 ## 4. How long it takes today
 

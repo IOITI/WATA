@@ -8,6 +8,7 @@ import dataclasses
 import http.server
 import json
 import socket
+import socketserver
 import threading
 import time
 
@@ -32,20 +33,34 @@ class Answer:
     status: int = 200
     body: object = ""  # written as JSON, but for a text
     after: float = 0.0  # seconds
+    headers: dict[str, str] = dataclasses.field(default_factory=dict)  # besides those of its body
 
 
 CUT = "the connection closed without a word"
 
 
-class Scripted:
-    """The server, from ``with Scripted(...) as server`` on. ``usual(request)`` answers what the test has no answer for."""
+class _OnASocket(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_UNIX
 
-    def __init__(self, usual=lambda request: Answer(), port: int = 0):
+    def server_bind(self):  # an HTTP server's own looks its host up
+        socketserver.TCPServer.server_bind(self)
+
+
+class Scripted:
+    """
+    The server, from ``with Scripted(...) as server`` on, at a port of this machine or at a Unix socket.
+    ``usual(request)`` answers what the test has no answer for.
+    """
+
+    def __init__(self, usual=lambda request: Answer(), port: int = 0, socket_path: str = ""):
         self.asked: list[Asked] = []
         self.closing = threading.Event()
         self._usual, self._next = usual, collections.defaultdict(collections.deque)
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
-        self.address = f"http://127.0.0.1:{self._server.server_port}"
+        if socket_path:
+            self._server, self.address = _OnASocket(socket_path, self._handler()), socket_path
+        else:
+            self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
+            self.address = f"http://127.0.0.1:{self._server.server_port}"
 
     def __enter__(self):
         threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
@@ -89,6 +104,8 @@ class Scripted:
                     self.send_response(answer.status)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(written)))
+                    for name, value in answer.headers.items():
+                        self.send_header(name, value)
                     self.end_headers()
                     self.wfile.write(written)
                 except OSError:  # whoever asked is gone
