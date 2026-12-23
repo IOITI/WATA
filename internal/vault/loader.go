@@ -175,11 +175,11 @@ var waits = []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second, 
 
 // ReadWaiting reads the service's credentials, trying again while the database cannot be read. After giveUpAfter of
 // waits (0 for never), or once ctx is done, it goes on without any, for a service whose other work must not wait.
-func (r *Reader) ReadWaiting(ctx context.Context, giveUpAfter time.Duration) *Credentials {
+func (r *Reader) ReadWaiting(ctx context.Context, giveUpAfter time.Duration, names ...string) *Credentials {
 	log := named(r.Log, "src.vault.loader")
 	waited := time.Duration(0)
 	for attempt := 0; ; attempt++ {
-		found, err := r.read(ctx, nil)
+		found, err := r.read(ctx, names)
 		if err == nil {
 			return found
 		}

@@ -1,0 +1,183 @@
+// Package admin is WATA's console: the operator's pages, what they read and ask, and what goes on behind them whether or
+// not a page is open. The packages under it are its parts; here they are given what they share, and put behind the doors.
+package admin
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/IOITI/wata/internal/admin/events"
+	"github.com/IOITI/wata/internal/admin/health"
+	"github.com/IOITI/wata/internal/admin/operator"
+	"github.com/IOITI/wata/internal/admin/proposed"
+	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/telegram"
+	"github.com/IOITI/wata/internal/vault"
+	"github.com/IOITI/wata/internal/web"
+)
+
+const (
+	role = "admin"
+	// grace is how long a stop waits for the requests in hand: a page left open holds a stream that would never end.
+	grace = 5 * time.Second
+	// leaving is how long what goes on behind the pages has to end, after them.
+	leaving = 3 * time.Second
+	// ownLog is the folder of the console's own files in that of the logs.
+	ownLog = "wata-admin"
+	// connections are those the database is read through.
+	connections = 3
+)
+
+// console is the admin, as its configuration makes it: what its parts share, and the parts.
+type console struct {
+	*Settings
+
+	config  *config.Config
+	log     *logging.Log
+	version string
+
+	// The database is read through a few connections that may not write, so that the console neither takes the trading
+	// services' nor changes their tables; what it does write goes through one of its own.
+	reader, writer *postgres.DB
+	credentials    *vault.Reader
+	services       *services.Services
+	telegram       *telegram.Sender
+	hub            *events.Hub
+	desk           *operator.Desk
+	proposed       *proposed.Actions
+	watcher        *events.Watcher
+	health         *health.Health
+
+	parts []routed
+	work  []func(context.Context)
+	ends  []func() // what is closed at the end, the last first
+}
+
+// Service gives the console as a program.Service, answering at an address of its own when there is one: a test's.
+func Service(listen string) program.Service {
+	return func(ctx context.Context, c *config.Config, log *logging.Log) error {
+		settings, err := SettingsFrom(c)
+		if err != nil {
+			return err
+		}
+		if listen != "" {
+			settings.Listen = listen
+		}
+		console, err := open(c, settings, log)
+		if err != nil {
+			return err
+		}
+		return console.run(ctx, filepath.Join(program.Root(), "src", "admin", "static"))
+	}
+}
+
+// open makes the console, every part of it. The database may be down: the parts say so to whoever asks.
+func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, err error) {
+	one := &console{Settings: settings, config: c, log: log, version: program.Version(), hub: events.NewHub()}
+	defer func() {
+		if err != nil {
+			one.close()
+		}
+	}()
+	if one.reader, err = postgres.ForLooking(c, connections, log.Logger); err != nil {
+		return nil, err
+	}
+	one.atEnd(one.reader.Close)
+	if one.writer, err = postgres.Occasional(c, log.Logger); err != nil {
+		return nil, err
+	}
+	one.atEnd(one.writer.Close)
+	one.credentials = program.Credentials(role, one.reader, c, log)
+	one.services = services.New(c, one.internalToken, log.Logger)
+	one.atEnd(one.services.Close)
+	one.telegram = telegram.NewSender(c, log.Logger)
+	one.atEnd(one.telegram.Close)
+	one.desk = &operator.Desk{
+		Credentials: operator.NewCredentials(settings.Password, log.Logger),
+		Sessions:    &operator.Sessions{Idle: settings.Idle, Most: settings.Session},
+		Proxies:     operator.NewProxies(settings.Proxies, log.Logger),
+		Trail: &operator.Trail{
+			Path: filepath.Join(settings.Logs, ownLog, "audit.jsonl"), Log: logging.Named(log.Logger, "src.admin.audit"), Tell: one.telegram.Send,
+		},
+		Log: log.Logger, Secure: settings.Secure, ActionsOn: settings.ActionsOn, EditingOn: settings.EditingOn,
+	}
+	one.atEnd(one.desk.Trail.Wait)
+	one.proposed = &proposed.Actions{Log: log.Logger}
+	one.watcher = &events.Watcher{Hub: one.hub, Log: log.Logger}
+
+	// In the order of their routes: the first that matches a request answers it.
+	one.system()
+
+	one.behind(one.watcher.Run)
+	one.behind(one.desk.Proxies.Follow)
+	one.behind(one.ownBot)
+	return one, nil
+}
+
+// add takes a part's routes.
+func (c *console) add(part routed) { c.parts = append(c.parts, part) }
+
+// behind has something go on behind the pages, until the console stops.
+func (c *console) behind(work func(context.Context)) { c.work = append(c.work, work) }
+
+// atEnd has something closed at the end, before what it was made of.
+func (c *console) atEnd(end func()) { c.ends = append(c.ends, end) }
+
+func (c *console) close() {
+	for i := len(c.ends) - 1; i >= 0; i-- {
+		c.ends[i]()
+	}
+}
+
+// run answers the operator's browser until ctx ends.
+func (c *console) run(ctx context.Context, interfaceIn string) error {
+	defer c.close()
+	c.log.Info(fmt.Sprintf("--- Starting WATA Admin v%s ---", c.version))
+	if !c.desk.Credentials.Configured() {
+		c.log.Warn("No admin password is set: logins are refused until wataadminpasswd has been run")
+	}
+	working, stop := context.WithCancel(ctx)
+	defer stop()
+	var under sync.WaitGroup
+	for _, work := range c.work {
+		under.Go(func() { work(working) })
+	}
+	err := web.Serve(ctx, newServer(c.desk, c.parts, interfaceIn, c.log.Logger), web.Serving{
+		Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: c.log.Logger,
+	})
+	stop()
+	ended := make(chan struct{})
+	go func() { under.Wait(); close(ended) }()
+	select {
+	case <-ended:
+	case <-time.After(leaving):
+		c.log.Warn("What goes on behind the pages had not ended as the console stopped")
+	}
+	return err
+}
+
+// ownBot reads the bot that the console sends to by itself when the queue takes nothing, once the database can be read.
+func (c *console) ownBot(ctx context.Context) { c.credentials.ReadWaiting(ctx, 0, vault.TelegramBot) }
+
+// internalToken is the one that opens the inside of the web server, read again when it is asked for: it may have been
+// rotated since.
+func (c *console) internalToken(ctx context.Context) (string, error) {
+	read, err := c.credentials.Read(ctx, vault.InternalToken)
+	if err != nil {
+		return "", err
+	}
+	token, _ := read.Value(vault.InternalToken).Get("token").(string)
+	if token == "" {
+		return "", refuse.Unavailablef("web_server: no internal token is set (Credentials)")
+	}
+	return token, nil
+}
