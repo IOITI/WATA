@@ -4,6 +4,7 @@ WATA's own Python. Everything is made up: the repository is public.
 """
 
 import json
+from zoneinfo import ZoneInfo
 
 from conformance.reference import answers
 
@@ -184,3 +185,170 @@ def days(draw, count):
         ends = [start + 86400 * i * draw.choice((1, 1, 3, 40, 366)) for i in range(draw.randint(0, 4))]
         moment = draw.randint(0, 2_000_000_000_000)
         yield {"ends": ends, "spoken": spoken_days(ends), "moment": moment, "text": moment_text(moment)}
+
+
+# ── a day view ──
+
+VIEW = "internal/research/dayview"
+DAY_OPEN = 1_761_782_400  # 30 Oct 2025, 00:00 UTC
+ZONES = ("Europe/Paris", "America/New_York", "UTC", "Asia/Kolkata", "Australia/Lord_Howe")
+
+
+def a_walk(draw, count: int, level: float, decimals: int) -> list[float]:
+    step = draw.choice((0.0005, 0.002, 0.01))
+    out = []
+    for _ in range(count):
+        level = round(level * (1 + draw.uniform(-step, step)), decimals)
+        out.append(level)
+    return out
+
+
+def candles(draw, count: int, length: int, decimals: int, start: int) -> list[list]:
+    """Bars [open ms, open, high, low, close, volume, close ms], with a hole now and then."""
+    bars, at, level = [], start, draw.choice((1.2345, 25000.0))
+    for close in a_walk(draw, count, level, decimals):
+        opened = level
+        high, low = max(opened, close) * 1.0001, min(opened, close) * 0.9999
+        bars.append([at * 1000, opened, round(high, decimals), round(low, decimals), close, 1, (at + length) * 1000])
+        level = close
+        at += length * draw.choice((1, 1, 1, 1, 3, 40))
+    return bars
+
+
+def a_plot(draw, count: int, level: float) -> list:
+    kind = draw.randrange(4)
+    if kind == 0:  # a price
+        return [None if draw.random() < 0.2 else round(level * draw.uniform(0.99, 1.01), 6) for _ in range(count)]
+    if kind == 1:  # an oscillator
+        return [draw.choice((None, round(draw.uniform(-100, 100), 9), 0, 1, True, False)) for _ in range(count)]
+    if kind == 2:
+        return [None] * count
+    return [draw.choice(("red", True, 1e-7, 123456789.0, None)) for _ in range(count)]
+
+
+@answers(VIEW, "rows", count=45)
+def rows(draw, count):
+    from src.research import day_view as view
+
+    for _ in range(count):
+        length = draw.choice((10, 45, 60, 300))
+        decimals = draw.choice((None, 0, 1, 2, 5))
+        bars = candles(draw, draw.choice((0, 1, 5, 30, 90)), length, 4 if decimals is None else decimals, DAY_OPEN + draw.randrange(0, 80000, 10))
+        names = draw.sample(("Fast", "a,b", 'q"uote', "Sure", "été", "line\nbreak", "Zed"), draw.randint(0, 4))
+        plots = {name: a_plot(draw, len(bars), bars[0][1] if bars else 1.0) for name in names}
+        asked = draw.choice((20, 40, 180))
+        opens = [bar[0] for bar in bars]
+        bar_seconds = draw.choice((length, None))
+        step = view.step_for(opens, asked, bar_seconds)
+        gathered = view.gathered(bars, plots, step)
+        alerts = {}
+        for _ in range(draw.randint(0, 8) if gathered else 0):
+            alerts.setdefault(draw.randrange(len(gathered)), []).append(draw.choice(("Long", "Short", "a,b")))
+        trades = []
+        for number in range(draw.randint(0, 3)):
+            moment = lambda: draw.choice((None, "soon", 12)) if draw.random() < 0.2 or not bars else iso(
+                draw.choice(bars)[0] / 1000 + draw.choice((-90000, -1, 0, 5.5, 600, 90000)), draw)
+            trade = {"id": draw.choice((number, "x", None)), "direction": draw.choice(("long", "short", None)),
+                     "performance_percent": draw.choice((None, 1.234, -0.005, 0, 3, True)), "signal_id": draw.choice((None, 7)),
+                     "entry": draw.choice((None, {"filled_at": moment(), "asset_price": 1.5})), "max_performance_percent": 2.5}
+            if draw.random() < 0.7:
+                trade["exit"] = {"filled_at": moment(), "reason": "Stop", "asset_price": None}
+            trades.append(trade)
+        zone = draw.choice(ZONES)
+        by_row, lines = view.trade_marks(trades, gathered)
+        seconds = draw.random() < 0.5
+        columns, text = view.table(gathered, names, alerts, by_row, ZoneInfo(zone), decimals, seconds)
+        low, high = (min(bar[3] for bar in bars), max(bar[2] for bar in bars)) if bars else (1.0, 2.0)
+        yield {
+            "bars": json.dumps(bars), "plots": json.dumps(plots), "names": names, "asked": asked, "bar_seconds": bar_seconds or 0,
+            "step": step or 0, "said": view.step_said(step), "alerts": json.dumps(alerts), "trades": json.dumps(trades), "zone": zone,
+            "seconds": seconds, "decimals": decimals, "columns": columns, "text": text, "lines": json.dumps(lines),
+            "panes": json.dumps(view.panes(plots, low, high)), "low": repr(float(low)), "high": repr(float(high)),
+        }
+
+
+def iso(at: float, draw) -> str:
+    from datetime import datetime, timedelta, timezone
+
+    zone = timezone(timedelta(hours=draw.choice((0, 0, 1, -5))))
+    text = datetime.fromtimestamp(at, zone).isoformat()
+    return draw.choice((text, text.replace("+00:00", "Z"), text[:19]))
+
+
+@answers(VIEW, "moves", count=14)
+def moves(draw, count):
+    from src.research import day_view as view
+
+    for _ in range(count):
+        ten_seconds, at = [], DAY_OPEN + 30000
+        for close in a_walk(draw, draw.choice((0, 3, 60, 260)), draw.choice((1.2345, 25000.0)), 4):
+            ask = draw.choice((close + 0.5, None))
+            bid = draw.choice((close,) * 9 + (None,))
+            ten_seconds.append([at, bid, bid, bid, bid, ask, ask, ask, ask, 1])
+            at += draw.choice((10,) * 40 + (60, 900))
+        side = draw.choice(("bid", "ask"))
+        series = view.asset_series(ten_seconds, side)
+        alerts = []
+        for _ in range(draw.randint(0, 7) if ten_seconds else 2):
+            moment = (draw.choice(ten_seconds)[0] if ten_seconds else DAY_OPEN) + draw.choice((-100, 0, 10, 10.5, 200))
+            action = draw.choice(("long", "short", "close-position", None))
+            alerts.append({"title": draw.choice(("A", "B")), "action": action, "at": moment, "moves": view.moved(series, moment, action)})
+        yield {"rows": json.dumps(ten_seconds), "side": side, "alerts": json.dumps(alerts), "by_title": json.dumps(view.alert_moves(series, alerts))}
+
+
+@answers(VIEW, "day", count=45)
+def day(draw, count):
+    from src.research import day_view as view
+
+    for _ in range(count):
+        step = draw.choice((10, 600))
+        times = [DAY_OPEN + step * i for i in range(draw.choice((0, 1, 2, 50, 140)))]
+        decimals = draw.choice((None, 1, 4))
+        closes = a_walk(draw, len(times), 25000.0, 1)
+        if draw.random() < 0.2:  # long swings, so that the threshold is raised
+            closes = [25000.0 + (600.0 if i % 2 else 0.0) * draw.choice((1, 1, 4, 30)) for i in range(len(times))]
+        series = view.AssetSeries()
+        series.ts.extend(times)
+        series.close.extend(closes)
+        zone = draw.choice(ZONES)
+        span = lambda: DAY_OPEN + draw.randrange(-600, step * 150, 10)
+        begin, end = DAY_OPEN - 10, DAY_OPEN + step * 141
+        if draw.random() < 0.4:
+            begin, end = sorted((span(), span()))
+        opening = span() + draw.choice((0, 0.5))
+        yield {
+            "times": times, "closes": [value.hex() for value in closes], "begin": begin, "end": end, "open": float(opening).hex(),
+            "zone": zone, "decimals": decimals,
+            "prices": json.dumps(view.day_prices(series, begin, end, ZoneInfo(zone), decimals)),
+            "levels": json.dumps(view.levels(series, begin, end, opening, ZoneInfo(zone), decimals)),
+            "swings": json.dumps(view.swings(series, begin, end, ZoneInfo(zone), decimals)),
+        }
+
+
+@answers(VIEW, "moment", count=90)
+def moment(draw, count):
+    from src.research.day_view import clock_text, epoch
+
+    for _ in range(count):
+        at = draw.randint(1_700_000_000, 1_900_000_000) + draw.choice((0, 0.0000005, 0.9999996, 0.5))
+        text = draw.choice((iso(at, draw), "2025-10-30", "20251030T1200", "2025-10-30 14:00:00.123456", "never", "", "2025-13-01"))
+        zone, seconds = draw.choice(ZONES), draw.random() < 0.5
+        yield {"text": text, "epoch": epoch(text), "millis": float(at * 1000).hex(), "zone": zone, "seconds": seconds,
+               "clock": clock_text(at * 1000, ZoneInfo(zone), seconds)}
+
+
+@answers(VIEW, "fit", count=30)
+def fit(draw, count):
+    from src.research.day_view import FITTING, fitted
+
+    for _ in range(count):
+        fits_at, limit = draw.choice((0, 1, 2, 3, 4, 9, 15, 16, 99)), 1000
+        built = []
+
+        def build(listed, plots, coarser, swings):
+            built.append([-1 if part is None else part for part in (listed, plots, coarser, swings)])
+            said = [name for name, done in zip(FITTING, (listed is not None, plots is not None, coarser > 0, swings is not None)) if done]
+            return {"at": len(built) - 1, "cut": said or None}
+
+        answer = fitted(build, limit, lambda found: limit if found["at"] >= fits_at else limit + 1)
+        yield {"fits_at": fits_at, "built": built, "answer": json.dumps(answer)}
