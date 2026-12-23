@@ -2,6 +2,7 @@ package saxo
 
 import (
 	"bufio"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
@@ -349,6 +350,31 @@ func TestAConnectionThatIsHeardIsKept(t *testing.T) {
 	}
 	if err := <-slow; err != nil || opened.Load() != 1 {
 		t.Errorf("the slow one gave %v, on connection %d", err, opened.Load())
+	}
+}
+
+// Whoever asks may stop waiting before the request leaves. The place kept for it on a connection is free again: an answer
+// due for ever would have the connection given up as silent later, with the order it carries then.
+func TestARequestThatNeverLeavesTakesNoPlace(t *testing.T) {
+	asked := atomic.Int64{}
+	c, opened := overHTTP2(t, func(w http.ResponseWriter, _ *http.Request) {
+		asked.Add(1)
+		_, _ = io.WriteString(w, oneAccount)
+	})
+	c.wire.patience = 200 * time.Millisecond
+	if _, err := c.Accounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	for range 5 {
+		if _, err := c.wire.send(gone, http.MethodPost, c.environment.API, http.Header{}, nil); !errors.Is(err, context.Canceled) {
+			t.Errorf("gave %v", err)
+		}
+	}
+	time.Sleep(2 * c.wire.patience)
+	if _, err := c.Accounts(t.Context()); err != nil || opened.Load() != 1 || asked.Load() != 2 {
+		t.Errorf("the next one gave %v, on connection %d; %d requests came", err, opened.Load(), asked.Load())
 	}
 }
 
