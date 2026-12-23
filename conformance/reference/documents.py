@@ -1,0 +1,137 @@
+"""What ``internal/pyjson`` and ``internal/pytext`` must answer: JSON read and written, texts cut, quoted and split."""
+
+import json
+import re
+
+from conformance.reference import answers, raised
+
+JSON = "internal/pyjson"
+TEXT = "internal/pytext"
+
+LETTERS = ("a", "b", "Z", "0", " ", "_", "-", "/", "'", '"', "\\", "\n", "\t", "\r", "\b", "\f", "\x00", "\x1f", "\x7f",
+           "é", "€", "ß", "\u0301", "\u00a0", "\u2028", "\u200b", "\ufeff", "\ue000", "\U0001f600", "𝄞", "中")
+BLANKS = ("", "", "", " ", "\n", "\t", "\r\n", "  ")
+STYLES = {
+    "plain": {}, "compact": {"separators": (",", ":")}, "unicode": {"ensure_ascii": False}, "sorted": {"sort_keys": True},
+    "indented": {"indent": 2}, "indented_unicode": {"indent": 1, "ensure_ascii": False, "sort_keys": True},
+}
+
+
+def a_text(draw, most: int = 12) -> str:
+    return "".join(draw.choice(LETTERS) for _ in range(draw.randint(0, most)))
+
+
+def a_number(draw) -> str:
+    return draw.choice((
+        str(draw.randint(-1000, 1000)), str(draw.randint(-10 ** 25, 10 ** 25)), repr(draw.uniform(-1e6, 1e6)),
+        f"{draw.randint(0, 99)}.{draw.randint(0, 999)}0", f"{draw.randint(1, 9)}e{draw.randint(-330, 310)}",
+        f"-{draw.randint(0, 9)}.{draw.randint(0, 9)}E+{draw.randint(0, 20)}", "-0", "-0.0", "0", "1e400", "NaN", "Infinity",
+        "-Infinity", "9223372036854775807", "9223372036854775808", "-9223372036854775808",
+    ))
+
+
+def written(draw, depth: int = 0) -> str:
+    """One JSON document as somebody may write it: its spaces, its escapes and its numbers in every shape."""
+    def blank():
+        return draw.choice(BLANKS)
+
+    kind = draw.randrange(10) if depth < 4 else draw.randrange(6)
+    if kind < 2:
+        return a_number(draw)
+    if kind < 4:
+        return quoted(draw)
+    if kind < 6:
+        return draw.choice(("null", "true", "false"))
+    count = draw.choice((0, 1, 2, 3, 5, 20 if depth == 0 else 2))
+    if kind < 8:
+        return "[" + blank() + ",".join(blank() + written(draw, depth + 1) + blank() for _ in range(count)) + "]"
+    keys = [quoted(draw, 3) for _ in range(count)]
+    return "{" + blank() + ",".join(f"{blank()}{key}{blank()}:{blank()}{written(draw, depth + 1)}{blank()}" for key in keys) + "}"
+
+
+def quoted(draw, most: int = 12) -> str:
+    text = json.dumps(a_text(draw, most), ensure_ascii=draw.random() < 0.5)
+    if draw.random() < 0.15:
+        text = f'{text[:-1]}\\u{draw.choice(("0041", "00E9", "d83d\\ude00", "2028", "dc00", "D800", "d83d\\u0041"))}"'
+    if draw.random() < 0.1:
+        text = f'{text[:-1]}\\/"'
+    return text
+
+
+def halves(value) -> bool:
+    """Whether a text of it holds half of a pair, which no file nor answer can be written with as it is."""
+    return bool(re.search("[\ud800-\udfff]", json.dumps(value, ensure_ascii=False)))
+
+
+@answers(JSON, "documents", count=250)
+def documents(draw, count):
+    for _ in range(count):
+        text = written(draw)
+        value = json.loads(text)
+        yield {"text": text, **{
+            name: None if halves(value) and style.get("ensure_ascii") is False else json.dumps(value, **style)
+            for name, style in STYLES.items()
+        }}
+
+
+def spoilt(draw, text: str) -> str:
+    for _ in range(draw.randint(1, 2)):
+        at = draw.randint(0, len(text))
+        kind = draw.randrange(4)
+        if kind == 0:
+            text = text[:at] + text[at + 1:]
+        elif kind == 1:
+            text = text[:at] + draw.choice('{}[],:"\\ue1-.\n\x01 xNI\'') + text[at:]
+        elif kind == 2:
+            text = text[:at]
+        else:
+            text = text[at:]
+    return text
+
+
+TRAILING = re.compile(r",[ \t\n\r]*[\]}]")  # Python 3.13 found words of its own for it
+
+
+@answers(JSON, "refusals", count=500)
+def refusals(draw, count):
+    asked = 0
+    while asked < count:
+        text = spoilt(draw, written(draw))
+        if len(text) > 200 or TRAILING.search(text):
+            continue
+        asked += 1
+        yield {"text": text, **raised(lambda: json.dumps(json.loads(text)))}
+
+
+@answers(JSON, "trailing_commas", count=60, image=True)
+def trailing_commas(draw, count):
+    for text in ("[1,]", "[1 , \n]", '{"a":1,}', '{"a":1 ,\t}', "[[1],\n[2,]]", "[,]", "{,}", "[1,,2]"):
+        yield {"text": text, **raised(lambda: json.dumps(json.loads(text)))}
+    for _ in range(count):
+        text = written(draw)
+        ends = [match.start() for match in re.finditer(r"[\]}]", text)]
+        if ends and len(text) < 200:
+            at = draw.choice(ends)
+            text = f"{text[:at]},{draw.choice(BLANKS)}{text[at:]}"
+            yield {"text": text, **raised(lambda: json.dumps(json.loads(text)))}
+
+
+@answers(TEXT, "texts", count=300)
+def texts(draw, count):
+    ends = LETTERS + ("\v", "\x1c", "\x1d", "\x1e", "\x85", "\u2029", "\u3000", "\r\n", "\n", "\n")
+    for _ in range(count):
+        text = "".join(draw.choice(ends) for _ in range(draw.randint(0, 14)))
+        n = draw.randint(1, 10)
+        yield {
+            "text": text, "n": n, "repr": repr(text), "len": len(text), "head": text[:n], "tail": text[-n:],
+            "strip": text.strip(), "split": text.split(), "lines": text.splitlines(),
+        }
+
+
+@answers(TEXT, "values", count=200)
+def values(draw, count):
+    for _ in range(count):
+        text = written(draw)
+        value = json.loads(text)
+        if not halves(value):
+            yield {"text": text, "repr": repr(value), "str": str(value)}

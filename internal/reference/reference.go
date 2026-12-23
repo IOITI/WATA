@@ -1,0 +1,127 @@
+// Package reference reads the answers Python gave, for the tests that hold Go to them.
+//
+// conformance/reference (Python) asks WATA's Python, or Python itself, many questions and writes each with its answer,
+// one JSON object a line, in the testdata/python folder of the Go package that must answer the same. Only tests import
+// this package.
+package reference
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+)
+
+// Float is a float64 as Python's float.hex() writes it: every bit of it.
+type Float float64
+
+// UnmarshalJSON reads "0x1.8p+1", "inf" or "nan".
+func (f *Float) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := json.Unmarshal(data, &text); err != nil {
+		return err
+	}
+	x, err := strconv.ParseFloat(text, 64)
+	*f = Float(x)
+	return err
+}
+
+// Is says whether x is that number: the same bits, any NaN being NaN.
+func (f Float) Is(x float64) bool {
+	return math.Float64bits(float64(f)) == math.Float64bits(x) || f != f && x != x
+}
+
+// Floats are several of them.
+type Floats []Float
+
+// Values are the same as Go numbers.
+func (f Floats) Values() []float64 {
+	values := make([]float64, len(f))
+	for i, x := range f {
+		values[i] = float64(x)
+	}
+	return values
+}
+
+// told is how many of the answers that differ are written out; the others are counted.
+const told = 8
+
+// Each reads testdata/python/<name>.jsonl and hands each question and its answer to check, which says how Go's answer
+// differs from it, or nil. With WATA_REFERENCE naming a folder, the answers are read there, under the package's own
+// path: how a run makes many more of them than the repository keeps.
+func Each[C any](t *testing.T, name string, check func(c C) error) {
+	t.Helper()
+	path := answers(t, name)
+	file, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) && os.Getenv("WATA_REFERENCE") == "" {
+		// Not kept yet: only the image's Python gives them, and CI asks it at each run.
+		t.Logf("%s: no answer is kept here, CI alone holds Go to them", path)
+		return
+	}
+	if err != nil {
+		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %v", err)
+	}
+	defer file.Close()
+	asked, wrong := 0, 0
+	lines := bufio.NewScanner(file)
+	lines.Buffer(nil, 1<<26)
+	for lines.Scan() {
+		var c C
+		decoder := json.NewDecoder(bytes.NewReader(lines.Bytes()))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&c); err != nil {
+			t.Fatalf("%s, line %d: %v", path, asked+1, err)
+		}
+		asked++
+		if err := check(c); err != nil {
+			if wrong++; wrong <= told {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+	}
+	if err := lines.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if asked == 0 {
+		t.Fatalf("%s holds no answer", path)
+	}
+	if wrong > told {
+		t.Errorf("%s: %d answers of %d differ from Python's", name, wrong, asked)
+	}
+}
+
+func answers(t *testing.T, name string) string {
+	t.Helper()
+	folder := os.Getenv("WATA_REFERENCE")
+	if folder == "" {
+		return filepath.Join("testdata", "python", name+".jsonl")
+	}
+	here, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for root := here; ; root = filepath.Dir(root) {
+		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
+			under, err := filepath.Rel(root, here)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return filepath.Join(folder, under, name+".jsonl")
+		}
+		if root == filepath.Dir(root) {
+			t.Fatal("no go.mod above " + here)
+		}
+	}
+}
+
+// Different says that an answer is not Python's: what was asked, Go's answer, Python's.
+func Different(asked string, got, want any) error {
+	return fmt.Errorf("%s: Go says %v, Python %v", asked, got, want)
+}

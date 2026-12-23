@@ -1,0 +1,500 @@
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2025W14 21:45:36,000001+0", "error": "ValueError: Invalid isoformat string: '2025W14 21:45:36,000001+0'"}
+{"text": "2027W29_11:13:33.999999+05305", "error": "ValueError: Invalid isoformat string: '2027W29_11:13:33.999999+05305'"}
+{"text": "2027-06-19 16:02:120.1234564Z", "error": "ValueError: Invalid isoformat string: '2027-06-19 16:02:120.1234564Z'"}
+{"text": "2026-W53-1T10:38:16.5000004+-05:00", "error": "ValueError: Invalid isoformat string: '2026-W53-1T10:38:16.5000004+-05:00'"}
+{"text": "2023W376T09,:52:4-05:00", "error": "ValueError: Invalid isoformat string: '2023W376T09,:52:4-05:00'"}
+{"text": "2028-W03-5T012501.999999-05:00", "want": ["2028-01-21T01:25:01.999999-05:00", true, "0x1.b4cb60f7ffffcp+30"]}
+{"text": "2024-02--12T08:41:35Z", "error": "ValueError: Invalid isoformat string: '2024-02--12T08:41:35Z'"}
+{"text": "2027-07-28_22:5,8:42.00000", "error": "ValueError: Invalid isoformat string: '2027-07-28_22:5,8:42.00000'"}
+{"text": "2025-W53 -1 06:18:04+00:00", "error": "ValueError: Invalid isoformat string: '2025-W53 -1 06:18:04+00:00'"}
+{"text": "2026014T", "error": "ValueError: Invalid isoformat string: '2026014T'"}
+{"text": "2027W0166\u00e900:55:15+00:00", "error": "ValueError: Invalid isoformat string: '2027W0166\u00e900:55:15+00:00'"}
+{"text": "2023-08-08_06:52:16.5000004+01", "want": ["2023-08-08T06:52:16.500000+01:00", true, "0x1.9347604200000p+30"]}
+{"text": "2023-W47-7 19:36:5801", "error": "ValueError: Invalid isoformat string: '2023-W47-7 19:36:5801'"}
+{"text": "2025W384T08:51:02Z", "want": ["2025-09-18T08:51:02+00:00", true, "0x1.a32f1fd800000p+30"]}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2024W24T064359.123456+00", "want": ["2024-06-10T06:43:59.123456+00:00", true, "0x1.999a82bc7e6b4p+30"]}
+{"text": "2028-W04t10:44:5-05:00", "error": "ValueError: Invalid isoformat string: '2028-W04t10:44:5-05:00'"}
+{"text": "2027-W53-1t21", "error": "ValueError: Invalid isoformat string: '2027-W53-1t21'"}
+{"text": "2027-W47_23:-00:31.000001+01", "error": "ValueError: Invalid isoformat string: '2027-W47_23:-00:31.000001+01'"}
+{"text": "2024W23T09:52:0.999999+02:00", "error": "ValueError: Invalid isoformat string: '2024W23T09:52:0.999999+02:00'"}
+{"text": "2028-W01-21-00:00", "want": ["2028-01-03T21:00:00+00:00", true, "0x1.b46fa94000000p+30"]}
+{"text": "20270514T04:", "error": "ValueError: Invalid isoformat string: '20270514T04:'"}
+{"text": "2027-03-30_22:04:30.0000014Z", "want": ["2027-03-30T22:04:30.000001+00:00", true, "0x1.aeb09bb800004p+30"]}
+{"text": "2027-62-06\u00e906:05:12.1234564-05:00", "refused": true}
+{"text": "2025W225T16:22:10,123456+0510", "want": ["2025-05-30T16:22:10.123456+05:10", true, "0x1.a0e64a287e6b4p+30"]}
+{"text": "2024-01-19T223235+00:00", "want": ["2024-01-19T22:32:35+00:00", true, "0x1.96abe20c00000p+30"]}
+{"text": "2027-W41-1_02:18:1-05:00", "error": "ValueError: Invalid isoformat string: '2027-W41-1_02:18:1-05:00'"}
+{"text": "225W10T", "error": "ValueError: Invalid isoformat string: '225W10T'"}
+{"text": "2028-W24-4\u00e918:14:10.000001-05:00", "want": ["2028-06-15T18:14:10.000001-05:00", true, "0x1.b7d0ff0800004p+30"]}
+{"text": "4023-11-12 +0530", "error": "ValueError: Invalid isoformat string: '4023-11-12 +0530'"}
+{"text": "2024-01-27T170550+02:0:30", "error": "ValueError: Invalid isoformat string: '2024-01-27T170550+02:0:30'"}
+{"text": "2027W331T19:06:24.12345-05:00", "want": ["2027-08-16T19:06:24.123450-05:00", true, "0x1.b18e10007e69bp+30"]}
+{"text": "20270310 +00:00", "error": "ValueError: Invalid isoformat string: '20270310 +00:00'"}
+{"text": "2023W35t074110-00:00", "want": ["2023-08-28T07:41:10+00:00", true, "0x1.93b13e5800000p+30"]}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2024-W53-1_03:57:29.00500+00:00", "error": "ValueError: Invalid isoformat string: '2024-W53-1_03:57:29.00500+00:00'"}
+{"text": "2025W453_20:57Z", "want": ["2025-11-05T20:57:00+00:00", true, "0x1.a42ee87000000p+30"]}
+{"text": "2026-W53-1\u00e91723704.000001-05:00", "error": "ValueError: Invalid isoformat string: '2026-W53-1\u00e91723704.000001-05:00'"}
+{"text": "2026-W22-2T502+01", "refused": true}
+{"text": "2026-W53-1T218320+02:00", "refused": true}
+{"text": "2025W067T06:30:49.9999949+02:00:30", "want": ["2025-02-09T06:30:49.999994+02:00:30", true, "0x1.9ea0bd6ffffe7p+30"]}
+{"text": "2025-10-30T03:27:17", "want": ["2025-10-30T03:27:17", false, "0x1.a40b6c5400000p+30"]}
+{"text": "2024W4", "error": "ValueError: Invalid isoformat string: '2024W4'"}
+{"text": "20240624T16:44:54,999999+01", "want": ["2024-06-24T16:44:54.999999+01:00", true, "0x1.99e651dbffffcp+30"]}
+{"text": "2027W091\u00e900Z", "want": ["2027-03-01T00:00:00+00:00", true, "0x1.ae12d40000000p+30"]}
+{"text": "2028-05-25T801", "error": "ValueError: Invalid isoformat string: '2028-05-25T801'"}
+{"text": "2025-11-23 11:43+00:00", "want": ["2025-11-23T11:43:00+00:00", true, "0x1.a48bcd1000000p+30"]}
+{"text": "2024-", "error": "ValueError: Invalid isoformat string: '2024-'"}
+{"text": "2023W332T02:13-05400", "error": "ValueError: Invalid isoformat string: '2023W332T02:13-05400'"}
+{"text": "20270610T003345.123456+\u00e90530", "error": "ValueError: Invalid isoformat string: '20270610T003345.123456+\u00e90530'"}
+{"text": "2045-05-11_213808+01", "want": ["2045-05-11T21:38:08+01:00", true, "0x1.1b7f506000000p+31"]}
+{"text": "2026-W18T17:07:48,500000+01", "want": ["2026-04-27T17:07:48.500000+01:00", true, "0x1.a7be275200000p+30"]}
+{"text": "2020107T11:24+02:00:30", "error": "ValueError: Invalid isoformat string: '2020107T11:24+02:00:30'"}
+{"text": "2028-03-29T02:1200:00", "error": "ValueError: Invalid isoformat string: '2028-03-29T02:1200:00'"}
+{"text": "20231004T20:47:55-00:009", "error": "ValueError: Invalid isoformat string: '20231004T20:47:55-00:009'"}
+{"text": "2Z027-05-01T105023-00:00", "error": "ValueError: Invalid isoformat string: '2Z027-05-01T105023-00:00'"}
+{"text": "2024-W53-5_11:27:14.999999Z", "error": "ValueError: Invalid isoformat string: '2024-W53-5_11:27:14.999999Z'"}
+{"text": "2028-04-21T07:15:06-052:00", "error": "ValueError: Invalid isoformat string: '2028-04-21T07:15:06-052:00'"}
+{"text": "20240409\u00e916:49-05:00", "want": ["2024-04-09T16:49:00-05:00", true, "0x1.9856df3000000p+30"]}
+{"text": "20240815t10:5", "error": "ValueError: Invalid isoformat string: '20240815t10:5'"}
+{"text": "2026-W18T20:00:24.12", "want": ["2026-04-27T20:00:24.120000", false, "0x1.a7bf01607ae14p+30"]}
+{"text": "2024W404T17:44:31.000001", "want": ["2024-10-03T17:44:31.000001", false, "0x1.9bfb5ffc00004p+30"]}
+{"text": "2025W53-1T14:38+00:00", "error": "ValueError: Invalid isoformat string: '2025W53-1T14:38+00:00'"}
+{"text": "2026-05", "error": "ValueError: Invalid isoformat string: '2026-05'"}
+{"text": "2024W1T27T05:17-00:00", "error": "ValueError: Invalid isoformat string: '2024W1T27T05:17-00:00'"}
+{"text": "2027-W28-3_-00:00", "error": "ValueError: Invalid isoformat string: '2027-W28-3_-00:00'"}
+{"text": "2026", "error": "ValueError: Invalid isoformat string: '2026'"}
+{"text": "2023-W39T22:13:01401", "error": "ValueError: Invalid isoformat string: '2023-W39T22:13:01401'"}
+{"text": "2026-W53-1T4", "error": "ValueError: Invalid isoformat string: '2026-W53-1T4'"}
+{"text": "2026-W40t12:01:10.500000-0", "error": "ValueError: Invalid isoformat string: '2026-W40t12:01:10.500000-0'"}
+{"text": "20280519T01:17", "want": ["2028-05-19T01:17:00", false, "0x1.b73dca3000000p+30"]}
+{"text": "2026-07-13_023115.123456Z", "want": ["2026-07-13T02:31:15.123456+00:00", true, "0x1.a95137cc7e6b4p+30"]}
+{"text": "2024-W53-1t22:33:234+.01", "error": "ValueError: Invalid isoformat string: '2024-W53-1t22:33:234+.01'"}
+{"text": "2027-08-16t000:13+0530", "error": "ValueError: Invalid isoformat string: '2027-08-16t000:13+0530'"}
+{"text": "2025-05-19T08:18:13.00000+0530", "want": ["2025-05-19T08:18:13+05:30", true, "0x1.a0aa6fb400000p+30"]}
+{"text": "2023-12-10705:53:13+02:00:30", "want": ["2023-12-10T05:53:13+02:00:30", true, "0x1.95d4d82c00000p+30"]}
+{"text": "2023W8 22:41:07+0530", "error": "ValueError: Invalid isoformat string: '2023W8 22:41:07+0530'"}
+{"text": "2024-W47T09:43+", "error": "ValueError: Invalid isoformat string: '2024-W47T09:43+'"}
+{"text": "2025-W34-3T00:08:36100:00", "error": "ValueError: Invalid isoformat string: '2025-W34-3T00:08:36100:00'"}
+{"text": "2027-W48T+053 0", "error": "ValueError: Invalid isoformat string: '2027-W48T+053 0'"}
+{"text": "2027-W53-1_19:10:46.1234564+01", "error": "ValueError: Invalid isoformat string: '2027-W53-1_19:10:46.1234564+01'"}
+{"text": "2023-W53-1t212742+01", "error": "ValueError: Invalid isoformat string: '2023-W53-1t212742+01'"}
+{"text": "2027W281\u00e916:3:04.500000-00:00", "error": "ValueError: Invalid isoformat string: '2027W281\u00e916:3:04.500000-00:00'"}
+{"text": "202W406t19:08:43.500000-00:00", "error": "ValueError: Invalid isoformat string: '202W406t19:08:43.500000-00:00'"}
+{"text": "2025-09-14T", "error": "ValueError: Invalid isoformat string: '2025-09-14T'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2026-W5391T+00:00", "error": "ValueError: Invalid isoformat string: '2026-W5391T+00:00'"}
+{"text": "2024-W53-1T", "error": "ValueError: Invalid isoformat string: '2024-W53-1T'"}
+{"text": "2026-W08-17T14:03:40.999999+01", "error": "ValueError: Invalid isoformat string: '2026-W08-17T14:03:40.999999+01'"}
+{"text": "2023W47 -05:00", "error": "ValueError: Invalid isoformat string: '2023W47 -05:00'"}
+{"text": "20271012T23Z", "want": ["2027-10-12T23:00:00+00:00", true, "0x1.b2ba67c000000p+30"]}
+{"text": "2026W287T12:08:03.0000014+018", "error": "ValueError: Invalid isoformat string: '2026W287T12:08:03.0000014+018'"}
+{"text": "2027-09-24t06:31+02:00:30", "want": ["2027-09-24T06:31:00+02:00:30", true, "0x1.b2576b9800000p+30"]}
+{"text": "2027-01-01\u00e914:34:02.0000-00:00", "want": ["2027-01-01T14:34:02+00:00", true, "0x1.acdee56800000p+30"]}
+{"text": "2025-10-03t191203+02:00:30", "want": ["2025-10-03T19:12:03+02:00:30", true, "0x1.a3800f1400000p+30"]}
+{"text": "2028-01-24118:05:57.50000", "want": ["2028-01-24T18:05:57.500000", false, "0x1.b4ddc41600000p+30"]}
+{"text": "2026-11-26_08:56-00:00", "want": ["2026-11-26T08:56:00+00:00", true, "0x1.ac1fd08000000p+30"]}
+{"text": "20280520T-00", "error": "ValueError: Invalid isoformat string: '20280520T-00'"}
+{"text": "\u00e92026W31t224203+02:00", "error": "ValueError: Invalid isoformat string: '\u00e92026W31t224203+02:00'"}
+{"text": "2027-12-26T09:07:12,99999Z", "want": ["2027-12-26T09:07:12.999990+00:00", true, "0x1.b442dd03fffd6p+30"]}
+{"text": "2027-W13-1 12:33:04.999999+01", "want": ["2027-03-29T12:33:04.999999+01:00", true, "0x1.aea905c3ffffcp+30"]}
+{"text": "20251113\u00e90:11:11+02:00:30", "error": "ValueError: Invalid isoformat string: '20251113\u00e90:11:11+02:00:30'"}
+{"text": "2026-07-23T21-00:", "error": "ValueError: Invalid isoformat string: '2026-07-23T21-00:'"}
+{"text": "2025W41T11:07:22.000001+0530", "want": ["2025-10-06T11:07:22.000001+05:30", true, "0x1.a38d564800004p+30"]}
+{"text": "2026W14T1719:31-00:00", "error": "ValueError: Invalid isoformat string: '2026W14T1719:31-00:00'"}
+{"text": "2024W245t+02:00:30", "error": "ValueError: Invalid isoformat string: '2024W245t+02:00:30'"}
+{"text": "2027-W41T-05:00", "error": "ValueError: Invalid isoformat string: '2027-W41T-05:00'"}
+{"text": "2023-11-1", "error": "ValueError: Invalid isoformat string: '2023-11-1'"}
+{"text": "2028-07-09t20:43:21.000001+02:00", "want": ["2028-07-09T20:43:21.000001+02:00", true, "0x1.b84e912400004p+30"]}
+{"text": "20241028\u00e922:22:26,12", "want": ["2024-10-28T22:22:26.120000", false, "0x1.9c803a887ae14p+30"]}
+{"text": "2027W31_15:19:59.123456+00:00", "want": ["2027-08-02T15:19:59.123456+00:00", true, "0x1.b1424e7c7e6b4p+30"]}
+{"text": "023-08-25T03:33:16,000001+02:00:30", "error": "ValueError: Invalid isoformat string: '023-08-25T03:33:16,000001+02:00:30'"}
+{"text": "2027-W53-1T163155.500000+00:00", "error": "ValueError: Invalid isoformat string: '2027-W53-1T163155.500000+00:00'"}
+{"text": "204-01-27 11:10:03-05:00", "error": "ValueError: Invalid isoformat string: '204-01-27 11:10:03-05:00'"}
+{"text": "2023W50T-05:0", "error": "ValueError: Invalid isoformat string: '2023W50T-05:0'"}
+{"text": "2024-W30-1\u00e923:28:49.123456+01", "want": ["2024-07-22T23:28:49.123456+01:00", true, "0x1.9a7b74847e6b4p+30"]}
+{"text": "223-W33T04+0530", "error": "ValueError: Invalid isoformat string: '223-W33T04+0530'"}
+{"text": "227W49T19:48", "error": "ValueError: Invalid isoformat string: '227W49T19:48'"}
+{"text": "226-W53-1T23:01:52.999999+02:00:30", "error": "ValueError: Invalid isoformat string: '226-W53-1T23:01:52.999999+02:00:30'"}
+{"text": "2025W02\u00e9-W05:00", "error": "ValueError: Invalid isoformat string: '2025W02\u00e9-W05:00'"}
+{"text": "2026W521T12:17:5", "error": "ValueError: Invalid isoformat string: '2026W521T12:17:5'"}
+{"text": "2028-W15_", "error": "ValueError: Invalid isoformat string: '2028-W15_'"}
+{"text": "2027-W53-1T12:52:26.12456+0530", "error": "ValueError: Invalid isoformat string: '2027-W53-1T12:52:26.12456+0530'"}
+{"text": "2026-W53-1T10", "want": ["2026-12-28T10:00:00", false, "0x1.acc8cc8000000p+30"]}
+{"text": "2027W43_09:06:23.123456+00:00", "want": ["2027-10-25T09:06:23.123456+00:00", true, "0x1.b2fbe83c7e6b4p+30"]}
+{"text": "2026-W53-3_02039.000001+02:00:30", "error": "ValueError: Invalid isoformat string: '2026-W53-3_02039.000001+02:00:30'"}
+{"text": "2026-W22 05:39:27+0530", "want": ["2026-05-25T05:39:27+05:30", true, "0x1.a84e4cdc00000p+30"]}
+{"text": "2025-01-11_21", "want": ["2025-01-11T21:00:00", false, "0x1.9e0b6f4000000p+30"]}
+{"text": "2028-01-30\u00e900:58:33.000001+02:00:30", "want": ["2028-01-30T00:58:33.000001+02:00:30", true, "0x1.b4f933ec00004p+30"]}
+{"text": "026-W52 11:59:33.99999+02:00", "error": "ValueError: Invalid isoformat string: '026-W52 11:59:33.99999+02:00'"}
+{"text": "2025-W53-1T06:45:34Z+01", "error": "ValueError: Invalid isoformat string: '2025-W53-1T06:45:34Z+01'"}
+{"text": "2025-09-11T", "error": "ValueError: Invalid isoformat string: '2025-09-11T'"}
+{"text": "024-W03-6T14:00-05:00", "error": "ValueError: Invalid isoformat string: '024-W03-6T14:00-05:00'"}
+{"text": "2026-06-04_04:06:20-05:00", "want": ["2026-06-04T04:06:20-05:00", true, "0x1.a885003000000p+30"]}
+{"text": "2023-W53-1T13:52:04.50000+0530", "error": "ValueError: Invalid isoformat string: '2023-W53-1T13:52:04.50000+0530'"}
+{"text": "2028-W53-1\u00e90", "error": "ValueError: Invalid isoformat string: '2028-W53-1\u00e90'"}
+{"text": "2020-W53-1T+00:00", "error": "ValueError: Invalid isoformat string: '2020-W53-1T+00:00'"}
+{"text": "2026-W53-1 105324.123456", "want": ["2026-12-28T10:53:24.123456", false, "0x1.acc8fe907e6b4p+30"]}
+{"text": "2024-05-29\u00e908:53:07.500000+01", "want": ["2024-05-29T08:53:07.500000+01:00", true, "0x1.995b7b8e00000p+30"]}
+{"text": "2024W261T02:37:5", "error": "ValueError: Invalid isoformat string: '2024W261T02:37:5'"}
+{"text": "2028W14. 05:31:33+0530", "error": "ValueError: Invalid isoformat string: '2028W14. 05:31:33+0530'"}
+{"text": "025W344T06:24:10.500000Z", "error": "ValueError: Invalid isoformat string: '025W344T06:24:10.500000Z'"}
+{"text": "2027-W53-1T16:56:04.123456-00:00", "error": "ValueError: Invalid isoformat string: '2027-W53-1T16:56:04.123456-00:00'"}
+{"text": "2026W29\u00e91-35619.123456+02:00", "error": "ValueError: Invalid isoformat string: '2026W29\u00e91-35619.123456+02:00'"}
+{"text": "2028W066T03-0", "error": "ValueError: Invalid isoformat string: '2028W066T03-0'"}
+{"text": "20260219 07:13:42+02:00:30", "want": ["2026-02-19T07:13:42+02:00:30", true, "0x1.a65a6fa000000p+30"]}
+{"text": "2028-W20-2 013858+0530", "want": ["2028-05-16T01:38:58+05:30", true, "0x1.b72cd76800000p+30"]}
+{"text": "2027W191\u00e9123155+01", "want": ["2027-05-10T12:31:55+01:00", true, "0x1.af8680ac00000p+30"]}
+{"text": "2026-W46-5t12:31:49.1234564+0530", "want": ["2026-11-13T12:31:49.123456+05:30", true, "0x1.abdad7747e6b4p+30"]}
+{"text": "20,24-07-01T18:44:44.9999994+02:00", "error": "ValueError: Invalid isoformat string: '20,24-07-01T18:44:44.9999994+02:00'"}
+{"text": "2026-W47 11:40:02.123456+0530", "want": ["2026-11-16T11:40:02.123456+05:30", true, "0x1.abea78e87e6b4p+30"]}
+{"text": "2028-", "error": "ValueError: Invalid isoformat string: '2028-'"}
+{"text": "2027W25_14:Z29:48.9999994-00:00", "error": "ValueError: Invalid isoformat string: '2027W25_14:Z29:48.9999994-00:00'"}
+{"text": "2027-W37T15-05:00", "want": ["2027-09-13T15:00:00-05:00", true, "0x1.b220d10000000p+30"]}
+{"text": "2026-11-08T09:19:32.50000-00:00", "want": ["2026-11-08T09:19:32.500000+00:00", true, "0x1.abc0fa9200000p+30"]}
+{"text": "2023W40t-205:00", "error": "ValueError: Invalid isoformat string: '2023W40t-205:00'"}
+{"text": "2024W44_0+2", "error": "ValueError: Invalid isoformat string: '2024W44_0+2'"}
+{"text": "20260720T123124.123456-", "error": "ValueError: Invalid isoformat string: '20260720T123124.123456-'"}
+{"text": "202446T17:26:45.500000+0530", "error": "ValueError: Invalid isoformat string: '202446T17:26:45.500000+0530'"}
+{"text": "-2027-09-19t05:38:56-00:00", "error": "ValueError: Invalid isoformat string: '-2027-09-19t05:38:56-00:00'"}
+{"text": "2026-", "error": "ValueError: Invalid isoformat string: '2026-'"}
+{"text": "2025-04-27T20:44+04:00", "want": ["2025-04-27T20:44:00+04:00", true, "0x1.a0397b4000000p+30"]}
+{"text": "2024W071_23:58", "want": ["2024-02-12T23:58:00", false, "0x1.972ac22000000p+30"]}
+{"text": "2026-W35-2T231750.123456+01", "want": ["2026-08-25T23:17:50.123456+01:00", true, "0x1.aa3852387e6b4p+30"]}
+{"text": "2027-W53-1T09:57:26.000001+02:00", "error": "ValueError: Invalid isoformat string: '2027-W53-1T09:57:26.000001+02:00'"}
+{"text": "2024-W42T17:08:34.500000+0530", "want": ["2024-10-14T17:08:34.500000+05:30", true, "0x1.9c340aea00000p+30"]}
+{"text": "2026W127 ", "error": "ValueError: Invalid isoformat string: '2026W127 '"}
+{"text": "2024-W28 11:09:22.000001-00:00", "want": ["2024-07-08T11:09:22.000001+00:00", true, "0x1.9a2f238800004p+30"]}
+{"text": "2024-W34T07:44:45.1", "want": ["2024-08-19T07:44:45.100000", false, "0x1.9b0bdfb466666p+30"]}
+{"text": "2023-W41_+01", "error": "ValueError: Invalid isoformat string: '2023-W41_+01'"}
+{"text": "2025-11-3001:55:06-00:00", "error": "ValueError: Invalid isoformat string: '2025-11-3001:55:06-00:00'"}
+{"text": "2025-W41T01:55:11.00001+00:00", "want": ["2025-10-06T01:55:11.000010+00:00", true, "0x1.a38c85fc0002ap+30"]}
+{"text": "2027-606-01\u00e9193740.999999-00:00", "error": "ValueError: Invalid isoformat string: '2027-606-01\u00e9193740.999999-00:00'"}
+{"text": "2026-W53-1T03+02:00:30", "want": ["2026-12-28T03:00:00+02:00:30", true, "0x1.acc6d1c800000p+30"]}
+{"text": "2026W31109:38:32.123456+02:00:30", "want": ["2026-07-27T09:38:32.123456+02:00:30", true, "0x1.a99c2b687e6b4p+30"]}
+{"text": "2026W40T16:36:27.12345+", "error": "ValueError: Invalid isoformat string: '2026W40T16:36:27.12345+'"}
+{"text": "2028-01-30\u00e919:29:5+01", "error": "ValueError: Invalid isoformat string: '2028-01-30\u00e919:29:5+01'"}
+{"text": "20251222\u00e913:4", "error": "ValueError: Invalid isoformat string: '20251222\u00e913:4'"}
+{"text": "2025-03-02\u00e921:06:18.99999-05:00", "want": ["2025-03-02T21:06:18.999990-05:00", true, "0x1.9f143a6bfffd6p+30"]}
+{"text": "2027W164_18:30", "want": ["2027-04-22T18:30:00", false, "0x1.af291ca000000p+30"]}
+{"text": "2027-W3-1T06:17:09Z", "error": "ValueError: Invalid isoformat string: '2027-W3-1T06:17:09Z'"}
+{"text": "2025-04-10\u00e920:32:09.", "error": "ValueError: Invalid isoformat string: '2025-04-10\u00e920:32:09.'"}
+{"text": "2024W11_18:50:0.123456Z", "error": "ValueError: Invalid isoformat string: '2024W11_18:50:0.123456Z'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "20271105912:23:12+02:00", "want": ["2027-11-05T12:23:12+02:00", true, "0x1.b336324000000p+30"]}
+{"text": "2028-W53-1T17:06:W44.9999994Z", "error": "ValueError: Invalid isoformat string: '2028-W53-1T17:06:W44.9999994Z'"}
+{"text": "2027-W53-1_05:33:37.123456+01", "error": "ValueError: Invalid isoformat string: '2027-W53-1_05:33:37.123456+01'"}
+{"text": "2024-03-10T15:52:59.9999994Z", "want": ["2024-03-10T15:52:59.999999+00:00", true, "0x1.97b75d6fffffcp+30"]}
+{"text": "2024-09-11\u00e921:41:52.50000+01", "want": ["2024-09-11T21:41:52.500000+01:00", true, "0x1.9b88024200000p+30"]}
+{"text": "2024W27\u00e90002", "want": ["2024-07-01T00:02:00", false, "0x1.9a07c7e000000p+30"]}
+{"text": "2026-W53-1T01Z", "want": ["2026-12-28T01:00:00+00:00", true, "0x1.acc6d24000000p+30"]}
+{"text": "2024-11-05 212439.999999-00:\u00e900", "error": "ValueError: Invalid isoformat string: '2024-11-05 212439.999999-00:\u00e900'"}
+{"text": "2025-11-28T09:86:15.9999994Z", "refused": true}
+{"text": "2025-W37-1411", "want": ["2025-09-08T14:11:00", false, "0x1.a2fb8fd000000p+30"]}
+{"text": "2025-W53-1_01:37:35.000001+02:00", "error": "ValueError: Invalid isoformat string: '2025-W53-1_01:37:35.000001+02:00'"}
+{"text": "2028-W14t18:08:46+00:0", "error": "ValueError: Invalid isoformat string: '2028-W14t18:08:46+00:0'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2026-W48-5T+2:00", "error": "ValueError: Invalid isoformat string: '2026-W48-5T+2:00'"}
+{"text": "2024-02-04t18:21:13Z", "want": ["2024-02-04T18:21:13+00:00", true, "0x1.96ff566400000p+30"]}
+{"text": "2251102t155635Z", "error": "ValueError: Invalid isoformat string: '2251102t155635Z'"}
+{"text": "2026-04-15\u00e9-00:00", "error": "ValueError: Invalid isoformat string: '2026-04-15\u00e9-00:00'"}
+{"text": "2026-08-23 00:37", "want": ["2026-08-23T00:37:00", false, "0x1.aa2902b000000p+30"]}
+{"text": "2023-10-30T02:45:31.00000Z", "want": ["2023-10-30T02:45:31+00:00", true, "0x1.94fc632c00000p+30"]}
+{"text": "2025-W50-7T19:49:45.500000+01", "want": ["2025-12-14T19:49:45.500000+01:00", true, "0x1.a4fc1b2600000p+30"]}
+{"text": "2025-W22-4T010:41:074Z", "error": "ValueError: Invalid isoformat string: '2025-W22-4T010:41:074Z'"}
+{"text": "52024W115t21+0530", "error": "ValueError: Invalid isoformat string: '52024W115t21+0530'"}
+{"text": "20\u00e927W342T14+0530", "error": "ValueError: Invalid isoformat string: '20\u00e927W342T14+0530'"}
+{"text": "2027-W17t10:58:14.023456-00:00", "want": ["2027-04-26T10:58:14.023456+00:00", true, "0x1.af3c8d181804ep+30"]}
+{"text": "2025W46t150530", "want": ["2025-11-10T15:05:30", false, "0x1.a447fce800000p+30"]}
+{"text": "2023-10-26_10:38:26.123456", "want": ["2023-10-26T10:38:26.123456", false, "0x1.94e906887e6b4p+30"]}
+{"text": "2026W115\u00e903:55Z", "want": ["2026-03-13T03:55:00+00:00", true, "0x1.a6ce2a5000000p+30"]}
+{"text": "20250417T08:5:53-00:00", "error": "ValueError: Invalid isoformat string: '20250417T08:5:53-00:00'"}
+{"text": "2027-07-T14T08+0530", "error": "ValueError: Invalid isoformat string: '2027-07-T14T08+0530'"}
+{"text": "2027W04T3:41:3+02:00", "error": "ValueError: Invalid isoformat string: '2027W04T3:41:3+02:00'"}
+{"text": "2026-W50-7 08:55:22702:00:30", "error": "ValueError: Invalid isoformat string: '2026-W50-7 08:55:22702:00:30'"}
+{"text": "2024W34T01:29:45.500000+02:00", "want": ["2024-08-19T01:29:45.500000+02:00", true, "0x1.9b0a0fa600000p+30"]}
+{"text": "2020826_04:48:54+02:00", "error": "ValueError: Invalid isoformat string: '2020826_04:48:54+02:00'"}
+{"text": "+2023W46T19Z", "error": "ValueError: Invalid isoformat string: '+2023W46T19Z'"}
+{"text": "2024-W20T01:37:4.1234564+0530", "error": "ValueError: Invalid isoformat string: '2024-W20T01:37:4.1234564+0530'"}
+{"text": "2027W432 00:50:4Z", "error": "ValueError: Invalid isoformat string: '2027W432 00:50:4Z'"}
+{"text": "2027-03-15T16:54:15+01", "want": ["2027-03-15T16:54:15+01:00", true, "0x1.ae60269c00000p+30"]}
+{"text": "2\u00e9026-W53-1T15:36:36.000001-05:00", "error": "ValueError: Invalid isoformat string: '2\u00e9026-W53-1T15:36:36.000001-05:00'"}
+{"text": "20250122T21:41:07.0000094", "want": ["2025-01-22T21:41:07.000009", false, "0x1.9e4597cc00026p+30"]}
+{"text": "2025W211_+05\u00e930", "error": "ValueError: Invalid isoformat string: '2025W211_+05\u00e930'"}
+{"text": "2027-W46t15:23:10+02:00:30", "want": ["2027-11-15T15:23:10+02:00:30", true, "0x1.b36b968000000p+30"]}
+{"text": "2028W246_0", "error": "ValueError: Invalid isoformat string: '2028W246_0'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "20273-W53-1\u00e920:32:53.999999+02:00", "error": "ValueError: Invalid isoformat string: '20273-W53-1\u00e920:32:53.999999+02:00'"}
+{"text": "2025W11 12:16:57.999999-00:50", "want": ["2025-03-10T12:16:57.999999-00:50", true, "0x1.9f3b8fc7ffffcp+30"]}
+{"text": "2028-W08-5_-205:00", "error": "ValueError: Invalid isoformat string: '2028-W08-5_-205:00'"}
+{"text": "2027-07-26t17:32:06.000001", "want": ["2027-07-26T17:32:06.000001", false, "0x1.b11de05800004p+30"]}
+{"text": "223W325T17:50+02:00", "error": "ValueError: Invalid isoformat string: '223W325T17:50+02:00'"}
+{"text": "2027W40t00:", "error": "ValueError: Invalid isoformat string: '2027W40t00:'"}
+{"text": "2025W355T171307.699999+02:00:30", "want": ["2025-08-29T17:13:07.699999+02:00:30", true, "0x1.a2c70d96cccc9p+30"]}
+{"text": "2027-W27 11:34:24+02:00", "want": ["2027-07-05T11:34:24+02:00", true, "0x1.b0ad628000000p+30"]}
+{"text": "2024-W53-T16:11:56+00:00", "error": "ValueError: Invalid isoformat string: '2024-W53-T16:11:56+00:00'"}
+{"text": "2027-W58-1T230150Z", "error": "ValueError: Invalid isoformat string: '2027-W58-1T230150Z'"}
+{"text": "20231103T14:23:4-057:00", "error": "ValueError: Invalid isoformat string: '20231103T14:23:4-057:00'"}
+{"text": "2025-W27-4T18:09:51+01", "want": ["2025-07-03T18:09:51+01:00", true, "0x1.a19ae57c00000p+30"]}
+{"text": "2027-07-02T02:23+02:00", "want": ["2027-07-02T02:23:00+02:00", true, "0x1.b09b8b9000000p+30"]}
+{"text": "2024W07t00:52:28.1234564+0530", "want": ["2024-02-12T00:52:28.123456+05:30", true, "0x1.972479d07e6b4p+30"]}
+{"text": "20240606T16:25-05:00,", "error": "ValueError: Invalid isoformat string: '20240606T16:25-05:00,'"}
+{"text": "024W16\u00e910:29Z", "error": "ValueError: Invalid isoformat string: '024W16\u00e910:29Z'"}
+{"text": "2025W247 185846-00:00", "want": ["2025-06-15T18:58:46+00:00", true, "0x1.a13c5f9800000p+30"]}
+{"text": "2025-W53-1 07:14:07.0000014+02:00:3", "error": "ValueError: Invalid isoformat string: '2025-W53-1 07:14:07.0000014+02:00:3'"}
+{"text": "2024-09-10 02:1631,500000+02:00:30", "error": "ValueError: Invalid isoformat string: '2024-09-10 02:1631,500000+02:00:30'"}
+{"text": "2025W193T03:42:49.123456+00:00", "want": ["2025-05-07T03:42:49.123456+00:00", true, "0x1.a06b5ae47e6b4p+30"]}
+{"text": "20\u00e925-W45T09:01:02.999999+00:00", "error": "ValueError: Invalid isoformat string: '20\u00e925-W45T09:01:02.999999+00:00'"}
+{"text": "2054-W23-1T+02:00:30", "error": "ValueError: Invalid isoformat string: '2054-W23-1T+02:00:30'"}
+{"text": "2025W40\u00e9T10:56:43.000001-00:00", "error": "ValueError: Invalid isoformat string: '2025W40\u00e9T10:56:43.000001-00:00'"}
+{"text": "2024-W28-7T13:32:46.50", "want": ["2024-07-14T13:32:46.500000", false, "0x1.9a4f4dfa00000p+30"]}
+{"text": "2024-W53-1\u00e902:45:35.0000014+02:00", "error": "ValueError: Invalid isoformat string: '2024-W53-1\u00e902:45:35.0000014+02:00'"}
+{"text": "2024W", "error": "ValueError: Invalid isoformat string: '2024W'"}
+{"text": "2026-W09-1T08:15:55.123456+02:02", "want": ["2026-02-23T08:15:55.123456+02:02", true, "0x1.a66fc08c7e6b4p+30"]}
+{"text": "2026W271T19:13\u00e9", "error": "ValueError: Invalid isoformat string: '2026W271T19:13\u00e9'"}
+{"text": "20260113T004856.999999-00:", "error": "ValueError: Invalid isoformat string: '20260113T004856.999999-00:'"}
+{"text": "2027-W14-7 10:38:13.123456Z", "want": ["2027-04-11T10:38:13.123456+00:00", true, "0x1.aeed60547e6b4p+30"]}
+{"text": "2024-W53-1-T15:22:43.50000+01", "error": "ValueError: Invalid isoformat string: '2024-W53-1-T15:22:43.50000+01'"}
+{"text": "2026-W24", "want": ["2026-06-08T00:00:00", false, "0x1.a898180000000p+30"]}
+{"text": "2025-12-20T20:57:39.300001", "want": ["2025-12-20T20:57:39.300001", false, "0x1.a51c370d33337p+30"]}
+{"text": "205-01-04\u00e9+02:00:30", "error": "ValueError: Invalid isoformat string: '205-01-04\u00e9+02:00:30'"}
+{"text": "2027-W10T05:04:20.123456+00:00", "want": ["2027-03-08T05:04:20.123456+00:00", true, "0x1.ae38db507e6b4p+30"]}
+{"text": "2027-01-11 09:03:42-00:00", "want": ["2027-01-11T09:03:42+00:00", true, "0x1.ad126bb800000p+30"]}
+{"text": "2025-06-19T23:41+01", "want": ["2025-06-19T23:41:00+01:00", true, "0x1.a15247f000000p+30"]}
+{"text": "2026-01-21T082825.99999+9+02:00", "error": "ValueError: Invalid isoformat string: '2026-01-21T082825.99999+9+02:00'"}
+{"text": "2026-W13-1T17:04:31.999999-00:00", "want": ["2026-03-23T17:04:31.999999+00:00", true, "0x1.a705ca7fffffcp+30"]}
+{"text": "2026-08-26\u00e921:45Z", "want": ["2026-08-26T21:45:00+00:00", true, "0x1.aa3d797000000p+30"]}
+{"text": "2024-W20-2T164600.000001", "want": ["2024-05-14T16:46:00.000001", false, "0x1.990e552000004p+30"]}
+{"text": "2025W107t06:29:11.500000+00:00", "want": ["2025-03-09T06:29:11.500000+00:00", true, "0x1.9f34d4de00000p+30"]}
+{"text": "2023-W42\u00e9+02:00:30", "error": "ValueError: Invalid isoformat string: '2023-W42\u00e9+02:00:30'"}
+{"text": "2024-09-12 T09:04:57.000001+00:00", "error": "ValueError: Invalid isoformat string: '2024-09-12 T09:04:57.000001+00:00'"}
+{"text": "2023-W43t05:52:51+00", "want": ["2023-10-23T05:52:51+00:00", true, "0x1.94d828cc00000p+30"]}
+{"text": "2025W443\u00e9067+02:00", "want": ["2025-10-29T06:00:00+02:00", true, "0x1.a406450000000p+30"]}
+{"text": "204-05-20 03:10:55,500000Z", "error": "ValueError: Invalid isoformat string: '204-05-20 03:10:55,500000Z'"}
+{"text": "2025-03-16T01:03:", "error": "ValueError: Invalid isoformat string: '2025-03-16T01:03:'"}
+{"text": "2027W15_-00:0", "error": "ValueError: Invalid isoformat string: '2027W15_-00:0'"}
+{"text": "2025-03-21T05:22:23.50000Z", "want": ["2025-03-21T05:22:23.500000+00:00", true, "0x1.9f73de3e00000p+30"]}
+{"text": "2024-W5", "error": "ValueError: Invalid isoformat string: '2024-W5'"}
+{"text": "20230926T07:09:15.123456+0530", "want": ["2023-09-26T07:09:15.123456+05:30", true, "0x1.9448d90c7e6b4p+30"]}
+{"text": "2025W48_19:30:25,9999999", "want": ["2025-11-24T19:30:25.999999", false, "0x1.a492c947ffffcp+30"]}
+{"text": "2025-06922t10:45+01", "error": "ValueError: Invalid isoformat string: '2025-06922t10:45+01'"}
+{"text": "2024-W22-", "error": "ValueError: Invalid isoformat string: '2024-W22-'"}
+{"text": "2027W49T02,:00:40+00:00", "error": "ValueError: Invalid isoformat string: '2027W49T02,:00:40+00:00'"}
+{"text": "20255W53-1_16+00:00", "error": "ValueError: Invalid isoformat string: '20255W53-1_16+00:00'"}
+{"text": "20261021_00Z", "want": ["2026-10-21T00:00:00+00:00", true, "0x1.ab60020000000p+30"]}
+{"text": "20287W42T05:07:4+00:00", "error": "ValueError: Invalid isoformat string: '20287W42T05:07:4+00:00'"}
+{"text": "2028-W53-1T01+0530", "error": "ValueError: Invalid isoformat string: '2028-W53-1T01+0530'"}
+{"text": "2028-W08T151732.50", "want": ["2028-02-21T15:17:32.500000", false, "0x1.b570ce3200000p+30"]}
+{"text": "2023-08-28T06:00:38.123456+02:00:30", "want": ["2023-08-28T06:00:38.123456+02:00:30", true, "0x1.93b06f207e6b4p+30"]}
+{"text": "2027W072_02:33:13.00001+0530", "want": ["2027-02-16T02:33:13.000010+05:30", true, "0x1.adcda0440002ap+30"]}
+{"text": "2026-W53-1\u00e911:02:002:00", "error": "ValueError: Invalid isoformat string: '2026-W53-1\u00e911:02:002:00'"}
+{"text": "2026-08-18t160228.999999-05:007", "error": "ValueError: Invalid isoformat string: '2026-08-18t160228.999999-05:007'"}
+{"text": "20250227 13:04:0-0:0:00", "error": "ValueError: Invalid isoformat string: '20250227 13:04:0-0:0:00'"}
+{"text": "2024-10-02T13:05:37.123456+0530", "want": ["2024-10-02T13:05:37.123456+05:30", true, "0x1.9bf3df247e6b4p+30"]}
+{"text": "2027-03-27T11:54:47.500000+01", "want": ["2027-03-27T11:54:47.500000+01:00", true, "0x1.ae9e55de00000p+30"]}
+{"text": "2027-06-0503:56:124-00:00", "error": "ValueError: Invalid isoformat string: '2027-06-0503:56:124-00:00'"}
+{"text": "2027", "error": "ValueError: Invalid isoformat string: '2027'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2025-W27t15:27+0", "error": "ValueError: Invalid isoformat string: '2025-W27t15:27+0'"}
+{"text": "2027-12-24\u00e90360656-00:00", "refused": true}
+{"text": "22026-07-09T+00:00", "error": "ValueError: Invalid isoformat string: '22026-07-09T+00:00'"}
+{"text": "20231027T-00:00", "error": "ValueError: Invalid isoformat string: '20231027T-00:00'"}
+{"text": "2025-W37T17:42:56,500000-00:00", "want": ["2025-09-08T17:42:56.500000+00:00", true, "0x1.a2fc568200000p+30"]}
+{"text": "20260917 18:12:47.99:9999", "error": "ValueError: Invalid isoformat string: '20260917 18:12:47.99:9999'"}
+{"text": "2027W255 09:31:27.500000+02:00", "want": ["2027-06-25T09:31:27.500000+02:00", true, "0x1.b078333e00000p+30"]}
+{"text": "2024-12-26\u00e921:12+0530", "want": ["2024-12-26T21:12:00+05:30", true, "0x1.9db5e52000000p+30"]}
+{"text": "2024-W09T02:56:59+0", "error": "ValueError: Invalid isoformat string: '2024-W09T02:56:59+0'"}
+{"text": "2026-07-03t-05:00", "error": "ValueError: Invalid isoformat string: '2026-07-03t-05:00'"}
+{"text": "2023-11-18T17:13:45,500000+01", "want": ["2023-11-18T17:13:45.500000+01:00", true, "0x1.95638ae600000p+30"]}
+{"text": "2027-W03t041815.999999+00:00", "want": ["2027-01-18T04:18:15.999999+00:00", true, "0x1.ad364a1fffffcp+30"]}
+{"text": "20240712T14+01", "want": ["2024-07-12T14:00:00+01:00", true, "0x1.9a44a34000000p+30"]}
+{"text": "2025W256T19:32:06+01", "want": ["2025-06-21T19:32:06+01:00", true, "0x1.a15bea9800000p+30"]}
+{"text": "2026-03-09T23:45:26.123456+00:00", "want": ["2026-03-09T23:45:26.123456+00:00", true, "0x1.a6bd6e587e6b4p+30"]}
+{"text": "2024-W53-1T03:45:50.50000-00:00", "error": "ValueError: Invalid isoformat string: '2024-W53-1T03:45:50.50000-00:00'"}
+{"text": "2027-W006 10:24:25+02:00", "error": "ValueError: Invalid isoformat string: '2027-W006 10:24:25+02:00'"}
+{"text": "2027-08-15T", "error": "ValueError: Invalid isoformat string: '2027-08-15T'"}
+{"text": "2026-W14 17:21:38.999999+3530", "refused": true}
+{"text": "2028-W07-2T211:44:47Z", "error": "ValueError: Invalid isoformat string: '2028-W07-2T211:44:47Z'"}
+{"text": "2270713T02+00:00", "error": "ValueError: Invalid isoformat string: '2270713T02+00:00'"}
+{"text": "2028-W53-1T1150:0-00:00", "error": "ValueError: Invalid isoformat string: '2028-W53-1T1150:0-00:00'"}
+{"text": "2025-02-01\u00e911:32:56.123456+00:00", "want": ["2025-02-01T11:32:56.123456+00:00", true, "0x1.9e7819a07e6b4p+30"]}
+{"text": "2025-06-10T05:30:12.12345Z", "want": ["2025-06-10T05:30:12.123450+00:00", true, "0x1.a11f0b907e69bp+30"]}
+{"text": "2027W19T+02:00:30", "error": "ValueError: Invalid isoformat string: '2027W19T+02:00:30'"}
+{"text": "2027-W47T010214.00", "want": ["2027-11-22T01:02:14", false, "0x1.b38dca5800000p+30"]}
+{"text": "2026-W20T12:35:28.1234564+02:00:30", "want": ["2026-05-11T12:35:28.123456+02:00:30", true, "0x1.a806c3487e6b4p+30"]}
+{"text": "2027W197T2", "error": "ValueError: Invalid isoformat string: '2027W197T2'"}
+{"text": "20250326T11:47:26.99+9999", "refused": true}
+{"text": "2026-632t22:39Z", "error": "ValueError: Invalid isoformat string: '2026-632t22:39Z'"}
+{"text": "20240628\u00e914:05:42.123456+00:00", "want": ["2024-06-28T14:05:42.123456+00:00", true, "0x1.99fb0cd87e6b4p+30"]}
+{"text": "2024-W25-1t21:49:04.000001-00:00", "want": ["2024-06-17T21:49:04.000001+00:00", true, "0x1.99c2bd4000004p+30"]}
+{"text": "2026W49\u00e9053756.999999+0530", "want": ["2026-11-30T05:37:56.999999+05:30", true, "0x1.ac32f973ffffcp+30"]}
+{"text": "2028W17T09-05:00", "want": ["2028-04-24T09:00:00-05:00", true, "0x1.b6bcbf8000000p+30"]}
+{"text": "2025-W02T07:17:24.500000Z", "want": ["2025-01-06T07:17:24.500000+00:00", true, "0x1.9dee0e1200000p+30"]}
+{"text": "207-W53-1 08:40:25.50000+00:00", "error": "ValueError: Invalid isoformat string: '207-W53-1 08:40:25.50000+00:00'"}
+{"text": "2025-W53-1T19+02:\u00e900:30", "error": "ValueError: Invalid isoformat string: '2025-W53-1T19+02:\u00e900:30'"}
+{"text": "2027-W53-1\u00e910:04:08+0:00", "error": "ValueError: Invalid isoformat string: '2027-W53-1\u00e910:04:08+0:00'"}
+{"text": "20226-W53-1\u00e9050601", "error": "ValueError: Invalid isoformat string: '20226-W53-1\u00e9050601'"}
+{"text": "2028-W53-", "error": "ValueError: Invalid isoformat string: '2028-W53-'"}
+{"text": "2024-08-068\u00e9120115+01", "error": "ValueError: Invalid isoformat string: '2024-08-068\u00e9120115+01'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2025-03-20T02:58:37", "want": ["2025-03-20T02:58:37", false, "0x1.9f6e117400000p+30"]}
+{"text": "2026-W28\u00e914:44150Z", "error": "ValueError: Invalid isoformat string: '2026-W28\u00e914:44150Z'"}
+{"text": "2023-12-30_05:48:14+0530", "want": ["2023-12-30T05:48:14+05:30", true, "0x1.963d871800000p+30"]}
+{"text": "2023W36 19:1:1+00:00", "error": "ValueError: Invalid isoformat string: '2023W36 19:1:1+00:00'"}
+{"text": "2023W3341T02:31:49-00:00", "error": "ValueError: Invalid isoformat string: '2023W3341T02:31:49-00:00'"}
+{"text": "2025-12-15t00:434:55.5000004", "error": "ValueError: Invalid isoformat string: '2025-12-15t00:434:55.5000004'"}
+{"text": "2027-W43t20:29:19,123456+02:0:30", "error": "ValueError: Invalid isoformat string: '2027-W43t20:29:19,123456+02:0:30'"}
+{"text": "2025-W54-1\u00e9-00:00", "error": "ValueError: Invalid isoformat string: '2025-W54-1\u00e9-00:00'"}
+{"text": "2026W47T06:27:02,999999+02:00:30", "want": ["2026-11-16T06:27:02.999999+02:00:30", true, "0x1.abea17e3ffffcp+30"]}
+{"text": "2026-W30_18:14:5,9.500000+01", "error": "ValueError: Invalid isoformat string: '2026-W30_18:14:5,9.500000+01'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2024-W31T13", "want": ["2024-07-29T13:00:00", false, "0x1.9a9e494000000p+30"]}
+{"text": "023W403T07:17:184-00:00", "error": "ValueError: Invalid isoformat string: '023W403T07:17:184-00:00'"}
+{"text": "20230801t02:03:32.123456+02:00", "want": ["2023-08-01T02:03:32.123456+02:00", true, "0x1.93212f507e6b4p+30"]}
+{"text": "2028-06-17T22:30:48.-9999994+02:00", "error": "ValueError: Invalid isoformat string: '2028-06-17T22:30:48.-9999994+02:00'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2024-", "error": "ValueError: Invalid isoformat string: '2024-'"}
+{"text": "2027-W39_09:", "error": "ValueError: Invalid isoformat string: '2027-W39_09:'"}
+{"text": "20250730 +0530", "error": "ValueError: Invalid isoformat string: '20250730 +0530'"}
+{"text": "2024W251\u00e923:24:3", "error": "ValueError: Invalid isoformat string: '2024W251\u00e923:24:3'"}
+{"text": "2024-W53-1_0", "error": "ValueError: Invalid isoformat string: '2024-W53-1_0'"}
+{"text": "2026-W53-1t05:11:01.99999+02:00", "want": ["2026-12-28T05:11:01.999990+02:00", true, "0x1.acc74d17fffd6p+30"]}
+{"text": "2023W521T18:00:11.999999", "want": ["2023-12-25T18:00:11.999999", false, "0x1.96270cafffffcp+30"]}
+{"text": "2024W53-1T10:23+02:00", "error": "ValueError: Invalid isoformat string: '2024W53-1T10:23+02:00'"}
+{"text": "2025-92-15t03:50:03.0000014-00:00", "refused": true}
+{"text": "224W44T14+02:00", "error": "ValueError: Invalid isoformat string: '224W44T14+02:00'"}
+{"text": "2025-W511t13:41:49.12345+00:00", "error": "ValueError: Invalid isoformat string: '2025-W511t13:41:49.12345+00:00'"}
+{"text": "20280217T044642.999999+01", "want": ["2028-02-17T04:46:42.999999+01:00", true, "0x1.b5592e8bffffcp+30"]}
+{"text": "2028-W19\u00e9002:12:14.000001-05:00", "error": "ValueError: Invalid isoformat string: '2028-W19\u00e9002:12:14.000001-05:00'"}
+{"text": "2027W464_01:2+02:00:30", "error": "ValueError: Invalid isoformat string: '2027W464_01:2+02:00:30'"}
+{"text": "2025-W50t06:42:4-05:00", "error": "ValueError: Invalid isoformat string: '2025-W50t06:42:4-05:00'"}
+{"text": "2026-W53-1T11:31:52.999999-05:00", "want": ["2026-12-28T11:31:52.999999-05:00", true, "0x1.acca3be3ffffcp+30"]}
+{"text": "202310-17_15:09:52-00:00", "error": "ValueError: Invalid isoformat string: '202310-17_15:09:52-00:00'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2025-W48-4T23:45:18.123457+01", "want": ["2025-11-27T23:45:18.123457+01:00", true, "0x1.a4a351f87e6b8p+30"]}
+{"text": "2024-W52-2T42:47:01.000001+00:00", "refused": true}
+{"text": "2028- 06-05t12Z", "error": "ValueError: Invalid isoformat string: '2028- 06-05t12Z'"}
+{"text": "2025-W05-4\u00e901:28-00:00", "want": ["2025-01-30T01:28:00+00:00", true, "0x1.9e6b568000000p+30"]}
+{"text": "2027-W18-6\u00e9Z", "error": "ValueError: Invalid isoformat string: '2027-W18-6\u00e9Z'"}
+{"text": "2025-05-16_02:14:49.9999994+01", "want": ["2025-05-16T02:14:49.999999+01:00", true, "0x1.a09a4627ffffcp+30"]}
+{"text": "2028W215T02:56:55.99999+0530", "want": ["2028-05-26T02:56:55.999990+05:30", true, "0x1.b761dc7ffffd6p+30"]}
+{"text": "2025-02-21T10:12:19.540000+02:00", "want": ["2025-02-21T10:12:19.540000+02:00", true, "0x1.9ee0d58e28f5cp+30"]}
+{"text": "2028-02513_23+01", "error": "ValueError: Invalid isoformat string: '2028-02513_23+01'"}
+{"text": "2025-W53-1T18:10:3", "error": "ValueError: Invalid isoformat string: '2025-W53-1T18:10:3'"}
+{"text": "2027-02-10T03:17-05:00", "want": ["2027-02-10T03:17:00-05:00", true, "0x1.adb073f000000p+30"]}
+{"text": "2027", "error": "ValueError: Invalid isoformat string: '2027'"}
+{"text": "2028-01-11t00:15:39+01", "want": ["2028-01-11T00:15:39+01:00", true, "0x1.b495126c00000p+30"]}
+{"text": "2024-W13T07:08+02:00:30", "want": ["2024-03-25T07:08:00+02:00:30", true, "0x1.98041a4800000p+30"]}
+{"text": "2026W521T04:38:26+0530", "want": ["2026-12-21T04:38:26+05:30", true, "0x1.aca17fa800000p+30"]}
+{"text": "202612", "error": "ValueError: Invalid isoformat string: '202612'"}
+{"text": "2024W437T00:13:28,999999+02:00", "want": ["2024-10-27T00:13:28.999999+02:00", true, "0x1.9c75a623ffffcp+30"]}
+{"text": "2024-W53-1 064315.123456Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1 064315.123456Z'"}
+{"text": "2028-02-09\u00e910:30:212500000+0530", "error": "ValueError: Invalid isoformat string: '2028-02-09\u00e910:30:212500000+0530'"}
+{"text": "2026-W4105:09:444+00:00", "error": "ValueError: Invalid isoformat string: '2026-W4105:09:444+00:00'"}
+{"text": "2023-W34T12:45:39+00:00", "want": ["2023-08-21T12:45:39+00:00", true, "0x1.938d71cc00000p+30"]}
+{"text": "2024-W21-5T13:9:49.500000-05:00", "error": "ValueError: Invalid isoformat string: '2024-W21-5T13:9:49.500000-05:00'"}
+{"text": "2025-W53-1_01:38:01.5000004", "error": "ValueError: Invalid isoformat string: '2025-W53-1_01:38:01.5000004'"}
+{"text": "2028W14 03+00:00", "want": ["2028-04-03T03:00:00+00:00", true, "0x1.b64b96c000000p+30"]}
+{"text": "2024-W51-4 17:52:39.50000+01", "want": ["2024-12-19T17:52:39.500000+01:00", true, "0x1.9d913d5e00000p+30"]}
+{"text": "2027-W53-1T14:41:34.99999-00:09", "error": "ValueError: Invalid isoformat string: '2027-W53-1T14:41:34.99999-00:09'"}
+{"text": "2026-07-27T19:28:40", "want": ["2026-07-27T19:28:40", false, "0x1.a99ec5a000000p+30"]}
+{"text": "2024-03-25\u00e902:36:37.12345-00:00", "want": ["2024-03-25T02:36:37.123450+00:00", true, "0x1.98038cd47e69bp+30"]}
+{"text": "2026-W18-1T05:11:20.000", "want": ["2026-04-27T05:11:20", false, "0x1.a7bbbfe000000p+30"]}
+{"text": "2027-W09-", "error": "ValueError: Invalid isoformat string: '2027-W09-'"}
+{"text": "2025-08-07_21+01", "want": ["2025-08-07T21:00:00+01:00", true, "0x1.a254170000000p+30"]}
+{"text": "2024W286T16:0:344+02:00", "error": "ValueError: Invalid isoformat string: '2024W286T16:0:344+02:00'"}
+{"text": "2024-04-04_013432.123", "want": ["2024-04-04T01:34:32.123000", false, "0x1.98380ea07df3bp+30"]}
+{"text": "205-01-23t02:20:00,500000+02:00:30", "error": "ValueError: Invalid isoformat string: '205-01-23t02:20:00,500000+02:00:30'"}
+{"text": "2023-12-17T20:51:35.999999+0530", "want": ["2023-12-17T20:51:35.999999+05:30", true, "0x1.95fc47ffffffcp+30"]}
+{"text": "2026-W35t03:48:05.9999994+02:00", "want": ["2026-08-24T03:48:05.999999+02:00", true, "0x1.aa2e8b57ffffcp+30"]}
+{"text": "2027-07-28T11+00:00", "want": ["2027-07-28T11:00:00+00:00", true, "0x1.b126fcc000000p+30"]}
+{"text": "2026-W06T22:29:58.999999+02:00", "want": ["2026-02-02T22:29:58.999999+02:00", true, "0x1.a604251bffffcp+30"]}
+{"text": "2026-W53-1_02:2:4-05:00", "error": "ValueError: Invalid isoformat string: '2026-W53-1_02:2:4-05:00'"}
+{"text": "2028-03-14t074622+02:00:0", "error": "ValueError: Invalid isoformat string: '2028-03-14t074622+02:00:0'"}
+{"text": "20240618T12:53:14.99999+0530", "want": ["2024-06-18T12:53:14.999990+05:30", true, "0x1.99c4d78bfffd6p+30"]}
+{"text": "2024W06 ", "error": "ValueError: Invalid isoformat string: '2024W06 '"}
+{"text": "2026-03-26T21:44:30.000001+00:00", "want": ["2026-03-26T21:44:30.000001+00:00", true, "0x1.a716a2f800004p+30"]}
+{"text": "2025-W46t10:54:58.9999994-0000", "want": ["2025-11-10T10:54:58.999999+00:00", true, "0x1.a447120bffffcp+30"]}
+{"text": "2023-W53-1T+", "error": "ValueError: Invalid isoformat string: '2023-W53-1T+'"}
+{"text": "2025-W32T072747.520000+02:00", "want": ["2025-08-04T07:27:47.520000+02:00", true, "0x1.a241134e147aep+30"]}
+{"text": "2027-W53-1t17:02:844.999999+02:00:30", "error": "ValueError: Invalid isoformat string: '2027-W53-1t17:02:844.999999+02:00:30'"}
+{"text": "2025-W30-2T20:13:31.500000+02:00:30", "want": ["2025-07-22T20:13:31.500000+02:00:30", true, "0x1.a1ff52b600000p+30"]}
+{"text": "2023W45t08:08:26.500000+0530", "want": ["2023-11-06T08:08:26.500000+05:30", true, "0x1.9521468a00000p+30"]}
+{"text": "2023907-20_18:53-05:00", "error": "ValueError: Invalid isoformat string: '2023907-20_18:53-05:00'"}
+{"text": "2025-W51T12:30:49.000001+00:00", "want": ["2025-12-15T12:30:49.000001+00:00", true, "0x1.a4fffde400004p+30"]}
+{"text": "2025W17T04+01", "want": ["2025-04-21T04:00:00+01:00", true, "0x1.a016d2c000000p+30"]}
+{"text": "2026W275_19:35-05:00", "want": ["2026-07-03T19:35:00-05:00", true, "0x1.a92154d000000p+30"]}
+{"text": "2027-04-26T151821.500000Z", "want": ["2027-04-26T15:18:21.500000+00:00", true, "0x1.af3d80f600000p+30"]}
+{"text": "2028-02-26_11+602:00", "error": "ValueError: Invalid isoformat string: '2028-02-26_11+602:00'"}
+{"text": "2027-W53-1t2:01:01,000001-00:00", "error": "ValueError: Invalid isoformat string: '2027-W53-1t2:01:01,000001-00:00'"}
+{"text": "2027-W13_1231", "want": ["2027-03-29T12:31:00", false, "0x1.aea93c1000000p+30"]}
+{"text": "2027W0632t22:31:10.9999994", "error": "ValueError: Invalid isoformat string: '2027W0632t22:31:10.9999994'"}
+{"text": "2024-W05T20:\u00e910:584+02:00:30", "error": "ValueError: Invalid isoformat string: '2024-W05T20:\u00e910:584+02:00:30'"}
+{"text": "2026-W5", "error": "ValueError: Invalid isoformat string: '2026-W5'"}
+{"text": "2023W46t18:42:2", "error": "ValueError: Invalid isoformat string: '2023W46t18:42:2'"}
+{"text": "2025-W1-7T141510.500000-00:00", "error": "ValueError: Invalid isoformat string: '2025-W1-7T141510.500000-00:00'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2026-07-05T18:40:20.000001", "want": ["2026-07-05T18:40:20.000001", false, "0x1.a92a945000004p+30"]}
+{"text": "2025-02-01 03:25-05:00", "want": ["2025-02-01T03:25:00-05:00", true, "0x1.9e77697000000p+30"]}
+{"text": "2028-W14-4T21:W14:05-05:00", "error": "ValueError: Invalid isoformat string: '2028-W14-4T21:W14:05-05:00'"}
+{"text": "2024-W40T08:00+02:00:30", "want": ["2024-09-30T08:00:00+02:00:30", true, "0x1.9be8f90800000p+30"]}
+{"text": "2023-11-08T15:44+02:00:30", "want": ["2023-11-08T15:44:00+02:00:30", true, "0x1.952e420800000p+30"]}
+{"text": "2024-W24-1T01:26", "want": ["2024-06-10T01:26:00", false, "0x1.999958a000000p+30"]}
+{"text": "2027W295\u00e9085343.500000+06", "want": ["2027-07-23T08:53:43.500000+06:00", true, "0x1.b10ad6de00000p+30"]}
+{"text": "2025W446 07:35+00:00", "want": ["2025-11-01T07:35:00+00:00", true, "0x1.a416e09000000p+30"]}
+{"text": "2025-W53-1T+00:00", "error": "ValueError: Invalid isoformat string: '2025-W53-1T+00:00'"}
+{"text": "2027-W53-1_19:23:01.123456Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1_19:23:01.123456Z'"}
+{"text": "2024W11T185849.123456+02:00", "want": ["2024-03-11T18:58:49.123456+02:00", true, "0x1.97bce1247e6b4p+30"]}
+{"text": "2027W36T18:50:33.999999-00:00", "want": ["2027-09-06T18:50:33.999999+00:00", true, "0x1.b1fba5e7ffffcp+30"]}
+{"text": "2027-W44T23:57:14.000001", "want": ["2027-11-01T23:57:14.000001", false, "0x1.b324156800004p+30"]}
+{"text": "2025W265 01:52+00:00", "want": ["2025-06-27T01:52:00+00:00", true, "0x1.a177e50000000p+30"]}
+{"text": "2024-05-21_17:46Z", "want": ["2024-05-21T17:46:00+00:00", true, "0x1.9933776000000p+30"]}
+{"text": "28027-W03t18:29:26-00:00", "error": "ValueError: Invalid isoformat string: '28027-W03t18:29:26-00:00'"}
+{"text": "2025-11-11T19:41:3+0530", "error": "ValueError: Invalid isoformat string: '2025-11-11T19:41:3+0530'"}
+{"text": "2025-W53-1T15:59:019123456+02:00", "error": "ValueError: Invalid isoformat string: '2025-W53-1T15:59:019123456+02:00'"}
+{"text": "2024W26T11:27:59.500000Z", "want": ["2024-06-24T11:27:59.500000+00:00", true, "0x1.99e560fe00000p+30"]}
+{"text": "2026W4\u00e920:37:54.500000", "error": "ValueError: Invalid isoformat string: '2026W4\u00e920:37:54.500000'"}
+{"text": "2025-W23-3\u00e915:49+0W2:00:30", "error": "ValueError: Invalid isoformat string: '2025-W23-3\u00e915:49+0W2:00:30'"}
+{"text": "2023-W53-1\u00e922:39:01Z", "error": "ValueError: Invalid isoformat string: '2023-W53-1\u00e922:39:01Z'"}
+{"text": "2026W087T14:4", "error": "ValueError: Invalid isoformat string: '2026W087T14:4'"}
+{"text": "2027-W13-1T09:34", "want": ["2027-03-29T09:34:00", false, "0x1.aea8962000000p+30"]}
+{"text": "2026", "error": "ValueError: Invalid isoformat string: '2026'"}
+{"text": "2023-11-08T19:48:0.123456+02:00:30", "error": "ValueError: Invalid isoformat string: '2023-11-08T19:48:0.123456+02:00:30'"}
+{"text": "2026W36\u00e922:49:12.5000004+01", "want": ["2026-08-31T22:49:12.500000+01:00", true, "0x1.aa57db6200000p+30"]}
+{"text": "20271017t194532+02:00:30", "want": ["2027-10-17T19:45:32+02:00:30", true, "0x1.b2d39e7800000p+30"]}
+{"text": "2026-12-25t+02:00:30", "error": "ValueError: Invalid isoformat string: '2026-12-25t+02:00:30'"}
+{"text": "2024-W5351 23:04:204+02:00", "error": "ValueError: Invalid isoformat string: '2024-W5351 23:04:204+02:00'"}
+{"text": "2025W141 15-05:00", "want": ["2025-03-31T15:00:00-05:00", true, "0x1.9fabd10000000p+30"]}
+{"text": "2026-W53-1T12:17:64+0530", "refused": true}
+{"text": "2026-W35_21:", "error": "ValueError: Invalid isoformat string: '2026-W35_21:'"}
+{"text": "2023W36 2", "error": "ValueError: Invalid isoformat string: '2023W36 2'"}
+{"text": "2027-W21-6t03:42+0530", "want": ["2027-05-29T03:42:00+05:30", true, "0x1.afe7c4c000000p+30"]}
+{"text": "2024-W33-7T130638.000001+02:00:30", "want": ["2024-08-18T13:06:38.000001+02:00:30", true, "0x1.9b07568000004p+30"]}
+{"text": "2025W104T11:49:226123456+02:00", "error": "ValueError: Invalid isoformat string: '2025W104T11:49:226123456+02:00'"}
+{"text": "2025W20T01+02:00", "want": ["2025-05-12T01:00:00+02:00", true, "0x1.a084afc000000p+30"]}
+{"text": "20241024t072154.000001+00:00", "want": ["2024-10-24T07:21:54.000001+00:00", true, "0x1.9c67d64800004p+30"]}
+{"text": "2028-06-13T22:01", "want": ["2028-06-13T22:01:00", false, "0x1.b7c62e7000000p+30"]}
+{"text": "2024-02-08T+02:00:30", "error": "ValueError: Invalid isoformat string: '2024-02-08T+02:00:30'"}
+{"text": "20260126T22:53:11.5000004+0530", "want": ["2026-01-26T22:53:11.500000+05:30", true, "0x1.a5de8bfe00000p+30"]}
+{"text": "027-W53-1\u00e904:52:54Z", "error": "ValueError: Invalid isoformat string: '027-W53-1\u00e904:52:54Z'"}
+{"text": "20230957\u00e9Z", "error": "ValueError: Invalid isoformat string: '20230957\u00e9Z'"}
+{"text": "2026-W11-7_23:25:01.999999", "want": ["2026-03-15T23:25:01.999999", false, "0x1.a6dcff37ffffcp+30"]}
+{"text": "2024-W24-7T07:2:33.500000-05:00", "error": "ValueError: Invalid isoformat string: '2024-W24-7T07:2:33.500000-05:00'"}
+{"text": "20 27W277T08-05:00", "error": "ValueError: Invalid isoformat string: '20 27W277T08-05:00'"}
+{"text": "2027-W335-3T043925.500000-00:00", "error": "ValueError: Invalid isoformat string: '2027-W335-3T043925.500000-00:00'"}
+{"text": "2025-01-30_2:51:3", "error": "ValueError: Invalid isoformat string: '2025-01-30_2:51:3'"}
+{"text": "2027-04-23T0:49:07.000001-05:00", "error": "ValueError: Invalid isoformat string: '2027-04-23T0:49:07.000001-05:00'"}
+{"text": "20280519 144443", "want": ["2028-05-19T14:44:43", false, "0x1.b740bf6c00000p+30"]}
+{"text": "2023-W42-3\u00e919:26:24+1", "error": "ValueError: Invalid isoformat string: '2023-W42-3\u00e919:26:24+1'"}
+{"text": "20280310T11:58:21.0000014+02:", "error": "ValueError: Invalid isoformat string: '20280310T11:58:21.0000014+02:'"}
+{"text": "2025W172T01:19:01.500000", "want": ["2025-04-22T01:19:01.500000", false, "0x1.a01bba1600000p+30"]}
+{"text": "2025-W46-7_2:10:5-00:00", "error": "ValueError: Invalid isoformat string: '2025-W46-7_2:10:5-00:00'"}
+{"text": "2026W415  09:28:32.000001+00:00", "error": "ValueError: Invalid isoformat string: '2026W415  09:28:32.000001+00:00'"}
+{"text": "2025-41-3 14:35+0530", "error": "ValueError: Invalid isoformat string: '2025-41-3 14:35+0530'"}
+{"text": "20270122T11:06:36.000001+01", "want": ["2027-01-22T11:06:36.000001+01:00", true, "0x1.ad4ca8b000004p+30"]}
+{"text": "20260729T-071930.123456+02:00", "error": "ValueError: Invalid isoformat string: '20260729T-071930.123456+02:00'"}
+{"text": "2027091508:38:50,999999", "error": "ValueError: Invalid isoformat string: '2027091508:38:50,999999'"}
+{"text": "2025-04-23T17:58:00", "want": ["2025-04-23T17:58:00", false, "0x1.a024a8a000000p+30"]}

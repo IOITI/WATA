@@ -1,0 +1,500 @@
+{"text": "e16", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "'0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "807", "want": "807"}
+{"text": "5", "want": "5"}
+{"text": "null,\"\\u0301\" :null\t, \"\"  :\r\n6e-5}  ,  \"\\u00df\\ud83d\\ude00\"\r\n:\tnull,  \"\\u0301b\\u0301\"  : {\"\":null\n, \"a\"\t:\r\n{\t\"\u00df\u20ac\":\r\n{\n}\r\n}\t}\r\n}", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "\"\\r0\\u00df\\u00e9a\\f", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "-92", "want": "-92"}
+{"text": " -4", "want": "-4"}
+{"text": "d\\ud834\\udd1e\\u0000Z\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\":\\b\"", "want": "\":\\b\""}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\"\\u001\\u007f\\ufeff\\u007f\\ud834\\udd1e\\n\\ue000\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 3 (char 2)"}
+{"text": "{\r\n  \"-\\/\"  :\t", "error": "JSONDecodeError: Expecting value: line 2 column 12 (char 14)"}
+{"text": "[\t[ ]\r]", "want": "[[]]"}
+{"text": "-0.,0", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "{    \"\u0301\"  :\t\"\u4e2d\ue000\\ta'Z\\r\\/\"}", "want": "{\"\\u0301\": \"\\u4e2d\\ue000\\ta'Z\\r/\"}"}
+{"text": "-In", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[{]", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"}
+{"text": "ls", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t\ntrue,\"\\ud83d\\ude00\\n\\t\\\"\\rb\\n\\ud83d\\ude0\\\"\\ud83d\\u0041\" , \"\ud834\udd1e-\"\n]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 2 column 37 (char 39)"}
+{"text": "e }", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{  \"\\u20b\\", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 6 (char 5)"}
+{"text": "[ [ \"\"\t]\n,[ 0\t, [\t-767655.11993312\"6 ]\t], [\r\n\tfalse],  1e400,\n\"\ud83d\ude00\"\n]", "error": "JSONDecodeError: Expecting ',' delimiter: line 2 column 26 (char 34)"}
+{"text": "f \"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "se", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{  \r\n\"0\"  :\t[],\"\":[  \r\n[ 613030.5710386457  ,  746\r\n,\r\n{ \"\\r\\u4e2d_\"\n:7e239\t,\"\\u00df\":null,", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 6 column 23 (char 91)"}
+{"text": "-223372036854775808", "want": "-223372036854775808"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\".", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\u00e9\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "9223372036N854", "error": "JSONDecodeError: Extra data: line 1 column 11 (char 10)"}
+{"text": "0", "want": "0"}
+{"text": "\"b\\r/\u200b\\t\u200bN\ufeff\u2028 \u20ac\"", "want": "\"b\\r/\\u200b\\t\\u200bN\\ufeff\\u2028 \\u20ac\""}
+{"text": "f1alse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "]\"\\u4e2da\\ud8", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": ":0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-0.", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "\\b\\\\\\r\ufeff\\\"\\u0000b\"\r\n}\n]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\n{\"\\u007f\\\\Z\"\r\n:true\n,\t\"\\t/\\u00df\"\t:\"0\\f\u0301_\\ud83d\\ude00\",\r\n\"\\\"--\"\n:\n\"Z\\t\u200b-\\u0000Z\u00e9\"  },\n[\n{  \"/-\\u00df\" : [\t 0\r\n,  \"\u4e2d-/\u00a0\u0301\u4e2d\\/\"\r\n]\r\n,\"\\n\\u007f\\\"\":\n[\r\n \"\\u2028", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 14 column 4 (char 151)"}
+{"text": "true,", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "{\"'\":[\n0\r\n,NaN] ,\"\\u200b\" ", "error": "JSONDecodeError: Expecting ':' delimiter: line 3 column 17 (char 26)"}
+{"text": "53\\.4", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "{   \"\\u20ac\\ufeff\" : [ -Infinity,\"\\t\u200b\\r\",\"-a\\f\ue000_\ud83d\ude00'\u200b\ue000\u2028\u4e2d\"\t,538, { \"\\t\\r\":\t[  \r\n\"\\udc00\" ,\"\u007f\u2028\\", "error": "JSONDecodeError: Unterminated string starting at: line 2 column 11 (char 87)"}
+{"text": "a \\u007f\\u0301\\n\\u00e9\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\\"\u20ac\\r\\f\u00a0\\\\\\t\ue000\\/\"", "want": "\"\\\"\\u20ac\\r\\f\\u00a0\\\\\\t\\ue000/\""}
+{"text": ":alse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "001f\\/\"", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "\"_\\u2028\\u00", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 10 (char 9)"}
+{"text": "\"\\I/\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 2 (char 1)"}
+{"text": "null", "want": "null"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-922372036854775808", "want": "-922372036854775808"}
+{"text": "aN", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\n}", "want": "{}"}
+{"text": "\"\\u00a0-\\\\\\", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "[\"\\u200b\\\\\\u001f\\u00df\\u00e9'\\/\"", "error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 33 (char 32)"}
+{"text": "\r\n,[\n\"\\t", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 2)"}
+{"text": "f", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\"\ufeffZZ0\\", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 2 (char 1)"}
+{"text": "\"/a\\u0301\\t\\u4e2d\\u0000\\ue000\\t\\u00e9\\\\\\u0000b\\\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "tre", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\b/.\u00a0\ud83d\ude00\"", "want": "\"\\b/.\\u00a0\\ud83d\\ude00\""}
+{"text": "\\t\u00a0\ue000\\n\\\"\u4e2d\u00a0'\ud83d\ude00'-\\/\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "e-9, \"\\\"\u200b\\udc00\"\n: tue}  ]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "53x1474159122207770068234", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "[ ", "error": "JSONDecodeError: Expecting value: line 1 column 3 (char 2)"}
+{"text": "0", "want": "0"}
+{"text": "tru[e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u200b\\\n\\\\ue000/\\u200b\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 8 (char 7)"}
+{"text": "[\n", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 2)"}
+{"text": "\"\\t\\r'\\u2028\\ue00\\u007f\\ud83d\\ude00\\ue000_\\u00E9\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 14 (char 13)"}
+{"text": "{\\}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+{"text": "922337203685477580u7", "error": "JSONDecodeError: Extra data: line 1 column 19 (char 18)"}
+{"text": "NaN", "want": "NaN"}
+{"text": "}fals", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "'nll", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-0", "want": "0"}
+{"text": "nul{l", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t-]", "error": "JSONDecodeError: Expecting value: line 1 column 3 (char 2)"}
+{"text": "922337203685477 5807", "error": "JSONDecodeError: Extra data: line 1 column 17 (char 16)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[{  }\n,\r", "error": "JSONDecodeError: Expecting value: line 2 column 3 (char 8)"}
+{"text": "\"u0000\\u007f\\b'\\u 0301\\u0301\\fZ \\t\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 17 (char 16)"}
+{"text": "12.54[80", "error": "JSONDecodeError: Extra data: line 1 column 6 (char 5)"}
+{"text": "922337\\203685477580", "error": "JSONDecodeError: Extra data: line 1 column 7 (char 6)"}
+{"text": "{\t\"\\r0\"\r\n: [ \r\n\"\ufeff\"]}{", "error": "JSONDecodeError: Extra data: line 3 column 6 (char 20)"}
+{"text": "tru", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\u4e2d_\\f\\bI_\\t\ue000\\\\'_\u00e9\"", "want": "\"\\u4e2d_\\f\\bI_\\t\\ue000\\\\'_\\u00e9\""}
+{"text": "fale", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u2028b\\f\\u0301\\u20a\\ud83d\\ude00\\u00e9-\\b\\u0301\\\"\\u007f\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 18 (char 17)"}
+{"text": "feal", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"0\\b", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{  }", "want": "{}"}
+{"text": "tue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "fls:e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\t\\", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\"\u20ac\ue000\\t\\f_a\u200b\\t\u00df\"-", "error": "JSONDecodeError: Extra data: line 1 column 15 (char 14)"}
+{"text": "00", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "37690592", "want": "37690592"}
+{"text": "[Infinity,{\r\n\r\n\"\\r-\"\r\n:\r\nnull,\"\u00df\":5138091389149016800", "error": "JSONDecodeError: Expecting ',' delimiter: line 5 column 29 (char 53)"}
+{"text": "true1", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "\" \u007f-", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "-Infinity }", "error": "JSONDecodeError: Extra data: line 1 column 11 (char 10)"}
+{"text": "7e{74", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "-Infinty", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\" /\\u00e9\",\r\n-221 ,\r\n[\n1e400\t,\t-9568183458464852698307773,-Infinity\n,\r\n[\t{\"\":\n\"\\b\\u2028\\ud834\\udd1e\\u20acb\\ue000\\u200b\\u200b\\u00df\"\r\n,\"\\/\":\nfalse,\t\"\\/\"  :\"\u00e9\\t\\r\ud83d\ude00\\\\\\\"\u00e9", "error": "JSONDecodeError: Unterminated string starting at: line 9 column 15 (char 155)"}
+{"text": "\"\\\\ud834\\udd1e\\ud83d\\ude00\\n\\ud834\\udd1e  \\u2028\\u00a0\\f\"", "want": "\"\\\\ud834\\udd1e\\ud83d\\ude00\\n\\ud834\\udd1e  \\u2028\\u00a0\\f\""}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\\8e-263", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[ {\n\"\u2028\"\t:\r.\n-0 }  ,\"\u20acZ\u007f\ud834\udd1e\ufeff'\ud834\udd1e\ud83d\ude00\",[\n],null ,[]\n]", "error": "JSONDecodeError: Expecting value: line 2 column 7 (char 10)"}
+{"text": "ul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-0.", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "{\n\n\"\ue000\ud834\udd1e\":\r\ntrue  , \"\\u200b\\u007f\"\n:  {\r\n \"\\u0301ba\"\n:  {\r\n}\t}, ", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 8 column 6 (char 62)"}
+{"text": "null", "want": "null"}
+{"text": "[\n\n666,{\n\"__\\u4ue2d\"\r\n:\r\n[true\r\n], \"a \"\n:\r\n{  \"0 \":true ,  \"\\ufeff\":[],\n\"\":  [\n\"\",\tnll]}}  ]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 4 column 5 (char 13)"}
+{"text": "\"a\u2028\\u001f\\u01f\\u001f\u2028\\\\\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 11 (char 10)"}
+{"text": "als\"e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "fa", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "5808", "want": "5808"}
+{"text": "[][", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "eI", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "l:l", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[  ", "error": "JSONDecodeError: Expecting value: line 1 column 4 (char 3)"}
+{"text": "\u0301\u00df\\f\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "92233720{36854775807", "error": "JSONDecodeError: Extra data: line 1 column 9 (char 8)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-90", "want": "-90"}
+{"text": "{\n\r\n\"\\u00dfZ\\u0301\"\t:{\"\\/\" :true\t,\n\"\"\n:false\t}\n,  ", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 6 column 4 (char 50)"}
+{"text": "\"\\ud83d\\ude00\\ufeff'_\\u200bZ\\\"\\b\\d83d\\de00\\ufeff\\\"\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 33 (char 32)"}
+{"text": "false", "want": "false"}
+{"text": "\"\\uD800{", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[ \r\nfalse\r\n,[\"/a\\u00df'\\b'- /\", []]  ,1e400,null\t, [\t 5e-216", "error": "JSONDecodeError: Expecting ',' delimiter: line 3 column 50 (char 60)"}
+{"text": "-9223372036", "want": "-9223372036"}
+{"text": "96590", "want": "96590"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "t", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "aN", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "ud834\\ud1e\\u200b\\u00a0\" :  -9223372036854775808}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"/\\ud83d\\ude00a\\ud83d\\ude00\\t_\\u00Ia0\\u200b\\u2028'\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 32 (char 31)"}
+{"text": "null", "want": "null"}
+{"text": "tue]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "89", "want": "89"}
+{"text": "\"]", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\"\\u0301\\u20ac_'\\u0000b\\u007fZ\\u200b\\u20b\\u007f\\u0301\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 37 (char 36)"}
+{"text": "[\n\\6e-189\t]", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 2)"}
+{"text": "nul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "4.9110", "want": "4.911"}
+{"text": "I\"\u200b\ufeff\\f\ufeff_\u0301\ud834\udd1e\ud83d\ude00\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\n\"\u00df-0\":{\"\":\ttrue\n,  \"\u4e2d\u0301\\u2028\"\t:\t{  \"\\t\\u007f\":  true\n}},\r\n\"\ue000-\u4e2d/\"\n:\n-4.0E+16 ,\n\"\"\n:{\"a\"\n:\t\"\ue000\u007f0\\u000\\\\\\\\\\f\u4e2d /\\b\ud83d\ude00\",\"\\u200bZ\\n\":[]}\n,\"\"\n:[ ],  \"\\r-\"\t:{\t}  }", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 10 column 8 (char 96)"}
+{"text": "44", "want": "44"}
+{"text": "5592", "want": "5592"}
+{"text": "\"\ud83d\ude00_'\\u0000\u20acZ\\ut\\f\u0301\\f\\u001f\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 14 (char 13)"}
+{"text": "\"\\u2028'\\ud83d\\ude00\\u0301\\f\\u00df\\u200b\\u0", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 42 (char 41)"}
+{"text": "nI.ull", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "f\"lse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "92233720u36854775807", "error": "JSONDecodeError: Extra data: line 1 column 9 (char 8)"}
+{"text": "NnuIll", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-968730.[4079700105", "error": "JSONDecodeError: Extra data: line 1 column 8 (char 7)"}
+{"text": "[\nnull\r\n", "error": "JSONDecodeError: Expecting ',' delimiter: line 3 column 1 (char 8)"}
+{"text": "[\n{ \"\\f\u00e9\\u0000\"\t:9223372036854775808\r\n,\r\n\"\\/\"\t:\r\n644367.0019000652}  ,{},\n[]\n,false\n,{\t\n\"Z\u00a0\":  [\"a\\u001f\"\n,  { \"\\u007f_\\ud834\\ud1e\":\"\\n\\n\\ufeff/\\u0301\\u4e2d\\ue0000\"\r\n,\"\\t\ud83d\ude00\\/\":\r\n\"\\u001f\"\r\n} ,-331  ]\t}]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 10 column 21 (char 126)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "rue\n}]\n]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\r\n\ttrue", "error": "JSONDecodeError: Expecting ',' delimiter: line 2 column 6 (char 8)"}
+{"text": "NaeN", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u0301_\\ufeff\\u00df\\ud83d\\ude00ufeff\\u0301\\u00f\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 45 (char 44)"}
+{"text": "{\"Z\"[-0  ,\n{}\n]\n}", "error": "JSONDecodeError: Expecting ':' delimiter: line 1 column 5 (char 4)"}
+{"text": "ue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\n'null  ]", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 1)"}
+{"text": "00a0\\u2028\\u001f\\ud834\\udd1e\\u00a0\"", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "\n", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 1)"}
+{"text": "[1e\\-123", "error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 3 (char 2)"}
+{"text": "[false\n,[ \r\ntrue,  [\n[\n -9223372036854775808\r\n,\t-9223372036854775808-\r\n]\t]]]", "error": "JSONDecodeError: Expecting ',' delimiter: line 6 column 23 (char 68)"}
+{"text": "fals", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"/\\u200b/\\t\\t\"", "want": "\"/\\u200b/\\t\\t\""}
+{"text": "\"\\tb\\u000\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 6 (char 5)"}
+{"text": "\"\u2028\ufeff\\u0000-Zu001f\\u0000\"", "want": "\"\\u2028\\ufeff\\u0000-Zu001f\\u0000\""}
+{"text": "   \"\" :\ntue}", "error": "JSONDecodeError: Extra data: line 1 column 7 (char 6)"}
+{"text": "23372036'854775808", "error": "JSONDecodeError: Extra data: line 1 column 9 (char 8)"}
+{"text": "\\\\", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "nul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "alse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\t\\u200bb_\\[ue000\\ud834\\udd1e\\u4e2d'\\r\\ue000\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 12 (char 11)"}
+{"text": "[null", "error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 6 (char 5)"}
+{"text": "\r\n,  \"\ue000a \\/\" :\r\n542}", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 2)"}
+{"text": "e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\u200b\u2028_\u00df\\b\u0001\u00df\ud83d\ude00'\\b\"", "error": "JSONDecodeError: Invalid control character at: line 1 column 8 (char 7)"}
+{"text": "72036854775808", "want": "72036854775808"}
+{"text": "\"\\ud834\\udd1e\\4e2d\\ud834\\udd.1e\\\\\\u0000\\r\\ud834\\udd1e\\t\\\"\\udc00\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 14 (char 13)"}
+{"text": "fls", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"ba[Z\u2028\\u001f\\b\\\"\\u001f0\\/\"", "want": "\"ba[Z\\u2028\\u001f\\b\\\"\\u001f0/\""}
+{"text": "0", "want": "0"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\n\r\n[-9223372036854775808,\n-9223372036854775808\n,\n{\t\"Z\u200b\"\t:\ntrue ,  \"\\t\\ufeff\\u200b\":{ \"\": 2e179\t,\n\"Z\\u0000\ud834\udd1e\\/\"\n: \"\u007f\ud83d\ude00\u00df\ud834\udd1e\\fb'\u2028\u20ac\\u2028\"\r\n,\t\"\ud83d\ude00/\"\n:\r\n7e82\n} ,  \"\\u200bt\\\\\"\r\n:\n{\n\"", "error": "JSONDecodeError: Unterminated string starting at: line 16 column 1 (char 170)"}
+{"text": ".599412008", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "ue,  \"\" :0,  \"a\\ud83d\\ude00\"  :[]\r\n} , \"\":116\n}\t,\r\n\"\u20ac\ud83d\ude00Z_  Z\u200b\ud83d\ude00\", false ,[\nfalse, 1e400 ,\t9223372036854775", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\b\\ud834\\ud", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 11 (char 10)"}
+{"text": "[ [\n\n[\r\n],\r\nfalse,true ], \"_\\\\\\t\\u20ac\\\"\\u200b\\u20ac\\u2028\\ufef\",\t-0,[\ttrue,\t[ \n\"\u4e2d\\r/\u0301\u200b\"\r\n],[]  ], \"/a\\u0000'\\ud83d\\ude00\\u00df\\u00df\\u200b-\\u00e9\\ud83d\\ude00\"  ]\t,9223372036854775808\t]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 5 column 48 (char 59)"}
+{"text": "0", "want": "0"}
+{"text": "n", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "u4e2dZ\\udc00\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "29", "want": "29"}
+{"text": "[]\u0001", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "\"\ud834\udd1e", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "[ 223372036854775808,{  \"\": \"\\\\\\u00df\\r\\r\\b\\u0000\"  ,  \"/\":  -9223372036854775808  },{\t}\r\n]", "want": "[223372036854775808, {\"\": \"\\\\\\u00df\\r\\r\\b\\u0000\", \"/\": -9223372036854775808}, {}]"}
+{"text": "\"\\ue000\\In\\u20acb\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 8 (char 7)"}
+{"text": "-667208.391091067", "want": "-667208.391091067"}
+{"text": "fa", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"u", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "fase", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "685477588", "want": "685477588"}
+{"text": "\"\\ud834\\udd1e\\ud834\\udd1Z\\u00dfZ\\t\\u20ac0\\u0301\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 21 (char 20)"}
+{"text": "\n]", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 1)"}
+{"text": "50", "want": "50"}
+{"text": "-Infi", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "tre", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{  \n\"\\b\\u0041\" :  {\r\n},\n\"\"  : \"\\\"\ue000Za\ud834\udd1e\\\\\\u001f \\/\"\r\n, \"\u00df\u007f\u2028\"\n:[ \r\n-483746.464368029] ,:\"b\\b0\":\t-6.2E+6  ,\n\"\"  :\"\\u0000\\u00a0\"}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 7 column 21 (char 84)"}
+{"text": "[\u0001 \"\u4e2db0\u00e9a'\\ud83d\\u0041\" ]", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "l", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "922372036854775807", "want": "922372036854775807"}
+{"text": "}ue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{ ", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"}
+{"text": "f\\t\\udc00\\/\":\"\\b _a\\u2028\\u20ac\\ud834\\ud1e\\rb\\ue000\"\n,\t\"/\"\r\n:null,\"\\ud83d\\ude00\\r\\u0041\"  :\"\\\\\\/\"  }", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "1e40", "want": "1e+40"}
+{"text": "-", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u00000\\bZ\\", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "tre", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u0301\\ufeffa\\u20c\\\\\\u0301\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 16 (char 15)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "167", "want": "167"}
+{"text": "\n{\t\"\\\\\\u4e2d\\u00a0\"\n:  tru", "error": "JSONDecodeError: Expecting value: line 3 column 4 (char 23)"}
+{"text": "92", "want": "92"}
+{"text": "rue ]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "54", "want": "54"}
+{"text": "N", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\r\n\"\\u0301\\n\\ue000\":\r\n1e400\n,\"'\\\\\ue000\":\tnull\t,\"\ud83d\ude00\\t\":\r\n{\r\n\"\\ud83.4\\udd1e\\u00e90\"\t:\"\"  ,\"a\":  [\t\t{\r\n\n\"\u4e2d\\\\\" :\nn", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 6 column 3 (char 56)"}
+{"text": "x1-246", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "9223372036854775", "want": "9223372036854775"}
+{"text": "4e-6.", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "{  \"\\n\\u2028\" :\"\\u2028\\u00df\\\"b\\ud83d\\de00\\u007f\\t\\u00e9b\\ud834\\udd1e\"\n}", "error": "JSONDecodeError: Invalid \\escape: line 1 column 38 (char 37)"}
+{"text": "b\\/\" : null  ,\r\n\"\\u0041\"\t:\t-9223372036854775808}\n]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t {\r\n},[\t true]]", "want": "[{}, [true]]"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t \"/\u00a0\\r\"\r\n, {\n\"\u20ac\u4e2d\" :[ 66.8960\n, [ Infinity,\"\\u00df\\ue000\\b\\u007f\\\"0\\ufeff\\\\a\\uD800\"\r\n]\r\n,  \" \"\r\n:\n{\n\"\\\\\u4e2d\\f\"  :\n-0.0\n, \"\"\t: -0,\r\n\"\\u007f\\u200b\\r\" : [ ],\t\"a\"\r\n: \"-\\u001f\\\"\\r-\\\"\ud83d\ude00_\ufeff\\u001f/\u200b", "error": "JSONDecodeError: Expecting ',' delimiter: line 7 column 1 (char 97)"}
+{"text": "false", "want": "false"}
+{"text": "Infii:ty", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "tIrue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[ [[\t\nnull\t,\r\n9223372036854775807 ,\t", "error": "JSONDecodeError: Expecting value: line 3 column 23 (char 36)"}
+{"text": "nxul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\t \"a\"\n:6e-107\t,\t\"\"\r\n: -4735583094695219952895136, ", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 3 column 31 (char 51)"}
+{"text": "\"\\u0000 ", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "null", "want": "null"}
+{"text": "922337203685", "want": "922337203685"}
+{"text": "\" ", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "922337203685477580", "want": "922337203685477580"}
+{"text": "{\rN\n\"\\u2028\"\r\n:\r\n{null\t}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"}
+{"text": "\"\\u0301\\ud834\\udd1e\\r\\u200b\\u000\\u200b\\u00e9\\f\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 29 (char 28)"}
+{"text": "00", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\"\r\n-4.4E+16\r\n]", "error": "JSONDecodeError: Invalid control character at: line 1 column 3 (char 2)"}
+{"text": "[\t\"\\r-\\\"\\u200b\"  ,\r\n[\"\u20ac", "error": "JSONDecodeError: Unterminated string starting at: line 2 column 2 (char 21)"}
+{"text": "{\"\\ud83d\\u0041\\/\"\r\n:{\n\"\u200b\\/\" :\ttrue\n,\t\"\\/\" :{\n\"\":\t[\tfalse  ,\"\u200ba\ud834\udd1e\u007fb\\f", "error": "JSONDecodeError: Unterminated string starting at: line 5 column 15 (char 59)"}
+{"text": "\"\\\"''\\n", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "-31", "want": "-31"}
+{"text": "\u2028", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[  \" \\r\\f \u00e9\\u001xf\\n\ufeff \\u0000\ufeffb\",false\t,[\r\n{\t\"\\ud83d\\u0041\" :\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 13 (char 12)"}
+{"text": "\"\\u00a0 Z\\u20ac\\u0000\\u007f\\u001f\\ud834\\udd1e'\\b\\ud83d\\ude00\"", "want": "\"\\u00a0 Z\\u20ac\\u0000\\u007f\\u001f\\ud834\\udd1e'\\b\\ud83d\\ude00\""}
+{"text": "fase", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "0", "want": "0"}
+{"text": "-7", "want": "-7"}
+{"text": "],  [\t{ \"- \\u00e9\"\r\n:{\r\n},\t\"\u00a0 \"  :\r\ntrue ,\t\"\u007f\u00e9'\"\n:\n\"\ue000 \\r\ud83d\ude00a\u0301\ufeff\\\"\ud834\udd1e\ud834\udd1e\\t\", \"'\\u001f\"\r\n:  null ,\r\n\"0-\\u00E9\":  \"\\r\\r\\ud834\\udd1eZ\\u007f\\f\\u4e2d\\u001f\\u4e2d\\\"Z\"\t}],\ntrue  ,9223372036854775807,\n{  }]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\t\t\"\\t\":{  \"'_\":\nnull}\r\n,\n\"\\u20280\"\r\n:\r\n{\t\"\\u00e9\\u4e2d\"\n:\n-0,\n\" \"  :\t[-0 , [  \"\\b\u00df\ufeff\\\\\\b\u0301\\u0000\\n\\n\"\t,1239456606715287765013392  ] ]\r\n,\" 0\\\"\"  :false},\"Z\"\r\n:\n\"\"  }", "want": "{\"\\t\": {\"'_\": null}, \"\\u20280\": {\"\\u00e9\\u4e2d\": 0, \" \": [0, [\"\\b\\u00df\\ufeff\\\\\\b\\u0301\\u0000\\n\\n\", 1239456606715287765013392]], \" 0\\\"\": false}, \"Z\": \"\"}"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "lse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "e1e400", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "it'y", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "92", "want": "92"}
+{"text": "{\"\u0301\ue000 \"  :\t\"\\u00a0\\u001f\\n\\n\\u20", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 29 (char 28)"}
+{"text": "-922337203685477580", "want": "-922337203685477580"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "8861261903458040570117", "want": "8861261903458040570117"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "6692928I3172199933595", "error": "JSONDecodeError: Extra data: line 1 column 8 (char 7)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t  true\r\n,1e40u0,\"\u00e9\u007f\\f\u4e2d\\f\ufeff\u00e9\\u01f\u200b\u4e2d\u200b\"\r\n]", "error": "JSONDecodeError: Expecting ',' delimiter: line 2 column 6 (char 15)"}
+{"text": "}\u0001", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[  \n0,  null\t,  0,  35373680324933310500886  ,  false]", "want": "[0, null, 0, 35373680324933310500886, false]"}
+{"text": "\"]b\\u00df\"", "want": "\"]b\\u00df\""}
+{"text": "\"\\u20ac\\u001f\\ud834\\udd1", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 21 (char 20)"}
+{"text": "{\n\"\" :[\t],\"\\n\\\\\"\r\n: 9223372036854775807  ,\n\"\\\\\\u00a0\\u00df\" :  false\r\n, \"\"\n:null,\n\"_\\\"\" N :\n[\t]}", "error": "JSONDecodeError: Expecting ':' delimiter: line 7 column 7 (char 88)"}
+{"text": "[\n\r\n[\t\t\"\\t\\ud83d\\ude00\\rb\\u007f\\u0301\\u00a0\\t\\r\\u007f\\u00e9\\t\",\"\\u00e,9_\\f\",{\n}  ,  false  ,-2768356516667437298829342 ],  false  ]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 3 column 62 (char 65)"}
+{"text": "-.0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "alse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\r\\:u2028\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 4 (char 3)"}
+{"text": "502720534484253891,469726", "error": "JSONDecodeError: Extra data: line 1 column 19 (char 18)"}
+{"text": "\"\u0301\\f\ufeff\\u00", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 7 (char 6)"}
+{"text": "e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{}", "want": "{}"}
+{"text": "{\n\"\"  :\n\"\\u0000\\u001f\\ud83d\\ude00'\\\\u0000\\u202}8-\\u2028\\ue000\\f\"\t,\"\"\t:\r\n0}", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 3 column 35 (char 42)"}
+{"text": "falNse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "lse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\" \\u20ac\\b\\u200Nb\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 12 (char 11)"}
+{"text": "se", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "finity", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\n\"\\ud834\\udd1e{\\u00E9\"\t:0  }", "want": "{\"\\ud834\\udd1e{\\u00e9\": 0}"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "1400", "want": "1400"}
+{"text": "-991670.160950676", "want": "-991670.160950676"}
+{"text": "2194721935051439411016690", "want": "2194721935051439411016690"}
+{"text": "\"0'Z\u0301\u00a0\\bb\"", "want": "\"0'Z\\u0301\\u00a0\\bb\""}
+{"text": "_\"}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"_\\\ue000\ud83d\ude00\u00a0/-\u200b\\\"\u00a0\\udc0\"", "error": "JSONDecodeError: Invalid \\escape: line 1 column 3 (char 2)"}
+{"text": "\\u20ac_\"\r\n,\"0\\u001f\\b00\\u", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\uD800[\"", "want": "\"\\ud800[\""}
+{"text": "\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "tru", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "null-", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "flse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "true", "want": "true"}
+{"text": "t{rue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": ".b\u4e2d\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "8", "want": "8"}
+{"text": "e181", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-726042", "want": "-726042"}
+{"text": "-", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "3372036854775808  ]  ,\r\n1e400\t]", "error": "JSONDecodeError: Extra data: line 1 column 19 (char 18)"}
+{"text": "ru", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "I9", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\r\n\n\"\"\t:\t{\"\ud834\udd1e\"\n:[\r\n\n[\t-885618.8406953862 ]\n\"\"]\t,  \"b_\u0301\":\ttrue  ,\"\"  :\nnull\r\n},.\n\"\\u4e2d\\u0301\":true\n}", "error": "JSONDecodeError: Expecting ',' delimiter: line 7 column 1 (char 42)"}
+{"text": "null.", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "u{\"\\n\ud83d\ude00\u00a0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u00", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 3 (char 2)"}
+{"text": "n:ull", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+{"text": "tru}e", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u0000\\\\Z0\\ue2d\\u20b-\\u007f\\u007f\\/\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 13 (char 12)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "x0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "9250352782", "want": "9250352782"}
+{"text": "0", "want": "0"}
+{"text": "7], \"\\f\\t\\u00df\\u200b\\ufeff'\\u00a0e0\\u0301\"]", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\r\u4e2d\u007f\\u0000\\t\"", "want": "\"\\r\\u4e2d\\u007f\\u0000\\t\""}
+{"text": "tru", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-0", "want": "0"}
+{"text": "IInfiity", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "ull", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "al", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "6e16", "want": "6e+16"}
+{"text": "[ \"\\u007f\\u20ac\"  ,\n[\nnul ],\t\"Z\\n\ufeff\ufeff\\n\u00e9\u200b\\n\u4e2d\u20ac\" ]", "error": "JSONDecodeError: Expecting value: line 3 column 1 (char 22)"}
+{"text": "{  \r\n\"\\r\"\n:\r\n{ }\n,  \"\\ufeff\\u00e9\" :nu]ll\t,\r\n\"\\\"-\u00a0\": null  , \"\\u200b\\/\":null  ,\"\\r\\ufeff\\u00df\\u0041\"\n:-9223372036854775808  }", "error": "JSONDecodeError: Expecting value: line 5 column 20 (char 36)"}
+{"text": "_Z\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "{ ", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"}
+{"text": "[\r\n\"\\\"_\\n\\/\"  ,  { \"\\n\\/", "error": "JSONDecodeError: Unterminated string starting at: line 2 column 17 (char 19)"}
+{"text": "{\"\\u0041\"\t: {\t\"\\uD800\":\n9223372036854775807\r\n,  \"\":  {}}  ,\"\\ud83d\\ude00\":[\t[\n]  }", "error": "JSONDecodeError: Expecting ',' delimiter: line 4 column 4 (char 81)"}
+{"text": "\"'\\n\\u2028Z\\\\'", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "{\"\":\t{\n \"Z\\u2028\\u001f\\uD800\"\n: { \n\"\\u00a0\"\r\n:\tnull,  \"\ud83d\ude00/\"  :{\"\\b \"  :\n\"\u007f\u2028\",\t\"\\ue000aa\":  \"/\"  ,\r\n\"\u00df\u00a0 \"\r\n: false\n}, \"\ue000b\\ud83d\\ude00\":\tnull}  ,\"\u20ac\u200bb\"\r\n:{}\r\n}}", "want": "{\"\": {\"Z\\u2028\\u001f\\ud800\": {\"\\u00a0\": null, \"\\ud83d\\ude00/\": {\"\\b \": \"\\u007f\\u2028\", \"\\ue000aa\": \"/\", \"\\u00df\\u00a0 \": false}, \"\\ue000b\\ud83d\\ude00\": null}, \"\\u20ac\\u200bb\": {}}}"}
+{"text": "\"} \\u0000\\n\\r\\r\\u0000\\u0301\\ud834\\udd1e\\ufeff\\u2028", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 47 (char 46)"}
+{"text": "34\\udd1e\\ta\\r/\\/\"\n}\t,-0.0,\t[1e", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "ul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "-419", "want": "-419"}
+{"text": "\"\":  [],\t\"\\u00e9/\\/\":\n-0, \"Z\\ufeff\":\t[ {  \"\\", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "\"-0b_\\u001f\\u00fbbb\\u20ac\\b\\u0301\"[", "error": "JSONDecodeError: Extra data: line 1 column 35 (char 34)"}
+{"text": "f\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\f:x''\ud83d\ude00b\\\\\u2028\"", "want": "\"\\f:x''\\ud83d\\ude00b\\\\\\u2028\""}
+{"text": "e1e40", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t\r\n\"true  true]", "error": "JSONDecodeError: Unterminated string starting at: line 2 column 1 (char 4)"}
+{"text": "e\"\\u001f Z'\\u001f0\\n\u2028\\n\u00a0b\u200b\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\u0001{\"\":\ntrue}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\":", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "ll", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "null", "want": "null"}
+{"text": "\"\ud83d\ude00\\r\\\u0001b", "error": "JSONDecodeError: Invalid \\escape: line 1 column 5 (char 4)"}
+{"text": "\"\\\"\u007f \"", "want": "\"\\\"\\u007f \""}
+{"text": "true\\", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
+{"text": "ue", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u200b'\\u", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 10 (char 9)"}
+{"text": "883,", "error": "JSONDecodeError: Extra data: line 1 column 4 (char 3)"}
+{"text": "92237203685477808", "want": "92237203685477808"}
+{"text": "-42{6", "error": "JSONDecodeError: Extra data: line 1 column 4 (char 3)"}
+{"text": "[\t\r\n{\"\": false  \n,\n\"-\\ud83d\\u0041\"\r\n:\n[\r\n\t0\t] }\t, \"\ufeffZZ\\u0000\u007f\u007f\ud83d\ude00\",\n-Infnity]", "error": "JSONDecodeError: Expecting value: line 8 column 1 (char 66)"}
+{"text": "81", "want": "81"}
+{"text": "[  [\n\nfalse,\r\n\"-\\00e", "error": "JSONDecodeError: Invalid \\escape: line 4 column 3 (char 16)"}
+{"text": "{\t\"\\u001f\" :\n\"\\u20acb a\" ,\"\"\r\n:f", "error": "JSONDecodeError: Expecting value: line 3 column 2 (char 31)"}
+{"text": "}fals", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\\r\\b\\u0301\\u4e2d-\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\rb\"\"\"", "error": "JSONDecodeError: Extra data: line 1 column 6 (char 5)"}
+{"text": "00", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "\"b\\ud83d\\ude00\": 9223372036854775807  ,\"\" :  null}  ]", "error": "JSONDecodeError: Extra data: line 1 column 16 (char 15)"}
+{"text": "\"b\u20ac\\u0:01f\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 5 (char 4)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\u007f\\", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "1e40", "want": "1e+40"}
+{"text": "-Inf", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\u001", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 3 (char 2)"}
+{"text": "\"/\\u0000\\u20ac\\u0000\\ue000\\ud834\\udd1e\\u4e2d\u0001Z\\ud834\\udd1e\"", "error": "JSONDecodeError: Invalid control character at: line 1 column 45 (char 44)"}
+{"text": "ls", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "2e-21", "want": "2e-21"}
+{"text": "6258", "want": "6258"}
+{"text": "[ true  ]", "want": "[true]"}
+{"text": "xity", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"b", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "I\t}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\u4e2de\"", "want": "\"\\u4e2de\""}
+{"text": "-0", "want": "0"}
+{"text": "54775808,[  [\n1088350829282445700708425  ]  ,{\n}]\n]", "error": "JSONDecodeError: Extra data: line 1 column 9 (char 8)"}
+{"text": "{\t\"\\uD1800\"\n:\ttrue ,\n\"\":\t\"\"\r\n,\n\"'/\\ud83d\\u041\":\r\ntrue}", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 5 column 11 (char 41)"}
+{"text": "[]", "want": "[]"}
+{"text": "\ud834\udd1e\u007f\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "fiity", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\"\ue000b\\\\\"\r\n\n: [\n-462359.41771\"152755]\t}", "error": "JSONDecodeError: Expecting ',' delimiter: line 4 column 14 (char 27)"}
+{"text": "{\n", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 2 column 1 (char 2)"}
+{"text": "\t]  ,  \"\\u001f\u00df-\":\r\n[  \"\\u001f\\u4e2d\\ufeff/\\n\\f\\u0301\\udc00\", 974  ] ,\n\"\":\t[\n\t{\n\"_\u00df\ud83d\ude00\":\n\"-'\u4e2d\\n\\bb\\b\\/\"  ,\"\"\r\n:[ null,null,false\r\n] },-4.8E+1]\r\n}", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "ru", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"b\\\u2028", "error": "JSONDecodeError: Invalid \\escape: line 1 column 3 (char 2)"}
+{"text": " \"\n:\t-9223372036854775808}", "error": "JSONDecodeError: Invalid control character at: line 1 column 3 (char 2)"}
+{"text": "0\r\n}", "error": "JSONDecodeError: Extra data: line 2 column 1 (char 3)"}
+{"text": "\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\"\u200b/Z\\u000\u200b-'\u0301\ufeff\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 6 (char 5)"}
+{"text": "fals", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "lse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[{  \"\\u00d'\\u20ac\": false,\"\u2028\":null,\t\" \\r\":\r\nfalse  }  ]", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 7 (char 6)"}
+{"text": "Infinty", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\t  -Infinity ,\t-9223372036854775808,1e40", "error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 42 (char 41)"}
+{"text": "In", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\"\\ud834\\udd1e-b\\u200b\\u00e\"", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 23 (char 22)"}
+{"text": " ue", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "nu,l", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "5", "want": "5"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "Inf.inty", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "d\\ude00,0\"", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "Infinty", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-6.8E+1", "want": "-68.0"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-I", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-6", "want": "-6"}
+{"text": "\t", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "a", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "41\\/\"", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": ":[\t [\r\ntrue\t]\r\n,\ttrue,  -446\r\n,  \"\\f\u00e9b-\u0301\", null ],  \"'e\" : true,\"\\r\\ud834\\udd1e\"\r\n:null}\n,\"\\u0000\\u001f\"  :\nNaN }", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "l]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "63}", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "{}", "want": "{}"}
+{"text": "{\r\n\t\"\\u200b\":\r\n{\t\"/\\n\": f", "error": "JSONDecodeError: Expecting value: line 3 column 10 (char 24)"}
+{"text": "\"\ufeff\\/\"", "want": "\"\\ufeff/\""}
+{"text": "03685475808", "error": "JSONDecodeError: Extra data: line 1 column 2 (char 1)"}
+{"text": "\"", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
+{"text": "\u00e9\"\n:[  []  ,\r\n\"\\u00a0\\u4e2d\\u20ac\\u00df_\\ue000\\u4e2d\",{\t\"\\f\u0301/\"\n:{\n}}\t,{  \t\"\\\\\\uD800\" :false}\t,\"Z\\u0000\\u200b\\u007fe\"\r\n]}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "null", "want": "null"}
+{"text": "NaN{", "error": "JSONDecodeError: Extra data: line 1 column 4 (char 3)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\r\n]", "error": "JSONDecodeError: Expecting value: line 2 column 1 (char 2)"}
+{"text": "f\u0001alse", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "[\n[\r\n\t{\r\n\" \\r\"  :\ttrue\r\n} , false\r\n, [[\n26269.32949183439, null  ,\r\n-0.0]  ,[\"\\b-\\ud834\\udd1e\\fb'\\u007f\\r\\/\"\n]\n]\n] , -0 ,{  \"\\u0000/\":  \"_\u00df\u2028\":\r\n9223372036854775808", "error": "JSONDecodeError: Expecting ',' delimiter: line 11 column 29 (char 141)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "{\"\":\t-957155.1932847437\t, \"\\ud834\\udd1e\\u", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 41 (char 40)"}
+{"text": "e400", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "ase", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "/b_\"\t,\t\"\\u007f\\u0000'\"\n:  -833994.1528645916\t}", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "\u0001[\t]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "tre[", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "-0.", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "  :{}\t}", "error": "JSONDecodeError: Expecting value: line 1 column 3 (char 2)"}
+{"text": "\"\"", "want": "\"\""}
+{"text": "-569", "want": "-569"}
+{"text": "-0.", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
+{"text": "{ : }", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"}
+{"text": "NuaN", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
+{"text": "", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}

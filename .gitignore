@@ -38,3 +38,6 @@ lab/specs/*
 !lab/specs/journal.json
 lab/strategies/*
 !lab/strategies/ema_cross.pine
+
+# The Go programs, built by package.sh
+/bin/

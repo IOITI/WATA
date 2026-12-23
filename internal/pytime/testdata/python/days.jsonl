@@ -1,0 +1,300 @@
+{"text": "2028W15", "want": "2028-04-10"}
+{"text": "2025042", "error": "ValueError: Invalid isoformat string: '2025042'"}
+{"text": "202741008", "error": "ValueError: Invalid isoformat string: '202741008'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2025W", "error": "ValueError: Invalid isoformat string: '2025W'"}
+{"text": "2025-09-0", "error": "ValueError: Invalid isoformat string: '2025-09-0'"}
+{"text": "2026W82", "error": "ValueError: Invalid isoformat string: '2026W82'"}
+{"text": "2025-04-29", "want": "2025-04-29"}
+{"text": "2023-W41-3", "want": "2023-10-11"}
+{"text": "2025-W53-", "error": "ValueError: Invalid isoformat string: '2025-W53-'"}
+{"text": "2027-W53-1", "error": "ValueError: Invalid isoformat string: '2027-W53-1'"}
+{"text": "2024-05-01", "want": "2024-05-01"}
+{"text": "20128W124", "error": "ValueError: Invalid isoformat string: '20128W124'"}
+{"text": "21260726", "want": "2126-07-26"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2024-W52-27", "error": "ValueError: Invalid isoformat string: '2024-W52-27'"}
+{"text": "20262W46", "error": "ValueError: Invalid isoformat string: '20262W46'"}
+{"text": "2026W1", "error": "ValueError: Invalid isoformat string: '2026W1'"}
+{"text": "2024-37-5", "error": "ValueError: Invalid isoformat string: '2024-37-5'"}
+{"text": "2026-W,47", "error": "ValueError: Invalid isoformat string: '2026-W,47'"}
+{"text": "202-8-05-03", "error": "ValueError: Invalid isoformat string: '202-8-05-03'"}
+{"text": "2023-W31-7", "want": "2023-08-06"}
+{"text": "2028-W08-04", "error": "ValueError: Invalid isoformat string: '2028-W08-04'"}
+{"text": "028W131", "error": "ValueError: Invalid isoformat string: '028W131'"}
+{"text": ":20260417", "error": "ValueError: Invalid isoformat string: ':20260417'"}
+{"text": "2025-09-24", "want": "2025-09-24"}
+{"text": "2025W09-7", "error": "ValueError: Invalid isoformat string: '2025W09-7'"}
+{"text": "2024W4", "error": "ValueError: Invalid isoformat string: '2024W4'"}
+{"text": "2024-07-24", "want": "2024-07-24"}
+{"text": "2026-11-10", "want": "2026-11-10"}
+{"text": ":20230802", "error": "ValueError: Invalid isoformat string: ':20230802'"}
+{"text": "2024-03-17", "want": "2024-03-17"}
+{"text": "207-W53-1", "error": "ValueError: Invalid isoformat string: '207-W53-1'"}
+{"text": "20240707", "want": "2024-07-07"}
+{"text": "2026W502", "want": "2026-12-08"}
+{"text": "2024006-06", "error": "ValueError: Invalid isoformat string: '2024006-06'"}
+{"text": "2026-W26-6", "want": "2026-06-27"}
+{"text": "2025-2-16", "error": "ValueError: Invalid isoformat string: '2025-2-16'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2026-03-26", "want": "2026-03-26"}
+{"text": "2028W135", "want": "2028-03-31"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "20270810", "want": "2027-08-10"}
+{"text": "2027W21", "want": "2027-05-24"}
+{"text": "2023", "error": "ValueError: Invalid isoformat string: '2023'"}
+{"text": "2023-W487", "error": "ValueError: Invalid isoformat string: '2023-W487'"}
+{"text": "2027-704-4", "error": "ValueError: Invalid isoformat string: '2027-704-4'"}
+{"text": "2027W40", "want": "2027-10-04"}
+{"text": "20250727", "want": "2025-07-27"}
+{"text": "20254W03", "error": "ValueError: Invalid isoformat string: '20254W03'"}
+{"text": "202708265", "error": "ValueError: Invalid isoformat string: '202708265'"}
+{"text": "2024W2\u00e94", "error": "ValueError: Invalid isoformat string: '2024W2\u00e94'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2027-10-081", "error": "ValueError: Invalid isoformat string: '2027-10-081'"}
+{"text": "2026-02-01", "want": "2026-02-01"}
+{"text": "2023-W33-1", "want": "2023-08-14"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2028-W53-1", "error": "ValueError: Invalid isoformat string: '2028-W53-1'"}
+{"text": "2024-W22-2", "want": "2024-05-28"}
+{"text": "20271101", "want": "2027-11-01"}
+{"text": "2025-W43", "want": "2025-10-20"}
+{"text": "2029-W39", "want": "2029-09-24"}
+{"text": "2027-W52", "want": "2027-12-27"}
+{"text": "2027-W29", "want": "2027-07-19"}
+{"text": "2026-W11-43", "error": "ValueError: Invalid isoformat string: '2026-W11-43'"}
+{"text": "2024-W53-1", "error": "ValueError: Invalid isoformat string: '2024-W53-1'"}
+{"text": "2023-W44-1", "want": "2023-10-30"}
+{"text": "2025-W07", "want": "2025-02-10"}
+{"text": "023-10-03", "error": "ValueError: Invalid isoformat string: '023-10-03'"}
+{"text": "2024-W53-1", "error": "ValueError: Invalid isoformat string: '2024-W53-1'"}
+{"text": "2025", "error": "ValueError: Invalid isoformat string: '2025'"}
+{"text": "2025-0-28", "error": "ValueError: Invalid isoformat string: '2025-0-28'"}
+{"text": "2020105", "error": "ValueError: Invalid isoformat string: '2020105'"}
+{"text": "2028-W01", "want": "2028-01-03"}
+{"text": "2025W452", "want": "2025-11-04"}
+{"text": "2024W503", "want": "2024-12-11"}
+{"text": "2024-0T8-10", "error": "ValueError: Invalid isoformat string: '2024-0T8-10'"}
+{"text": "2016-W10-6", "want": "2016-03-12"}
+{"text": "2026", "error": "ValueError: Invalid isoformat string: '2026'"}
+{"text": "2024-07-23", "want": "2024-07-23"}
+{"text": "20727-W32", "error": "ValueError: Invalid isoformat string: '20727-W32'"}
+{"text": "2025032", "error": "ValueError: Invalid isoformat string: '2025032'"}
+{"text": "2026-04-18", "want": "2026-04-18"}
+{"text": "0027-W43", "want": "0027-10-25"}
+{"text": "2027-W45-6", "want": "2027-11-13"}
+{"text": "2023W336", "want": "2023-08-19"}
+{"text": "2028-W23", "want": "2028-06-05"}
+{"text": "2027-12-16", "want": "2027-12-16"}
+{"text": "2027-W53-1", "error": "ValueError: Invalid isoformat string: '2027-W53-1'"}
+{"text": "2024366", "error": "ValueError: Invalid isoformat string: '2024366'"}
+{"text": "202410246", "error": "ValueError: Invalid isoformat string: '202410246'"}
+{"text": "2025-53-1", "error": "ValueError: Invalid isoformat string: '2025-53-1'"}
+{"text": "2027-0810", "error": "ValueError: Invalid isoformat string: '2027-0810'"}
+{"text": "2024W391", "want": "2024-09-23"}
+{"text": "2014-W43-6", "want": "2014-10-25"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2024W315", "want": "2024-08-02"}
+{"text": "2028W13", "want": "2028-03-27"}
+{"text": "2025W42", "want": "2025-10-13"}
+{"text": "2036-W30-5", "want": "2036-07-25"}
+{"text": "2025-W59-1", "error": "ValueError: Invalid isoformat string: '2025-W59-1'"}
+{"text": "2027-09-13", "want": "2027-09-13"}
+{"text": "20:25W12", "error": "ValueError: Invalid isoformat string: '20:25W12'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "202W176", "error": "ValueError: Invalid isoformat string: '202W176'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2024+0626", "error": "ValueError: Invalid isoformat string: '2024+0626'"}
+{"text": "2028W141", "want": "2028-04-03"}
+{"text": "2023W323", "want": "2023-08-09"}
+{"text": "2028-W53-1", "error": "ValueError: Invalid isoformat string: '2028-W53-1'"}
+{"text": "2027-W08", "want": "2027-02-22"}
+{"text": "270250101", "error": "ValueError: Invalid isoformat string: '270250101'"}
+{"text": "2028-W22", "want": "2028-05-29"}
+{"text": "2027-W5", "error": "ValueError: Invalid isoformat string: '2027-W5'"}
+{"text": "20251234", "refused": true}
+{"text": "2027-W53-1", "error": "ValueError: Invalid isoformat string: '2027-W53-1'"}
+{"text": "2028-:W19", "error": "ValueError: Invalid isoformat string: '2028-:W19'"}
+{"text": "202W464", "error": "ValueError: Invalid isoformat string: '202W464'"}
+{"text": "2025W12", "want": "2025-03-17"}
+{"text": "2025W28", "want": "2025-07-07"}
+{"text": "2027-W53-6", "error": "ValueError: Invalid isoformat string: '2027-W53-6'"}
+{"text": "2024-W03", "want": "2024-01-15"}
+{"text": "2026W032", "want": "2026-01-13"}
+{"text": "2027W515", "want": "2027-12-24"}
+{"text": "2024-07-07", "want": "2024-07-07"}
+{"text": "2025-04-13", "want": "2025-04-13"}
+{"text": "2026-05-4", "error": "ValueError: Invalid isoformat string: '2026-05-4'"}
+{"text": "2025-W33", "want": "2025-08-11"}
+{"text": "20280303", "want": "2028-03-03"}
+{"text": "2024-W33", "want": "2024-08-12"}
+{"text": "20227-W20", "error": "ValueError: Invalid isoformat string: '20227-W20'"}
+{"text": "2023W48", "want": "2023-11-27"}
+{"text": "026W51", "error": "ValueError: Invalid isoformat string: '026W51'"}
+{"text": "2024W62", "error": "ValueError: Invalid isoformat string: '2024W62'"}
+{"text": "2Z023-08-10", "error": "ValueError: Invalid isoformat string: '2Z023-08-10'"}
+{"text": "2028-15-3", "error": "ValueError: Invalid isoformat string: '2028-15-3'"}
+{"text": "207-12-07", "error": "ValueError: Invalid isoformat string: '207-12-07'"}
+{"text": "2096-W02-7", "want": "2096-01-15"}
+{"text": "2026072", "error": "ValueError: Invalid isoformat string: '2026072'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2026W25", "want": "2026-06-15"}
+{"text": "2025-10-91", "refused": true}
+{"text": "202508", "error": "ValueError: Invalid isoformat string: '202508'"}
+{"text": "2024017", "error": "ValueError: Invalid isoformat string: '2024017'"}
+{"text": "2024-12-21", "want": "2024-12-21"}
+{"text": "20280414", "want": "2028-04-14"}
+{"text": "20260", "error": "ValueError: Invalid isoformat string: '20260'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2025-53-1", "error": "ValueError: Invalid isoformat string: '2025-53-1'"}
+{"text": "2027-W1-2", "error": "ValueError: Invalid isoformat string: '2027-W1-2'"}
+{"text": "2028-05-2W8", "error": "ValueError: Invalid isoformat string: '2028-05-2W8'"}
+{"text": "6024W076", "want": "6024-02-17"}
+{"text": "2027-10-151", "error": "ValueError: Invalid isoformat string: '2027-10-151'"}
+{"text": "2025W24", "want": "2025-06-09"}
+{"text": "2027-W06", "want": "2027-02-08"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "2024091", "error": "ValueError: Invalid isoformat string: '2024091'"}
+{"text": "2027-W2-1", "error": "ValueError: Invalid isoformat string: '2027-W2-1'"}
+{"text": "2025-W31", "want": "2025-07-28"}
+{"text": "2023-W53-1", "error": "ValueError: Invalid isoformat string: '2023-W53-1'"}
+{"text": "2025-W3", "error": "ValueError: Invalid isoformat string: '2025-W3'"}
+{"text": "2023-12-07", "want": "2023-12-07"}
+{"text": "2024-02-0", "error": "ValueError: Invalid isoformat string: '2024-02-0'"}
+{"text": "023-10-13", "error": "ValueError: Invalid isoformat string: '023-10-13'"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "2027-0", "error": "ValueError: Invalid isoformat string: '2027-0'"}
+{"text": "2026-W12-7", "want": "2026-03-22"}
+{"text": "2050313", "error": "ValueError: Invalid isoformat string: '2050313'"}
+{"text": "2023W30", "want": "2023-07-24"}
+{"text": "2025-08-30", "want": "2025-08-30"}
+{"text": "20278W07-1", "error": "ValueError: Invalid isoformat string: '20278W07-1'"}
+{"text": "2027W09", "want": "2027-03-01"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2027W047", "want": "2027-01-31"}
+{"text": "2024-03-2:1", "error": "ValueError: Invalid isoformat string: '2024-03-2:1'"}
+{"text": "2025-20-21", "refused": true}
+{"text": "2027-08-28", "want": "2027-08-28"}
+{"text": "2027-W53-13", "error": "ValueError: Invalid isoformat string: '2027-W53-13'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2325-W06", "want": "2325-02-02"}
+{"text": "20.27-12-03", "error": "ValueError: Invalid isoformat string: '20.27-12-03'"}
+{"text": "2026-TW18", "error": "ValueError: Invalid isoformat string: '2026-TW18'"}
+{"text": "2027-04-28", "want": "2027-04-28"}
+{"text": "2028-W53-1", "error": "ValueError: Invalid isoformat string: '2028-W53-1'"}
+{"text": "2024-W02-", "error": "ValueError: Invalid isoformat string: '2024-W02-'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2024-W56-1", "error": "ValueError: Invalid isoformat string: '2024-W56-1'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "82028W20", "error": "ValueError: Invalid isoformat string: '82028W20'"}
+{"text": "2027W1507", "error": "ValueError: Invalid isoformat string: '2027W1507'"}
+{"text": "2028W12", "want": "2028-03-20"}
+{"text": "2027W128", "error": "ValueError: Invalid isoformat string: '2027W128'"}
+{"text": "2028W1", "error": "ValueError: Invalid isoformat string: '2028W1'"}
+{"text": "2025-W13-5", "want": "2025-03-28"}
+{"text": "202W34", "error": "ValueError: Invalid isoformat string: '202W34'"}
+{"text": "2020310", "error": "ValueError: Invalid isoformat string: '2020310'"}
+{"text": "2024-W25", "want": "2024-06-17"}
+{"text": "2024-10,-13", "error": "ValueError: Invalid isoformat string: '2024-10,-13'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2015W021", "want": "2015-01-05"}
+{"text": "2026-.W27", "error": "ValueError: Invalid isoformat string: '2026-.W27'"}
+{"text": "2026-1-16", "error": "ValueError: Invalid isoformat string: '2026-1-16'"}
+{"text": "0024-05-26", "want": "0024-05-26"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "20424-W53-1", "error": "ValueError: Invalid isoformat string: '20424-W53-1'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "27024-W53-1", "error": "ValueError: Invalid isoformat string: '27024-W53-1'"}
+{"text": "2025-W37-2", "want": "2025-09-09"}
+{"text": "023-W51", "error": "ValueError: Invalid isoformat string: '023-W51'"}
+{"text": "2027W214", "want": "2027-05-27"}
+{"text": "2026\u00e9-12-08", "error": "ValueError: Invalid isoformat string: '2026\u00e9-12-08'"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2025-12-07", "want": "2025-12-07"}
+{"text": "2027-09-07", "want": "2027-09-07"}
+{"text": "2024-W05", "want": "2024-01-29"}
+{"text": "2026-W53+-1", "error": "ValueError: Invalid isoformat string: '2026-W53+-1'"}
+{"text": "2026-", "error": "ValueError: Invalid isoformat string: '2026-'"}
+{"text": "20241106", "want": "2024-11-06"}
+{"text": "2026-W44-2", "want": "2026-10-27"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "20440904", "want": "2044-09-04"}
+{"text": "2023W396", "want": "2023-09-30"}
+{"text": "2023-W533-1", "error": "ValueError: Invalid isoformat string: '2023-W533-1'"}
+{"text": "2025-W478", "error": "ValueError: Invalid isoformat string: '2025-W478'"}
+{"text": "2028-W05-2", "want": "2028-02-01"}
+{"text": "227-W27-4", "error": "ValueError: Invalid isoformat string: '227-W27-4'"}
+{"text": "2024+0730", "error": "ValueError: Invalid isoformat string: '2024+0730'"}
+{"text": "2027-W09-1", "want": "2027-03-01"}
+{"text": "21024-W35", "error": "ValueError: Invalid isoformat string: '21024-W35'"}
+{"text": "2025-10-12", "want": "2025-10-12"}
+{"text": "2027W222", "want": "2027-06-01"}
+{"text": "2026W401", "want": "2026-09-28"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "225-W26-3", "error": "ValueError: Invalid isoformat string: '225-W26-3'"}
+{"text": "2027-W09-6", "want": "2027-03-06"}
+{"text": "2024-01-18", "want": "2024-01-18"}
+{"text": "2027W38", "want": "2027-09-20"}
+{"text": "2026-W13-5", "want": "2026-03-27"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "2025W", "error": "ValueError: Invalid isoformat string: '2025W'"}
+{"text": "2023-W403", "error": "ValueError: Invalid isoformat string: '2023-W403'"}
+{"text": "2026-W53-1", "want": "2026-12-28"}
+{"text": "2027-W11", "want": "2027-03-15"}
+{"text": "2425W502", "want": "2425-12-09"}
+{"text": "2023-W53-1", "error": "ValueError: Invalid isoformat string: '2023-W53-1'"}
+{"text": "2025W483", "want": "2025-11-26"}
+{"text": "2025-", "error": "ValueError: Invalid isoformat string: '2025-'"}
+{"text": "2027-11-02", "want": "2027-11-02"}
+{"text": "2124W386", "want": "2124-09-23"}
+{"text": "2028-06-01", "want": "2028-06-01"}
+{"text": "2025-03-25", "want": "2025-03-25"}
+{"text": "2027-53-1", "error": "ValueError: Invalid isoformat string: '2027-53-1'"}
+{"text": "2024-03-09", "want": "2024-03-09"}
+{"text": "2026W4072", "error": "ValueError: Invalid isoformat string: '2026W4072'"}
+{"text": "2026-W23-13", "error": "ValueError: Invalid isoformat string: '2026-W23-13'"}
+{"text": "2024-05", "error": "ValueError: Invalid isoformat string: '2024-05'"}
+{"text": "2023-W53-1", "error": "ValueError: Invalid isoformat string: '2023-W53-1'"}
+{"text": "2", "error": "ValueError: Invalid isoformat string: '2'"}
+{"text": "2024-0411", "error": "ValueError: Invalid isoformat string: '2024-0411'"}
+{"text": "2025-W53-1", "error": "ValueError: Invalid isoformat string: '2025-W53-1'"}
+{"text": "2024-W18", "want": "2024-04-29"}
+{"text": "20277W057", "error": "ValueError: Invalid isoformat string: '20277W057'"}
+{"text": "2026", "error": "ValueError: Invalid isoformat string: '2026'"}
+{"text": "2025-W28", "want": "2025-07-07"}
+{"text": "2028W10", "want": "2028-03-06"}
+{"text": "2026-", "error": "ValueError: Invalid isoformat string: '2026-'"}
+{"text": "202407", "error": "ValueError: Invalid isoformat string: '202407'"}
+{"text": "2027-0108", "error": "ValueError: Invalid isoformat string: '2027-0108'"}
+{"text": "2027-747", "error": "ValueError: Invalid isoformat string: '2027-747'"}
+{"text": "2027-W53-1", "error": "ValueError: Invalid isoformat string: '2027-W53-1'"}
+{"text": "20270319", "want": "2027-03-19"}
+{"text": "20261026", "want": "2026-10-26"}
+{"text": "2026-W26", "want": "2026-06-22"}
+{"text": "2024W38-4", "error": "ValueError: Invalid isoformat string: '2024W38-4'"}
+{"text": "2025-W53-1", "error": "ValueError: Invalid isoformat string: '2025-W53-1'"}
+{"text": "2026-053-1", "error": "ValueError: Invalid isoformat string: '2026-053-1'"}
+{"text": "202.5-W53-1", "error": "ValueError: Invalid isoformat string: '202.5-W53-1'"}
+{"text": "3024-W39", "want": "3024-09-20"}
+{"text": "2026-W0", "error": "ValueError: Invalid isoformat string: '2026-W0'"}
+{"text": "2027W135", "want": "2027-04-02"}
+{"text": "2025-W57-1", "error": "ValueError: Invalid isoformat string: '2025-W57-1'"}
+{"text": "2026-W20", "want": "2026-05-11"}
+{"text": "20271110", "want": "2027-11-10"}
+{"text": "20.271030", "error": "ValueError: Invalid isoformat string: '20.271030'"}
+{"text": "2526W37", "want": "2526-09-09"}
+{"text": "2025-W44-", "error": "ValueError: Invalid isoformat string: '2025-W44-'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2026W09", "want": "2026-02-23"}
+{"text": "2527-W53-1", "error": "ValueError: Invalid isoformat string: '2527-W53-1'"}
+{"text": "2027W4", "error": "ValueError: Invalid isoformat string: '2027W4'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2625-02-23", "want": "2625-02-23"}
+{"text": "20238W35", "error": "ValueError: Invalid isoformat string: '20238W35'"}
+{"text": "2025W451", "want": "2025-11-03"}
+{"text": "202.6W47", "error": "ValueError: Invalid isoformat string: '202.6W47'"}
+{"text": "20269-02-24", "error": "ValueError: Invalid isoformat string: '20269-02-24'"}
+{"text": "2026W393", "want": "2026-09-23"}
+{"text": "202W18", "error": "ValueError: Invalid isoformat string: '202W18'"}

@@ -1,0 +1,135 @@
+package pyjson
+
+import (
+	"errors"
+	"math"
+	"math/big"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/IOITI/wata/internal/reference"
+)
+
+func TestDocumentsAreReadAndWrittenAsPythonDoes(t *testing.T) {
+	type document struct {
+		Text            string  `json:"text"`
+		Plain           string  `json:"plain"`
+		Compact         string  `json:"compact"`
+		Unicode         *string `json:"unicode"`
+		Sorted          string  `json:"sorted"`
+		Indented        string  `json:"indented"`
+		IndentedUnicode *string `json:"indented_unicode"`
+	}
+	reference.Each(t, "documents", func(c document) error {
+		value, err := UnmarshalString(c.Text)
+		if err != nil {
+			return reference.Different(strconv.Quote(c.Text), err, c.Plain)
+		}
+		for _, one := range []struct {
+			style Style
+			want  *string
+		}{
+			{Style{}, &c.Plain},
+			{Style{Compact: true}, &c.Compact},
+			{Style{Unicode: true}, c.Unicode},
+			{Style{SortKeys: true}, &c.Sorted},
+			{Style{Indent: 2}, &c.Indented},
+			{Style{Indent: 1, Unicode: true, SortKeys: true}, c.IndentedUnicode},
+		} {
+			if one.want == nil {
+				continue
+			}
+			if got, err := Marshal(value, one.style); err != nil || string(got) != *one.want {
+				return reference.Different(strconv.Quote(c.Text), strconv.Quote(string(got)), strconv.Quote(*one.want))
+			}
+		}
+		return nil
+	})
+}
+
+func TestADocumentIsRefusedInPythonsWords(t *testing.T) {
+	type document struct {
+		Text  string  `json:"text"`
+		Want  string  `json:"want"`
+		Error *string `json:"error"`
+	}
+	for _, name := range []string{"refusals", "trailing_commas"} {
+		reference.Each(t, name, func(c document) error {
+			value, err := UnmarshalString(c.Text)
+			if c.Error == nil {
+				if err != nil {
+					return reference.Different(strconv.Quote(c.Text), err, c.Want)
+				}
+				if got := MustMarshal(value, Style{}); string(got) != c.Want {
+					return reference.Different(strconv.Quote(c.Text), string(got), c.Want)
+				}
+				return nil
+			}
+			var refusal *SyntaxError
+			if !errors.As(err, &refusal) || "JSONDecodeError: "+refusal.Error() != *c.Error {
+				return reference.Different(strconv.Quote(c.Text), err, *c.Error)
+			}
+			return nil
+		})
+	}
+}
+
+func TestAnObjectKeepsItsOrder(t *testing.T) {
+	for _, size := range []int{3, 3 * searched} { // looked through one by one, then through its index
+		o := &Object{}
+		for i := range size {
+			o.Set(strconv.Itoa(i), i)
+		}
+		o.Set("1", "again")
+		o.Delete("0")
+		o.Delete("not there")
+		o.Set("0", "back")
+		copied := o.Clone().Set("2", "changed in the copy")
+		if keys := slices.Collect(o.Keys()); len(keys) != size || keys[0] != "1" || keys[size-1] != "0" {
+			t.Errorf("of %d keys: %v", size, keys)
+		}
+		if o.Get("1") != "again" || o.Get("2") != 2 || o.Get("nothing") != nil || !o.Has("2") || o.Has("nothing") || o.Len() != size {
+			t.Errorf("of %d keys: %v", size, o)
+		}
+		if copied.Get("2") != "changed in the copy" || copied.Len() != size {
+			t.Errorf("the copy: %v", copied)
+		}
+	}
+	var none *Object
+	if none.Len() != 0 || none.Get("a") != nil || none.Has("a") || none.Clone().Len() != 0 {
+		t.Error("no Object at all is not an empty one")
+	}
+}
+
+func TestWhatGoGives(t *testing.T) {
+	value := Obj("ints", []int{1, 2}, "none", []string(nil), "floats", []float64{1, 0.5}, "wide", []int64{1 << 40},
+		"big", new(big.Int).Lsh(big.NewInt(1), 70), "null", (*Object)(nil), "objects", []*Object{Obj("a", 1.0)}, "text", "é")
+	want := `{"ints":[1,2],"none":[],"floats":[1.0,0.5],"wide":[1099511627776],"big":1180591620717411303424,"null":null,` +
+		`"objects":[{"a":1.0}],"text":"é"}`
+	if got := string(MustMarshal(value, Style{Compact: true, Unicode: true})); got != want {
+		t.Errorf("%s, not %s", got, want)
+	}
+}
+
+func TestWhatIsNoJSONIsRefused(t *testing.T) {
+	if _, err := Marshal([]any{math.NaN()}, Style{Finite: true}); err == nil || err.Error() != "Out of range float values are not JSON compliant: nan" {
+		t.Errorf("NaN where it may not be: %v", err)
+	}
+	if _, err := Marshal(struct{}{}, Style{}); err == nil {
+		t.Error("a struct is written")
+	}
+	if _, err := Unmarshal([]byte("\"\xff\"")); err == nil {
+		t.Error("bytes that are no text are read")
+	}
+	if _, err := Unmarshal([]byte(strings.Repeat("[", 1_000_000))); !errors.Is(err, ErrTooDeep) {
+		t.Errorf("a million arrays one in another: %v", err)
+	}
+	if value, err := Unmarshal([]byte("\ufeff7")); err != nil || value != int64(7) {
+		t.Errorf("a UTF-8 mark before a document: %v, %v", value, err)
+	}
+	if _, err := UnmarshalString("\ufeff7"); err == nil || err.Error() != "Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)" {
+		t.Errorf("a UTF-8 mark in a text: %v", err)
+	}
+}

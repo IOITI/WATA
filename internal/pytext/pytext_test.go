@@ -1,0 +1,69 @@
+package pytext
+
+import (
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/reference"
+)
+
+func TestATextIsCutAndQuotedAsPythonDoes(t *testing.T) {
+	type text struct {
+		Text  string   `json:"text"`
+		N     int      `json:"n"`
+		Repr  string   `json:"repr"`
+		Len   int      `json:"len"`
+		Head  string   `json:"head"`
+		Tail  string   `json:"tail"`
+		Strip string   `json:"strip"`
+		Split []string `json:"split"`
+		Lines []string `json:"lines"`
+	}
+	reference.Each(t, "texts", func(c text) error {
+		asked := strconv.QuoteToASCII(c.Text)
+		if got := Len(c.Text); got != c.Len {
+			return reference.Different("len of "+asked, got, c.Len)
+		}
+		for _, one := range []struct{ name, got, want string }{
+			{"repr", Repr(c.Text), c.Repr}, {"head", Head(c.Text, c.N), c.Head}, {"tail", Tail(c.Text, c.N), c.Tail},
+			{"strip", Strip(c.Text), c.Strip},
+		} {
+			if one.got != one.want {
+				return reference.Different(one.name+" of "+asked, strconv.QuoteToASCII(one.got), strconv.QuoteToASCII(one.want))
+			}
+		}
+		if got := Fields(c.Text); !slices.Equal(got, c.Split) {
+			return reference.Different("split of "+asked, got, c.Split)
+		}
+		if got := SplitLines(c.Text); !slices.Equal(got, c.Lines) {
+			return reference.Different("splitlines of "+asked, got, c.Lines)
+		}
+		return nil
+	})
+}
+
+func TestAValueIsSaidAsPythonSaysIt(t *testing.T) {
+	type value struct {
+		Text string `json:"text"`
+		Repr string `json:"repr"`
+		Str  string `json:"str"`
+	}
+	reference.Each(t, "values", func(c value) error {
+		read, err := pyjson.UnmarshalString(c.Text)
+		if err != nil {
+			return err
+		}
+		if got := ReprOf(read); got != c.Repr {
+			return reference.Different("repr of "+c.Text, got, c.Repr)
+		}
+		if got := Str(read); got != c.Str {
+			return reference.Different("str of "+c.Text, got, c.Str)
+		}
+		return nil
+	})
+	if got := ReprOf([]string{"a", "it's"}); got != `['a', "it's"]` {
+		t.Errorf("a list of texts: %s", got)
+	}
+}
