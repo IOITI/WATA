@@ -130,3 +130,11 @@ func TestWhatWasGivenBackIsWrittenAlone(t *testing.T) {
 		t.Errorf("%s, not %s", got, want)
 	}
 }
+
+// 23 of 160 are 14.375 %, which is rounded from exactly halfway: 100 x 23 / 160, not 23 / 160 x 100, which falls under it.
+func TestAShareHalfwayBetweenTwoFiguresIsRoundedAsPythonRoundsIt(t *testing.T) {
+	trades := slices.Concat(slices.Repeat([]Closed{{Result: 1}}, 23), slices.Repeat([]Closed{{Result: -1}}, 137))
+	if rate := StatsOf(trades).WinRate; *rate != 14.38 {
+		t.Errorf("won %v %% of them, wanted 14.38", *rate)
+	}
+}
