@@ -26,6 +26,15 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
   A function that changed between the two versions is ported from 3.14's source, not from what an older Python does here.
 - **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
 
+The rows of the database are held the same way, on a real one: the tests of `internal/postgres` make the same calls, drawn
+from a seed, to the Python's managers on one schema and to the Go on another, then compare what each gave and every row of
+every table. `tables.py` is the Python at work there, asked a call a line. CI's job `infrastructure` runs them.
+
+```bash
+export WATA_TEST_POSTGRES_DSN=postgresql://...  WATA_TEST_PYTHON=...    # one that can be thrown away; a Python with WATA's libraries
+go test ./internal/postgres/ -run Beside -args -draws 50 -calls 800     # many more calls, for one run
+```
+
 ## 2. The ledger: nothing forgotten
 
 `docs/go-port/ledger.csv` has a line for each Python file: to do, ported (into which Go packages, from which version),

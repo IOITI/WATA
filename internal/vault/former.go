@@ -1,16 +1,21 @@
 package vault
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/pbkdf2"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -71,18 +76,18 @@ func (r *Reader) environment(name string) string {
 // tokenFile gives the token the web server's file of before holds, encrypted with webserver.app_secret and the salt
 // beside it; "" when there is none. A token is never made up: a service that finds none refuses, or is refused.
 func (r *Reader) tokenFile() string {
-	path := r.Config.Text("webserver.persistant.token_path", "")
+	path := r.tokenPath()
 	encrypted, err := os.ReadFile(path)
 	if err != nil {
 		return ""
 	}
 	log := named(r.Log, "src.web_server_token")
-	salt, err := os.ReadFile(filepath.Join(filepath.Dir(path), ".webserver_key_salt"))
+	salt, err := os.ReadFile(saltBeside(path))
 	if err != nil {
 		log.Error("The web server's token file cannot be read without its salt")
 		return ""
 	}
-	key, err := pbkdf2.Key(sha256.New, r.Config.Text("webserver.app_secret", "DEFAULT_SECRET_CHANGE_ME"), salt, 100_000, keyBytes)
+	key, err := r.tokenKey(salt)
 	if err != nil {
 		log.Error("The web server's token file cannot be decrypted (" + err.Error() + ")")
 		return ""
@@ -102,10 +107,70 @@ func (r *Reader) tokenFile() string {
 	return token
 }
 
+func (r *Reader) tokenPath() string { return r.Config.Text("webserver.persistant.token_path", "") }
+
+func saltBeside(path string) string { return filepath.Join(filepath.Dir(path), ".webserver_key_salt") }
+
+func (r *Reader) tokenKey(salt []byte) ([]byte, error) {
+	return pbkdf2.Key(sha256.New, r.Config.Text("webserver.app_secret", "DEFAULT_SECRET_CHANGE_ME"), salt, 100_000, keyBytes)
+}
+
+// KeepTokenFile writes a token in the file of before, on a server whose credentials are not in PostgreSQL yet. Its salt is
+// made when it has none.
+func (r *Reader) KeepTokenFile(token string) error {
+	const owner = 0o600
+	path := r.tokenPath()
+	salt, err := os.ReadFile(saltBeside(path))
+	if err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
+			return err
+		}
+		salt = make([]byte, 16)
+		rand.Read(salt)
+		if err := keepFile(saltBeside(path), salt, owner); err != nil {
+			return err
+		}
+	}
+	key, err := r.tokenKey(salt)
+	if err != nil {
+		return err
+	}
+	vector := make([]byte, aes.BlockSize)
+	rand.Read(vector)
+	encrypted, err := sealFernet(key, token, time.Now(), vector)
+	if err != nil {
+		return err
+	}
+	return keepFile(path, []byte(encrypted), owner)
+}
+
+// keepFile writes a file whole, its mode given to it even when it was there.
+func keepFile(path string, content []byte, mode os.FileMode) error {
+	if err := os.WriteFile(path, content, mode); err != nil {
+		return err
+	}
+	return os.Chmod(path, mode)
+}
+
 var errInvalidToken = errors.New("InvalidToken")
 
-// openFernet opens what Python's cryptography.fernet sealed: version, moment, vector, AES-128-CBC, then an HMAC of it
-// all; the first half of the key signs, the second encrypts.
+// sealFernet seals a text as Python's cryptography.fernet does: a version, a moment, a vector, the text by AES-128-CBC, then
+// an HMAC of it all; the first half of the key signs, the second encrypts.
+func sealFernet(key []byte, text string, now time.Time, vector []byte) (string, error) {
+	block, err := aes.NewCipher(key[16:])
+	if err != nil {
+		return "", err
+	}
+	padding := aes.BlockSize - len(text)%aes.BlockSize
+	padded := append([]byte(text), bytes.Repeat([]byte{byte(padding)}, padding)...)
+	cipher.NewCBCEncrypter(block, vector).CryptBlocks(padded, padded)
+	signed := append(binary.BigEndian.AppendUint64([]byte{0x80}, uint64(now.Unix())), slices.Concat(vector, padded)...)
+	mac := hmac.New(sha256.New, key[:16])
+	mac.Write(signed)
+	return base64.URLEncoding.EncodeToString(mac.Sum(signed)), nil
+}
+
+// openFernet opens what sealFernet, or the Python, sealed.
 func openFernet(key []byte, token string) (string, error) {
 	const (
 		header = 1 + 8 // the version, the moment

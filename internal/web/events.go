@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/IOITI/wata/internal/pyjson"
 )
 
 const (
@@ -14,10 +16,10 @@ const (
 	keepAlive = 15 * time.Second
 )
 
-// Event is one of a stream: what it is, and its data as JSON.
+// Event is one of a stream: what it is, and what it says, sent as JSON.
 type Event struct {
 	Kind string
-	Data []byte
+	Data any
 }
 
 // Events is an answer that goes on: what happens is sent as it does (server-sent events), until the browser leaves, the
@@ -74,6 +76,9 @@ func (e *Events[T]) follow(ctx context.Context, w http.ResponseWriter, send *htt
 	}
 }
 
+// write leaves out one that cannot be said: the browser reads what it shows again on a timer anyway.
 func (e Event) write(w http.ResponseWriter) {
-	_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Kind, e.Data)
+	if data, err := pyjson.Marshal(e.Data, answered); err == nil {
+		_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Kind, data)
+	}
 }

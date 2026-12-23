@@ -55,8 +55,8 @@ func (p Part) most(characters int) Part {
 	return p
 }
 
-// saxoReaders are the services that log in to Saxo: its apps and its tokens are sealed for them.
-var saxoReaders = []string{"trader", "position_monitor", "watchlist_manager", "price_recorder"}
+// SaxoReaders are the services that log in to Saxo: its apps, its tokens and the codes of its logins are sealed for them.
+var SaxoReaders = []string{"trader", "position_monitor", "watchlist_manager", "price_recorder"}
 
 func token() Part {
 	return part("token", "Token", true, `^[A-Za-z0-9_-]{24,128}$`, "24 to 128 letters, digits, - and _")
@@ -64,7 +64,7 @@ func token() Part {
 
 func saxoApp(environment string) Credential {
 	return Credential{
-		Name: "saxo." + environment + ".app", Label: "Saxo " + environment + " app", Readers: saxoReaders,
+		Name: "saxo." + environment + ".app", Label: "Saxo " + environment + " app", Readers: SaxoReaders,
 		Parts: []Part{
 			part("app_key", "App key", false, `^[A-Za-z0-9]{16,64}$`,
 				"the app's key, as Saxo's developer portal shows it: letters and digits"),
