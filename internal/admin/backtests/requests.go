@@ -76,7 +76,10 @@ func (q *Requests) Ask(ctx context.Context, body *pyjson.Object, by By) (*pyjson
 	case raisedSource:
 		given.Signals, err = q.raised(ctx, source.In("rule").Get("id"), body)
 	case journalSource:
-		given.Signals, given.Positions, err = q.received(ctx, body)
+		var first, last pytime.Date
+		if first, last, err = askedDays(body); err == nil {
+			given.Signals, given.Positions, err = q.received(ctx, first, last)
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -116,20 +119,38 @@ func (q *Requests) raised(ctx context.Context, rule any, body *pyjson.Object) ([
 	return rows, err
 }
 
-func (q *Requests) received(ctx context.Context, body *pyjson.Object) (signals, positions []*pyjson.Object, err error) {
-	first, last, err := askedDays(body)
-	if err != nil {
-		return nil, nil, err
-	}
+// received are the signals WATA received around some days, and its positions of the same days: what it really did with those
+// signals, for the run to be set beside it. Without the positions, the run goes on.
+func (q *Requests) received(ctx context.Context, first, last pytime.Date) (signals, positions []*pyjson.Object, err error) {
 	around := book.Days{From: new(first.Add(-1)), To: new(last.Add(1))}
 	if signals, err = q.Book.Received(ctx, around); err != nil {
 		return nil, nil, err
 	}
-	// What WATA really did with those signals, for the run to be set beside it: without it, the run goes on.
 	if positions, err = q.Book.ClosedPositions(ctx, around); postgres.Failed(err) {
 		return signals, nil, nil
 	}
 	return signals, positions, err
+}
+
+// Again reads what a finished run needs to be asked again over other days: the signals WATA received and its positions, for
+// a replay of them, or those the rule raised, whose days may then begin later; nothing for a script's, which is run again.
+// zone is the trading one as config.json says it now.
+func (q *Requests) Again(ctx context.Context, template string, first, last pytime.Date, zone *time.Location) (*Again, error) {
+	request, err := q.Runs.RequestOf(template)
+	if err != nil {
+		return nil, err
+	}
+	again := &Again{First: first, Last: last}
+	switch source := request.In("source"); source.Get("kind") {
+	case journalSource:
+		again.Signals, again.Positions, err = q.received(ctx, first, last)
+	case raisedSource:
+		rule := source.In("rule")
+		id := rule.Text("id")
+		name, _ := orElse(rule.Get("name"), id).(string)
+		again.First, again.Signals, err = q.NewestRaised(ctx, id, name, first, last, zone)
+	}
+	return again, err
 }
 
 // asksMeasured says whether a request may fill orders by drawing from WATA's own.
