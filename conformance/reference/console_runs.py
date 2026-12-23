@@ -1,8 +1,7 @@
 """
-The console's backtests (src/admin/backtests.py) told as lives: what is asked of the service one step after the other,
-by the operator, by an agent, by the programs that make its runs as they end, and by the admin that stops and starts
-again; what each step gives; and the digest of every file after it. The programs are stand-ins: what a run finds is made
-up as it ends. Everything here is made up.
+The console's backtests (src/admin/backtests.py) played: the service over a folder, what is done to it one step after the
+other, what each step gives, and the digest of every file after it. Its programs are stand-ins, which end as a step says.
+Here, a run asked for, once; the lives of the service are in console_lives.py. Everything is made up.
 
 With CONFORMANCE_WHOLE set, texts and files are written whole instead of by their digest: to see where two of them differ.
 """
@@ -117,26 +116,24 @@ def real_rows(rows):
 
 
 class Program:
-    """Stands for a program of WATA's: it ends when a step says so."""
+    """Stands for a program of WATA's: it ends when a step says so, or when the service stops it."""
 
-    def __init__(self):
-        self.returncode = None
+    def __init__(self, life, name):
+        self.life, self.name, self.returncode = life, name, None
         self.ended = asyncio.Event()
 
     def end(self, code):
-        if self.returncode is None:
-            self.returncode = code
-            self.ended.set()
+        self.returncode = code
+        self.ended.set()
+        del self.life.programs[self.name]
 
     async def wait(self):
         await self.ended.wait()
         return self.returncode
 
     def terminate(self):
+        self.life.heard.append(f"asked {self.name} to stop")
         self.end(-15)
-
-    def kill(self):
-        self.end(-9)
 
 
 class Life:
@@ -166,10 +163,15 @@ class Life:
             launcher=self.launch, publish=self.publish, clock=lambda: self.now, data=told["data"],
             workers=told["workers"], max_queued=told["queued"], max_period_days=told["longest"], signal_cache_bytes=told["kept"],
         )
-        service.on_finished(lambda run_id, state, request: self.heard.append(f"told {run_id} {state} {request.get('name')}"))
+        service.on_finished(self.finished)
         if told["kinds"] is not None:
             service.provide_day_kinds(self.kinds, lambda: told["kinds"].get("digest"))
         return service
+
+    def finished(self, run_id, state, request):
+        self.heard.append(f"told {run_id} {state} {request.get('name')}")
+        if self.told["deaf"]:
+            raise ValueError("nobody listens")
 
     async def kinds(self, first, last):
         if self.told["kinds"].get("fails"):
@@ -190,7 +192,7 @@ class Life:
             raise OSError(self.fails)
         with open(log_path, "a", encoding="utf-8") as log:
             log.write("started\n")
-        self.programs[folder] = Program()
+        self.programs[folder] = Program(self, folder)
         return self.programs[folder]
 
     @staticmethod
@@ -211,10 +213,13 @@ class Life:
         self.working = asyncio.get_running_loop().create_task(self.service.run())
 
     async def stop(self):
+        """As the admin stops: its tasks first, then the programs they had started."""
         if self.working is not None:
             self.working.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self.working
+            self.working = None
+        await self.service.close()
 
     async def quiet(self):
         for _ in range(80):
@@ -426,12 +431,13 @@ class Life:
             with open(folder / "output.log", "a", encoding="utf-8") as log:
                 log.write(given["said"])
         self.kernel(given.get("kernel") or {})
-        self.programs.pop(given["run"]).end(given["code"])
+        self.programs[given["run"]].end(given["code"])
 
-    async def do_restart(self, given):
-        """The admin stops, and starts again, on other code maybe."""
+    async def do_stop(self, given):
         await self.stop()
-        self.programs.clear()
+
+    async def do_start(self, given):
+        """The admin starts again, on other code maybe."""
         self.code = given["code"]
         self.service = self.a_service()
         await self.start()
@@ -536,8 +542,8 @@ def pick(draw, *values):
     return copy.deepcopy(draw.choice(values))
 
 
-def a_told(draw, **more) -> dict:
-    return {"config": "example", "data": "database", "workers": 1, "queued": 10, "longest": 365, "kept": None, "kinds": None, **more}
+def a_told(**more) -> dict:
+    return {"config": "example", "data": "database", "workers": 1, "queued": 10, "longest": 365, "kept": None, "kinds": None, "deaf": False, **more}
 
 
 BARS = ({"type": "range", "ticks": 60}, {"type": "time", "timeframe": "5"}, {"type": "time", "timeframe": "120S"}, {"type": "time", "timeframe": "45S"})
@@ -636,7 +642,7 @@ def orders_of(draw, enough=True) -> dict:
 
 
 def a_by(draw) -> dict:
-    return pick(draw, None, None, None, {"made_by": "claude", "made_via": "mac", "experiment": "e1a2b3c4d5", "lockbox": {"from": "2026-12-01", "to": None}},
+    return pick(draw, None, None, None, {"made_by": "claude", "made_via": "mac", "experiment": "a1b2c3", "lockbox": {"from": "2026-12-01", "to": None}},
                 {"made_by": "claude", "made_via": "agent:20261019-200000-abcdef"})
 
 
@@ -699,10 +705,43 @@ def calibration_file(draw, indice="us100") -> str:
     })
 
 
-@answers(RUNS, "asked", count=170)
+def a_plain(kind: str) -> dict:
+    """A request with nothing to refuse."""
+    body = {"from": "2026-10-13", "to": "2026-10-15", "indice": "us100", "source": {"kind": kind}}
+    if kind != "pine":
+        body["chart"] = {"asset": {"provider": "capital", "key": "US100"}, "side": "bid", "bars": {"type": "range", "ticks": 60}}
+        if kind == "ta_signals":
+            body["source"]["rule"] = {"id": RULE, "name": "Cross"}
+        return body
+    body["source"].update(script={"id": CROSS_ID, "version": 1}, asset={"provider": "dukascopy", "key": "us100"}, side="bid",
+                          bars={"type": "time", "timeframe": "5"}, inputs=[], alerts=[{"title": "Enter Long", "action": "long"}])
+    return body
+
+
+def each_refusal():
+    """Every request that is refused, or odd, for one reason alone."""
+    for change in REFUSED:
+        kind = "journal" if "live" in str(change.get("paper")) else "ta_signals" if "paper" in change else "pine"
+        yield {**a_plain(kind), **change}
+    for change in SOURCES:
+        yield {**a_plain("pine"), "source": {**a_plain("pine")["source"], **change}}
+    for chart in (None, [], {}, {"side": "mid"}, {"bars": None}, {"asset": {"provider": "saxo", "key": "x"}}):
+        for kind in ("journal", "ta_signals"):
+            whole = a_plain(kind)
+            yield {**whole, "chart": {**whole["chart"], **chart} if chart else chart}
+    for rule in (None, {}, {"id": RULE}, {"id": "x"}, {"name": "Cross"}, {"id": RULE, "name": ""}, {"id": RULE, "name": "y" * 200}, "x"):
+        yield {**a_plain("ta_signals"), "source": {"kind": "ta_signals", "rule": rule}}
+    yield from (None, [], "a run", {})
+
+
+@answers(RUNS, "asked", count=110)
 def asked(draw, count):
     """A run asked for, once: what is made of the request, or why it is refused. Nothing runs."""
     world = a_world()
+    rows = given_rows([{"action": "long", "indice": "us100", "received_timestamp": datetime(2026, 10, 13, 8, 0, 1, tzinfo=timezone.utc)}])
+    for body in each_refusal():
+        given = {"body": body, "by": None, "signals": rows}
+        yield played(world, a_told(), lambda life, given=given: iter([("create", given)]), works=False)
     for number in range(count):
         kind = draw.choice(["pine", "pine", "sweep", "journal", "raised"])
         first, last = a_period(draw)
@@ -744,246 +783,4 @@ def asked(draw, count):
             steps.append(("file", {"path": "backtests/_turbo_model/calibration.json",
                                    "text": pick(draw, calibration_file(draw), calibration_file(draw), calibration_file(draw, "ger40"), "{}", "[")}))
         steps.append(("create", given))
-        yield played(world, a_told(draw, **more), lambda life, steps=steps: iter(steps), works=False)
-
-
-# ── what a run finds ──
-
-REASONS = ("Performance (Takeprofit (60%) hit at 60.1%)", "Performance (Stoploss (-15%) hit at -16.2%)", "Explicit Close (All)", "Explicit Close (long)",
-           "SaxoAPI", "Performance (Daily target (3%) reached at 3.2%)")
-LABELS = {
-    "typed": {"shape": ("trend_up", "range", "mixed", None), "size": ("quiet", "expansion"), "gap": ("flat", "gap_up"), "us_open": ("Open rose", None),
-              "news": ("No news", "CPI")},
-    "former": {"volatility": ("Calm", "Agitated"), "day_type": ("Trend up", "Mixed"), "gap": ("No gap", None), "us_open": ("Open fell",), "news": ("FOMC", "No news")},
-}
-
-
-def found_by(draw, request: dict, code: str) -> dict[str, str]:
-    """The files of a finished run."""
-    # A request that cannot be read any more says no day.
-    first, last = (date.fromisoformat(request.get(key, "2026-10-13")) for key in ("from", "to"))
-    names = [(first + timedelta(days=n)).isoformat() for n in range(min(12, (last - first).days + 1))]
-    labels = LABELS[draw.choice(sorted(LABELS))]
-    days, trades = [], []
-    for day in names:
-        tested = draw.random() < 0.8
-        row = {"day": day, "status": "tested" if tested else "no_recorded_turbos"}
-        if tested:
-            row["regime"] = pick(draw, {"labels": {kind: draw.choice(values) for kind, values in labels.items()}}, None, {})
-            row["day_percent"], row["trades"] = pick(draw, 0.0, round(draw.uniform(-8, 6), 2)), 0
-        days.append(row)
-        for number in range(draw.randrange(0, 4)):
-            result = pick(draw, round(draw.uniform(-12, 12), 2), round(draw.uniform(-2, 2), 2), 0.0, -0.0, None)
-            opened = datetime.fromisoformat(f"{day}T00:00:00+00:00") + timedelta(minutes=draw.randrange(420, 1200))
-            row["trades"] = row.get("trades", 0) + 1
-            trades.append({
-                "id": len(trades) + 1, "day": day, "direction": draw.choice(["long", "short"]), "confidence": pick(draw, None, 0.4, 0.5, 1.0, 1.5, 2),
-                "turbo": {"issuer": pick(draw, "SG", "BNP", None)}, "session_part": pick(draw, None, "Before the US open"),
-                "entry": {"filled_at": opened.strftime("%Y-%m-%dT%H:%M:%SZ"), "decided_at": opened.strftime("%Y-%m-%dT%H:%M:%SZ"), "price": pick(draw, None, 4.99, 5, 9.5, 15.0)},
-                "exit": {"reason": draw.choice(REASONS), "kind": draw.choice(["take_profit", "day_target", "signal"]),
-                         "filled_at": pick(draw, None, (opened + timedelta(minutes=draw.randrange(1, 90))).strftime("%Y-%m-%dT%H:%M:%SZ"))},
-                "performance_percent": result, "max_performance_percent": pick(draw, None, 0.0, round(draw.uniform(0, 14), 2)),
-                "min_performance_percent": pick(draw, None, round(draw.uniform(-14, 0), 2)), "profit_loss": None if result is None else round(result * 3, 2),
-                "holding_seconds": pick(draw, None, 30, 60, 600.5, 20000),
-            })
-    results = [trade["performance_percent"] for trade in trades if trade["performance_percent"] is not None]
-    summary = {
-        "made_with": {"code": code, "version": pick(draw, "0.114.2", "0.33.0")},
-        "figures": {"total_percent": round(sum(results), 2), "trades": len(trades), "win_rate": pick(draw, None, 55.5), "worst_drawdown": pick(draw, 0.0, -4.2),
-                    "sample": draw.choice(["too_few", "few", "fair"]), "days": len(names)},
-        "against_random": pick(draw, None, {"beaten": pick(draw, 40.0, 96.0, 100), "repetitions": 100, "seed": 1}),
-        "days": {"tested": sum(1 for row in days if row["status"] == "tested")}, "money": {"profit_loss": pick(draw, 0.0, 12.5)},
-        "edge": pick(draw, None, {"horizons": [{"minutes": 5, "t": 2.7, "mean": 1.5}], "best": {"minutes": 5, "t": 2.7}}),
-        "rests_on": {"knocked_out": 0, "partial_days": []},
-    }
-    if draw.random() < 0.3:
-        summary["made_with"]["day_kinds"] = pick(draw, {"thresholds": "digest-1", "counted": 3}, {"thresholds": "digest-0"}, {"thresholds": None}, "none")
-    files = {"days.json": days, "trades.json": trades, "signals.json": [
-        {"id": n + 1, "day": draw.choice(names), "fate": draw.choice(["executed", "refused", "failed"])} for n in range(draw.randrange(0, 4))]}
-    if draw.random() < 0.6:
-        files["baseline.json"] = {"totals": [round(draw.uniform(-10, 10), 2) for _ in range(draw.randrange(0, 6))]}
-    if draw.random() < 0.5:
-        files["edge.json"] = {"horizons": [{"minutes": 1}], "signals": [{"id": 1}]}
-    if draw.random() < 0.2:
-        files["reconciliation.json"] = {"pairs": []}
-    if request.get("model_check_of"):
-        summary["model_check"] = {"paired": len(trades), "correlation": 0.8, "recorded_trades": 3}
-        files["model_check.json"] = {"paired": len(trades)}
-    if sweep := request.get("sweep"):
-        cells = [[]]
-        for axis in sweep["axes"]:
-            cells = [[*cell, value] for cell in cells for value in axis["values"]]
-
-        def figures():
-            return pick(draw, None, {"total_percent": round(draw.uniform(-9, 9), 2), "days": 4, "trades": 6})
-
-        files["sweep.json"] = {"axes": sweep["axes"], "held_out": sweep["held_out"], "held_out_from": pick(draw, None, names[-1]), "cells": [
-            {"values": values, "tuning": figures(), "held_out": figures(), "whole": figures(), "curve": []} for values in cells]}
-        summary.update(cells=len(cells), pbo=pick(draw, None, {"probability": 0.2, "splits": 8}), deflated_sharpe=pick(draw, None, {"probability": 0.9, "trials": 4, "sharpe": 1}))
-    files["summary.json"] = summary
-    return {name: json.dumps(content) for name, content in files.items()}
-
-
-JOURNAL_FILE = "backtests/_research/experiments.jsonl"
-
-
-def a_plan(draw, life: Life, steps: int):
-    """A life made up as it goes, from what is there: what is asked, by whom, and how what is made ends."""
-    def read(run, name):
-        try:
-            found = json.loads(Path(life.root, "backtests", "runs", run, name).read_text())
-        except (OSError, ValueError):
-            return {}
-        return found if isinstance(found, dict) else {}
-
-    def request_of(run):
-        return read(run, "request.json")
-
-    def some(*, done=False, kind=None):
-        runs = [run for run in life.runs() if not done or status_of(run) == "done"]
-        runs = [run for run in runs if kind is None or (request_of(run).get("source") or {}).get("kind") == kind]
-        if not runs or draw.random() < 0.04:
-            return draw.choice(["20261019-200000-ffffff", "../secret", "nothing"])
-        return draw.choice(runs)
-
-    def status_of(run):
-        return read(run, "status.json").get("state")
-
-    def a_run():
-        kind = draw.choice(["pine", "pine", "sweep", "journal", "raised", "paper_live", "paper_live", "paper", "paper", "report", "report_live"])
-        first, last = a_period(draw)
-        owner = "live" if kind in ("paper_live", "report_live", "journal") else RULE
-        what = "journal" if owner == "live" and kind != "pine" else kind
-        body = a_body(draw, {"paper_live": "journal", "report_live": "journal", "paper": "raised", "report": "raised"}.get(kind, kind), first, last)
-        if kind.startswith("paper"):
-            body.update(to=body["from"], paper={"rule": owner, "day": body["from"]})
-        elif kind.startswith("report"):
-            body["paper"] = {"rule": owner, "report": True}
-        if draw.random() < 0.15 and Path(life.root, "backtests", "_turbo_model", "calibration.json").exists():
-            body["turbos"] = "modelled"
-        given = {"body": body, "by": a_by(draw)}
-        if what == "journal":
-            rows = received(draw, first, last)
-            rows[0]["action"] = "long"
-            given.update(signals=given_rows(rows), positions=pick(draw, None, [{"position_id": "1", "action": "long"}]))
-        elif body["source"]["kind"] == "ta_signals":
-            given["signals"] = given_rows(raised_rows(draw, first))
-        return "create", given
-
-    def ends():
-        if not life.programs:
-            return a_run()
-        run = draw.choice(sorted(life.programs))
-        way = draw.random()
-        if run == "measure":
-            return "end", {"run": run, "code": 0 if way < 0.7 else 1, "files": {"calibration.json": calibration_file(draw)} if way < 0.7 else {},
-                           "said": pick(draw, "", "no day to measure\n")}
-        if way < 0.75:
-            code = pick(draw, life.code, life.code, "older", "yesterday")
-            return "end", {"run": run, "code": 0, "files": found_by(draw, request_of(run), code)}
-        progress = pick(draw, {}, {"progress.json": json.dumps({"phase": "signals", "day": "2026-10-13", "runner": {"window": "2026-10-13", "bars": 23160, "peak_mb": 640.5}})},
-                        {"progress.json": json.dumps({"phase": "trades", "day": "2026-10-14", "done": 1, "of": 4})})
-        return "end", {"run": run, "code": draw.choice([0, 1, 2, -9, -6, -15]), "files": progress,
-                       "said": pick(draw, "", "Traceback\nValueError: no\n", "1\n2\n3\n4\n5\n6\r\n7", "\n\n"),
-                       "kernel": pick(draw, None, {"memory.max": "3221225472\n", "memory.current": "3021225472\n", "memory.stat": "inactive_file 1048576\n",
-                                                   "memory.events": f"oom 1\noom_kill {draw.randrange(1, 4)}\n"})}
-
-    def derived():
-        run = some(done=draw.random() < 0.9)
-        what = draw.choice(["cell", "model_check", "stress", "stress", "without_caps", "extend", "extend", "calibrate"])
-        given = {"run": run, "by": a_by(draw)}
-        if what == "cell":
-            sweeps = [one for one in life.runs() if (request_of(one).get("sweep")) and status_of(one) == "done"]
-            given.update(run=draw.choice(sweeps) if sweeps else run, cell=draw.choice([0, 1, 2, 3, 99, -1]))
-        elif what == "stress":
-            given["kind"] = draw.choice(["fills", "fills", "noise", "other"])
-        elif what == "extend":
-            first, last = a_period(draw)
-            given = {"run": run, "from": first.isoformat(), "to": pick(draw, last, last, last, date(2026, 10, 1), date(2027, 10, 18)).isoformat(),
-                     "name": pick(draw, "", "Its days", "y" * 130), **pick(draw, {"nightly": {"configuration": "0a1b2c3d4e5f"}}, {"forward": {"check": "f0123456"}},
-                                                                           {"nightly": {"configuration": "0a1b2c3d4e5f"}}, {}, {"nightly": {}, "forward": {}})}
-            source = (request_of(run).get("source") or {}).get("kind")
-            if source == "journal":
-                given.update(signals=given_rows(pick(draw, received(draw, first, last), received(draw, first, last), [])), positions=pick(draw, None, []))
-            elif source == "ta_signals":
-                given["signals"] = given_rows(raised_rows(draw, first))
-        elif what == "calibrate":
-            changes = pick(draw, {"signal_delay_seconds": 0.6}, {"signal_delay_seconds": 0.62, "execution": "measured", "capital": 105.2}, {}, {"unknown": 1})
-            given = {"run": run, "name": pick(draw, "Calibrated: x", ""), "changes": changes, "orders": pick(draw, None, orders_of(draw), orders_of(draw, enough=False)),
-                     "calibrated": {"rule": RULE, "values": {"capital": 105.2}}}
-        return what, given
-
-    def remakes():
-        what = draw.choice(["remake", "remake", "remake", "remake_preview", "remaking", "stop_remaking", "newest_of"])
-        if what == "remake":
-            return what, pick(draw, {"stale": True}, {"runs": [some(done=True) for _ in range(draw.randrange(1, 4))]}, {"runs": []})
-        return what, {"run": some()} if what == "newest_of" else {}
-
-    def papers():
-        what = draw.choice(["paper", "paper", "no_entry", "keep_since", "nothing_to", "report_since", "newest_report", "settle_reports", "settle_reports", "set_reference",
-                            "set_reference", "reference", "stale_paper", "prune_paper"])
-        owner = draw.choice(["live", RULE, OTHER_RULE])
-        day = (date(2026, 10, 1) + timedelta(days=draw.randrange(0, 18))).isoformat()
-        return what, {
-            "paper": {"reports": draw.random() < 0.8}, "no_entry": {"day": day}, "keep_since": {"owner": owner, "day": day}, "nothing_to": {"owner": owner, "day": day},
-            "report_since": {"owner": owner}, "newest_report": {"owner": owner}, "set_reference": {"run": some(done=True)}, "reference": {"run": some()},
-            "prune_paper": {"days": draw.choice([0, 3, 5, 60]), "today": "2026-10-19", "keep": pick(draw, [], [RULE], ["live"])},
-        }.get(what, {})
-
-    def reads():
-        what = draw.choice(["get", "get", "list", "list", "state", "line", "results", "sweep", "breakdowns", "breakdowns", "risks", "to_live", "judged", "judged", "chosen_in",
-                            "identity", "twins", "decomposition", "decomposition", "offered", "kept", "storage", "turbo_model"])
-        run = some(done=draw.random() < 0.8)
-        return what, {
-            "list": {"offset": draw.choice([0, 0, 1, 50]), "limit": draw.choice([200, 2]),
-                     **pick(draw, {}, {}, {"made_by": "claude"}, {"experiment": "e1a2b3c4d5"}, {"script": CROSS_ID})},
-            "line": {}, "offered": {"balance": pick(draw, None, 21.82)}, "storage": {}, "turbo_model": {},
-            "results": {"run": run, "day": pick(draw, None, "2026-10-13"), "fate": pick(draw, None, "executed")},
-            "risks": {"run": run, "short": draw.random() < 0.5}, "kept": {"run": run, "name": pick(draw, "research.json", "summary.json", "decomposition.json")},
-        }.get(what, {"run": run})
-
-    def changes():
-        what = draw.choice(["update", "update", "favourites", "delete", "delete_many", "cancel", "cancel", "keep", "measure", "wait", "cannot_start", "file", "file",
-                            "clear_answers", "prune_answers", "delete_former", "restart"])
-        run = some()
-        if what == "file":
-            path, text = pick(
-                draw, ("_signal_cache/2026-10-13/a.json", "x" * draw.randrange(1, 900)), ("_signal_cache/b.json", "x" * 300), ("_fetch/old.json", "{}"),
-                ("20250101-120000-abcdef/summary.json", "{}"), (f"runs/{run}/request.json", pick(draw, None, "{")), (f"runs/{run}/settings.json", "{"),
-                (f"runs/{run}/status.json", pick(draw, None, "[]")), (f"runs/{run}/output.log", "a\nb"))
-            if path.startswith("runs/") and (run not in life.runs() or run in life.programs):
-                return a_run()  # nobody takes a file away from a run while it is made
-            return what, {"path": f"backtests/{path}", "text": text, "used": int(NOW) - draw.randrange(1000)}
-        return what, {
-            "update": {"run": run, "changes": pick(draw, {"name": " New "}, {"name": ""}, {"tags": ["x", "x"]}, {"favourite": True}, {"favourite": False}, {"name": "x" * 121}, {},
-                                                   {"name": "Both", "tags": [], "favourite": True})},
-            "favourites": {"runs": [some(), some()], "favourite": draw.random() < 0.7}, "delete_many": {"runs": [some(), some()]},
-            "keep": {"run": run, "name": pick(draw, "propfirms.json", "autopsy.json", "days.json"), "content": {"version": 1, "x": 1.0}},
-            "measure": pick(draw, {"from": "2026-10-13", "to": "2026-10-16"}, {"from": "2026-10-16", "to": "2026-10-13"}, {"from": "2026-07-13", "to": "2026-10-16"},
-                            {"from": "2026-10-20", "to": "2026-10-21"}),
-            "wait": {"seconds": draw.choice([1, 700])}, "cannot_start": {"why": pick(draw, None, "no such program")}, "restart": {"code": pick(draw, life.code, "tomorrow")},
-            "clear_answers": {}, "prune_answers": {}, "delete_former": {},
-        }.get(what, {"run": run})
-
-    yield "file", {"path": JOURNAL_FILE, "text": "".join(json.dumps(line) + "\n" for line in (
-        {"event": "new", "id": "e1a2b3c4d5", "at": "2026-10-19T19:00:00Z", "title": "Crosses", "hypothesis": "It holds", "family": "crosses", "motivated_by": ["2026-10-13"]},
-        {"event": "trials", "id": "e1a2b3c4d5", "at": "2026-10-19T19:01:00Z", "count": 3, "note": "by eye"}))}
-    yield a_run()
-    for _ in range(steps):
-        yield draw.choices([a_run, ends, derived, remakes, papers, reads, changes], weights=[3, 8, 4, 3, 4, 5, 4])[0]()
-    # What a life ends with: all of it, read once more.
-    yield "list", {"offset": 0, "limit": 200}
-    yield "paper", {"reports": True}
-    yield "remaking", {}
-
-
-@answers(RUNS, "lives", count=36)
-def lives(draw, count):
-    """Lives of the service, its runs made by programs that a step ends."""
-    world = a_world()
-    for _ in range(count):
-        told = a_told(
-            draw, workers=draw.choice([1, 1, 1, 2, 3]), queued=draw.choice([3, 10, 50, 50]), kept=draw.choice([None, 1000, 0]),
-            data=draw.choice(["database", "files:<root>/recorded"]), kinds=pick(draw, None, {"digest": "digest-1"}, {"digest": "digest-2"}, {"digest": None},
-                                                                               {"digest": "digest-1", "fails": "no such table"}))
-        yield played(world, told, lambda life: a_plan(draw, life, 30))
+        yield played(world, a_told(**more), lambda life, steps=steps: iter(steps), works=False)
