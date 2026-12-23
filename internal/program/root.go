@@ -44,3 +44,15 @@ func versionIn(root string) string {
 	version, _ := os.ReadFile(filepath.Join(root, "VERSION"))
 	return strings.TrimSpace(string(version))
 }
+
+// Beside is the path of another of WATA's programs: they are built and kept together.
+func Beside(name string) (string, error) {
+	own, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if own, err = filepath.EvalSymlinks(own); err != nil {
+		return "", err
+	}
+	return filepath.Join(filepath.Dir(own), name), nil
+}
