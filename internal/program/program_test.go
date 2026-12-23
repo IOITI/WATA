@@ -241,3 +241,39 @@ func TestAServiceBeatsAtOnceThenEveryFifteenSeconds(t *testing.T) {
 		}
 	})
 }
+
+func TestWhatIsInHandHasSomeTimeToFinish(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		type key struct{}
+		began := time.Now()
+		ctx, stop := context.WithTimeout(context.WithValue(t.Context(), key{}, "kept"), 10*time.Second)
+		defer stop()
+		finishing, cancel := Grace(ctx, 7*time.Second)
+		if finishing.Value(key{}) != "kept" {
+			t.Error("it is not ctx's own")
+		}
+		<-finishing.Done()
+		if took := time.Since(began); took != 17*time.Second {
+			t.Errorf("it ended after %s", took)
+		}
+		cancel()
+
+		// Finished before that, it ends at once, whether ctx has ended or not.
+		for _, over := range []bool{false, true} {
+			ctx, stop := context.WithCancel(t.Context())
+			finishing, cancel := Grace(ctx, time.Minute)
+			if over {
+				stop()
+				synctest.Wait()
+			}
+			if finishing.Err() != nil {
+				t.Errorf("over %v: it ended", over)
+			}
+			cancel()
+			if finishing.Err() == nil {
+				t.Errorf("over %v: it goes on", over)
+			}
+			stop()
+		}
+	})
+}

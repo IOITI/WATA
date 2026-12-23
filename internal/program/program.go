@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
@@ -67,5 +68,21 @@ func Credentials(role string, db *postgres.DB, c *config.Config, log *logging.Lo
 		Role: role, Rows: db.SealedCredentials, Config: c, Secrets: log.Secrets, Log: log.Logger,
 		// The variable is a test's.
 		Keys: vault.Keys{Folder: cmp.Or(os.Getenv("WATA_KEYS_DIR"), vault.KeysFolder)},
+	}
+}
+
+// Grace gives what is in hand when ctx ends some time to finish in: a context that ends that long after it.
+func Grace(ctx context.Context, long time.Duration) (context.Context, context.CancelFunc) {
+	finishing, end := context.WithCancel(context.WithoutCancel(ctx))
+	forget := context.AfterFunc(ctx, func() {
+		select {
+		case <-finishing.Done():
+		case <-time.After(long):
+			end()
+		}
+	})
+	return finishing, func() {
+		forget()
+		end()
 	}
 }
