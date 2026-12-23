@@ -20,7 +20,6 @@ from conformance.fakes import clock
 from conformance.here import stay_here
 
 TELEGRAM = "https://api.telegram.org"
-NOWHERE = "http://127.0.0.1:9"  # where the Go built for the tests looks for Saxo, too, when it is told of no stand-in
 
 
 def lead_to_telegram(address: str) -> None:
@@ -100,7 +99,8 @@ def main() -> None:
         lead_to_telegram(os.environ["WATA_TELEGRAM_API"])
     if os.environ.get("WATA_CONTROL_DOCKER_SOCKET"):
         lead_to_docker(os.environ["WATA_CONTROL_DOCKER_SOCKET"], os.environ["WATA_CONTROL_LOG_FILE"])
-    lead_to_saxo(os.environ.get("WATA_TEST_SAXO") or NOWHERE)  # never to Saxo itself, whatever a test forgets
+    if os.environ.get("WATA_TEST_SAXO"):
+        lead_to_saxo(os.environ["WATA_TEST_SAXO"])
     with_ports_in_names()
     with_the_disk_sampled_here()
     sys.argv, sys.path[0] = [entry], os.path.dirname(os.path.abspath(entry))
