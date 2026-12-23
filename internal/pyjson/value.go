@@ -3,6 +3,8 @@ package pyjson
 import (
 	"math"
 	"math/big"
+
+	"github.com/IOITI/wata/internal/pynum"
 )
 
 // What Python makes of a value read from JSON, where its rules are not Go's: a bool is a kind of whole number, and
@@ -45,8 +47,22 @@ func Number(value any) (float64, bool) {
 	case *big.Int:
 		x, _ := new(big.Float).SetInt(v).Float64()
 		return x, true
+	case pynum.Number:
+		return v.Float(), true
 	}
 	return 0, false
+}
+
+// Kept is the value as a number that remembers its kind, when it is one and no bool.
+func Kept(value any) (pynum.Number, bool) {
+	switch v := value.(type) {
+	case float64:
+		return pynum.Real(v), true
+	case pynum.Number:
+		return v, true
+	}
+	n, is := Whole(value)
+	return pynum.Whole(n), is
 }
 
 // Real is Number for the code that asks isinstance(value, (int, float)), which true and false pass, as 1 and 0.

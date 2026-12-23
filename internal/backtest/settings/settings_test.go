@@ -1,0 +1,138 @@
+package settings
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/reference"
+)
+
+func object(text string) (*pyjson.Object, error) {
+	value, err := pyjson.UnmarshalString(text)
+	if err != nil {
+		return nil, err
+	}
+	read, is := value.(*pyjson.Object)
+	if !is {
+		return nil, fmt.Errorf("%s is no object", text)
+	}
+	return read, nil
+}
+
+func said(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
+
+func TestARunsSettingsAreReadAsPythonReadsThem(t *testing.T) {
+	type question struct {
+		File       string  `json:"file"`
+		Whole      string  `json:"whole"`
+		MarketZone string  `json:"market_zone"`
+		News       []any   `json:"news"`
+		Options    *string `json:"options"`
+	}
+	reference.Each(t, "read", func(c question) error {
+		file, err := object(c.File)
+		if err != nil {
+			return err
+		}
+		kept, err := Read(file)
+		if err != nil {
+			return err
+		}
+		if got := said(kept.Object()); got != c.Whole {
+			return reference.Different(c.File, got, c.Whole)
+		}
+		if got := kept.MarketZone(); got != c.MarketZone {
+			return reference.Different(c.File, got, c.MarketZone)
+		}
+		rule, got := kept.NewsRule(), "[]"
+		if rule != nil {
+			got = fmt.Sprint([]any{rule.Kinds, rule.MinutesBefore, rule.MinutesAfter, rule.MinutesAfterFOMC, rule.FlattenMinutesBefore})
+		}
+		if want := fmt.Sprint(c.News); got != want {
+			return reference.Different(c.File+": releases", got, want)
+		}
+		if c.Options != nil {
+			if got := said(kept.Options()); got != *c.Options {
+				return reference.Different("the form", got, *c.Options)
+			}
+		}
+		return nil
+	})
+}
+
+func TestARunChangesItsSettingsAsPythonDoes(t *testing.T) {
+	type question struct {
+		File    string  `json:"file"`
+		Asked   string  `json:"asked"`
+		Refused *string `json:"refused"`
+		Whole   *string `json:"whole"`
+		Kept    *string `json:"kept"`
+		Before  *string `json:"before"`
+	}
+	reference.Each(t, "changes", func(c question) error {
+		file, err := object(c.File)
+		if err != nil {
+			return err
+		}
+		asked, err := object(c.Asked)
+		if err != nil {
+			return err
+		}
+		live, err := Read(file)
+		if err != nil {
+			return err
+		}
+		untouched := live
+		changed, changes, err := live.With(asked)
+		if !live.Equal(&untouched) {
+			return fmt.Errorf("%s changed the settings it was made from", c.Asked)
+		}
+		if c.Refused != nil || err != nil {
+			if c.Refused == nil || err == nil || err.Error() != *c.Refused {
+				return reference.Different(c.Asked, err, c.Refused)
+			}
+			return nil
+		}
+		if kept, before := said(changes.Kept), said(changes.Before); kept != *c.Kept || before != *c.Before {
+			return reference.Different(c.Asked, kept+" "+before, *c.Kept+" "+*c.Before)
+		}
+		want, err := object(*c.Whole)
+		if err != nil {
+			return err
+		}
+		whole, err := Read(want)
+		if err != nil {
+			return err
+		}
+		if !changed.Equal(&whole) {
+			return reference.Different(c.Asked, said(changed.Object()), said(whole.Object()))
+		}
+		return nil
+	})
+}
+
+func TestASettingOfAnotherKindIsRefused(t *testing.T) {
+	for _, wrong := range []string{
+		`{"stoploss_percent": "-7"}`, `{"news_window": 1}`, `{"timezone": null}`, `{"closed_dates": [1]}`, `{"closed_dates": "05/11/2026"}`,
+		`{"time_periods": [{"start_minute": 0, "end_minute": "a", "scale_percent": 5}]}`, `{"confidence_bands": [5]}`,
+	} {
+		file, err := object(wrong)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Read(file); err == nil {
+			t.Errorf("%s was read", wrong)
+		}
+	}
+	kept := Default()
+	kept.Timezone = "Europe/Pariss"
+	if _, err := kept.Rules(); err == nil {
+		t.Error("a timezone that is none was taken")
+	}
+	kept = Default()
+	kept.MarketTimezone = "Mars"
+	if _, err := kept.Rules(); err == nil {
+		t.Error("a timezone of the hours that is none was taken")
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/reference"
 )
 
@@ -127,11 +128,25 @@ func TestAnObjectKeepsItsOrder(t *testing.T) {
 
 func TestWhatGoGives(t *testing.T) {
 	value := Obj("ints", []int{1, 2}, "none", []string(nil), "floats", []float64{1, 0.5}, "wide", []int64{1 << 40},
-		"big", new(big.Int).Lsh(big.NewInt(1), 70), "null", (*Object)(nil), "objects", []*Object{Obj("a", 1.0)}, "text", "é")
+		"big", new(big.Int).Lsh(big.NewInt(1), 70), "null", (*Object)(nil), "objects", []*Object{Obj("a", 1.0)}, "text", "é",
+		"kept", []any{pynum.Whole(-15), pynum.Real(-15)})
 	want := `{"ints":[1,2],"none":[],"floats":[1.0,0.5],"wide":[1099511627776],"big":1180591620717411303424,"null":null,` +
-		`"objects":[{"a":1.0}],"text":"é"}`
+		`"objects":[{"a":1.0}],"text":"é","kept":[-15,-15.0]}`
 	if got := string(MustMarshal(value, Style{Compact: true, Unicode: true})); got != want {
 		t.Errorf("%s, not %s", got, want)
+	}
+	for _, one := range []any{int64(7), 7.0, 7, pynum.Real(7)} {
+		if n, is := Kept(one); !is || n.Float() != 7 || n.IsWhole() != IsInt(one) {
+			t.Errorf("%v (%T) is kept as %s", one, one, n)
+		}
+		if x, is := Number(one); !is || x != 7 {
+			t.Errorf("%v (%T) is the number %v", one, one, x)
+		}
+	}
+	for _, one := range []any{true, "7", nil} {
+		if _, is := Kept(one); is {
+			t.Errorf("%v is taken for a number", one)
+		}
 	}
 }
 

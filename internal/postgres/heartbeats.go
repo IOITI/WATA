@@ -10,7 +10,7 @@ import (
 // Beat writes what a service says of itself on a timer: that it is alive, and its figures, which the admin's health and
 // the deploy read.
 func (db *DB) Beat(ctx context.Context, service string, started time.Time, version string, figures *pyjson.Object) error {
-	text, err := pyjson.Marshal(figures, pyjson.Style{})
+	text, err := figuresText(figures)
 	if err != nil {
 		return err
 	}
@@ -22,6 +22,6 @@ func (db *DB) Beat(ctx context.Context, service string, started time.Time, versi
                 started_at = EXCLUDED.started_at,
                 version = EXCLUDED.version,
                 figures = EXCLUDED.figures
-            `, service, time.Now(), started, version, string(text))
+            `, service, time.Now(), started, version, text)
 	return err
 }

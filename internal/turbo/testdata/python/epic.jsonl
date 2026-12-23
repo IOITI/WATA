@@ -1,0 +1,80 @@
+{"feed": {"enabled": true, "instruments": [{"label": "us100"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": 1}, "indices": {"dax": 1}, "followed": null, "us100": "US100", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false, "instruments": [{"label": "us100"}, {"label": "us100"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"epic": "GOLD"}, {"label": "dax", "epic": "DE40"}, {"label": "us100"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "US100", "config": {}, "between": false}
+{"feed": {"enabled": true}, "indices": {}, "followed": null, "us100": "US100", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": 0, "instruments": [{"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "US100", "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true}, "indices": {"us100": 1909050}, "followed": "US100", "us100": "US100", "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true}, "indices": {}, "followed": null, "us100": "US100", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": []}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "us100", "epic": "US100"}, {"label": "us100", "epic": ""}, {"label": "us100", "epic": "US100"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "US100", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": false}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": ""}, {"label": "us100"}, {"epic": "GOLD"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": false}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 1, "instruments": []}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": []}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true}, "indices": {"us100": 1909050}, "followed": "US100", "us100": "US100", "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 0}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true, "instruments": []}, "indices": {}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"epic": "GOLD"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"dax": 1}, "followed": "DE40", "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": 0, "instruments": [{"epic": "GOLD"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 1, "instruments": []}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 0, "instruments": []}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": ""}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"label": "us100", "epic": 7}, {"label": "us100", "epic": 7}, {"label": "us100", "epic": 7}]}, "indices": {}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": "US100"}, {"label": "us100", "epic": "US100"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "US100", "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"label": "us100", "epic": ""}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": []}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 0, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true}, "indices": {"dax": 1}, "followed": null, "us100": "US100", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "us100"}, {"epic": "GOLD"}, {"label": "us100"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"epic": "GOLD"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"epic": "GOLD"}]}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": 0, "instruments": [{"label": "us100"}]}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"instruments": [{"label": "us100"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false, "instruments": [{"epic": "GOLD"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": ""}, {"label": "us100"}, {"label": "us100", "epic": ""}]}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": false}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true}, "indices": {"us100": 1909050}, "followed": "US100", "us100": "US100", "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100"}, {"label": "us100"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": false, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100"}, {"label": "us100", "epic": 7}]}, "indices": {"dax": 1}, "followed": null, "us100": "7", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": 1, "instruments": [{"label": "us100", "epic": ""}, {"label": "us100", "epic": 7}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "7", "config": {}, "between": false}
+{"feed": {"enabled": 1}, "indices": {}, "followed": null, "us100": "US100", "config": {}, "between": false}
+{"feed": {"enabled": 0, "instruments": [{"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true}, "indices": {}, "followed": null, "us100": "US100", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100"}]}, "indices": {"dax": 1}, "followed": "DE40", "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"epic": "GOLD"}, {"label": "dax", "epic": "DE40"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1909050}, "followed": "7", "us100": "7", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": 7}]}, "indices": {"dax": 1}, "followed": null, "us100": "7", "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "7", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": false}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"instruments": [{"label": "us100", "epic": "US100"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": [{"epic": "GOLD"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": 0, "instruments": [{"label": "us100"}, {"label": "dax", "epic": "DE40"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": null}, "between": false}
+{"feed": {}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"label": "us100"}, {"epic": "GOLD"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": [{"label": "dax", "epic": "DE40"}, {"epic": "GOLD"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": false, "instruments": [{"label": "us100"}]}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": []}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "us100", "epic": 7}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "7", "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": true}, "indices": {}, "followed": null, "us100": "US100", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": "US100", "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": false}, "indices": {}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": ""}, {"label": "us100", "epic": "US100"}]}, "indices": {"us100": 1909050}, "followed": "US100", "us100": "US100", "config": {}, "between": false}
+{"feed": {"enabled": false}, "indices": {"dax": 1}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "dax", "epic": "DE40"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": ""}, {"label": "us100", "epic": ""}, {"label": "us100", "epic": 7}]}, "indices": {"dax": 1}, "followed": null, "us100": "7", "config": {"index_between_quotes": true}, "between": true}
+{"feed": {"enabled": true, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100"}, {"label": "dax", "epic": "DE40"}]}, "indices": {"us100": 1, "dax": 2}, "followed": null, "us100": null, "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": 1, "instruments": [{"label": "us100", "epic": 7}, {"label": "us100", "epic": ""}, {"epic": "GOLD"}]}, "indices": {"dax": 1}, "followed": null, "us100": "7", "config": {"index_between_quotes": null}, "between": false}
+{"feed": {"enabled": true}, "indices": {"us100": 1909050}, "followed": "US100", "us100": "US100", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true, "instruments": []}, "indices": {"us100": 1909050}, "followed": null, "us100": null, "config": {}, "between": false}
+{"feed": {"instruments": [{"label": "us100"}, {"epic": "GOLD"}, {"label": "us100", "epic": ""}]}, "indices": {}, "followed": null, "us100": null, "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "dax", "epic": "DE40"}, {"label": "us100", "epic": 7}]}, "indices": {"us100": 1909050}, "followed": "7", "us100": "7", "config": {"index_between_quotes": false}, "between": false}
+{"feed": {"enabled": true, "instruments": [{"label": "us100", "epic": 7}, {"epic": "GOLD"}, {"label": "us100", "epic": "US100"}]}, "indices": {"us100": 1909050}, "followed": "7", "us100": "7", "config": {"index_between_quotes": 1}, "between": false}
+{"feed": {"enabled": true}, "indices": {}, "followed": null, "us100": "US100", "config": {"index_between_quotes": true}, "between": true}

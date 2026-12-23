@@ -176,17 +176,38 @@ func (p *Publisher) Publish(ctx context.Context, message []byte) error {
 	return nil
 }
 
-func (p *Publisher) publish(ctx context.Context, message []byte) (err error) {
-	if p.link == nil {
-		p.link, err = p.server.connect(ctx, func(ch *amqp.Channel) error {
-			if err := ch.Confirm(false); err != nil {
-				return err
-			}
-			return declare(ch, p.queue)
-		})
-		if err != nil {
+// Connect opens the connection before the first message, for a service that does not start without RabbitMQ.
+func (p *Publisher) Connect(ctx context.Context) error {
+	select {
+	case p.turn <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-p.turn }()
+
+	if err := p.open(ctx); err != nil {
+		return fmt.Errorf("rabbitmq: %s: %w", p.queue.Name, err)
+	}
+	return nil
+}
+
+// open connects, unless it is done.
+func (p *Publisher) open(ctx context.Context) (err error) {
+	if p.link != nil {
+		return nil
+	}
+	p.link, err = p.server.connect(ctx, func(ch *amqp.Channel) error {
+		if err := ch.Confirm(false); err != nil {
 			return err
 		}
+		return declare(ch, p.queue)
+	})
+	return err
+}
+
+func (p *Publisher) publish(ctx context.Context, message []byte) error {
+	if err := p.open(ctx); err != nil {
+		return err
 	}
 	return p.link.during(ctx, func() error {
 		confirmation, err := p.link.channel.PublishWithDeferredConfirm("", p.queue.Name, false, false, amqp.Publishing{Body: message})

@@ -15,6 +15,11 @@ func Round(x float64, digits int) float64 {
 	if digits > 323 || math.IsNaN(x) || math.IsInf(x, 0) {
 		return x
 	}
+	if digits < len(tens) {
+		if rounded, sure := roundAwayFromTies(x, tens[digits]); sure {
+			return rounded
+		}
+	}
 	var buffer [64]byte
 	text := strconv.AppendFloat(buffer[:0], x, 'f', digits, 64)
 	rounded, err := strconv.ParseFloat(string(text), 64)
@@ -22,6 +27,26 @@ func Round(x float64, digits int) float64 {
 		panic("pynum: " + err.Error()) // a number written a moment ago is always read
 	}
 	return rounded
+}
+
+// tens are the powers of ten a backtest rounds to, each exact.
+var tens = [...]float64{1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9}
+
+// roundAwayFromTies rounds by two operations, a hundred times quicker than through a text, whenever that is certain to
+// give the same: x*ten is off by half a unit of its last place at most, so the side of a tie it falls on is x's own
+// unless it is that near one; and a whole number over a power of ten is the double nearest that decimal, both being
+// exact.
+func roundAwayFromTies(x, ten float64) (float64, bool) {
+	scaled := x * ten
+	size := math.Abs(scaled)
+	if !(size < 1<<52) {
+		return 0, false
+	}
+	below := math.Floor(size)
+	if math.Abs(size-below-0.5) <= size*0x1p-52 {
+		return 0, false
+	}
+	return math.RoundToEven(scaled) / ten, true
 }
 
 // RoundInt is Python's round(x): the nearest whole number, a tie going to the even one. x must fit in an int64.

@@ -129,6 +129,12 @@ func FromConfig(c *config.Config, log *slog.Logger) (*DB, error) {
 	)
 }
 
+// Occasional makes the pool of a program that rarely asks something: a connection opened when it does, and closed once
+// nothing was asked for a while.
+func Occasional(c *config.Config, log *slog.Logger) (*DB, error) {
+	return Open(dsnOf(c), Options{Max: 1}, log)
+}
+
 // Close closes the pool, once every connection is given back.
 func (db *DB) Close() { db.pool.Close() }
 
@@ -136,7 +142,7 @@ func (db *DB) Close() { db.pool.Close() }
 func (db *DB) Ping(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
-	return onALine(db.pool.Ping(ctx))
+	return inWords(db.pool.Ping(ctx))
 }
 
 // exec runs a command, and says how many rows it changed.
@@ -144,7 +150,7 @@ func (db *DB) exec(ctx context.Context, sql string, arguments ...any) (int64, er
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
 	done, err := db.pool.Exec(ctx, sql, arguments...)
-	return done.RowsAffected(), onALine(err)
+	return done.RowsAffected(), inWords(err)
 }
 
 // all runs a query and reads each of its rows with read.
@@ -153,8 +159,17 @@ func all[T any](ctx context.Context, db *DB, read pgx.RowToFunc[T], sql string, 
 	defer cancel()
 	rows, err := db.pool.Query(ctx, sql, arguments...)
 	if err != nil {
-		return nil, onALine(err)
+		return nil, inWords(err)
 	}
 	found, err := pgx.CollectRows(rows, read)
-	return found, onALine(err)
+	return found, inWords(err)
+}
+
+// one runs a query that gives a row at most, and reads it with read. there says whether it gave one.
+func one[T any](ctx context.Context, db *DB, read pgx.RowToFunc[T], sql string, arguments ...any) (row T, there bool, err error) {
+	rows, err := all(ctx, db, read, sql, arguments...)
+	if len(rows) > 0 {
+		row = rows[0]
+	}
+	return row, len(rows) > 0, err
 }
