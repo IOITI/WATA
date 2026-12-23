@@ -71,7 +71,7 @@ def check(place) -> tuple:
 
 
 def test_a_message_is_sent_to_the_bots_chat(server, queues, telegram, start):
-    service = start()
+    service = start({"reporting.telegram_commands": None})  # a configuration that does not name the commands: they are off
     service.says("WATA telegram sender is running")
     until(lambda: queues.readers(QUEUE) == 1)  # what the admin's health looks at
     said = "🛑 WATA: Été, 1 234,50 €\n\tand \"quotes\" </b>"
