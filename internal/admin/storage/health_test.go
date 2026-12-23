@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -68,5 +69,21 @@ func TestWhatTheMadeUpCasesDoNotMeet(t *testing.T) {
 	}
 	if got := written(releasesToGo(status.(*pyjson.Object), &pyjson.Object{})); got != `[{"version": "0.3.0", "bytes": null}]` {
 		t.Error(got)
+	}
+}
+
+func TestAStoppedTimerIsSaidOnTelegram(t *testing.T) {
+	folder := t.TempDir()
+	watch := watching(folder, time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC))
+	var told []string
+	watch.Notify = func(_ context.Context, text string) error { told = append(told, text); return nil }
+	put(t, folder, "disk/latest.json", `{"at":"2026-11-16T01:00:00+00:00"}`)
+	for range 2 {
+		if err := watch.Tick(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(told) != 1 || !strings.HasPrefix(told[0], "⚠️ WATA: Disk: No sample of the disk for 11 h") {
+		t.Error(told)
 	}
 }
