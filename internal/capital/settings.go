@@ -125,7 +125,7 @@ func (r *reader) environment(given any) string {
 	switch given.(type) {
 	case []any, *pyjson.Object:
 		kind := pyjson.TypeName(given)
-		r.wrong = cmp.Or(r.wrong, fmt.Errorf("cannot use '%s' as a dict key (unhashable type: '%s')", kind, kind))
+		r.wrong = cmp.Or(r.wrong, error(&config.Crash{Kind: "TypeError", Said: fmt.Sprintf("cannot use '%s' as a dict key (unhashable type: '%s')", kind, kind)}))
 	}
 	environment, _ := given.(string)
 	if !slices.Contains(Environments, environment) {
