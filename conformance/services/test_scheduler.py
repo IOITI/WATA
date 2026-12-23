@@ -1,31 +1,32 @@
 """
-The scheduler from outside: the close of the day handed to the web server at its minute, what is said when nobody takes
-it, and how the service starts and stops.
-
-Several schedulers close the day at the same minute, the next one, each with a web server that answers otherwise: the
-tests wait for that minute once. What is done at 22:00 and at 09:00 cannot be waited for: ``internal/scheduler`` holds
-it to what the Python did, on a clock that is led there (``conformance/reference/scheduler.py``).
+The scheduler from outside: whole days of it, on a clock that is led from one hour that matters to the next; the close of
+the day when the web server, RabbitMQ or the database fail, by the machine's own clock; how it starts and stops.
 """
 
+import contextlib
+import csv
 import dataclasses
 import json
 import math
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from conformance.conftest import needed
+from conformance.fakes.clock import Clock
 from conformance.fakes.scripted import CUT, Answer, Scripted
-from conformance.harness import Place, Service, until
-from conformance.queues import Queues
+from conformance.harness import ROOT, Place, Service, until
+from conformance.queues import DURABLE, Queues
 
 ROLE = "scheduler"
 TOKEN = "made-up-token-of-the-tests-0123456789abcdefghi"
-TIMED_OUT = Answer(200, {"status": "success"}, after=2.6)  # later than the 2 s a web server has
+PARIS, NEW_YORK = ZoneInfo("Europe/Paris"), ZoneInfo("America/New_York")
+TAKEN = {"status": "success"}
+TIMED_OUT = Answer(200, TAKEN, after=2.6)  # later than the 2 s a web server has
 FAILED = "The scheduler could not send close-position to the web server: {}. The position monitor sells what is still held once the day's close is past."
 
 
@@ -41,44 +42,158 @@ def server(place):
     return place
 
 
-@dataclasses.dataclass
-class Started:
-    """A scheduler, its web server, and where its log is."""
-
-    service: Service
-    web: Scripted | None
-    logs: str
-
-    @property
-    def log(self) -> str:
-        try:
-            with open(os.path.join(self.logs, "wata-scheduler", "wata-scheduler.log"), encoding="utf-8") as log:
-                return log.read()
-        except FileNotFoundError:
-            return ""
-
-    def says(self, line: str, seconds: float = 20) -> None:
-        def said():
-            assert self.service.process.poll() is None, f"it ended:\n{self.service.output()[-4000:]}"
-            return line in self.log
-
-        until(said, seconds)
-
-    def lines(self, *levels: str) -> list[str]:
-        """Its own lines of these levels, without their moment nor what follows a line's first one. Those that Python's
-        client of RabbitMQ writes beside them go by other names."""
-        found = re.findall(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - (\w+) - root - (.*)$", self.log, re.MULTILINE)
-        return [line for level, line in found if level in levels]
+@pytest.fixture
+def running():
+    """What a test starts, stopped when it ends."""
+    with contextlib.ExitStack() as started:
+        yield started
 
 
-def start(place, name: str, *answers, changes: dict | None = None) -> Started:
-    """A scheduler with a log of its own, and a web server that gives these answers, then takes everything."""
-    web = Scripted(lambda request: Answer(200, {"status": "success"})).__enter__()
+def start(running: contextlib.ExitStack, place: Place, *answers, changes: dict | None = None, **how) -> tuple[Service, Scripted]:
+    """A scheduler with a log of its own, and its web server, which gives these answers, then takes everything."""
+    web = running.enter_context(Scripted(lambda request: Answer(200, TAKEN)))
     web.answers("signal", *answers)
-    logs = os.path.join(place.folder, "var", "log", name)
-    os.makedirs(logs)
-    settings = {"logging.persistant.log_path": logs, "trade.config.signal_polling.service_url": f"{web.address}/", **(changes or {})}
-    return Started(place.start(ROLE, changes=settings), web, logs)
+    service = place.start(ROLE, changes={
+        "logging.persistant.log_path": os.path.join(place.folder, "var", "log", str(len(place.services))),
+        "trade.config.signal_polling.service_url": f"{web.address}/", **(changes or {})}, **how)
+    running.callback(service.stop)
+    return service, web
+
+
+# ── whole days ──
+
+
+def at(day: date, hour: str, zone: ZoneInfo) -> datetime:
+    return datetime.fromisoformat(f"{day} {hour}").replace(tzinfo=zone)
+
+
+def minute(moment: datetime) -> str:
+    """As the signals, the messages and the log say it: by UTC."""
+    return f"{moment.astimezone(timezone.utc):%Y-%m-%dT%H:%M}"
+
+
+def last(calendar: str, **row) -> date:
+    """The last day that a calendar of the repository holds, of the rows that have these values."""
+    with open(os.path.join(ROOT, "src", "trade", "data", f"{calendar}.csv"), encoding="utf-8") as file:
+        rows = csv.DictReader(line for line in file if not line.startswith("#"))
+        return max(date.fromisoformat(one["date"]) for one in rows if row.items() <= one.items())
+
+
+@pytest.fixture
+def living(led, server, queues, running, tmp_path):
+    """Starts a scheduler in ``tmp_path`` at a moment that is chosen, and gives its clock with it."""
+    for queue in DURABLE:
+        queues.taken(queue)
+
+    def begin(moment: datetime, changes: dict | None = None) -> tuple[Clock, Service, Scripted]:
+        clock = Clock(str(tmp_path), moment)
+        service, web = start(running, server, changes=changes, runtime=led, within=str(tmp_path), environment=clock.environment)
+        service.says("WATA scheduler is running")
+        return clock, service, web
+
+    return begin
+
+
+def test_the_jobs_of_a_day(living, queues, tmp_path):
+    """A day on which the US market closes early, at 13:00. Its hours are New York's here, the mornings and the evenings Paris's."""
+    day = last("us_market_calendar", name="The day after Thanksgiving", close_new_york="13:00")
+    os.makedirs(tmp_path / "var" / "lib" / "disk")
+    (tmp_path / "var" / "lib" / "disk" / "latest.json").write_text(json.dumps({
+        "at": f"{day}T07:30:04Z", "filesystems": [{"mount": "/", "total": 100_000_000_000, "available": 12_000_000_000, "wata": True}]}))
+    clock, service, web = living(at(day, "08:00", PARIS), {
+        "trade.rules.macro_news": {"events": ["FOMC"]}, "trade.rules.day_trading.close_position_time": "15:55",
+        "trade.rules.market_hours.timezone": "America/New_York", "trade.rules.market_hours.trading_end_hour": 16,
+        "trade.rules.market_hours.risky_trading_start_hour": 15})
+    with open(service.config, encoding="utf-8") as file:
+        config = json.load(file)
+    config["reporting"]["disk_critical_free_percent"] = 20  # by the operator, since the service was started
+    with open(service.config, "w", encoding="utf-8") as file:
+        json.dump(config, file)
+
+    clock.shows(at(day, "08:59:59", PARIS))
+    service.says("WATA: Disk: ")
+    clock.shows(at(day, "12:53:30", NEW_YORK))
+    time.sleep(2)
+    assert web.asked == []
+    clock.shows(at(day, "12:55:00", NEW_YORK))  # as long before the early close as 15:55 is before 16:00
+    until(lambda: len(web.asked) == 1)
+    clock.shows(at(day, "12:56:30", NEW_YORK))  # it looks once more, and does not send it twice
+    time.sleep(2)
+    assert len(web.asked) == 1
+    clock.shows(at(day, "15:54:59", NEW_YORK))
+    until(lambda: len(web.asked) == 2)
+    clock.shows(at(day, "21:59:59", PARIS))
+    service.says("Send message to channel trading-ops")
+    code, took = service.stop()
+    assert code == 0 and took < 3
+
+    morning, evening = minute(at(day, "09:00", PARIS)), minute(at(day, "22:00", PARIS))
+    early, close = minute(at(day, "12:55", NEW_YORK)), minute(at(day, "15:55", NEW_YORK))
+    signals = [request.json for request in web.asked]
+    for signal, due in zip(signals, (early, close), strict=True):
+        sent = signal["signal_timestamp"]
+        assert sent.startswith(due) and signal == {"action": "close-position", "indice": "n/a", "signal_timestamp": sent, "alert_timestamp": sent}
+    [(report, _)] = queues.taken("trading-ops")
+    asked, never = json.loads(report)["mqsend_timestamp"], "2024-05-09T12:26:00Z"
+    assert asked.startswith(evening) and report.decode() == json.dumps(
+        {"action": "daily_stats", "indice": "n/a", "signal_timestamp": never, "alert_timestamp": never, "mqsend_timestamp": asked})
+    warnings = [body.decode() for body, _ in queues.taken("telegram_channel")]
+    assert warnings == [json.dumps({"message": text}) for text in (
+        *said_of_the_releases(last("macro_calendar", event="FOMC"), day),
+        "🛑 WATA: Disk: 12.0 GB free of 100.0 GB (12.0 %): under the critical level of 20 %.")]
+    written = [(moment[:16].replace(" ", "T"), level, line) for moment, level, line in service.written()]
+    assert written[written.index((minute(at(day, "08:00", PARIS)), "INFO", "root: WATA scheduler is running")) + 1:] == [
+        *((morning, "INFO", f"root: Send message to channel telegram_channel, message {body}") for body in warnings),
+        (early, "INFO", "root: Early close of the US market today: closing positions (The day after Thanksgiving)"),
+        (early, "INFO", f"root: Sent internal signal to web_server: {signals[0]}"),
+        (close, "INFO", f"root: Sent internal signal to web_server: {signals[1]}"),
+        (evening, "INFO", f"root: Send message to channel trading-ops, message {report.decode()}"),
+        (evening, "INFO", "root: WATA scheduler stopped")]
+
+
+def said_of_the_releases(until: date, day: date) -> list[str]:
+    """From 30 days before the last release that the calendar of the repository holds."""
+    left = (until - day).days
+    if left > 30:
+        return []
+    if left >= 0:
+        return [f"⚠️ WATA: The calendar of US releases ends on {until}, in {left} day(s): update it (python -m lab calendar check), then deploy."]
+    return [f"⚠️ WATA: The calendar of US releases ended on {until}: no window is kept around them since. "
+            "Update it (python -m lab calendar check), then deploy."]
+
+
+def test_the_end_of_the_market_calendar_is_said_each_morning(living, queues):
+    ends = last("us_market_calendar").replace(month=12, day=31)  # it holds whole years
+    day = ends - timedelta(days=3)
+    clock, service, _ = living(at(day, "08:00", PARIS))
+    clock.shows(at(day, "08:59:59", PARIS))
+    service.says("Send message to channel telegram_channel")
+    [(body, _)] = queues.taken("telegram_channel")
+    assert json.loads(body) == {"message": (
+        f"⚠️ WATA: The calendar of US market days ends on {ends}, in 3 day(s): add the next year to src/trade/data/us_market_calendar.csv, then deploy.")}
+
+
+def test_a_daily_job_is_done_once_on_the_saturday_before_the_clocks_go_back(runtime, living, queues):
+    """
+    The one thing that the Go does otherwise, on purpose (docs/go-port/README.md): Python's library, whose day is 24 hours
+    of UTC, does each of them again an hour later.
+    """
+    friday, saturday, sunday = (date(2027, 10, day) for day in (29, 30, 31))
+    clock, service, web = living(at(friday, "14:00", PARIS))
+    again = runtime.name == "python"
+    reports = {at(friday, "22:00", PARIS): True, at(saturday, "22:00", PARIS): True, at(saturday, "23:00", PARIS): again, at(sunday, "22:00", PARIS): True}
+    five = timedelta(minutes=5)  # the close is at 21:55
+    for report, comes in reports.items():
+        for moment, line in ((report - five, "Sent internal signal to web_server"), (report, "Send message to channel trading-ops")):
+            before = service.log.count(line)
+            clock.shows(moment - timedelta(seconds=1))
+            if comes:
+                until(lambda: service.log.count(line) > before)
+            else:
+                time.sleep(2.5)
+    due = [report for report, comes in reports.items() if comes]
+    assert [request.json["signal_timestamp"][:16] for request in web.asked] == [minute(report - five) for report in due]
+    assert [json.loads(body)["mqsend_timestamp"][:16] for body, _ in queues.taken("trading-ops")] == [minute(report) for report in due]
 
 
 # ── the close of the day ──
@@ -86,18 +201,18 @@ def start(place, name: str, *answers, changes: dict | None = None) -> Started:
 
 @dataclasses.dataclass
 class Closes:
-    """The schedulers of the minute that was waited for."""
+    """Several schedulers that close the day at the same minute, the next one: it is waited for once."""
 
     due: float  # time.monotonic() of that minute
     moment: datetime
-    by: dict[str, Started]
+    by: dict[str, tuple[Service, Scripted]]
     stopped: tuple[int, float]  # the exit code of the one that was stopped meanwhile, and how long it took
     queues: Queues
     messages: list[bytes]
 
-    def delays(self, name: str) -> list[float]:
-        """When the web server was given the signal, in seconds after the minute."""
-        return [asked.at - self.due for asked in self.by[name].web.of("signal")]
+    def delays(self, web: Scripted) -> list[float]:
+        """When a web server was given the signal, in seconds after the minute."""
+        return [asked.at - self.due for asked in web.asked]
 
     def told(self, words: str) -> list[str]:
         """What the telegram service is given to say that holds these words."""
@@ -109,10 +224,10 @@ class Closes:
         return [text for text in said if words in text]
 
 
-def quiet(moment: float, *zones: str) -> str:
+def quiet(moment: float, *zones: ZoneInfo) -> ZoneInfo:
     """The first of these zones where that moment is no hour of another job, and of the same day as in UTC."""
-    for zone in (*zones, "UTC", "Asia/Kathmandu"):
-        there = datetime.fromtimestamp(moment, ZoneInfo(zone))
+    for zone in (*zones, ZoneInfo("UTC"), ZoneInfo("Asia/Kathmandu")):
+        there = datetime.fromtimestamp(moment, zone)
         if there.date() == datetime.fromtimestamp(moment, timezone.utc).date() and not {(there.hour, there.minute // 5)} & {(8, 11), (9, 0), (21, 11), (22, 0)}:
             return zone
     raise AssertionError("no quiet zone")
@@ -123,142 +238,146 @@ def closes(runtime, server, queues, tmp_path_factory):
     queues.taken("telegram_channel")
     minute = math.ceil((time.time() + 25) / 60) * 60  # the time to start them all
     due = time.monotonic() + minute - time.time()
-    trading = quiet(minute, "Europe/Paris", "America/New_York")
-    market = quiet(minute, *(zone for zone in ("America/New_York", "Asia/Tokyo", "Europe/Paris") if zone != trading))
+    trading = quiet(minute, PARIS, NEW_YORK)
+    market = quiet(minute, *(zone for zone in (NEW_YORK, ZoneInfo("Asia/Tokyo"), PARIS) if zone != trading))
 
-    def at(zone: str) -> dict:
-        close = f"{datetime.fromtimestamp(minute, ZoneInfo(zone)):%H:%M}"
-        return {"trade.config.general.timezone": trading, "trade.rules.day_trading.close_position_time": close}
+    def closing(zone: ZoneInfo) -> dict:
+        return {"trade.config.general.timezone": trading.key, "trade.rules.day_trading.close_position_time": f"{datetime.fromtimestamp(minute, zone):%H:%M}"}
 
-    bare = Place(runtime, str(tmp_path_factory.mktemp("bare")), needed("WATA_TEST_POSTGRES_DSN"), needed("WATA_TEST_RABBITMQ"))  # no credential there
-    by = {}
-    try:
+    with contextlib.ExitStack() as running:
+        bare = Place(runtime, str(tmp_path_factory.mktemp("bare")), needed("WATA_TEST_POSTGRES_DSN"), needed("WATA_TEST_RABBITMQ"))  # no credential there
+        running.callback(bare.close)
         bare.tables()
-        with server.a_way_to_the_database() as (way, address):
-            by["taken"] = start(server, "taken", changes={**at(market), "trade.rules.market_hours.timezone": market})
-            by["restarting"] = start(server, "restarting", TIMED_OUT, CUT, changes=at(trading))
-            by["stopped"] = start(server, "stopped", Answer(503, ""), changes=at(trading))
-            by["refused"] = start(server, "refused", *[Answer(401, "")] * 3, changes={**at(trading), "rabbitmq.hostname": "127.0.0.1:9"})
-            by["without a token"] = start(bare, "without", changes=at(trading))
-            by["alone"] = start(server, "alone", changes={**at(trading), "trade.config.signal_polling.service_url": "http://127.0.0.1:9"})
-            for one in by.values():
-                one.says("WATA scheduler is running")
-            way.close()
-            time.sleep(max(0.0, due - 7 - time.monotonic()))
-            by["late"] = start(server, "late", changes={**at(trading), "postgresql.dsn": address})
-            by["late"].says("trying again in 2 s")
-            assert time.monotonic() < due, "the schedulers took too long to start"
-            until(lambda: by["stopped"].web.of("signal"), 40)
-            stopped = by["stopped"].service.stop()
-            way.open()
-            by["late"].says("WATA scheduler is running", 30)
-            yield Closes(due, datetime.fromtimestamp(minute, timezone.utc), by, stopped, queues, [])
-    finally:
-        for one in by.values():
-            one.service.stop()
-            one.web.__exit__()
-        bare.close()
+        way, address = running.enter_context(server.a_way_to_the_database())
+        by = {
+            "taken": start(running, server, changes={**closing(market), "trade.rules.market_hours.timezone": market.key}),
+            "restarting": start(running, server, TIMED_OUT, CUT, changes=closing(trading)),
+            "stopped": start(running, server, Answer(503, ""), changes=closing(trading)),
+            "refused": start(running, server, *[Answer(401, "")] * 3, changes={**closing(trading), "rabbitmq.hostname": "127.0.0.1:9"}),
+            "without a token": start(running, bare, changes=closing(trading)),
+            "alone": start(running, server, changes={**closing(trading), "trade.config.signal_polling.service_url": "http://127.0.0.1:9"}),
+        }
+        for service, _ in by.values():
+            service.says("WATA scheduler is running")
+        way.close()
+        time.sleep(max(0.0, due - 7 - time.monotonic()))
+        by["late"] = late, _ = start(running, server, changes={**closing(trading), "postgresql.dsn": address})
+        late.says("trying again in 2 s")
+        assert time.monotonic() < due, "the schedulers took too long to start"
+        stopping, web = by["stopped"]
+        until(lambda: web.asked, 40)
+        stopped = stopping.stop()
+        way.open()
+        late.says("WATA scheduler is running", 30)
+        yield Closes(due, datetime.fromtimestamp(minute, timezone.utc), by, stopped, queues, [])
 
 
 def test_the_close_is_given_to_the_web_server_at_its_minute_by_the_clocks_of_the_market(closes):
-    until(lambda: closes.delays("taken"))
-    [asked], [delay] = closes.by["taken"].web.asked, closes.delays("taken")
+    service, web = closes.by["taken"]
+    until(lambda: web.asked)
+    [asked], [delay] = web.asked, closes.delays(web)
     assert (asked.method, asked.path, asked.headers["authorization"]) == ("POST", "/internal/signal", f"Bearer {TOKEN}")
     assert asked.headers["content-type"] == "application/json"
     assert -0.1 < delay < 2.5  # it looks each second
     sent = asked.json
-    at = datetime.strptime(sent["signal_timestamp"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    assert 0 <= (at - closes.moment).total_seconds() < 3
-    assert list(sent.items()) == [("action", "close-position"), ("indice", "n/a"), ("signal_timestamp", f"{at:%Y-%m-%dT%H:%M:%SZ}"), ("alert_timestamp", f"{at:%Y-%m-%dT%H:%M:%SZ}")]
-    closes.by["taken"].says(f"Sent internal signal to web_server: {sent}")
-    assert closes.by["taken"].lines("WARNING", "ERROR", "CRITICAL") == []
+    moment = datetime.strptime(sent["signal_timestamp"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    assert 0 <= (moment - closes.moment).total_seconds() < 3
+    assert asked.body.decode() == json.dumps({
+        "action": "close-position", "indice": "n/a", "signal_timestamp": f"{moment:%Y-%m-%dT%H:%M:%SZ}", "alert_timestamp": f"{moment:%Y-%m-%dT%H:%M:%SZ}"})
+    service.says(f"Sent internal signal to web_server: {sent}")
+    assert service.lines("WARNING", "ERROR", "CRITICAL") == []
 
 
 def test_a_web_server_that_starts_again_is_tried_again(closes):
-    closes.by["restarting"].says("Sent internal signal to web_server: ", 20)
-    first, second, third = closes.delays("restarting")
+    service, web = closes.by["restarting"]
+    service.says("Sent internal signal to web_server: ")
+    first, second, third = closes.delays(web)
     assert 4.0 <= second - first < 5.0  # 2 s for an answer, and 2 s more
     assert 4.0 <= third - second < 4.8
-    asked = closes.by["restarting"].web.asked
-    assert asked[0].body == asked[1].body == asked[2].body  # of the moment of the close, not of the attempt
-    assert closes.by["restarting"].lines("WARNING", "ERROR") == []
+    assert web.asked[0].body == web.asked[1].body == web.asked[2].body  # of the moment of the close, not of the attempt
+    assert service.lines("WARNING", "ERROR") == []
 
 
 def test_a_close_that_nobody_takes_is_said_on_telegram(closes):
-    closes.by["alone"].says("Send message to channel telegram_channel", 20)
-    [error] = closes.by["alone"].lines("ERROR")
-    why = error.removeprefix("Failed to send internal signal to web_server: ")
+    service, _ = closes.by["alone"]
+    service.says("Send message to channel telegram_channel")
+    [error] = service.lines("ERROR")
+    why = error.removeprefix("root: Failed to send internal signal to web_server: ")
     assert re.fullmatch(r"\[Errno \d+\] Connection refused", why)
     [said] = closes.told("Connection refused")
     assert said == FAILED.format(why)
-    assert closes.by["alone"].lines("INFO")[-1] == f"Send message to channel telegram_channel, message {json.dumps({'message': said})}"
+    assert service.lines("INFO")[-1] == f"root: Send message to channel telegram_channel, message {json.dumps({'message': said})}"
 
 
 def test_without_a_token_nothing_is_asked_and_it_is_said(closes):
-    without = closes.by["without a token"]
-    without.says("Send message to channel telegram_channel", 20)
-    [error] = without.lines("ERROR")
-    why = error.removeprefix("Not sent to the web server (close-position): ")
-    assert why != error and without.web.asked == []
+    service, web = closes.by["without a token"]
+    service.says("Send message to channel telegram_channel")
+    [error] = service.lines("ERROR")
+    why = error.removeprefix("root: Not sent to the web server (close-position): ")
+    assert why != error and web.asked == []
     assert closes.told(why) == [FAILED.format(why)]
 
 
 def test_a_rabbitmq_that_is_down_loses_what_was_to_be_said_and_nothing_more(closes):
-    refused = closes.by["refused"]
-    refused.says("Failed to connect to RabbitMQ: ", 30)
-    address = f"{refused.web.address}/internal/signal"
-    assert refused.lines("ERROR")[0] == f"Failed to send internal signal to web_server: Client error '401 Unauthorized' for url '{address}'"
-    assert "\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401\n" in refused.log
-    assert len(refused.web.asked) == 3 and len(refused.lines("ERROR")) == 2
-    code, took = refused.service.stop()
+    service, web = closes.by["refused"]
+    service.says("Failed to connect to RabbitMQ: ", 30)
+    refused, lost = service.lines("ERROR")
+    assert refused == f"root: Failed to send internal signal to web_server: Client error '401 Unauthorized' for url '{web.address}/internal/signal'"
+    assert "\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401\n" in service.log
+    assert lost.startswith("root: Failed to connect to RabbitMQ: ") and len(web.asked) == 3
+    code, took = service.stop()
     assert code == 0 and took < 3
 
 
 def test_a_close_in_hand_is_finished_when_docker_stops_the_service(closes):
+    service, web = closes.by["stopped"]
     code, took = closes.stopped
     assert code == 0 and took < 5
-    first, second = closes.delays("stopped")
+    first, second = closes.delays(web)
     assert 2.0 <= second - first < 2.8
-    *_, sent, last = closes.by["stopped"].lines("INFO")
-    assert sent.startswith("Sent internal signal to web_server: ") and last == "WATA scheduler stopped"
+    *_, sent, last = service.lines("INFO")
+    assert sent.startswith("root: Sent internal signal to web_server: ") and last == "root: WATA scheduler stopped"
 
 
 def test_a_close_whose_minute_passed_while_the_credentials_were_waited_for_is_sent_late_and_once(closes):
-    closes.by["late"].says("Sent internal signal to web_server: ")
+    service, web = closes.by["late"]
+    service.says("Sent internal signal to web_server: ")
     time.sleep(2.2)
-    [delay] = closes.delays("late")
+    [delay] = closes.delays(web)
     assert 0 < delay < 30
-    assert closes.by["late"].web.asked[0].headers["authorization"] == f"Bearer {TOKEN}"
+    assert web.asked[0].headers["authorization"] == f"Bearer {TOKEN}"
 
 
 def test_no_log_holds_the_web_servers_token(closes):
-    closes.by["taken"].says("Sent internal signal to web_server: ")
-    for one in closes.by.values():
-        assert TOKEN not in one.log and TOKEN not in one.service.output()
+    closes.by["taken"][0].says("Sent internal signal to web_server: ")
+    for service, _ in closes.by.values():
+        assert TOKEN not in service.log and TOKEN not in service.output()
 
 
 # ── its start and its stop ──
 
 
-def test_it_says_that_it_runs_by_which_rules_and_that_it_stopped(server):
-    began = start(server, "rules", changes={"trade.rules.risk_management.pause_below_balance_eur": 750, "trade.rules.risk_management.max_consecutive_losses": 3})
-    began.says("WATA scheduler is running")
-    code, took = began.service.stop()
+def test_it_says_that_it_runs_by_which_rules_and_that_it_stopped(server, running):
+    service, web = start(running, server, changes={
+        "trade.rules.risk_management.pause_below_balance_eur": 750, "trade.rules.risk_management.max_consecutive_losses": 3})
+    service.says("WATA scheduler is running")
+    code, took = service.stop()
     assert code == 0 and took < 3
-    assert "Started wata-scheduler application" in began.log
-    assert [line for line in began.lines("INFO") if "Started" not in line] == [
-        "Trading rules using timezone: Europe/Paris", "Cooldown after loss: 10 minutes", "Max trades per day: 8",
-        "Account guard: pause below 750 € or 0 % under the highest (0: off)", "Day breakers: 3 losses in a row, 0 points under the day's best (0: off)",
-        "WATA scheduler is running", "WATA scheduler stopped"]
-    assert began.lines("WARNING", "ERROR", "CRITICAL") == [] and began.web.asked == []
+    assert [(level, line) for _, level, line in service.written()] == [("INFO", line) for line in (
+        f"root: {'-' * 32} Started wata-scheduler application",
+        "root: Trading rules using timezone: Europe/Paris", "root: Cooldown after loss: 10 minutes", "root: Max trades per day: 8",
+        "root: Account guard: pause below 750 € or 0 % under the highest (0: off)", "root: Day breakers: 3 losses in a row, 0 points under the day's best (0: off)",
+        "src.vault.loader: Credentials of the scheduler service: internal.token from the database",
+        "root: WATA scheduler is running", "root: WATA scheduler stopped")]
+    assert web.asked == []
 
 
-def test_it_stops_at_once_and_cleanly_as_it_waits_for_its_credentials(server):
-    waiting = start(server, "waiting", changes={"postgresql.dsn": "postgresql://wata:made-up@127.0.0.1:9/wata"})
-    waiting.says("trying again in 2 s")
-    code, took = waiting.service.stop()
+def test_it_stops_at_once_and_cleanly_as_it_waits_for_its_credentials(server, running):
+    service, _ = start(running, server, changes={"postgresql.dsn": "postgresql://wata:made-up@127.0.0.1:9/wata"})
+    service.says("trying again in 2 s")
+    code, took = service.stop()
     assert code == 0 and took < 5
-    assert waiting.lines("INFO")[-2:] == ["WATA scheduler is running", "WATA scheduler stopped"]
+    assert service.lines("INFO")[-2:] == ["root: WATA scheduler is running", "root: WATA scheduler stopped"]
 
 
 @pytest.mark.parametrize("change, why", [
@@ -266,7 +385,7 @@ def test_it_stops_at_once_and_cleanly_as_it_waits_for_its_credentials(server):
     ({"trade.rules.risk_management.max_trades_per_day": "8"}, "'>' not supported between instances of 'str' and 'int'"),
     ({"trade.rules": []}, "Missing required trading rules: allowed_indices, market_closed_dates, signal_validation, market_hours"),
 ])
-def test_what_it_cannot_run_on_ends_it_at_its_start(server, change, why):
-    ended = start(server, f"ended {len(server.services)}", changes=change)
-    assert ended.service.process.wait(20) == 1
-    assert why in ended.service.output() and "WATA scheduler is running" not in ended.log
+def test_what_it_cannot_run_on_ends_it_at_its_start(server, running, change, why):
+    service, _ = start(running, server, changes=change)
+    assert service.process.wait(20) == 1
+    assert why in service.output() and "WATA scheduler is running" not in service.log

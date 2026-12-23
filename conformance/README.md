@@ -57,10 +57,17 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 ```
 
 - `harness.py` makes the server: the example's configuration, keys, folders and tables of its own, a service started as
-  its container starts it, its HTTP server on a port of the test's (`run_python.py`; `-listen` in Go).
+  its container starts it, its HTTP server on a port of the test's (`run_python.py`; `-listen` in Go), its log read back
+  (`service.says`, `service.lines`).
 - A test looks from outside only: never at a class or a function of either language.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
-  CI uses a real one, and a real PostgreSQL.
+  CI uses a real one, and a real PostgreSQL. `queues.py` puts messages in its queues and takes them, `fakes/relay.py` cuts
+  the way to the database and opens it again.
+- `fakes/scripted.py` is a web server that answers what a test wrote for it, late or cut if it is to be, and keeps what it
+  was asked. Telegram's Bot API is one (`fakes/telegram.py`): `WATA_TELEGRAM_API` leads both languages to it (the Go takes
+  an address of its own machine alone).
+- `fakes/clock.py` makes any hour of any day come when a test wants it: `clock.shows(moment)`, for a service started with
+  `clock.environment` by the runtime of the fixture `led`. What lasts a second still lasts one.
 
 ## 4. How long it takes today
 

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
@@ -29,8 +30,8 @@ const (
 	role = "scheduler"
 	// Without the credentials, a close is refused and said; without the schedule, it is not even tried.
 	credentialsWithin = 2 * time.Minute
-	// Where the host leaves its hourly sample of the disk (watadisk).
-	diskSample = "/app/var/lib/disk/latest.json"
+	// Where the host leaves its hourly sample of the disk (watadisk), in WATA's folder.
+	diskSample = "var/lib/disk/latest.json"
 )
 
 // Run is the service, a program.Service.
@@ -39,7 +40,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	if err != nil {
 		return err
 	}
-	s.settings, s.sample = os.Getenv("WATA_CONFIG_PATH"), diskSample
+	s.settings, s.sample = os.Getenv("WATA_CONFIG_PATH"), filepath.Join(program.Root(), diskSample)
 	db, err := postgres.Occasional(c, log.Logger)
 	if err != nil {
 		return err

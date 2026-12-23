@@ -17,7 +17,7 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes.scripted import CUT, Answer
 from conformance.fakes.telegram import Telegram, refused
-from conformance.harness import until
+from conformance.harness import Service, until
 from conformance.queues import Queues
 
 ROLE, QUEUE = "telegram", "telegram_channel"
@@ -42,42 +42,15 @@ def telegram():
         yield api
 
 
-class Started:
-    """The service, and what its log says since it was started."""
-
-    def __init__(self, place, service):
-        self._place, self.service = place, service
-
-    @property
-    def log(self) -> str:
-        try:
-            log = self._place.log("wata-telegram")
-        except FileNotFoundError:
-            return ""
-        return log.rpartition("Started wata-telegram application")[2]
-
-    def says(self, line: str, seconds: float = 20) -> None:
-        def said():
-            assert self.service.process.poll() is None, f"it ended:\n{self.service.output()[-4000:]}"
-            return line in self.log
-
-        until(said, seconds)
-
-    def lines(self, *levels: str) -> list[str]:
-        """Its lines of these levels, without their moment nor what follows a line's first one."""
-        found = re.findall(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} - (\w+) - ([\w.]+) - (.*)$", self.log, re.MULTILINE)
-        return [f"{name}: {line}" for level, name, line in found if level in levels]
-
-
 @pytest.fixture
 def start(server, queues, telegram):
     """Starts the service on an empty queue, led to the stand-in."""
     queues.taken(QUEUE)
     services = []
 
-    def starting(changes: dict | None = None) -> Started:
+    def starting(changes: dict | None = None) -> Service:
         services.append(server.start(ROLE, changes=changes, environment=telegram.environment))
-        return Started(server, services[-1])
+        return services[-1]
 
     yield starting
     for service in services:
@@ -167,7 +140,7 @@ def test_nothing_is_dropped_while_the_bot_or_its_chat_is_wrong(queues, telegram,
     queues.put(QUEUE, message("kept"), message("behind it"))
     service = start()
     until(lambda: len(telegram.of("sendMessage")) >= 2, 25)
-    service.service.stop()
+    service.stop()
     assert sorted(item for item, _ in until(lambda: queues.waiting(QUEUE) == 2 and queues.taken(QUEUE))) == sorted([message("kept"), message("behind it")])
     assert set(service.lines("WARNING", "ERROR")) == {f"root: Telegram refused a message ({wrong.status}): {wrong.body['description']}"}
 
@@ -181,7 +154,7 @@ def test_without_a_bot_the_messages_wait_in_the_queue(runtime, place, queues, te
         said = "No Telegram bot: set it from the admin's Credentials. The messages wait in the queue."
         service.says(said)
         time.sleep(0.5)
-        code, took = service.service.stop()
+        code, took = service.stop()
         assert took < 3 and code == stopped(runtime)
         assert (telegram.asked, queues.taken(QUEUE)) == ([], [(message("kept"), None)])
         assert service.lines("WARNING", "ERROR") == [f"root: {said}"]  # said again in ten minutes
@@ -194,7 +167,7 @@ def test_a_database_that_cannot_be_read_yet_is_waited_for(runtime, queues, teleg
     queues.put(QUEUE, message("kept"))
     service = start({"postgresql.dsn": "postgresql://wata:made-up@127.0.0.1:9/wata"})
     service.says("trying again in 2 s")
-    code, took = service.service.stop()
+    code, took = service.stop()
     assert took < 5 and code == stopped(runtime)
     assert (telegram.asked, queues.taken(QUEUE)) == ([], [(message("kept"), None)])
     assert "WATA telegram sender is running" not in service.log
@@ -207,7 +180,7 @@ def test_no_log_holds_the_bots_token(queues, telegram, start):
     service = start({"reporting.telegram_commands": True})
     until(lambda: len(telegram.sent) == 1, 25)
     service.says("Sent to Telegram: ")
-    for written in (service.log, service.service.output()):
+    for written in (service.log, service.output()):
         assert TOKEN not in written and TOKEN.partition(":")[2] not in written
 
 
@@ -222,7 +195,7 @@ def stopped(runtime) -> int:
 def test_it_stops_at_once_when_nothing_is_in_hand(runtime, queues, start):
     service = start({"reporting.telegram_commands": True})
     until(lambda: queues.readers(QUEUE) == 1, 20)
-    code, took = service.service.stop()
+    code, took = service.stop()
     assert code == stopped(runtime) and took < 3
     until(lambda: queues.readers(QUEUE) == 0)
 
@@ -232,7 +205,7 @@ def test_a_stop_loses_no_message(runtime, queues, telegram, start):
     queues.put(QUEUE, message("in hand"), message("behind it"))
     service = start()
     until(lambda: telegram.of("sendMessage"), 20)
-    code, took = service.service.stop()
+    code, took = service.stop()
     assert code == stopped(runtime) and took < 10  # Docker's patience
     start()
     until(lambda: "behind it" in telegram.sent, 20)
