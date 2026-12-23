@@ -3,7 +3,10 @@ A service's Python entry, run as its container runs it (python -u src/<service>/
 port the tests give: python -m conformance.run_python src/web_server/__init__.py 40123
 
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
-API is (WATA_TELEGRAM_API, which the Go reads itself), and the port of a RabbitMQ named ``host:port``.
+API is (WATA_TELEGRAM_API), where the control service finds Docker and writes its log (WATA_CONTROL_DOCKER_SOCKET and
+WATA_CONTROL_LOG_FILE), all of which the Go reads itself; where Saxo is (WATA_TEST_SAXO, which the Go reads when it is
+built with the tag conformance); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and
+the moment it is. Whatever it asks beyond this machine is refused.
 """
 
 import os
@@ -12,6 +15,9 @@ import runpy
 import sys
 
 import uvicorn
+
+from conformance.fakes import clock
+from conformance.here import stay_here
 
 TELEGRAM = "https://api.telegram.org"
 
@@ -26,6 +32,20 @@ def lead_to_telegram(address: str) -> None:
 
     for client in (requests.Session, httpx.Client, httpx.AsyncClient):
         client.request = led(client.request)
+
+
+def lead_to_saxo(address: str) -> None:
+    """Saxo's login, its gateway and its streams are at ``address``, each under its own paths."""
+    import websockets
+
+    from src.saxo_authen.endpoints import ENDPOINTS
+    from src.saxo_openapi.async_client import TRADING_ENVIRONMENTS
+
+    for environment in ENDPOINTS:
+        ENDPOINTS[environment].update(authorize=f"{address}/authorize", token=f"{address}/token")
+        TRADING_ENVIRONMENTS[environment].update(api=address, stream=address)
+    connect = websockets.connect
+    websockets.connect = lambda at, **settings: connect(at.replace("http://", "ws://", 1), **settings)
 
 
 def with_ports_in_names() -> None:
@@ -49,13 +69,40 @@ def with_ports_in_names() -> None:
     pika.ConnectionParameters = named
 
 
+def with_the_disk_sampled_here() -> None:
+    """The scheduler and the admin read the newest sample of the disk in /app/var/lib/disk: in the folder they are run from."""
+    from src.disk import files
+
+    files.LATEST = os.path.join(os.getcwd(), "var", "lib", "disk", files.LATEST)  # whole: what it is joined to is dropped
+
+
+def lead_to_docker(socket: str, log: str) -> None:
+    """The control service, which reads no configuration, asks the Docker at ``socket`` and writes its log in ``log``."""
+    import logging.handlers
+
+    from src.service_control import LOG_FILE, docker
+
+    docker.Docker.__init__.__defaults__ = (None, socket)
+    handler, makedirs = logging.handlers.RotatingFileHandler, os.makedirs
+    logging.handlers.RotatingFileHandler = lambda path, **settings: handler(log if path == LOG_FILE else path, **settings)
+    os.makedirs = lambda path, *more, **settings: makedirs(os.path.dirname(log) if path == os.path.dirname(LOG_FILE) else path, *more, **settings)
+
+
 def main() -> None:
     entry, port = sys.argv[1], int(sys.argv[2])
+    stay_here()
+    if os.environ.get(clock.VARIABLE):
+        clock.lead(os.environ[clock.VARIABLE])
     serve = uvicorn.run
     uvicorn.run = lambda app, **settings: serve(app, **{**settings, "host": "127.0.0.1", "port": port})
     if os.environ.get("WATA_TELEGRAM_API"):
         lead_to_telegram(os.environ["WATA_TELEGRAM_API"])
+    if os.environ.get("WATA_CONTROL_DOCKER_SOCKET"):
+        lead_to_docker(os.environ["WATA_CONTROL_DOCKER_SOCKET"], os.environ["WATA_CONTROL_LOG_FILE"])
+    if os.environ.get("WATA_TEST_SAXO"):
+        lead_to_saxo(os.environ["WATA_TEST_SAXO"])
     with_ports_in_names()
+    with_the_disk_sampled_here()
     sys.argv, sys.path[0] = [entry], os.path.dirname(os.path.abspath(entry))
     runpy.run_path(entry, run_name="__main__")
 

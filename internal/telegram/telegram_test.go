@@ -82,9 +82,13 @@ func TestWhatTelegramSaysIsReadAsPythonReadsIt(t *testing.T) {
 	type question struct{ Answer, Want string }
 	reference.Each(t, "descriptions", func(q question) error {
 		address, _ := botAPI(t, 400, q.Answer)
-		answer, err := Bot{Token: token, API: address}.Write(t.Context(), "hello", directly)
+		bot := Bot{Token: token, API: address}
+		answer, err := bot.Write(t.Context(), "hello", directly)
 		if err != nil || answer.Taken() || answer.Status != 400 {
 			return reference.Different(q.Answer, fmt.Sprint(answer, err), "a refusal")
+		}
+		if direct, err := bot.WriteDirectly(t.Context(), "hello", directly); err != nil || !reflect.DeepEqual(direct, answer) {
+			return reference.Different(q.Answer+", for another service", fmt.Sprint(direct, err), answer)
 		}
 		if got := answer.Description(); got != q.Want {
 			return reference.Different(q.Answer, got, q.Want)
@@ -157,8 +161,11 @@ func TestAFailureIsNamedAsPythonNamesItAndSaysNothingOfTheToken(t *testing.T) {
 	reference.Each(t, "failures", func(q question) error {
 		bot := Bot{Token: token, Chat: "4242", API: at[q.Case]}
 		answer, err := bot.Write(t.Context(), "hello", 300*time.Millisecond)
-		if want := (&Unreachable{q.Requests, q.HTTPX}); !reflect.DeepEqual(err, error(want)) || answer.Status != 0 {
+		if want := (&Unreachable{q.Requests}); !reflect.DeepEqual(err, error(want)) || answer.Status != 0 {
 			return reference.Different(q.Case, fmt.Sprintf("%+v %#v", answer, err), want)
+		}
+		if _, err := bot.WriteDirectly(t.Context(), "hello", 300*time.Millisecond); !reflect.DeepEqual(err, error(&Unreachable{q.HTTPX})) {
+			return reference.Different(q.Case+", for another service", err, q.HTTPX)
 		}
 		for _, said := range []string{err.Error(), fmt.Sprintf("%+v %#v", err, err), fmt.Sprint(bot), fmt.Sprintf("%+v", &bot)} {
 			if strings.Contains(said, "made-up") || strings.Contains(said, "127.0.0.1") {
@@ -167,14 +174,19 @@ func TestAFailureIsNamedAsPythonNamesItAndSaysNothingOfTheToken(t *testing.T) {
 		}
 		return nil
 	})
-	if _, err := (Bot{Token: "a\x7fmade-up", API: "http://127.0.0.1:1"}).Write(t.Context(), "hello", time.Second); err == nil || strings.Contains(err.Error(), "made-up") {
-		t.Errorf("a token no address can hold: %v", err)
+	impossible := Bot{Token: "a\x7fmade-up", API: "http://127.0.0.1:1"}
+	_, one := impossible.Write(t.Context(), "hello", time.Second)
+	_, other := impossible.WriteDirectly(t.Context(), "hello", time.Second)
+	for _, err := range []error{one, other} {
+		if !reflect.DeepEqual(err, error(&Unreachable{"InvalidURL"})) {
+			t.Errorf("a token no address can hold: %v", err)
+		}
 	}
 }
 
 func TestAConnectionThatIsNotMadeInTimeIsNamedSo(t *testing.T) {
 	late := &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
-	if got := *unreachable(late, false); got != (Unreachable{"ConnectTimeout", "ConnectTimeout"}) {
+	if got := *unreachable(late, false); got != (Unreachable{"ConnectTimeout"}) {
 		t.Errorf("%+v", got)
 	}
 }
@@ -186,8 +198,11 @@ func TestARequestEndsWithWhoeverAskedForIt(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := (Bot{Token: token, API: address}).Write(ctx, "hello", 10*time.Second); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("%v", err)
+	bot := Bot{Token: token, API: address}
+	_, one := bot.Write(ctx, "hello", 10*time.Second)
+	_, other := bot.WriteDirectly(ctx, "hello", 10*time.Second)
+	if !errors.Is(one, context.DeadlineExceeded) || !errors.Is(other, context.DeadlineExceeded) {
+		t.Errorf("%v, %v", one, other)
 	}
 }
 

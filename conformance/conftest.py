@@ -10,7 +10,8 @@ import subprocess
 
 import pytest
 
-from conformance.harness import ROOT, Place, Runtime
+from conformance.fakes import clock
+from conformance.harness import ROOT, Place, Runtime, go_program
 
 
 def pytest_addoption(parser):
@@ -23,8 +24,19 @@ def runtime(request, tmp_path_factory) -> Runtime:
     name, programs = request.config.getoption("--runtime"), request.config.getoption("--programs")
     if name == "go" and not programs:
         programs = str(tmp_path_factory.mktemp("programs"))
-        subprocess.run(["go", "build", "-buildvcs=false", "-o", programs + os.sep, "./cmd/..."], cwd=ROOT, check=True)
+        # The tag leads what talks to Saxo to a stand-in, or to nowhere: a program built with it never reaches Saxo.
+        subprocess.run(["go", "build", "-buildvcs=false", "-tags", "conformance", "-o", programs + os.sep, "./cmd/...", "./conformance/drivers/..."], cwd=ROOT, check=True)
     return Runtime(name, os.path.abspath(programs) if programs else "")
+
+
+@pytest.fixture(scope="module")
+def led(request, runtime, tmp_path_factory) -> Runtime:
+    """The language, for the module's service on a clock that its tests lead (fakes/clock.py)."""
+    if runtime.name == "python":
+        return runtime  # its wrapper does it
+    folder = str(tmp_path_factory.mktemp("led"))
+    clock.build(ROOT, go_program(request.module.ROLE), folder)
+    return Runtime(runtime.name, folder)
 
 
 def needed(name: str) -> str:

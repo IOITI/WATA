@@ -1,0 +1,10 @@
+{"configuration": "{}", "error": "", "name": "live", "api": "https://gateway.saxobank.com/", "authorize": "https://live.logonvalidation.net/authorize", "token": "https://live.logonvalidation.net/token"}
+{"configuration": "{\"saxo_auth\": {}}", "error": "", "name": "live", "api": "https://gateway.saxobank.com/", "authorize": "https://live.logonvalidation.net/authorize", "token": "https://live.logonvalidation.net/token"}
+{"configuration": "{\"saxo_auth\": {\"env\": \"live\"}}", "error": "", "name": "live", "api": "https://gateway.saxobank.com/", "authorize": "https://live.logonvalidation.net/authorize", "token": "https://live.logonvalidation.net/token"}
+{"configuration": "{\"saxo_auth\": {\"env\": \"simulation\"}}", "error": "", "name": "simulation", "api": "https://gateway.saxobank.com/sim/", "authorize": "https://sim.logonvalidation.net/authorize", "token": "https://sim.logonvalidation.net/token"}
+{"configuration": "{\"saxo_auth\": {\"env\": null}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}
+{"configuration": "{\"saxo_auth\": {\"env\": \"\"}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}
+{"configuration": "{\"saxo_auth\": {\"env\": \"LIVE\"}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}
+{"configuration": "{\"saxo_auth\": {\"env\": \"demo\"}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}
+{"configuration": "{\"saxo_auth\": {\"env\": 1}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}
+{"configuration": "{\"saxo_auth\": {\"env\": [\"live\"]}}", "error": "saxo_auth.env must be one of live, simulation", "name": "", "api": "", "authorize": "", "token": ""}

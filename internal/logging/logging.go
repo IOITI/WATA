@@ -55,10 +55,6 @@ var configSecrets = []string{
 // first line.
 func Open(c *config.Config, application string) (*Log, error) {
 	path := filepath.Join(c.Text("logging.persistant.log_path", ""), application, application+".log")
-	out, err := openFile(path, largestFile, filesKept)
-	if err != nil {
-		return nil, fmt.Errorf("the log %s: %w", path, err)
-	}
 	secrets := &Secrets{}
 	for _, path := range configSecrets {
 		secrets.Register(path, c.Text(path, ""))
@@ -66,13 +62,41 @@ func Open(c *config.Config, application string) (*Log, error) {
 	password := passwordIn(c.Text("postgresql.dsn", ""))
 	secrets.Register("postgresql.password", password)
 	secrets.Register("postgresql.password, its escapes taken away", pytext.Unquote(password))
-	handler, err := newHandler(out, secrets, c.Text("logging.format", config.DefaultLogFormat), level(c.Text("logging.level", "INFO")))
+	l, err := open(path, secrets, c.Text("logging.format", config.DefaultLogFormat), level(c.Text("logging.level", "INFO")))
 	if err != nil {
 		return nil, err
 	}
-	l := &Log{Logger: slog.New(handler), Secrets: secrets, file: out}
 	l.Info(fmt.Sprintf("-------------------------------- Started %s application", application))
 	return l, nil
+}
+
+// OpenAt opens the log of a program that reads no configuration: the file named, its lines as those of a configuration
+// that says nothing of them.
+func OpenAt(path string) (*Log, error) {
+	return open(path, &Secrets{}, config.DefaultLogFormat, slog.LevelInfo)
+}
+
+func open(path string, secrets *Secrets, format string, least slog.Level) (*Log, error) {
+	handler, err := newHandler(nil, secrets, format, least)
+	if err != nil {
+		return nil, err
+	}
+	out, err := openFile(path, largestFile, filesKept)
+	if err != nil {
+		return nil, fmt.Errorf("the log %s: %w", path, err)
+	}
+	handler.out = out
+	return &Log{Logger: slog.New(handler), Secrets: secrets, file: out}, nil
+}
+
+// ForDocker is a log on stderr, which Docker keeps, and not in the file, which the console reads: Python's servers say
+// there alone that a request could not be answered. Its lines are cleaned as the file's are.
+func (l *Log) ForDocker() *slog.Logger {
+	h, err := newHandler(os.Stderr, l.Secrets, config.DefaultLogFormat, slog.LevelInfo)
+	if err != nil {
+		panic(err) // the format is part of the program
+	}
+	return slog.New(h)
 }
 
 // Check says why Open would refuse a configuration that passed its own checks.

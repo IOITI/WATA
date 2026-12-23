@@ -9,6 +9,7 @@ import copy
 import dataclasses
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -33,7 +34,15 @@ PYTHON = {
     "trader": "src/trader/__init__.py",
     "position_monitor": "src/position_monitor/__init__.py",
     "admin": "src/admin/__init__.py",
+    # No service, but what the services ask of Saxo, one thing at a time.
+    "saxo": "conformance/drivers/saxo.py",
 }
+
+
+# The name of a role's log, where it is not that of its Go program.
+LOGS = {"web_server": "wata-api", "trader": "wata-trader-async"}
+# Those who write in a Python service's log beside it: its clients of RabbitMQ.
+BESIDE = ("pika", "aio_pika", "aiormq")
 
 
 def go_program(role: str) -> str:
@@ -52,7 +61,7 @@ class Runtime:
 
     def command(self, role: str, port: int) -> list[str]:
         if self.name == "python":
-            return [sys.executable, "-u", "-m", "conformance.run_python", PYTHON[role], str(port)]
+            return [sys.executable, "-u", "-m", "conformance.run_python", os.path.join(ROOT, PYTHON[role]), str(port)]
         return [os.path.join(self.programs, go_program(role)), "-listen", f"127.0.0.1:{port}"]
 
 
@@ -74,10 +83,13 @@ def until(true, seconds: float = 10.0, every: float = 0.02):
 
 
 class Service:
-    """A service under way."""
+    """A service, about to be started: ``config`` and ``log`` are the paths of its configuration and of its log."""
 
-    def __init__(self, role: str, port: int, process: subprocess.Popen, output: str):
-        self.role, self.port, self.process, self._output = role, port, process, output
+    process: subprocess.Popen
+
+    def __init__(self, role: str, port: int, config: str, log: str, output: str):
+        self.role, self.port, self.config, self._log, self._output = role, port, config, log, output
+        self._before = os.path.getsize(log) if os.path.exists(log) else 0  # what others wrote there
 
     @property
     def url(self) -> str:
@@ -87,6 +99,34 @@ class Service:
         """What it wrote on its standard output and error: what ``docker logs`` shows."""
         with open(self._output, encoding="utf-8", errors="replace") as output:
             return output.read()
+
+    @property
+    def log(self) -> str:
+        """What it wrote in its log: what the admin's pages, the health and a deploy read."""
+        if not os.path.exists(self._log):
+            return ""
+        with open(self._log, "rb") as log:
+            log.seek(self._before)
+            return log.read().decode(errors="replace")
+
+    def written(self) -> list[tuple[str, str, str]]:
+        """Each line of it: the second it was written at, its level, and ``logger: words``; the first line of what has several."""
+        found = re.findall(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d{3} - (\w+) - ([\w.]+) - (.*)$", self.log, re.MULTILINE)
+        return [(moment, level, f"{name}: {words}") for moment, level, name, words in found if name.partition(".")[0] not in BESIDE]
+
+    def lines(self, *levels: str) -> list[str]:
+        """Those of these levels."""
+        return [line for _, level, line in self.written() if level in levels]
+
+    def says(self, words: str, seconds: float = 20) -> None:
+        """Once its log holds these words."""
+        def said():
+            ended = self.process.poll() is not None
+            if words in self.log:
+                return True
+            assert not ended, f"{self.role} ended ({self.process.returncode}):\n{self.output()[-4000:]}"
+
+        until(said, seconds)
 
     def listening(self) -> "Service":
         """Once it answers on its port."""
@@ -144,11 +184,12 @@ class Place:
 
     def configured(self, changes: dict) -> dict:
         """
-        The configuration with ``changes`` by dotted path, as a whole; a rule by its type:
-        ``trade.rules.market_hours.trading_start_hour``.
+        The configuration with ``changes`` by dotted path, as a whole; a rule by its type, one that the example has not
+        as well: ``trade.rules.market_hours.trading_start_hour``.
         """
         config = copy.deepcopy(self.config)
         rules = {rule["rule_type"]: rule["rule_config"] for rule in config["trade"]["rules"]}
+        known = set(rules)
         for path, value in changes.items():
             *sections, key = path.split(".")
             section = config
@@ -157,15 +198,24 @@ class Place:
             for name in sections:
                 section = section.setdefault(name, {})
             section[key] = value
+        config["trade"]["rules"] += [{"rule_name": name, "rule_type": name, "rule_config": rule} for name, rule in rules.items() if name not in known]
         return config
 
-    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None) -> Service:
-        """The service, started on the configuration with ``changes``."""
-        number = len(self.services)
+    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None, program: str = "",
+              runtime: Runtime | None = None, within: str = ROOT) -> Service:
+        """
+        The service, started on the configuration with ``changes``. ``program`` runs another one in its place, with its role
+        and its key; ``runtime`` in another language than the others; ``within`` a folder, where it finds what it looks for
+        in its image's /app without a setting that names it.
+        """
+        number, config = len(self.services), self.configured(changes or {})
         config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
-        with open(config_path, "w", encoding="utf-8") as config:
-            json.dump(self.configured(changes or {}), config, indent=2)
+        with open(config_path, "w", encoding="utf-8") as written:
+            json.dump(config, written, indent=2)
+        application = LOGS.get(role, go_program(role))
+        log = os.path.join(config["logging"]["persistant"]["log_path"], application, f"{application}.log")
         port, output = free_port(), os.path.join(self.folder, f"{role}-{number}.out")
+        service = Service(role, port, config_path, log, output)
         own = os.path.join(self.folder, f"keys-{role}-{number}")
         os.makedirs(own)
         os.symlink(os.path.join(self.keys, role), os.path.join(own, "own"))
@@ -178,11 +228,11 @@ class Place:
         if "LD_LIBRARY_PATH" in os.environ:  # where CI's Python finds its own library
             around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
         with open(output, "wb") as written:
-            process = subprocess.Popen(
-                self.runtime.command(role, port), cwd=ROOT, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+            service.process = subprocess.Popen(
+                (runtime or self.runtime).command(program or role, port), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
             )
-        self.services.append(Service(role, port, process, output))
-        return self.services[-1]
+        self.services.append(service)
+        return service
 
     def log(self, application: str) -> str:
         """The log file of an application (wata-api, wata-trader...): what the admin's pages read."""
