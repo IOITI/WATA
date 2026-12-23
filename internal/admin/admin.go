@@ -134,6 +134,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.acting()
 	one.configuration()
 	one.data()
+	one.evenings()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
