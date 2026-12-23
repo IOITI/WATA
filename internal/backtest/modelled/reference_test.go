@@ -41,6 +41,7 @@ type pricedTurbo struct {
 	Digits    int             `json:"digits"`
 	Issuer    *string         `json:"issuer"`
 	First     int             `json:"first"`
+	Bars      int             `json:"bars"`
 	Bids      string          `json:"bids"`
 	Asks      string          `json:"asks"`
 }
@@ -76,17 +77,17 @@ func (p pricedTurbo) series(start int64, index walk) *recorded.Series {
 			last += index.Unit * step(index.Steps[i])
 			tenths = last
 		}
-		at := i - p.First
-		if at < 0 || at >= len(p.Bids) || p.Bids[at] == '.' {
+		bar := i - p.First
+		if bar < 0 || bar >= p.Bars || p.Bids[bar%len(p.Bids)] == '.' {
 			continue
 		}
 		way := tenths - p.Nothing
 		if p.Direction == turbo.Short {
 			way = -way
 		}
-		bid := max(0, pynum.FloorDivInt(p.Euros*way*unit, 1_000_000)+step(p.Bids[at]))
+		bid := max(0, pynum.FloorDivInt(p.Euros*way*unit, 1_000_000)+step(p.Bids[bar%len(p.Bids)]))
 		price, ask := float64(bid)/float64(unit), math.NaN()
-		switch spread := p.Asks[at]; spread {
+		switch spread := p.Asks[bar%len(p.Asks)]; spread {
 		case '-':
 		case '<':
 			ask = float64(bid-1) / float64(unit)
@@ -199,7 +200,7 @@ func (s *someBars) rows(start int64) bars.Rows {
 		}
 		open := closed + s.Unit*step(text[0])
 		closed = open + s.Unit*step(text[1])
-		high, low := max(open, closed)+s.Unit*int64(text[2]-'a'), min(open, closed)-s.Unit*int64(text[3]-'a')
+		high, low := max(open, closed)+s.Unit*(int64(text[2])-'a'), min(open, closed)-s.Unit*(int64(text[3])-'a')
 		missing := text[4]
 		text = text[5:]
 		price := func(tenths int64, name byte) float64 {

@@ -13,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/turbo"
 )
@@ -105,6 +106,16 @@ func TestTurbosPricedByARuleGiveItBack(t *testing.T) {
 	}
 }
 
+// Two prices apart by 0.0001 are apart by 0.00009999999999998899 once subtracted: kept so, the middle of these two spreads
+// would be written 0.0001.
+func TestASpreadIsThatOfThePricesAsTheyAreWritten(t *testing.T) {
+	measure := NewMeasure(paris)
+	measure.countSpreads(&recorded.Series{Bars: []recorded.Bar{{At: at(9), Close: 0.5001, AskClose: 0.5002}, {At: at(9), Close: 0.5001, AskClose: 0.5003}}})
+	if spread := pynum.Round(measure.spreads[11].median(), 4); spread != 0.0002 {
+		t.Errorf("a spread of %v", spread)
+	}
+}
+
 func TestNothingIsMeasuredOfADayThatCannotBeRead(t *testing.T) {
 	broken := errors.New("broken")
 	turbos := recordings{today: {priced(turbo.Long, 24_600)}}
@@ -140,9 +151,8 @@ func measuredByRule() *Calibration {
 
 func TestADayOfMadeUpTurbosFollowsTheIndexAndEndsWhereItCrossesALevel(t *testing.T) {
 	rows := swinging()
-	// The index swings between 24,880 and 25,120. At 12:00 it goes to 24,790 and comes back, within ten seconds.
-	fall := slices.Index(rows.Start, at(12))
-	rows.Bid.Low[fall] = 24_790
+	// The index swings between 24,880 and 25,120. At 12:00 it touches 24,800, at 14:00 25,200, and comes back within ten seconds.
+	rows.Bid.Low[slices.Index(rows.Start, at(12))], rows.Bid.High[slices.Index(rows.Start, at(14))] = 24_800, 25_200
 	start, end := recorded.Bounds(today, paris)
 	day, err := NewData(measuredByRule(), func(context.Context, string, string, int64, int64) (bars.Rows, error) { return rows, nil }, paris).Day(t.Context(), "us100", today, start, end)
 	if err != nil {
@@ -155,19 +165,23 @@ func TestADayOfMadeUpTurbosFollowsTheIndexAndEndsWhereItCrossesALevel(t *testing
 	if first, last, _ := day.Span(); first != at(7) || last != at(19) || !day.Listened(at(7)) || day.Listened(at(7)-10) || day.Listened(at(19)) {
 		t.Errorf("quoted from %v to %v", time.Unix(first, 0).UTC(), time.Unix(last, 0).UTC())
 	}
-	of := func(level float64) *recorded.Series {
-		place := slices.IndexFunc(day.Long, func(one *recorded.Series) bool { return one.Turbo.Level == level })
+	of := func(direction turbo.Direction, level float64) *recorded.Series {
+		place := slices.IndexFunc(day.Of(direction), func(one *recorded.Series) bool { return one.Turbo.Level == level })
 		if place < 0 {
-			t.Fatalf("no turbo at %v", level)
+			t.Fatalf("no %s turbo at %v", direction, level)
 		}
-		return day.Long[place]
+		return day.Of(direction)[place]
 	}
-	crossed := of(24_800).Bars
-	last := crossed[len(crossed)-1]
-	if last.At != at(12) || last.Close != 0.01 || !math.IsNaN(last.AskClose) {
-		t.Errorf("knocked out on %+v", last)
+	for direction, knocked := range map[turbo.Direction]struct {
+		level float64
+		at    int64
+	}{turbo.Long: {24_800, at(12)}, turbo.Short: {25_200, at(14)}} {
+		crossed := of(direction, knocked.level).Bars
+		if last := crossed[len(crossed)-1]; last.At != knocked.at || last.Close != 0.01 || !math.IsNaN(last.AskClose) {
+			t.Errorf("the %s one is knocked out on %+v", direction, last)
+		}
 	}
-	standing := of(24_700)
+	standing := of(turbo.Long, 24_700)
 	if last := standing.Bars[len(standing.Bars)-1]; last.At != at(19)-10 {
 		t.Errorf("one the index never reached ends at %v", time.Unix(last.At, 0).UTC())
 	}
