@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 
 from conformance.reference import SEED, difference, is_the_reference, lines_of, load, write
@@ -30,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
         lines = lines_of(subject, seed=arguments.seed, scale=arguments.scale)
         if arguments.action == "write":
             write(subject.under(arguments.to), lines)
+        elif subject.image and not os.path.exists(subject.under(arguments.to)):
+            print(f"{subject.path}: no answer is kept yet, {len(lines)} are given now, to commit")
         elif said := difference(subject.path, subject.under(arguments.to), lines):
             different += 1
             print(said)

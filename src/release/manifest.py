@@ -28,6 +28,12 @@ own, on the newest release's image.
 Python is compared as its syntax tree: a change of comments or layout alone
 changes nothing. VERSION is left out: it changes with every release.
 tests/test_release_manifest.py holds the tables to the code.
+
+A container may run its service's Go program instead (WATA_RUNTIME, which
+watadeploy pins: ``watadeploy runtime``). Its entry then says, under ``go``,
+the same of that program: its files and its libraries, as the build wrote them
+(``bin/manifest.json``, ``./go_build.sh``). A change of the Go alone leaves the
+containers that run Python as they are, and the other way round.
 """
 
 import argparse
@@ -91,11 +97,18 @@ DATA = {
 }
 # Read by every container: how it is started.
 EVERY_CONTAINER = ("src/start_python_script.sh",)
+# The Go programs of a release and what each is made of, built beside src/ (internal/tools/programs).
+GO_MANIFEST = "bin/manifest.json"
 # Kept under src/ and read by nothing.
 UNREAD = ("src/saxo_authen/README.md", "src/saxo_authen/img.png")
 
 _DIGEST_LENGTH = 16
 _REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+def program_of(role: str) -> str:
+    """The Go program of a role, as src/start_python_script.sh starts it: ``wata-web-server``."""
+    return "wata-" + role.replace("_", "-")
 
 
 def digest(*parts: bytes) -> str:
@@ -289,13 +302,29 @@ def _run(command: list[str]) -> str | None:
         return None
 
 
-def platform_of() -> dict:
-    """What every container shares under its code: Python, Node and the system's packages."""
+def go_built(root: str) -> dict:
+    """What the build wrote of the Go programs, {} for an image that holds none (before v0.115.0)."""
+    try:
+        with open(os.path.join(root, GO_MANIFEST), encoding="utf-8") as built:
+            found = json.load(built)
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def platform_of(go: str | None = None) -> dict:
+    """
+    What every container shares under its code: Python, Node and the system's packages; for those that run Go, the
+    Go they were built with instead of Python.
+    """
     node = (_run(["node", "--version"]) or "").strip() or None
     packages = _run(["dpkg-query", "-W", "-f", "${Package}=${Version}\\n"])
     system = digest("\n".join(sorted((packages or "").splitlines())).encode()) if packages else None
     found = {"python": platform.python_version(), "python_build": sys.version, "node": node, "system": system}
     found["digest"] = digest(json.dumps(found, sort_keys=True).encode())
+    if go:
+        found["go"] = go
+        found["go_digest"] = digest(json.dumps({"go": go, "node": node, "system": system}, sort_keys=True).encode())
     return found
 
 
@@ -311,6 +340,7 @@ def manifest(root: str, with_libraries: bool = True, with_platform: bool = True)
     """The fingerprints of the tree at ``root`` (``/app`` in the image), container by container."""
     source = Source(root)
     files: dict[str, str] = {}
+    built = go_built(root)
     containers = {}
     for container, role in CONTAINERS.items():
         modules, outside = source.closure(role)
@@ -328,11 +358,22 @@ def manifest(root: str, with_libraries: bool = True, with_platform: bool = True)
             found = libraries(outside)
             entry["distributions"] = found
             entry["libraries"] = digest(*(f"{name}=={version}".encode() for name, version in found.items()))
+        program = (built.get("programs") or {}).get(program_of(role))
+        if program:
+            mine = {path: built["files"][path] for path in program["files"]}
+            mine.update((path, source.file_digest(path)) for path in EVERY_CONTAINER)
+            files.update(mine)
+            entry["go"] = {
+                "files": sorted(mine),
+                "code": digest(*(f"{path}={mine[path]}".encode() for path in sorted(mine))),
+                "distributions": program["modules"],
+                "libraries": digest(*(f"{name}=={program['modules'][name]}".encode() for name in sorted(program["modules"]))),
+            }
         containers[container] = entry
     return {
         "manifest": MANIFEST_VERSION,
         "version": read_version(root),
-        "platform": platform_of() if with_platform else None,
+        "platform": platform_of(built.get("go")) if with_platform else None,
         "files": dict(sorted(files.items())),
         "containers": containers,
     }

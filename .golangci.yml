@@ -1,0 +1,45 @@
+# The Go's linters, run by CI (golangci-lint 2.16.0). Which package may import which is held by a test
+# (internal/architecture), and the formatting by gofmt.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    # An answer, a row or a statement left open.
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    # A request without a context, which nothing can stop.
+    - noctx
+    # An error compared or passed on so that errors.Is no longer finds it, or lost.
+    - errorlint
+    - nilerr
+  settings:
+    staticcheck:
+      checks:
+        - all
+        # Suggestions of style, no faults.
+        - "-QF*"
+        - "-ST1000"
+        - "-ST1003"
+        - "-ST1016"
+        - "-ST1020"
+        - "-ST1021"
+        - "-ST1022"
+        # An error's text may begin with a capital and end with a full stop: they are Python's words, to the letter.
+        - "-ST1005"
+  exclusions:
+    presets:
+      # Close, Flush, Remove, Fprint: what they return changes nothing where it is not read.
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - noctx
+
+formatters:
+  enable:
+    - gofmt

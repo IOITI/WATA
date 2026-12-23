@@ -43,6 +43,7 @@ WATCH_SECONDS = 5
 KEPT_ANNOUNCED = 50
 # The states of an apply's step that went wrong (src/release/host.py), and how each is said (as on the System page).
 WENT_WRONG = ("failed", "rolled_back", "not_ready")
+LANGUAGE_SAID = {"python": "Python", "go": "Go"}
 STATE_SAID = {"ready": "at work", "not_ready": "not seen at work", "failed": "did not stay up", "rolled_back": "put back",
               "held": "held back", "skipped": "not applied", "waiting": "waiting"}
 
@@ -81,12 +82,19 @@ def cleanup_said(record: dict) -> str:
 
 
 def outcome_said(record: dict) -> str:
-    """One message for an apply, a rollback or a full restart that ended."""
+    """One message for an apply, a rollback, a full restart or a change of language that ended."""
     steps = record.get("steps") or []
     kind = {"apply": "applied", "rollback": "rolled back", "full": "restarted whole"}.get(record.get("kind"), "applied")
     wrong = [step for step in steps if step.get("state") in WENT_WRONG]
-    head = (f"⚠️ WATA: {record.get('version')} {kind} only in part" if wrong or record.get("error")
-            else f"🚀 WATA: {record.get('version')} {kind}")
+    if record.get("kind") == "runtime" and steps:
+        # A service run in the other language, on the image it ran (watadeploy runtime): one container.
+        before, after = (LANGUAGE_SAID.get(steps[0].get(key), "?") for key in ("runtime_before", "runtime_after"))
+        moved = f"from {before} to {after}, on {str(steps[0].get('after') or '').rpartition(':')[2]}"
+        head = (f"⚠️ WATA: {steps[0].get('container')} not moved {moved}" if wrong or record.get("error")
+                else f"🚀 WATA: {steps[0].get('container')} moved {moved}")
+    else:
+        head = (f"⚠️ WATA: {record.get('version')} {kind} only in part" if wrong or record.get("error")
+                else f"🚀 WATA: {record.get('version')} {kind}")
     lines = [f"{head}, by {record.get('by') or 'watadeploy'}"]
     for step in steps:
         detail = f" ({step['detail']})" if step.get("detail") and step.get("state") != "ready" else ""

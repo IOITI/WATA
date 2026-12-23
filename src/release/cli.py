@@ -6,6 +6,8 @@ container by container.
     watadeploy plan [--services a,b]      what the newest release changes, and what may go now
     watadeploy apply [--services a,b]     recreate what changed and may go now (--force: whatever holds it)
     watadeploy rollback [container ...]   the last apply's containers back on their images of before
+    watadeploy runtime                    the language each container's service runs in
+    watadeploy runtime CONTAINER go|python  its service in that language, on the image it runs (--force as for apply)
     watadeploy full                       every container stopped and started again (infrastructure changes)
     watadeploy check-config               does every image in use still start on config.json?
     watadeploy check-image VERSION        the checks of src/release/check.py, in that release's image
@@ -26,8 +28,10 @@ import sys
 
 from src.release.host import (
     FAILED,
+    GO,
     NOT_READY,
     ROLLED_BACK,
+    RUNTIMES,
     DeployError,
     Host,
     python_is_enough,
@@ -68,6 +72,11 @@ def main(arguments: list[str], host: Host | None = None) -> int:
     rollback = commands.add_parser("rollback")
     rollback.add_argument("containers", nargs="*")
     rollback.add_argument("--force", action="store_true")
+    runtime = commands.add_parser("runtime")
+    runtime.add_argument("container", nargs="?")
+    runtime.add_argument("language", nargs="?", choices=RUNTIMES)
+    runtime.add_argument("--force", action="store_true", help="whatever holds it back (said in the history)")
+    runtime.add_argument("--no-dump", action="store_true", help="no dump of the database before")
     full = commands.add_parser("full")
     full.add_argument("--force", action="store_true")
     commands.add_parser("check-config")
@@ -89,8 +98,9 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             facts, steps = host.plan(wanted, force=getattr(options, "force", False),
                                      platform=getattr(options, "platform", False))
             host._out(f"Newest release installed: {facts.newest}")
+            languages = host.runtimes()
             for step in steps:
-                host._out("  " + said(step))
+                host._out("  " + said(step) + (" [Go]" if languages.get(step.container) == GO else ""))
             status = host.write_status(facts=facts, steps=steps)
             if options.json:
                 print(json.dumps({"plan": summary(steps), "containers": status.get("containers")}, indent=1))
@@ -106,6 +116,16 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             record = host.rollback(options.containers or None, force=options.force)
             _said_record(host, record)
             return _outcome(record)
+        if options.command == "runtime":
+            if options.container is None:
+                for name, language in host.runtimes().items():
+                    host._out(f"{name}: {language}")
+                return 0
+            if options.language is None:
+                raise ValueError(f"Which language for {options.container}: {' or '.join(RUNTIMES)}?")
+            record = host.runtime(options.container, options.language, force=options.force, dump=not options.no_dump)
+            _said_record(host, record)
+            return _outcome(record)
         if options.command == "full":
             record = host.full(force=options.force)
             _said_record(host, record)
@@ -115,7 +135,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             for found in host.check_config():
                 state = "accepts it" if found["accepted"] else f"REFUSES it: {found['detail']}"
                 users = ", ".join(found["containers"]) or "the newest release"
-                host._out(f"{found['image']} ({users}) {state}")
+                host._out(f"{found['image']}{', in Go' if found['runtime'] == GO else ''} ({users}) {state}")
                 refused += 0 if found["accepted"] else 1
             return 1 if refused else 0
         if options.command == "check-image":

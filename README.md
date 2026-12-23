@@ -62,7 +62,9 @@ The system is particularly suited for traders who:
 
 ## 🏗️ Architecture
 
-WATA runs as a set of Docker Compose services:
+WATA runs as a set of Docker Compose services, written in Python and moving to Go one at a time (`cmd/`, `internal/`;
+[how the port goes](docs/go-port/README.md)). Both languages are in one image, and each service runs in Python until
+its own switch.
 
 | Component (role) | Purpose |
 |------------------|---------|
@@ -257,6 +259,7 @@ Please refer to our detailed [HOW-TO Guide](https://ioiti.github.io/wata-docs/do
    - Dedicated Ubuntu server (on VPS or local machine)
    - Docker and Docker Compose installed
    - Python 3.12+
+   - Node.js (`admin_ui/.nvmrc`) and Go (`go.mod`) on the machine that builds a release (`./package.sh`); the server needs neither
    - Ansible (for automated deployment)
    - Telegram bot for notifications
    - _(Optional) TradingView account for webhook signals_
@@ -346,10 +349,14 @@ watadeploy status                # each container, its release, what waits and w
 watadeploy plan                  # what the newest release changes, and what may go now
 watadeploy apply                 # recreate what changed and may go now (--services a,b; --force)
 watadeploy rollback [container]  # the last apply's containers back on their images of before
+watadeploy runtime               # the language each service runs in, Python or Go
+watadeploy runtime trader1 go    # one service switched, and back with "python": the same guards as apply
 watadeploy full                  # every container stopped and started again, on the newest release
 watadeploy check-config          # does every image in use still start on config.json?
 watadeploy prune                 # older releases' folders and images (the install runs it)
 ```
+
+A service switched to the other language that does not stay up, or is not seen at work, is put back in the one it had.
 
 An apply dumps the database first, then recreates one container at a time (the backups first, the admin last),
 each once the one before is at work again: one that does not stay up is put back on its image of before and the

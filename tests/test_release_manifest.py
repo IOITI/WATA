@@ -17,7 +17,7 @@ import pytest
 import yaml
 
 from src.release import manifest
-from src.release.manifest import CONTAINERS, DATA, DYNAMIC, ENTRIES, EVERY_CONTAINER, UNREAD, Source
+from src.release.manifest import CONTAINERS, DATA, DYNAMIC, ENTRIES, EVERY_CONTAINER, UNREAD, Source, program_of
 
 
 def _tree(root: pathlib.Path, files: dict[str, str]) -> pathlib.Path:
@@ -126,6 +126,43 @@ def test_a_data_file_changes_only_its_readers(made_up):
     after = manifest.manifest(str(made_up), with_libraries=False, with_platform=False)
     assert after["containers"]["trader1"]["code"] == before["containers"]["trader1"]["code"]
     assert after["containers"]["price_recorder1"]["code"] != before["containers"]["price_recorder1"]["code"]
+
+
+def test_a_go_program_is_said_beside_its_services_python(made_up):
+    before = manifest.manifest(str(made_up), with_libraries=False)
+    assert all("go" not in entry for entry in before["containers"].values()) and "go_digest" not in before["platform"]
+
+    def built(code="g1", library="v1.0.0", go="go1.27.5"):
+        _tree(made_up, {"bin/manifest.json": json.dumps({
+            "go": go, "files": {"cmd/wata-price-recorder/main.go": code, "internal/bars/bars.go": "b1", "cmd/other/main.go": "o1"},
+            "programs": {"wata-price-recorder": {"files": ["cmd/wata-price-recorder/main.go", "internal/bars/bars.go"],
+                                                 "modules": {"example.com/pgx": library}},
+                         "watactl": {"files": ["cmd/other/main.go"], "modules": {}}}})})
+        return manifest.manifest(str(made_up), with_libraries=False)
+
+    found = built()
+    recorder = found["containers"]["price_recorder1"]
+    # Its Python as before, its Go beside it: its own files, how every container starts, its libraries.
+    assert {key: recorder[key] for key in ("files", "code")} \
+        == {key: before["containers"]["price_recorder1"][key] for key in ("files", "code")}
+    assert recorder["go"]["files"] == ["cmd/wata-price-recorder/main.go", "internal/bars/bars.go", "src/start.sh"]
+    assert recorder["go"]["distributions"] == {"example.com/pgx": "v1.0.0"}
+    assert set(recorder["go"]["files"]) <= set(found["files"]) and "cmd/other/main.go" not in found["files"]
+    assert "go" not in found["containers"]["trader1"]
+    # Each thing that makes a Go service is seen, and changes nothing of the Python.
+    said = lambda of: (of["containers"]["price_recorder1"]["go"]["code"],  # noqa: E731
+                       of["containers"]["price_recorder1"]["go"]["libraries"], of["platform"]["go_digest"])
+    for changed, which in ((built(code="g2"), 0), (built(library="v1.1.0"), 1), (built(go="go1.28.0"), 2)):
+        assert [index for index in range(3) if said(changed)[index] != said(found)[index]] == [which]
+        assert changed["containers"]["price_recorder1"]["code"] == recorder["code"]
+        assert changed["platform"]["digest"] == found["platform"]["digest"] == before["platform"]["digest"]
+
+
+def test_every_go_program_of_a_service_is_a_containers():
+    """cmd/wata-<role>, as the start script and the manifest name it: another name would never be started."""
+    services = {program_of(role) for role in CONTAINERS.values()}
+    for folder in pathlib.Path("cmd").iterdir():
+        assert folder.name in services | {"watactl"}, folder.name
 
 
 def test_it_runs_fed_on_stdin_as_the_server_feeds_it_to_an_image(made_up):

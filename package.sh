@@ -43,9 +43,17 @@ if ! build_admin_interface; then
     exit 1
 fi
 
+# The Go programs, into bin/: the server never compiles.
+echo "Building the Go programs..."
+if ! ./go_build.sh; then
+    echo "Error: the Go programs could not be built (see go_build.sh)." >&2
+    exit 1
+fi
+
 # Build the new package with the versioned name
 mkdir -p _tmp_package/wata/$VERSION
 cp -r ./src _tmp_package/wata/$VERSION/
+cp -r ./bin _tmp_package/wata/$VERSION/
 cp -r ./etc _tmp_package/wata/
 cp ./requirements.txt _tmp_package/wata/$VERSION/
 cp ./Dockerfile _tmp_package/wata/$VERSION/

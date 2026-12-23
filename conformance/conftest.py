@@ -23,7 +23,7 @@ def runtime(request, tmp_path_factory) -> Runtime:
     name, programs = request.config.getoption("--runtime"), request.config.getoption("--programs")
     if name == "go" and not programs:
         programs = str(tmp_path_factory.mktemp("programs"))
-        subprocess.run(["go", "build", "-o", programs + os.sep, "./cmd/..."], cwd=ROOT, check=True)
+        subprocess.run(["go", "build", "-buildvcs=false", "-o", programs + os.sep, "./cmd/..."], cwd=ROOT, check=True)
     return Runtime(name, os.path.abspath(programs) if programs else "")
 
 

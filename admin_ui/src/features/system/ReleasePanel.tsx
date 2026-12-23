@@ -12,6 +12,7 @@ import {
   RELEASE_STEP_LABEL,
   RELEASE_STEP_TONE,
   applyOutcome,
+  applySaid,
   applySucceeded,
   applyUnavailable,
   changedFiles,
@@ -21,18 +22,17 @@ import {
   refusingImages,
   releaseSaid,
   requestFollowed,
+  stepMove,
   waitingContainers,
 } from './release'
 import { useRelease } from './useRelease'
 
 /** An apply, container by container, as it goes and once it is done. */
 export function ApplyProgress({ apply, running, timeZone }: { apply: ReleaseApply; running: boolean; timeZone: string }) {
-  const kind = apply.kind === 'rollback' ? 'Rolling back' : apply.kind === 'full' ? 'Restarting everything' : 'Applying'
-  const done = apply.kind === 'rollback' ? 'Rollback done' : apply.kind === 'full' ? 'Full restart done' : 'Apply done'
   return (
     <Alert tone={running ? 'info' : applySucceeded(apply) ? 'success' : 'warning'} aria-live="polite">
       <AlertTitle>
-        {running ? `${kind} ${apply.version}` : done} · by {apply.by}
+        {applySaid(apply, running)} · by {apply.by}
         {apply.force ? ', anyway' : ''} · {formatDateTime(apply.finished_at ?? apply.started_at, timeZone)}
       </AlertTitle>
       <AlertDescription>
@@ -44,7 +44,7 @@ export function ApplyProgress({ apply, running, timeZone }: { apply: ReleaseAppl
                 {RELEASE_STEP_LABEL[step.state]}
               </Badge>
               <span className="text-xs text-muted-foreground">
-                {step.before ?? '—'} → {step.after}
+                {stepMove(step)}
                 {step.detail && step.state !== 'ready' ? ` · ${step.detail}` : ''}
               </span>
             </li>

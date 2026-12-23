@@ -24,6 +24,15 @@ regression. The Python stays: until a service's switch it is what runs, and afte
 A service is switched once it gives the same answers from outside (`conformance/`) and has run five trading days beside
 its Python version, ordering nothing. `watadeploy runtime <container> go` switches it, `python` brings it back.
 
+## One image, two languages
+
+- `./go_build.sh` builds `cmd/` into `bin/` for the server, and `package.sh` ships it beside `src/`. The same code gives
+  the same bytes on the Mac and in CI: both print each program's sha256, to compare before a release that switches one.
+- `bin/manifest.json` says what each program is made of. A deploy compares a container in the language it runs: a change
+  of the Go leaves those that run Python alone, and the other way round.
+- A release is refused at its install when a container that runs Go has no program in it, or when the Go does not take
+  the server's `config.json` as the Python does.
+
 ## While both live
 
 - **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since

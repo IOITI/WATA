@@ -28,6 +28,10 @@ RUN pip install --no-cache-dir --only-binary=:all: -r /app/requirements.txt
 # libraries: a deploy does not fetch it again.
 COPY --from=node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 
+# The Go programs, built for the server by ./go_build.sh before the image is (package.sh, CI): beside the
+# Python, each container running the one its pin names (WATA_RUNTIME, watadeploy runtime).
+COPY --chmod=755 ./bin /app/bin
+
 # Copy the current directory contents into the container at /app
 COPY ./src /app/src
 

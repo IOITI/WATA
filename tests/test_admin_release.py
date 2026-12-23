@@ -99,6 +99,20 @@ def test_an_applys_outcome_is_said_once(release):
     assert found.news(found.status(), {}, NOW) == []
 
 
+def test_a_change_of_language_is_said_as_one():
+    step = {"container": "ta_engine1", "state": "ready", "detail": "its state written since its start",
+            "before": "wata-base:0.120.0", "after": "wata-base:0.120.0", "runtime_before": "python", "runtime_after": "go"}
+    # On the image it runs, whatever release was installed since.
+    record = {"kind": "runtime", "version": "0.121.0", "by": "watadeploy", "steps": [step]}
+    assert outcome_said(record).splitlines()[0] == "🚀 WATA: ta_engine1 moved from Python to Go, on 0.120.0, by watadeploy"
+    step.update(state="rolled_back", detail="exited (code 1); back on python on wata-base:0.120.0")
+    said = outcome_said(record).splitlines()
+    assert said[0] == "⚠️ WATA: ta_engine1 not moved from Python to Go, on 0.120.0, by watadeploy"
+    assert "back on python on wata-base:0.120.0" in said[1]
+    step.update(state="ready", runtime_before="go", runtime_after="python")
+    assert outcome_said(record).startswith("🚀 WATA: ta_engine1 moved from Go to Python")
+
+
 def test_an_old_apply_is_not_news_to_an_admin_that_never_said_one(release):
     last = {"id": "old", "kind": "apply", "version": "0.59.1", "done": True, "finished_at": "2026-10-01T00:00:00+00:00",
             "steps": []}

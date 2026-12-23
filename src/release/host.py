@@ -8,7 +8,7 @@ the status the admin reads.
 /app/wata/release/ is the deploy's own folder, out of every container's
 reach but the status, which the admin mounts read-only:
 
-    images.env          the image each container runs (compose reads it after .env)
+    images.env          the image each container runs, and its language (compose reads it after .env)
     history.jsonl       each apply, rollback and full restart
     manifests/          what each image runs (src/release/manifest.py), by image id
     requests/           the admin's requests, once taken out of its folder
@@ -45,12 +45,17 @@ INFRASTRUCTURE = ("traefik", "postgres1", "rabbitmq1")
 DATABASE_CONTAINER = "postgres"
 QUEUE_CONTAINER = "rabbitmq"
 TOOLS_VARIABLE = "WATA_IMAGE_TOOLS"
+# The language a container's service runs in (WATA_RUNTIME, which src/start_python_script.sh reads): Python unless its
+# pin says Go. Both are in one image, so that the way back needs no other.
+PYTHON, GO = "python", "go"
+RUNTIMES = (PYTHON, GO)
 # What a container's compose definition is compared without: WATA's images are the pins' (the
 # infrastructure's image is compared), and the order of starting says nothing of the container itself.
 NOT_COMPARED = ("image", "depends_on")
-# The admin's children whose restart would stop them (src/admin/processes.py launches them by name).
-BACKTEST_MODULES = ("src.backtest.run", "src.backtest.turbo_model")
-STUDY_MODULES = ("src.research.study",)
+# The admin's children whose restart would stop them, as their command lines name them: Python's modules
+# (src/admin/processes.py launches them by name) and the Go programs that take their place.
+BACKTESTS = ("-m src.backtest.run", "-m src.backtest.turbo_model", "/bin/wata-backtest")
+STUDIES = ("-m src.research.study", "/bin/wata-study")
 # What the AI agent takes up again after a restart (src/admin/agent/transcript.py).
 AGENT_UNDER_WAY = ("queued", "running", "waiting")
 # The queues a service consumes once at work (src/admin/services.py).
@@ -110,6 +115,8 @@ except Exception as e:
     sys.exit(1)
 print("ACCEPTED")
 """
+# The same asked of the Go (cmd/watactl), which refuses in the same words, the exception's name left out.
+GO_CONFIG_PROBE = ("/app/bin/watactl", "check-config", "/app/etc/config.json")
 
 
 class DeployError(Exception):
@@ -123,6 +130,19 @@ def utc_now() -> str:
 def pin_variable(container: str) -> str:
     """The compose variable of a container's image: trader1 → WATA_IMAGE_TRADER1."""
     return "WATA_IMAGE_" + re.sub(r"[^A-Z0-9]", "_", container.upper())
+
+
+def runtime_variable(container: str) -> str:
+    """The compose variable of a container's language: trader1 → WATA_RUNTIME_TRADER1."""
+    return "WATA_RUNTIME_" + re.sub(r"[^A-Z0-9]", "_", container.upper())
+
+
+def runtime_of(inspected: dict | None) -> str:
+    """The language a container was made to run in, as ``docker inspect`` gives its environment."""
+    for line in ((inspected or {}).get("Config") or {}).get("Env") or []:
+        if line == f"WATA_RUNTIME={GO}":
+            return GO
+    return PYTHON
 
 
 def version_of(image: str | None) -> str | None:
@@ -318,8 +338,9 @@ def read_pins(path: str) -> dict[str, str]:
 
 
 def write_pins(path: str, pins: dict[str, str]) -> None:
-    lines = ["# The image each container runs, written by watadeploy: compose reads it after /app/wata/.env.",
-             "# Change it with watadeploy (apply, rollback), never by hand while one runs."]
+    lines = ["# The image each container runs, and its language, written by watadeploy: compose reads it after "
+             "/app/wata/.env.",
+             "# Change it with watadeploy (apply, rollback, runtime), never by hand while one runs."]
     lines += [f"{name}={pins[name]}" for name in sorted(pins)]
     _write_atomically(path, "\n".join(lines) + "\n")
 
@@ -455,14 +476,15 @@ class Docker:
         return reclaimed(self.call(["builder", "prune", "--force", "--filter", f"until={unused_hours}h"],
                                    timeout=600).stdout)
 
-    def check_config(self, image: str) -> tuple[bool, str]:
+    def check_config(self, image: str, runtime: str = PYTHON) -> tuple[bool, str]:
         """
         Whether ``image`` would start on config.json as it is now: its own
-        ConfigurationManager, without network, its refusal cleaned as a log
-        line is (a value of the file is never printed as it is).
+        ConfigurationManager (or the Go's checks), without network, its refusal
+        cleaned as a log line is (a value of the file is never printed as it is).
         """
+        entry, *probe = GO_CONFIG_PROBE if runtime == GO else ("python", "-c", CONFIG_PROBE)
         done = self.call(["run", "--rm", "--network", "none", "-v", f"{self._layout.config}:/app/etc/config.json:ro",
-                          "--entrypoint", "python", image, "-c", CONFIG_PROBE], check=False, timeout=120)
+                          "--entrypoint", entry, image, *probe], check=False, timeout=120)
         lines = [line for line in done.stdout.splitlines() if line.strip()]
         last = lines[-1] if lines else ""
         if done.returncode == 0 and last == "ACCEPTED":
@@ -470,11 +492,14 @@ class Docker:
         return False, (last.removeprefix("REFUSED ") if last.startswith("REFUSED ") else
                        f"could not be checked (exit code {done.returncode})")[:300]
 
-    def check_image(self, version: str) -> subprocess.CompletedProcess:
-        """src/release/check.py in a release's image, on config.json as it is, without network."""
+    def check_image(self, version: str, go_used: list[str] | None = None) -> subprocess.CompletedProcess:
+        """
+        src/release/check.py in a release's image, on config.json as it is, without network; ``go_used``: the
+        containers that run Go here, for which what is wrong with the Go refuses the release instead of being said.
+        """
         return self.call(["run", "--rm", "--network", "none", "-v", f"{self._layout.config}:/app/etc/config.json:ro",
-                          "--entrypoint", "python", f"{WATA_IMAGE}:{version}", "-m", "src.release.check"],
-                         check=False, timeout=900)
+                          "--entrypoint", "python", f"{WATA_IMAGE}:{version}", "-m", "src.release.check",
+                          *(["--go-used", *go_used] if go_used else [])], check=False, timeout=900)
 
 
 @dataclass
@@ -488,10 +513,23 @@ class Move:
     state: str = "waiting"
     detail: str | None = None
     started_at: str | None = None
+    # Its language before and after, both None when it keeps the one it has.
+    runtime_before: str | None = None
+    runtime_after: str | None = None
 
     def as_dict(self) -> dict:
-        return {"container": self.container, "role": self.role, "before": self.before, "after": self.after,
-                "state": self.state, "detail": self.detail, "started_at": self.started_at}
+        found = {"container": self.container, "role": self.role, "before": self.before, "after": self.after,
+                 "state": self.state, "detail": self.detail, "started_at": self.started_at}
+        if self.runtime_after:
+            found.update(runtime_before=self.runtime_before, runtime_after=self.runtime_after)
+        return found
+
+    def said(self) -> str:
+        """What moves, for whoever reads: from one image to another, or from one language to the other."""
+        if self.runtime_after:
+            return f"{self.runtime_before} → {self.runtime_after}" + (
+                f" ({self.before} → {self.after})" if self.before != self.after else f" on {self.after}")
+        return f"{self.before or '-'} → {self.after}"
 
 
 WAITING, RECREATING, STARTING, READY, NOT_READY, FAILED, ROLLED_BACK, HELD, SKIPPED = (
@@ -542,18 +580,24 @@ class Host:
         return found
 
     @staticmethod
-    def fingerprint(found: dict, container: str) -> dict | None:
+    def fingerprint(found: dict, container: str, runtime: str = PYTHON) -> dict | None:
         entry = (found.get("containers") or {}).get(container)
+        if entry is not None and runtime == GO:
+            entry = entry.get("go")
         if entry is None:
             return None
         platform = found.get("platform") or {}
+        if runtime == GO:
+            said = f"Go {str(platform.get('go') or '-').removeprefix('go')}, Node {platform.get('node') or '-'}"
+        else:
+            said = f"Python {platform.get('python')}, Node {platform.get('node') or '-'}"
         return {
             "code": entry.get("code"),
             "files": {path: (found.get("files") or {}).get(path) for path in entry.get("files") or []},
             "libraries": entry.get("libraries"),
             "distributions": entry.get("distributions") or {},
-            "platform": platform.get("digest"),
-            "platform_said": f"Python {platform.get('python')}, Node {platform.get('node') or '-'}",
+            "platform": platform.get("go_digest" if runtime == GO else "digest"),
+            "platform_said": said,
         }
 
     def _backup_fingerprint(self, version: str | None) -> dict | None:
@@ -626,12 +670,12 @@ class Host:
                 if inspected is not None:
                     image_id = inspected.get("Image")
                     current = self.manifest(image_id) if image_id else None
-                    container.current = self.fingerprint(current, name) if current else None
+                    container.current = self.fingerprint(current, name, runtime_of(inspected)) if current else None
                     container.version = (current or {}).get("version")
                     found = self.docker.image(image_id) if image_id else None
                     settings = {key: ((found or {}).get("Config") or {}).get(key) for key in settings_target}
                     container.image_settings = found is not None and settings != settings_target
-                container.target = self.fingerprint(target_manifest, name)
+                container.target = self.fingerprint(target_manifest, name, pins.get(runtime_variable(name), PYTHON))
             elif kind == BACKUP:
                 container.image = pins.get(pin_variable(name)) or (inspected or {}).get("Config", {}).get("Image")
                 container.version = version_of(container.image)
@@ -699,8 +743,8 @@ class Host:
             if lines is None:
                 holds["admin1"] = "its backtests and studies cannot be read"
             else:
-                backtests = sum(1 for line in lines if any(f"-m {module}" in line for module in BACKTEST_MODULES))
-                studies = sum(1 for line in lines if any(f"-m {module}" in line for module in STUDY_MODULES))
+                backtests = sum(1 for line in lines if any(name in line for name in BACKTESTS))
+                studies = sum(1 for line in lines if any(name in line for name in STUDIES))
         if BACKUP_CONTAINER in running:
             lines = self.docker.processes(BACKUP_CONTAINER)
             if lines is None or any("pg_dump" in line or "pg_restore" in line for line in lines):
@@ -835,10 +879,26 @@ class Host:
 
     # ── moving containers ──
 
-    def _pin(self, container: str, image: str) -> None:
+    def _pin(self, container: str, image: str, runtime: str | None = None) -> None:
+        """What ``container`` runs from its next start on: ``image``, and the language when one is given."""
         pins = read_pins(self.layout.pins)
         pins[pin_variable(container)] = image
+        if runtime == PYTHON:
+            pins.pop(runtime_variable(container), None)  # the compose file's own default
+        elif runtime:
+            pins[runtime_variable(container)] = runtime
         write_pins(self.layout.pins, pins)
+
+    def _without_go(self, step: Move) -> str | None:
+        """Why the container cannot be moved so: it is to run Go, and the image holds no Go version of it."""
+        pinned = read_pins(self.layout.pins).get(runtime_variable(step.container), PYTHON)
+        if (step.runtime_after or pinned) != GO:
+            return None
+        image = self.docker.image(step.after)
+        if image is not None and self.fingerprint(self.manifest(image["Id"]), step.container, GO) is not None:
+            return None
+        return f"{step.after} holds no Go version of it" + (
+            "" if step.runtime_after else f": watadeploy runtime {step.container} {PYTHON} first")
 
     def _recreate(self, version: str, container: str) -> None:
         """That container alone, made again on what its pin names, even if compose would see nothing to change."""
@@ -851,7 +911,8 @@ class Host:
         Recreate each container on its new image in turn, the guards read again
         before each (unless forced). One that does not stay up goes back to its
         image of before and the rest waits; one that runs without being seen at
-        work stops the rest too, and stays.
+        work stops the rest too, and stays, but where its language changed: it
+        goes back to the one it was at work in.
         """
         record = {"id": os.urandom(8).hex(), "kind": kind, "by": by, "force": force, "version": version,
                   "request": request, "started_at": utc_now(), "steps": [step.as_dict() for step in steps],
@@ -866,6 +927,11 @@ class Host:
             if dump and steps:
                 self._dump()
             for index, step in enumerate(steps):
+                if missing := self._without_go(step):
+                    step.state, step.detail = HELD, missing
+                    self._out(f"{step.container}: {missing}")
+                    said()
+                    continue
                 if not force:
                     situation, holds = self.situation(self._clock(), self.docker.containers())
                     held = (deploy_refusal(step.role, situation) if step.role in ORDER else None) or holds.get(
@@ -879,8 +945,8 @@ class Host:
                 before = self.before(step.role)
                 step.state = RECREATING
                 said()
-                self._out(f"{step.container}: {step.before or '-'} → {step.after}")
-                self._pin(step.container, step.after)
+                self._out(f"{step.container}: {step.said()}")
+                self._pin(step.container, step.after, step.runtime_after)
                 try:
                     self._recreate(version, step.container)
                 except DeployError as e:
@@ -900,6 +966,9 @@ class Host:
                     step.state, step.detail = NOT_READY, (
                         f"running on {step.after}, not seen at work within {READY_TIMEOUT_SECONDS} s: {detail}")
                     self._out(f"{step.container}: {step.detail}")
+                    if step.runtime_after:
+                        said()
+                        self._back(step, version)
                     self._skip_rest(steps[index + 1:])
                     break
                 step.state, step.detail = READY, detail
@@ -918,18 +987,19 @@ class Host:
         return record
 
     def _back(self, step: Move, version: str) -> None:
-        """A container that did not stay up on its new image, put back on the one before."""
+        """A container that did not stay up on its new image, or in its new language, put back on the one before."""
         if not step.before:
             return
-        self._out(f"{step.container}: back to {step.before}")
-        self._pin(step.container, step.before)
+        before = f"{step.runtime_before} on {step.before}" if step.runtime_after else step.before
+        self._out(f"{step.container}: back to {before}")
+        self._pin(step.container, step.before, step.runtime_before)
         try:
             self._recreate(version, step.container)
             started_at, detail = self._until_running(step.container, None)
         except DeployError as e:
             started_at, detail = None, str(e)
         step.state = ROLLED_BACK
-        step.detail = f"{step.detail}; back on {step.before}" + ("" if started_at else f", which {detail} either")
+        step.detail = f"{step.detail}; back on {before}" + ("" if started_at else f", which {detail} either")
 
     @staticmethod
     def _skip_rest(steps: list[Move]) -> None:
@@ -985,11 +1055,43 @@ class Host:
             self.write_status()
             return record
 
-    def rollback(self, containers: list[str] | None = None, *, force: bool = False, by: str = "watadeploy") -> dict:
-        """The containers of the last apply put back on the images they ran before it."""
+    def runtime(self, container: str, language: str, *, force: bool = False, by: str = "watadeploy",
+                dump: bool = True) -> dict:
+        """
+        ``container``'s service run in the other language, on the image it runs: a switch of the port to Go, and the
+        way back from it. Recreated alone, under the guards of an apply; one that does not stay up, or is not seen at
+        work, goes back to the language it had.
+        """
+        if container not in manifests.CONTAINERS:
+            raise DeployError(f"Not a container of WATA's: {container}")
+        if language not in RUNTIMES:
+            raise DeployError(f"Not a language of WATA's: {language} ({' or '.join(RUNTIMES)})")
         with self.locked():
-            last = next((record for record in reversed(self.history(200)) if record.get("kind") in ("apply", "full")),
-                        None)
+            running = self.docker.containers().get(container)
+            pins = read_pins(self.layout.pins)
+            image = pins.get(pin_variable(container))
+            if running is None or image is None:
+                raise DeployError(f"{container} has no container here")
+            before = pins.get(runtime_variable(container), PYTHON)
+            if language == before == runtime_of(running):
+                self._out(f"{container} runs {language} already")
+                return {"steps": []}
+            step = Move(container=container, role=manifests.CONTAINERS[container], before=image, after=image,
+                        runtime_before=runtime_of(running), runtime_after=language)
+            record = self.move([step], kind="runtime", by=by, force=force, version=self.layout.newest(), dump=dump)
+            self.write_status()
+            return record
+
+    def runtimes(self) -> dict[str, str]:
+        """The language each container of WATA's is pinned to."""
+        pins = read_pins(self.layout.pins)
+        return {name: pins.get(runtime_variable(name), PYTHON) for name in manifests.CONTAINERS}
+
+    def rollback(self, containers: list[str] | None = None, *, force: bool = False, by: str = "watadeploy") -> dict:
+        """The containers of the last apply put back on the images they ran before it (or in the language)."""
+        with self.locked():
+            last = next((record for record in reversed(self.history(200))
+                         if record.get("kind") in ("apply", "full", "runtime")), None)
             if last is None:
                 raise DeployError("No apply to undo")
             moved = [step for step in last.get("steps") or [] if step.get("state") in (READY, NOT_READY)
@@ -997,7 +1099,8 @@ class Host:
             if containers is not None and {step["container"] for step in moved} != set(containers):
                 missing = set(containers) - {step["container"] for step in moved}
                 raise DeployError(f"Not moved by the last apply: {', '.join(sorted(missing))}")
-            moves = [Move(container=step["container"], role=step["role"], before=step["after"], after=step["before"])
+            moves = [Move(container=step["container"], role=step["role"], before=step["after"], after=step["before"],
+                          runtime_before=step.get("runtime_after"), runtime_after=step.get("runtime_before"))
                      for step in moved]
             order = {name: index for index, name in enumerate(ORDER)}
             moves.sort(key=lambda step: (step.role != "pg_backup", order.get(step.role, len(order))))
@@ -1027,6 +1130,8 @@ class Host:
                                       before=pins.get(pin_variable(container.name)), after=after, state=STARTING))
                     pins[pin_variable(container.name)] = after
             pins[TOOLS_VARIABLE] = f"{WATA_IMAGE}:{facts.newest}"
+            if missing := [f"{move.container}: {why}" for move in moves if (why := self._without_go(move))]:
+                raise DeployError("; ".join(missing))
             order = {name: index for index, name in enumerate(ORDER)}
             moves.sort(key=lambda move: (move.role != "pg_backup", order.get(move.role, len(order))))
             record = {"id": os.urandom(8).hex(), "kind": "full", "by": by, "force": force, "version": facts.newest,
@@ -1231,6 +1336,7 @@ class Host:
                 "newest": facts.newest,
                 **self.releases_said(),
                 "containers": [{**step.as_dict(), "image": pins.get(pin_variable(step.container)),
+                                "runtime": pins.get(runtime_variable(step.container), PYTHON),
                                 "version": versions.get(step.container), "said": said(step)} for step in steps],
                 "plan": summary(steps),
                 "planned_at": utc_now(),
@@ -1261,18 +1367,18 @@ class Host:
     def check_config(self) -> list[dict]:
         """Whether every image in use, and the newest, still starts on config.json as it is."""
         newest = self.layout.newest()
-        running = self.docker.containers()
-        by_image: dict[str, list[str]] = {}
+        running, pins = self.docker.containers(), read_pins(self.layout.pins)
+        used: dict[tuple[str, str], list[str]] = {}
         for name, inspected in running.items():
             image = (inspected.get("Config") or {}).get("Image")
             if name in manifests.CONTAINERS and image:
-                by_image.setdefault(read_pins(self.layout.pins).get(pin_variable(name)) or image, []).append(name)
-        by_image.setdefault(f"{WATA_IMAGE}:{newest}", [])
+                used.setdefault((pins.get(pin_variable(name)) or image, runtime_of(inspected)), []).append(name)
+        used.setdefault((f"{WATA_IMAGE}:{newest}", PYTHON), [])
         found = []
-        for image, containers in sorted(by_image.items()):
-            ok, detail = self.docker.check_config(image)
-            found.append({"image": image, "version": version_of(image), "containers": sorted(containers),
-                          "accepted": ok, "detail": detail})
+        for (image, runtime), containers in sorted(used.items()):
+            ok, detail = self.docker.check_config(image, runtime)
+            found.append({"image": image, "version": version_of(image), "runtime": runtime,
+                          "containers": sorted(containers), "accepted": ok, "detail": detail})
         self.write_status(config={"at": utc_now(), "images": found})
         return found
 
@@ -1280,7 +1386,7 @@ class Host:
         """The checks of src/release/check.py in a release's image; what they said, and whether they passed."""
         if not VERSION_PATTERN.match(version):
             raise DeployError(f"Not a release: {version!r}")
-        done = self.docker.check_image(version)
+        done = self.docker.check_image(version, [name for name, language in self.runtimes().items() if language == GO])
         for line in (done.stdout + done.stderr).splitlines():
             self._out(line)
         return 0 if done.returncode == 0 else 1
@@ -1353,7 +1459,8 @@ class Host:
                 if match:
                     keep_it(match.group(1), KEPT_CREATED, name)
         there: dict[str, bool] = {}
-        for record in self.history(5):
+        # A change of language leaves the image as it is: it takes no apply's place among the five.
+        for record in [found for found in self.history(200) if found.get("kind") != "runtime"][-5:]:
             for step in record.get("steps") or []:
                 for image in (step.get("before"), step.get("after")):
                     version = version_of(image)

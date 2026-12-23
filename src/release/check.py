@@ -10,14 +10,22 @@ the new image, without network, before it names the release the newest
 CI runs it on the image it builds, with tests/test_config.json. It never
 prints a value of the configuration: a refusal is said by its kind, its
 message cleaned as a log line is.
+
+The Go programs beside the Python (bin/) are checked too. While no container
+runs Go, what is wrong with them is said and refuses nothing: ``--go-used``,
+with the containers that do, makes it refuse the image.
 """
 
+import argparse
+import json
 import logging
 import os
 import platform
 import re
 import subprocess
 import sys
+
+from src.release.manifest import CONTAINERS, GO_MANIFEST, program_of
 
 # Every service and tool loaded as it starts; the scheduler is left out: it runs its loop at import.
 IMPORTS = (
@@ -77,16 +85,27 @@ def _cleaned(text: str) -> str:
 
 
 class Checks:
-    def __init__(self, root: str = "/app", config_path: str | None = None, out=print):
+    def __init__(self, root: str = "/app", config_path: str | None = None, out=print, go_used: list[str] | None = None):
         self.root = root
         self.config_path = config_path or os.environ.get("WATA_CONFIG_PATH", "/app/etc/config.json")
         self.failed: list[str] = []
         self._out = out
+        # The containers that run Go, None where none does.
+        self._go_used = go_used
+        # What ConfigurationManager said of config.json: "" when it took it, its words when it refused it.
+        self._refusal: str | None = None
 
     def said(self, ok: bool, what: str, detail: str = "") -> None:
         self._out(("ok      " if ok else "FAILED  ") + what + (f": {detail}" if detail else ""))
         if not ok:
             self.failed.append(what)
+
+    def said_of_go(self, ok: bool, what: str, detail: str = "") -> None:
+        """What is wrong with the Go refuses the image where a container runs it, and is only said elsewhere."""
+        if ok or self._go_used is not None:
+            self.said(ok, what, detail)
+        else:
+            self._out(f"note    not so, and no container runs Go: {what}" + (f": {detail}" if detail else ""))
 
     def versions(self) -> None:
         node = _run(["node", "--version"])
@@ -129,8 +148,10 @@ class Checks:
 
             manager = ConfigurationManager(self.config_path)
         except Exception as e:
+            self._refusal = _cleaned(str(e).replace("\n", " "))
             self.said(False, "config.json is accepted by ConfigurationManager", f"{type(e).__name__}: {_cleaned(str(e))}")
             return
+        self._refusal = ""
         self.said(True, "config.json is accepted by ConfigurationManager")
         sections = (
             ("src.admin.context", "AdminSettings", "admin"),
@@ -155,6 +176,27 @@ class Checks:
         done = _run([sys.executable, "-m", "src.ta_engine.runner"], timeout=120)
         self.said(done.returncode == 0, "the Pine runner runs, confined", _cleaned(done.stdout + done.stderr))
 
+    def go(self) -> None:
+        """The Go programs are in the image, those of the containers that run Go among them, and take config.json as Python does."""
+        try:
+            with open(os.path.join(self.root, GO_MANIFEST), encoding="utf-8") as manifest:
+                built = json.load(manifest)
+            programs = built["programs"]
+        except (OSError, ValueError, KeyError) as e:
+            self.said_of_go(False, "the Go programs are in the image", f"{GO_MANIFEST}: {type(e).__name__}")
+            return
+        needed = {*programs, *(program_of(CONTAINERS[container]) for container in self._go_used or ())}
+        missing = sorted(name for name in needed if not os.access(os.path.join(self.root, "bin", name), os.X_OK))
+        self.said_of_go(not missing, f"the Go programs are in the image ({len(programs)}, built by {built.get('go')})",
+                        f"missing: {', '.join(missing)}" if missing else "")
+        if "watactl" in missing or self._refusal is None:
+            return
+        done = _run([os.path.join(self.root, "bin", "watactl"), "check-config", self.config_path])
+        answer = done.stdout.strip()
+        wanted = f"REFUSED {self._refusal}" if self._refusal else "ACCEPTED"
+        self.said_of_go(answer == wanted, "the Go takes config.json as Python does",
+                        "" if answer == wanted else f"it said {_cleaned(answer or done.stderr) or 'nothing'!r}")
+
     def digests(self) -> None:
         try:
             from src.backtest.figures import code_digest
@@ -164,7 +206,7 @@ class Checks:
             self.said(False, "backtests' code digest", f"{type(e).__name__}: {_cleaned(str(e))}")
 
     def all(self) -> int:
-        for check in (self.versions, self.libraries, self.compiles, self.imports, self.configuration, self.runner,
+        for check in (self.versions, self.libraries, self.compiles, self.imports, self.configuration, self.go, self.runner,
                       self.digests):
             try:
                 check()
@@ -175,4 +217,7 @@ class Checks:
 
 
 if __name__ == "__main__":
-    sys.exit(Checks().all())
+    parser = argparse.ArgumentParser(description="An image of WATA checked before any container runs on it.")
+    parser.add_argument("--go-used", nargs="*", choices=sorted(CONTAINERS), metavar="CONTAINER",
+                        help="the containers that run Go: what is wrong with the Go refuses the image")
+    sys.exit(Checks(go_used=parser.parse_args().go_used).all())

@@ -69,6 +69,15 @@ jobs:
       working-directory: admin_ui
       run: npm ci && npm run build:runner && npm run build:checker
 
+    # The Go programs, into bin/ as package.sh builds them: the same bytes, whose sha256 it prints.
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Build the Go programs
+      run: ./go_build.sh
+
     - name: Build the image
       run: docker build -t wata-base:ci --platform=linux/amd64 --build-arg PYTHON_VERSION=${{ matrix.python-version }} .
 
@@ -81,11 +90,11 @@ jobs:
 
     # What the install checks of a release's image before naming it the newest (src/release/check.py):
     # every file compiles, every service loads, the libraries are requirements.txt's, the validators take the
-    # configuration, the Pine runner runs confined.
+    # configuration, the Pine runner runs confined. --go-used: what is wrong with the Go programs refuses it too.
     - name: Every service can be loaded in it
       run: |
         docker run --rm --network none -v "$PWD/tests/test_config.json:/app/etc/config.json:ro" wata-base:ci \
-          python -m src.release.check
+          python -m src.release.check --go-used
 
     # The fingerprints a deploy compares (src/release/manifest.py), read inside the image as the server
     # reads them: given on stdin to its Python, and what the entries load inside them.
@@ -191,6 +200,14 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Build the Go programs
+      run: ./go_build.sh
+
     # wata-base:<VERSION> and wata-backup:<VERSION>, as the install builds them (docker_build.sh, the
     # checkout standing for a release's folder).
     - name: Build the images with the server's own script
@@ -284,6 +301,74 @@ jobs:
         docker rm -f backup-db
         docker network rm backup-check
 
+  # The Go beside the Python (docs/go-port/README.md), held to what the image's own Python answers: the Dockerfile's
+  # version, on the Debian it starts from, whose C library gives a logarithm its last digit.
+  go:
+    runs-on: ubuntu-latest
+    container: python:3.14
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Install dependencies
+      run: |
+        git config --global --add safe.directory "$PWD"
+        python -m pip install --upgrade pip
+        pip install --only-binary=:all: -r requirements.txt
+
+    # A Python file changed since it was ported fails here until the Go has the change too.
+    - name: Every Python file is accounted for
+      run: python -m conformance.ledger check
+
+    - name: Python still gives the answers the Go is held to
+      run: |
+        python -m conformance.reference write --to answers
+        python -m conformance.reference check
+        python -m conformance.recording check
+
+    # Those only this Python gives (the C library's, the words of 3.14), to commit when they are not kept yet.
+    - name: Keep the answers it gave
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: reference-answers
+        path: answers
+
+    - name: Vet
+      run: go vet ./...
+
+    - name: Test, with the answers kept
+      run: go test -race ./...
+
+    - name: Test, with many more answers
+      run: |
+        python -m conformance.reference write --to more --seed 2027 --scale 10
+        WATA_REFERENCE="$PWD/more" go test ./internal/...
+
+  go-lint:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Lint
+      uses: golangci/golangci-lint-action@v10
+      with:
+        version: v2.16.0
+
   # The database and the queue for real, with the libraries that talk to them.
   infrastructure:
     runs-on: ubuntu-latest
@@ -340,6 +425,24 @@ jobs:
         WATA_TEST_REQUIRE_LIVE: '1'
       run: |
         PYTHONPATH=./:src/ pytest -vv tests/test_infrastructure_live.py
+
+    - name: Set up Go
+      if: matrix.python-version == '3.14'
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    # The same on the Go's side, then each service looked at from outside, in Python then in Go (conformance/).
+    - name: The Go on them, and each service in either language
+      if: matrix.python-version == '3.14'
+      env:
+        WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
+        WATA_TEST_RABBITMQ: wata:wata@localhost
+        WATA_TEST_REQUIRE_LIVE: '1'
+      run: |
+        go test -count=1 ./internal/postgres/... ./internal/rabbit/...
+        PYTHONPATH=./:src/ pytest conformance/ --runtime python
+        PYTHONPATH=./:src/ pytest conformance/ --runtime go
 
   admin-ui:
     runs-on: ubuntu-latest

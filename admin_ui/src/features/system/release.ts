@@ -8,6 +8,7 @@ import type {
   ReleaseContainer,
   ReleaseConfigImage,
   ReleaseState,
+  ReleaseStep,
   ReleaseStepState,
   ReleaseSummary,
 } from '@/lib/types'
@@ -93,10 +94,10 @@ export function changedFiles(entry: ReleaseContainer): string | null {
 export function versionSaid(entry: ReleaseContainer | undefined, newest: string | undefined): string {
   if (!entry) return '—'
   if (entry.kind === 'absent') return 'Not created'
-  const version = entry.version ?? 'unknown'
+  const version = `${entry.version ?? 'unknown'}${entry.runtime === 'go' ? ' in Go' : ''}`
   if (entry.kind === 'change') return `${version} · waits for ${newest}`
   if (entry.kind === 'optional') return `${version} · ${newest} optional`
-  if (newest && version !== newest && entry.kind === 'unchanged') return `${version} · same code as ${newest}`
+  if (newest && entry.version !== newest && entry.kind === 'unchanged') return `${version} · same code as ${newest}`
   return version
 }
 
@@ -136,12 +137,38 @@ export function refusingImages(state: ReleaseState): ReleaseConfigImage[] {
   return (state.status.config?.images ?? []).filter((image) => image.accepted === false)
 }
 
+const LANGUAGE = { python: 'Python', go: 'Go' }
+
+/** What watadeploy is doing, or has done: an apply's title. */
+export function applySaid(apply: ReleaseApply, running: boolean): string {
+  switch (apply.kind) {
+    case 'rollback':
+      return running ? `Rolling back ${apply.version}` : 'Rollback done'
+    case 'full':
+      return running ? `Restarting everything ${apply.version}` : 'Full restart done'
+    // A service run in the other language, on the image it ran: no release is applied.
+    case 'runtime':
+      return running ? 'Changing the language of a service' : 'Language change done'
+    default:
+      return running ? `Applying ${apply.version}` : 'Apply done'
+  }
+}
+
+/** What a step moves its container from and to: an image, or a language. */
+export function stepMove(step: ReleaseStep): string {
+  const images = `${step.before ?? '—'} → ${step.after}`
+  if (!step.runtime_before || !step.runtime_after) return images
+  const languages = `${LANGUAGE[step.runtime_before]} → ${LANGUAGE[step.runtime_after]}`
+  return step.before === step.after ? `${languages}, on ${step.after}` : `${languages}, ${images}`
+}
+
 /** What an apply came to, in a sentence. */
 export function applyOutcome(apply: ReleaseApply): string {
   const of = (...states: ReleaseStepState[]) => apply.steps.filter((step) => states.includes(step.state))
   const parts: string[] = []
   const ready = of('ready').map((step) => step.container)
-  if (ready.length) parts.push(`${listed(ready)}: at work on ${apply.version}`)
+  const language = apply.steps.find((step) => step.runtime_after)?.runtime_after
+  if (ready.length) parts.push(`${listed(ready)}: at work ${language ? `in ${LANGUAGE[language]}` : `on ${apply.version}`}`)
   for (const step of of('failed', 'rolled_back', 'not_ready', 'held')) parts.push(`${step.container}: ${step.detail ?? RELEASE_STEP_LABEL[step.state]}`)
   const skipped = of('skipped').map((step) => step.container)
   if (skipped.length) parts.push(`not applied: ${listed(skipped)}`)

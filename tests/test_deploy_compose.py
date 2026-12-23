@@ -96,7 +96,8 @@ def test_price_recorder_is_only_started_on_request_and_reachable_by_nothing(comp
     recorder = compose_services["price_recorder1"]
 
     assert recorder["profiles"] == ["recorder"]
-    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
+    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "WATA_RUNTIME=${WATA_RUNTIME_PRICE_RECORDER1:-python}",
+                                       "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
     # It serves nothing: no port, no route.
     assert "ports" not in recorder and "expose" not in recorder and "labels" not in recorder
 
@@ -135,7 +136,8 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
     variables = ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_PASSWORD")
 
     assert compose_services["capital_feed1"]["environment"] == [
-        "WATA_APP_ROLE=capital_feed", *(f"{name}=${{{name}:-}}" for name in variables),
+        "WATA_APP_ROLE=capital_feed", "WATA_RUNTIME=${WATA_RUNTIME_CAPITAL_FEED1:-python}",
+        *(f"{name}=${{{name}:-}}" for name in variables),
     ]
     for name, service in compose_services.items():
         if name == "capital_feed1":
@@ -148,7 +150,8 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
 
 def test_the_outside_watchers_address_is_handed_to_the_position_monitor_alone(compose_services):
     assert compose_services["position_monitor1"]["environment"] == [
-        "WATA_APP_ROLE=position_monitor", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}",
+        "WATA_APP_ROLE=position_monitor", "WATA_RUNTIME=${WATA_RUNTIME_POSITION_MONITOR1:-python}",
+        "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}",
         "WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}",
     ]
     for name, service in compose_services.items():
@@ -182,7 +185,7 @@ def test_the_ta_engine_is_only_started_on_request_and_reachable_by_nothing(compo
     engine = compose_services["ta_engine1"]
 
     assert engine["profiles"] == ["ta"]
-    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine"]
+    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine", "WATA_RUNTIME=${WATA_RUNTIME_TA_ENGINE1:-python}"]
     # It serves nothing: no port, no route. Its signals leave through the web server.
     assert "ports" not in engine and "expose" not in engine and "labels" not in engine
     for name, service in compose_services.items():
@@ -265,6 +268,17 @@ def test_each_container_runs_the_image_its_pin_names(compose_services):
     assert compose_services["vault_tools"]["image"] == f"${{{TOOLS_VARIABLE}:-wata-base:latest}}"
 
 
+def test_each_container_runs_the_language_its_pin_names_python_without_one(compose_services):
+    from src.release.host import runtime_variable
+    from src.release.manifest import CONTAINERS
+
+    for name in CONTAINERS:
+        assert f"WATA_RUNTIME=${{{runtime_variable(name)}:-python}}" in compose_services[name]["environment"], name
+    said = [line for service in compose_services.values() for line in service.get("environment") or []
+            if line.startswith("WATA_RUNTIME")]
+    assert len(said) == len(CONTAINERS)
+
+
 def test_no_container_names_a_file_of_a_releases_folder(compose_services):
     """Every host path is under /app/wata whatever the release: a container left on an older release keeps
     its mounts when the newer one's files are what compose reads, and pruning a release's folder takes none."""
@@ -280,6 +294,76 @@ def test_the_start_script_hands_its_place_to_python():
     # A shell left in between would never pass Docker's stop on to Python.
     assert len(starts) == 11
     assert all(line.startswith("exec python -u ") for line in starts)
+
+
+@pytest.fixture
+def start(tmp_path):
+    """The start script as an image runs it, with programs that say how they were started."""
+    import subprocess
+
+    script = tmp_path / "start.sh"
+    script.write_text(open("src/start_python_script.sh").read().replace("/app/bin/", f"{tmp_path}/bin/"))
+    (tmp_path / "bin").mkdir()
+    for name in ("python", "wata-web-server", "wata-trader"):
+        (tmp_path / "bin" / name).write_text(f'#!/bin/bash\necho "{name} $$ $*"\n')
+        (tmp_path / "bin" / name).chmod(0o755)
+
+    def run(**environment):
+        started = subprocess.Popen(["bash", str(script)], stdout=subprocess.PIPE, text=True,
+                                   env={"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", **environment})
+        said = started.communicate(timeout=20)[0].strip()
+        return started.returncode, said, started.pid
+
+    return run
+
+
+def test_the_start_script_starts_the_language_asked_for_in_its_own_place(start):
+    code, said, pid = start(WATA_APP_ROLE="web_server", WATA_RUNTIME="go")
+    # The program has the shell's own process: Docker's stop reaches it.
+    assert (code, said) == (0, f"wata-web-server {pid}")
+    for environment in ({}, {"WATA_RUNTIME": "python"}, {"WATA_RUNTIME": ""}):
+        code, said, pid = start(WATA_APP_ROLE="trader", **environment)
+        assert (code, said) == (0, f"python {pid} -u /app/src/trader/__init__.py")
+
+
+def test_the_start_script_never_starts_one_language_for_want_of_the_other(start):
+    code, said, _ = start(WATA_APP_ROLE="ta_engine", WATA_RUNTIME="go")
+    assert code == 1 and "This image holds no Go version of ta_engine" in said
+    code, said, _ = start(WATA_APP_ROLE="trader", WATA_RUNTIME="Go")
+    assert code == 1 and "WATA_RUNTIME: Go" in said
+    code, said, _ = start(WATA_RUNTIME="go")
+    assert code == 1 and "WATA_APP_ROLE is not set" in said
+
+
+def test_a_release_holds_its_go_programs_built_before_its_image(ci_jobs):
+    package = open("package.sh").read()
+    assert package.index("./go_build.sh") < package.index("cp -r ./bin _tmp_package/wata/$VERSION/") < package.index("zip -r")
+    # Executable whatever the playbook made of the files' modes, and what an image is made of.
+    assert "COPY --chmod=755 ./bin /app/bin" in open("Dockerfile").read()
+    assert 'content Dockerfile requirements.txt VERSION bin src' in open("docker_build.sh").read()
+    for job in ("image", "image-as-deployed"):
+        steps = ci_jobs[job]["steps"]
+        built = next(index for index, step in enumerate(steps) if "./go_build.sh" in step.get("run", ""))
+        assert built < next(index for index, step in enumerate(steps) if "docker" in step.get("run", "")), job
+        go = next(step for step in steps[:built] if step.get("uses", "").startswith("actions/setup-go@"))
+        assert go["with"]["go-version-file"] == "go.mod"
+    # What is wrong with the Go refuses CI's image, though no container runs it yet.
+    checked = next(step["run"] for step in ci_jobs["image"]["steps"] if "src.release.check" in step.get("run", ""))
+    assert "src.release.check --go-used" in checked
+
+
+def test_ci_holds_the_go_to_the_answers_of_the_images_own_python(dockerfile, ci_jobs):
+    job = ci_jobs["go"]
+    runs = "\n".join(step.get("run", "") for step in job["steps"])
+
+    # The C library's last digit and the words of a refusal are the image's: the same Python, on the same Debian.
+    assert job["container"] == f"python:{_image_python(dockerfile)}"
+    assert "conformance.ledger check" in runs and "conformance.reference check" in runs and "conformance.recording check" in runs
+    assert "go vet ./..." in runs and "go test -race ./..." in runs and "WATA_REFERENCE=" in runs
+    # The services from outside, one language after the other, on the live database and queue.
+    live = next(step for step in ci_jobs["infrastructure"]["steps"] if "--runtime go" in step.get("run", ""))
+    assert live["run"].index("--runtime python") < live["run"].index("--runtime go")
+    assert live["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
 
 
 def test_ci_sees_a_service_stop_at_once_and_cleanly(ci_jobs):
@@ -501,7 +585,7 @@ def test_the_control_service_is_reached_by_the_admin_alone(compose, compose_serv
     assert "ports" not in control and "expose" not in control and "labels" not in control
     # Started with the admin, which is what it serves.
     assert control["profiles"] == ["admin"]
-    assert control["environment"] == ["WATA_APP_ROLE=service_control"]
+    assert control["environment"] == ["WATA_APP_ROLE=service_control", "WATA_RUNTIME=${WATA_RUNTIME_SERVICE_CONTROL1:-python}"]
     assert control["init"] is True
 
 
@@ -986,7 +1070,8 @@ sys.exit(2)
 """)
     binary.chmod(0o755)
     release = tmp_path / "release"
-    for path in ("Dockerfile", "requirements.txt", "src/app.py", "deploy/pg_backup.Dockerfile", "deploy/pg_backup.sh"):
+    for path in ("Dockerfile", "requirements.txt", "src/app.py", "bin/manifest.json", "deploy/pg_backup.Dockerfile",
+                 "deploy/pg_backup.sh"):
         (release / path).parent.mkdir(parents=True, exist_ok=True)
         (release / path).write_text(path)
     (release / "VERSION").write_text("0.61.0")
@@ -1023,6 +1108,9 @@ def test_a_release_is_built_once_under_its_version_its_backup_image_from_its_two
     (release / "src" / "app.py").write_text("changed")
     assert run().returncode == 0
     assert [build["tag"] for build in builds()][2:] == ["wata-base:0.61.0"]
+    (release / "bin" / "wata-trader").write_text("a Go program")
+    assert run().returncode == 0
+    assert [build["tag"] for build in builds()][3:] == ["wata-base:0.61.0"]
 
 
 def test_a_failed_build_fails_the_script(stand_in_docker):

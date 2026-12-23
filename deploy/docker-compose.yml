@@ -188,6 +188,7 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=web_server
+      - WATA_RUNTIME=${WATA_RUNTIME_WEB_SERVER1:-python}
     volumes:
         - ../../var/log:/app/var/log/
         - ../../var/lib:/app/var/lib/
@@ -238,6 +239,7 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=telegram
+      - WATA_RUNTIME=${WATA_RUNTIME_TELEGRAM1:-python}
     volumes:
       - ../../var/log:/app/var/log/
       - ../../etc/config.json:/app/etc/config.json
@@ -272,6 +274,7 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=scheduler
+      - WATA_RUNTIME=${WATA_RUNTIME_SCHEDULER1:-python}
     volumes:
       - ../../var/log:/app/var/log/
       - ../../var/lib:/app/var/lib/
@@ -310,6 +313,7 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=trader
+      - WATA_RUNTIME=${WATA_RUNTIME_TRADER1:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
@@ -345,6 +349,7 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=position_monitor
+      - WATA_RUNTIME=${WATA_RUNTIME_POSITION_MONITOR1:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       - WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}
@@ -381,6 +386,7 @@ services:
     container_name: 'watchlist_manager1'
     environment:
       - WATA_APP_ROLE=watchlist_manager
+      - WATA_RUNTIME=${WATA_RUNTIME_WATCHLIST_MANAGER1:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     expose:
@@ -422,6 +428,7 @@ services:
     profiles: ["admin"]
     environment:
       - WATA_APP_ROLE=admin
+      - WATA_RUNTIME=${WATA_RUNTIME_ADMIN1:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       # The address of TradingView's webhook, shown on request with its token (Credentials).
@@ -514,6 +521,7 @@ services:
     profiles: ["admin"]
     environment:
       - WATA_APP_ROLE=service_control
+      - WATA_RUNTIME=${WATA_RUNTIME_SERVICE_CONTROL1:-python}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ../../var/log/wata-service-control:/app/var/log/wata-service-control
@@ -544,6 +552,7 @@ services:
     profiles: ["recorder"]
     environment:
       - WATA_APP_ROLE=price_recorder
+      - WATA_RUNTIME=${WATA_RUNTIME_PRICE_RECORDER1:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
@@ -590,6 +599,7 @@ services:
     profiles: ["capital"]
     environment:
       - WATA_APP_ROLE=capital_feed
+      - WATA_RUNTIME=${WATA_RUNTIME_CAPITAL_FEED1:-python}
       - CAPITAL_API_KEY=${CAPITAL_API_KEY:-}
       - CAPITAL_IDENTIFIER=${CAPITAL_IDENTIFIER:-}
       - CAPITAL_PASSWORD=${CAPITAL_PASSWORD:-}
@@ -635,6 +645,7 @@ services:
     profiles: ["ta"]
     environment:
       - WATA_APP_ROLE=ta_engine
+      - WATA_RUNTIME=${WATA_RUNTIME_TA_ENGINE1:-python}
     volumes:
       # Only what it needs, and only its log written: the rules and scripts the
       # admin keeps, the web server's token to send signals with, and the

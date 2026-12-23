@@ -38,7 +38,7 @@ backup_image() {
             -f pg_backup.Dockerfile -
 }
 
-BASE_CONTENT="$(content Dockerfile requirements.txt VERSION src)"
+BASE_CONTENT="$(content Dockerfile requirements.txt VERSION bin src)"
 build "wata-base:$VERSION" "$BASE_CONTENT" base_image
 BACKUP_CONTENT="$(content deploy/pg_backup.Dockerfile deploy/pg_backup.sh)"
 build "wata-backup:$VERSION" "$BACKUP_CONTENT" backup_image

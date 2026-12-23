@@ -7,6 +7,7 @@ does not stay up put back, the admin's requests, rollback, prune.
 
 import json
 import os
+import pathlib
 import subprocess
 
 import pytest
@@ -14,6 +15,7 @@ import pytest
 from src.release import cli
 from src.release.host import (
     BACKUP_CONTAINER,
+    HELD,
     NOT_READY,
     READY,
     ROLLED_BACK,
@@ -26,6 +28,7 @@ from src.release.host import (
     pin_variable,
     read_pins,
     reclaimed,
+    runtime_variable,
     version_of,
     write_pins,
 )
@@ -51,6 +54,19 @@ def change(docker, path: str, value: str) -> None:
     for entry in found["containers"].values():
         if path in entry["files"]:
             entry["code"] = str(sorted((name, found["files"][name]) for name in entry["files"]))
+
+
+def in_go(host, container: str, *images, **files) -> None:
+    """The images given one more thing: a Go program of the container's service, made of these files."""
+    docker, files = host.docker, files or {"cmd/wata/main.go": "g1"}
+    for image in images:
+        for kept in pathlib.Path(host.layout.manifests).glob(image.removeprefix("sha256:")[:12] + "*"):
+            kept.unlink()  # as another image: what one is made of is read once
+        found = docker.manifests[image]
+        found["files"].update(files)
+        found["platform"].update(go="go1.27.5", go_digest="gp")
+        found["containers"][container]["go"] = {
+            "files": sorted(files), "code": str(sorted(files.items())), "libraries": "gl", "distributions": {}}
 
 
 def made_manifest(version: str) -> dict:
@@ -101,11 +117,15 @@ class FakeDocker:
 
     def _container(self, name, image_id, reference):
         return {"Id": name + "-id", "Image": image_id, "Name": f"/{name}",
-                "Config": {"Image": reference, "Labels": {
+                "Config": {"Image": reference, "Env": [f"WATA_RUNTIME={self.language(name)}"], "Labels": {
                     "com.docker.compose.service": name, "com.docker.compose.project": "deploy",
                     "com.docker.compose.project.config_files": f"{self.layout.base}/{OLD}/deploy/docker-compose.yml"}},
                 "State": {"Running": True, "Restarting": False, "Status": "running",
                           "StartedAt": f"2027-01-15T07:00:00.{len(name):09d}Z"}}
+
+    def language(self, name):
+        """What compose makes of ${WATA_RUNTIME_<CONTAINER>:-python} with the pins as they are."""
+        return read_pins(self.layout.pins).get(runtime_variable(name), "python")
 
     # the interface Host uses
     def project(self):
@@ -130,7 +150,7 @@ class FakeDocker:
             image_id = self.images[reference]["Id"]
             container = self._container(name, image_id, reference)
             container["State"]["StartedAt"] = f"2027-01-15T09:{int(self.clock.now) % 60:02d}:00.000000001Z"
-            if image_id in self.crash:
+            if image_id in self.crash or (name, self.language(name)) in self.crash:
                 container["State"].update(Running=False, Status="exited", ExitCode=1)
             self.running[name] = container
             self.started_rows[CONTAINERS.get(name, name)] = container["State"]["StartedAt"]
@@ -166,7 +186,8 @@ class FakeDocker:
         assert "extract(epoch FROM" in sql, sql
         for role, started in self.started_rows.items():
             if f"'{role}'" in sql or f"{role}_state" in sql:
-                return None if role in self.mute else epoch(started)
+                container = next(name for name, found in CONTAINERS.items() if found == role)
+                return None if role in self.mute or (container, self.language(container)) in self.mute else epoch(started)
         if "price_recorder_coverage" in sql:
             return None if "price_recorder" in self.mute else epoch(self.started_rows.get("price_recorder"))
         return None
@@ -201,7 +222,8 @@ class FakeDocker:
             raise DeployError("docker builder prune failed: permission denied")
         return self.pruned["build_cache"]
 
-    def check_config(self, image):
+    def check_config(self, image, runtime="python"):
+        self.calls.append(("check_config", image, runtime))
         return (False, "ValueError: Missing required configuration sections: x") if image in self.config_refused else (
             True, "accepted")
 
@@ -505,6 +527,162 @@ def test_a_folder_named_like_a_request_is_refused_and_the_next_served(server):
     assert docker.running["admin1"]["Image"] == NEW_ID
 
 
+# ── a service in the other language ──
+
+
+def switched(server, container="ta_engine1"):
+    """A server where the newest release holds the container's Go program, at a closed market."""
+    host, docker, clock, lines = server
+    market(clock, False)
+    pins = read_pins(host.layout.pins)
+    pins[pin_variable(container)] = f"wata-base:{NEW}"
+    write_pins(host.layout.pins, pins)
+    docker.running[container] = docker._container(container, NEW_ID, f"wata-base:{NEW}")
+    in_go(host, container, NEW_ID)
+    return host, docker, clock, lines
+
+
+def test_a_service_is_run_in_go_then_in_python_again_on_the_image_it_runs(server):
+    host, docker, _, lines = switched(server)
+    others = {name: found["Id"] + found["State"]["StartedAt"] for name, found in docker.running.items()}
+    record = host.runtime("ta_engine1", "go")
+    step, = record["steps"]
+    assert record["kind"] == "runtime" and step["state"] == READY
+    assert (step["runtime_before"], step["runtime_after"]) == ("python", "go")
+    assert step["before"] == step["after"] == f"wata-base:{NEW}"
+    # That container alone, its pin beside its image's.
+    ups = [call for call in docker.calls if call[0] == "compose" and call[2][:1] == ("up",)]
+    assert [call[2][-1] for call in ups] == ["ta_engine1"]
+    assert {name for name, found in docker.running.items() if found["Id"] + found["State"]["StartedAt"] != others[name]} \
+        == {"ta_engine1"}
+    assert read_pins(host.layout.pins)["WATA_RUNTIME_TA_ENGINE1"] == "go"
+    assert docker.running["ta_engine1"]["Config"]["Env"] == ["WATA_RUNTIME=go"]
+    assert "ta_engine1: python → go on wata-base:0.61.0" in lines
+    status = {entry["container"]: entry for entry in host.read_status()["containers"]}
+    assert status["ta_engine1"]["runtime"] == "go" and status["ta_engine1"]["kind"] == "unchanged"
+    assert status["trader1"]["runtime"] == "python"
+    assert host.runtime("ta_engine1", "go") == {"steps": []}
+    # Back, by its own command or by undoing the last move.
+    assert host.rollback()["steps"][0]["state"] == READY
+    assert "WATA_RUNTIME_TA_ENGINE1" not in read_pins(host.layout.pins)
+    assert docker.running["ta_engine1"]["Config"]["Env"] == ["WATA_RUNTIME=python"]
+    assert host.runtime("ta_engine1", "go")["steps"][0]["state"] == READY
+    assert host.runtime("ta_engine1", "python")["steps"][0]["state"] == READY
+    assert host.runtimes()["ta_engine1"] == "python"
+
+
+def test_a_change_of_language_waits_for_what_an_apply_waits_for(server):
+    host, docker, clock, _ = switched(server, "trader1")
+    market(clock, True)
+    before = docker.running["trader1"]["State"]["StartedAt"]
+    step, = host.runtime("trader1", "go")["steps"]
+    assert step["state"] == HELD and "market" in step["detail"]
+    market(clock, False)
+    docker.positions = "1"
+    step, = host.runtime("trader1", "go")["steps"]
+    assert step["state"] == HELD and "1 position open" in step["detail"]
+    assert docker.running["trader1"]["State"]["StartedAt"] == before
+    assert host.runtimes()["trader1"] == "python"
+
+
+@pytest.mark.parametrize("how", ["crash", "mute"])
+def test_a_service_that_does_not_work_in_go_goes_back_to_python(server, how):
+    """Even one that runs without being seen at work: it was at work in the language it had."""
+    host, docker, _, _ = switched(server)
+    getattr(docker, how).add(("ta_engine1", "go"))
+    step, = host.runtime("ta_engine1", "go")["steps"]
+    assert step["state"] == ROLLED_BACK and f"back on python on wata-base:{NEW}" in step["detail"]
+    assert docker.running["ta_engine1"]["Config"]["Env"] == ["WATA_RUNTIME=python"]
+    assert docker.running["ta_engine1"]["State"]["Running"] and host.runtimes()["ta_engine1"] == "python"
+
+
+def test_no_container_is_put_in_go_on_an_image_that_holds_no_go_version_of_it(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    step, = host.runtime("trader1", "go", force=True)["steps"]
+    assert step["state"] == HELD and step["detail"] == f"wata-base:{OLD} holds no Go version of it"
+    assert not [call for call in docker.calls if call[0] == "compose" and call[2][:1] == ("up",)]
+    assert host.runtimes()["trader1"] == "python"
+    with pytest.raises(DeployError, match="Not a container of WATA's"):
+        host.runtime("postgres1", "go")
+    with pytest.raises(DeployError, match="Not a language"):
+        host.runtime("trader1", "rust")
+
+
+def test_a_container_in_go_never_moves_to_a_release_without_its_go_version(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    in_go(host, "admin1", OLD_ID)
+    assert host.runtime("admin1", "go")["steps"][0]["state"] == READY
+    record = host.apply()
+    step = next(step for step in record["steps"] if step["container"] == "admin1")
+    assert step["state"] == HELD
+    assert step["detail"] == f"wata-base:{NEW} holds no Go version of it: watadeploy runtime admin1 python first"
+    assert docker.running["admin1"]["Image"] == OLD_ID
+    with pytest.raises(DeployError, match="holds no Go version of it"):
+        host.full(force=True)
+    assert docker.running["admin1"]["Image"] == OLD_ID
+    # Its language kept when the release has it, the image alone moving.
+    in_go(host, "admin1", NEW_ID, **{"cmd/wata/main.go": "g2"})
+    step = next(step for step in host.apply()["steps"] if step["container"] == "admin1")
+    assert step["state"] == READY and "runtime_after" not in step
+    assert docker.running["admin1"]["Config"]["Env"] == ["WATA_RUNTIME=go"] and docker.running["admin1"]["Image"] == NEW_ID
+
+
+def test_a_container_is_compared_in_the_language_it_runs(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    in_go(host, "ta_engine1", OLD_ID, NEW_ID)
+    host.runtime("ta_engine1", "go")
+    kinds = lambda: {step.container: step for step in host.plan()[1]}  # noqa: E731
+    # A file of its Python changed: it runs none of it.
+    change(docker, "src/ta_engine/engine.py", "e2")
+    assert kinds()["ta_engine1"].kind == "unchanged"
+    # A file of its Go changed: it alone is recreated for it.
+    in_go(host, "ta_engine1", NEW_ID, **{"cmd/wata/main.go": "g2"})
+    found = kinds()
+    assert found["ta_engine1"].kind == "change" and found["ta_engine1"].reasons["code"] == ["cmd/wata/main.go"]
+    assert found["trader1"].kind == "unchanged"
+    # The Python it left runs nowhere: another version of it is nothing to say, another Go is optional.
+    in_go(host, "ta_engine1", NEW_ID)
+    docker.manifests[NEW_ID]["platform"].update(digest="p2", go_digest="gp2", go="go1.28.0")
+    found = kinds()
+    assert found["ta_engine1"].kind == "optional" and "Go 1.28.0" in str(found["ta_engine1"].reasons)
+    assert "Python" in str(found["trader1"].reasons)
+
+
+def test_the_admin_waits_for_its_children_in_go_too(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    docker.top["admin1"] = ["/app/bin/wata-admin", "/app/bin/wata-backtest --run x"]
+    assert "backtest" in {step.container: step for step in host.plan()[1]}["admin1"].held
+    docker.top["admin1"] = ["/app/bin/wata-admin", "/app/bin/wata-study"]
+    assert "stud" in {step.container: step for step in host.plan()[1]}["admin1"].held
+
+
+def test_five_changes_of_language_do_not_take_the_place_of_the_applies_a_rollback_may_need(server):
+    host, docker, clock, _ = switched(server)
+    host.apply()
+    docker.images[f"wata-base:{OLD}"] = docker.image(OLD_ID)
+    for language in ("go", "python") * 3:
+        assert host.runtime("ta_engine1", language, dump=False)["steps"][0]["state"] == READY
+    assert "rollback" in host.kept_releases(keep=0)[OLD]["why"]
+
+
+def test_watadeploy_runtime_says_the_languages_and_changes_one(server):
+    host, docker, _, lines = switched(server)
+    assert cli.main(["runtime"], host=host) == 0
+    assert "ta_engine1: python" in lines and "trader1: python" in lines
+    assert cli.main(["runtime", "ta_engine1"], host=host) == 1
+    assert cli.main(["runtime", "ta_engine1", "go"], host=host) == 0
+    lines.clear()
+    assert cli.main(["runtime"], host=host) == 0 and "ta_engine1: go" in lines
+    assert cli.main(["plan"], host=host) == 0
+    assert any(line.startswith("  ta_engine1") and line.endswith("[Go]") for line in lines)
+    docker.mute.add(("ta_engine1", "python"))
+    assert cli.main(["runtime", "ta_engine1", "python"], host=host) == 3
+
+
 def test_prune_keeps_the_newest_and_whatever_is_still_named(server):
     host, docker, _, _ = server
     docker.images["wata-base:0.52.1"] = {"Id": "sha256:" + "d" * 64}
@@ -655,6 +833,17 @@ def test_config_json_checked_against_every_image_in_use(server):
     assert host.read_status()["config"]["images"]
 
 
+def test_config_json_is_checked_by_the_language_that_will_read_it(server):
+    host, docker, _, lines = switched(server)
+    host.runtime("ta_engine1", "go")
+    asked = {(entry["image"], entry["runtime"]): entry["containers"] for entry in host.check_config()}
+    assert asked[(f"wata-base:{NEW}", "go")] == ["ta_engine1"]
+    assert "ta_engine1" not in asked[(f"wata-base:{OLD}", "python")]
+    assert (f"wata-base:{NEW}", "python") in asked  # the newest, as the Python services would read it
+    assert cli.main(["check-config"], host=host) == 0
+    assert f"wata-base:{NEW}, in Go (ta_engine1) accepts it" in lines
+
+
 def test_a_compose_definition_is_compared_without_the_pins_and_with_the_infrastructures_image():
     before = {"image": "wata-base:0.59.1", "environment": ["A=1"], "depends_on": {"x": {}}}
     after = {"image": "wata-base:0.61.0", "environment": ["A=1"], "depends_on": {}}
@@ -707,6 +896,13 @@ def test_the_real_docker_commands_are_the_ones_meant(tmp_path):
     assert docker.psql("SELECT 1") == "3"
     assert seen[-1][0][:4] == ["docker", "exec", "postgres", "psql"]
     assert docker.check_config("wata-base:0.59.1") == (False, "ValueError: Missing required x")
+    docker.check_config("wata-base:0.59.1", "go")
+    assert seen[-1][0] == ["docker", "run", "--rm", "--network", "none", "-v", f"{tmp_path}/etc/config.json:/app/etc/config.json:ro",
+                           "--entrypoint", "/app/bin/watactl", "wata-base:0.59.1", "check-config", "/app/etc/config.json"]
+    docker.check_image("0.59.1")
+    assert seen[-1][0][-2:] == ["-m", "src.release.check"]
+    docker.check_image("0.59.1", ["trader1", "admin1"])
+    assert seen[-1][0][-5:] == ["-m", "src.release.check", "--go-used", "trader1", "admin1"]
     assert docker.processes("admin1") == ["python -u /app/src/admin/__init__.py", "python -u -m src.backtest.run --run x"]
 
 

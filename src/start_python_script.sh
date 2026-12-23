@@ -6,6 +6,26 @@ if [ -z "$WATA_APP_ROLE" ]; then
     exit 1
 fi
 
+# The language the service runs in, which watadeploy pins (watadeploy runtime): Python, or Go, whose program
+# go_build.sh made of cmd/wata-<role>. Never the one for want of the other: a service in the language nobody
+# asked for would be taken for the one that was. exec, for the reason below.
+case "${WATA_RUNTIME:-python}" in
+    "python")
+        ;;
+    "go")
+        program="/app/bin/wata-${WATA_APP_ROLE//_/-}"
+        if [ ! -x "$program" ]; then
+            echo "This image holds no Go version of $WATA_APP_ROLE ($program)."
+            exit 1
+        fi
+        exec "$program"
+        ;;
+    *)
+        echo "Unknown environment variable value for WATA_RUNTIME: $WATA_RUNTIME"
+        exit 1
+        ;;
+esac
+
 # Based on the environment variable value, decide which Python script to run.
 # exec: Python takes this shell's place, so that it receives Docker's stop (SIGTERM). A shell
 # left in between never passes it on, and Docker kills the service after 10 s with nothing
