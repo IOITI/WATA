@@ -700,3 +700,150 @@ def checks(draw, count):
             answer["refused"] = str(refused)
         yield {"in": text({"trades": trades, "days": days, "settings": settings, "asked": asked}), "want": digest(answer),
                "said": answer.get("refused", "")}
+
+
+# ── backtest configurations ──
+
+CONFIGURATIONS = "internal/admin/configurations"
+
+
+def a_request(draw):
+    rule = {
+        "script": {"id": draw.choice(("a1", "a2", None)), "version": draw.choice((1, 2, 2.0, None)), "sha256": draw.choice(("s", "t"))},
+        "libraries": draw.choice(([], None, [{"id": "l2", "version": 1, "sha256": "x"}, {"name": "l10", "version": 2.0, "sha256": "é"},
+                                             {"id": "l1", "version": 10}, "no"], [{"id": "", "name": "n", "sha256": None}], {"a": 1})),
+        "asset": {"provider": "capital", "key": draw.choice(("US100", "us500"))}, "side": draw.choice(("mid", "bid")),
+        "bars": draw.choice(({"type": "range", "range": 60}, {"type": "range", "range": 60.0}, {"type": "time", "timeframe": "1"})),
+        "inputs": draw.choice(([], [{"id": "in_1", "value": 14}, {"id": "in_0", "value": True}, {"value": "é"}],
+                               [{"id": "in_0", "value": [1, {"b": 2, "a": 0.1}]}, {"id": "in_0", "value": 3}, 4])),
+        "alerts": draw.choice(([], [{"title": "In Long", "action": "long"}, {"action": "short"}])),
+        "alert_calls": draw.choice((None, True, False, 0)), "confidence_plot": draw.choice((None, "Confidence")),
+        "name": "not part of it",
+    }
+    kind = draw.choice(("pine", "pine", "pine", "ta_signals", "journal", None))
+    source = draw.choice(({"kind": kind, "rule": rule},) * 8 + ({"kind": kind}, None, "x"))
+    request = {"kind": draw.choice(("run", "sweep")), "indice": draw.choice(("us100", None)), "chart": draw.choice((None, "capital/US100")),
+               "source": source, "from": "2026-10-12", "name": "n", "tags": ["t"]}
+    if draw.random() < 0.5:
+        request["turbos"] = draw.choice(("recorded", "modelled", "", None))
+    if draw.random() < 0.3:
+        request["sweep"] = draw.choice(({"axes": [{"name": "stoploss_percent", "values": [-15, -20.0]}], "held_out": 0.3},
+                                        {"walk_forward": True}, None, []))
+    if draw.random() < 0.2:
+        request[draw.choice(("stress_of", "noise_of", "model_check_of", "forward_of", "calibrated_of", "decomposes"))] = \
+            draw.choice(("20261012-1", "", None, 5))
+    return request
+
+
+def a_settings_document(draw):
+    from src.backtest.settings import BacktestSettings, FIELDS
+
+    if draw.random() < 0.08:
+        return draw.choice((None, {}, {"settings": None}, {"settings": []}, "x"))
+    settings = BacktestSettings().to_dict()
+    for _ in range(draw.choice((0, 0, 1, 1, 2, 5))):
+        field = draw.choice(FIELDS)
+        settings[field.name] = another(draw, field, settings.get(field.name))
+    if draw.random() < 0.2:
+        settings["closed_dates"] = ["25/12/2026"]
+    if draw.random() < 0.1:
+        settings["time_periods"] = [{"start_minute": 480, "end_minute": 600, "scale_percent": 50, "label": "open"}]
+        settings["confidence_bands"] = [{"least": 0, "below": 0.5, "scale_percent": 25.0, "label": "low"}]
+    if draw.random() < 0.15:
+        for name in draw.sample(sorted(settings), 20):
+            del settings[name]
+    if draw.random() < 0.1:
+        settings["a_setting_of_tomorrow"] = 1
+    return {"settings": settings, "changed": {}}
+
+
+@answers(CONFIGURATIONS, "identity", count=45)
+def identities(draw, count):
+    from src.admin import backtest_configurations as bc
+
+    previous: dict = {}
+    for _ in range(count):
+        request, document = a_request(draw), a_settings_document(draw)
+        mine = document.get("settings") if isinstance(document, dict) else None
+        yield {"in": text({"request": request, "settings": document, "other": previous}),
+               "id": bc.configuration_id(request, document), "strategy": bc.strategy_id(request), "base": bc.base_of(request),
+               "differences": digest(bc.differences(mine, previous))}
+        previous = mine
+
+
+@answers(CONFIGURATIONS, "names", count=80)
+def names(draw, count):
+    from src.admin.backtest_configurations import base_name, nightly_window
+
+    for index in range(count):
+        words = draw.choice(("A run", "é  two\twords", "", "  ", "(again)", "x" * 110, "x" * 119, "y" * 121))
+        tail = "".join(draw.choice((" (again)", " (again)", "(again)", " ", " (ag", " (again", " (", " (agains", "z"))
+                       for _ in range(draw.randint(0, 3)))
+        name = None if index == 0 else (words + tail)[: draw.choice((120, 119, 200))]
+        anchor = date(2026, 1, 1) + timedelta(days=draw.randint(0, 800))
+        day, most = anchor + timedelta(days=draw.randint(-5, 500)), draw.choice((365, 1, 0, -3, 731, 30))
+        first, last = nightly_window(anchor, day, most)
+        yield {"name": text([name]), "base": base_name(name), "anchor": anchor.isoformat(), "day": day.isoformat(),
+               "most": most, "window": [first.isoformat(), last.isoformat()]}
+
+
+@answers(CONFIGURATIONS, "store", count=6)
+def stores(draw, count):
+    import shutil
+    import tempfile
+    from pathlib import Path
+
+    from src.admin.backtest_configurations import ConfigurationStore, UnknownConfiguration
+
+    ids = ("0123456789ab", "ffffffffffff", "aaaaaaaaaaaa", "bad", "../etc")
+    for _ in range(count):
+        folder = tempfile.mkdtemp()
+        try:
+            store = ConfigurationStore(folder)
+            steps = []
+            for number in range(draw.randint(5, 25)):
+                what = draw.choice(("name", "nightly", "history", "history", "forget", "entry", "replaced", "spoil"))
+                which = draw.choice(ids[:3] * 4 + ids[3:])
+                step = {"do": what, "id": which}
+                try:
+                    if what == "name":
+                        step["value"] = draw.choice(("Kernel", "é 2", None))
+                        step["got"] = store.update(which, lambda entry: entry.update(name=step["value"]))
+                    elif what == "nightly":
+                        step["value"] = draw.choice((True, False, {}, None))
+                        step["got"] = store.update(which, lambda entry: entry.update(nightly={"on": step["value"]}))
+                    elif what == "history":
+                        step["value"] = {"run": draw.choice(("r1", "r2", f"r{number}", None)), "name": "n", "to": "2026-11-02", "total": 1.5}
+                        store.add_history(which, step["value"])
+                        step["got"] = store.history(which)
+                    elif what == "forget":
+                        wanted = draw.sample(ids[:3], draw.randint(0, 2))
+                        step["value"] = wanted
+                        step["got"] = store.forget(set(wanted))
+                    elif what == "entry":
+                        step["got"] = [store.entry(which), store.nightly_on(which), store.history(which)]
+                    elif what == "replaced":
+                        step["value"] = draw.choice(("r1", "r2", "r5", "absent"))
+                        found = store.replaced(step["value"])
+                        step["got"] = found is not None
+                    else:
+                        step["value"] = draw.choice(("[1]", "{", '{"0123456789ab": 3, "short": {}, "ffffffffffff": {"name": "k"}}'))
+                        Path(folder, "configurations").mkdir(exist_ok=True)
+                        Path(folder, "configurations", "index.json").write_text(step["value"], encoding="utf-8")
+                        step["got"] = store.index()
+                except UnknownConfiguration:
+                    step["got"] = "unknown"
+                step["got"] = text(step["got"])
+                steps.append(step)
+            files = {path.name: path.read_text(encoding="utf-8") for path in sorted(Path(folder, "configurations").glob("*"))} \
+                if Path(folder, "configurations").is_dir() else {}
+            yield {"steps": text(steps), "files": files}
+        finally:
+            shutil.rmtree(folder)
+
+
+@answers(CONFIGURATIONS, "history_kept", count=1)
+def history_kept(draw, count):
+    from src.admin.backtest_configurations import HISTORY_LINES
+
+    yield {"lines": HISTORY_LINES}
