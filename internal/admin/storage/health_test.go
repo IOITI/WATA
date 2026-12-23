@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/health"
+	"github.com/IOITI/wata/internal/disk"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -33,5 +34,39 @@ func TestTheHealthLineFollowsTheLevelAndKeepEndsWithItsContext(t *testing.T) {
 	case <-ended:
 	case <-time.After(5 * time.Second):
 		t.Fatal("kept on")
+	}
+}
+
+func TestWhatTheMadeUpCasesDoNotMeet(t *testing.T) {
+	folder := t.TempDir()
+	at := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
+	watch := watching(folder, at)
+	line := `{"at":"2026-11-16T12:00:00+00:00"}` + "\n"
+	put(t, folder, "disk/samples.jsonl", line)
+	if n := len(watch.samples()); n != 1 {
+		t.Fatal(n)
+	}
+	put(t, folder, "disk/samples.jsonl", line+line)
+	if n := len(watch.samples()); n != 2 {
+		t.Error("the file that changed is not read again", n)
+	}
+	if _, err := watch.Projection(&pyjson.Object{}, []int64{1, 2, 3, 4, 5, 6, 7, 8, 9}); err == nil {
+		t.Error("nine horizons taken")
+	}
+	aDayLate := []disk.Kept{{At: at.Add(24 * time.Hour), Sample: &pyjson.Object{}}}
+	if sampleNear(aDayLate, at) == nil || sampleNear(aDayLate, at.Add(-time.Second)) != nil {
+		t.Error("a sample a day after is the last one taken")
+	}
+	put(t, folder, "disk/latest.json", `{"at":"2026-11-16T01:00:00+00:00"}`)
+	if entry, _ := watch.Health(t.Context()); entry.Status != health.Warning {
+		t.Error("a stopped timer is a warning", entry)
+	}
+	status, err := pyjson.UnmarshalString(`{"installed":["0.9.0","0.8.0","0.7.0","0.6.0","0.5.0","0.4.0","0.3.0"],
+		"containers":[{"version":"0.6.0"}],"last":{"steps":[{"before":"wata-base:0.5.0","after":"wata-base:0.4.0"}]}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := written(releasesToGo(status.(*pyjson.Object), &pyjson.Object{})); got != `[{"version": "0.3.0", "bytes": null}]` {
+		t.Error(got)
 	}
 }
