@@ -124,7 +124,7 @@ func randomMean(baseline *pyjson.Object, spread float64) (float64, bool) {
 	if len(means) == 0 {
 		return 0, false
 	}
-	return pynum.Median(means) + float64(spread*spread)/200, true
+	return pynum.Median(means) + pynum.Pow(spread, 2)/200, true
 }
 
 // seedOf gives a model's draws, the same for the same reference wherever it is made.
@@ -346,7 +346,7 @@ func (d Drawing) Build(blocks [][]float64, baseline *pyjson.Object, runID string
 	horizon := max(leastHorizon, min(mostHorizon, int(pynum.RoundInt(float64(count)/float64(days)*horizonDays))))
 	points := grid(horizon)
 	edge := mu0 > mu1
-	slope := (mu1 - mu0) / float64(sigma*sigma)
+	slope := (mu1 - mu0) / pynum.Pow(sigma, 2)
 	middle := (mu0 + mu1) / 2
 
 	draw := pyrand.NewUnsigned(seedOf(runID))
