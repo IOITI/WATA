@@ -785,3 +785,27 @@ def asked(draw, count):
                                    "text": pick(draw, calibration_file(draw), calibration_file(draw), calibration_file(draw, "ger40"), "{}", "[")}))
         steps.append(("create", given))
         yield played(world, a_told(**more), lambda life, steps=steps: iter(steps), works=False)
+
+
+@answers(RUNS, "digests", count=8)
+def digests(draw, count):
+    """The digest of the code that decides a run's result, over folders that hold some of it and some of the rest."""
+    from src.backtest import figures
+
+    counted = [part for part in figures._CODE if part.endswith(".py")] + [figures._RUNNER]
+    folders = [part for part in figures._CODE if not part.endswith(".py")]
+    others = ["src/admin/backtests.py", "src/trade/rules.py", "src/ta_engine/engine.py", "README.md", "src/ta_engine/runner/check.mjs"]
+    for i in range(count):
+        # Whole once; then with some of it missing, as an image without the runner built has.
+        files = [name for name in counted if not i or draw.random() < 0.9]
+        for folder in folders:
+            files += [f"{folder}/{name}" for name in ("run.py", "figures.py", "Z.py", "a/b.py", "a.py", "a-b.py", "notes.txt", "__pycache__/run.cpython-314.pyc", "é.py")
+                      if not i or draw.random() < 0.8]
+        files += [name for name in others if draw.random() < 0.5]
+        tree = {name: draw.choice(("", "x = 1\n", "# é\n", name)) for name in files}
+        with tempfile.TemporaryDirectory() as root:
+            for name, content in tree.items():
+                os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                with open(os.path.join(root, name), "w", encoding="utf-8") as out:
+                    out.write(content)
+            yield {"tree": tree, "digest": figures.code_digest(root)}
