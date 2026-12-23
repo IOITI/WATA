@@ -1,0 +1,300 @@
+package stream
+
+import (
+	"bytes"
+	"context"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"net"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/saxo"
+)
+
+var _ Client = (*saxo.Client)(nil)
+
+// desk is Saxo's REST API and the login, in these tests: what is asked of them is noted, then done as the test says.
+type desk struct {
+	mu    sync.Mutex
+	asked []string
+	does  func(ctx context.Context, asked string) error // nil for what is done at once
+	token func(ctx context.Context) (string, bool, error)
+}
+
+func (d *desk) ask(ctx context.Context, what string) error {
+	d.mu.Lock()
+	d.asked = append(d.asked, what)
+	d.mu.Unlock()
+	if d.does == nil {
+		return nil
+	}
+	return d.does(ctx, what)
+}
+
+func (d *desk) was() []string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.asked)
+}
+
+func (d *desk) Token(ctx context.Context) (string, bool, error) {
+	if d.token == nil {
+		return "a token", false, nil
+	}
+	return d.token(ctx)
+}
+
+func (d *desk) Subscribe(ctx context.Context, feed saxo.Feed, asked *pyjson.Object) (*pyjson.Object, error) {
+	if err := d.ask(ctx, "subscribe "+asked.Get("ReferenceId").(string)); err != nil {
+		return nil, err
+	}
+	thing := pyjson.Obj("PositionId", "7001", "PositionBase", pyjson.Obj("Amount", 10, "Status", "Open"))
+	if feed == saxo.InfoPriceFeed {
+		thing = pyjson.Obj("Uic", int64(211), "Quote", pyjson.Obj("Bid", 5.07))
+	}
+	return pyjson.Obj("Snapshot", pyjson.Obj("Data", []any{thing})), nil
+}
+
+func (d *desk) Unsubscribe(ctx context.Context, _ saxo.Feed, _, reference string) error {
+	return d.ask(ctx, strings.TrimSpace("unsubscribe "+reference))
+}
+
+func (d *desk) Authorise(ctx context.Context, _, token string) error {
+	return d.ask(ctx, "authorise "+token)
+}
+
+// streaming makes a stream of a desk's, whose connections do as they are told, one after the other.
+func streaming(t *testing.T, o Options, connections ...connection) (*Stream, *bytes.Buffer) {
+	t.Helper()
+	log := &bytes.Buffer{}
+	o.Environment, o.Log = somewhere, slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	if o.RetryAfter == 0 {
+		o.RetryAfter, o.RetryAtMost = time.Second, time.Minute
+	}
+	if o.AuthoriseEvery == 0 {
+		o.AuthoriseEvery = time.Hour
+	}
+	s, names, began := New(o), 0, time.Now()
+	s.name = func(prefix string) string {
+		names++
+		return prefix + "-" + string(rune('0'+names))
+	}
+	s.dial = func(context.Context, string, string) (net.Conn, error) {
+		if len(connections) == 0 {
+			return nil, errors.New("Saxo is not there")
+		}
+		does := connections[0]
+		connections = connections[1:]
+		ours, theirs := net.Pipe()
+		t.Cleanup(func() { _ = theirs.Close() })
+		go (&standIn{wire: theirs, does: does, began: began, writing: make(chan struct{}, 1)}).serve()
+		return ours, nil
+	}
+	return s, log
+}
+
+// running runs a stream, and gives what waits for its end.
+func running(t *testing.T, s *Stream) (over func() time.Duration) {
+	t.Helper()
+	began := time.Now()
+	ended := make(chan time.Duration, 1)
+	go func() {
+		s.Run(t.Context())
+		ended <- time.Since(began)
+	}()
+	return func() time.Duration { return <-ended }
+}
+
+func TestAStreamStoppedBeforeItRunsNeverDoes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &desk{}
+		s, log := streaming(t, Options{Client: saxo})
+		s.Stop(t.Context())
+		s.Run(t.Context())
+		s.Stop(t.Context())
+		if len(saxo.was()) > 0 || log.Len() > 0 || s.Connected() || !s.LastHeard().IsZero() {
+			t.Error(saxo.was(), log)
+		}
+	})
+}
+
+func TestAStopEndsTheWaitForAnotherConnection(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, log := streaming(t, Options{Client: &desk{}, RetryAfter: 30 * time.Second, RetryAtMost: 30 * time.Second})
+		over := running(t, s)
+		time.Sleep(5 * time.Second)
+		s.Stop(t.Context())
+		if took := over(); took != 5*time.Second {
+			t.Error("it ended after", took)
+		}
+		if !strings.Contains(log.String(), "logger=src.saxo_streaming.client") || strings.Count(log.String(), "Connecting to Saxo") != 1 {
+			t.Error(log)
+		}
+	})
+}
+
+// What is asked of Saxo as the stream stops is not waited for, be it the login's token, for which a lapsed login waits for
+// minutes.
+func TestAStopEndsWhatIsBeingAsked(t *testing.T) {
+	never := func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	for _, one := range []struct {
+		what  string
+		saxo  *desk
+		wants []string // what is asked, whole
+	}{
+		{"the token of a connection", &desk{token: func(ctx context.Context) (string, bool, error) { return "", false, never(ctx) }}, nil},
+		{"the positions", &desk{does: func(ctx context.Context, asked string) error {
+			if asked == "subscribe pos-2" {
+				return never(ctx)
+			}
+			return nil
+		}}, []string{"subscribe pos-2"}},
+		{"prices", &desk{does: func(ctx context.Context, asked string) error {
+			if asked == "subscribe long" {
+				return never(ctx)
+			}
+			return nil
+		}}, []string{"subscribe pos-2", "subscribe long", "unsubscribe"}},
+	} {
+		t.Run(one.what, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				nothing := func(context.Context, []saxo.Position) error { return nil }
+				s, log := streaming(t, Options{Client: one.saxo, Positions: nothing}, connection{Opens: "yes"})
+				if err := s.Follow(t.Context(), []Subscription{{Reference: "long", AssetType: "MiniFuture", UICs: []int{211}}}); err != nil {
+					t.Error(err)
+				}
+				over := running(t, s)
+				time.Sleep(5 * time.Second)
+				s.Stop(t.Context())
+				if took := over(); took != 5*time.Second {
+					t.Error("it ended after", took)
+				}
+				if got := one.saxo.was(); !slices.Equal(got, one.wants) {
+					t.Errorf("%q was asked, not %q", got, one.wants)
+				}
+				if strings.Contains(log.String(), "context canceled") {
+					t.Error("a stop is no error:", log)
+				}
+			})
+		})
+	}
+}
+
+// A stream whose context ends leaves its connection and its subscriptions, until Stop.
+func TestAStreamEndsWithItsContext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &desk{}
+		s, log := streaming(t, Options{Client: saxo, Prices: func(context.Context, Prices) error { return nil }}, connection{Opens: "yes"})
+		_ = s.Follow(t.Context(), []Subscription{{Reference: "long", AssetType: "MiniFuture", UICs: []int{211}}})
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
+		s.Run(ctx)
+		if active, wanted := s.Subscriptions(); !s.Connected() || active != 1 || wanted != 1 {
+			t.Error(s.Connected(), active, wanted)
+		}
+		s.Stop(t.Context())
+		if active, wanted := s.Subscriptions(); s.Connected() || active != 0 || wanted != 1 || !slices.Equal(saxo.was(), []string{"subscribe long", "unsubscribe"}) {
+			t.Error(s.Connected(), active, wanted, saxo.was())
+		}
+		if !strings.Contains(log.String(), "WebSocket closed gracefully.") {
+			t.Error(log)
+		}
+	})
+}
+
+// A login that waits for its code holds up the reading of the stream, never what the positions are for: selling them.
+func TestATokenThatTakesLongDoesNotHoldThePositions(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		lapsed := make(chan struct{})
+		saxoAPI := &desk{}
+		saxoAPI.token = func(ctx context.Context) (string, bool, error) {
+			if len(saxoAPI.was()) == 0 {
+				return "a token", false, nil
+			}
+			select {
+			case <-lapsed:
+				return "another", true, nil
+			case <-ctx.Done():
+				return "", false, ctx.Err()
+			}
+		}
+		told := make(chan int, 9)
+		s, _ := streaming(t, Options{Client: saxoAPI, Positions: func(_ context.Context, held []saxo.Position) error {
+			told <- len(held)
+			return nil
+		}}, connection{Opens: "yes", Then: []event{{3000, "frame", messageOf("_resetsubscriptions", "{}")}}})
+		over := running(t, s)
+		time.Sleep(time.Minute) // the reset waits for a token
+		if n := <-told; n != 1 || len(told) > 0 {
+			t.Error("positions told:", n)
+		}
+		if gone := s.Forget("7001", "7002"); !slices.Equal(gone, []string{"7001"}) {
+			t.Error(gone)
+		}
+		synctest.Wait()
+		if len(told) != 1 || <-told != 0 {
+			t.Error("a position sold meanwhile was not told")
+		}
+		close(lapsed)
+		synctest.Wait()
+		if got := saxoAPI.was(); !slices.Equal(got, []string{"subscribe pos-2", "unsubscribe pos-2", "subscribe pos-3"}) || <-told != 1 {
+			t.Error(got)
+		}
+		s.Stop(t.Context())
+		over()
+	})
+}
+
+// What the service does with its positions is told that the stream ends, and Stop waits for it: a sale is not left half done.
+func TestWhatTheServiceDoesEndsBeforeTheStream(t *testing.T) {
+	for _, asked := range []string{"stop", "_disconnect"} {
+		t.Run(asked, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				does := connection{Opens: "yes"}
+				if asked == "_disconnect" {
+					does.Then = []event{{5000, "frame", messageOf("_disconnect", "{}")}, {5001, "frame", messageOf("_heartbeat", "{}")}}
+				}
+				ended := time.Time{}
+				s, log := streaming(t, Options{Client: &desk{}, Positions: func(ctx context.Context, _ []saxo.Position) error {
+					<-ctx.Done()
+					time.Sleep(2 * time.Second)
+					ended = time.Now()
+					return errors.New("the stream ended meanwhile")
+				}}, does)
+				began := time.Now()
+				over := running(t, s)
+				if asked == "_disconnect" {
+					if took := over(); took != 5001*time.Millisecond {
+						t.Error("it ended after", took)
+					}
+				} else {
+					time.Sleep(5001 * time.Millisecond)
+				}
+				s.Stop(t.Context())
+				if at := ended.Sub(began); at != 7001*time.Millisecond || !time.Now().Equal(ended) {
+					t.Error("it ended after", at, "and the stream after", time.Since(began))
+				}
+				if strings.Contains(log.String(), "callback") {
+					t.Error("a stop is no error:", log)
+				}
+			})
+		})
+	}
+}
+
+// messageOf is what Saxo says under a reference, as a connection's script holds it.
+func messageOf(reference, payload string) string {
+	said := []byte{7, 0, 0, 0, 0, 0, 0, 0, 0, 0, byte(len(reference))}
+	said = append(append(said, reference...), 0, byte(len(payload)), 0, 0, 0)
+	return hex.EncodeToString(append(said, payload...))
+}

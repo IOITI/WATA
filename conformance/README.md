@@ -69,6 +69,12 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 - `fakes/clock.py` makes any hour of any day come when a test wants it: `clock.shows(moment)`, for a service started with
   `clock.environment` by the runtime of the fixture `led`. What lasts a second still lasts one.
 - `fakes/docker.py` is Docker's Engine at a socket, and never the real one.
+- `fakes/saxo.py` is a Saxo with one account and the turbos a test gives it: its login, its REST API and its streams. The
+  Python is led to it by `run_python.py`. The Go is only when it is built with the tag `conformance`, as `conftest.py` does,
+  and then never reaches Saxo; a program that is shipped has no variable that could send an order elsewhere.
+- `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of
+  Saxo (`services/test_saxo.py`), in the place of a service (`Place.start("trader", program="saxo")`). A driver in Go
+  exists for the tag `conformance` alone.
 
 ## 4. How long it takes today
 

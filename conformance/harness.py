@@ -34,6 +34,8 @@ PYTHON = {
     "trader": "src/trader/__init__.py",
     "position_monitor": "src/position_monitor/__init__.py",
     "admin": "src/admin/__init__.py",
+    # No service, but what the services ask of Saxo, one thing at a time.
+    "saxo": "conformance/drivers/saxo.py",
 }
 
 
@@ -199,11 +201,12 @@ class Place:
         config["trade"]["rules"] += [{"rule_name": name, "rule_type": name, "rule_config": rule} for name, rule in rules.items() if name not in known]
         return config
 
-    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None,
+    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None, program: str = "",
               runtime: Runtime | None = None, within: str = ROOT) -> Service:
         """
-        The service, started on the configuration with ``changes``; ``within`` a folder, where it finds what it looks
-        for in its image's /app without a setting that names it.
+        The service, started on the configuration with ``changes``. ``program`` runs another one in its place, with its role
+        and its key; ``runtime`` in another language than the others; ``within`` a folder, where it finds what it looks for
+        in its image's /app without a setting that names it.
         """
         number, config = len(self.services), self.configured(changes or {})
         config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
@@ -226,7 +229,7 @@ class Place:
             around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
-                (runtime or self.runtime).command(role, port), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+                (runtime or self.runtime).command(program or role, port), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
             )
         self.services.append(service)
         return service
