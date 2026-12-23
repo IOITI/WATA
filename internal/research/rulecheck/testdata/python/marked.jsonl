@@ -1,0 +1,60 @@
+{"values": "[]", "want": 0}
+{"values": "[null, NaN]", "want": 1}
+{"values": "[NaN, false, 0, \"x\", null, 1.5]", "want": 3}
+{"values": "[-2, true, -2, NaN, true, null]", "want": 5}
+{"values": "[0, 0]", "want": 2}
+{"values": "[\"x\"]", "want": 0}
+{"values": "[null, 0]", "want": 1}
+{"values": "[0]", "want": 1}
+{"values": "[true, NaN, 0, 1.5, NaN, false]", "want": 5}
+{"values": "[\"x\", NaN, null, false]", "want": 1}
+{"values": "[-2]", "want": 1}
+{"values": "[null, 1.5, -2, null]", "want": 2}
+{"values": "[true, false, 0, NaN, 1.5, 1.5]", "want": 5}
+{"values": "[-2, 1.5, NaN, 1.5]", "want": 4}
+{"values": "[NaN, null, false, \"x\", NaN, false]", "want": 2}
+{"values": "[NaN, \"x\"]", "want": 1}
+{"values": "[]", "want": 0}
+{"values": "[false, -2, NaN, NaN]", "want": 3}
+{"values": "[0, -2, null, 0, -2]", "want": 4}
+{"values": "[false, \"x\", false, 1.5, false]", "want": 1}
+{"values": "[false, 1.5, 0, true]", "want": 3}
+{"values": "[NaN, 0, NaN, -2]", "want": 4}
+{"values": "[false, null, 0]", "want": 1}
+{"values": "[-2, false, false, -2]", "want": 2}
+{"values": "[\"x\", false, false, false]", "want": 0}
+{"values": "[false]", "want": 0}
+{"values": "[1.5, true, 0, NaN]", "want": 4}
+{"values": "[null, 1.5, null, null]", "want": 1}
+{"values": "[true]", "want": 1}
+{"values": "[-2, 1.5, 0, 1.5, 0, null]", "want": 5}
+{"values": "[true, true]", "want": 2}
+{"values": "[null, true, 0]", "want": 2}
+{"values": "[0]", "want": 1}
+{"values": "[\"x\"]", "want": 0}
+{"values": "[1.5, true, -2]", "want": 3}
+{"values": "[0, -2, -2]", "want": 3}
+{"values": "[\"x\"]", "want": 0}
+{"values": "[1.5, -2, null, true]", "want": 3}
+{"values": "[1.5, 1.5, NaN, null, -2, \"x\"]", "want": 4}
+{"values": "[0, -2, true, 1.5, null, false]", "want": 4}
+{"values": "[]", "want": 0}
+{"values": "[1.5, -2, 0, -2, null]", "want": 4}
+{"values": "[1.5, -2, 1.5]", "want": 3}
+{"values": "[NaN, \"x\", false]", "want": 1}
+{"values": "[true, NaN, \"x\", 1.5]", "want": 3}
+{"values": "[-2, NaN, \"x\", -2]", "want": 3}
+{"values": "[1.5, \"x\"]", "want": 1}
+{"values": "[null, null, false, null]", "want": 0}
+{"values": "[null, -2, NaN, \"x\", true]", "want": 3}
+{"values": "[1.5]", "want": 1}
+{"values": "[-2]", "want": 1}
+{"values": "[null, true, \"x\", true]", "want": 2}
+{"values": "[true, true, 1.5, \"x\"]", "want": 3}
+{"values": "[]", "want": 0}
+{"values": "[\"x\", 1.5, 1.5, 0, true, null]", "want": 4}
+{"values": "[true, null, \"x\", 0]", "want": 2}
+{"values": "[null, 0]", "want": 1}
+{"values": "[-2, false]", "want": 1}
+{"values": "[null, 1.5, false, \"x\", 1.5, -2]", "want": 3}
+{"values": "[]", "want": 0}

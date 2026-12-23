@@ -58,6 +58,18 @@ func part(of *pyjson.Object, name string) *pyjson.Object {
 	return object
 }
 
+// item is what an object holds under a name, which must be there.
+func item(of any, name string) (any, error) {
+	object, is := of.(*pyjson.Object)
+	if !is {
+		return nil, noParts(of)
+	}
+	if !object.Has(name) {
+		return nil, &odd{"KeyError", pytext.Repr(name)}
+	}
+	return object.Get(name), nil
+}
+
 // object is an answer that is one object, nil when there is none.
 func object(answered any) (*pyjson.Object, error) {
 	object, is := answered.(*pyjson.Object)

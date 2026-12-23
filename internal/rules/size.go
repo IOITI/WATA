@@ -43,7 +43,13 @@ type Size struct {
 // Scale is the share of the funds an entry is given, by the minute of the trading zone's day and the signal's
 // confidence.
 func (s *Size) Scale(minute int, confidence *float64) float64 {
-	return s.hourPercent(minute) / 100 * (s.confidencePercent(confidence) / 100)
+	hour, sure := s.Shares(minute, confidence)
+	return hour * sure
+}
+
+// Shares are the two that Scale is made of: what the hour gives, and what the confidence does.
+func (s *Size) Shares(minute int, confidence *float64) (hour, sure float64) {
+	return s.hourPercent(minute) / 100, s.confidencePercent(confidence) / 100
 }
 
 func (s *Size) hourPercent(minute int) float64 {

@@ -205,9 +205,14 @@ func (e *Entry) Account(value, peak float64) *Refusal {
 		return nil
 	}
 	if reason := e.Guard.Trip(value, peak); reason != "" {
-		return refuse(GuardedAccount, "Breaking trading rule: %s: new entries are paused until the operator resumes them.", reason)
+		return Tripped(reason)
 	}
 	return nil
+}
+
+// Tripped is the refusal of the entry at which the account guard tripped, for the reason it gave.
+func Tripped(reason string) *Refusal {
+	return refuse(GuardedAccount, "Breaking trading rule: %s: new entries are paused until the operator resumes them.", reason)
 }
 
 // AlreadyOpen is the refusal of an entry while a position of its direction is held.

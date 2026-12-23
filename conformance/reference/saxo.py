@@ -364,6 +364,27 @@ def lists(draw, count):
         yield case
 
 
+@answers(SAXO, "accounts", count=40)
+def accounts(draw, count):
+    """The account WATA trades on, the first Saxo tells of, or what the services stop with when it is not there."""
+    from src.trader import get_account_info_async
+
+    class Answering:
+        async def request(self, _):
+            return json.loads(body)
+
+    odd = (None, 7, {}, {"Data": None}, {"Data": 7}, {"Data": []}, {"Data": [None]}, {"Data": [{}]})
+    for i in range(count):
+        told = [{name: value for name, value in (("AccountId", f"{n}/2EUR"), ("AccountKey", draw.choice(A_KEY)), ("ClientId", "12"), ("ClientKey", CLIENT))
+                 if draw.random() < 0.95} for n in range(draw.choice((1, 1, 2, 3)))]
+        body, account, error = json.dumps(odd[i] if i < len(odd) else {"Data": told}), [""] * 4, ""
+        try:
+            account = list(asyncio.run(get_account_info_async(Answering())))
+        except Exception as why:
+            error = failure(why)
+        yield {"body": body, "account": account, "error": error}
+
+
 @answers(SAXO, "balances", count=80)
 def balances(draw, count):
     """The spending power and the total value of a balance, or why there is none."""
@@ -945,7 +966,10 @@ def cuts(draw, count):
 
 @answers(SAXO, "headers", count=1)
 def headers(draw, count):
-    """What goes with each kind of request, in both versions of HTTP: names and values, in the order of the names."""
+    """
+    What goes with each kind of request, in both versions of HTTP: names and values, in the order of the names; and with the
+    one after an answer that gave a cookie.
+    """
     import types
 
     import h2.config
@@ -956,12 +980,13 @@ def headers(draw, count):
 
     calls = the_calls()
 
-    async def in_the_open(reader, writer, heard):
-        head = (await reader.readuntil(b"\r\n\r\n")).decode().split("\r\n")
-        heard.append([line.split(": ", 1) for line in head[1:-2]])
-        if "authorize" in head[0]:
-            heard[-1].append([":request", head[0]])
-        writer.write(sized("{}").encode())
+    async def in_the_open(reader, writer, heard, cookie):
+        while True:
+            head = (await reader.readuntil(b"\r\n\r\n")).decode().split("\r\n")
+            heard.append([line.split(": ", 1) for line in head[1:-2]])
+            if "authorize" in head[0]:
+                heard[-1].append([":request", head[0]])
+            writer.write(sized("{}", headers=f"Set-Cookie: {cookie}\r\n" if cookie else "").encode())
 
     async def authorise(place):
         """A stream's authorisation, on a connection of its own."""
@@ -976,7 +1001,7 @@ def headers(draw, count):
             again.cancel()
             await asyncio.wait([again])
 
-    async def in_http2(reader, writer, heard):
+    async def in_http2(reader, writer, heard, _):
         server = h2.connection.H2Connection(config=h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
         server.initiate_connection()
         while not heard:
@@ -986,27 +1011,29 @@ def headers(draw, count):
                     server.send_headers(event.stream_id, [(":status", "200")], end_stream=True)
             writer.write(server.data_to_send())
 
-    async def left(call, secure, context):
+    async def left(call, secure, context, cookie=""):
         heard = []
 
         async def serve(reader, writer):
-            with contextlib.suppress(asyncio.IncompleteReadError):  # the loop of authorisations ended as it connected
-                await (in_http2 if secure else in_the_open)(reader, writer, heard)
+            with contextlib.suppress(asyncio.IncompleteReadError, ConnectionError):  # nothing more is asked over it
+                await (in_http2 if secure else in_the_open)(reader, writer, heard, cookie)
             writer.close()
 
         server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context if secure else None)
         place = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
         services = services_with(lambda: "a.token")
-        with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": f"{'https' if secure else 'http'}://{place}"}})), contextlib.suppress(Exception):
-            if call == "authorise":
-                await authorise(f"http://{place}")
-            else:
-                await calls[call][1](services)
-        await services["client"].close()
+        with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": f"{'https' if secure else 'http'}://{place}"}})):
+            for _ in range(2 if cookie else 1):
+                with contextlib.suppress(Exception):
+                    await (authorise(f"http://{place}") if call == "authorise" else calls[call][1](services))
+            await services["client"].close()
         server.close()
-        return sorted([name.lower(), "an id" if name.lower() == "x-request-id" else value.replace(place, "SAXO")] for name, value in heard[0])
+        asked = heard[1 if cookie else 0]
+        return sorted([name.lower(), "an id" if name.lower() == "x-request-id" else value.replace(place, "SAXO")] for name, value in asked)
 
     with certified() as context, lines_of(FACADE, WIRE, "src.saxo_streaming.client"):
         for call in ("positions", "session", "full", "market", "cancel", "watch quotes", "leave quote", "authorise"):
             for secure in (False, True)[:2 - (call == "authorise")]:
-                yield {"call": call, "secure": secure, "headers": asyncio.run(left(call, secure, context))}
+                yield {"call": call, "secure": secure, "cookie": "", "headers": asyncio.run(left(call, secure, context))}
+        for cookie in ("a=1; Path=/; HttpOnly", "a=1; Max-Age=0", "a=1; Path=/elsewhere", "a=1; Domain=saxo.example"):
+            yield {"call": "positions", "secure": False, "cookie": cookie, "headers": asyncio.run(left("positions", False, context, cookie))}

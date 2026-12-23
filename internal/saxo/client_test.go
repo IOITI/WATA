@@ -232,15 +232,8 @@ func placed(ctx context.Context, c *Client, id string, order *pyjson.Object, idO
 // calls are what the services ask of Saxo, by the names the questions give them.
 var calls = map[string]func(ctx context.Context, c *Client, id string) (string, error){
 	"account": func(ctx context.Context, c *Client, _ string) (string, error) {
-		accounts, err := c.Accounts(ctx)
-		if err != nil {
-			return "", err
-		}
-		if len(accounts) == 0 {
-			return "", errors.New("no account")
-		}
-		first := accounts[0]
-		return written([]string{first.ClientID, first.ClientKey, first.ID, first.Key}), nil
+		a, err := c.Account(ctx)
+		return written([]string{a.ClientID, a.ClientKey, a.ID, a.Key}), err
 	},
 	"positions": func(ctx context.Context, c *Client, _ string) (string, error) {
 		positions, err := c.Positions(ctx, ours)

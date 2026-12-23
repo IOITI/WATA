@@ -74,7 +74,7 @@ type Stream struct {
 	moved       bool               // the positions changed, and it is not said yet
 	reauthorise context.CancelFunc // ends what gives Saxo the token of this connection
 
-	telling turn // of who changes the prices of a subscription and tells them: taken before mu
+	telling turn // of who tells prices: taken before mu
 
 	mu      sync.Mutex
 	end     context.CancelFunc // ends Run
