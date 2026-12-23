@@ -3,6 +3,8 @@ Studies made up from a seed, each made by the Python (``src.research.study``) an
 file, to the byte but for the times a run took, and the exit code. They compare the two languages, whatever --runtime says.
 """
 
+import base64
+import io
 import json
 import os
 import random
@@ -77,8 +79,12 @@ def studies(made) -> dict[str, tuple[str, dict]]:
     ids, both = made["ids"], {"from": "2026-10-13", "to": "2026-10-14"}
     one_day = {"from": "2026-10-14"}
     tested = {"asset": "capital/US100", "from": "2026-10-13", "to": "2026-10-14"}
-    trades = [{"id": 1, "direction": "long", "result_percent": 1.25, "in": "2026-10-14T10:00:05Z", "out": "2026-10-14T10:31:00Z",
-               "asset_in": 25000.0, "asset_out": 25031.5, "exit_reason": "Take profit", "signal_id": "abc"}]
+    trades = [{"id": number, "direction": direction, "performance_percent": result, "signal_id": "abc",
+               "max_performance_percent": 2.0, "min_performance_percent": -1.0,
+               "entry": {"filled_at": entry, "asset_price": bought}, "exit": {"filled_at": out, "asset_price": sold, "reason": "Stop"}}
+              for number, direction, result, entry, bought, out, sold in (
+                  (1, "long", 1.25, "2026-10-14T10:00:05Z", 25200.0, "2026-10-14T10:31:00Z", 25231.5),
+                  (2, "short", -0.84, "2026-10-14T10:40:00Z", 25150.0, "2026-10-14T10:52:30Z", 25100.25))]
     return {
         "check a saved script": ("check", {"script": {"id": ids["Cross"]}}),
         "check a library": ("check", {"script": {"id": ids["Bands"]}}),
@@ -124,6 +130,11 @@ def studies(made) -> dict[str, tuple[str, dict]]:
         "view a day without bars": ("view", {"asset": "capital/US100", "day": "2026-10-18", "view": bounds(date(2026, 10, 18)),
                                              "picture": False}),
         "view too many rows": ("view", {"rows": 1000}),
+        "picture of a script": ("view", {**cross(made), "day": "2026-10-14", "view": bounds(date(2026, 10, 14)), "trades": trades}),
+        "picture zoomed with a pane": ("view", {**cross(made), "day": "2026-10-14", "plots": ["Mid", "Strength"],
+                                                "view": [bounds(date(2026, 10, 14))[0] + 3600, bounds(date(2026, 10, 14))[0] + 7200],
+                                                "trades": trades}),
+        "picture of prices": ("view", {"asset": "capital/US100", "day": "2026-10-14", "view": bounds(date(2026, 10, 14)), "bars": "15"}),
     }
 
 
@@ -175,6 +186,9 @@ def answers(made, tmp_path_factory) -> dict[str, list]:
 
 
 def timeless(text: str | None) -> str | None:
+    """The answer but for what each run has of its own: its times, and the bytes of its picture (compared apart)."""
+    if text is not None:
+        text = re.sub(r'"png": "[^"]*"', '"png": ""', text)
     return None if text is None else re.sub(r'"(milliseconds|seconds)": [0-9.]+', r'"\1": 0', text)
 
 
@@ -187,3 +201,38 @@ def test_both_languages_answer_alike(answers, name):
         pytest.fail(f"from character {at}:\n  Python …{theirs[max(0, at - 200):at + 120]}…\n  Go     …{ours[max(0, at - 200):at + 120]}…")
     assert theirs == ours, said
     assert theirs_code == our_code, said
+
+
+# What is drawn in these colours is the same in both pictures, a pixel aside: the grid, the candles, the marks, the plots
+# and the trades. Texts are in a font of their own, so their colours are not held.
+DRAWN = {"grid": (232, 234, 238), "up": (22, 150, 136), "down": (220, 68, 68), "blue": (0, 114, 178),
+         "orange": (230, 159, 0), "won": (0, 128, 96)}
+
+
+@pytest.mark.parametrize("name", [name for name in studies({"ids": dict.fromkeys(("Cross", "Bands", "Maths"), ""), "rule": ""})
+                                  if name.startswith("picture")])
+def test_both_pictures_show_the_same(answers, name):
+    from PIL import Image, ImageChops, ImageFilter
+
+    pictures = [json.loads(text)["picture"] for text in answers[name][2:4]]
+    drawn = [base64.b64decode(one["png"]) for one in pictures]
+    theirs, ours = (Image.open(io.BytesIO(png)).convert("RGB") for png in drawn)
+    assert theirs.size == ours.size
+    assert len(drawn[1]) < 1.5 * len(drawn[0]) + 4096, f"{len(drawn[1])} bytes against {len(drawn[0])}"
+
+    def mask(image, colour):
+        # The palettes round a colour, each its own way.
+        far = ImageChops.difference(image, Image.new("RGB", image.size, colour))
+        red, green, blue = far.split()
+        worst = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        return worst.point(lambda value: 255 if value <= 6 else 0)
+
+    for label, colour in DRAWN.items():
+        for one, other in ((theirs, ours), (ours, theirs)):
+            # Under the legend's line, and left of the prices: what holds no words but the labels.
+            box = (12, 50, 1280 - 86, 720 - 30)
+            found = mask(one, colour).crop(box)
+            near = mask(other, colour).crop(box).filter(ImageFilter.MaxFilter(3))
+            total = found.histogram()[255]
+            missing = ImageChops.subtract(found, near).histogram()[255]
+            assert missing <= max(40, 0.04 * total), f"{label}: {missing} of {total} pixels are in one picture only"
