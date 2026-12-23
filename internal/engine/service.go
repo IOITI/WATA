@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,38 +38,37 @@ const (
 
 // Run is the service, a program.Service.
 func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
-	version := program.Version()
-	log.Info(fmt.Sprintf("--- Starting WATA TA Engine v%s ---", version))
-	defer log.Info("--- Shutting down WATA TA Engine ---")
+	version, own := program.Version(), logging.Named(log.Logger, "__main__")
+	own.Info("--- Starting WATA TA Engine v" + version + " ---")
 	db, err := postgres.Open(postgres.Address(c), postgres.Options{Min: 1, Max: 2}, log.Logger)
 	if err != nil {
-		return critical(ctx, log, nil, err)
+		return over(ctx, own, nil, err)
 	}
 	defer db.Close()
 	if err := db.CreateEngineTables(ctx); err != nil {
-		return critical(ctx, log, nil, err)
+		return over(ctx, own, nil, err)
 	}
 	settings, err := pine.ReadEngineSettings(c)
 	node, there := runner.FindNode(pine.Node)
 	script := filepath.Join(program.Root(), "src", "ta_engine", "runner", "runner.mjs")
-	idle := idleEngine{db, version, log}
+	idle := idleEngine{db, version, own}
 	switch {
 	case err != nil:
 		idle.run(ctx, "invalid_config", fmt.Sprintf("Invalid configuration of the TA engine: %v.", err))
-		return nil
+		return over(ctx, own, nil, nil)
 	case !settings.Enabled:
 		idle.run(ctx, "disabled", "The TA engine is switched off (trade.config.ta_engine.enabled).")
-		return nil
+		return over(ctx, own, nil, nil)
 	case !there:
 		idle.run(ctx, "no_runner", "No Node in this image: nothing can run.")
-		return nil
+		return over(ctx, own, nil, nil)
 	case !isFile(script):
 		idle.run(ctx, "no_runner", "No the Pine runner (built by package.sh) in this image: nothing can run.")
-		return nil
+		return over(ctx, own, nil, nil)
 	}
 	credentials := program.Credentials(role, db, c, log)
 	if _, err := credentials.Read(ctx); err != nil {
-		return critical(ctx, log, nil, err)
+		return over(ctx, own, nil, err)
 	}
 	operator := telegram.NewSender(c, log.Logger)
 	defer operator.Close()
@@ -77,7 +77,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 
 	e, err := newEngine(settings)
 	if err != nil {
-		return critical(ctx, log, operator, err)
+		return over(ctx, own, operator, err)
 	}
 	e.version, e.log = version, logging.Named(log.Logger, "src.ta_engine.engine")
 	e.sources = rules.SourcesFrom(c.Value(rules.SignalSourcesPath))
@@ -102,20 +102,21 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	options.FirstStopped = true
 	e.shadow = shadowSlot(runner.New(command, options), settings)
 
-	log.Info(fmt.Sprintf(
+	own.Info(fmt.Sprintf(
 		"TA Engine startup complete: rules from %s, %d day(s) of history, restart at %s UTC, measures kept %d day(s).",
-		filepath.Join(folder, "rules.json"), settings.HistoryDays, settings.RestartTime, settings.MonitoringDays,
+		folder, settings.HistoryDays, settings.RestartTime, settings.MonitoringDays,
 	))
-	e.serve(ctx)
+	e.serve(ctx, func() { _ = over(ctx, own, operator, nil) })
 	return nil
 }
 
-// serve runs the engine until ctx ends, then lets go of what it holds.
-func (e *engine) serve(ctx context.Context) {
+// serve runs the engine until ctx ends, says so, then lets go of what it holds.
+func (e *engine) serve(ctx context.Context, say func()) {
 	writing, end := context.WithCancel(context.WithoutCancel(ctx))
 	var writer sync.WaitGroup
 	writer.Go(func() { e.measured.run(writing) })
 	e.run(ctx)
+	say()
 	e.measured.flush(flushWithin)
 	end()
 	writer.Wait()
@@ -149,14 +150,18 @@ func internalToken(ctx context.Context, credentials *vault.Reader) (string, erro
 	return token, nil
 }
 
-// critical says what the engine could not start without: in the log, and to the operator once there is a way to.
-func critical(ctx context.Context, log *logging.Log, operator *telegram.Sender, err error) error {
-	log.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
-	if operator != nil {
+// over says that the service ends, and what it could not start without: in the log, and to the operator once there is a way
+// to.
+func over(ctx context.Context, log *slog.Logger, operator *telegram.Sender, err error) error {
+	if err != nil {
+		log.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
+	}
+	if err != nil && operator != nil {
 		telling, end := context.WithTimeout(ctx, tellWithin)
 		defer end()
 		_ = operator.Send(telling, "TA Engine CRITICAL FAILURE: "+err.Error())
 	}
+	log.Info("--- Shutting down WATA TA Engine ---")
 	return err
 }
 
@@ -172,7 +177,7 @@ type idleEngine struct {
 		WriteEngineState(ctx context.Context, state postgres.EngineState) error
 	}
 	version string
-	log     *logging.Log
+	log     *slog.Logger
 }
 
 func (i idleEngine) run(ctx context.Context, state, why string) {

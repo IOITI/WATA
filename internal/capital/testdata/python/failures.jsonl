@@ -1,0 +1,15 @@
+{"case": "nobody listens", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "a handshake with no answer", "said": "Capital.com did not answer (ConnectTimeout)"}
+{"case": "hung up in the handshake", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "no TLS where it is expected", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "nor anything known", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "a certificate of nobody's", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "a handshake refused", "said": "Capital.com did not answer (ConnectError)"}
+{"case": "hung up before an answer", "said": "Capital.com did not answer (RemoteProtocolError)"}
+{"case": "reset before an answer", "said": "Capital.com did not answer (ReadError)"}
+{"case": "no answer in time", "said": "Capital.com did not answer (ReadTimeout)"}
+{"case": "what is no HTTP", "said": "Capital.com did not answer (RemoteProtocolError)"}
+{"case": "half an answer", "said": "Capital.com did not answer (RemoteProtocolError)"}
+{"case": "half an answer, then reset", "said": "Capital.com did not answer (ReadError)"}
+{"case": "an answer that stops", "said": "Capital.com did not answer (ReadTimeout)"}
+{"case": "an answer that is not zipped as it says", "said": "Capital.com did not answer (DecodingError)"}

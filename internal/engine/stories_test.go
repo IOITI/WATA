@@ -544,7 +544,7 @@ func TestTheEngineDoesWhatPythonDoes(t *testing.T) {
 			e.shadow = shadowSlot(&playedRunner{outside: around, engine: e, name: "shadow"}, settings)
 			ctx, end := context.WithTimeout(t.Context(), time.Duration(q.Lasts)*time.Microsecond)
 			defer end()
-			e.serve(ctx)
+			e.serve(ctx, func() {})
 			different = errors.Join(whole.over(), aside.over())
 		})
 		return different

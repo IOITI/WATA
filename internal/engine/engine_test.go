@@ -307,7 +307,7 @@ func TestTheEngineStopsAtOnceBetweenTwoTicks(t *testing.T) {
 	around(t, func(w *world) {
 		ctx, stop := context.WithCancel(w.ctx)
 		over := make(chan struct{})
-		go func() { w.engine.serve(ctx); close(over) }()
+		go func() { w.engine.serve(ctx, func() {}); close(over) }()
 		time.Sleep(5 * time.Second)
 		asked := time.Now()
 		stop()

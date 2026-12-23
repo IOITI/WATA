@@ -24,7 +24,7 @@ def runtime(request, tmp_path_factory) -> Runtime:
     name, programs = request.config.getoption("--runtime"), request.config.getoption("--programs")
     if name == "go" and not programs:
         programs = str(tmp_path_factory.mktemp("programs"))
-        # The tag leads what talks to Saxo to a stand-in, or to nowhere: a program built with it never reaches Saxo.
+        # The tag leads what talks to Saxo or to Capital.com to a stand-in, or to nowhere: never to the real ones.
         subprocess.run(["go", "build", "-buildvcs=false", "-tags", "conformance", "-o", programs + os.sep, "./cmd/...", "./conformance/drivers/..."], cwd=ROOT, check=True)
     return Runtime(name, os.path.abspath(programs) if programs else "")
 

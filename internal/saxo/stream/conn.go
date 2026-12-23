@@ -142,8 +142,8 @@ func unopened(err error, response *http.Response) error {
 }
 
 func (c *Conn) read() {
+	defer close(c.frames) // the last: whoever Next tells of the end finds the connection closed
 	defer close(c.over)
-	defer close(c.frames)
 	defer func() { _ = c.socket.CloseNow() }()
 	for {
 		kind, data, err := c.socket.Read(context.Background())
