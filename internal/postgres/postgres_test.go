@@ -1,0 +1,218 @@
+package postgres_test
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/postgres/postgrestest"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/vault"
+)
+
+func TestTheTablesAreThoseOfThePython(t *testing.T) {
+	source, err := os.ReadFile("../../src/database/postgres.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]string{}
+	for _, one := range regexp.MustCompile(`(?ms)^([A-Z_]*SCHEMA_SQL) = (?:VAULT_SCHEMA_SQL \+ )?"""\n(.*?)"""`).FindAllStringSubmatch(string(source), -1) {
+		found[one[1]] = one[2]
+	}
+	files := map[string]string{
+		"VAULT_SCHEMA_SQL": "vault", "SCHEMA_SQL": "trading", "PRICE_HISTORY_SCHEMA_SQL": "prices",
+		"CAPITAL_SCHEMA_SQL": "capital", "TA_SCHEMA_SQL": "engine",
+	}
+	if len(found) != len(files) {
+		t.Errorf("src/database/postgres.py defines %d groups of tables, and Go knows %d", len(found), len(files))
+	}
+	for name, file := range files {
+		embedded, err := os.ReadFile("schema/" + file + ".sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(embedded) != found[name] {
+			t.Errorf("internal/postgres/schema/%s.sql is not %s of src/database/postgres.py: copy it", file, name)
+		}
+	}
+}
+
+func texts(t *testing.T, c *pgx.Conn, sql string, arguments ...any) []string {
+	t.Helper()
+	rows, err := c.Query(t.Context(), sql, arguments...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return found
+}
+
+func TestTheTablesAreMadeOnceAndMakingThemAgainChangesNothing(t *testing.T) {
+	database := postgrestest.New(t)
+	db := database.Open(t, nil)
+	for range 2 {
+		for _, create := range []func(context.Context) error{db.CreateTables, db.CreatePriceTables, db.CreateCapitalTables, db.CreateEngineTables} {
+			if err := create(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	made := texts(t, database.Connect(t), "SELECT table_name::text FROM information_schema.tables WHERE table_schema = current_schema()")
+	for _, name := range []string{"credential", "saxo_token", "turbo_data_position", "signal_journal", "price_bar_10s", "capital_bar_10s", "ta_signal", "ta_rule_run"} {
+		if !slices.Contains(made, name) {
+			t.Errorf("%s is not made: %v", name, made)
+		}
+	}
+}
+
+func TestAReaderCannotWrite(t *testing.T) {
+	database := postgrestest.New(t)
+	if err := database.Open(t, nil).CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	reader := database.Open(t, postgres.ReadOnly)
+	err := reader.Beat(t.Context(), "trader", time.Now(), "0.0.0", pyjson.Obj())
+	if err == nil || !strings.Contains(err.Error(), "read-only transaction") {
+		t.Errorf("a reader wrote: %v", err)
+	}
+}
+
+func TestTheCredentialsAreReadSealedAndTheirChecksWritten(t *testing.T) {
+	database := postgrestest.New(t)
+	db, c := database.Open(t, nil), database.Connect(t)
+	if rows, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot}); err != nil || len(rows) != 0 {
+		t.Errorf("before the table is made: %v, %v", rows, err)
+	}
+	if err := db.CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec(t.Context(), `INSERT INTO credential (name, sealed, readers, set_at) VALUES
+		($1, '{"format": 1, "readers": {}}', '{trader}', now()), ($2, '{"format": 2}', '{admin}', now())`, vault.TelegramBot, vault.WebhookToken); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot, vault.CapitalLogin})
+	if err != nil || len(rows) != 1 || rows[vault.TelegramBot].Get("format") != int64(1) {
+		t.Errorf("the rows asked: %v, %v", rows, err)
+	}
+
+	for _, seen := range []struct {
+		ok     bool
+		detail string
+	}{{false, "Answered 500"}, {true, ""}, {false, strings.Repeat("é", 600)}} {
+		if err := db.RecordCheck(t.Context(), vault.HeartbeatURL, "position_monitor", seen.ok, seen.detail); err != nil {
+			t.Fatal(err)
+		}
+		want := seen.detail
+		if len(want) > 100 {
+			want = strings.Repeat("é", 500)
+		}
+		var ok bool
+		var detail *string
+		var at time.Time
+		row := c.QueryRow(t.Context(), "SELECT ok, detail, checked_at FROM credential_check WHERE name = $1 AND role = $2", vault.HeartbeatURL, "position_monitor")
+		if err := row.Scan(&ok, &detail, &at); err != nil {
+			t.Fatal(err)
+		}
+		if ok != seen.ok || (detail == nil) != (want == "") || detail != nil && *detail != want || time.Since(at).Abs() > time.Minute {
+			t.Errorf("the check kept: %v, %v, %v", ok, detail, at)
+		}
+	}
+}
+
+func TestAServicesBeatReplacesTheOneBefore(t *testing.T) {
+	database := postgrestest.New(t)
+	db := database.Open(t, nil)
+	if err := db.CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Date(2026, 12, 23, 9, 0, 0, 123456000, time.UTC)
+	for polls := range 2 {
+		if err := db.Beat(t.Context(), "trader", started, "0.115.0", pyjson.Obj("polls", polls, "at", nil, "ratio", 1e-05)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := texts(t, database.Connect(t), `SELECT concat_ws(' ', service, version, started_at AT TIME ZONE 'UTC', figures, beat_at > now() - interval '1 minute') FROM service_heartbeat`)
+	if want := []string{`trader 0.115.0 2026-12-23 09:00:00.123456 {"at": null, "polls": 1, "ratio": 0.00001} t`}; !slices.Equal(got, want) {
+		t.Errorf("%v, and not %v", got, want)
+	}
+}
+
+func TestAConnectionLostIsOpenedAgain(t *testing.T) {
+	database := postgrestest.New(t)
+	db := database.Open(t, map[string]string{"application_name": "lost-" + t.Name()})
+	if err := db.CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if ended := texts(t, database.Connect(t), "SELECT pg_terminate_backend(pid)::text FROM pg_stat_activity WHERE application_name = $1", "lost-"+t.Name()); len(ended) == 0 {
+		t.Fatal("no connection to end")
+	}
+	// What a service does next is a while later: a connection is looked at again before it is used.
+	time.Sleep(1100 * time.Millisecond)
+	if err := db.Beat(t.Context(), "trader", time.Now(), "0.115.0", pyjson.Obj()); err != nil {
+		t.Errorf("after a loss: %v", err)
+	}
+}
+
+func TestACommandGivenUpIsCancelledAtTheServer(t *testing.T) {
+	database := postgrestest.New(t)
+	db, c := database.Open(t, map[string]string{"application_name": "given-up"}), database.Connect(t)
+	if err := db.CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	// The table held by another: the beat waits for it.
+	if _, err := c.Exec(t.Context(), "BEGIN; LOCK TABLE service_heartbeat IN ACCESS EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	if err := db.Beat(ctx, "trader", time.Now(), "0.115.0", pyjson.Obj()); err == nil || !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		t.Errorf("a command past its time: %v", err)
+	}
+	if took := time.Since(began); took > 3*time.Second {
+		t.Errorf("given up after %v", took)
+	}
+	if left := texts(t, c, "SELECT query FROM pg_stat_activity WHERE application_name = 'given-up' AND state = 'active'"); len(left) != 0 {
+		t.Errorf("still running at the server: %v", left)
+	}
+}
+
+func TestThePoolIsTheConfigurations(t *testing.T) {
+	c := func(dsn any) *config.Config {
+		content, err := os.ReadFile("../../tests/test_config.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, err := config.Parse(content)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read.Lay("postgresql", pyjson.Obj("dsn", dsn, "pool_min_size", 0))
+		return read
+	}
+	log := slog.New(slog.DiscardHandler)
+	db, err := postgres.FromConfig(c("postgresql://wata:wata@127.0.0.1:9/wata"), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Ping(t.Context()); err == nil {
+		t.Error("a server that is not there answers")
+	}
+	if _, err := postgres.FromConfig(c("postgresql://wata:a-secret-pass@[/wata"), log); err == nil || strings.Contains(err.Error(), "a-secret-pass") {
+		t.Errorf("an address that cannot be read: %v", err)
+	}
+}
