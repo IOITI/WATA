@@ -6,6 +6,7 @@
 package postgres
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ import (
 )
 
 const (
-	// commandTimeout is how long a command may take, whatever its context allows.
+	// commandTimeout is how long a command may take, whatever its context allows, where its pool does not say.
 	commandTimeout = 30 * time.Second
 	connectTimeout = 10 * time.Second
 	// A command given up is cancelled at the server, which then has this long to say so before its connection is
@@ -36,10 +37,12 @@ const (
 	idleTimeout = 5 * time.Minute
 )
 
-// Options are a pool's: how many connections it holds, and the settings of each one's session.
+// Options are a pool's: how many connections it holds, the settings of each one's session, and how long a command may
+// take, 30 s when it does not say.
 type Options struct {
 	Min, Max int
 	Settings map[string]string
+	Within   time.Duration
 }
 
 // ReadOnly are the settings of a pool that cannot write: the server refuses it.
@@ -47,8 +50,9 @@ var ReadOnly = map[string]string{"default_transaction_read_only": "on"}
 
 // DB is the database, through a pool of connections. It opens them when they are needed, and again after a loss.
 type DB struct {
-	pool *pgxpool.Pool
-	log  *slog.Logger
+	pool   *pgxpool.Pool
+	within time.Duration // how long a command may take, whatever its context allows
+	log    *slog.Logger
 }
 
 // Open makes a pool. It does not wait for the server, which may start later: Ping does.
@@ -75,7 +79,7 @@ func Open(dsn string, o Options, log *slog.Logger) (*DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("postgresql.dsn: %w", err)
 	}
-	return &DB{pool: pool, log: logging.Named(log, "src.database.postgres")}, nil
+	return &DB{pool, cmp.Or(o.Within, commandTimeout), logging.Named(log, "src.database.postgres")}, nil
 }
 
 // settingsOf reads an address as asyncpg does, for the login: a password may stand there as it is, with a space in it or
@@ -110,20 +114,21 @@ func readInUTC(types *pgtype.Map) {
 	types.RegisterType(&pgtype.Type{Name: "_timestamptz", OID: pgtype.TimestamptzArrayOID, Codec: &pgtype.ArrayCodec{ElementType: moment}})
 }
 
-func dsnOf(c *config.Config) string {
+// Address is where the configuration says the database is, for Open.
+func Address(c *config.Config) string {
 	return c.Text("postgresql.dsn", "postgresql://wata:wata@localhost:5432/wata")
 }
 
 // Check says why FromConfig would refuse a configuration that passed its own checks.
 func Check(c *config.Config) error {
-	_, err := settingsOf(dsnOf(c))
+	_, err := settingsOf(Address(c))
 	return err
 }
 
 // FromConfig makes the pool the configuration describes.
 func FromConfig(c *config.Config, log *slog.Logger) (*DB, error) {
 	return Open(
-		dsnOf(c),
+		Address(c),
 		Options{Min: c.Whole("postgresql.pool_min_size", 2), Max: c.Whole("postgresql.pool_max_size", 10)},
 		log,
 	)
@@ -132,7 +137,7 @@ func FromConfig(c *config.Config, log *slog.Logger) (*DB, error) {
 // Occasional makes the pool of a program that rarely asks something: a connection opened when it does, and closed once
 // nothing was asked for a while.
 func Occasional(c *config.Config, log *slog.Logger) (*DB, error) {
-	return Open(dsnOf(c), Options{Max: 1}, log)
+	return Open(Address(c), Options{Max: 1}, log)
 }
 
 // Close closes the pool, once every connection is given back.
@@ -140,29 +145,29 @@ func (db *DB) Close() { db.pool.Close() }
 
 // Ping says whether the server answers.
 func (db *DB) Ping(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
-	return inWords(db.pool.Ping(ctx))
+	return inWords(ctx, db.pool.Ping(ctx))
 }
 
 // exec runs a command, and says how many rows it changed.
 func (db *DB) exec(ctx context.Context, sql string, arguments ...any) (int64, error) {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
 	done, err := db.pool.Exec(ctx, sql, arguments...)
-	return done.RowsAffected(), inWords(err)
+	return done.RowsAffected(), inWords(ctx, err)
 }
 
 // all runs a query and reads each of its rows with read.
 func all[T any](ctx context.Context, db *DB, read pgx.RowToFunc[T], sql string, arguments ...any) ([]T, error) {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
 	rows, err := db.pool.Query(ctx, sql, arguments...)
 	if err != nil {
-		return nil, inWords(err)
+		return nil, inWords(ctx, err)
 	}
 	found, err := pgx.CollectRows(rows, read)
-	return found, inWords(err)
+	return found, inWords(ctx, err)
 }
 
 // one runs a query that gives a row at most, and reads it with read. there says whether it gave one.

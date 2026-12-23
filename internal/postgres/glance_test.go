@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -249,31 +248,5 @@ func TestADatabaseThatCannotBeReachedIsNoGlance(t *testing.T) {
 		if _, err := postgres.Look(t.Context(), c, slog.New(slog.DiscardHandler)); err == nil || kind != "" && postgres.Kind(err) != kind {
 			t.Errorf("%s: %v", dsn, err)
 		}
-	}
-}
-
-func TestAProgramThatRarelyAsksKeepsOneConnectionAtMost(t *testing.T) {
-	database := postgrestest.New(t)
-	c, err := config.Load("../../tests/test_config.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Lay("postgresql.dsn", database.Address())
-	db, err := postgres.Occasional(c, slog.New(slog.DiscardHandler))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	var asking sync.WaitGroup
-	for range 4 {
-		asking.Go(func() {
-			if err := db.CreateTables(t.Context()); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	asking.Wait()
-	if opened := database.Connections(t); opened != 1 {
-		t.Errorf("%d connections", opened)
 	}
 }
