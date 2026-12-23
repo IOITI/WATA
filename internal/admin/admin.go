@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/operator"
@@ -49,6 +50,7 @@ type console struct {
 	// The database is read through a few connections that may not write, so that the console neither takes the trading
 	// services' nor changes their tables; what it does write goes through one of its own.
 	reader, writer *postgres.DB
+	book           *book.Book // what the reader says of WATA's trades
 	credentials    *vault.Reader
 	services       *services.Services
 	telegram       *telegram.Sender
@@ -118,6 +120,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 
 	// In the order of their routes: the first that matches a request answers it.
 	one.session()
+	one.trading()
 	one.system()
 
 	one.behind(one.watcher.Run)

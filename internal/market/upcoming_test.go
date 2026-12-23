@@ -30,7 +30,7 @@ func TestTheUpcomingWindowIsTheFirstNotOver(t *testing.T) {
 				moment := near.Moment + beside
 				last := NewYorkDay(moment).Add(days)
 				first := slices.IndexFunc(releases, func(one Release) bool {
-					return slices.Contains(rule.Kinds, one.Kind) && rule.window(one).End > moment
+					return slices.Contains(rule.Kinds, one.Kind) && rule.Window(one).End > moment
 				})
 				window, is := rule.Upcoming(calendar, moment, days)
 				if first < 0 || releases[first].Day.After(last) {
@@ -39,7 +39,7 @@ func TestTheUpcomingWindowIsTheFirstNotOver(t *testing.T) {
 					}
 					continue
 				}
-				if found++; !is || window != rule.window(releases[first]) {
+				if found++; !is || window != rule.Window(releases[first]) {
 					t.Errorf("%v at %v: %v, not %v", rule.Kinds, moment, window.Release, releases[first])
 				}
 			}

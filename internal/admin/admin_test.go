@@ -22,9 +22,8 @@ import (
 
 // notYet are the routes that are still Python's alone, by how they begin.
 var notYet = []string{
-	"/api/actions", "/api/agent", "/api/backtests", "/api/config", "/api/credentials", "/api/data", "/api/edge-watch", "/api/execution",
-	"/api/exits", "/api/luxalgo", "/api/market-", "/api/mcp", "/api/orders", "/api/overview", "/api/performance", "/api/positions",
-	"/api/report", "/api/research", "/api/saxo", "/api/journal", "/api/signals/", "/api/system/", "/api/ta",
+	"/api/actions", "/api/agent", "/api/backtests", "/api/config", "/api/credentials", "/api/data", "/api/edge-watch",
+	"/api/luxalgo", "/api/market-", "/api/mcp", "/api/research", "/api/saxo", "/api/system/", "/api/ta",
 }
 
 // unsaid are those that Python leaves out of what it says of itself.

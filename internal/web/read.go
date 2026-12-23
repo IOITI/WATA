@@ -79,7 +79,7 @@ func (s *shape) request(r *http.Request, named map[string]string, in any) error 
 				continue
 			}
 			at := (*place)(nil).in(in)
-			to := into.Field(one.place)
+			to := into.FieldByIndex(one.place)
 			switch in {
 			case "path":
 				one.take(named[one.name], true, to, at.in(one.name), nil, &wrong)
@@ -257,7 +257,7 @@ func (s *shape) record(value any, into reflect.Value, at *place, wrong *faults) 
 	}
 	for i := range s.fields {
 		one := &s.fields[i]
-		one.take(object.Get(one.name), object.Has(one.name), into.Field(one.place), at.in(one.name), object, wrong)
+		one.take(object.Get(one.name), object.Has(one.name), into.FieldByIndex(one.place), at.in(one.name), object, wrong)
 	}
 	if s.given >= 0 {
 		given := Given{}
