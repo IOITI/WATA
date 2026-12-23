@@ -12,6 +12,9 @@ import (
 	"github.com/IOITI/wata/internal/pytime"
 )
 
+// Folder is where WATA's prices are kept unless its configuration says another place.
+const Folder = "/app/var/lib/price_history"
+
 // daysRemembered is how many days are kept once read: the days a chart, a backtest or a rule's history goes over come
 // back again and again, and one takes under a megabyte.
 const daysRemembered = 31

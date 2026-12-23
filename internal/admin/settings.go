@@ -11,6 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent"
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -57,7 +58,7 @@ func SettingsFrom(c *config.Config) (*Settings, error) {
 		Agent:        kept("agent_path", "/app/var/lib/admin/agent"),
 		FormerTokens: kept("mcp_tokens_path", "/app/var/lib/admin/mcp_tokens.json"),
 		Backtests:    kept("backtests_path", "/app/var/lib/backtests"),
-		Prices:       kept("price_history_path", "/app/var/lib/price_history"),
+		Prices:       kept("price_history_path", history.Folder),
 		Backups:      kept("backups_path", "/app/var/lib/backups"),
 		Idle:         time.Duration(c.Whole("admin.session_idle_minutes", 60)) * time.Minute,
 		Session:      time.Duration(c.Whole("admin.session_max_age_minutes", 720)) * time.Minute,
