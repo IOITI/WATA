@@ -133,19 +133,20 @@ func TestAStopWaitsForTheTokensOnTheirWay(t *testing.T) {
 	})
 }
 
+// lapsing is a database asked for nothing but when a login ends.
 type lapsing struct {
-	table
+	Rows
 	ends time.Time
 }
 
-func (l *lapsing) SaxoLogin(context.Context, string) (postgres.SaxoLogin, bool, error) {
+func (l lapsing) SaxoLogin(context.Context, string) (postgres.SaxoLogin, bool, error) {
 	return postgres.SaxoLogin{RefreshEndsAt: l.ends}, !l.ends.IsZero(), nil
 }
 
 func TestWhenALoginLapses(t *testing.T) {
 	keys, folder := aView(t, "trader"), t.TempDir()
 	for _, ends := range []time.Time{{}, time.Date(2026, 12, 22, 9, 30, 0, 0, time.UTC)} {
-		o, _ := options(keys, &lapsing{ends: ends})
+		o, _ := options(keys, lapsing{ends: ends})
 		l, err := New(settled(t, "live", folder, nil), o)
 		if err != nil {
 			t.Fatal(err)
