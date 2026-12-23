@@ -346,3 +346,167 @@ def made_again_badly(tell):
         yield tell.ends(tell.busy()[0])
     yield "file", {"path": "backtests/remakes.json", "text": "[]"}
     yield from tell.all()
+
+
+@story(queued=50, longest=30)
+def on_turbos_made_up(tell):
+    """The turbos measured, and what rests on the measure once it is gone, or is of another index."""
+    days = {"from": "2026-10-13", "to": "2026-10-16"}
+    yield "turbo_model", {}
+    yield "cannot_start", {"why": "no such program"}
+    yield "measure", days
+    yield "cannot_start", {"why": None}
+    yield "turbo_model", {}
+    for code, files, said in ((1, {}, "no day\nto measure\n"), (-9, {}, ""), (0, {}, ""), (0, {"calibration.json": tell.calibration()}, "")):
+        yield "measure", days
+        yield "turbo_model", {}
+        yield "end", {"run": "measure", "code": code, "files": files, "said": said}
+        yield "turbo_model", {}
+    yield "offered", {"balance": None}
+    long = {"from": "2026-04-13", "to": "2026-10-12"}
+    yield tell.asks("pine", **long)
+    yield tell.asks("pine", turbos="modelled", changes={"stoploss_percent": -9}, baseline={"repetitions": 7, "seed": 3}, **long)
+    modelled = tell.newest()
+    yield tell.ends(modelled)
+    recorded = yield from tell.made("journal")
+    yield "model_check", {"run": modelled}
+    yield "model_check", {"run": recorded, "by": CLAUDE}
+    check = tell.newest()
+    yield "get", {"run": check}
+    yield tell.ends(check)
+    yield "results", {"run": check, "day": None, "fate": None}
+    yield "judged", {"run": modelled}
+    yield "judged", {"run": recorded}
+    evening = {"from": "2026-10-13", "to": "2026-10-14", "name": ""}
+    for what, given in (("stress", {"kind": "fills"}), ("without_caps", {}), ("extend", {**evening, "nightly": {"configuration": "0a1b2c3d4e5f"}}),
+                        ("calibrate", {"name": "Calibrated: it", "changes": {"capital": 50}, "calibrated": {"rule": RULE, "values": {}}})):
+        yield what, {"run": modelled, **given}
+        yield "cancel", {"run": tell.newest()}
+    yield tell.loses(modelled, "turbo_model.json")
+    yield "extend", {"run": modelled, **evening, "forward": {"check": "f0123456"}}
+    yield "calibrate", {"run": modelled, "name": "x", "changes": {}, "calibrated": {}}
+    for text in (tell.calibration("ger40"), "[1"):
+        yield "file", {"path": "backtests/_turbo_model/calibration.json", "text": text}
+        yield "model_check", {"run": recorded}
+        yield "turbo_model", {}
+    yield from tell.all()
+
+
+@story(queued=50, data="files:<root>/recorded", kinds={"digest": "digest-2"})
+def stressed_and_swept(tell):
+    """What a run's stresses, a sweep's combinations and the experiment journal say of it."""
+    yield tell.writes()
+    yield from tell.measured()
+    week = {"from": "2026-10-12", "to": "2026-10-16"}
+    idea = yield from tell.made("pine", by=CLAUDE, changes={}, baseline={}, turbos="modelled", **week)
+    yield tell.tried(idea)
+    yield "judged", {"run": idea}
+    yield "kept", {"run": idea, "name": "research.json"}
+    yield "list", {"offset": 0, "limit": 5, "experiment": EXPERIMENT}
+    slow = yield from tell.made("journal", changes={"order_seconds": 600, "slippage": 1000})
+    yield "stress", {"run": slow, "kind": "fills"}
+    fixed = yield from tell.made("pine", changes={"order_seconds": 2.5, "slippage": 0.02, "fill_noise_percent": 1})
+    yield "stress", {"run": fixed, "kind": "fills", "by": CLAUDE}
+    stress = tell.newest()
+    yield tell.ends(stress)
+    yield "stress", {"run": stress, "kind": "noise"}
+    yield "stress", {"run": fixed, "kind": "noise"}
+    noise = tell.newest()
+    yield "get", {"run": noise}
+    yield tell.ends(noise)
+    for cell in (0, 1, 5):
+        yield "cell", {"run": stress, "cell": cell, "by": CLAUDE}
+    yield "cell", {"run": noise, "cell": 2}
+    yield "chosen_in", {"run": tell.newest()}
+    while tell.busy():
+        yield tell.ends(tell.busy()[0])
+    axes = [{"kind": "input", "name": "in_0", "values": [9, 12]}, {"kind": "setting", "name": "order_seconds", "values": [1, 3]}]
+    sweep = yield from tell.made("sweep", by=CLAUDE, sweep={"axes": axes})
+    yield "sweep", {"run": sweep}
+    yield "judged", {"run": sweep}
+    yield "cell", {"run": sweep, "cell": 3, "by": CLAUDE}
+    chosen = tell.newest()
+    yield tell.tried(chosen)
+    yield tell.ends(chosen)
+    yield "chosen_in", {"run": chosen}
+    yield "judged", {"run": chosen}
+    yield "without_caps", {"run": chosen}
+    yield "chosen_in", {"run": tell.newest()}
+    found = tell.read(sweep, "sweep.json")
+    found["cells"][1]["values"][1] = 7000
+    yield tell.loses(sweep, "sweep.json", json.dumps(found))
+    yield "list", {"offset": 0, "limit": 200}
+    yield "cell", {"run": sweep, "cell": 1}
+    yield tell.loses(sweep, "sweep.json", "[]")
+    yield "list", {"offset": 0, "limit": 200}
+    yield "delete", {"run": sweep}
+    yield "chosen_in", {"run": chosen}
+    yield from tell.all()
+
+
+@story(queued=50)
+def without_the_days_caps(tell):
+    """A run beside its twin without the day's caps, and the tail they hide."""
+    caps = {"day_profit_target": 2.5, "max_day_loss": -4, "max_trades_per_day": 2, "cooldown_after_loss_minutes": 30, "max_consecutive_losses": 2,
+            "max_drawdown_from_day_best_percent": 5, "no_entry_above_day_profit": 1}
+    run = yield from tell.made("pine", changes=caps, days=6)
+    yield "twins", {"run": run}
+    yield "decomposition", {"run": run}
+    yield "without_caps", {"run": run, "by": AGENT}
+    twin = tell.newest()
+    yield "twins", {"run": run}
+    yield "get", {"run": twin}
+    yield "without_caps", {"run": twin}
+    yield tell.ends(twin)
+    yield "twins", {"run": run}
+    yield "decomposition", {"run": run}
+    yield "decomposition", {"run": run}
+    yield "kept", {"run": run, "name": "decomposition.json"}
+    yield "risks", {"run": run, "short": False}
+    yield "risks", {"run": twin, "short": True}
+    yield "without_caps", {"run": run}
+    yield tell.ends(tell.newest())
+    yield "decomposition", {"run": run}
+    yield tell.loses(run, "settings.json", "{")
+    yield "without_caps", {"run": run}
+    yield "to_live", {"run": run}
+    yield "breakdowns", {"run": run}
+    yield "risks", {"run": run, "short": False}
+    yield from tell.all()
+
+
+@story(queued=50)
+def each_evening(tell):
+    """Runs of a configuration's evening, of a forward check and of the live check: which are made again, and as what."""
+    base = yield from tell.made("journal", code="older")
+    yield "identity", {"run": base}
+    configuration = tell.life.service.configuration_of(base)
+    rows = received(tell.draw, date(2026, 10, 13), date(2026, 10, 14))
+    rows[0]["action"] = "long"
+    days = {"from": "2026-10-13", "to": "2026-10-14", "name": "Its evening", "signals": given_rows(rows)}
+    yield "extend", {"run": base, **days, "nightly": {"configuration": configuration}, "positions": [{"position_id": "9"}]}
+    nightly = tell.newest()
+    yield tell.ends(nightly, "older")
+    yield "extend", {"run": base, **days, "forward": {"check": "f0123456"}}
+    forward = tell.newest()
+    yield tell.ends(forward, "older")
+    yield "judged", {"run": forward}
+    yield "extend", {"run": forward, **days, "nightly": {"configuration": configuration}}
+    pine = yield from tell.made("pine", code="older")
+    yield "calibrate", {"run": base, "name": "Calibrated: it", "changes": {"capital": 50}, "calibrated": {"rule": RULE, "values": {}}}
+    yield "calibrate", {"run": pine, "name": "Calibrated: it", "changes": {"capital": 50, "execution": "measured"}, "orders": orders_of(tell.draw),
+                        "calibrated": {"rule": RULE, "values": {"capital": 50}}}
+    calibrated = tell.newest()
+    yield tell.ends(calibrated, "older")
+    yield "extend", {"run": calibrated, **days, "nightly": {"configuration": configuration}}
+    for on in (True, False):
+        yield "file", {"path": "backtests/configurations/index.json", "text": json.dumps({configuration: {"nightly": {"on": on, "from": "2026-10-13"}, "name": "Mine"}})}
+        yield "list", {"offset": 0, "limit": 200}
+        for run in (nightly, forward, calibrated):
+            yield "remake", {"runs": [run]}
+    if tell.busy():
+        yield tell.ends(tell.newest())
+    yield "get", {"run": tell.newest()}
+    yield "stress", {"run": nightly, "kind": "fills"}
+    yield "get", {"run": tell.newest()}
+    yield from tell.all()
