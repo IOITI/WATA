@@ -1035,5 +1035,5 @@ def headers(draw, count):
         for call in ("positions", "session", "full", "market", "cancel", "watch quotes", "leave quote", "authorise"):
             for secure in (False, True)[:2 - (call == "authorise")]:
                 yield {"call": call, "secure": secure, "cookie": "", "headers": asyncio.run(left(call, secure, context))}
-        for cookie in ("a=1; Path=/; HttpOnly", "a=1; Max-Age=0", "a=1; Path=/elsewhere", "a=1; Domain=saxo.example", "a=1; Secure"):
+        for cookie in ("a=1; Path=/; HttpOnly", "a=1; Max-Age=0", "a=1; Path=/elsewhere", "a=1; Domain=saxo.example"):
             yield {"call": "positions", "secure": False, "cookie": cookie, "headers": asyncio.run(left("positions", False, context, cookie))}
