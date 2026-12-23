@@ -40,14 +40,34 @@ func TestAConfigurationIsAcceptedOnlyWhenTheServicesStartOnIt(t *testing.T) {
 				t.Fatal(err)
 			}
 			var out, wrong bytes.Buffer
-			code := run([]string{"check-config", path}, &out, &wrong)
+			code := run(t.Context(), []string{"check-config", path}, &out, &wrong)
 			if out.String() != one.want || (code == 0) != strings.HasPrefix(one.want, "ACCEPTED") || wrong.Len() > 0 {
 				t.Errorf("%d, %q, %q", code, &out, &wrong)
 			}
 		})
 	}
-	var out, wrong bytes.Buffer
-	if code := run([]string{"check"}, &out, &wrong); code != 2 || !strings.HasPrefix(wrong.String(), "usage: ") {
-		t.Errorf("a command it does not know: %d, %q", code, &wrong)
+}
+
+func TestACommandIsKnownByItsWords(t *testing.T) {
+	t.Setenv("WATA_CONFIG_PATH", "")
+	for words, want := range map[string]struct {
+		code int
+		says string
+	}{
+		"check":                           {2, "usage: watactl check-config"},
+		"check-config a b":                {2, "usage: watactl check-config"},
+		"prices":                          {2, "usage: watactl check-config"},
+		"prices buy":                      {2, "usage: watactl check-config"},
+		"prices export":                   {2, "usage: wataprices [-h] --from FIRST_DAY"},
+		"prices export --from 2026-10-12": {10, "WATA_CONFIG_PATH not set\n"},
+		"prices probe":                    {2, "usage: python -m src.price_recorder.probe [-h]"},
+		"prices probe --uic 4910":         {10, "WATA_CONFIG_PATH not set\n"},
+		"prices tradable --minutes 31":    {2, "usage: wataprices tradable [-h]"},
+		"prices tradable":                 {10, "WATA_CONFIG_PATH not set\n"},
+	} {
+		var out, wrong bytes.Buffer
+		if code := run(t.Context(), strings.Fields(words), &out, &wrong); code != want.code || !strings.HasPrefix(wrong.String(), want.says) || out.Len() > 0 {
+			t.Errorf("%s: %d, %q, %q", words, code, &out, &wrong)
+		}
 	}
 }
