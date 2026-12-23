@@ -10,14 +10,21 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// said is an error in other words than its own, which is still there under it.
-type said struct {
+// failure is what the database did not do: it could not be reached, was too long, or refused what it was asked. Its words
+// are those of the services' lines, and the error itself is under it.
+type failure struct {
 	words string
 	cause error
 }
 
-func (e *said) Error() string { return e.words }
-func (e *said) Unwrap() error { return e.cause }
+func (e *failure) Error() string { return e.words }
+func (e *failure) Unwrap() error { return e.cause }
+
+// Failed says whether an error is the database's, and no fault of who asked.
+func Failed(err error) bool {
+	_, is := errors.AsType[*failure](err)
+	return is
+}
 
 // inWords says a failure as the services' lines do: what the server refused in its own words, with its detail and its
 // hint, and a failed connection on one line, where pgx writes one for each address it tried.
@@ -25,8 +32,10 @@ func inWords(err error) error {
 	var refused *pgconn.PgError
 	var failed *pgconn.ConnectError
 	switch {
+	case err == nil:
+		return nil
 	case errors.As(err, &failed):
-		return &said{strings.Join(strings.Fields(err.Error()), " "), err}
+		return &failure{strings.Join(strings.Fields(err.Error()), " "), err}
 	case errors.As(err, &refused):
 		words := refused.Message
 		if refused.Detail != "" {
@@ -35,9 +44,9 @@ func inWords(err error) error {
 		if refused.Hint != "" {
 			words += "\nHINT:  " + refused.Hint
 		}
-		return &said{words, err}
+		return &failure{words, err}
 	}
-	return err
+	return &failure{err.Error(), err}
 }
 
 // What asyncpg names the server's refusals a service meets as it starts, by their SQLSTATE.
