@@ -58,7 +58,7 @@ class Scripted:
         self.closing = threading.Event()
         self._usual, self._next = usual, collections.defaultdict(collections.deque)
         if socket_path:
-            self._server, self.address = _OnASocket(socket_path, self._handler()), socket_path
+            self._server, self.address = _OnASocket(socket_path, self._handler(on_tcp=False)), socket_path
         else:
             self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
             self.address = f"http://127.0.0.1:{self._server.server_port}"
@@ -88,12 +88,12 @@ class Scripted:
     def _carry(self, request: Asked, connection: socket.socket, read) -> None:
         """A connection asked for by ``request`` to go on as another protocol's (Upgrade): it is this method's until it returns."""
 
-    def _handler(self):
+    def _handler(self, on_tcp: bool = True):
         scripted = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
-            disable_nagle_algorithm = True  # an answer's head does not wait for its body to leave
+            disable_nagle_algorithm = on_tcp  # an answer's head does not wait for its body to leave
 
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
