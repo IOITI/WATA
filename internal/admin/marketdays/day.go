@@ -276,7 +276,12 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 		return nil, noSessionOn(name)
 	}
 	seen := daykind.EarlyOf(a.pairs, name, a.skills)
-	candidates, err := s.candidates(ctx)
+	var candidates []*pyjson.Object
+	if q.Mapped {
+		candidates, err = s.strategies(ctx)
+	} else {
+		candidates, err = s.candidates(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -463,7 +468,7 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 		return nil, err
 	}
 	matches := func(row *pyjson.Object) bool {
-		if !pyjson.Truthy(row.Get("type")) || row.Get("us") == daykind.USClosed {
+		if row.Get("status") != daykind.Typed || row.Get("us") == daykind.USClosed {
 			return false
 		}
 		for name, value := range kind.All() {
@@ -509,12 +514,10 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 		}
 		var of []dayresults.DayResult
 		byRun := map[string]*pyjson.Object{}
-		stale := false
 		for _, day := range days {
 			if result := resultOf(results, day, chosen.Name); result != nil {
 				of = append(of, dayresults.DayResult{Day: day, Result: result})
 				byRun[pytext.Str(result.Get("run"))] = result
-				stale = stale || pyjson.Truthy(result.Get("stale"))
 			}
 		}
 		if len(of) == 0 {
@@ -522,6 +525,10 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 		}
 		runs := slices.Sorted(maps.Keys(byRun))
 		slices.Reverse(runs)
+		stale := false
+		for _, result := range byRun {
+			stale = stale || pyjson.Truthy(result.Get("stale"))
+		}
 		about := pyjson.Obj("configuration", candidate.Get("id"), "name", candidate.Get("name"), "run", runs[0],
 			"other_runs", append([]string{}, runs[1:]...), "stale", stale,
 			"modelled", pyjson.Truthy(candidate.Get("modelled")), "chart", candidate.Get("chart"),
@@ -536,14 +543,14 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 	if q.Last != nil {
 		to = q.Last.String()
 	}
-	first, last := firstDay(rows)
-	answer := pyjson.Obj("asset", asset.Ref(), "window", chosen.Name, "kind", kind,
-		"period", pyjson.Obj("from", from, "to", to), "sessions", len(days), "lockbox", len(sessions)-len(days),
-		"first", first, "last", last)
-	for key, value := range table.All() {
-		answer.Set(key, value)
+	var first, last any
+	if len(days) > 0 {
+		first, last = days[0], days[len(days)-1]
 	}
-	return answer, nil
+	answer := pyjson.Obj("asset", asset.Ref(), "window", chosen.Name, "kind", kind,
+		"period", pyjson.Obj("from", from, "to", to), "sessions", len(sessions), "lockbox", len(sessions)-len(days),
+		"first", first, "last", last)
+	return answer.Set("rows", table.Get("rows")).Set("check", table.Get("check")), nil
 }
 
 // Similar are the days like one, with what did best and worst of each.
