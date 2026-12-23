@@ -16,12 +16,15 @@ Those marked ``image=True`` are not (the C library's last digit in a logarithm, 
 are written there and nowhere else. CI's ``go`` job makes every answer again there, and fails when one differs from what
 is kept.
 
-Nothing WATA recorded is ever asked: the repository is public. The questions are made up, from a seed.
+Nothing WATA recorded is ever asked: the repository is public. The questions are made up, from a seed. And none leaves
+this machine: the command refuses it, and fails (``stay_here``).
 """
 
+import contextlib
 import dataclasses
 import datetime
 import importlib
+import ipaddress
 import json
 import os
 import pkgutil
@@ -114,6 +117,34 @@ def plain(value):
 
 def line(case: dict) -> str:
     return json.dumps(plain(case), ensure_ascii=True)
+
+
+def stay_here() -> list[str]:
+    """
+    From now on nothing this program does reaches beyond this machine: WATA's code knows where the real services are, and
+    what a question leaves running may ask them. Gives the names and addresses refused, a list that grows.
+    """
+    refused = []
+
+    def look(event, what):
+        if event in ("socket.connect", "socket.sendto", "socket.sendmsg"):
+            host = what[1][0] if isinstance(what[1], tuple) else None
+        elif event in ("socket.getaddrinfo", "socket.gethostbyname"):
+            host = what[0]
+        else:
+            return
+        host = host.decode() if isinstance(host, bytes) else host
+        if host in (None, "", "localhost"):
+            return
+        with contextlib.suppress(ValueError):  # a name, which is that of another machine
+            if ipaddress.ip_address(host).is_loopback:
+                return
+        if not host.endswith((".invalid", ".test", ".example")):  # names that are nobody's, looked up in vain on purpose
+            refused.append(host)
+        raise OSError(f"{host} is beyond this machine")
+
+    sys.addaudithook(look)
+    return refused
 
 
 def lines_of(subject: Subject, *, seed: int = SEED, scale: float = 1.0) -> list[str]:

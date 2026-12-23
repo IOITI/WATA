@@ -2,7 +2,7 @@ import argparse
 import os
 import sys
 
-from conformance.reference import SEED, difference, is_the_reference, lines_of, load, write
+from conformance.reference import SEED, difference, is_the_reference, lines_of, load, stay_here, write
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     if not subjects:
         parser.error(f"nothing is named {' or '.join(arguments.names)}")
     different = left = 0
+    refused = stay_here()
     for subject in subjects:
         if arguments.action == "list":
             print(f"{subject.path}{'  (the image only)' if subject.image else ''}")
@@ -36,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
         elif said := difference(subject.path, subject.under(arguments.to), lines):
             different += 1
             print(said)
+    if refused:
+        different += 1
+        print(f"A question tried to reach {', '.join(sorted(set(refused)))}: none leaves this machine")
     if left:
         print(f"{left} left alone: this is not the image's Python, which they come from")
     if arguments.action == "check" and not different:
