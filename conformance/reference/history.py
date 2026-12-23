@@ -31,15 +31,16 @@ def zulu(seconds):
     return moment(seconds).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def text_of(rows, more=()) -> str:
-    """The text of a file of bars, as wataprices writes it."""
+def text_of(rows, more=(), cut=()) -> str:
+    """The text of a file of bars, as wataprices writes it; the rows ``cut`` have not their last two cells."""
     from src.price_recorder.export import COLUMNS
 
     out = io.StringIO(newline="")
     writer = csv.writer(out)
     writer.writerow([*COLUMNS, *more])
-    for row in rows:
-        writer.writerow([row.get(name, "") for name in (*COLUMNS, *more)])
+    for place, row in enumerate(rows):
+        cells = [row.get(name, "") for name in (*COLUMNS, *more)]
+        writer.writerow(cells[:-2] if place in cut else cells)
     return out.getvalue()
 
 
@@ -79,13 +80,28 @@ def said(folder, asked) -> dict:
     return found
 
 
-@answers(HISTORY, "index", count=60)
-def index(draw, count):
+def index_asked(files, location, asset_type, start, end) -> dict:
     from src.price_history.files import FileBars
 
     def fields(bar):
         return (bar.start, bar.bid_open, bar.bid_high, bar.bid_low, bar.bid_close, bar.ask_open, bar.ask_high, bar.ask_low, bar.ask_close, bar.updates)
 
+    with tempfile.TemporaryDirectory() as folder:
+        packed(folder, files)
+        read = FileBars(str(Path(folder) / location), "us100", asset_type)
+        found = said(folder, lambda: table(fields(bar) for bar in read.bars(moment(start), moment(end))))
+    if "FileNotFoundError" in found.get("error", ""):
+        found = {"error": "missing"}  # each language's own words
+    return {"files": files, "location": location, "asset_type": asset_type, "start": start, "end": end, **found}
+
+
+@answers(HISTORY, "index", count=60)
+def index(draw, count):
+    some = bars(draw, MONDAY, 3)
+    for rows in ([some[0], some[0]], some[::-1], [some[0], some[2], some[1]]):  # twice at one time, or out of order
+        yield index_asked({"2026-10-12.csv.gz": text_of(rows)}, "", None, MONDAY, MONDAY + DAY)
+    yield index_asked({"2026-10-12.csv.gz": text_of(some[:2]), "2026-10-13.csv.gz": text_of([{**some[2], "uic": 5}])}, "", None, MONDAY, MONDAY + 2 * DAY)
+    yield index_asked({"2026-10-12.csv.gz": text_of(some[:2]), "a.csv.gz": text_of([{**some[2], "uic": 5}])}, "", None, MONDAY, MONDAY + 2 * DAY)
     for _ in range(count):
         files = {}
         for day in draw.sample(range(5), draw.randint(1, 3)):
@@ -98,19 +114,11 @@ def index(draw, count):
             if draw.random() < 0.08:
                 rows.reverse()
             name = zulu(at)[:10] if draw.random() < 0.8 else draw.choice(("prices", zulu(at)[:10].replace("-", "")))
-            files[f"{name}.csv.gz"] = text_of(rows)
+            files[f"{name}.csv.gz"] = text_of(rows, cut=draw.choice(((), (1,))))
         files.update(draw.choice(({}, {"notes.txt": "ignored"}, {"2026-10-12.csv.gz.part": "half"})))
         location = draw.choice(("", "", "", next(iter(files)), "none.csv.gz"))
-        asset_type = draw.choice((None, None, "CfdOnIndex", "CapitalCom"))
         start = MONDAY + draw.choice((0, 0, DAY, 8 * HOUR + 10))
-        end = start + draw.choice((DAY, 5 * DAY, 20, HOUR))
-        with tempfile.TemporaryDirectory() as folder:
-            packed(folder, files)
-            read = FileBars(str(Path(folder) / location), "us100", asset_type)
-            found = said(folder, lambda: table(fields(bar) for bar in read.bars(moment(start), moment(end))))
-        if "FileNotFoundError" in found.get("error", ""):
-            found = {"error": "missing"}  # each language's own words
-        yield {"files": files, "location": location, "asset_type": asset_type, "start": start, "end": end, **found}
+        yield index_asked(files, location, draw.choice((None, None, "CfdOnIndex", "CapitalCom")), start, start + draw.choice((DAY, 5 * DAY, 20, HOUR)))
 
 
 @answers(HISTORY, "dukascopy", count=40)

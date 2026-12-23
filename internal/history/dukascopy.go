@@ -37,10 +37,8 @@ func NewDukascopy(prices string) *Dukascopy { return &Dukascopy{prices: prices} 
 // Bars are those of a label that begin in [start, end), oldest first; none of one that was never fetched. They are not to
 // be changed: others read them too.
 func (d *Dukascopy) Bars(label string, start, end int64) (bars.Rows, error) {
-	paths, err := filesOf(filepath.Join(d.prices, "dukascopy", "bars", label), start, end)
-	if err != nil {
-		return bars.Rows{}, nil // no folder: nothing was fetched
-	}
+	// Without a folder, nothing was fetched.
+	paths, _ := filesOf(filepath.Join(d.prices, "dukascopy", "bars", label), start, end)
 	var found bars.Rows
 	for _, path := range paths {
 		whole, err := d.day(label, path)

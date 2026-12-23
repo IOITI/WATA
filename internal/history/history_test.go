@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -232,6 +233,16 @@ func TestAMonthOfDaysIsRememberedAndNoMore(t *testing.T) {
 			t.Errorf("%d days are remembered", len(d.days))
 		}
 	}
+	// The day read last is the last to be forgotten.
+	if _, err := d.Bars("us100", monday+9*aDay, monday+10*aDay); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Bars("us100", monday, monday+aDay); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(d.days, func(one day) bool { return one.bars.Start[0] == monday+9*aDay }) {
+		t.Error("the day read last was forgotten before the others")
+	}
 	// What was handed out of a day is never written over by what comes after it.
 	first, _ := d.Bars("us100", monday+39*aDay, monday+40*aDay)
 	second, _ := d.Bars("us100", monday+39*aDay, monday+41*aDay)
@@ -291,6 +302,16 @@ func TestTheDatabaseIsReadBeforeTheFiles(t *testing.T) {
 		if _, err := assets.Bars(t.Context(), one[0], one[1], 10, 30); !errors.Is(err, db.fails) {
 			t.Errorf("%s with no database behind: %v", one, err)
 		}
+	}
+}
+
+func TestOnlyTheDaysOfThePeriodAreOpened(t *testing.T) {
+	folder := packed(t, map[string]string{"2026-10-09.csv.gz": aFile(monday-3*aDay, 1), "2026-10-12.csv.gz": aFile(monday, 2)})
+	if err := os.WriteFile(filepath.Join(folder, "2026-10-13.csv.gz"), []byte("not gzip"), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := (Index{Location: folder, Name: "us100"}).Bars(monday, monday+aDay); err != nil || rows.Len() != 1 || rows.Bid.Open[0] != 2 {
+		t.Errorf("%+v, %v", rows, err)
 	}
 }
 
