@@ -434,3 +434,30 @@ def test_a_signal_leaves_once_its_bar_is_written(story):
 
 def test_it_stops_at_once_with_what_it_is_doing_done(story):
     assert [code for code, _ in story.stops] == [0, 0] and max(took for _, took in story.stops) < 5
+
+
+# ── an engine that has nothing to run ──
+
+
+TOO_LONG = "Invalid configuration of the TA engine: Config field 'trade.config.ta_engine.history_days' must be a whole number from 0 to 30."
+
+
+@pytest.mark.parametrize("settings, state, why", [
+    ({"enabled": False}, "disabled", "The TA engine is switched off (trade.config.ta_engine.enabled)."),
+    ({"enabled": True, "history_days": 31}, "invalid_config", TOO_LONG),
+], ids=["switched off", "refused settings"])
+def test_it_stays_up_and_says_why(story, runtime, settings, state, why):
+    service = engine(story.place, None, settings, {}, {})
+    service.says("The TA engine stays idle.")
+    (row,) = until(lambda: story.place.sql("SELECT * FROM ta_engine_state WHERE state = $1", state))
+    assert (row["detail"], row["figures"]) == (why, "{}")
+    assert service.lines("WARNING") == [f"__main__: {why} The TA engine stays idle."]
+    code, took = service.stop()
+    assert code == (0 if runtime.name == "go" else -signal.SIGTERM) and took < 2
+
+
+def test_without_its_database_it_ends(story):
+    service = engine(story.place, None, {"enabled": True}, {}, {"postgresql.dsn": "postgresql://nobody@127.0.0.1:9/wata"})
+    assert service.process.wait(30) == 1
+    (said,), end = service.lines("CRITICAL"), service.written()[-1]
+    assert said.startswith("__main__: Unhandled startup error: ") and end[2] == "__main__: --- Shutting down WATA TA Engine ---"
