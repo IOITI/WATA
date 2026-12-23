@@ -273,6 +273,40 @@ func (r NewsRule) FlatWindowAt(calendar *NewsCalendar, moment float64) (NewsWind
 	return NewsWindow{}, false
 }
 
+// Flats are the windows positions are sold before, over a stretch of time: FlatWindowAt for the code that asks it at
+// each ten seconds of a day.
+type Flats struct {
+	windows []NewsWindow
+	before  float64
+}
+
+// Flats gathers the windows of the releases from one moment until another; none when the rule keeps open positions.
+func (r NewsRule) Flats(calendar *NewsCalendar, from, until float64) Flats {
+	if r.FlattenMinutesBefore <= 0 {
+		return Flats{}
+	}
+	flats := Flats{before: float64(r.FlattenMinutesBefore * 60)}
+	last := pytime.DateOf(pytime.FromTimestamp(until, newYork)).Add(1)
+	for day := pytime.DateOf(pytime.FromTimestamp(from, newYork)).Add(-1); !day.After(last); day = day.Add(1) {
+		for _, release := range calendar.On(day) {
+			if slices.Contains(r.Kinds, release.Kind) {
+				flats.windows = append(flats.windows, r.window(release))
+			}
+		}
+	}
+	return flats
+}
+
+// At is the window of the release whose positions are to be sold at a moment.
+func (f *Flats) At(moment float64) (NewsWindow, bool) {
+	for _, window := range f.windows {
+		if window.Release.Moment-f.before <= moment && moment < window.End {
+			return window, true
+		}
+	}
+	return NewsWindow{}, false
+}
+
 // NextWindow is the window moment is in, or the next one to start within a day.
 func (r NewsRule) NextWindow(calendar *NewsCalendar, moment float64) (next NewsWindow, found bool) {
 	for _, window := range r.windows(calendar, moment) {

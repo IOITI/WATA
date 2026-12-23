@@ -1,0 +1,40 @@
+{"reason": "Performance (Stoploss (-15%) hit at -16.2%)", "want": "Stop-loss"}
+{"reason": "Performance (Takeprofit (60%) hit at 61%)", "want": "Take-profit"}
+{"reason": "SaxoAPI", "want": "Closed at Saxo"}
+{"reason": "Explicit Close (All)", "want": "Signal or end of day"}
+{"reason": "Performance (Trailing Stop: peak 12.4%, now 4.1% (dd 8.3% >= 8%))", "want": "Trailing stop"}
+{"reason": "Explicit Close (position 12)", "want": "Operator (one position)"}
+{"reason": "Explicit Close (long)", "want": "Signal or end of day"}
+{"reason": "Performance (Daily profit target (1.7%) potentially met (1.9%))", "want": "Daily profit target"}
+{"reason": "Performance (Flat before CPI (14:30))", "want": "Before a US release"}
+{"reason": "", "want": "Not recorded"}
+{"reason": null, "want": "Not recorded"}
+{"reason": "By hand", "want": "Other"}
+{"reason": "Performance (Stoploss (-7%) hit at -7.4%; US100 between quotes: 5.1 from 5.3, 12 s)", "want": "Stop-loss"}
+{"reason": "Performance (Stoploss (-7%) hit at -7.4%; US100 between quotes: 5.1 from 5.3, 12 s)", "want": "Stop-loss"}
+{"reason": "Explicit Close (long)", "want": "Signal or end of day"}
+{"reason": "Performance (Trailing Stop: peak 12.4%, now 4.1% (dd 8.3% >= 8%))", "want": "Trailing stop"}
+{"reason": "Explicit Close (long)", "want": "Signal or end of day"}
+{"reason": "Performance (Flat before CPI (14:30))", "want": "Before a US release"}
+{"reason": "Performance (Daily profit target (1.7%) potentially met (1.9%))", "want": "Daily profit target"}
+{"reason": "Performance (Takeprofit (60%) hit at 61%)", "want": "Take-profit"}
+{"reason": "Explicit Close (long)", "want": "Signal or end of day"}
+{"reason": "Performance (Flat before CPI (14:30))", "want": "Before a US release"}
+{"reason": "Explicit Close (position 12)", "want": "Operator (one position)"}
+{"reason": null, "want": "Not recorded"}
+{"reason": "By hand", "want": "Other"}
+{"reason": "Performance (Stoploss (-15%) hit at -16.2%)", "want": "Stop-loss"}
+{"reason": "By hand", "want": "Other"}
+{"reason": "Explicit Close (All)", "want": "Signal or end of day"}
+{"reason": "Performance (Stoploss (-7%) hit at -7.4%; US100 between quotes: 5.1 from 5.3, 12 s)", "want": "Stop-loss"}
+{"reason": "Performance (Stoploss (-15%) hit at -16.2%)", "want": "Stop-loss"}
+{"reason": "Performance (Daily profit target (1.7%) potentially met (1.9%))", "want": "Daily profit target"}
+{"reason": "SaxoAPI", "want": "Closed at Saxo"}
+{"reason": "SaxoAPI", "want": "Closed at Saxo"}
+{"reason": "Performance (Stoploss (-7%) hit at -7.4%; US100 between quotes: 5.1 from 5.3, 12 s)", "want": "Stop-loss"}
+{"reason": "Performance (Stoploss (-7%) hit at -7.4%; US100 between quotes: 5.1 from 5.3, 12 s)", "want": "Stop-loss"}
+{"reason": "Performance (Stoploss (-15%) hit at -16.2%)", "want": "Stop-loss"}
+{"reason": "Performance (Flat before CPI (14:30))", "want": "Before a US release"}
+{"reason": "Performance (Trailing Stop: peak 12.4%, now 4.1% (dd 8.3% >= 8%))", "want": "Trailing stop"}
+{"reason": "Explicit Close (All)", "want": "Signal or end of day"}
+{"reason": "", "want": "Not recorded"}
