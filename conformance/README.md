@@ -36,8 +36,17 @@ python -m conformance.ledger ported src/trade/day_breakers.py --go internal/rule
 
 ## 3. Outside behaviour: service by service
 
-Each service is run as a process, in Python then in Go, against the same stand-ins, and must do the same things: the
-requests it sends, its answers, rows, messages, files and log lines (`services/`).
+Each service is run as a process, in Python then in Go, on the same made-up server, and must do the same things: its
+answers to the byte, the requests it sends, its rows, messages, files and log lines (`services/`).
 
+```bash
+export WATA_TEST_POSTGRES_DSN=postgresql://...  WATA_TEST_RABBITMQ=user:password@host    # ones that can be thrown away
+pytest conformance/ --runtime python       # the reference
+pytest conformance/ --runtime go           # builds cmd/ first; a service not in Go yet is skipped
+```
+
+- `harness.py` makes the server: the example's configuration, keys, folders and tables of its own, a service started as
+  its container starts it, its HTTP server on a port of the test's (`run_python.py`; `-listen` in Go).
+- A test looks from outside only: never at a class or a function of either language.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
   CI uses a real one, and a real PostgreSQL.

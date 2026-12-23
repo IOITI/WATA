@@ -54,6 +54,7 @@ its Python version, ordering nothing. `watadeploy runtime <container> go` switch
   twice, an hour apart.
 - A secret stuck to an accented letter is masked in the logs; Python takes the letter for a part of the word.
 - After a loss, RabbitMQ is tried again after 1, 2, then 5 s, instead of 5 s each time.
+- The web server writes each line of its log once; its Python entry loads itself a second time and writes it twice.
 - JSON is read as UTF-8 alone, and dates in the forms WATA writes: Python also guesses UTF-16 and takes rarer ISO forms.
 
 ## Known limits, copied as they are

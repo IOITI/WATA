@@ -1,0 +1,219 @@
+"""
+A made-up WATA server for one group of tests: its configuration, its keys, its folders and its tables, on which any
+service is run as a process, in Python or in Go, and looked at from outside.
+"""
+
+import asyncio
+import copy
+import dataclasses
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import uuid
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The entry of each role in each language: what src/start_python_script.sh starts.
+PYTHON = {
+    "web_server": "src/web_server/__init__.py",
+    "telegram": "src/mq_telegram/__init__.py",
+    "scheduler": "src/scheduler/__init__.py",
+    "watchlist_manager": "src/watchlist_manager/__init__.py",
+    "service_control": "src/service_control/__init__.py",
+    "price_recorder": "src/price_recorder/__init__.py",
+    "capital_feed": "src/capital_feed/__init__.py",
+    "ta_engine": "src/ta_engine/__init__.py",
+    "trader": "src/trader/__init__.py",
+    "position_monitor": "src/position_monitor/__init__.py",
+    "admin": "src/admin/__init__.py",
+}
+
+
+def go_program(role: str) -> str:
+    return "wata-" + role.replace("_", "-")
+
+
+@dataclasses.dataclass(frozen=True)
+class Runtime:
+    """The language the services are run in, and where the Go programs were built."""
+
+    name: str
+    programs: str = ""
+
+    def has(self, role: str) -> bool:
+        return self.name == "python" or os.path.exists(os.path.join(self.programs, go_program(role)))
+
+    def command(self, role: str, port: int) -> list[str]:
+        if self.name == "python":
+            return [sys.executable, "-u", "-m", "conformance.run_python", PYTHON[role], str(port)]
+        return [os.path.join(self.programs, go_program(role)), "-listen", f"127.0.0.1:{port}"]
+
+
+def free_port() -> int:
+    with socket.socket() as found:
+        found.bind(("127.0.0.1", 0))
+        return found.getsockname()[1]
+
+
+def until(true, seconds: float = 10.0, every: float = 0.02):
+    """What ``true()`` gives once it is something; an AssertionError when it never is."""
+    end = time.monotonic() + seconds
+    while True:
+        found = true()
+        if found:
+            return found
+        assert time.monotonic() < end, f"still not so after {seconds} s"
+        time.sleep(every)
+
+
+class Service:
+    """A service under way."""
+
+    def __init__(self, role: str, port: int, process: subprocess.Popen, output: str):
+        self.role, self.port, self.process, self._output = role, port, process, output
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def output(self) -> str:
+        """What it wrote on its standard output and error: what ``docker logs`` shows."""
+        with open(self._output, encoding="utf-8", errors="replace") as output:
+            return output.read()
+
+    def listening(self) -> "Service":
+        """Once it answers on its port."""
+        def answers():
+            assert self.process.poll() is None, f"{self.role} ended ({self.process.returncode}):\n{self.output()[-4000:]}"
+            with socket.socket() as reached:
+                reached.settimeout(1)
+                return reached.connect_ex(("127.0.0.1", self.port)) == 0
+
+        until(answers, 30)
+        return self
+
+    def stop(self, seconds: float = 30) -> tuple[int, float]:
+        """Docker's stop: SIGTERM. Its exit code, and how long it took."""
+        asked = time.monotonic()
+        if self.process.poll() is None:
+            self.process.send_signal(signal.SIGTERM)
+        try:
+            return self.process.wait(seconds), time.monotonic() - asked
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
+            raise AssertionError(f"{self.role} was still there {seconds} s after its stop:\n{self.output()[-2000:]}") from None
+
+
+class Place:
+    """The server: ``folder`` stands for /app, ``schema`` for its database."""
+
+    def __init__(self, runtime: Runtime, folder: str, postgres: str, rabbitmq: str = ""):
+        from src.vault import keys
+
+        self.runtime, self.folder, self._postgres = runtime, str(folder), postgres
+        self.schema = f"wata_conformance_{uuid.uuid4().hex[:12]}"
+        self.services: list[Service] = []
+        self.keys = os.path.join(self.folder, "keys")
+        keys.generate(self.keys)
+        for path in ("etc", "var/log", "var/lib"):
+            os.makedirs(os.path.join(self.folder, path))
+        with open(os.path.join(ROOT, "etc", "config_example.json"), encoding="utf-8") as example:
+            self.config = self._here(json.load(example))
+        self.config["postgresql"]["dsn"] = f"{postgres}{'&' if '?' in postgres else '?'}search_path={self.schema}"
+        if rabbitmq:
+            login, _, host = rabbitmq.rpartition("@")
+            user, _, password = login.partition(":")
+            self.config["rabbitmq"] = {"hostname": host, "authentication": {"username": user, "password": password}}
+        self.sql(f'CREATE SCHEMA "{self.schema}"')
+
+    def _here(self, value):
+        """The example's paths, in this folder."""
+        if isinstance(value, dict):
+            return {key: self._here(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [self._here(item) for item in value]
+        return value.replace("/app/", f"{self.folder}/") if isinstance(value, str) and value.startswith("/app/") else value
+
+    def configured(self, changes: dict) -> dict:
+        """
+        The configuration with ``changes`` by dotted path, as a whole; a rule by its type:
+        ``trade.rules.market_hours.trading_start_hour``.
+        """
+        config = copy.deepcopy(self.config)
+        rules = {rule["rule_type"]: rule["rule_config"] for rule in config["trade"]["rules"]}
+        for path, value in changes.items():
+            *sections, key = path.split(".")
+            section = config
+            if sections[:2] == ["trade", "rules"]:
+                section, sections = rules, sections[2:]
+            for name in sections:
+                section = section.setdefault(name, {})
+            section[key] = value
+        return config
+
+    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None) -> Service:
+        """The service, started on the configuration with ``changes``."""
+        number = len(self.services)
+        config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
+        with open(config_path, "w", encoding="utf-8") as config:
+            json.dump(self.configured(changes or {}), config, indent=2)
+        port, output = free_port(), os.path.join(self.folder, f"{role}-{number}.out")
+        own = os.path.join(self.folder, f"keys-{role}-{number}")
+        os.makedirs(own)
+        os.symlink(os.path.join(self.keys, role), os.path.join(own, "own"))
+        os.symlink(os.path.join(self.keys, "public"), os.path.join(own, "public"))
+        # Its container's environment, and nothing of this process's: no TZ (UTC there), no locale.
+        around = {
+            "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1",
+            "WATA_APP_ROLE": role, "WATA_CONFIG_PATH": config_path, "WATA_KEYS_DIR": own, **(environment or {}),
+        }
+        with open(output, "wb") as written:
+            process = subprocess.Popen(
+                self.runtime.command(role, port), cwd=ROOT, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+            )
+        self.services.append(Service(role, port, process, output))
+        return self.services[-1]
+
+    def log(self, application: str) -> str:
+        """The log file of an application (wata-api, wata-trader...): what the admin's pages read."""
+        path = os.path.join(self.folder, "var", "log", application, f"{application}.log")
+        with open(path, encoding="utf-8") as log:
+            return log.read()
+
+    def seal(self, name: str, value: dict) -> None:
+        """A credential, sealed for the services that read it, as the admin writes one."""
+        from src.vault import writer
+
+        async def put(connection):
+            await writer.put(connection, name, value, by="the tests", keys_dir=self.keys)
+
+        self._on_a_connection(put)
+
+    def sql(self, statement: str, *arguments) -> list[dict]:
+        async def ask(connection):
+            return [dict(row) for row in await connection.fetch(statement, *arguments)]
+
+        return self._on_a_connection(ask)
+
+    def _on_a_connection(self, use):
+        import asyncpg
+
+        async def run():
+            connection = await asyncpg.connect(self._postgres, server_settings={"search_path": self.schema})
+            try:
+                return await use(connection)
+            finally:
+                await connection.close()
+
+        return asyncio.run(asyncio.wait_for(run(), 30))
+
+    def close(self) -> None:
+        for service in self.services:
+            if service.process.poll() is None:
+                service.process.kill()
+                service.process.wait()
+        self.sql(f'DROP SCHEMA "{self.schema}" CASCADE')
