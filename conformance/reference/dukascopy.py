@@ -42,10 +42,36 @@ def a_stream(draw) -> bytes:
     return lzma.compress(a_plain(draw), format=lzma.FORMAT_ALONE, filters=[filters])
 
 
+def unmarked(draw) -> bytes:
+    """
+    A stream that says its size and has no marker at its end, as some compressors write them: an LZMA2 chunk is one.
+    """
+    while True:
+        dictionary = 1 << draw.choice((12, 16, 23))
+        chunked = lzma.compress(a_plain(draw) * 3, format=lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA2, "dict_size": dictionary}])
+        if chunked and chunked[0] >= 0xE0:
+            held = ((chunked[0] & 0x1F) << 16 | int.from_bytes(chunked[1:3], "big")) + 1
+            packed = int.from_bytes(chunked[3:5], "big") + 1
+            return chunked[5:6] + struct.pack("<IQ", dictionary, held) + chunked[6:6 + packed]
+
+
 def damaged(draw) -> bytes:
     """A stream as it may come: whole, cut, changed, with its size said, followed by anything, or nothing like one."""
     stream = bytearray(a_stream(draw))
-    kind = draw.choice(("cut", "flip", "size", "size", "tail", "head", "junk", "sizecut", "sizeflip", "dictionary"))
+    kind = draw.choice(("cut", "flip", "size", "size", "tail", "head", "junk", "sizecut", "sizeflip", "dictionary", "unmarked", "unmarked", "end"))
+    if kind == "unmarked":
+        stream = bytearray(unmarked(draw))
+        how = draw.choice(("whole", "whole", "cut", "flip", "tail", "shorter", "longer"))
+        if how == "cut":
+            del stream[len(stream) - draw.randrange(1, 8):]
+        elif how == "flip":
+            stream[draw.randrange(13, len(stream))] ^= 1 << draw.randrange(8)
+        elif how == "tail":
+            stream += bytes(draw.randrange(256) for _ in range(draw.choice((1, 40))))
+        elif how in ("shorter", "longer"):
+            held = int.from_bytes(stream[5:13], "little")
+            stream[5:13] = struct.pack("<Q", max(0, held + draw.choice((1, 2, 100)) * (1 if how == "longer" else -1)))
+        return bytes(stream)
     if kind.startswith("size"):
         held = len(lzma.decompress(bytes(stream)))
         said = draw.choice((held, held, held, held + 1, held - 1, held // 2, 0, 1 << 38, (1 << 38) - 1, held + 300))
@@ -56,19 +82,22 @@ def damaged(draw) -> bytes:
         for _ in range(draw.choice((1, 1, 3))):
             at = draw.choice((draw.randrange(len(stream)), draw.randrange(min(20, len(stream)))))
             stream[at] ^= 1 << draw.randrange(8)
+    elif kind == "end":
+        stream[-draw.randrange(1, 3)] ^= 1 << draw.randrange(8)
     elif kind == "tail":
         stream += bytes(draw.randrange(256) for _ in range(draw.choice((1, 4, 100))))
     elif kind == "head":
-        stream[0] = draw.choice((0, 0x4C, 224, 225, 255, 9 * 5 + 4, 93))
+        stream[0] = draw.choice((0, 0x4C, 224, 225, 255, 9 * 5 + 4, 9 + 4, 93))
     elif kind == "dictionary":
         stream[1:5] = struct.pack("<I", draw.choice((0, 1, 2, 3, 100, 4097, 0xFFFFFFFF, 0xFFFFFFFE, 3 << 10, 16, 48)))
     elif kind == "junk":
         stream = bytearray(draw.choice((b"", b"<html><body>503</body></html>", b"x", bytes(draw.randrange(256) for _ in range(40)),
-                                        b"]\x00\x00\x80\x00" + bytes(draw.randrange(256) for _ in range(30)))))
+                                        b"]\x00\x00\x80\x00" + bytes(draw.randrange(256) for _ in range(30)),
+                                        b"]\x00\x00\x80\x00" + b"\xff" * 8 + b"\x00" + b"\xff" * draw.randrange(4, 8))))
     return bytes(stream)
 
 
-@answers(FETCH, "kept", count=360)
+@answers(FETCH, "kept", count=320)
 def kept(draw, count):
     from src.price_history import dukascopy
 
@@ -221,9 +250,38 @@ LINES = (
 )
 
 
+def day_of(day: date, hours: dict, otherwise: str) -> dict:
+    """What a day's hours answer: the ones named, and ``otherwise`` for the others."""
+    return {f"USATECHIDXUSD/{day.year}/{day.month - 1:02d}/{day.day:02d}/{hour:02d}h_ticks.bi5": hours.get(hour, otherwise) for hour in range(24)}
+
+
+def scenes(draw) -> list:
+    """Days made to fall on one side and the other of each rule: (the command's days, what each run's server answers)."""
+    sunday, monday = date(2026, 10, 11), date(2026, 10, 12)
+    hour = b64(an_hour(draw, 1))
+    refused = "!9:none"
+    return [
+        # One hour of Sunday evening kept, then three that are never answered: the second run stops there.
+        ((sunday, monday), [{**day_of(sunday, {20: hour}, refused), **day_of(monday, {}, hour)}] * 2),
+        # Three hours never answered and the others said not to exist: the server answers, the run goes on.
+        ((monday, monday + timedelta(days=1)), [{**day_of(monday, {3: refused, 4: refused, 5: refused}, "none"), **day_of(monday + timedelta(days=1), {}, hour)}]),
+        # Three of them and nothing else: it stops.
+        ((monday, monday + timedelta(days=1)), [day_of(monday, {}, refused)]),
+        # An hour in the middle of a day the server says it has not: a hole.
+        ((monday, monday), [day_of(monday, {12: "none"}, hour)]),
+    ]
+
+
 def command_case(draw, dukascopy, root: str, index: int) -> dict:
     if index < len(LINES):
         return {"served": [{}], "runs": [ran(dukascopy, list(LINES[index]), {}, root)], "spoilt": ""}
+    made = scenes(draw)
+    if index - len(LINES) < len(made):
+        (first, last), answers_of = made[index - len(LINES)]
+        line = ["--from", first.isoformat(), "--to", last.isoformat(), "--root", "{root}", "--attempts", "1", "--report", "{root}/out/report.json"]
+        if index - len(LINES) == 1:  # a label a cell has to be quoted for
+            line += ["--label", 'say "x"']
+        return {"served": answers_of, "runs": [ran(dukascopy, line, served, root) for served in answers_of], "spoilt": ""}
     first = date(2026, 10, 9) + timedelta(days=draw.randrange(0, 90))
     last = first + timedelta(days=draw.choice((0, 0, 1, 2)))
     symbol = draw.choice(("USATECHIDXUSD", "USATECHIDXUSD", "USA500IDXUSD"))
@@ -246,7 +304,7 @@ def command_case(draw, dukascopy, root: str, index: int) -> dict:
     return case
 
 
-@answers(FETCH, "command", count=33)
+@answers(FETCH, "command", count=32)
 def command(draw, count):
     from src.price_history import dukascopy
 

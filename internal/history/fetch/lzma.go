@@ -164,8 +164,9 @@ func lzmaHead(raw []byte) (lc, lp, pb int, dictionary uint32, size uint64, err e
 	if len(raw) == 0 {
 		return 0, 0, 0, 0, 0, errEnded
 	}
-	// 0xFD and 'L' begin an .xz and a .lz stream, which liblzma would try to read and no hour is.
-	if raw[0] > (4*5+4)*9+8 || raw[0] == 'L' {
+	// No properties say more than 224. (0xFD and 'L' begin an .xz and a .lz stream, which liblzma would try to read and no
+	// hour is: the first says more, the second more literal bits than are taken.)
+	if raw[0] > (4*5+4)*9+8 {
 		return 0, 0, 0, 0, 0, errFormat
 	}
 	properties := int(raw[0])
