@@ -7,13 +7,15 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
 // Whoever sends an order has to know which of three things happened: Saxo refused it (Refusal), Saxo's answer never came
-// and nobody knows (Unanswered), or its answer could not be read (Failure alone). The journal of the requests, the logs and
-// the messages say the same with the names Python's exceptions had, which Kind gives.
+// and nobody knows whether it was carried out (a Failure over an ask.Unanswered), or its answer could not be read (a Failure
+// over anything else). The journal of the requests, the logs and the messages say the same with the names Python's
+// exceptions had, which Kind gives.
 
 // The names of what goes wrong with a request to Saxo.
 const (
@@ -33,7 +35,18 @@ func Kind(err error) string {
 	if named := (interface{ Kind() string })(nil); errors.As(err, &named) {
 		return named.Kind()
 	}
+	if silence := (*ask.Unanswered)(nil); errors.As(err, &silence) {
+		return silence.Kind
+	}
 	return "Exception"
+}
+
+// wordsOf is the text of an error: httpx has none for some of the ways an answer does not come.
+func wordsOf(err error) string {
+	if silence := (*ask.Unanswered)(nil); errors.As(err, &silence) {
+		return silence.Words
+	}
+	return err.Error()
 }
 
 // said is a text Saxo may leave out.
@@ -192,19 +205,8 @@ func (r *Refusal) Error() string {
 // Answer is what Saxo answered, read: an object, or the text of a body that is none.
 func (r *Refusal) Answer() any { return r.read }
 
-// Unanswered is a request whose answer did not come, or not whole: nothing says whether Saxo carried it out.
-type Unanswered struct {
-	kind, message string
-	cause         error
-}
-
-// Kind is the name httpx has for what happened: ReadTimeout, ConnectError...
-func (u *Unanswered) Kind() string  { return u.kind }
-func (u *Unanswered) Error() string { return u.message }
-func (u *Unanswered) Unwrap() error { return u.cause }
-
-// Failure is a request that went wrong otherwise than by a refusal: an Unanswered is under it, or an answer that could not
-// be read.
+// Failure is a request that went wrong otherwise than by a refusal: an ask.Unanswered is under it, when its answer did not
+// come or not whole, or what could not be read of the answer.
 type Failure struct {
 	Path  string // what was asked
 	cause error
@@ -214,7 +216,7 @@ type Failure struct {
 func (f *Failure) Kind() string  { return KindFailed }
 func (f *Failure) Unwrap() error { return f.cause }
 func (f *Failure) Error() string {
-	return fmt.Sprintf("Unexpected request error: %v, Endpoint: %s", f.cause, f.Path)
+	return fmt.Sprintf("Unexpected request error: %s, Endpoint: %s", wordsOf(f.cause), f.Path)
 }
 
 // odd is an answer of another shape than Saxo documents, in the words Python had for reading it all the same. It is never

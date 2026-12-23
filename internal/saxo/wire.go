@@ -29,8 +29,9 @@ const (
 // A request is the one httpx made, the client WATA's Python had, to its headers; and what goes wrong has the name and the
 // words httpx gave it (lost.go), which the journal of the orders and the messages have always said.
 //
-// It keeps its connections itself. The library's own pool sends a request again when it thinks this does no harm, after a
-// connection was lost: here each leaves once, and whoever asked hears what became of it.
+// It keeps its connections itself, where the package ask has the library do it. The library's own pool sends a request again
+// when it thinks this does no harm, after a connection was lost: here each leaves once, and whoever asked hears what became
+// of it. And ask speaks HTTP/1.1 alone, one request at a time on a connection.
 type wire struct {
 	cookies  http.CookieJar // a gateway may give some, and wants them back
 	patience time.Duration
@@ -64,8 +65,8 @@ type answer struct {
 	body    []byte
 }
 
-// send sends a request once and gives its answer, or says what became of it (Unanswered). A request without a body is
-// given a nil one.
+// send sends a request once and gives its answer, or says what became of it (an ask.Unanswered). A request without a body
+// is given a nil one.
 func (w *wire) send(ctx context.Context, method, address string, headers http.Header, body []byte) (*answer, error) {
 	for {
 		content := io.Reader(nil)

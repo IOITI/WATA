@@ -19,6 +19,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -32,22 +33,22 @@ func (l *line) lost(ctx context.Context, err error, first bool) error {
 	}
 	switch {
 	case l.givenUp():
-		return &Unanswered{"ReadTimeout", "", err}
+		return &ask.Unanswered{Kind: "ReadTimeout", Cause: err}
 	case notTaken.MatchString(err.Error()) && !first:
 		return errNotTaken
 	case isReset(err):
-		return &Unanswered{"ReadError", "", err}
+		return &ask.Unanswered{Kind: "ReadError", Cause: err}
 	}
 	if words := onStream(err); words != "" {
-		return &Unanswered{"RemoteProtocolError", words, err}
+		return &ask.Unanswered{Kind: "RemoteProtocolError", Words: words, Cause: err}
 	}
 	if isOver(err) {
 		if l.shared {
-			return &Unanswered{"RemoteProtocolError", "Server disconnected", err}
+			return &ask.Unanswered{Kind: "RemoteProtocolError", Words: "Server disconnected", Cause: err}
 		}
-		return &Unanswered{"RemoteProtocolError", "Server disconnected without sending a response.", err}
+		return &ask.Unanswered{Kind: "RemoteProtocolError", Words: "Server disconnected without sending a response.", Cause: err}
 	}
-	return &Unanswered{"RemoteProtocolError", err.Error(), err}
+	return &ask.Unanswered{Kind: "RemoteProtocolError", Words: err.Error(), Cause: err}
 }
 
 // cut is what became of an answer that stopped after some bytes of its body.
@@ -57,9 +58,9 @@ func (l *line) cut(ctx context.Context, err error, response *http.Response, rece
 	}
 	switch {
 	case l.givenUp():
-		return &Unanswered{"ReadTimeout", "", err}
+		return &ask.Unanswered{Kind: "ReadTimeout", Cause: err}
 	case isReset(err):
-		return &Unanswered{"ReadError", "", err}
+		return &ask.Unanswered{Kind: "ReadError", Cause: err}
 	}
 	words := onStream(err)
 	switch {
@@ -71,35 +72,35 @@ func (l *line) cut(ctx context.Context, err error, response *http.Response, rece
 	case l.shared:
 		_ = l.http.Close() // a server that does not keep to HTTP/2 is left, as httpx did
 		words = fmt.Sprintf("InvalidBodyLengthError: Expected %d bytes, received %d", response.ContentLength, received)
-		return &Unanswered{"LocalProtocolError", words, err}
+		return &ask.Unanswered{Kind: "LocalProtocolError", Words: words, Cause: err}
 	case response.ContentLength >= 0:
 		words = fmt.Sprintf("peer closed connection without sending complete message body (received %d bytes, expected %d)",
 			received, response.ContentLength)
 	default:
 		words = "peer closed connection without sending complete message body (incomplete chunked read)"
 	}
-	return &Unanswered{"RemoteProtocolError", words, err}
+	return &ask.Unanswered{Kind: "RemoteProtocolError", Words: words, Cause: err}
 }
 
 // unreached is why Saxo could not be reached.
-func unreached(err error) *Unanswered {
+func unreached(err error) *ask.Unanswered {
 	if name := (*net.DNSError)(nil); errors.As(err, &name) {
 		// In the words of the C library Python asks.
 		if name.IsNotFound {
-			return &Unanswered{"ConnectError", "[Errno -2] Name or service not known", err}
+			return &ask.Unanswered{Kind: "ConnectError", Words: "[Errno -2] Name or service not known", Cause: err}
 		}
-		return &Unanswered{"ConnectError", "[Errno -3] Temporary failure in name resolution", err}
+		return &ask.Unanswered{Kind: "ConnectError", Words: "[Errno -3] Temporary failure in name resolution", Cause: err}
 	}
 	if isTimeout(err) {
-		return &Unanswered{"ConnectTimeout", "", err}
+		return &ask.Unanswered{Kind: "ConnectTimeout", Cause: err}
 	}
 	if dial := (*net.OpError)(nil); errors.As(err, &dial) && dial.Op == "dial" {
-		return &Unanswered{"ConnectError", "All connection attempts failed", err}
+		return &ask.Unanswered{Kind: "ConnectError", Words: "All connection attempts failed", Cause: err}
 	}
 	if isOver(err) || isReset(err) {
-		return &Unanswered{"ConnectError", "", err}
+		return &ask.Unanswered{Kind: "ConnectError", Cause: err}
 	}
-	return &Unanswered{"ConnectError", err.Error(), err} // the certificate, most likely
+	return &ask.Unanswered{Kind: "ConnectError", Words: err.Error(), Cause: err} // the certificate, most likely
 }
 
 func isTimeout(err error) bool {
@@ -199,7 +200,7 @@ func decoded(headers http.Header, body []byte) ([]byte, error) {
 			read, err = io.ReadAll(plain)
 		}
 		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) { // cut short, it is taken as it is
-			return nil, &Unanswered{"DecodingError", "Error -3 while decompressing data: " + zlibWords(err), err}
+			return nil, &ask.Unanswered{Kind: "DecodingError", Words: "Error -3 while decompressing data: " + zlibWords(err), Cause: err}
 		}
 		body = read
 	}

@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/reference"
 )
 
@@ -110,12 +111,12 @@ func hear(from *bufio.Reader, secure bool) error {
 
 // ofLibrary is what the client WATA's Python had said of a request that failed, with its kind.
 func ofLibrary(err error) string {
-	refusal, silence := (*Refusal)(nil), (*Unanswered)(nil)
+	refusal, silence := (*Refusal)(nil), (*ask.Unanswered)(nil)
 	switch {
 	case err == nil:
 		return ""
 	case errors.As(err, &silence):
-		return silence.Kind() + ": " + silence.Error()
+		return silence.Kind + ": " + silence.Words
 	case errors.As(err, &refusal):
 		text := fmt.Sprintf("OpenAPIError: HTTP error: %d, reason: %s", refusal.Status, refusal.Reason)
 		if refusal.Body != "" {
@@ -314,7 +315,7 @@ func TestASilentConnectionIsGivenUpWhole(t *testing.T) {
 			time.Sleep(after)
 			began := time.Now()
 			_, err := c.Accounts(t.Context())
-			if silence := (*Unanswered)(nil); !errors.As(err, &silence) || silence.Kind() != "ReadTimeout" {
+			if silence := (*ask.Unanswered)(nil); !errors.As(err, &silence) || silence.Kind != "ReadTimeout" {
 				t.Errorf("gave %v", err)
 			}
 			if after > 0 && time.Since(began) >= c.wire.patience {
@@ -373,7 +374,7 @@ func TestWhatCannotBeReached(t *testing.T) {
 	} {
 		c := NewClient(Options{Environment: Environment{API: address}, Tokens: always("t"), Log: log})
 		_, err := c.Accounts(t.Context())
-		if silence := (*Unanswered)(nil); !errors.As(err, &silence) || silence.Kind() != "ConnectError" || silence.Error() != want {
+		if silence := (*ask.Unanswered)(nil); !errors.As(err, &silence) || silence.Kind != "ConnectError" || silence.Words != want {
 			t.Errorf("%s gave %v", address, err)
 		}
 	}
@@ -383,8 +384,8 @@ func TestWhatCannotBeReached(t *testing.T) {
 		"ConnectError: [Errno -3] Temporary failure in name resolution": &net.DNSError{Err: "server misbehaving", IsTemporary: true},
 		"ConnectTimeout: ": &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded},
 	} {
-		if got := unreached(fmt.Errorf("dialling: %w", err)); got.Kind()+": "+got.Error() != want {
-			t.Errorf("%v is %s: %s", err, got.Kind(), got.Error())
+		if got := unreached(fmt.Errorf("dialling: %w", err)); got.Kind+": "+got.Words != want {
+			t.Errorf("%v is %s: %s", err, got.Kind, got.Words)
 		}
 	}
 }

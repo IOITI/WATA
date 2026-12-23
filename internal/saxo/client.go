@@ -188,7 +188,7 @@ func (c *Client) ask(ctx context.Context, r request) (any, error) {
 	case ctx.Err() != nil && errors.Is(err, ctx.Err()):
 		return nil, err // whoever asked no longer waits
 	}
-	c.log.ErrorContext(ctx, fmt.Sprintf("Unexpected error in async Saxo request: %v", err))
+	c.log.ErrorContext(ctx, "Unexpected error in async Saxo request: "+wordsOf(err))
 	return nil, &Failure{Path: r.path, cause: err}
 }
 
@@ -208,7 +208,7 @@ func (c *Client) exchange(ctx context.Context, r request) (any, error) {
 	got, err := c.send(ctx, c.wire, r)
 	if err != nil {
 		if ctx.Err() == nil {
-			c.sent.ErrorContext(ctx, fmt.Sprintf("AsyncAPI: request to %s failed: %v", address, err))
+			c.sent.ErrorContext(ctx, fmt.Sprintf("AsyncAPI: request to %s failed: %s", address, wordsOf(err)))
 		}
 		return nil, err
 	}
