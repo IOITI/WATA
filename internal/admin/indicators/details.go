@@ -439,19 +439,6 @@ func (d *Details) Carry(from, to, by string) error {
 	})
 }
 
-// quoted is a text as Python's urllib.parse.quote writes it in an address.
-func quoted(text string) string {
-	var written strings.Builder
-	for _, b := range []byte(text) {
-		if r := rune(b); b < unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("_.-~/", r)) {
-			written.WriteByte(b)
-		} else {
-			fmt.Fprintf(&written, "%%%02X", b)
-		}
-	}
-	return written.String()
-}
-
 // pictureAddress is where the pages load a script's picture: its own (its time in the address, so that a new one is
 // loaded), else LuxAlgo's; nil while it has neither.
 func pictureAddress(id string, found *pyjson.Object) any {
@@ -460,7 +447,7 @@ func pictureAddress(id string, found *pyjson.Object) any {
 		if value := picture.Get("at"); pyjson.Truthy(value) {
 			at = pytext.Str(value)
 		}
-		return "/api/ta/scripts/" + id + "/picture?v=" + quoted(at)
+		return "/api/ta/scripts/" + id + "/picture?v=" + pytext.Quote(at)
 	}
 	return found.Get("luxalgo_picture")
 }
