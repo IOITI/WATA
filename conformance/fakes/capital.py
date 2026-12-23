@@ -1,8 +1,9 @@
 """
 A stand-in for Capital.com as WATA's feed uses it: a session, the markets, their past prices, and the stream of quotes.
 
-A program is led to it by ``WATA_CAPITAL_API`` (``environment``), which the Go takes for an address of this machine alone,
-and which conformance/run_python.py reads for the Python. Where the stream is, the login says, as Capital.com's does.
+A program is led to it by ``WATA_CAPITAL_API`` (``environment``): the Python by conformance/run_python.py, and the Go when it
+is built with the tag ``conformance``. A Go program as it is shipped does not read it. Where the stream is, the login says,
+as Capital.com's does.
 """
 
 import collections

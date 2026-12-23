@@ -3,8 +3,6 @@ package capital
 import (
 	"cmp"
 	"fmt"
-	"net/url"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -16,35 +14,6 @@ import (
 
 // Section is where the settings of the feed are in the configuration.
 const Section = "trade.config.capital_feed"
-
-// The two kinds of accounts Capital.com has: that of made-up money and that of real money. Their prices are the same.
-const (
-	Demo = "demo"
-	Live = "live"
-)
-
-// Environments are the two of them.
-var Environments = []string{Demo, Live}
-
-// StandIn is the variable that leads a program to a stand-in for Capital.com: the tests from outside. Only an address of
-// this machine is taken.
-const StandIn = "WATA_CAPITAL_API"
-
-// Address is where the REST API is for a kind of account. It is no setting: whoever could change it would be given the key.
-func Address(environment string) string {
-	if at, err := url.Parse(os.Getenv(StandIn)); err == nil && isHere(at) {
-		return at.String()
-	}
-	if environment == Live {
-		return "https://api-capital.backend-capital.com"
-	}
-	return "https://demo-api-capital.backend-capital.com"
-}
-
-// isHere says whether an address is one of this machine.
-func isHere(at *url.URL) bool {
-	return slices.Contains([]string{"127.0.0.1", "localhost", "::1"}, strings.ToLower(at.Hostname()))
-}
 
 const (
 	// mostInstruments is how many Capital.com sends the quotes of on one stream.

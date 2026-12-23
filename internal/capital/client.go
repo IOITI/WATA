@@ -157,21 +157,6 @@ func slowDown(code any, what string) error {
 	return &Error{Code: pytext.Str(code), kind: ErrSlowDown, text: "Capital.com asked to slow down (429) " + what}
 }
 
-// streamOf is where the stream of a session is: the host it names, when that is one of Capital.com's (wss), or of this
-// machine in the tests. Any other would be given the tokens: it is the address of the documentation then.
-func streamOf(host any) string {
-	const documented = "wss://api-streaming-capital.backend-capital.com/connect"
-	text, _ := host.(string)
-	at, err := url.Parse(text)
-	if err != nil {
-		return documented
-	}
-	if at.Scheme == "wss" || at.Scheme == "ws" && isHere(at) {
-		return strings.TrimRight(text, "/") + "/connect"
-	}
-	return documented
-}
-
 // forget lets go of a session whose tokens Capital.com no longer takes: the next request opens another.
 func (c *Client) forget(session *Session) {
 	c.mu.Lock()

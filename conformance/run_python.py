@@ -3,8 +3,8 @@ A service's Python entry, run as its container runs it (python -u src/<service>/
 port the tests give: python -m conformance.run_python src/web_server/__init__.py 40123
 
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
-API and Capital.com are (WATA_TELEGRAM_API and WATA_CAPITAL_API), where the control service finds Docker and writes its
-log (WATA_CONTROL_DOCKER_SOCKET and WATA_CONTROL_LOG_FILE); where Saxo is (WATA_TEST_SAXO, which the Go reads when it is
+API is (WATA_TELEGRAM_API), where the control service finds Docker and writes its log (WATA_CONTROL_DOCKER_SOCKET and
+WATA_CONTROL_LOG_FILE); where Capital.com and Saxo are (WATA_CAPITAL_API and WATA_TEST_SAXO, which the Go reads when it is
 built with the tag conformance); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and
 the moment it is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not
 use, its arguments after it.

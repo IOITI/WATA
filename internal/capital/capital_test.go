@@ -156,7 +156,6 @@ func TestAMarketIsOpenWhenItsHoursSayItAsInPython(t *testing.T) {
 }
 
 func TestTheSettingsAreReadOrRefusedInPythonsWords(t *testing.T) {
-	t.Setenv(StandIn, "")
 	reference.Each(t, "settings", func(c struct {
 		Section, Admin, Mistake, Fault string
 		Environment, Address, Folder   string
@@ -203,25 +202,14 @@ func TestTheSettingsAreReadOrRefusedInPythonsWords(t *testing.T) {
 	})
 }
 
-func TestTheStandInIsOnThisMachineAlone(t *testing.T) {
-	for _, one := range []struct {
-		given string
-		taken bool
-	}{
-		{"http://127.0.0.1:4000", true}, {"http://localhost:4000", true}, {"http://[::1]:4000", true},
-		{"", false}, {"https://elsewhere.example", false}, {"http://127.0.0.1.example", false}, {"http://10.0.0.7:4000", false}, {"http://%zz", false},
+// What is shipped looks for Capital.com where it is, whatever the variable of the tests' stand-in says.
+func TestWhatIsShippedIsSentNowhereElse(t *testing.T) {
+	t.Setenv("WATA_CAPITAL_API", "http://127.0.0.1:4000")
+	for environment, wanted := range map[string]string{
+		Demo: "https://demo-api-capital.backend-capital.com", Live: "https://api-capital.backend-capital.com",
 	} {
-		t.Setenv(StandIn, one.given)
-		for environment, usual := range map[string]string{
-			Demo: "https://demo-api-capital.backend-capital.com", Live: "https://api-capital.backend-capital.com",
-		} {
-			wanted := usual
-			if one.taken {
-				wanted = one.given
-			}
-			if address := Address(environment); address != wanted {
-				t.Errorf("%q leads a %s account to %s", one.given, environment, address)
-			}
+		if address := Address(environment); address != wanted {
+			t.Errorf("a %s account is at %s", environment, address)
 		}
 	}
 }
