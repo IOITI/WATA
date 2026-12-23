@@ -110,6 +110,14 @@ func queryOf(raw string) url.Values {
 	return values
 }
 
+// Header is a header as Python's services read it: the first of its name, each of its bytes a letter of Latin-1.
+func Header(r *http.Request, name string) (value string, sent bool) {
+	if sent := r.Header.Values(name); len(sent) > 0 {
+		return latin1(sent[0]), true
+	}
+	return "", false
+}
+
 func latin1(raw string) string {
 	letters := make([]rune, len(raw))
 	for i := range len(raw) {

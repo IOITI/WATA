@@ -290,6 +290,26 @@ def queries(draw, count):
     yield from _all(ask())
 
 
+@answers(WEB, "headers", count=40)
+def headers(draw, count):
+    """A header sent once, twice or not at all, in whatever bytes."""
+    from fastapi import FastAPI, Request
+
+    app = FastAPI()
+
+    @app.get("/header")
+    async def header(request: Request):
+        return {"value": request.headers.get("X-Asked")}
+
+    async def ask():
+        for _ in range(count):
+            sent = ["".join(draw.choice(("a", "Bearer ", ",", "127.0.0.1", "\u00e9", "\u00c3\u00a9", "\u00a0", "\u0085")) for _ in range(draw.randint(0, 4))) for _ in range(draw.choice((0, 1, 1, 1, 2)))]
+            _, _, answer = await as_it_comes(app, "GET", "/header", headers=[(b"x-asked", value.encode("latin-1")) for value in sent])
+            yield {"sent": sent, "value": json.loads(answer)["value"]}
+
+    yield from _all(ask())
+
+
 def _all(asked) -> list:
     async def gathered():
         return [one async for one in asked]

@@ -251,6 +251,27 @@ func TestARequestIsAnsweredAsFastAPIAnswersIt(t *testing.T) {
 	})
 }
 
+func TestAHeaderIsReadAsItComes(t *testing.T) {
+	reference.Each(t, "headers", func(c struct {
+		Sent  []string `json:"sent"` // each byte a letter of Latin-1
+		Value *string  `json:"value"`
+	}) error {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		for _, value := range c.Sent {
+			var raw []byte
+			for _, letter := range value {
+				raw = append(raw, byte(letter))
+			}
+			r.Header.Add("X-Asked", string(raw))
+		}
+		value, sent := Header(r, "x-asked")
+		if sent != (c.Value != nil) || sent && value != *c.Value {
+			return reference.Different(fmt.Sprint(c.Sent), value, c.Value)
+		}
+		return nil
+	})
+}
+
 func TestAQueryIsReadAsItComes(t *testing.T) {
 	app := theApp(t)
 	reference.Each(t, "queries", func(c struct {
