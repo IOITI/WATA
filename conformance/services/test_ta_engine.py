@@ -1,5 +1,5 @@
 """
-The TA engine from outside, with the real Pine runner: two minutes of it, on a clock led to a daily restart of the rules.
+The TA engine from outside, with the real Pine runner: two minutes of it, on a clock led to the daily restart of the rules.
 
 Its feed writes the ten seconds of three epics as they end. The web server takes a signal, cuts the next one off twice,
 refuses two others. A script never ends, a runner is killed. The engine is stopped with a signal on its way, and started
@@ -10,7 +10,7 @@ What it sent, kept and said is compared, line by line, with ta_engine.txt: what 
 """
 
 import asyncio
-import contextlib
+import difflib
 import json
 import os
 import re
@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from conformance.fakes.clock import Clock
-from conformance.fakes.scripted import CUT, Answer, Scripted
+from conformance.fakes.scripted import CUT, Answer, Asked, Scripted
 from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Service, until
 
@@ -51,9 +51,11 @@ if said == 5
 """
 OTHER_BARS = """//@version=6
 indicator("Other bars")
-minute = request.security(syminfo.tickerid, "1", close)
-plot(minute, "Minute")
-alertcondition(close > open, "Up")
+own = request.security(syminfo.tickerid, "30S", close)
+other = request.security("CAPITAL_DE40", "1", close)
+plot(own, "Own")
+plot(other, "Other")
+alertcondition(close > open, "Up", "{{close}} beside {{plot_0}} and {{plot_1}}")
 """
 BROKEN = """//@version=6
 indicator("Broken")
@@ -108,6 +110,10 @@ class Rules:
 
     def change(self, named: str, **fields) -> None:
         self._write([{**rule, **fields} if rule["name"] == named else rule for rule in self._read()])
+
+    def order(self, line: str) -> int:
+        """The place of the rule that a line is about, among them."""
+        return next(place for place, id in enumerate(self.names) if f"rule_id={id} " in line)
 
     def spoil(self, script: dict) -> None:
         """The script's file, changed on disk since a rule pinned it."""
@@ -215,7 +221,7 @@ class Feed:
 
 
 class Story:
-    """The engine's two minutes: what it did is read from it once they are over."""
+    """The engine's two minutes: what it did is read once they are over."""
 
     def __init__(self, place: Place, runtime, web: Scripted, telegram: Telegram):
         self.place, self.runtime, self.web, self.telegram = place, runtime, web, telegram
@@ -223,40 +229,35 @@ class Story:
         self.rules = some_rules(os.path.join(place.folder, "ta"))
         self.states: list[tuple[str, list[dict], list[dict]]] = []  # what the engine said of itself, at some moments
         self.stops: list[tuple[int, float]] = []
-        self.lines: list[tuple[str, str, str]] = []
-
-    def waits(self, until: str) -> None:
-        time.sleep(max(0.0, moment(until).timestamp() - self.clock.now()))
+        self.log: list[tuple[str, str, str]] = []
 
     def starts(self, **settings) -> Service:
-        service = self.place.start(ROLE, runtime=self.runtime, environment={
-            **self.clock.environment, **self.telegram.environment, "WATA_TA_DIR": self.rules.folder,
-        }, changes={
-            "trade.config.ta_engine": {
-                "enabled": True, "history_days": 0, "restart_time": "21:15", "run_timeout_seconds": 5, "monitoring_days": 7,
-                "runner_memory_mb": LIVE_HEAP, "shadow_runner_memory_mb": SHADOW_HEAP, "shadow_seconds_per_tick": 5, **settings,
-            },
+        service = engine(self.place, self.runtime, {
+            "enabled": True, "history_days": 0, "restart_time": "21:15", "run_timeout_seconds": 5, "monitoring_days": 7,
+            "runner_memory_mb": LIVE_HEAP, "shadow_runner_memory_mb": SHADOW_HEAP, "shadow_seconds_per_tick": 5, **settings,
+        }, {**self.clock.environment, **self.telegram.environment, "WATA_TA_DIR": self.rules.folder}, {
             "trade.rules.allowed_indices.indice_ids": {"us100": "1", "dax": "2", "sp500": "3"},
             "trade.config.signal_sources": {"us100": "engine", "dax": "engine"}, "trade.config.signal_polling.service_url": self.web.address,
-            # Without RabbitMQ, a message goes to Telegram at once.
-            "rabbitmq.hostname": "127.0.0.1:9", "telegram.bot_token": "", "telegram.chat_id": "",
         })
         service.says("TA Engine startup complete")
         return service
 
-    def looks(self) -> None:
-        """What the engine says of itself now, for the admin."""
-        self.states.append((
-            f"{datetime.fromtimestamp(self.clock.now(), timezone.utc):%H:%M:%S}",
-            self.place.sql("SELECT * FROM ta_engine_state"), self.place.sql("SELECT * FROM ta_rule_state"),
-        ))
+    def waits(self, until: str) -> None:
+        time.sleep(max(0.0, moment(until).timestamp() - self.clock.now()))
 
-    def signals(self) -> list:
+    def looks(self, at: str) -> None:
+        """What the engine says of itself at that moment, for the admin."""
+        self.waits(at)
+        self.states.append((at, self.place.sql("SELECT * FROM ta_engine_state"), self.place.sql("SELECT * FROM ta_rule_state")))
+
+    def signals(self) -> list[Asked]:
         return self.web.of("signal")
 
-    def stopped(self, service: Service) -> None:
+    def stops_it(self, service: Service) -> None:
+        its = runners(service)
         self.stops.append(service.stop())
-        self.lines += service.written()
+        self.log += service.written()
+        assert len(its) == 2 and not any(alive(pid) for pid in its.values())
 
     def happens(self) -> None:
         self.place.tables()
@@ -276,53 +277,125 @@ class Story:
         self.web.answers("signal", Answer(200, taken(1)), CUT, CUT, Answer(200, taken(2)), Answer(503, "unavailable"),
                          Answer(401, ""), Answer(200, taken(3)), Answer(200, taken(4), after=1.0))
         service = self.starts(max_signal_age_seconds=60, stale_feed_seconds=90)
-        self.waits("21:14:35")
-        self.looks()
+        self.looks("21:14:35")
         self.rules.add("Endless", self.rules.script("Endless", ENDLESS))
-        self.waits("21:14:57")
-        self.looks()
+        self.looks("21:14:58")
         self.rules.change("Endless", mode="off")
         # 21:15:00: the rules start again. The token of the web server is another one from now on.
         self.waits("21:15:05")
         self.place.seal("internal.token", {"token": ROTATED})
-        self.waits("21:15:24")
-        self.looks()
-        os.kill(runner_of(service, LIVE_HEAP), signal.SIGKILL)
+        self.looks("21:15:24")
+        os.kill(runners(service)[LIVE_HEAP], signal.SIGKILL)
         self.rules.change("Live", name="Live, renamed")
         until(lambda: len(self.signals()) == 8, 30)
-        self.stopped(service)
-        self.looks()
+        self.stops_it(service)
 
     def _a_second_time(self) -> None:
-        """Nothing is sent again. The feed falls behind: the clock jumps while the web server holds a signal."""
+        """Nothing is sent again. The feed falls behind: twice, the clock jumps while the web server holds a signal."""
         self.web.answers("signal", Answer(200, taken(5), after=0.6), Answer(200, taken(6)), Answer(200, taken(7), after=0.6))
         service = self.starts(max_signal_age_seconds=30, stale_feed_seconds=20)
         until(lambda: len(self.signals()) == 9, 30)
         self.feed.rests()
         self.clock.shows(moment("21:16:10"))
-        self.waits("21:16:14")
-        self.looks()  # a feed that is silent
+        self.looks("21:16:15")
         self.feed.writes("21:16:00")
-        self.waits("21:16:24")
+        self.waits("21:16:25")
         self.feed.writes("21:16:30")
         until(lambda: len(self.signals()) == 11, 30)
         self.clock.shows(moment("21:17:12"))
         self.feed.writes("21:16:40")
-        self.waits("21:17:24")
-        self.looks()
-        self.stopped(service)
+        self.looks("21:17:25")
+        self.stops_it(service)
 
 
 def taken(number: int) -> dict:
     return {"status": "success", "signal_uuid": f"00000000-0000-4000-8000-{number:012}"}
 
 
-def runner_of(service: Service, heap: int) -> int:
-    """The process of the runner that has this heap."""
+def engine(place: Place, runtime, settings: dict, environment: dict, changes: dict) -> Service:
+    return place.start(ROLE, runtime=runtime, environment=environment, changes={
+        "trade.config.ta_engine": settings,
+        # Without RabbitMQ, a message goes to Telegram at once.
+        "rabbitmq.hostname": "127.0.0.1:9", "telegram.bot_token": "", "telegram.chat_id": "", **changes,
+    })
+
+
+def runners(service: Service) -> dict[int, int]:
+    """The process of each of its runners, by its heap."""
     listed = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, check=True).stdout
-    found = [line.split(None, 2) for line in listed.splitlines() if f"--max-old-space-size={heap} " in line]
-    (pid,) = [int(pid) for pid, parent, _ in found if int(parent) == service.process.pid]
-    return pid
+    found = re.findall(r"^ *(\d+) +(\d+) .*--max-old-space-size=(\d+) ", listed, re.MULTILINE)
+    return {int(heap): int(pid) for pid, parent, heap in found if int(parent) == service.process.pid}
+
+
+def alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+# ── what is compared ──
+
+# What the pace of a machine decides, and where it runs.
+ASIDE = {
+    "started_at", "ended_at", "done_at", "sent_at", "purged_at", "written_at",
+    "milliseconds", "ms", "pinets_ms", "read_ms", "write_ms", "asks_ms",
+    "live_rss_mb", "live_peak_mb", "shadow_rss_mb", "shadow_peak_mb", "engine_rss_mb", "memory_used_mb", "memory_limit_mb", "oom_kills",
+    "version", "node", "pinets",
+}
+# The moment of a tick: told to its ten seconds.
+OF_A_TICK = {"tick_at", "raised_at", "updated_at", "last_alert_at"}
+
+
+def shown(name: str, value) -> str:
+    if isinstance(value, datetime):
+        return f"{value:%H:%M:%S}"[:-1] + "." if name in OF_A_TICK else f"{value:%H:%M:%S}"
+    return json.dumps(without_what_is_aside(json.loads(value))) if name == "figures" else str(value)
+
+
+def without_what_is_aside(value):
+    if isinstance(value, dict):
+        return {name: without_what_is_aside(one) for name, one in value.items() if name not in ASIDE}
+    return [without_what_is_aside(one) for one in value] if isinstance(value, list) else value
+
+
+def line_of(row: dict) -> str:
+    return " ".join(f"{name}={shown(name, value)}" for name, value in row.items() if name not in ASIDE and value is not None)
+
+
+def asked_of(request: Asked) -> str:
+    headers = (request.headers.get(name, "") for name in ("content-type", "authorization", "x-wata-signal-key"))
+    return " ".join([request.method, request.path, *filter(None, headers), request.body.decode()])
+
+
+def told(story: Story) -> list[str]:
+    """What the engine did, in lines."""
+    sql, asked = story.place.sql, story.web.asked
+    lines = ["# What the web server was asked"]
+    for request, before in zip(asked[1:], asked):
+        if request.name == "signal":
+            way = "on the connection of the request before" if request.by == before.by else "on another connection"
+            lines.append(re.sub(r'\dZ"}$', '."}', asked_of(request)) + f", {way}")
+    # Every 20 s, or 30 when the second tick comes a hair too early.
+    lines += ["# How a signal's way is rehearsed", *dict.fromkeys(re.sub(r'"2026-[^"]*"', '"."', asked_of(request)) for request in story.web.of("warm"))]
+    lines += ["# What the operator was told", *story.telegram.sent]
+    lines += ["# The signals", *map(line_of, sql("SELECT * FROM ta_signal ORDER BY id"))]
+    lines += ["# The ticks", *map(line_of, sql("SELECT * FROM ta_engine_tick ORDER BY tick_at"))]
+    lines += ["# The runs", *map(line_of, sql("SELECT * FROM ta_rule_run ORDER BY started_at"))]
+    for at, itself, rules in story.states:
+        lines += [f"# What it said of itself at {at}", *map(line_of, itself), *sorted(map(line_of, rules), key=lambda line: story.rules.order(line))]
+    # The lines of Python's own pool of connections have no like in Go.
+    lines += ["# Its log", *(f"{level} {words}" for _, level, words in story.log if not words.startswith("src.database.postgres:"))]
+    names = {**story.rules.names, story.rules.folder: "<folder>", TOKEN: "<token>", ROTATED: "<rotated>"}
+    return [plain(line, names) for line in lines]
+
+
+def plain(line: str, names: dict[str, str]) -> str:
+    for known, name in names.items():
+        line = line.replace(known, name)
+    line = re.sub(r"\bin \d+ ms\b", "in . ms", re.sub(r"\bclosed \d+ s ago\b", "closed . s ago", line))
+    return re.sub(r"(TA Engine v|PineTS |Node )[\w.+-]*\w", r"\1.", line)
 
 
 @pytest.fixture(scope="module")
@@ -330,21 +403,34 @@ def story(place, led):
     if shutil.which("node") is None or not os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")):
         (pytest.fail if os.environ.get("WATA_TEST_REQUIRE_LIVE") else pytest.skip)("no Node, or no Pine runner (npm run build:runner in admin_ui)")
     with Scripted(lambda request: Answer(200, {"status": "success"})) as web, Telegram(BOT, CHAT) as telegram:
-        told = Story(place, led, web, telegram)
-        told.happens()
-        yield told
+        its = Story(place, led, web, telegram)
+        its.happens()
+        yield its
 
 
-def test_it_happens(story):
-    print(story.stops)
-    for line in story.lines:
-        print(line)
-    for request in story.web.asked:
-        print(request.path, request.headers.get("x-wata-signal-key"), request.body)
-    for text in story.telegram.sent:
-        print(text)
-    for table in ("ta_signal", "ta_engine_tick", "ta_rule_run"):
-        for row in story.place.sql(f"SELECT * FROM {table}"):
-            print(table, row)
-    for state in story.states:
-        print(state)
+def test_it_does_what_the_python_engine_did(story, runtime):
+    lines = told(story)
+    if os.environ.get("WATA_KEEP") and runtime.name == "python":
+        with open(KEPT, "w", encoding="utf-8") as kept:
+            kept.writelines(f"{line}\n" for line in lines)
+    with open(KEPT, encoding="utf-8") as kept:
+        differs = list(difflib.unified_diff(kept.read().splitlines(), lines, "Python's", "now", n=0, lineterm=""))
+    assert not differs, "\n".join(differs)
+
+
+def test_a_signals_way_is_rehearsed_all_the_while(story):
+    moments = [request.at for request in story.web.of("warm")]
+    assert max(later - earlier for earlier, later in zip(moments, moments[1:])) < 40
+
+
+def test_a_signal_leaves_once_its_bar_is_written(story):
+    left = {}
+    for request in story.signals():
+        left.setdefault(datetime.fromisoformat(request.json["signal_timestamp"]), request.at)
+    waited = [round(at - story.feed.written[bar], 4) for bar, at in left.items()]
+    print(waited)
+    assert max(waited[:6]) < 1  # the others are those the feed was late for
+
+
+def test_it_stops_at_once_with_what_it_is_doing_done(story):
+    assert [code for code, _ in story.stops] == [0, 0] and max(took for _, took in story.stops) < 5
