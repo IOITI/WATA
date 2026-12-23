@@ -433,7 +433,7 @@ func TestEveryRecordedBarIsReadOnce(t *testing.T) {
 	if err := db.EachRecordedBar(t.Context(), from, from.AddDate(0, 0, 7), "", func(*postgres.RecordedBar) error {
 		read++
 		return full
-	}); err != full || read != 1 {
+	}); !errors.Is(err, full) || read != 1 {
 		t.Errorf("after %d bars: %v", read, err)
 	}
 }
