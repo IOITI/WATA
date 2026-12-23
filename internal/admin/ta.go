@@ -40,8 +40,10 @@ func (c *console) technicalAnalysis() {
 
 	// Claude's research lock box, beside the backtests: a run test asked without its days leaves those out.
 	research := experiments.Server(c.Backtests)
+	checker := rulecheck.NewChecker("node")
+	checker.Log = c.log.Logger
 	checks := rulechecks.New(rulechecks.Settings{
-		Folder: c.Scripts, Scripts: scripts, Rules: rules, Studies: c.studies, Checker: rulecheck.NewChecker("node"),
+		Folder: c.Scripts, Scripts: scripts, Rules: rules, Studies: c.studies, Checker: checker,
 		LockBox: research.LockBox, Log: c.as("rule_checks"),
 	})
 	c.behind(checks.Run)
