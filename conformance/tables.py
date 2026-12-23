@@ -12,6 +12,7 @@ A line asks for a call, and a line answers it:
 A method is that of an object made on the database, once for what it is made of besides ("of"); a function takes the
 database first. "with" are the arguments, "by" those given by their names. What a call raises is answered as {"raised":
 {"type": "DataError", "words": "..."}}. JSON has no moment and no day: they are {"$moment": ...} and {"$day": ...} both ways.
+An argument may also be a constant of WATA's, a statement for one: {"$constant": "src.mq_telegram.commands:SIGNALS_SQL"}.
 """
 
 import asyncio
@@ -37,6 +38,9 @@ def read(value):
         return datetime.datetime.fromisoformat(value["$moment"])
     if "$day" in value:
         return datetime.date.fromisoformat(value["$day"])
+    if "$constant" in value:
+        module, _, name = value["$constant"].partition(":")
+        return getattr(importlib.import_module(module), name)
     return {key: read(item) for key, item in value.items()}
 
 

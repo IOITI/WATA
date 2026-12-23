@@ -14,24 +14,37 @@ import (
 
 func TestTheTradesTablesBesidePython(t *testing.T) {
 	setBeside(t, postgrestest.New, (*postgres.DB).CreateTables, func(b *beside) {
+		if len(b.made) == 0 { // nothing is there yet
+			b.readPositions()
+			b.readDay()
+			b.readDays()
+			b.readRisk()
+			b.readRequests()
+			b.readBalances()
+			b.shown()
+		}
 		oneOf(b,
-			b.recordPosition, b.recordPosition, b.recordPosition, b.closePosition, b.closePosition, b.closePosition,
+			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
+			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
 			b.recordLoss, b.pause, b.resume, b.readRisk, b.readRisk,
 			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.recordRequest, b.readRequests,
-			b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.grownOld,
+			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld,
 		)()
 	})
 }
 
 // grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be; and, once in a
-// while, takes off half of a pause.
+// while, takes off half of a pause, or leaves a position that has ended with another status than its end's.
 func (b *beside) grownOld() {
 	b.both("UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE account_balance_history SET recorded_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE trade_risk_state SET value_time = '2026-01-05T10:00:00Z' WHERE key = 'entries_resumed_at'")
 	if b.IntN(3) == 0 {
 		b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
+	}
+	if b.IntN(3) == 0 {
+		b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id LIKE '%7'")
 	}
 }
 
