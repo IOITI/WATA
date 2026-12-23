@@ -25,6 +25,9 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
   gives them all as the artifact `reference-answers` of its job `go`, to commit once the difference is understood.
   A function that changed between the two versions is ported from 3.14's source, not from what an older Python does here.
 - **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
+- **No question leaves this machine**: WATA's code knows where the real services are, and what a question leaves running may
+  ask them. The command refuses any connection beyond the machine and fails (`stay_here`). A question that puts another
+  address in the place of a real one waits for all it started before it puts the real one back.
 
 The rows of the database are held the same way, on a real one: the tests of `internal/postgres` make the same calls, drawn
 from a seed, to the Python's managers on one schema and to the Go on another, then compare what each gave and every row of
