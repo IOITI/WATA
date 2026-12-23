@@ -508,7 +508,8 @@ func TestALoginRefusedIsSaid(t *testing.T) {
 	l := newLine(t)
 	l.server.Password = "not-this-one"
 	err := l.server.Publisher(Telegram).Publish(within(t, 10*time.Second), []byte("{}"))
-	if err == nil || !strings.Contains(err.Error(), "refused") || strings.Contains(err.Error(), "not-this-one") {
+	var refused *amqp.Error
+	if !errors.As(err, &refused) || refused.Code != amqp.AccessRefused || strings.Contains(err.Error(), "not-this-one") {
 		t.Errorf("a wrong password: %v", err)
 	}
 }

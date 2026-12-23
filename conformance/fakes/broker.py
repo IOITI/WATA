@@ -191,10 +191,12 @@ class Connection:
         match frame:
             case amqp.Connection.StartOk():
                 given = frame.response.encode() if isinstance(frame.response, str) else frame.response
-                if given != self.broker.login:
+                if given == self.broker.login:
+                    self.send(amqp.Connection.Tune(2047, FRAME_MAX, 60))
+                elif (frame.client_properties or {}).get("capabilities", {}).get("authentication_failure_close"):
                     self.send(amqp.Connection.Close(403, "ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN.", 0, 0))
                 else:
-                    self.send(amqp.Connection.Tune(2047, FRAME_MAX, 60))
+                    return False  # hung up without a word, as RabbitMQ does (after 3 s) to who did not ask to be told
             case amqp.Connection.Open():
                 self.send(amqp.Connection.OpenOk())
             case amqp.Connection.Close():
