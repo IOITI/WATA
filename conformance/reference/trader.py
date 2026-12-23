@@ -31,7 +31,8 @@ LOGGERS = {"src.trade.async_services", "src.trade.order_tracker", "root", "src.t
            "src.trade.ops_queue", "src.trade.watchlist_client"}
 EFFORT = re.compile(r"processor \d+ ms, \d+ page")  # what the machine did, which is never the same
 # What takes time takes whole hundredths of a second, and signals come between two: a signal and what the trader does between
-# signals never fall on one moment, whose order would be chance.
+# signals never fall on one moment, whose order would be chance. A poll that is not held takes 4 ms, and its pace the rest of
+# whole hundredths.
 EACH = 10  # milliseconds
 FUNDS = (400, "Bad Request", {"ErrorInfo": {"ErrorCode": "InsufficientFunds", "Message": "The account does not have sufficient funds."}})
 DETAILS = (
@@ -336,7 +337,7 @@ class Server:
         import httpx
 
         if any(since <= self.floor.at < until for since, until in self.down):
-            await asyncio.sleep(0.002)
+            await asyncio.sleep(0.004)
             raise httpx.ConnectError("All connection attempts failed")
 
     async def get_new_signals(self) -> list[dict]:
@@ -643,7 +644,7 @@ def a_play(draw, number: int) -> dict:
         held = []
     return {
         "seed": number, "begins": begins, "rules": rules, "set": settings, "signals": signals,
-        "polls": {"held": draw.choice((1000, 1000, 1000, 0)), "every": 9000 if down else draw.choice((500, 1700)), "replays": 10, "down": down},
+        "polls": {"held": draw.choice((1000, 1000, 1000, 0)), "every": 8996 if down else draw.choice((496, 1696)), "replays": 10, "down": down},
         "lasts": (at + draw.choice((1511, 5209, 9043, 31017)) + sum(until - since for since, until in down)) // EACH * EACH + 9,
         "managed": [{"position_id": one, "action": direction} for one, direction, _ in held],
         "at_saxo": [at_saxo(one, uic, draw) for one, _, uic in held if draw.random() < 0.9],
@@ -659,10 +660,187 @@ def a_play(draw, number: int) -> dict:
     }
 
 
+def misread(events: list, answers: list) -> bool:
+    """
+    Whether Saxo gave no answer to the cancellation of an order that an error had left alone. Python then writes that error
+    down in the cancellation's row, as Saxo's answer to it: it finds it in the exception's context. Go writes that no answer
+    came.
+    """
+    return any(event[1:3] == ["asked", "cancel"] and "silent" in answers[event[4]] for event in events) and any(
+        event[1] == "log" and event[4].startswith("Cancelling orphan order") for event in events)
+
+
 @answers(TRADER, "plays", count=16)
 def plays(draw, count):
     made = 0
     while made < count:
         play = a_play(draw, draw.randrange(10**9))
-        yield {"in": text(play), "want": text(played(play))}
-        made += 1
+        done = played(play)
+        if not misread(done["events"], done["answers"]):
+            yield {"in": text(play), "want": text(done)}
+            made += 1
+
+
+# How it asks WATA's own servers
+
+
+class Scripted:
+    """WATA's web server or its watchlist manager: it answers what is written for it, once it took its time."""
+
+    def __init__(self, loop, script: list[dict]):
+        self.loop, self.left, self.heard, self.lines = loop, list(script), [], []
+
+    @property
+    def at(self) -> int:
+        return round((self.loop.time() - Hurried.BEGUN) * 1000)
+
+    async def answer(self, request):
+        import httpx
+
+        self.heard.append([self.at, request.method, str(request.url), request.headers.get("authorization")])
+        one = self.left.pop(0)
+        await asyncio.sleep(one.get("after", 0) / 1000)
+        if "body" in one:
+            return httpx.Response(one["status"], content=one["body"].encode(), request=request)
+        if one["fault"] == "refused":
+            raise httpx.ConnectError("All connection attempts failed", request=request)
+        await asyncio.sleep(request.extensions["timeout"]["read"])
+        raise httpx.ReadTimeout("", request=request)
+
+    def beside(self, module):
+        """What a client of this module's needs to ask here instead of over the network, its lines kept."""
+        import httpx
+
+        client = lambda **options: httpx.AsyncClient(transport=httpx.MockTransport(self.answer), **options)
+        logger = types.SimpleNamespace(**{
+            level: lambda words, *of, _as=name: self.lines.append([self.at, _as, words % of]) for level, name in
+            (("info", "INFO"), ("warning", "WARNING"), ("error", "ERROR"))})
+        return mock.patch.multiple(module, logger=logger, httpx=types.SimpleNamespace(
+            AsyncClient=client, Limits=httpx.Limits, HTTPError=httpx.HTTPError))
+
+
+def on_a_clock(work):
+    """What a coroutine gives on a clock that goes straight to the next thing to do."""
+    loop = Hurried()
+    try:
+        return loop.run_until_complete(work(loop))
+    finally:
+        loop.close()
+
+
+def laid(settings: dict):
+    """The tests' configuration, with settings of a section of trade.config."""
+    from src.configuration import ConfigurationManager
+
+    config = ConfigurationManager(CONFIG)
+    for section, values in settings.items():
+        config.config_data["trade"]["config"][section] = values
+    return config
+
+
+def some_of(draw, chances: dict) -> dict:
+    """A section of the configuration, whose keys are not all there."""
+    return {key: draw.choice(values) for key, values in chances.items() if draw.random() < 0.6}
+
+
+def a_fault(draw) -> dict:
+    return draw.choice((
+        {"fault": "refused", "after": draw.randrange(30)}, {"fault": "silent"}, {"status": 401, "body": '{"detail": "Invalid token"}'},
+        {"status": 500, "after": draw.randrange(90), "body": "Internal Server Error"}, {"status": 200, "body": "<html>"}, {"status": 200, "body": '[{"a": 1'},
+        {"status": 502, "body": ""}, {"status": 307, "body": ""}))
+
+
+@answers(TRADER, "polls", count=50)
+def polls(draw, count):
+    """The web server asked for its signals: what is sent, when, what is made of each answer, and when it is found to hold no poll."""
+    from src.trade import signal_polling_client
+    from src.web_server_token import NoWebServerToken
+
+    def served(number: int, numbered: bool) -> dict:
+        signal = {"action": "long", "indice": draw.choice(("us100", "de40", "n/a")), "signal_uuid": f"8a7e2c9e-{number}", "confidence": draw.choice((1, 0.5, None))}
+        return {**signal, "seq": number} if numbered else signal
+
+    async def at_work(loop, given: dict) -> dict:
+        server = Scripted(loop, given["answers"])
+        token = mock.Mock(return_value=given["token"]) if given["token"] else mock.Mock(side_effect=NoWebServerToken("No web server token é"))
+        with server.beside(signal_polling_client), mock.patch.object(
+                signal_polling_client, "WebServerToken", lambda config: types.SimpleNamespace(get_token=token)), mock.patch.object(
+                signal_polling_client, "time", types.SimpleNamespace(monotonic=loop.time)):
+            client, found = signal_polling_client.SignalPollingClient(laid({"signal_polling": json.loads(given["settings"])})), []
+            for _ in given["answers"]:
+                held = client.long_poll_wait_ms > 0
+                try:
+                    signals = await (client.get_new_signals() if held else client.get_latest_signals())
+                except Exception as e:
+                    signals = [type(e).__name__, str(e)]
+                found.append([server.at, held, signals, client._cursor])
+        return {"heard": server.heard, "lines": server.lines, "found": found}
+
+    for _ in range(count):
+        settings = some_of(draw, {
+            "service_url": ("http://web_server1:80", "http://web_server1:80/", "http://127.0.0.1:8000//"), "interval_ms": (500, 250, 1700.0),
+            "long_poll_wait_ms": (1000, 400, 2500.0, 0), "request_timeout_seconds": (2, 0.5)})
+        holds, script, number, numbered = settings.get("long_poll_wait_ms", 1000), [], draw.randrange(4), draw.random() < 0.8
+        for _ in range(draw.randint(2, 6)):
+            if draw.random() < 0.3:
+                script.append(a_fault(draw))
+                continue
+            signals = [served(number := draw.choice((number + 1, number + 1, number + 2, 1)), numbered) for _ in range(draw.choice((0, 1, 1, 2)))]
+            draw.shuffle(signals)
+            wait = draw.choice((3, holds * 0.45, holds * 0.55, holds)) if not signals else draw.randrange(1, 300)
+            script.append({"status": 200, "after": round(wait), "body": json.dumps(signals)})
+        given = {"settings": json.dumps(settings), "token": draw.choice(("a-token", "a-token", "a-token", None)), "answers": script}
+        yield {**given, "answers": text(script), "want": text(on_a_clock(lambda loop: at_work(loop, given)))}
+
+
+@answers(TRADER, "lookups", count=50)
+def lookups(draw, count):
+    """The watchlist manager asked for the best turbo: what is sent, and what is made of its answer."""
+    from src.trade import watchlist_client
+
+    async def at_work(loop, given: dict) -> dict:
+        server = Scripted(loop, given["answers"])
+        with server.beside(watchlist_client):
+            client, found = watchlist_client.AsyncWatchlistClient(laid({"watchlist_manager": json.loads(given["settings"])})), []
+            for underlying, direction in given["asked"]:
+                try:
+                    best = await client.get_best_turbo(direction=direction, underlying_uic=underlying)
+                except Exception as e:
+                    best = [type(e).__name__, str(e)]
+                found.append([server.at, best])
+        return {"heard": server.heard, "lines": server.lines, "found": found}
+
+    for _ in range(count):
+        settings = some_of(draw, {
+            "enabled": (True, True, True, False, 0), "service_url": ("http://watchlist_manager1:8081", "http://watchlist_manager1:8081/", "http://127.0.0.1:80"),
+            "request_timeout_seconds": (1, 0.25, 3), "accept_stale": (True, False, 1)})
+        asked = [[draw.choice(("1909050", "1909050", 1909050, "19 é+/&", None, "")), draw.choice(("long", "short"))] for _ in range(draw.randint(1, 4))]
+        script = [draw.choice((
+            lambda: {"status": 404, "after": 7, "body": '{"detail": "No turbo é"}'}, lambda: a_fault(draw), lambda: {"status": 200, "body": '{"selected_instrument": {}}'},
+            lambda: {"status": 200, "after": draw.randrange(200), "body": json.dumps({
+                "selected_instrument": {"uic": 52001, "price": 5.0}, "watchlist": {"stale": draw.choice((True, False, None)), "age_seconds": 3}})}))() for _ in asked]
+        given = {"settings": json.dumps(settings), "asked": asked, "answers": script}
+        yield {"settings": given["settings"], "asked": text(asked), "answers": text(script), "want": text(on_a_clock(lambda loop: at_work(loop, given)))}
+
+
+@answers(TRADER, "stops", count=200)
+def stops(draw, count):
+    """The price of a stop under a position: so far from what was paid, on a step that Saxo takes, or why there is none."""
+    from src.trade.async_services import round_down_to_tick, stop_order_tick_size
+
+    step = lambda: draw.choice((0.01, 0.001, 0.005, 0.05, 0.1, 0.0001, 0.25, 0.003, 1, 0, None))
+    for _ in range(count):
+        details = {key: value for key, value in (("TickSizeStopOrder", step()), ("TickSize", step())) if draw.random() < 0.5}
+        if draw.random() < 0.7:
+            details["TickSizeScheme"] = scheme = {}
+            if draw.random() < 0.6:
+                scheme["DefaultTickSize"] = step()
+            if draw.random() < 0.7:
+                scheme["Elements"] = [{"HighPrice": draw.choice((1, 2, 5, 5.0, 10, 0.5, 7.07)), "TickSize": step() or 0.02} for _ in range(draw.randint(0, 4))]
+        price, decimals = draw.choice((round(draw.uniform(0.05, 25), draw.randint(1, 6)), draw.uniform(0, 12), 10.1 * 0.7, 5.0)), draw.choice((2, 2, 3, 0, 5))
+        try:
+            tick = stop_order_tick_size(details, price) or 10 ** -decimals
+            want, why = round_down_to_tick(price, tick), ""
+        except Exception as e:
+            want, why = None, f"{type(e).__name__}: {e}"
+        yield {"details": json.dumps(details), "price": float(price), "decimals": decimals, "want": want, "why": why}

@@ -347,7 +347,7 @@ func (s *server) pace() time.Duration { return s.pausing }
 func (s *server) reached() error {
 	for _, one := range s.down {
 		if now := s.now(); one[0] <= now && now < one[1] {
-			time.Sleep(2 * time.Millisecond)
+			time.Sleep(4 * time.Millisecond)
 			return &ask.Unanswered{Kind: "ConnectError", Words: "All connection attempts failed"}
 		}
 	}
