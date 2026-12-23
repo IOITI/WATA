@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -25,6 +26,12 @@ func Main(m *testing.M) {
 			syscall.Exit(70)
 		}
 		syscall.Exit(0)
+	}
+	// go test always gives a flag of its own. Without one, this is a runner started with other words than its own: it would run
+	// these tests, whose runners would run them again, until the machine has no room for one more process.
+	if !slices.ContainsFunc(os.Args[1:], func(word string) bool { return strings.HasPrefix(word, "-test.") }) {
+		fmt.Fprintln(os.Stderr, "a test's program runs its tests for go test alone")
+		syscall.Exit(70)
 	}
 	os.Exit(m.Run())
 }

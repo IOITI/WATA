@@ -386,7 +386,7 @@ def an_asking(draw) -> dict:
     """The command's arguments, by their names."""
     first = draw.choice(("2026-10-12", "2026-10-13", "2026-10-13", "2026-10-14"))
     asked = {"from": first, "to": draw.choice((None, None, first, "2026-10-14", "2026-10-12")), "messages": draw.random() < 0.3, "history-days": draw.choice((None, None, None, 0, 2)),
-             "restart-time": draw.choice((None, None, None, "00:00", "12:30")), "map": [], "node": often(draw, ("node",), ("nowhere",), 0.03)}
+             "restart-time": draw.choice((None, None, None, None, "00:00", "12:30", "2115", "21:60", " 9:5", "", "aa:bb")), "map": [], "node": often(draw, ("node",), ("nowhere",), 0.03)}
     if draw.random() < 0.35:
         return {**asked, "rule": often(draw, ("1", "1", "3", "3", "2", "4"), ("9", "x"), 0.1) * 12}
     return {
@@ -435,7 +435,7 @@ def commands(draw, count):
                     first, last = (calendar.timegm(day.timetuple()) for day in (args.first, args.last or args.first))
                     days = rule.get("history_days", 1) if args.history_days is None else args.history_days
                     return the_part(draw, session, [{"span": span, "detail": False, "history_days": days} for span in replay.engine_windows(
-                        first, last + DAY, replay.restart_minute_of(args.restart_time or "21:15"))], dies=0)
+                        first, last + DAY, replay.restart_minute_of("21:15" if args.restart_time is None else args.restart_time))], dies=0)
 
                 try:
                     part = played()
