@@ -20,6 +20,9 @@ type Prices struct {
 	DelayMinutes int  // how late Saxo says the quote is: a session below FullTradingAndChat is served delayed prices
 }
 
+// Open says whether the turbo can be bought now: it has a bid, on an open market, and its quote is not late.
+func (p Prices) Open() bool { return p.HasBid && !p.NoMarket && p.DelayMinutes == 0 }
+
 // spread is the quote's spread in percent of its ask; false when it cannot be read.
 func (p Prices) spread() (float64, bool) {
 	if !p.HasBid || !p.HasAsk || p.Ask <= 0 {
@@ -57,6 +60,9 @@ const (
 type NotFound struct {
 	Shortage Shortage
 	Reason   string
+	// How many turbos came that far: those on an open market when none is in the price range, those in the range when
+	// no spread is narrow enough.
+	Left int
 }
 
 func (n *NotFound) Error() string { return n.Reason }
@@ -74,22 +80,22 @@ func ByLevel(direction Direction, a, b float64) int {
 // market, in the price range, with a spread that is not too wide. The first of two alike is taken.
 func Choose(candidates []Prices, preference Preference) (int, *NotFound) {
 	chosen := -1
-	quoted, open, inRange, delay := false, false, false, 0
+	quoted, open, inRange, delay := 0, 0, 0, 0
 	narrowest, readable := 0.0, false
 	for i, one := range candidates {
 		if !one.HasBid {
 			continue
 		}
-		quoted = true
+		quoted++
 		delay = max(delay, one.DelayMinutes)
-		if one.NoMarket || one.DelayMinutes > 0 {
+		if !one.Open() {
 			continue
 		}
-		open = true
+		open++
 		if !preference.InRange(one.Bid) {
 			continue
 		}
-		inRange = true
+		inRange++
 		if limit := preference.MaxSpread.Float(); limit != 0 {
 			spread, read := one.spread()
 			if read && (!readable || spread < narrowest) {
@@ -104,22 +110,22 @@ func Choose(candidates []Prices, preference Preference) (int, *NotFound) {
 		}
 	}
 	switch {
-	case !quoted:
-		return -1, &NotFound{NoBid, "No instruments with Bid data after filtering."}
-	case !open && delay > 0:
-		return -1, &NotFound{Delayed, fmt.Sprintf("Saxo's quotes of the turbos are delayed by %d min: none is bought on them "+
-			"(is WATA's session at Saxo below FullTradingAndChat?)", delay)}
-	case !open:
-		return -1, &NotFound{NoMarket, "No markets available"}
-	case !inRange:
-		return -1, &NotFound{NoneInRange, fmt.Sprintf("No turbos in price range %s-%s.", preference.MinPrice, preference.MaxPrice)}
+	case quoted == 0:
+		return -1, &NotFound{Shortage: NoBid, Reason: "No instruments with Bid data after filtering."}
+	case open == 0 && delay > 0:
+		return -1, &NotFound{Shortage: Delayed, Reason: fmt.Sprintf("Saxo's quotes of the turbos are delayed by %d min: none is bought "+
+			"on them (is WATA's session at Saxo below FullTradingAndChat?)", delay)}
+	case open == 0:
+		return -1, &NotFound{Shortage: NoMarket, Reason: "No markets available"}
+	case inRange == 0:
+		return -1, &NotFound{NoneInRange, fmt.Sprintf("No turbos in price range %s-%s.", preference.MinPrice, preference.MaxPrice), open}
 	case chosen < 0:
 		said := ""
 		if readable {
 			said = fmt.Sprintf("; the narrowest was %.2f %%", narrowest)
 		}
 		return -1, &NotFound{SpreadTooBig, fmt.Sprintf("No turbo in price range %s-%s with a spread of %s %% or less%s.",
-			preference.MinPrice, preference.MaxPrice, pynum.General(preference.MaxSpread.Float(), 6), said)}
+			preference.MinPrice, preference.MaxPrice, pynum.General(preference.MaxSpread.Float(), 6), said), inRange}
 	}
 	return chosen, nil
 }
