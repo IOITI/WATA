@@ -510,3 +510,158 @@ def each_evening(tell):
     yield "stress", {"run": nightly, "kind": "fills"}
     yield "get", {"run": tell.newest()}
     yield from tell.all()
+
+
+@story(queued=50, workers=3)
+def days_on_paper(tell):
+    """The signals of a rule and those WATA received traded on paper, day by day, and their reports."""
+    days, runs = [f"2026-10-{day}" for day in ("12", "13", "14", "15")], []
+    for day in days:
+        for kind, owner in (("paper", RULE), ("paper_live", "live")):
+            code = "today" if day == days[-1] else "older"
+            runs.append((yield from tell.made(kind, code=code, **{"from": day, "to": day, "paper": {"rule": owner, "day": day}})))
+    yield "no_entry", {"day": "2026-10-16"}
+    yield "paper", {"reports": True}
+    yield "stale_paper", {}
+    for kind, owner in (("report", RULE), ("report_live", "live")):
+        yield "keep_since", {"owner": owner, "day": "2026-10-12"}
+        for _ in range(3):
+            yield from tell.made(kind)
+        yield tell.asks(kind)
+        yield "end", {"run": tell.newest(), "code": 1, "files": {}, "said": "no turbo\n"}
+        yield "newest_report", {"owner": owner}
+        yield "report_since", {"owner": owner}
+        yield "paper", {"reports": True}
+    yield tell.asks("report")
+    waiting = tell.newest()
+    yield "paper", {"reports": True}
+    yield "settle_reports", {}
+    yield tell.ends(waiting)
+    yield "settle_reports", {}
+    yield "settle_reports", {}
+    yield "nothing_to", {"owner": "live", "day": "2026-10-16"}
+    yield tell.asks("journal")
+    replay = tell.newest()
+    yield "set_reference", {"run": replay}
+    yield tell.ends(replay)
+    yield "set_reference", {"run": replay}
+    yield "set_reference", {"run": runs[1]}
+    yield "reference", {"run": replay}
+    rule = yield from tell.made("pine", source=from_a_rule())
+    yield "set_reference", {"run": rule}
+    yield "paper", {"reports": True}
+    yield "delete", {"run": rule}
+    yield "delete", {"run": runs[4]}
+    yield "paper", {"reports": False}
+    yield tell.loses(runs[2], "status.json", json.dumps({"state": "running"}))
+    yield tell.loses(runs[0], "request.json", "{")
+    yield tell.loses(runs[6], "summary.json", "{")
+    yield "stale_paper", {}
+    yield "paper", {"reports": True}
+    yield tell.asks("paper", **{"from": "2026-10-12", "to": "2026-10-12", "paper": {"rule": RULE, "day": "2026-10-12"}})
+    for most, kept in ((6, [RULE]), (6, []), (0, [])):
+        yield "prune_paper", {"days": most, "today": "2026-10-19", "keep": kept}
+    yield "file", {"path": "backtests/paper/index.json", "text": json.dumps({RULE: {"2026-10-12": "20261019-200000-ffffff", "2026-10-13": "../.."}, OTHER_RULE: {}})}
+    yield "stale_paper", {}
+    yield "prune_paper", {"days": 0, "today": "2026-10-19", "keep": []}
+    for name in ("index", "reports", "references"):
+        yield "file", {"path": f"backtests/paper/{name}.json", "text": "[]"}
+    yield from tell.all()
+
+
+@story(queued=50, kept=1500)
+def what_the_disk_holds(tell):
+    """The runner's answers pruned, those read lately last, and what the former backtester left."""
+    def answers_kept(*sizes):
+        for number, size in enumerate(sizes):
+            path = f"backtests/_signal_cache/2026-10-1{number}/{'abcdef'[number]}.json"
+            yield "file", {"path": path, "text": "x" * size, "used": int(NOW) - 100 * ((number * 3) % 5)}
+
+    yield "storage", {}
+    yield from answers_kept(400, 500, 600, 700, 800)
+    yield "storage", {}
+    run = yield from tell.made("pine")
+    yield "storage", {}
+    yield from answers_kept(900, 900, 900)
+    yield from tell.made("journal")  # they were pruned a moment ago
+    yield "storage", {}
+    yield "prune_answers", {}
+    yield from answers_kept(900, 900, 900)
+    yield "wait", {"seconds": 700}
+    yield tell.asks("pine")
+    yield "clear_answers", {}
+    yield tell.ends(tell.newest())
+    yield "storage", {}
+    yield "clear_answers", {}
+    for left in ("20250101-120000-abcdef/summary.json", "_fetch/old.json", "_live/old.json", "_calibration.json"):
+        yield "file", {"path": f"backtests/{left}", "text": "{}"}
+    yield "storage", {}
+    yield "delete_former", {}
+    yield "storage", {}
+    yield "delete_many", {"runs": [run, run, "nothing"]}
+    yield from tell.all()
+
+
+@story(queued=4, workers=3, deaf=True, kinds={"digest": "digest-1", "fails": "no such table"})
+def several_at_once(tell):
+    """Three runs made at once, the operator's before the agents', one stopped, one that waits stopped, and too many asked."""
+    for by in (None, AGENT, None, AGENT, None):
+        yield tell.asks("pine", by)
+        yield "line", {}
+    runs = tell.life.runs()
+    yield "cancel", {"run": runs[1]}
+    yield "cancel", {"run": runs[1]}
+    yield "get", {"run": runs[1]}
+    yield tell.asks("journal", AGENT)
+    yield tell.asks("journal")
+    yield "delete_many", {"runs": runs}
+    yield "cancel", {"run": tell.newest()}
+    yield "favourites", {"runs": runs, "favourite": True}
+    yield tell.loses(runs[1], "request.json", "{")
+    yield "favourites", {"runs": [*runs, "nothing"], "favourite": False}
+    yield "update", {"run": runs[1], "changes": {"name": "x"}}
+    yield "update", {"run": runs[0], "changes": {"name": "y", "tags": ["p", "p", " q"], "favourite": True}}
+    yield "list", {"offset": 1, "limit": 2}
+    while tell.busy():
+        yield tell.ends(tell.busy()[-1])
+    yield from tell.all()
+
+
+@story(queued=50)
+def never_read_again(tell):
+    """Runs whose files were damaged by another hand while they waited, or since they ended."""
+    run = yield from tell.made("pine", by=CLAUDE)
+    yield tell.asks("pine")
+    yield tell.asks("pine")
+    unread = tell.newest()
+    yield tell.asks("journal")
+    gone = tell.newest()
+    yield tell.asks("raised")
+    yield tell.loses(unread, "request.json", "{")
+    yield tell.loses(gone, "request.json")
+    yield "get", {"run": unread}
+    yield "get", {"run": gone}
+    yield tell.ends(tell.busy()[0])
+    yield "get", {"run": unread}
+    yield "line", {}
+    yield tell.ends(tell.newest())
+    for what in ("get", "to_live", "breakdowns", "judged", "identity", "chosen_in", "decomposition"):
+        yield what, {"run": unread}
+    for name, text in (("settings.json", None), ("summary.json", "{"), ("days.json", "{"), ("trades.json", None), ("status.json", "")):
+        yield tell.loses(run, name, text)
+        for what in ("get", "to_live", "breakdowns", "judged"):
+            yield what, {"run": run}
+    yield tell.loses(run, "status.json", json.dumps({"state": "running", "started_at": "2026-10-19T20:00:00Z"}))
+    for what in ("get", "state", "cancel", "stress"):
+        yield what, {"run": run, "kind": "fills"}
+    yield "remake_preview", {}
+    yield from tell.all()
+
+
+@answers(RUNS, "stories", count=len(STORIES))
+def stories(draw, count):
+    """Lives told on purpose, each once (or as many times as asked, with other days and results)."""
+    world = a_world()
+    for number in range(count):
+        tell, told = STORIES[number % len(STORIES)]
+        yield played(world, a_told(**told), lambda life, tell=tell: tell(Teller(draw, life)))
