@@ -129,6 +129,12 @@ func FromConfig(c *config.Config, log *slog.Logger) (*DB, error) {
 	)
 }
 
+// Occasional makes the pool of a program that rarely asks something: a connection opened when it does, and closed once
+// nothing was asked for a while.
+func Occasional(c *config.Config, log *slog.Logger) (*DB, error) {
+	return Open(dsnOf(c), Options{Max: 1}, log)
+}
+
 // Close closes the pool, once every connection is given back.
 func (db *DB) Close() { db.pool.Close() }
 
