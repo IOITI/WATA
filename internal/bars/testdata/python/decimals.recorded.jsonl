@@ -1,0 +1,7 @@
+{"series": ["8.45 8.5 9.0"], "minimum": 2, "want": 2, "tick": "0x1.47ae147ae147bp-7", "points": ["0x1.47ae147ae147bp-7", "0x1.1eb851eb851ecp-4", "0x1.3333333333333p-1", "0x1.e000000000000p+5", "0x1.edccccccccccdp+6"]}
+{"series": ["25000.0 25012.5"], "minimum": 2, "want": 2, "tick": "0x1.47ae147ae147bp-7", "points": ["0x1.47ae147ae147bp-7", "0x1.1eb851eb851ecp-4", "0x1.3333333333333p-1", "0x1.e000000000000p+5", "0x1.edccccccccccdp+6"]}
+{"series": ["0.855 0.86"], "minimum": 2, "want": 3, "tick": "0x1.0624dd2f1a9fcp-10", "points": ["0x1.0624dd2f1a9fcp-10", "0x1.cac083126e979p-8", "0x1.eb851eb851eb8p-5", "0x1.8000000000000p+2", "0x1.8b0a3d70a3d71p+3"]}
+{"series": ["1.123456789"], "minimum": 2, "want": 5, "tick": "0x1.4f8b588e368f1p-17", "points": ["0x1.4f8b588e368f1p-17", "0x1.2599ed7c6fbd2p-14", "0x1.3a92a30553261p-11", "0x1.eb851eb851eb8p-5", "0x1.f9a6b50b0f27cp-4"]}
+{"series": [""], "minimum": 2, "want": 2, "tick": "0x1.47ae147ae147bp-7", "points": ["0x1.47ae147ae147bp-7", "0x1.1eb851eb851ecp-4", "0x1.3333333333333p-1", "0x1.e000000000000p+5", "0x1.edccccccccccdp+6"]}
+{"series": ["nan 8.45"], "minimum": 2, "want": 2, "tick": "0x1.47ae147ae147bp-7", "points": ["0x1.47ae147ae147bp-7", "0x1.1eb851eb851ecp-4", "0x1.3333333333333p-1", "0x1.e000000000000p+5", "0x1.edccccccccccdp+6"]}
+{"series": ["8.45", "8.455", "8.4"], "minimum": 2, "want": 3, "tick": "0x1.0624dd2f1a9fcp-10", "points": ["0x1.0624dd2f1a9fcp-10", "0x1.cac083126e979p-8", "0x1.eb851eb851eb8p-5", "0x1.8000000000000p+2", "0x1.8b0a3d70a3d71p+3"]}
