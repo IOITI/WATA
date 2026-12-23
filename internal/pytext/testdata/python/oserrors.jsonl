@@ -1,0 +1,26 @@
+{"number": 1, "path": null, "want": "[Errno 1] Operation not permitted"}
+{"number": 2, "path": null, "want": "[Errno 2] No such file or directory"}
+{"number": 5, "path": null, "want": "[Errno 5] Input/output error"}
+{"number": 12, "path": null, "want": "[Errno 12] Cannot allocate memory"}
+{"number": 13, "path": null, "want": "[Errno 13] Permission denied"}
+{"number": 17, "path": null, "want": "[Errno 17] File exists"}
+{"number": 20, "path": null, "want": "[Errno 20] Not a directory"}
+{"number": 21, "path": null, "want": "[Errno 21] Is a directory"}
+{"number": 22, "path": null, "want": "[Errno 22] Invalid argument"}
+{"number": 24, "path": null, "want": "[Errno 24] Too many open files"}
+{"number": 28, "path": null, "want": "[Errno 28] No space left on device"}
+{"number": 30, "path": null, "want": "[Errno 30] Read-only file system"}
+{"number": 32, "path": null, "want": "[Errno 32] Broken pipe"}
+{"number": 1, "path": "\u00e9t\u00e9", "want": "[Errno 1] Operation not permitted: '\u00e9t\u00e9'"}
+{"number": 2, "path": "it's here", "want": "[Errno 2] No such file or directory: \"it's here\""}
+{"number": 5, "path": "/run/secrets/service_control_token", "want": "[Errno 5] Input/output error: '/run/secrets/service_control_token'"}
+{"number": 12, "path": "/run/secrets/service_control_token", "want": "[Errno 12] Cannot allocate memory: '/run/secrets/service_control_token'"}
+{"number": 13, "path": "\u00e9t\u00e9", "want": "[Errno 13] Permission denied: '\u00e9t\u00e9'"}
+{"number": 17, "path": "/run/secrets/service_control_token", "want": "[Errno 17] File exists: '/run/secrets/service_control_token'"}
+{"number": 20, "path": "\u00e9t\u00e9", "want": "[Errno 20] Not a directory: '\u00e9t\u00e9'"}
+{"number": 21, "path": "it's here", "want": "[Errno 21] Is a directory: \"it's here\""}
+{"number": 22, "path": "/run/secrets/service_control_token", "want": "[Errno 22] Invalid argument: '/run/secrets/service_control_token'"}
+{"number": 24, "path": "it's here", "want": "[Errno 24] Too many open files: \"it's here\""}
+{"number": 28, "path": "it's here", "want": "[Errno 28] No space left on device: \"it's here\""}
+{"number": 30, "path": "/run/secrets/service_control_token", "want": "[Errno 30] Read-only file system: '/run/secrets/service_control_token'"}
+{"number": 32, "path": "\u00e9t\u00e9", "want": "[Errno 32] Broken pipe: '\u00e9t\u00e9'"}

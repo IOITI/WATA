@@ -1,0 +1,1920 @@
+{"pattern": "\"\\\\a\"", "kind": ""}
+{"pattern": "\"\\\\b\"", "kind": ""}
+{"pattern": "\"\\\\c\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\"", "kind": ""}
+{"pattern": "\"\\\\e\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\"", "kind": ""}
+{"pattern": "\"\\\\g\"", "kind": "PatternError"}
+{"pattern": "\"\\\\h\"", "kind": "PatternError"}
+{"pattern": "\"\\\\i\"", "kind": "PatternError"}
+{"pattern": "\"\\\\j\"", "kind": "PatternError"}
+{"pattern": "\"\\\\k\"", "kind": "PatternError"}
+{"pattern": "\"\\\\l\"", "kind": "PatternError"}
+{"pattern": "\"\\\\m\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n\"", "kind": ""}
+{"pattern": "\"\\\\o\"", "kind": "PatternError"}
+{"pattern": "\"\\\\p\"", "kind": "PatternError"}
+{"pattern": "\"\\\\q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\r\"", "kind": ""}
+{"pattern": "\"\\\\s\"", "kind": ""}
+{"pattern": "\"\\\\t\"", "kind": ""}
+{"pattern": "\"\\\\u\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v\"", "kind": ""}
+{"pattern": "\"\\\\w\"", "kind": ""}
+{"pattern": "\"\\\\x\"", "kind": "PatternError"}
+{"pattern": "\"\\\\y\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A\"", "kind": ""}
+{"pattern": "\"\\\\B\"", "kind": ""}
+{"pattern": "\"\\\\C\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D\"", "kind": ""}
+{"pattern": "\"\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"\\\\F\"", "kind": "PatternError"}
+{"pattern": "\"\\\\G\"", "kind": "PatternError"}
+{"pattern": "\"\\\\H\"", "kind": "PatternError"}
+{"pattern": "\"\\\\I\"", "kind": "PatternError"}
+{"pattern": "\"\\\\J\"", "kind": "PatternError"}
+{"pattern": "\"\\\\K\"", "kind": "PatternError"}
+{"pattern": "\"\\\\L\"", "kind": "PatternError"}
+{"pattern": "\"\\\\M\"", "kind": "PatternError"}
+{"pattern": "\"\\\\N\"", "kind": "PatternError"}
+{"pattern": "\"\\\\O\"", "kind": "PatternError"}
+{"pattern": "\"\\\\P\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\R\"", "kind": "PatternError"}
+{"pattern": "\"\\\\S\"", "kind": ""}
+{"pattern": "\"\\\\T\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U\"", "kind": "PatternError"}
+{"pattern": "\"\\\\V\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W\"", "kind": ""}
+{"pattern": "\"\\\\X\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Y\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z\"", "kind": ""}
+{"pattern": "\"\\\\_\"", "kind": ""}
+{"pattern": "\"\\\\-\"", "kind": ""}
+{"pattern": "\"\\\\\\\"\"", "kind": ""}
+{"pattern": "\"\\\\\\u00e9\"", "kind": ""}
+{"pattern": "\"\\\\x4\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x41\"", "kind": ""}
+{"pattern": "\"\\\\x4g\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u004\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u0041\"", "kind": ""}
+{"pattern": "\"\\\\U0000004\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U00000041\"", "kind": ""}
+{"pattern": "\"\\\\U0010ffff\"", "kind": ""}
+{"pattern": "\"\\\\U00110000\"", "kind": "PatternError"}
+{"pattern": "\"\\\\N{\"", "kind": "PatternError"}
+{"pattern": "\"\\\\N{}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0\"", "kind": ""}
+{"pattern": "\"\\\\00\"", "kind": ""}
+{"pattern": "\"\\\\000\"", "kind": ""}
+{"pattern": "\"\\\\0000\"", "kind": ""}
+{"pattern": "\"\\\\01\"", "kind": ""}
+{"pattern": "\"\\\\018\"", "kind": ""}
+{"pattern": "\"\\\\08\"", "kind": ""}
+{"pattern": "\"\\\\1\"", "kind": "PatternError"}
+{"pattern": "\"\\\\9\"", "kind": "PatternError"}
+{"pattern": "\"\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"\\\\81\"", "kind": "PatternError"}
+{"pattern": "\"\\\\100\"", "kind": ""}
+{"pattern": "\"\\\\101\"", "kind": ""}
+{"pattern": "\"\\\\178\"", "kind": "PatternError"}
+{"pattern": "\"\\\\181\"", "kind": "PatternError"}
+{"pattern": "\"\\\\811\"", "kind": "PatternError"}
+{"pattern": "\"\\\\377\"", "kind": ""}
+{"pattern": "\"\\\\378\"", "kind": "PatternError"}
+{"pattern": "\"\\\\400\"", "kind": "PatternError"}
+{"pattern": "\"\\\\477\"", "kind": "PatternError"}
+{"pattern": "\"\\\\777\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\"", "kind": "PatternError"}
+{"pattern": "\"a\\\\\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\\\\"", "kind": ""}
+{"pattern": "\"(a)\\\\1\"", "kind": ""}
+{"pattern": "\"(a\\\\1)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\1(a)\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\18\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\118\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)\\\\2\"", "kind": ""}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9\"", "kind": ""}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\10\"", "kind": ""}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11\"", "kind": "PatternError"}
+{"pattern": "\"[\"", "kind": "PatternError"}
+{"pattern": "\"[]\"", "kind": "PatternError"}
+{"pattern": "\"[]]\"", "kind": ""}
+{"pattern": "\"[^]\"", "kind": "PatternError"}
+{"pattern": "\"[^]]\"", "kind": ""}
+{"pattern": "\"[^]a]\"", "kind": ""}
+{"pattern": "\"[a\"", "kind": "PatternError"}
+{"pattern": "\"[a-\"", "kind": "PatternError"}
+{"pattern": "\"[a-]\"", "kind": ""}
+{"pattern": "\"[-a]\"", "kind": ""}
+{"pattern": "\"[a-b-c]\"", "kind": ""}
+{"pattern": "\"[b-a]\"", "kind": "PatternError"}
+{"pattern": "\"[a-a]\"", "kind": ""}
+{"pattern": "\"[\\\\d-a]\"", "kind": "PatternError"}
+{"pattern": "\"[a-\\\\d]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d-]\"", "kind": ""}
+{"pattern": "\"[\\\\d\\\\w]\"", "kind": ""}
+{"pattern": "\"[a\\\\]b]\"", "kind": ""}
+{"pattern": "\"[\\\\]-a]\"", "kind": ""}
+{"pattern": "\"[\\\\b]\"", "kind": ""}
+{"pattern": "\"[\\\\a\\\\f\\\\v]\"", "kind": ""}
+{"pattern": "\"[\\\\r\\\\n]\"", "kind": ""}
+{"pattern": "\"[\\\\B]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\A]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\Z]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\e]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\x41-\\\\x43]\"", "kind": ""}
+{"pattern": "\"[\\\\x4]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\u0041]\"", "kind": ""}
+{"pattern": "\"[\\\\U00000041]\"", "kind": ""}
+{"pattern": "\"[\\\\\\u00e9]\"", "kind": ""}
+{"pattern": "\"[[:alpha:]]\"", "kind": ""}
+{"pattern": "\"[--a]\"", "kind": ""}
+{"pattern": "\"[+--]\"", "kind": ""}
+{"pattern": "\"[a&&b]\"", "kind": ""}
+{"pattern": "\"[\\\\\\\\]\"", "kind": ""}
+{"pattern": "\"[\\\\\"", "kind": "PatternError"}
+{"pattern": "\"[a\\\\\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\1]\"", "kind": ""}
+{"pattern": "\"[\\\\7]\"", "kind": ""}
+{"pattern": "\"[\\\\8]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\9]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\377]\"", "kind": ""}
+{"pattern": "\"[\\\\378]\"", "kind": ""}
+{"pattern": "\"[\\\\400]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\101-\\\\103]\"", "kind": ""}
+{"pattern": "\"[\\\\18]\"", "kind": ""}
+{"pattern": "\"[\\\\18-9]\"", "kind": ""}
+{"pattern": "\"[\\\\0]\"", "kind": ""}
+{"pattern": "\"[\\\\0-\\\\1]\"", "kind": ""}
+{"pattern": "\"[\\\\00a]\"", "kind": ""}
+{"pattern": "\"[.]\"", "kind": ""}
+{"pattern": "\"[$]\"", "kind": ""}
+{"pattern": "\"[^^]\"", "kind": ""}
+{"pattern": "\"[a^]\"", "kind": ""}
+{"pattern": "\"[()]\"", "kind": ""}
+{"pattern": "\"[\\u00e9-\\u00fc]\"", "kind": ""}
+{"pattern": "\"[^\\u00e9]\"", "kind": ""}
+{"pattern": "\"[\\\\w-]\"", "kind": ""}
+{"pattern": "\"[^\\\\W\\\\d_]\"", "kind": ""}
+{"pattern": "\"[\\\\s\\\\S]\"", "kind": ""}
+{"pattern": "\"[^\\\\s\\\\S]\"", "kind": ""}
+{"pattern": "\"[^\\\\x00-\\\\U0010fffe]\"", "kind": ""}
+{"pattern": "\"*\"", "kind": "PatternError"}
+{"pattern": "\"+\"", "kind": "PatternError"}
+{"pattern": "\"?\"", "kind": "PatternError"}
+{"pattern": "\"{1}\"", "kind": "PatternError"}
+{"pattern": "\"{\"", "kind": ""}
+{"pattern": "\"{}\"", "kind": ""}
+{"pattern": "\"{,\"", "kind": ""}
+{"pattern": "\"{,}\"", "kind": "PatternError"}
+{"pattern": "\"}\"", "kind": ""}
+{"pattern": "\"a{\"", "kind": ""}
+{"pattern": "\"a{}\"", "kind": ""}
+{"pattern": "\"a{1\"", "kind": ""}
+{"pattern": "\"a{1,\"", "kind": ""}
+{"pattern": "\"a{1,2\"", "kind": ""}
+{"pattern": "\"a{1,2}\"", "kind": ""}
+{"pattern": "\"a{1}\"", "kind": ""}
+{"pattern": "\"a{1}{2}\"", "kind": "PatternError"}
+{"pattern": "\"a{1}?\"", "kind": ""}
+{"pattern": "\"a{1}??\"", "kind": "PatternError"}
+{"pattern": "\"a{1}+\"", "kind": ""}
+{"pattern": "\"a{1}++\"", "kind": "PatternError"}
+{"pattern": "\"a{,}\"", "kind": ""}
+{"pattern": "\"a{,2}\"", "kind": ""}
+{"pattern": "\"a{2,}\"", "kind": ""}
+{"pattern": "\"a{2,1}\"", "kind": "PatternError"}
+{"pattern": "\"a{0}\"", "kind": ""}
+{"pattern": "\"a{0,0}\"", "kind": ""}
+{"pattern": "\"a{x}\"", "kind": ""}
+{"pattern": "\"a{1x}\"", "kind": ""}
+{"pattern": "\"a{1,x}\"", "kind": ""}
+{"pattern": "\"a{1,2x}\"", "kind": ""}
+{"pattern": "\"a{01}\"", "kind": ""}
+{"pattern": "\"a{1_0}\"", "kind": ""}
+{"pattern": "\"a{\\\\1}\"", "kind": "PatternError"}
+{"pattern": "\"a{1\\\\}\"", "kind": ""}
+{"pattern": "\"a{-1}\"", "kind": ""}
+{"pattern": "\"a{,}{,}\"", "kind": "PatternError"}
+{"pattern": "\"a{4294967294}\"", "kind": ""}
+{"pattern": "\"a{4294967295}\"", "kind": "OverflowError"}
+{"pattern": "\"a{1,4294967294}\"", "kind": ""}
+{"pattern": "\"a{1,4294967295}\"", "kind": "OverflowError"}
+{"pattern": "\"a{99999999999999999999999}\"", "kind": "OverflowError"}
+{"pattern": "\"a{,99999999999999999999999}\"", "kind": "OverflowError"}
+{"pattern": "\"a**\"", "kind": "PatternError"}
+{"pattern": "\"a*?\"", "kind": ""}
+{"pattern": "\"a*?*\"", "kind": "PatternError"}
+{"pattern": "\"a*+\"", "kind": ""}
+{"pattern": "\"a*+*\"", "kind": "PatternError"}
+{"pattern": "\"a++\"", "kind": ""}
+{"pattern": "\"a+++\"", "kind": "PatternError"}
+{"pattern": "\"a+?\"", "kind": ""}
+{"pattern": "\"a??\"", "kind": ""}
+{"pattern": "\"a???\"", "kind": "PatternError"}
+{"pattern": "\"a?+\"", "kind": ""}
+{"pattern": "\"a?*\"", "kind": "PatternError"}
+{"pattern": "\"^*\"", "kind": "PatternError"}
+{"pattern": "\"^+\"", "kind": "PatternError"}
+{"pattern": "\"$*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A{2}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z+\"", "kind": "PatternError"}
+{"pattern": "\"(^)*\"", "kind": ""}
+{"pattern": "\"($)+\"", "kind": ""}
+{"pattern": "\"(?:)*\"", "kind": ""}
+{"pattern": "\"()*\"", "kind": ""}
+{"pattern": "\"(|a)*\"", "kind": ""}
+{"pattern": "\"(?=a)*\"", "kind": ""}
+{"pattern": "\"(?!a)+\"", "kind": ""}
+{"pattern": "\"(?<=a)*\"", "kind": ""}
+{"pattern": "\"a|*\"", "kind": "PatternError"}
+{"pattern": "\"a|+b\"", "kind": "PatternError"}
+{"pattern": "\"(*a)\"", "kind": "PatternError"}
+{"pattern": "\"(?:*)\"", "kind": "PatternError"}
+{"pattern": "\"(?i)*\"", "kind": "PatternError"}
+{"pattern": "\"(?i:a)*\"", "kind": ""}
+{"pattern": "\"(?#a)*\"", "kind": "PatternError"}
+{"pattern": "\"a(?#b)*\"", "kind": ""}
+{"pattern": "\"a(?#b)+c\"", "kind": ""}
+{"pattern": "\"(\"", "kind": "PatternError"}
+{"pattern": "\")\"", "kind": "PatternError"}
+{"pattern": "\"()\"", "kind": ""}
+{"pattern": "\"(a\"", "kind": "PatternError"}
+{"pattern": "\"(a))\"", "kind": "PatternError"}
+{"pattern": "\"(a))\"", "kind": "PatternError"}
+{"pattern": "\"a)\"", "kind": "PatternError"}
+{"pattern": "\"(())\"", "kind": ""}
+{"pattern": "\"((a)\"", "kind": "PatternError"}
+{"pattern": "\"(a|b)\"", "kind": ""}
+{"pattern": "\"(a|b\"", "kind": "PatternError"}
+{"pattern": "\"(|)\"", "kind": ""}
+{"pattern": "\"|\"", "kind": ""}
+{"pattern": "\"||\"", "kind": ""}
+{"pattern": "\"a|\"", "kind": ""}
+{"pattern": "\"|a\"", "kind": ""}
+{"pattern": "\"(?:a)\"", "kind": ""}
+{"pattern": "\"(?:a\"", "kind": "PatternError"}
+{"pattern": "\"(?:\"", "kind": "PatternError"}
+{"pattern": "\"(?:)\"", "kind": ""}
+{"pattern": "\"(?\"", "kind": "PatternError"}
+{"pattern": "\"(?)\"", "kind": "PatternError"}
+{"pattern": "\"(?a\"", "kind": "PatternError"}
+{"pattern": "\"(?_)\"", "kind": "PatternError"}
+{"pattern": "\"(?\\u00e9)\"", "kind": "PatternError"}
+{"pattern": "\"(?\\\\)\"", "kind": "PatternError"}
+{"pattern": "\"(?*)\"", "kind": "PatternError"}
+{"pattern": "\"(?<a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<\"", "kind": "PatternError"}
+{"pattern": "\"(?<)\"", "kind": "PatternError"}
+{"pattern": "\"(?<b>a)\"", "kind": "PatternError"}
+{"pattern": "\"(?'a')\"", "kind": "PatternError"}
+{"pattern": "\"(?|a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P\"", "kind": "PatternError"}
+{"pattern": "\"(?P)\"", "kind": "PatternError"}
+{"pattern": "\"(?Pa)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<\"", "kind": "PatternError"}
+{"pattern": "\"(?P<)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<>\"", "kind": "PatternError"}
+{"pattern": "\"(?P<>a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)\"", "kind": ""}
+{"pattern": "\"(?P<a1>b)\"", "kind": ""}
+{"pattern": "\"(?P<1a>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<_>b)\"", "kind": ""}
+{"pattern": "\"(?P<_1>b)\"", "kind": ""}
+{"pattern": "\"(?P<a-b>c)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a.b>c)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<\\\\w>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P<a>c)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P<b>c)\"", "kind": ""}
+{"pattern": "\"(?P=\"", "kind": "PatternError"}
+{"pattern": "\"(?P=)\"", "kind": "PatternError"}
+{"pattern": "\"(?P=a\"", "kind": "PatternError"}
+{"pattern": "\"(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P=a)\"", "kind": ""}
+{"pattern": "\"(?P<a>b(?P=a))\"", "kind": "PatternError"}
+{"pattern": "\"(?P=a)(?P<a>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P=b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P=1)\"", "kind": "PatternError"}
+{"pattern": "\"(?P>a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)\\\\1\"", "kind": ""}
+{"pattern": "\"(?P\\\\a)\"", "kind": "PatternError"}
+{"pattern": "\"(?#\"", "kind": "PatternError"}
+{"pattern": "\"(?#)\"", "kind": ""}
+{"pattern": "\"(?#a\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)\"", "kind": ""}
+{"pattern": "\"(?#a)b\"", "kind": ""}
+{"pattern": "\"(?#(a)\"", "kind": ""}
+{"pattern": "\"(?#\\\\)a)\"", "kind": ""}
+{"pattern": "\"(?#a\\\\)b\"", "kind": "PatternError"}
+{"pattern": "\"(?#[)]\"", "kind": ""}
+{"pattern": "\"(?#a))\"", "kind": "PatternError"}
+{"pattern": "\"a(?#)b\"", "kind": ""}
+{"pattern": "\"a|(?#b)\"", "kind": ""}
+{"pattern": "\"(?i)\"", "kind": ""}
+{"pattern": "\"(?i)a\"", "kind": ""}
+{"pattern": "\"(?i)A\"", "kind": ""}
+{"pattern": "\"(?i)[a-c]\"", "kind": ""}
+{"pattern": "\"(?i)[^A]\"", "kind": ""}
+{"pattern": "\"(?i)\\\\x41\"", "kind": ""}
+{"pattern": "\"(?i)k\"", "kind": ""}
+{"pattern": "\"(?i)\\\\w\"", "kind": ""}
+{"pattern": "\"(?i)a(?-i:b)C\"", "kind": ""}
+{"pattern": "\"(?i:a)b\"", "kind": ""}
+{"pattern": "\"a(?i)\"", "kind": "PatternError"}
+{"pattern": "\"a(?i)b\"", "kind": "PatternError"}
+{"pattern": "\"(?i)(?i)a\"", "kind": ""}
+{"pattern": "\"(?i)(?s)a.\"", "kind": ""}
+{"pattern": "\"(?s)(?i)a.\"", "kind": ""}
+{"pattern": "\"(a)(?i)\"", "kind": "PatternError"}
+{"pattern": "\"((?i)a)\"", "kind": "PatternError"}
+{"pattern": "\"|(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"a|(?i)b\"", "kind": "PatternError"}
+{"pattern": "\"(?i)a|B\"", "kind": ""}
+{"pattern": "\"(?i)a|(?s)b\"", "kind": "PatternError"}
+{"pattern": "\"(?i)|(?s)\"", "kind": "PatternError"}
+{"pattern": "\"(?ims)a\"", "kind": ""}
+{"pattern": "\"(?i:a\"", "kind": "PatternError"}
+{"pattern": "\"(?i\"", "kind": "PatternError"}
+{"pattern": "\"(?im\"", "kind": "PatternError"}
+{"pattern": "\"(?im-\"", "kind": "PatternError"}
+{"pattern": "\"(?i-\"", "kind": "PatternError"}
+{"pattern": "\"(?i-)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-:\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s:a)\"", "kind": ""}
+{"pattern": "\"(?i-s:a\"", "kind": "PatternError"}
+{"pattern": "\"(?i-i:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?im-m:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?-i:a)\"", "kind": ""}
+{"pattern": "\"(?-i)\"", "kind": "PatternError"}
+{"pattern": "\"(?-\"", "kind": "PatternError"}
+{"pattern": "\"(?-)\"", "kind": "PatternError"}
+{"pattern": "\"(?-:\"", "kind": "PatternError"}
+{"pattern": "\"(?-:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?-ims:a)\"", "kind": ""}
+{"pattern": "\"(?-x:a)\"", "kind": ""}
+{"pattern": "\"(?-a:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?-u:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?-L:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?-z:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-z:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-\\\\s:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\"", "kind": ""}
+{"pattern": "\"(?u)\"", "kind": ""}
+{"pattern": "\"(?L)\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\w\"", "kind": ""}
+{"pattern": "\"(?u)\\\\w\"", "kind": ""}
+{"pattern": "\"(?a)\\u00e9\"", "kind": ""}
+{"pattern": "\"(?a)[\\\\w]\"", "kind": ""}
+{"pattern": "\"(?a)\\\\d+\"", "kind": ""}
+{"pattern": "\"(?a)\\\\s\"", "kind": ""}
+{"pattern": "\"(?a)\\\\W\"", "kind": ""}
+{"pattern": "\"(?a)\\\\bus\\\\b\"", "kind": ""}
+{"pattern": "\"(?a:\\\\w)\\\\w\"", "kind": ""}
+{"pattern": "\"(?u:\\\\w)\"", "kind": ""}
+{"pattern": "\"(?a:\\\\w)(?u:\\\\w)\"", "kind": ""}
+{"pattern": "\"(?a)x(?u:\\\\w)\"", "kind": ""}
+{"pattern": "\"(?a)(?u)b\"", "kind": "ValueError"}
+{"pattern": "\"(?u)(?a)b\"", "kind": "ValueError"}
+{"pattern": "\"(?au)b\"", "kind": "PatternError"}
+{"pattern": "\"(?au:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?aa)b\"", "kind": ""}
+{"pattern": "\"(?aa:b)\"", "kind": ""}
+{"pattern": "\"(?La:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?aL)b\"", "kind": "PatternError"}
+{"pattern": "\"(?L:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?ai)k\"", "kind": ""}
+{"pattern": "\"(?ia:K)\"", "kind": ""}
+{"pattern": "\"(?ai)\\u00e9\"", "kind": ""}
+{"pattern": "\"(?z)a\"", "kind": "PatternError"}
+{"pattern": "\"(?iz)a\"", "kind": "PatternError"}
+{"pattern": "\"(?i\\\\)a\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a\"", "kind": ""}
+{"pattern": "\"(?x)#\"", "kind": ""}
+{"pattern": "\"(?x)#(\"", "kind": ""}
+{"pattern": "\"(?x)a#b\"", "kind": ""}
+{"pattern": "\"(?x)a\\\\#b\"", "kind": ""}
+{"pattern": "\"(?x)a[#]b\"", "kind": ""}
+{"pattern": "\"(?x)[\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a*\"", "kind": ""}
+{"pattern": "\"(?x:a#b)\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a#b)c#\"", "kind": "PatternError"}
+{"pattern": "\"(?x)(?-x:#a)\"", "kind": ""}
+{"pattern": "\"(?-x:a)#\"", "kind": ""}
+{"pattern": "\"(?xi)A#b\"", "kind": ""}
+{"pattern": "\"(?x)a(?#b)#c\"", "kind": ""}
+{"pattern": "\"x#a\"", "kind": ""}
+{"pattern": "\"(?x:#)a)b\"", "kind": "PatternError"}
+{"pattern": "\"(?s).\"", "kind": ""}
+{"pattern": "\"(?s:.)\"", "kind": ""}
+{"pattern": "\"(?-s:.)\"", "kind": ""}
+{"pattern": "\"(?s)(?-s:.)\"", "kind": ""}
+{"pattern": "\"(?m)^a\"", "kind": ""}
+{"pattern": "\"(?m)a$\"", "kind": ""}
+{"pattern": "\"(?m:^)b\"", "kind": ""}
+{"pattern": "\"(?m:a$)\"", "kind": ""}
+{"pattern": "\"(?m)^$\"", "kind": ""}
+{"pattern": "\"(?ms)^.a$\"", "kind": ""}
+{"pattern": "\"(?m)(?-m:^)b\"", "kind": ""}
+{"pattern": "\"^b\"", "kind": ""}
+{"pattern": "\"(?-m:^b)\"", "kind": ""}
+{"pattern": "\"\\\\Aa\"", "kind": ""}
+{"pattern": "\"a\\\\Z\"", "kind": ""}
+{"pattern": "\"(?m)a\\\\Z\"", "kind": ""}
+{"pattern": "\"(?m)\\\\Ab\"", "kind": ""}
+{"pattern": "\"(?=\"", "kind": "PatternError"}
+{"pattern": "\"(?=)\"", "kind": ""}
+{"pattern": "\"(?=a\"", "kind": "PatternError"}
+{"pattern": "\"(?=a)\"", "kind": ""}
+{"pattern": "\"(?=a)b\"", "kind": ""}
+{"pattern": "\"(?!)\"", "kind": ""}
+{"pattern": "\"(?!a)\"", "kind": ""}
+{"pattern": "\"(?!a\"", "kind": "PatternError"}
+{"pattern": "\"(?=a|b)\"", "kind": ""}
+{"pattern": "\"(?<=\"", "kind": "PatternError"}
+{"pattern": "\"(?<=)\"", "kind": ""}
+{"pattern": "\"(?<=a)\"", "kind": ""}
+{"pattern": "\"(?<=a\"", "kind": "PatternError"}
+{"pattern": "\"(?<!a)\"", "kind": ""}
+{"pattern": "\"(?<!\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a|b)c\"", "kind": ""}
+{"pattern": "\"(?<=a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=ab|cd)e\"", "kind": ""}
+{"pattern": "\"(?<!a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a*)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a+)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a?)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{2})b\"", "kind": ""}
+{"pattern": "\"(?<=a{2,3})b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{0})b\"", "kind": ""}
+{"pattern": "\"(?<=.)b\"", "kind": ""}
+{"pattern": "\"(?<=[ab]\\\\d\\\\w.)b\"", "kind": ""}
+{"pattern": "\"(?<=^)a\"", "kind": ""}
+{"pattern": "\"(?<=$)a\"", "kind": ""}
+{"pattern": "\"(?<=\\\\b)a\"", "kind": ""}
+{"pattern": "\"(?<=()*)b\"", "kind": ""}
+{"pattern": "\"(?<=(?:)*)b\"", "kind": ""}
+{"pattern": "\"(?<=(?:){3,})b\"", "kind": ""}
+{"pattern": "\"(?<=(a)*)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a|b)c)d\"", "kind": ""}
+{"pattern": "\"(?<=(a|bb)c)d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?=ab))c\"", "kind": ""}
+{"pattern": "\"(?<=(?!a*))c\"", "kind": ""}
+{"pattern": "\"(?<=(?<=ab)c)d\"", "kind": ""}
+{"pattern": "\"(?<=(?<=a*)c)d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b\"", "kind": ""}
+{"pattern": "\"(?<=(?>a))b\"", "kind": ""}
+{"pattern": "\"(?<=(?>a*))b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a++)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{2}+)b\"", "kind": ""}
+{"pattern": "\"(?<=a{4294967294})b\"", "kind": ""}
+{"pattern": "\"(?<=a{4294967294}a)b\"", "kind": ""}
+{"pattern": "\"(?<=a{4294967294}aa)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:a{65536}){65535})b\"", "kind": ""}
+{"pattern": "\"(?<=(?:a{65536}){65536})b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:a*){0})b\"", "kind": ""}
+{"pattern": "\"(?<=(?:a|bc){0})b\"", "kind": ""}
+{"pattern": "\"(?<=(a)\\\\1)b\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=\\\\1)b\"", "kind": ""}
+{"pattern": "\"(a)(?<=(b)\\\\2)c\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)\\\\1)c\"", "kind": ""}
+{"pattern": "\"(a*)(?<=\\\\1)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a)(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)(?<=(?P=n))b\"", "kind": ""}
+{"pattern": "\"(?<=(?P<n>a))(?P=n)\"", "kind": ""}
+{"pattern": "\"(a(?<=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?<=(b))\\\\1)c\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?<=\\\\1)(?<=\\\\2))c\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a))\\\\1\"", "kind": ""}
+{"pattern": "\"(?<=(a)(?=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"(?(\"", "kind": "PatternError"}
+{"pattern": "\"(?()\"", "kind": "PatternError"}
+{"pattern": "\"(?()a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1))\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)(b)\"", "kind": ""}
+{"pattern": "\"(?(2)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"(?(01)a)(b)\"", "kind": ""}
+{"pattern": "\"(?(0)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1a)b)\"", "kind": "PatternError"}
+{"pattern": "\"(?(a1)b)\"", "kind": "PatternError"}
+{"pattern": "\"(?(-1)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a|b)(c)\"", "kind": ""}
+{"pattern": "\"(?(1)a|b|c)(d)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a|(?:b|c))(d)\"", "kind": ""}
+{"pattern": "\"(a)?(?(1)b|c)\"", "kind": ""}
+{"pattern": "\"(a)?(?(1)b)\"", "kind": ""}
+{"pattern": "\"(a)(?(1)b|c|d)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?(1)*)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?(1)(?i)b)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?(1)b|(?i)c)\"", "kind": "PatternError"}
+{"pattern": "\"(?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(n)a)(?P<n>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)?(?(n)b|c)\"", "kind": ""}
+{"pattern": "\"(?P<n>a)(?(m)b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>(?(n)b))\"", "kind": ""}
+{"pattern": "\"(?P<n>(?(1)b))\"", "kind": ""}
+{"pattern": "\"(?(1)a)*\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(?(1)a|b))c\"", "kind": ""}
+{"pattern": "\"(a)(?<=(?(1)a|bb))c\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(?(1)a))c\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?(1)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?(1)a|b))(c)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?(1)b|c))d\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?(2)b|c))d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?(n)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)(?<=(?(n)a|b))c\"", "kind": ""}
+{"pattern": "\"(?>\"", "kind": "PatternError"}
+{"pattern": "\"(?>)\"", "kind": ""}
+{"pattern": "\"(?>a\"", "kind": "PatternError"}
+{"pattern": "\"(?>a)\"", "kind": ""}
+{"pattern": "\"(?>a*)b\"", "kind": ""}
+{"pattern": "\"(?>a|ab)c\"", "kind": ""}
+{"pattern": "\"(?>a)*\"", "kind": ""}
+{"pattern": "\"a$\"", "kind": ""}
+{"pattern": "\"a$b\"", "kind": ""}
+{"pattern": "\"(a$)\"", "kind": ""}
+{"pattern": "\"(a$)b\"", "kind": ""}
+{"pattern": "\"(?:a$|b)c\"", "kind": ""}
+{"pattern": "\"(?:a$|b)\"", "kind": ""}
+{"pattern": "\"(?:a$)?\"", "kind": ""}
+{"pattern": "\"(?:a$){0,1}\"", "kind": ""}
+{"pattern": "\"(?:a$){1,2}\"", "kind": ""}
+{"pattern": "\"(?:a$)*\"", "kind": ""}
+{"pattern": "\"a$|b\"", "kind": ""}
+{"pattern": "\"a$$\"", "kind": ""}
+{"pattern": "\"a$\\\\Z\"", "kind": ""}
+{"pattern": "\"a$(?#b)\"", "kind": ""}
+{"pattern": "\"$\"", "kind": ""}
+{"pattern": "\"$a\"", "kind": ""}
+{"pattern": "\"$|\"", "kind": ""}
+{"pattern": "\"(?m)a$b\"", "kind": ""}
+{"pattern": "\"[a$]b\"", "kind": ""}
+{"pattern": "\"a\\\\$b\"", "kind": ""}
+{"pattern": "\"\\\\u3000\"", "kind": ""}
+{"pattern": "\"\\\\x1c\"", "kind": ""}
+{"pattern": "\"\\\\x85\"", "kind": ""}
+{"pattern": "\"[\\\\x1c-\\\\x1f]\"", "kind": ""}
+{"pattern": "\"\\\\v\"", "kind": ""}
+{"pattern": "\"\\\\f\\\\r\"", "kind": ""}
+{"pattern": "\"\\u00e9\"", "kind": ""}
+{"pattern": "\"\\u00c9\"", "kind": ""}
+{"pattern": "\"\\u00b2\"", "kind": ""}
+{"pattern": "\"\\u0663\"", "kind": ""}
+{"pattern": "\"[\\u0660-\\u0669]\"", "kind": ""}
+{"pattern": "\"_\"", "kind": ""}
+{"pattern": "\"(?x)a b\"", "kind": ""}
+{"pattern": "\"(?x) a\"", "kind": ""}
+{"pattern": "\"(?x)a # b\\nc\"", "kind": ""}
+{"pattern": "\"(?x)a # b\\n#c\\nd\"", "kind": ""}
+{"pattern": "\"(?x)# (\\na\"", "kind": ""}
+{"pattern": "\"(?x)#a\\\\\\nb\"", "kind": ""}
+{"pattern": "\"(?x)a\\\\ b\"", "kind": ""}
+{"pattern": "\"(?x)[a b]\"", "kind": ""}
+{"pattern": "\"(?x)a (?# b) c\"", "kind": ""}
+{"pattern": "\"(?x:a b)c d\"", "kind": ""}
+{"pattern": "\"(?x)(?-x:a b) c\"", "kind": ""}
+{"pattern": "\"(?x) a *\"", "kind": ""}
+{"pattern": "\"(?x)a\\n\\t\\r\\u000b\\fb\"", "kind": ""}
+{"pattern": "\"(?x)a{1, 2}\"", "kind": ""}
+{"pattern": "\"(?x)( ?:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?x) (?i)a\"", "kind": ""}
+{"pattern": "\" (?x)a\"", "kind": "PatternError"}
+{"pattern": "\"a b\"", "kind": ""}
+{"pattern": "\"a #b\"", "kind": ""}
+{"pattern": "\"\\n\"", "kind": ""}
+{"pattern": "\"a\\nb\"", "kind": ""}
+{"pattern": "\"[\\n]\"", "kind": ""}
+{"pattern": "\"a{1, 2}\"", "kind": ""}
+{"pattern": "\"(?P< a>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?( 1)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\ \"", "kind": ""}
+{"pattern": "\"\\\\\\n\"", "kind": ""}
+{"pattern": "\"(?x)\"", "kind": ""}
+{"pattern": "\"(?i) \"", "kind": ""}
+{"pattern": "\"\\ud800\"", "kind": ""}
+{"pattern": "\"[\\ud800-\\udbff]\"", "kind": ""}
+{"pattern": "\"[^\\ud800]\"", "kind": ""}
+{"pattern": "\"[\\ud800-\\ue000]\"", "kind": ""}
+{"pattern": "\"a\\udc00\"", "kind": ""}
+{"pattern": "\"\\\\\\ud800\"", "kind": ""}
+{"pattern": "\"\\ue000\"", "kind": ""}
+{"pattern": "\"[\\ue000-\\uffff]\"", "kind": ""}
+{"pattern": "\"\\udbff\\udfff\"", "kind": ""}
+{"pattern": "\"[^\\ud800-\\udbff\\udfff]\"", "kind": ""}
+{"pattern": "\"(?s:(?<)\\\\s|\\\\U000000e9\\\\B\\\\D)[.-]\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$){1,2}(?#(a)\"", "kind": ""}
+{"pattern": "\"a{01}(?i:a(|a)*\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\db(?:a)]b\\\\B\\\\t*?\"", "kind": ""}
+{"pattern": "\"[\\\\x1c-\\\\x1f](?au:b)a+++\"", "kind": "PatternError"}
+{"pattern": "\"(?-i)(?a)(?u)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B\\\\s*?\\\\w\"", "kind": ""}
+{"pattern": "\"b(|a)*(a$)b\"", "kind": ""}
+{"pattern": "\"(?(1(?P<a>b)(?P<b>c)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d0#-9]{2,}\\\\B\\\\s\"", "kind": ""}
+{"pattern": "\"(?P=a)(?(01)a)(b)(?<=(?i:a))b\"", "kind": "PatternError"}
+{"pattern": "\"a|(?i)b\\\\Y\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f(?m:(a+\\\\nb){2,}\\\\W|[^\\\\S\\\\W\\\\n]|\\\\v\\\\101)\"", "kind": ""}
+{"pattern": "\"a**\\\\1(a)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\b]\\\\l(?(99999999999999999999)a)(?u)(?a)b\"", "kind": "PatternError"}
+{"pattern": "\"((?:\\\\d\\u00e9[\\u00e9\\u00e9](?m)\\\\Ab|\\\\n+\\u00e9{2}(?:\\\\r\\\\U000000e9{,1}^\\\\B)|([\\\\n.\\\\d]+?|\\\\0|[^\\\\W]{2}\\\\D{2}[^0-9.]\\\\D{2,})\\\\s)[^A-Z]\\\\S{2,})[^-^]\\\\D{2}(?m:(?m:(?s:[\\\\D\\u00e0-\\u00fc][-a]|\\\\Z[^a\\\\s\\\\w][\\\\S\\\\W]\\\\A)|\\\\u00e9\\\\u00e9|\\\\b(?m:B{1,2}_{1,2}|[^\\u00e0-\\u00fc\\\\S0-9][A-Z\\\\s^]\\\\t{2}))[\\u00e9]([\\u00e0-\\u00fc]?|\\\\r{2}\\\\B (?s:_[\\\\dA-Z\\\\w]aB?| {,1}\\\\0?\\u00e9[a-c\\u00e0-\\u00fc]|\\\\W??.)?|a)\\\\D*?|[^a-c]|[\\\\n\\\\]\\\\]])\"", "kind": "PatternError"}
+{"pattern": "\"\\\\j\\\\F(?#a))(?>a|ab)c\"", "kind": "PatternError"}
+{"pattern": "\"(?im-[$](*a)(?s)(?-s:.)\"", "kind": "PatternError"}
+{"pattern": "\"(?(?ai)\\u00e9:((\\\\u00e9[\\\\W][^]{2,}|\\\\W\\\\0?)|\\\\D(\\\\W|\\\\f?\\\\n\\\\w^){1,2}([^\\\\w0-9])+?(?m:[^a-c]{1,2}|\\u00e9{2}[^\\\\Wb])|\\\\B\\\\w(\\\\Z|\\\\0*B[^\\u00e9])(?s:a ?|[\\\\W.\\\\D][\\u00e9]_[\\\\D]))(?s:[^\\\\W\\\\W\\\\W]?)\\\\b|(?m:(?m:\\\\wb{2,}\\\\d|\\\\t*?\\\\A)?)|((?m:[^\\\\n]*?[^\\u00e0-\\u00fc][^b]\\\\A|\\\\w|\\\\S\\\\Z^)+B[a\\u00e9\\u00e0-\\u00fc]\\\\x41*)(\\\\b|(?s:[^\\\\D][0-9]\\\\r|\\\\b\\\\A[A-ZA-Z]|[^A-ZA-Z-][\\\\].A-Z]{2}\\\\u00e9[^\\u00e90-9]{1,2})[^\\\\S]?\\\\A)?)(?s:( \\\\w{1,2}|(\\\\W*?[\\\\w]\\\\101|\\\\n\\\\0))?|(\\\\A\\\\Z([-]?\\\\.[a\\u00e90-9]|a??)|\\\\101)(?:(?:\\\\f|[^\\u00e9\\\\n^]+\\\\t\\\\Z\\\\x41)(?m:\\\\d[a-c]{,1}\\\\t|b+?_)(?m:\\\\U000000e9{2}[b\\\\W]^|[\\\\s^A-Z]a\\\\101|[\\\\d][a]*.\\\\0+)|\\\\A(?m:a{2,}[^a^]+[\\u00e9\\\\n])\\\\B\\\\W){1,2}((.{,1}[b][\\\\]\\\\S\\\\w])[^a-c\\\\w\\\\d]*?([0-9a]?\\\\.*\\\\d|\\\\w?\\\\u00e9)+?)\\\\U000000e9|(?:(?s:\\\\v|\\\\B\\\\w)[\\\\D-\\\\]]{1,2}\\\\x41|\\\\s+^(?m:.\\\\b[.]|\\\\b[\\\\s]*a|\\\\d\\\\101[^\\\\D]){2,}(\\u00e9{,1}B?|[\\\\n^\\u00e9]|.)??)[^A-Za]??)b\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\s\\\\S](?i)(?(1)a|(?:b|c))(d)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s)(?<=(?>a))ba{1}{2}_\"", "kind": "PatternError"}
+{"pattern": "\"[^.]\\\\t(?s:(a)(b)\\\\2\\\\s(?s:\\\\b[\\u00e0-\\u00fc\\\\].](\\\\0\\\\b\\\\101+|[^a-c\\\\]b][.][^\\\\W]|\\\\w)*[^\\\\s\\\\w\\\\w])[\\\\sA-ZA-Z]{1,2}|\\\\S\\\\d\\\\s+\\\\B|[^a])*\\\\s*?\"", "kind": ""}
+{"pattern": "\"a{2,}\\\\f\\\\r[$]\"", "kind": ""}
+{"pattern": "\"[a\\\\]b](?P>a)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:b*a #b[aa-c\\\\W]*)+(?:(?:(?:\\\\101? |[^\\\\w.]\\\\W+[A-Z-]{2}|1+?\\\\Z){2}(\\\\b[A-Z\\\\d]{,1}^\\\\w*|^[\\\\Wa])+?\\\\v)*\\\\W{2,}|(\\\\v(?m:1[^\\u00e9\\\\D]{1,2}[^\\\\w\\\\n]{2}|\\\\n[^0-9]+?)?[^\\\\w\\u00e9]|(?m:\\\\v{2}[a][^]*?\\\\b|\\\\f[^\\u00e9\\\\w\\\\n][\\\\D-])|[b\\\\]]{,1}[^a-c\\\\s\\\\]]^\\\\v)[\\\\W]\\\\0|[^A-Z\\\\D]?\\\\r\\\\U000000e9\\\\W)(?s:[^b\\\\S\\\\S](?:(\\\\B| .[\\u00e0-\\u00fc])[\\\\W])[^\\\\D]\\\\r|b|(?m:[\\\\W\\\\s\\\\]]{,1}\\\\r*\\\\U000000e9){2,}\\\\a)\\\\v\"", "kind": ""}
+{"pattern": "\"\\\\100[a\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?m)a\\\\Z(?P<_1>b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\da$$\\\\U000000e9*\\\\S[^a]\"", "kind": ""}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9[\\u0660-\\u0669](?x) a{,\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a|b)c)d\\\\9(a)(?(1)(?i)b)\"", "kind": "PatternError"}
+{"pattern": "\"(?:(?P<n>(?(1)b))\\\\x41??\\\\U000000e9(?m:(\\\\w+|[^\\\\w\\\\S\\\\d]a*\\\\B\\\\S?|\\\\0\\\\u00e9\\\\A[\\\\w])\\\\0\\\\A)\\\\101|[\\u00e0-\\u00fc\\\\W\\\\d]+a{2})[^A-Z\\\\D\\\\s]1[^b]\"", "kind": ""}
+{"pattern": "\"(?x:a#b)(?<=(?>a*))b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\1(a)(?<=a{0})b\\\\B\"", "kind": "PatternError"}
+{"pattern": "\"((1((?i-i:a)\\\\w{1,2}\\\\w|1{2,}\\\\W[\\\\w\\\\W][^\\u00e9\\\\W]+?)|(?s:\\\\s\\\\W){2,}1?|\\\\t[\\\\W0-9]([a0-9\\\\]]\\\\.|[\\\\d]\\\\S{2,}\\\\S?\\\\.+?|\\\\Z)\\\\w)\\\\t{1,2}[\\u00e9\\\\]]{2,})*?\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9a{1}a\\nb\"", "kind": ""}
+{"pattern": "\"(?>a)*(?aa)b\\u00c9(?<=a)*\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\D[\\\\]-a]]\\\\s*?[^\\\\S\\\\d]\"", "kind": ""}
+{"pattern": "\"(?i)a(?-i:b)C\\\\pa(?i)*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\t(?a)\\\\Y(?i)[^A]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d?[a-c][\\\\18-9]\"", "kind": ""}
+{"pattern": "\"(a)(?<=(b)(?(2)b|c))d(?a:\\\\w)(?u:\\\\w)(?#)(a)\\\\1\"", "kind": "PatternError"}
+{"pattern": "\"(a)?(?(1)b|c)[\\\\d-a][\\\\x1c-\\\\x1f](?x)a{1, 2}\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?s:(?\\\\Zm:[.^\\\\S]{,1}\\\\Z b)??(?s:\\\\B|\\\\r\\\\a??|\\\\S\\\\101\\\\B\\\\U000000e9)([\\u00e0-\\u00fcA-Z][\\\\w\\\\w]\\\\B|[\\\\]]??[\\\\sA-Z0-9] ??|\\\\0\\\\x41B)1+|1[\\\\W\\\\]]\\\\101+?\\\\A|([\\\\S]\\\\Z\\u00e9+?[\\\\s]+|\\\\f?.\\\\r{2}){2})\\\\u00e9|\\\\D[-a-c\\\\d](?m:[^]??(?m:\\\\s?|\\\\f|\\\\n\\\\D)|\\\\S+?)??|[\\\\S0-9\\\\n]+a[\\u00e9\\\\D\\u00e9])*\\\\r*\\\\x41(?s:\\\\A)\"", "kind": "PatternError"}
+{"pattern": "\"$a\\nba #b(?P=a\"", "kind": "PatternError"}
+{"pattern": "\"(?!a)+a{1\\\\}\"", "kind": ""}
+{"pattern": "\"[^a]*[\\\\d\\\\D]_{2}\\\\b^\"", "kind": ""}
+{"pattern": "\"a?+$(?x)(?-x:#a)\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a b)c d[\\\\x41-\\\\x43](?<=)\"", "kind": ""}
+{"pattern": "\"\\\\a{2,}(?x)a # b\\nc\"", "kind": "PatternError"}
+{"pattern": "\"a\\udc00(?x)(?-x:#a)(?(1))\"", "kind": "PatternError"}
+{"pattern": "\"(?P={1}[^\\\\s\\\\S]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n(?\\\\m:[\\\\]\\\\].])+\\u00e9(?s:\\\\v{,1}\\\\n+\\\\b|\\\\v\\\\Z(?s:(?m:[b]{1,2})| {2,})\\\\x41{2,}|\\\\w)\"", "kind": "PatternError"}
+{"pattern": "\"a??(?a)\\\\d+\"", "kind": "PatternError"}
+{"pattern": "\"(?i)a\\\\x1c\\\\\\u00e9(?a)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"_a$b\"", "kind": ""}
+{"pattern": "\"(?\\u00e9)(?<=$)a\\\\a\\\\A\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P<a>c)\\\\m\\\\1(a)a\\\\\"", "kind": "PatternError"}
+{"pattern": "\"aa #b\"", "kind": ""}
+{"pattern": "\"[a-b-c](?)(?(1)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:^)b(?ims)a}\"", "kind": "PatternError"}
+{"pattern": "\".+(?P<)(?:\\\\t\\\\u00e9(?:\\\\u00e9*\\\\b^(?m:\\\\U000000e9[^ab]\\\\t??|[\\\\s^\\\\W]{2,}[^^]|[\\u00e0-\\u00fc\\\\S]{,1}[.]\\\\B)|\\\\U000000e9(\\\\A|[^-]|[\\u00e0-\\u00fc\\\\n-]+?[^a\\\\s][\\\\sa][\\\\]\\\\d])|\\\\W[b\\\\W]\\\\b\\\\f)(?m:\\\\B(?:[A-Z]\\u00e9\\\\sb|[^A-Z]{1,2}[.\\\\n]\\\\d^)*)|.*|\\\\b)\\\\W\"", "kind": "PatternError"}
+{"pattern": "\"[\\n](?x)#\"", "kind": "PatternError"}
+{"pattern": "\"(?i)(?s)a.(?x)#(?(1)a)*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\\\Z+\"", "kind": "PatternError"}
+{"pattern": "\"(?>)_a???(?>a)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(?(1)a|b))c(?(1)a)*(?P<a-b>c)(*a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b([-]+|(?(?is:([^\\\\D]{1,2}){2,}^\\\\b|(?:\\\\.{1,2}\\\\s[^0-9\\\\w\\\\D])1*?|[^\\\\]][^\\\\S]\\\\D)\\\\s[^\\\\na]|\\\\101\\\\S??)+\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"a{1,(?#(a)\"", "kind": ""}
+{"pattern": "\"(?:a)(?x)a (?# b) c\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\D\\\\(a)(?<=(b)\\\\1)cd]\\\\Z[\\\\w]*?([\\\\D\\\\]]\\\\t^[^\\u00e0-\\u00fc\\\\w]|((?m:.{1,2}^)|(?:\\\\S[\\\\S]{1,2}[\\\\S]\\\\s)\\\\a*?(?m:\\\\w)|[^\\\\W\\\\]]{1,2}(?s:\\\\U000000e9|\\\\n[.A-Za]|\\\\d)\\\\t)[^a\\\\nb]{,1}(?:\\\\0{2}\\\\0(?s:[0-9-.]{1,2}\\\\n+\\\\s[\\u00e0-\\u00fc]|\\\\b\\\\A|\\\\.[0-9])*[\\u00e9]{2,})|\\\\b){2,}\"", "kind": ""}
+{"pattern": "\"\\u00e9\\\\t\"", "kind": ""}
+{"pattern": "\"(?>a)*\\\\9(?-s:.)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:(?i-i:a)\\\\W?[b])+?\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a{1, 2}a?+\"", "kind": ""}
+{"pattern": "\"(?=a\\u00b2(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"(B+(?s:B[\\\\{,nba]{2,}[\\\\n]{,1}|\\\\fB{1,2}[a]\\\\n{,1}|([a-c]??[\\\\s\\\\D\\\\W][^A-ZA-Z\\\\w]{,1})(?m:.\\\\D\\\\b))*(?m:(\\\\x41|\\\\u00e9\\\\r)+(?m: \\\\U000000e9\\\\D[\\\\n\\u00e0-\\u00fc\\\\]]|\\\\b\\\\D{1,2}\\\\d|\\\\0\\\\A\\\\w??){2,}[a-c0-9b]??|\\\\s\\\\B|\\\\s\\\\B(?m:\\\\.|[..\\u00e0-\\u00fc]\\\\f[^ab]\\\\.{2}|[\\\\Da-c]+?[^\\\\n^b]\\u00e9[^\\\\w]*))([-\\\\W](?:[\\\\s]|\\\\u00e9[^a-ca-cA-Z]\\\\b)\\\\.|[^a\\\\w^][\\\\n]{,1}(?m:\\\\W[\\\\D\\\\S][\\u00e90-9])\\\\w|(?s:[a-c]{1,2}|[\\\\]\\\\D]?\\\\A[^\\u00e9\\u00e0-\\u00fc]{2,}|.)\\\\B[^A-Z\\\\w]{1,2})|[\\\\]][^^\\u00e9][A-Z]|[A-Z\\u00e0-\\u00fc\\\\D][\\u00e9\\\\n\\\\S]+?)\"", "kind": ""}
+{"pattern": "\"(?-m:^b) (?x)a\"", "kind": "PatternError"}
+{"pattern": "\"(?ai)\\u00e9[\\ud800-\\ue000](?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\S(?:[(?i)a^A-Z\\\\na])(?m:[^\\\\w\\u00e0-\\u00fc\\\\]]\\\\D(?:[^\\\\W\\\\d]{2,}[\\\\W]\\\\b)+\\\\Z|[\\u00e9\\\\d]{2,}^)|(B[\\\\n\\\\Db]\\\\u00e9|[\\\\Wa]\\\\0*\\\\a{2,}a)[\\\\n\\\\S\\\\d]{1,2}((?:\\\\b)(\\u00e9{2}\\\\101*|[b\\\\D]\\u00e9\\\\A|[\\\\d]+?\\\\n{1,2})|(?s:\\\\Z|\\\\t|\\\\t[^0-9.a-c]\\\\B)+\\\\n|\\\\s \\\\Z)|a(?m: \\\\S|[A-Z.]){1,2}[^.]*?)(?s:[\\\\s]{,1}(?s:(?s:\\u00e9|\\\\B\\\\x41\\u00e9+?|\\\\r?^[\\u00e9a])[^\\\\n]b??\\\\n|(?:\\\\a|[^\\\\d\\\\d]|[\\\\W]\\\\b){2}\\\\b[-b\\u00e0-\\u00fc][\\u00e0-\\u00fca]|(?:\\\\Z[^A-ZA-Z]+)^\\\\nB{2,}){2})\"", "kind": ""}
+{"pattern": "\"(?P<n>a)(?<=(?(n)a|b))c[\\ud800-\\udbff]\"", "kind": ""}
+{"pattern": "\"(?P<a1>b)(?>a*)b\"", "kind": ""}
+{"pattern": "\"[^b\\\\[--a]W]\\\\b([^\\\\w]\\\\U000000e9[A-Z]_|\\\\101[^\\\\D\\\\d\\u00e0-\\u00fc]??\\\\A|([^0-9\\\\d][\\\\w]*a|(?:\\\\bb\\\\.)(?m:a\\\\A)[^\\\\D\\\\S]\\\\B)\\\\B(?s:(?s:\\\\n|[^\\u00e9][.a]a{1,2})[\\\\D]))\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"(?#\\\\100(?i)(?i)a^\"", "kind": ""}
+{"pattern": "\"(?a)\\\\W(?ai)\\u00e9(?P(?m)a$b\"", "kind": "PatternError"}
+{"pattern": "\"(?s:a)\\\\b[A-Z]+?|\\\\s[\\\\n\\\\w\\\\d]??)+[^A-Z]\"", "kind": "PatternError"}
+{"pattern": "\"(?La:b)(?>a\\\\B\\\\x85\"", "kind": "PatternError"}
+{"pattern": "\"a\\\\[\\\\400]\"", "kind": "PatternError"}
+{"pattern": "\"(a{,2}\\\\U000000e9^|B)?(?s:\\\\Z\\\\b| ?\\\\Z)\\\\Z\\\\D??\"", "kind": ""}
+{"pattern": "\"((a)\\\\r(?a)x(?u:\\\\w)\"", "kind": "PatternError"}
+{"pattern": "\"(?iz)aa{,}(?x:a b)c d\\\\G\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D\\\\\\n+?\\\\b\\\\u00e9\\\\b\"", "kind": ""}
+{"pattern": "\"(?i) (?<=(?P<n>a))(?P=n)(?i-\\\\s:a)(?x)a\\\\#b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a)(?P=n))b(?P>a)(?<\"", "kind": "PatternError"}
+{"pattern": "\"\\\\.$\"", "kind": ""}
+{"pattern": "\"\\\\\\\\^+(?i:a)*()\"", "kind": "PatternError"}
+{"pattern": "\"[^]](?<=a{4294967294}a)b\\\\x4g\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-\\u00fca\\\\s](?x)a#b[^-\\\\D]\\\\n*?\"", "kind": "PatternError"}
+{"pattern": "\"[(?x)a # b\\nc\"", "kind": "PatternError"}
+{"pattern": "\"(?u)(?a)b(?m)^$}a{\\\\1}\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\W\\\\n][\\\\w(a$)\\\\n\\u00e0-\\u00fc]\\\\v*\"", "kind": ""}
+{"pattern": "\"[\\\\0][\\\\e](?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a)>c)a|(?i)b\\\\10(?i:a)*\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?:\\\\[a\\\\101 \\\\d+(?:\\\\v)|(?s:[aa-c\\\\n]\\\\A[A-Z-]\\\\s?)))(\\\\0)??[^] \"", "kind": "PatternError"}
+{"pattern": "\"a b\\\\H(?P<n>(?(n)b))\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)(?<=(?(n)a|b))c(?:a$)?\"", "kind": ""}
+{"pattern": "\"[^0-(?i) 9.\\\\D]\\\\W\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"{}(?x)aa$(?#b)[()]\"", "kind": "PatternError"}
+{"pattern": "\"a{0,0}(?\\u00e9)(?)(?<=(?(1)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"[[^\\\\d]\"", "kind": ""}
+{"pattern": "\"\\\\U0000004\\\\F(?s)(?-s:.)\"", "kind": "PatternError"}
+{"pattern": "\"(?i)*($)+(?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\(?i:a0(?:a{2,}(?m:[^][bA-Z]*|[\\\\da\\\\w]{2}\\\\B|(?m:[^a-c-]|\\\\b|\\\\v\\\\b\\\\n?){2}\\\\t+\\\\b\\\\B)*?\\\\Z[\\\\Wa-ca-c]|[.0-9\\\\w]{,1}[A-Z]|\\\\v??\\\\A[\\\\d\\\\d0-9]([^\\u00e0-\\u00fc\\\\]\\\\]][\\\\w](?m:\\\\w[\\\\S]+|[ba-c\\\\]]\\\\u00e9{,1}[0-9]+?)?|(?m:[^-\\u00e9]\\\\D[^A-Z\\\\D]\\\\Z|\\\\s\\\\U000000e9|[b]\\\\d{2,}\\\\Z_+?){1,2}\\\\S{,1}(?:\\\\A[\\\\S\\\\]]{2,}\\\\b)|\\\\Z\\\\t??))??[\\\\na\\u00e9]\"", "kind": ""}
+{"pattern": "\"(?<!(a\\\\1)\\ue000\"", "kind": "PatternError"}
+{"pattern": "\"\\\\08a{,99999999999999999999999}\"", "kind": "OverflowError"}
+{"pattern": "\"[\\\\]b](?<=(a)\\\\1)b\"", "kind": "PatternError"}
+{"pattern": "\"[[\\\\8](?i-\\\\s:a)(?m)(?-m:^)b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\]-a](?<[\\ue000-\\uffff]\"", "kind": "PatternError"}
+{"pattern": "\"(?i)\\\\w(?:\\\\x41_|\\\\t{2}\\\\v*?)\\\\B\"", "kind": ""}
+{"pattern": "\"(a))(?:*)(?s)(?-s:.)(?:\"", "kind": "PatternError"}
+{"pattern": "\"(a))(?P<_1>b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W(?<!a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"(?*)\\\\o(?#)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\G\\\\x4\\u00e9[\\\\18](?<\"", "kind": "PatternError"}
+{"pattern": "\"1\\u00e9(.|(?i)a\\\\U000000e9*(?:[\\u00e0-\\u00fca-c]*\\\\B^|\\\\W|\\\\n*?[^\\\\d]\\\\r{,1})??){,1}(?s:\\\\t??)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b*(?=a|b)\\\\100[b-a]\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\10\\\\U00000041\"", "kind": ""}
+{"pattern": "\"(?m:1\\\\A|\\\\w)(?x)\\\\b[\\u00e0-\\u00fca\\u00e0-\\u00fc](?m:(?s:([\\\\d\\\\d][^\\u00e0-\\u00fc-b]|[^\\\\s\\\\n].[a-c0-9\\\\W]|[\\\\]b]+?1\\\\101+?){2,}[a]|\\\\d{,1}[-\\\\d\\\\D]??\\\\Z(?s:.*[\\\\d\\\\]]+?\\\\W??\\\\f|.{1,2}))? (?m:\\\\n+[a-c]*?\\\\a|\\\\t|^)B|([-]\\\\t\\\\D\\\\U000000e9))\"", "kind": "PatternError"}
+{"pattern": "\"(?:)*\\\\T\"", "kind": "PatternError"}
+{"pattern": "\"(a|ba???[\\\\x4]\"", "kind": "PatternError"}
+{"pattern": "\"[^^]\\\\Z(?i-:\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b[[:alpha:]](?<=a{2})b(?P)\"", "kind": "PatternError"}
+{"pattern": "\"(?#[)][a-b-c](?ai)k\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d\\\\S\\u00e9](?<=a{2,3})b\"", "kind": "PatternError"}
+{"pattern": "\"(?i)A(?-:\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u0041a{1x}(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(?x)a[#]bs:\\\\A(?m:.[^..])\\\\B|\\\\t)[a-c]+(\\\\B\\u00e9{2,}[^a-c\\\\W\\u00e0-\\u00fc][a-c]){2}\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?<=ab)c)da(?i)b-\"", "kind": "PatternError"}
+{"pattern": "\"?(?m)a\\\\Z(?:a$|b)(?s)(?i)a.\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0{1,2}a(?i)\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)[+--](a)\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"(?a)(?u)ba{1}?\"", "kind": "ValueError"}
+{"pattern": "\"\\\\a[.-b(?x)[a b]]*?\\\\B[\\\\n]??\"", "kind": ""}
+{"pattern": "\"(?x)#a|*\"", "kind": ""}
+{"pattern": "\"(?a)\\\\w\\\\x41(?)\\\\1(a)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:[^\\\\s0-9a-](?m:.+(?s:[\\\\]\\u00e0-\\u00fc][\\\\]^]_{2,}|[-0-9\\\\D][a-c]\\\\D|\\\\a)\\\\w|[a\\u00e9]|\\\\b\\\\r[^]){2}\\\\D{2,}_|\\\\101(?s:[^A-Zb\\\\w]+?\\\\B[\\\\]][\\\\n\\\\d])|[0-9]+?[-^\\u00e0-\\u00fc]([\\u00e9A-Z.][\\\\s]+?|^\\\\b_\\\\101|(?s:\\\\va[\\\\na-c\\\\W]\\\\t)\\\\101[\\\\sa-c]+?^))([^\\\\W0-9]|(?:\\\\d{2}\\\\b)(?m:[^\\\\d](?s:\\\\A\\\\0[\\\\n\\\\w]){2,}(?s:\\\\.B|[\\\\nA-Z\\\\n]{2}\\\\x41+?\\\\x41*[^ab]| \\\\s*?\\\\Z)*\\\\x41|\\\\A\\\\D\\\\f[^\\\\d]|(?m:[^\\\\D][\\\\n]\\\\f|\\\\101[\\\\w]\\\\u00e9\\\\n)+?)[^\\\\W\\\\SA-Z]+){2,}\\\\.\\\\Z\"", "kind": ""}
+{"pattern": "\"(?i)(?i)a[\\\\\\u00e9]\"", "kind": ""}
+{"pattern": "\"(?<=.)b(?P<\\\\w>b)[\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\(a)(?<=(b)(?(2)b|c))ds\\\\d){1,2}\"", "kind": "PatternError"}
+{"pattern": "\"a\\\\(?<=(a|bb)c)d\\\\x4g\"", "kind": "PatternError"}
+{"pattern": "\"1(?=(?i-\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0[^\\\\S\\\\(?!asa]\\\\u00e9\\\\A\"", "kind": ""}
+{"pattern": "\"\\\\\\\"*\"", "kind": ""}
+{"pattern": "\"\\\\\\\\(a*)(?<=\\\\1)b\"", "kind": "PatternError"}
+{"pattern": "\"^\\\\PB+^(?s:\\\\w(?m:1\\\\sa|([\\u00e9\\\\]]\\\\d??\\\\b[A-Zb\\\\n]|.?|\\\\W[b\\\\s]\\\\0*?)*?|\\\\r[\\\\n\\\\w][b-\\\\s]+\\\\S??){2}[^0-9\\\\W]{2,})\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{4294967294}a)b(?>a|ab)c\"", "kind": ""}
+{"pattern": "\"(?'a')(?(1\\\\v(?P<a-b>c)\"", "kind": "PatternError"}
+{"pattern": "\"[-\\\\s]\\\\b(?i-s)b[^^b\\\\D]\"", "kind": "PatternError"}
+{"pattern": "\"(?>)a{1}??\\\\j(?a)[\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"(?P\\\\a)(?#)[a&&b](?x:a#b)\"", "kind": "PatternError"}
+{"pattern": "\"((?:(?s:\\\\u(?#a)*00e9??\\\\.)\\\\W(\\\\d\\\\Z\\\\w|\\\\d*?|[\\\\W]\\u00e9{2,})??( [0-9\\u00e0-\\u00fc\\\\n])|\\\\D^\\\\B|a{1,2}.+b{2}(?s:.|[\\\\S\\u00e9])+?)(?m:(?m:\\\\Za){2,}(a{2,})1{2,}[\\\\w\\u00e0-\\u00fc\\\\S]{2,})*?){,1}^\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:a|bc){0})b_(?<)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=.)b^+\\n\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B[a-c]((?<=$)a?s:\\\\Z)\"", "kind": ""}
+{"pattern": "\"(a))[^^]\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s\\\\Ja{1_0}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b[\\u00e9](?(0)a)\"", "kind": "PatternError"}
+{"pattern": "\"{a{1}??(a)\\\\10^b\"", "kind": "PatternError"}
+{"pattern": "\"((?x)a # b\\n#c\\nd\\\\N{}(a))\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a(?<b>a)\"", "kind": "PatternError"}
+{"pattern": "\"(?()a)a{4294967295}(?<=(a))\\\\1\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a-b>c)(?(-1)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:.[0-9\\\\d][\\\\]-a]*|\\\\r{,1}\\\\101)??\\\\u00e9((?s:\\\\W|\\\\w\\\\b|(?m:\\\\0\\\\n|\\\\Z\\\\d{,1}[^..]|\\\\f*\\\\U000000e9{,1})\\\\s{,1})\\\\w([^\\\\W\\\\s][^\\\\nb]{1,2}(?s: )|[\\\\da-c]{2,}\\\\t\\\\W[.\\\\s]|\\\\Z\\\\W)|B)[\\\\]\\\\d]\"", "kind": ""}
+{"pattern": "\"\\\\018\\\\\\n\"", "kind": ""}
+{"pattern": "\"\\\\b*(?<)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u00e9(?a{1}++s:[\\u00e9]((_\\\\s{,1}|\\\\B[0-9b\\\\n]?\\\\0?[a-c\\\\s\\u00e9]|\\\\v)(?:1?a[^\\\\d\\\\D][\\\\w]{,1})|(?m: ){1,2}\\\\A\\\\S)(?:\\\\U000000e9(?m:[\\u00e9\\\\n][\\\\n]\\\\.|[^]\\\\A[\\\\d\\\\]\\\\D]B{2,}){1,2}[^b]\\\\u00e9|b{,1}[\\\\]]*?\\\\u00e9|(?m:[a\\\\S-]{2}[b]{,1})(?s:\\\\0+?\\\\Z)\\\\f{1,2})+?|[\\\\Wb.]{2,}\\\\v|((?s:[^b\\\\n]\\\\b)B{2,}|a[\\u00e90-9]|( \\\\b\\\\A[\\\\S-\\\\s]|\\\\0\\\\U000000e9)(?m:[.\\\\]\\\\w]{1,2}[.\\u00e0-\\u00fc]|\\\\B1??\\\\W)\\\\b[\\\\n\\u00e9])(?s:\\\\Z(?m:\\\\n*[-\\\\S]\\\\r)|(?:\\\\S{,1}|\\u00e9\\\\A\\\\B\\\\101)(\\\\101\\\\r|.)(?m:b+?\\\\Z[0-9^]?_+?|\\\\d{1,2}\\\\b|\\\\b)[\\\\S\\\\da]|(?s:\\\\b.|[A-Z\\\\w\\\\w]\\u00e9\\\\t\\\\n{2}|\\\\U000000e9+?)\\\\W\\u00e9*?)(?s:(?s:[\\\\d]\\\\s\\\\a|[-]|[b\\\\D\\u00e0-\\u00fc]+[^\\\\S-]??\\\\r\\\\b)[\\\\d](?m:\\\\n|\\\\Z\\\\A|[^0-9\\\\D]B)??)*[^\\u00e9]+){1,2}\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a|b)(c)[\\\\9]\\\\X\\\\B\"", "kind": "PatternError"}
+{"pattern": "\"(?!a)+a$$\\\\q(?P=)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f[b\\\\]\\u00e0-\\u00fc](?(?(1)a):(?:[^\\\\]]??\\\\.?\\\\a*?|\\\\D|(?s:\\\\0{2}^\\\\.[a-c\\\\D])(?s:[\\\\n^0-9]{,1}.*[^\\\\n\\\\s][\\\\D]{,1}| *?[\\\\d].){1,2})(\\\\n\\\\n|[a-c](?m: \\\\W|\\\\x41{,1}\\\\b\\\\dB|[^-][\\\\n\\\\d]?\\\\0)*?\\\\D|([^-]_{,1}\\\\W|\\\\.)??\\\\b)[\\\\s]|\\\\b[b]*?|\\\\v?(?s:(?s:\\\\D{1,2}\\\\Z){2,}[^\\\\w]*?\\\\U000000e9\\\\Z)\\\\d)a*?\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\s\\\\S][-a]\\\\1(a)\"", "kind": "PatternError"}
+{"pattern": "\"(?au)b(?:a$){1,2}(?im-a{0,0}\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\0(?:(?s:\\\\t[.]*|\\\\B\\\\A|\\\\W^\\\\B\\\\Z)|\\\\d(?m:\\\\B\\u00e9){,1}[^b\\u00e0-\\u00fc\\\\D]{,1})(?:(?:\\\\r\\\\a\\\\r+?\\\\a|\\\\B){2,}|.\\\\d\\\\b\\\\u00e9|[^\\u00e0-\\u00fc]{2}\\\\S)??|(?:(?:\\\\A)(?:\\\\U000000e9\\\\S)(\\\\B\\\\aa\\\\b|\\\\x41\\\\r\\\\w|[^\\\\w-\\\\d])\\\\t+|[\\\\d]|^){2,}\\\\d?(?m:(?s:[aA-Z\\\\W]?\\\\b)?\\\\u00e9{,1}[\\\\w\\\\w\\u00e0-\\u00fc]\\\\D|\\\\0\\\\u00e9{2}|[a\\\\w^]\\\\v+\\\\w{2,}){2,}\\\\s)_(?:([\\\\S]([\\\\D]\\\\b[^]|\\\\r\\\\.[\\\\S]{,1}\\\\Z)| )(?s:\\\\0.[^.^\\\\w]{1,2}\\\\S+|\\\\d*[\\u00e0-\\u00fc]{1,2}(?m:[\\\\n\\\\S\\\\w]+?)(?s:[a\\u00e0-\\u00fc]|\\\\U000000e9\\\\w.?\\\\n??|\\\\101{2}\\\\n?)|(?m:[\\\\W\\\\n\\\\s]{1,2}|1\\\\S))|\\\\s(?m:\\\\101?\\\\B|\\u00e9\\u00e9{1,2}\\\\w*?[^\\\\Da\\u00e0-\\u00fc]{1,2}){,1}\\\\.??|(?m:(?m:\\\\a\\\\n^[A-Z\\\\W\\\\S]+?|\\\\b\\\\x41|\\\\0*?[^\\\\s]) (?:\\\\n|\\\\b\\\\Z\\\\B\\\\v??|\\\\f))(?:\\\\Z\\\\B))\"", "kind": "PatternError"}
+{"pattern": "\"b(?a:\\\\w)\\\\w(?P<a>b)\"", "kind": ""}
+{"pattern": "\"(?>a*)b(?L:b)[^\\ud800]\\\\P\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b[\\\\378]\"", "kind": ""}
+{"pattern": "\"(?:a$|b)ca{01}(?<=(?:a{65536}){65536})b*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\178(?P>a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\w(?m:\\\\a?+b|[a-c\\\\s]{1,2}[\\\\s]|(?m:\\\\WB{1,2}_1))\"", "kind": ""}
+{"pattern": "\"[a-\\\\d](?<=a{0})b(?<=a)$a\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b(?x) (?i)a(?<!a{1}?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\w\\\\u00e9(?P<a>b)(?P=a){,1}\"", "kind": ""}
+{"pattern": "\"(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b[\\\\00a](?i-\\\\s:a)(a$)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a?)b\\\\\\n{,}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\\\0{1a{1}?,2}\"", "kind": ""}
+{"pattern": "\"\\\\l(?m)^a(?#a)b(?#a\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\0-\\\\1](?P<>a)\\u00b2(?aa)b\"", "kind": "PatternError"}
+{"pattern": "\"b1\"", "kind": ""}
+{"pattern": "\"a{(?s)(?i)a.\\\\Z(?aa)b\"", "kind": "PatternError"}
+{"pattern": "\"a{,2}(?<=(?!a*))c\"", "kind": ""}
+{"pattern": "\"\\\\0\\\\Z\\\\f*[^^](?:[\\\\]])?\"", "kind": ""}
+{"pattern": "\"(?i-z:a)(?x)a # b\\nc(?x)a(?#b)#c\"", "kind": "PatternError"}
+{"pattern": "\"(?=a)\\\\i\"", "kind": "PatternError"}
+{"pattern": "\"(?:[\\\\]^][\\\\d(a\\\\1)\\\\w^][^-0-9]|[\\\\S^b]{2}\\\\r\\\\r{2})+[^a-c\\\\D][\\\\W0-9]\"", "kind": ""}
+{"pattern": "\"[\\\\101-\\\\103](?>a)[^\\\\x00-\\\\U0010fffe]\"", "kind": ""}
+{"pattern": "\"(a)(?<=(b)\\\\1)c\\\\n(?x)# (\\na\"", "kind": "PatternError"}
+{"pattern": "\"(?i)A\\\\n[.^]{,1}[^\\u00e9b\\u00e9]\"", "kind": ""}
+{"pattern": "\"(?aa:b)[\\\\r\\\\n](?x:a b)c d\"", "kind": ""}
+{"pattern": "\"\\\\L(?#(a)\"", "kind": "PatternError"}
+{"pattern": "\"([\\\\n\\\\S\\\\S])(?ms)^.a$\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9-\\u00fc](?<[^\\\\W\\\\d_]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\q(?:)\\\\00\"", "kind": "PatternError"}
+{"pattern": "\"([a-c(?(1)a)(b)a]{2,}){,1}\\\\s^\"", "kind": ""}
+{"pattern": "\"a{4294967294})\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a)>c)(?m)(?-m:^)b\"", "kind": "PatternError"}
+{"pattern": "\"(a)?(?(1)b|c)\\\\W{,1}\"", "kind": ""}
+{"pattern": "\"\\\\t(a)(?(1)b|(?i)c)(a)(?(1)b|c|d)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?(2)b|c))d(?ms)^.a$(?m)\\\\Ab(?P<a>b)(?P=b)\"", "kind": "PatternError"}
+{"pattern": "\".\\\\r[\\\\W0-[\\\\B]9.]\"", "kind": "PatternError"}
+{"pattern": "\"[\\u0660-\\u0669](?<=(a)*)ba{,2}(?(1)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f(?<=(?:)*)bZ(?i)[^A]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u0\\n0e9(?m:\\\\D+?(?:\\\\s(?s:[\\u00e0-\\u00fc][\\\\w.b][^\\\\WA-Za]?)??|(?:\\\\s*?[^\\\\D^]{1,2}) )\\\\Z|.??1{1,2}[b\\\\s-]a*?){2}\"", "kind": "PatternError"}
+{"pattern": "\"||(?<=(a)(?=\\\\1))b(?-a:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?( 1)a)(b)a++(?>a|ab)c|a\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-\\u00fc|a^\\\\W](?m:a{2,}(?:(?m:[b]\\\\sB|1*?[\\\\]]\\\\0|a\\\\b\\u00e9\\\\t)[\\\\D]+?[-a-c](?m:_\\\\n\\\\D){2})\\\\U000000e9\\\\w)\"", "kind": ""}
+{"pattern": "\"(?im[a$]b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\ (?P<n>(?(1)b))(?=)[--a]\"", "kind": ""}
+{"pattern": "\"[\\\\S](?xi)A#b\"", "kind": "PatternError"}
+{"pattern": "\"(?>a)*(?(1)(?-u:b)[\\\\Z]\"", "kind": "PatternError"}
+{"pattern": "\"(?aa)b[^](?a)(?u)b(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"[a\\\\Da-c](?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:)*)b(?i-\\\\s:a){,}\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b\\\\T\\\\q(?P<n>a)(?<=(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"^\\\\(?P<_>b)u00e9\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9(?>(?<=a?)b\"", "kind": "PatternError"}
+{"pattern": "\"((?i)a)^+(?#(a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\101{\"", "kind": ""}
+{"pattern": "\"a{1}?(?a:\\\\w)\\\\w[a[a$]b\"", "kind": ""}
+{"pattern": "\"\\\\F(a)?(?(1)b|c)\\\\c\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(?a:\\\\w)\\\\w\"", "kind": ""}
+{"pattern": "\"(?im-m:a)(?<=a{4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"(?P<)\\\\V[\\\\101-\\\\103]\"", "kind": "PatternError"}
+{"pattern": "\"(((?s:\\\\(?(1)a)(b)B[\\u00e9\\\\S]\\\\D|\\\\s\\\\WB_{1,2}|\\\\B\\\\r+\\\\s\\\\D)?(?s:\\\\a*|\\\\w^\\\\Z\\\\t)\\\\u00e9\\\\S|\\\\t\\\\w([b\\\\s\\\\n]|\\\\a\\\\a\\\\v\\\\U000000e9)|(?s:\\\\Sa\\\\x41*\\\\S)*\\\\n+)[a-c\\\\n\\\\W]*?(\\\\Z|\\\\s\\\\W[A-Z-\\\\]])|\\\\t{,1}\\\\S[^a-c])\\\\D{2,}[^\\\\]^A-Z]\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)(?-m:^b)(?:)*(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"(?-(?s)(?-s:.)\\\\x4\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"(?:[\\\\\\\\^\\\\s](b*?(?:[^\\\\n\\\\n]??\\\\0\\\\v?)??(\\\\b\\\\W*?|[^\\\\W\\\\wb]\\\\v[\\\\d\\\\D])[\\\\SA-Z\\\\S])(?:(1\\\\B.[\\\\D\\\\]A-Z])B|[0-9\\\\S](?:\\\\a[\\\\D]\\\\S)|[bA-Z]+(?:.)[\\\\W]*)|\\\\t|[a]?[\\\\s\\\\]](?:\\\\b(\\\\.?\\\\D[\\\\W]{,1})??|\\\\A))\\\\Z\"", "kind": ""}
+{"pattern": "\"(?s).\\\\f\"", "kind": ""}
+{"pattern": "\"(?x)a\\ud800\"", "kind": ""}
+{"pattern": "\"[\\u00e0-\\u00fc][^0-9](?:a^\"", "kind": "PatternError"}
+{"pattern": "\"\\u00c9(?>a[\\\\18-9][\\\\101-\\\\103]\"", "kind": "PatternError"}
+{"pattern": "\"}a?*(?im-m:a)(?i)[a-c]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\101{1,2\\\\U0010ffff}\\\\U000000e9b\\\\U000000e9\"", "kind": ""}
+{"pattern": "\"(|)(?>)\"", "kind": ""}
+{"pattern": "\"(?P<>a)\\\\U0000004(?x:a#b)c#\"", "kind": "PatternError"}
+{"pattern": "\"1[\\\\w\\\\]](?xi)A#b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a|bc)d(?i)(?i)a\\\\r[^\\\\x00-\\\\U0010fffe]\"", "kind": "PatternError"}
+{"pattern": "\"(?!a)[\\\\\\\\n\\\\d\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v(?-i:a)\"", "kind": ""}
+{"pattern": "\"(a)(?<=\\\\1)b\\\\v\"", "kind": ""}
+{"pattern": "\"b(?x)a\\n\\t\\r\\u000b\\fba$|b\"", "kind": "PatternError"}
+{"pattern": "\"b\\\\A[\\\\s]?+([^a]([0-9\\\\S][a-c-]{,1}\\\\t|[^\\u00e0-\\u00fc\\\\n]*(?:.\\\\0.{2}){2}(?:\\\\Z\\\\n{2,}[b][\\\\Wa-c]))(?s:\\\\u00e9*?\\\\U000000e9{,1}(?:a*)[-\\u00e9]{1,2}|.*(?s:[\\\\WA-Z]\\\\W\\\\B)+?\\\\b(?m:B\\\\b\\\\n|\\\\A[A-Z\\\\D]{1,2}\\\\Z)??|([\\\\]]|\\\\d+?|\\\\n[\\u00e9][^A-Z^]{2}\\\\D)(\\\\D[\\\\d]|^\\u00e9\\\\s|\\\\u00e91_))|(?s:\\\\b\\\\f(?m:[^]\\\\s{2,}\\\\.{2,}\\\\b|\\\\b\\\\v{,1}a|\\\\S+?)|(\\\\n[a-c\\\\S]*?[^^\\\\n.][.\\\\n]{,1}|\\\\n\\\\B\\\\x41*\\\\x41|[-\\\\w\\u00e9][^^\\u00e9]{2,}\\\\.)\\\\A^\\\\.|[A-Z]\\\\b))\"", "kind": ""}
+{"pattern": "\"(?<=()*)b(?P< a>b)(?(99999999999999999999)a)(?u)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\ (?s:.)7\"", "kind": ""}
+{"pattern": "\"B[^(?:a$|b)c\\\\S][a\\\\W](?s:[\\\\w]\\\\D[a0-9](?s:\\\\u00e9??\\\\Z(?m:\\\\0{,1}^\\\\b[\\\\w0-9\\\\]]*)|\\\\v{,1}B??|\\\\w+(?:\\\\n*?\\\\A|\\\\w*?\\\\bb[^b\\u00e9-]{2}|[\\u00e9] [^\\\\W\\\\w]\\\\d){,1}\\\\S)|\\\\b\\\\w {,1}(?s:_? |\\\\W|(?:\\\\Z[^\\\\S][\\\\D].|[^\\u00e9]\\\\D\\\\0|\\\\n)+(\\\\v\\\\Z|[A-Z\\\\Wa]_[-\\\\W\\\\W]{2,}|\\\\D\\\\U000000e9){,1}\\\\t{1,2}))??\"", "kind": ""}
+{"pattern": "\"(?x)a\\\\#b\\\\M(?>a)*\"", "kind": "PatternError"}
+{"pattern": "\"[a^](?-i:a)a*?(?a)x(?u:\\\\w)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:(?m:\\\\d+(?i)A\\\\0*?)[\\\\]])[a-c\\u00e9\\u00e0-\\u00fc][\\u00e0-\\u00fc\\\\]\\\\]]{,1}\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\9]\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"|}\"", "kind": ""}
+{"pattern": "\"\\\\f\\\\B[^^a-ca][a-a]\"", "kind": ""}
+{"pattern": "\"(?<=(?<=a*)c)d\\\\ga$|b(?'a')\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\wa{1}??\"", "kind": "PatternError"}
+{"pattern": "\"(?a{1}??:\\\\.[^\\u00e0-\\u00fc\\\\wa](?m:[\\u00e9b]|\\\\d{2,}[a]b.|\\\\0\\\\t[\\u00e9^])*|a[^b]{1,2}(?:\\\\. |\\\\0))\\\\.*?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\01(?!a)7\"", "kind": ""}
+{"pattern": "\"[a-b-c](?-ims:a)\\\\377a{1_0}\"", "kind": ""}
+{"pattern": "\"(?a:\\\\w)(?u:\\\\w)\\\\s+?\\\\101{2}[\\\\n\\\\]]\"", "kind": ""}
+{"pattern": "\"(?<=(?(n)a|b))c(?i)[a-c][a-]\"", "kind": "PatternError"}
+{"pattern": "\"((a)(?<=a{4294967294}a)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W\\\\A\\\\v(?m:(?i-).{2,}|\\\\a(?m:_a|\\\\v(?m:[.-\\\\n]*?\\\\B\\\\b[^\\u00e0-\\u00fc]{1,2}|[\\\\W\\\\S\\\\n]^\\\\S|\\\\U000000e9{,1}[^\\\\da-c-]{2,}[\\\\S\\\\W]{,1}_+?)??|\\\\Z(?m:\\\\B\\\\U000000e9+?[bA-Z]){1,2}\\\\D(\\\\B[^\\\\S]*)*)\\\\x41)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s:a)(?()a){,\\\\181\"", "kind": "PatternError"}
+{"pattern": "\"\\\\S(?i)*$*\"", "kind": "PatternError"}
+{"pattern": "\"[-b]\\\\s\\\\Z(?:\\\\(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\10.*)\"", "kind": "PatternError"}
+{"pattern": "\"(?-x:a)\\\\01\\\\c(?i-:\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?=\\\\1))b(?-ims:a)(?P<a>b)(?P<b>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v.+[\\\\9]?\\\\S\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\1][\\\\9]\"", "kind": "PatternError"}
+{"pattern": "\"[^\\ud800-\\udbff\\udfff]\\\\U00110000[\\\\B]-\"", "kind": "PatternError"}
+{"pattern": "\"[b](?#a)\"", "kind": ""}
+{"pattern": "\"(?=.\"", "kind": "PatternError"}
+{"pattern": "\"a|(?#b)(?>)\"", "kind": ""}
+{"pattern": "\"[^0-9.]?(?P<n>(?(n)b))\"", "kind": ""}
+{"pattern": "\"(?<=0(?:a$|b)(?!a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(01)a)(b)(a$)(?<=(?!a*))c[-a]\"", "kind": ""}
+{"pattern": "\"[\\\\r\\\\n][\\\\D\\\\D]\\\\v\\\\d{2}_{2,}\"", "kind": ""}
+{"pattern": "\"(?ims)a(?<=a++)b(?i-s\"", "kind": "PatternError"}
+{"pattern": "\"(?ai)ka{1}\"", "kind": ""}
+{"pattern": "\"[\\\\sA-Z](?m:*(?s:.a{2}\\\\v\\\\U000000e9|[\\u00e0-\\u00fc\\\\s]{1,2}|(?:\\\\f|\\\\r?\\\\r|\\\\b\\\\t)\\\\S\\\\b)|(\\\\U000000e9B|(?s:\\\\s[^\\\\S]_)(?:[\\\\d]\\\\101[^\\\\n\\\\S\\\\]]+\\\\A)[a\\\\n]{2})\\\\U000000e9(?s:\\\\.+?|(?:[^\\\\s\\u00e9\\\\s]\\\\a{1,2}|\\\\r)+?|[^.\\u00e9\\\\]]??){,1}|\\\\u00e9\\\\b)_{,1}\\\\f{,1}\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a\\n\\t\\r\\u000b\\fba{,}[\\\\x41-\\\\x43]\"", "kind": ""}
+{"pattern": "\"{a{2,1}\"", "kind": "PatternError"}
+{"pattern": "\"_{2}(?i)A\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\A](*a)a{1}?[\\\\\"", "kind": "PatternError"}
+{"pattern": "\"a|*(?x)( ?:a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s\\\\1(?P<n>(?(n)b))01\\\\B[\\\\wa-c]+?\"", "kind": "PatternError"}
+{"pattern": "\"a #b(?i-|a{1,4294967295}\"", "kind": "PatternError"}
+{"pattern": "\"(?x)# (\\na(?x)[a b]\"", "kind": "PatternError"}
+{"pattern": "\"(?=a)b\\\\101[^a-ca.]{1,2}\\\\A\"", "kind": ""}
+{"pattern": "\"\\\\Ga$$[\\\\x4][$]\"", "kind": "PatternError"}
+{"pattern": "\"a?*(?:*)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A[\\\\d-a]\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b(?P=a))[\\\\18](a)(?i)\"", "kind": "PatternError"}
+{"pattern": "\"(?>a)*\\\\x4g\\\\D\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\w]{{,2}[\\\\wa\\\\n]\"", "kind": ""}
+{"pattern": "\"(a)\\\\1(?(1)a)*(?P<a(?P<a.b>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\r(?#a)^b(?)\"", "kind": "PatternError"}
+{"pattern": "\"\\u00e9[^\\u00e9-\\u00e9]{[\\\\a\\\\f\\\\v],1}\"", "kind": ""}
+{"pattern": "\"(?x)a\\n\\t\\r\\u000b\\fb(?:a)\"", "kind": ""}
+{"pattern": "\",[\\\\0-\\\\1][^^]a???\"", "kind": "PatternError"}
+{"pattern": "\"1(?:(a\\\\1)\\\\v*?1*?(?m:\\\\f([a^]*?)+?|\\u00e9?|\\\\U000000e9)(?m:^(?s:\\\\B\\\\A|\\\\S?)[\\\\S\\\\s\\u00e0-\\u00fc]+[^\\\\s\\\\n]?|\\\\101\\\\B  ){1,2})??\"", "kind": "PatternError"}
+{"pattern": "\"a(?i)b\\\\Za{1x}(?i)(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"(?<=)(?P<a>b(?!a)+[\\ue000-\\uffff]\"", "kind": "PatternError"}
+{"pattern": "\"(?m(a\\\\1):\\\\Z[^\\\\]]\\\\x41\\\\s{,1})[^-\\\\D]\\\\t\\\\101\"", "kind": "PatternError"}
+{"pattern": "\"(?iz)a\\\\\\\\a{0}\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?<=\\\\1)(?<=\\\\2))c(?<=(?:a*){0})b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W\\\\b\\\\Z\\\\B[^]\"", "kind": "PatternError"}
+{"pattern": "\"(|a)*(?<=(?:a|bc){0})b\"", "kind": ""}
+{"pattern": "\"(?x)a{1, 2}\\\\H(?x) a *\"", "kind": "PatternError"}
+{"pattern": "\"[b]\\\\Aa{1,2}\\\\a\\\\S((?s:[\\\\s^]{2}\\u00e9(?s:\\\\d[\\u00e9]+?\\\\D_|[a-c\\\\S].+\\\\d+?|\\\\W*?\\\\S+?)*?[^\\\\dA-Z])*\\\\B(?m:(?m:[^0-9a\\\\d]\\\\A\\\\fB+|\\\\w?\\\\Z[a-c\\\\d])*\\\\B\\\\D\\\\f){,1}|\\\\A[^b\\\\D.]+|[^a\\\\d])\"", "kind": ""}
+{"pattern": "\"(a\\\\1)[\\\\d\\\\w][\\\\\\\\](?i)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"(?x)[(?i)\\\\178\\\\U\"", "kind": "PatternError"}
+{"pattern": "\"(?:(?s:\\\\.{2\\\\O,}\\\\x41){2,}[^\\u00e0-\\u00fcb]|(?:a.??\\\\s\\\\S|([a-c\\\\D\\\\w][\\\\]a-c]*?_\\\\s|.{,1}B+)\\\\101*(?s:\\\\d\\\\a|[a\\\\]\\\\D]| \\\\Z){2,}(?:a_??[a]\\\\S|\\\\W{1,2}\\\\b\\\\A\\\\0))??)+_??[\\\\D\\\\nA-Z]??[^a-c\\\\]]+\"", "kind": "PatternError"}
+{"pattern": "\"-(a)(b)\\\\2\"", "kind": ""}
+{"pattern": "\"(?:a$){1,2}a{}(?<=(?:a{65536}){65536})b\"", "kind": "PatternError"}
+{"pattern": "\"^[^\\\\s]??\\\\10(?<=(?:a*){0})b1{2}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u3000(?#a)a{\"", "kind": ""}
+{"pattern": "\"(?<=(a)(?=\\\\1))ba{1,x}\"", "kind": "PatternError"}
+{"pattern": "\"[^-\\\\]](?i-a(\\\\s*?|(([^\\\\w\\\\W]\\u00e9[^\\\\S^])^|\\\\Z[-\\\\wa]+|[\\u00e9A-Z\\\\D]*?){1,2}\\\\Z[\\\\d]{2}|\\\\w)(.*?[^\\\\D-\\\\d]{,1}[^\\\\S][\\\\W])\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\2(?-a*?[\\\\x1c-\\\\x1f]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(?x)#a\\\\\\nb\"", "kind": "PatternError"}
+{"pattern": "\"[.\\\\(?(1)a|b)(c)d]+?([^\\\\]\\\\wa]{,1}){1,2}[^\\\\d\\\\n.]{1,2}\"", "kind": ""}
+{"pattern": "\"\\ud800[\\\\9]{1}\\\\\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"|(?:a$)?(?<=.)b(?-i)\"", "kind": "PatternError"}
+{"pattern": "\"[a$]b\\\\n\"", "kind": ""}
+{"pattern": "\"(?<=a?)b(?#)(?#a))\"", "kind": "PatternError"}
+{"pattern": "\"(?#a))\\\\O\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\f|\\\\.+(\\\\?m:(?:\\\\Z\\\\b\\\\D\\\\w{2})_+?(?m:[.\\\\]\\\\W]|[\\\\S-\\\\D]\\\\W\\\\D*?\\\\S)|(?m:[.]{2,}[A-Z][a-c\\\\W\\\\s][^a-c^]*?|B *?[^\\\\n\\\\n]\\\\D)\\\\W*?.|(?:B?|\\\\S\\\\b\\\\x41|[^\\u00e0-\\u00fc])+)[^\\\\w]{1,2})b{2}\"", "kind": "PatternError"}
+{"pattern": "\"(?a){(?x) a\"", "kind": "PatternError"}
+{"pattern": "\"((?#a)b\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-\\u00fc]??\\\\0[\\\\a\\\\f\\\\v]\"", "kind": ""}
+{"pattern": "\"a{1,2x}(?<=a|bc)d[()]\"", "kind": "PatternError"}
+{"pattern": "\"($)+\\\\x4\\u00e9(?P<(?_)\"", "kind": "PatternError"}
+{"pattern": "\"B{,1}(?:\\\\(?<=(?=ab))cd{,1}\\\\U000000e9??|[A-Z]|\\\\A\\\\W+?(?s:[aa]?(?s:a[a]{2,}|^|[0-90-90-9]{1,2}[\\\\w\\\\]])([\\\\]]\\\\B[\\\\W--][\\\\n]|[^\\\\w\\\\w]\\\\W*1{2}|_{2}){1,2}(?s:\\\\B\\\\b|\\\\s{,1})+))\\\\t\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:a*){0})b(?\"", "kind": "PatternError"}
+{"pattern": "\"(?im-(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9(?<=(?(1)a|b))(c)\"", "kind": "PatternError"}
+{"pattern": "\"1{,1}(?m:b[\\u00e9-\\u00fc]{,1}\\\\n+?[b\\\\n][\\\\S]){2}\\\\S\\\\Z\"", "kind": ""}
+{"pattern": "\"(?: (?x)a\"", "kind": "PatternError"}
+{"pattern": "\"\\udbff\\udfff}a?*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0+[\\u00e0-\\u00fc\\\\]a](?<=a{0})b\"", "kind": ""}
+{"pattern": "\"\\\\u(?:a(?( 1)a)(b)(?#a)b\"", "kind": "PatternError"}
+{"pattern": "\"a{0,0}(?<=a{0})b\\\\08(?#a)b\"", "kind": ""}
+{"pattern": "\"(?m:[^\\\\S\\\\(?P<a>bS][-.]|(?:(?s:\\\\t*?)\\\\S{2}(\\\\b\\\\B[^0-9\\\\]b]??\\\\s){1,2}\\\\0|\\\\a\\\\n{1,2}|\\\\Ba)[\\\\W][^ba][\\\\db\\\\n]|\\\\A)\\\\D\"", "kind": ""}
+{"pattern": "\"(?(01)a)(b)a{4294967294}\"", "kind": ""}
+{"pattern": "\"(?im(())a|\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\u00e9(?P<a>b)(?P=1)(?:[^b]\\\\A\\\\n[\\\\]\\\\n]{1,2}|(?:\\\\d[\\\\s\\\\]\\\\s][A-Z\\\\n\\\\w][0-9a\\\\w])(\\\\x41\\\\x41\\\\v|\\\\b\\\\W+\\\\0|\\\\101\\\\B[a-c\\\\s\\\\n][^\\\\S]{1,2})*|[\\\\d]*[^b\\\\W]a[-a-c.]){,1}|b|[\\\\da][.\\\\n\\u00e0-\\u00fc]{2})+([.b]{2,}(?s:b\\\\w[0-9-]|\\\\A\\\\f(?s:[\\\\Sb\\\\s]a+B[bbb])[^a-c]|\\\\a+(?s:\\\\.\\\\a{,1}[^\\\\n]\\\\d|[^\\\\n])+?\\\\x41??[bb])\\\\B(?:1{1,2}[b\\\\]]+?(?m:\\\\n^|\\\\w\\\\t|\\\\v){2}|\\\\.??|[^\\\\S.])|[\\\\S\\u00e9]??(?:[^\\\\wa-c]+?(?s:[\\\\]-]\\\\W{2}[.\\\\S]{,1})|[\\\\s\\\\d\\u00e0-\\u00fc])[^aA-Z\\\\W]+[^\\\\]\\\\s]*|[\\\\w\\\\w](_[^b\\\\D\\\\s]+?\\\\f??)+?)[\\\\Sa]\"", "kind": "PatternError"}
+{"pattern": "\"(?!a)(?a)[\\\\w](?#a))(?P<a>b)(?P=1)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\l[\\\\B](?P=\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s??(?:[^\\\\w[\\\\00a]]{1,2}.\\\\.|[\\\\D\\\\w\\\\n]\\\\f\\\\S\\\\B|\\\\0+\\\\Z.){2,}\\\\b\\\\S\"", "kind": ""}
+{"pattern": "\"[a-b-c]\\\\0000\\\\a\"", "kind": ""}
+{"pattern": "\"(?x)a\\n\\t\\r\\u000b\\fb(?i-i:a)\"", "kind": "PatternError"}
+{"pattern": "\"([a?s:[^a\\\\W]+?(\\\\r\\\\0(?s:a|\\\\W[-]\\\\A\\\\x41*|[\\\\D\\\\na-c]+\\\\x41{2}\\\\B[\\\\]^])|\\\\101??(a[\\\\d]|[\\u00e0-\\u00fc]|^\\\\.{,1})*?|([^\\\\n\\\\D^]\\\\W{2})(b\\\\a1|[.\\\\n]{,1}[\\\\]][^b\\\\d0-9][\\\\s\\\\SA-Z]|\\\\r+\\\\s\\\\B\\\\B){1,2})\\\\r)\"", "kind": ""}
+{"pattern": "\"[-a]a??\\\\1(a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\m[^\\\\x00-\\\\U0010fffe](?<=(a))\\\\1\"", "kind": "PatternError"}
+{"pattern": "\"B{2,}(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"(?m)^$\\\\f\\\\r(?a)x(?u:\\\\w)\\\\777\"", "kind": "PatternError"}
+{"pattern": "\"[$]\\\\y(|)(?>a\"", "kind": "PatternError"}
+{"pattern": "\"\\u00e9[a-c\\\\s]\\\\0B[a$]b\"", "kind": ""}
+{"pattern": "\"(?<=(?:a{65536}){65536})b(?=a)*(?(1)a(?i-)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Y(?(1))(?x)a\\\\ b\"", "kind": "PatternError"}
+{"pattern": "\"1ba{0,0}[^b]\"", "kind": ""}
+{"pattern": "\"\\\\0000\\\\G\"", "kind": "PatternError"}
+{"pattern": "\"]a{0,0}(?x)# (\\na\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n?(?m:1\\\\A|\\\\U0010ffff[^^\\u00e0-\\u00fc]([^-\\\\n\\\\S]|(?m:\\\\u00e9\\\\w\\\\v?\\\\Z|\\\\v+?){2}\\\\101a)*?\\\\A|(?:\\u00e9+[\\\\w\\u00e0-\\u00fc\\\\n]* ))\"", "kind": ""}
+{"pattern": "\"(?i)A(?P<\\\\w>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?<!a\\\\\"", "kind": "PatternError"}
+{"pattern": "\"1{2}\\\\k\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u0041[^\\ud800-\\udbff\\udfff](?P<>a)a|+b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n\\\\B\\\\U\\\\f\"", "kind": "PatternError"}
+{"pattern": "\"\\\\.+\\\\(?<=(?<=a*)c)dd\"", "kind": "PatternError"}
+{"pattern": "\"(?P<\\\\w>b)(?<!(?x)[a b]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4\\u00e9(?<=a{0})b(?(1)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\\\v*?[^\\\\[\\\\A]s]?\\\\n\"", "kind": "PatternError"}
+{"pattern": "\"(?=)a{1,2}\\\\a(?<=(?<=a*)c)d\"", "kind": "PatternError"}
+{"pattern": "\"a{x}[^\\ud800](?iz)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z\\\\v[\\\\nA(?-Z]+?\"", "kind": ""}
+{"pattern": "\"(?i-sa|\\\\_\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a#b)c#a{,}(?i)(?s)a.(a)(?(1)b|(?i)c)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:B(?m:x#ab[.](?s:[\\\\S]\\\\0|[^\\\\sb^]{,1}[\\\\n\\\\n\\\\S][.\\\\d]{2})\\\\D{2,}|_)|(?:(\\\\n\\\\b|\\\\x41\\\\n[\\\\w\\\\S]{2}\\\\w)+?1(?:\\\\v??\\\\U000000e9|[\\\\]^]\\\\101\\\\b)(\\\\n\\\\S\\\\na)??|[\\\\S\\u00e9\\u00e9]{2}[\\u00e9\\\\]]+?\\\\a1{2,})\\\\W{1,2}[\\\\d\\u00e0-\\u00fc]\\\\f|\\\\t)[\\u00e0-\\u00fc\\\\dA-Z]\"", "kind": ""}
+{"pattern": "\"(?(1a)b)a$(?#b)\"", "kind": "PatternError"}
+{"pattern": "\"a\\\\$b(?s)(?i)a.\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\18-9](?m:[^\\\\d]([\\\\nA-Z].|[^A-Zb](.[^\\\\]]\\\\S{,1})?[\\\\S\\\\n\\\\D]?(?m:\\\\b\\\\B.[b\\\\n]|\\\\D{2})|\\\\v1^){2,}(?:(?m:\\\\u00e9\\\\W[^A-Z\\u00e0-\\u00fc]|\\\\B\\\\S{2}[a\\\\]]\\\\u00e9)(?:\\\\x411|[-\\\\D.]|\\\\x41{,1}\\\\v)??|(?m:[^-\\u00e9\\\\W]\\\\101[\\\\d]|[-]?b+?[\\\\d\\\\n\\\\D][^])*?(\\\\b|.+?)\\\\A)(\\\\f??\\\\d(?m:\\\\B\\\\U000000e9\\\\S\\\\Z|\\\\Z\\\\u00e9^){,1}\\\\s{2,})|([\\\\S]\\\\d{,1}(?s:\\\\b[\\\\n\\\\W\\\\s]??a)|(?:\\\\Z|\\\\t\\\\101[\\\\d\\\\D]\\\\S*?|\\\\B\\\\0*?)? |(\\\\D\\\\Z)??[0-9]?\\\\s*?)|[\\u00e9a-c]*?)[\\\\n]+?[^^]*?\\\\0+\"", "kind": "PatternError"}
+{"pattern": "\"[\\ud800-\\udbff](?au:b)(?>a(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\n[^^]\"", "kind": ""}
+{"pattern": "\"( \\\\x41(\\\\(a)(?(1)b|(?i)c)S{,1}[\\\\n\\\\Wa]+?(?:[^]*|\\\\u00e9{2}\\\\s[--]??\\\\B))*?|(?m:^(?:^))+(?s:[.\\\\db]|(\\\\D{2}|[^a\\\\D\\\\D][a]{2,}\\\\0{2,}|\\\\b\\\\x41\\\\d??)?|[\\\\wa\\\\]]{2}\\\\101[^^\\\\d][\\\\Wb]){2}b(?s:[^\\\\S\\\\W])+?|[a-cb.]*?\\\\BB{1,2})\\\\b(?m:\\\\d{2})\"", "kind": "PatternError"}
+{"pattern": "\"*|\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\w-](?<=a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"\\\\S0(?m:[\\\\Wa-c\\\\w](?m:(?:[^\\\\n^]??\\\\v_\\\\B|[^\\\\s]\\\\b\\\\r[\\\\s0-9])(?s:^a{1,2}[\\\\w]+|\\u00e9[^\\\\d\\\\n]??)(?:a\\\\A[^\\\\w\\\\n]{,1}\\\\b){,1}|(?:\\\\s\\\\d|\\\\Z\\\\D\\\\v)B(?m:\\\\a{,1}\\\\B[\\\\da\\\\w]+?|\\\\b.\\\\S\\\\u00e9??|[^\\\\n0-9A-Z])+)[\\\\d\\\\n\\\\D]\\\\d?)(?:[^\\u00e9\\\\w^](?m:\\\\a|\\\\w\\\\w)*)*?\"", "kind": ""}
+{"pattern": "\"\\\\u004(?>a|ab)c(?:a$){1,2}\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a[#]b\\\\v(?aa)b\"", "kind": "PatternError"}
+{"pattern": "\"((?:(?>)\\\\B(?:^\\\\d[\\\\DA-Z]{,1}\\\\a|\\\\Z[b]{1,2}|[\\\\s^b]\\\\b\\\\D\\\\r)*\\\\101\\\\B)|((?: +?|[^\\\\W]{1,2}B\\\\Z.) (B[\\u00e0-\\u00fc]*?_|[\\u00e0-\\u00fc]^\\\\u00e9|[\\\\n-]\\\\D\\\\n{2,}\\\\W)|\\\\A)\\\\w(?m:[\\\\]\\\\]\\\\w]\\\\a1??|(?s:[A-Z.][^.]{2}\\\\.)[\\\\w\\\\na-c])|[^-a-c\\\\s])\\\\.[\\\\S\\u00e9\\u00e0-\\u00fc]\\\\D+\"", "kind": ""}
+{"pattern": "\"(?-a:b)[^^](?P<a>b)(?P<a>c)\"", "kind": "PatternError"}
+{"pattern": "\"a$$$|(?iz)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?:1?[\\u00e9(?<=a*)b.\\\\s]+[\\\\d]*?|\\\\D[^\\\\]]{,1}(?m:[^\\\\s]{,1})(?:(?m:[a-c0-9])\\\\B\\\\Z\\\\A|[\\\\n])|(?:.\\\\b\\\\U000000e9(.[^\\\\w\\\\W\\\\n][^\\\\w-A-Z]{2})*))\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"^(?#a)b\"", "kind": ""}
+{"pattern": "\"(?P<1a>b)\\\\A{2}\\\\j\\\\Q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0{2,}(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:a*){0})b(a)(?i)\"", "kind": "PatternError"}
+{"pattern": "\"(?x) a\\\\x4(?<=()*)b(?(2)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"(?:(?m:\\\\((a).{2,}\\\\Z\\\\u00e9\\\\W|[^\\\\D0-9-]{2}[^\\\\S\\\\W\\\\S](?m:\\\\v*\\\\W\\\\n|[\\\\n]\\\\b\\\\.\\\\W|\\\\u00e9\\\\t[-\\u00e90-9])\\\\Z|(?m:\\u00e9_[\\u00e0-\\u00fc0-9]b))+a)\\\\t_ \"", "kind": ""}
+{"pattern": "\"(?(1)a|b|c)(d)^*(?<=(?=ab))c\"", "kind": "PatternError"}
+{"pattern": "\"a|\\\\1(?P)\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9](?<=(a)(?=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\0-\\\\1]\\\\e[\\\\a\\\\f\\\\v](?i)*\"", "kind": "PatternError"}
+{"pattern": "\"(|a)*\\\\9\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\x41?\\\\b(a)\\\\2(?s:[^a-c]\\\\0?(?s:B+)|\\\\A[\\u00e9]\\\\S?)*(?m:[^\\\\s\\u00e9\\\\W]{,1}|\\\\wa\\u00e9\\\\S)?|[b])\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\W\\\\d_](?(1)a|b|c)(d)\"", "kind": "PatternError"}
+{"pattern": "\"a{}(?=\"", "kind": "PatternError"}
+{"pattern": "\"[a\\\\W]{,1}\\\\\\\\000r\"", "kind": ""}
+{"pattern": "\"(?-s:.)(?#a))\"", "kind": "PatternError"}
+{"pattern": "\"(?i)k(?x) (?i)a\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9]\\\\.[0-9-\\\\](?i)a|B]??\"", "kind": ""}
+{"pattern": "\"a?+\\\\N(?:)*\\\\y\"", "kind": "PatternError"}
+{"pattern": "\"(?x) a *\\\\x4(?x)a # b\\nc(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\t\\\\f(?<=a{0})b\"", "kind": ""}
+{"pattern": "\"a|(?i)b\\\\Ia*+(a)(b)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\101-\\\\103](?<=(a)(?<=(b))\\\\1)c(?<=(?:){3,})b\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\400?m:(?m:(?m:\\\\w|\\\\r)?\\\\s*?\\\\0(?m:[\\u00e9\\\\w]??[\\u00e0-\\u00fc]??[\\\\]]*\\\\w|\\\\v{,1}\\\\B))*?)??\"", "kind": "PatternError"}
+{"pattern": "\"(?#[)](?i)a|B(?x)a # b\\nc\"", "kind": "PatternError"}
+{"pattern": "\"a)(?a)[\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d\\\\(?<=a*)bS]\"", "kind": ""}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\10(?ai)\\u00e9$*(?La:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)(?<=(?P=n))ba|a{1_0}\"", "kind": ""}
+{"pattern": "\"(?a:\\\\w)\\\\w([\\\\n\\\\S]*)\"", "kind": ""}
+{"pattern": "\"(?i-)a{,}(?<=a(?<!\"", "kind": "PatternError"}
+{"pattern": "\"a{1,2|\\\\377\"", "kind": ""}
+{"pattern": "\"\\\\b1\\\\01[^\\\\n]{2,}B??\"", "kind": ""}
+{"pattern": "\"(?(00)a)a$\\\\Z(?a)\\\\d+(?x)a\\n\\t\\r\\u000b\\fb\"", "kind": "PatternError"}
+{"pattern": "\"(?(0)a)$*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D\\\\s\\\\U00(())0000e9(?:_+?(?m:(?:\\\\D[\\\\s.\\\\d]?\\\\v|\\\\A\\\\n*?|\\\\D^)+?|(?s:[a-c]+?|\\\\n*.|[A-Z\\\\S]?^[^\\\\S^.]_*?)(?:\\\\v[-]*?|[a-c\\\\]a]|\\\\t\\\\D\\\\s)|[\\\\w^](?m:[-\\\\D]\\\\a)b)|(?:\\\\.(?s:[^A-Z]{2}[^a-c]\\\\0*?\\\\B|[^\\u00e0-\\u00fc]\\\\d_[^\\\\]\\\\D0-9]*|[^]\\\\f??[^b]?)(?s:[\\\\W\\\\D0-9]\\\\0??\\\\S\\\\W|[^\\\\D])\\\\a)\\\\n|\\\\b(?:(?:\\\\.??[^\\u00e0-\\u00fc]1[.A-Z])\\\\U000000e9{,1}\\\\A)[a-c])\"", "kind": "PatternError"}
+{"pattern": "\"[\\n]((a)(?xi)A#b|(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"\\u00c9(?x)a(?#b)#c\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s{(?()2}\\\\W\"", "kind": "PatternError"}
+{"pattern": "\"$a\\\\u004(?i)a|B[b-a]\"", "kind": "PatternError"}
+{"pattern": "\"a|[\\\\8]a*?\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\W](?P[\\\\]]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\i(?:a$){0,1}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\R(?<=a++)b\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\(?<=(?:a{65536}){65536})bZ[^\\\\S.a-c]|[^\\\\s]b\\\\W|(?s:^)\\\\w(?:\\\\d?\\\\0{,1}(\\\\B\\\\d{,1}\\\\t{2}\\\\A|b\\\\u00e9)*){2,}[\\\\W\\\\D])\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a*)ba{,2}\"", "kind": "PatternError"}
+{"pattern": "\"(?(01)a)(b)a{\"", "kind": ""}
+{"pattern": "\"(?m:(?m:(?:\\\\\\\\e101\\\\n[^\\\\d\\u00e0-\\u00fc]{1,2}|b??[\\\\]0-9]\\\\A)+?[^0-9-][^b]|(?s:[^\\\\]A-Z]{1,2}[b\\\\]-]|\\\\A\\\\s+\\\\r*?\\\\101*|[\\u00e0-\\u00fc]+\\\\v)|[aa-c\\\\n][\\\\d])(\\\\w_[\\u00e0-\\u00fc\\\\S\\\\S]|\\\\0^1|\\\\A\\\\W)\\\\s|\\\\Z|\\\\.(?s:\\\\t_*?(?m:[\\\\S]\\\\u00e9|[^A-Z\\\\n][\\u00e9a\\\\s][b-]|\\\\b\\u00e9\\\\x41\\\\B)|\\\\Z(?s:\\\\d{1,2}[^\\u00e0-\\u00fc]\\u00e9*?)(?:[\\\\W]*?\\\\0\\\\.+?.+?|\\\\B\\\\r?|\\\\0^[^]\\\\s)\\\\B)\\\\B)*\\\\D(?:(?s:[^\\\\D](?s:_[^0-9])(?s:^|\\\\Z[A-Z\\\\DA-Z])a+|[0-9-A-Z][\\\\dA-Z](?:[a\\\\]\\\\d]|[\\\\d\\\\D] \\\\t|\\\\b a\\\\.){1,2}a|[^\\\\w.]\\\\ba)*(?:[^^\\\\]](?:\\\\n \\\\r\\\\d|[\\\\WA-Z\\\\d]|[-\\\\s\\\\n]{,1}\\\\S\\\\d+[^\\u00e9..])\\\\B|[\\\\D\\u00e0-\\u00fc.]^\\\\s)(?:\\\\s{2,}|[\\\\w\\\\D].{2}\\\\f?|[^-]B*\\u00e9(?:\\\\w[A-Z.\\\\w]\\\\Z\\\\u00e9|\\\\f)){2,})\\\\f{1,2}\"", "kind": "PatternError"}
+{"pattern": "\"(?=\\\\x4\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?=\\\\1))ba{,}(?i-\\\\s:a)\"", "kind": "PatternError"}
+{"pattern": "\"((?iz)a?m:[a-c]\\\\v{2,}(?:\\\\B([A-ZA-Z0-9]*\\\\S\\\\t\\\\d|.[^^0-9a-c])|1[^a](?s:\\\\D[..\\u00e9]\\\\a\\\\f|\\\\n*?)\\\\r)+?|[\\\\S-a-c]{1,2}[^\\\\d]|\\\\S{,1} {,1})\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?<=ab)c)da{,}\\\\U(a)(?(1)b|c|d)\"", "kind": "PatternError"}
+{"pattern": "\"(?-a:b)\\\\x1c\"", "kind": "PatternError"}
+{"pattern": "\"[(?<=(a))\\\\1\\\\w]\"", "kind": ""}
+{"pattern": "\"(?im-\\\\va(?i)\"", "kind": "PatternError"}
+{"pattern": "\"(?i:a)b\\\\v\\\\_\"", "kind": ""}
+{"pattern": "\"[(?(1)a)(b)\\\\W]\"", "kind": ""}
+{"pattern": "\"\\\\018(?<=^)a\\\\m(?a)\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"a{1\\\\x4\\u00e9(?s)(?-s:.)(?P<n>a)(?<=(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B\\\\D+(?i-\\\\s:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?-x:a)a(?i)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x\\\\P(a)\\\\118\"", "kind": "PatternError"}
+{"pattern": "\".\\\\v(*a)\"", "kind": "PatternError"}
+{"pattern": "\"a|*(a[\\\\U00000041](?<=\\\\b)a\"", "kind": "PatternError"}
+{"pattern": "\"(?'a')(?x)a b\\\\N{}(?-L:b)\"", "kind": "PatternError"}
+{"pattern": "\"[^a]\\\\ \"", "kind": ""}
+{"pattern": "\"(?(a1)b)(?<=(a)(?=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\c(?=)(?i)|(?s)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d[a\\\\n^]\\\\^+n^\"", "kind": ""}
+{"pattern": "\"[^\\u00e9]()\"", "kind": ""}
+{"pattern": "\"\\\\n(?:a)[^\\\\x00-\\\\U0010fffe]\"", "kind": ""}
+{"pattern": "\"b?(?<=(a)(?(1)b|c))d?(?s:(?m:([^\\\\n\\\\d]?[^-a\\\\]]{,1}\\\\D)|\\\\f(?s:\\\\b\\\\B\\\\v|[a-c])|(?:[.]\\\\r|[0-9]\\\\B[^\\u00e0-\\u00fc\\\\D]|[-]\\\\f[.\\\\w])(\\\\x41[^A-Z\\u00e0-\\u00fc][\\\\dA-Z]|_[^\\u00e0-\\u00fc\\\\]\\u00e9])(?:[b\\u00e9]|[\\\\W]\\\\W[^.\\\\n]??\\\\S??|[^\\\\d\\u00e9]?\\u00e9\\\\s)([.]1{2,}|[a]{2,}\\\\U000000e9??\\\\Z){2,})\\\\.\\\\r|b{1,2}\\\\0)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\9](?<=(?:a|bc){0})b(?aa)b(?P<_>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?s)(?-s:.)(?x)( ?:a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n(?<!a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"(?<=)(?<=$)a$|\"", "kind": ""}
+{"pattern": "\"(?x:a#b)c#(?<=(?:a*){0})b(?P=\"", "kind": "PatternError"}
+{"pattern": "\"\\u00e9(?s:\\\\D(?:\\\\b*\\u00e9??|(_|\\u00e9[^-.\\\\s]\\\\D*)\\\\d)+?[b]|a{1,2}(?m:\\\\b\\\\S|[^.]\\\\w{1,2}| *(?m:[\\\\W0-9]{1,2}\\\\t{1,2}\\\\B|\\\\s[^-]{2}\\\\.[^\\\\S\\u00e9\\\\D]??))(?:\\\\S?){1,2}(?m:[ba\\u00e0-\\u00fc]\\\\a|(?s:^\\\\A\\\\D{,1}|[\\\\dA-Z]\\\\w|[^0-9\\\\W][\\\\n.]\\\\101?\\\\b)|(?:\\\\Z[^0-9\\\\S]\\\\n+?|\\\\Z\\\\b|\\\\s*[a\\u00e0-\\u00fc]\\\\d\\\\B)(?s:\\\\W+))|(?:\\\\U000000e9*\\\\s\\\\n*?)\\\\x41+^)+\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a)(?*)(?m)a$b\"", "kind": "PatternError"}
+{"pattern": "\"x#a\\\\\\\\\"", "kind": ""}
+{"pattern": "\"(?[\\\\8]:[\\\\w]|((?s:[^-\\\\d]+_|.{,1}\\u00e9{,1}[^\\\\s]))*\\\\v\\\\A)b{1,2}\\\\B\\\\d\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d-](?(0)a)[\\\\A][\\\\d-]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=$)a(?=)(?x)a{1, 2}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W(?i:a)b\\\\s^\"", "kind": ""}
+{"pattern": "\" (?x)aa\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"\\\\F[\\\\\\\\][\\\\7](?x)a[#]b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b^\\\\(Z((?s:(?m:\\\\A[\\u00e9.\\u00e9]{2,}^|.[-]\\\\f\\\\v)[\\\\d][^^]{,1}(?:\\\\u00e9\\\\u00e9\\\\D??^|.*?[^0-9]{2}.|\\\\0)|\\\\B\\\\b\\\\v(?:\\\\s|[\\\\W\\\\n]\\\\W[\\\\S][^^]{,1})){1,2}|[\\\\S\\\\n\\\\s])\"", "kind": ""}
+{"pattern": "\"[\\\\e](?m)a\\\\Z\\\\9\"", "kind": "PatternError"}
+{"pattern": "\"(?m)\\\\Ab(?m)^$(?m:^)b\"", "kind": "PatternError"}
+{"pattern": "\"(?m:((?x)# (\\na?m:\\\\Z[\\\\]\\u00e9-][^\\\\n\\\\S]{1,2}[A-Za\\\\S]+|\\\\a\\\\n)[^a]??){2}\\\\s\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)\\\\00(?=a)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-\\\\s:a)(?i) (?au)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\u00e9B\"", "kind": ""}
+{"pattern": "\"\\\\ (?=a|b)\"", "kind": ""}
+{"pattern": "\"|(a(?#a)*\"", "kind": "PatternError"}
+{"pattern": "\"(?:a\\\\n\\\\f(?s:(?x:a b)c d\\\\0\\\\Z[^\\\\w]|(?m:[^A-Z]?\\\\w\\\\.)\\\\s){2}|\\\\B|\\\\.[^\\\\S]\\\\t+?){2,}(b?|(?:\\\\W^(?:\\\\b|\\\\r\\\\a)+[^-\\\\n.]{,1})+(?s:[^b\\\\].]|\\\\x41|(?m:b{2}[^b\\u00e9]| [\\\\w]+|[\\\\W]+?\\\\.?[^\\u00e9].).))*\\u00e9\"", "kind": ""}
+{"pattern": "\"(?<=(?!a*))c(?<=(a|bb)c)d(?iz)a(?P<a>b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\01\\\\477\"", "kind": "PatternError"}
+{"pattern": "\"\\\\(?<=(?:a{65536}){65535})bb[^\\\\D\\\\D]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a)*[\\ue000-\\uffff](?#[)]\"", "kind": ""}
+{"pattern": "\"(?i\\\\)a(?(1))|\"", "kind": "PatternError"}
+{"pattern": "\"[-[a]^\\\\w\"", "kind": ""}
+{"pattern": "\"[a-a](a)?(?(1)b)(?i)k\"", "kind": "PatternError"}
+{"pattern": "\"(?i-z:a)a{}\\\\777\"", "kind": "PatternError"}
+{"pattern": "\"(?m:(?s:[\\\\D(?(01)a)(b)\\\\d\\\\s](?m:\\\\u00e9{1,2}[\\u00e9\\u00e0-\\u00fc][a-c]){2,}\\\\b[\\\\d])+?(?m:[\\u00e0-\\u00fcA-Z\\u00e0-\\u00fc]??\\\\101{2,}(1)?){2}\\\\B)\"", "kind": ""}
+{"pattern": "\"\\\\x4a{2,1}\\\\v(?au:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a++)b(?=a)ba{1}++[--a]\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9\\\\]\\\\\\\\y]]^[^\\u00e0-\\u00fc\\\\d]\\\\B\"", "kind": ""}
+{"pattern": "\"a**[\\\\r\\\\n]\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\378](?P<\\\\w>b)a{1,x}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B[a-c0-9\\\\(?<=(?(1)a|b))c]]\\\\.\"", "kind": ""}
+{"pattern": "\"(?<=(?>a*))b(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11\\\\N{a{1,4294967294}\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(?(1)a|b))c(?i-)a{1}??\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a[\\\\]]+(_{(?P=a),1}\\\\d*?[.])(?m:\\\\Z((?:\\\\x41?|\\\\Z\\\\B)??(?:\\\\.[.])+\\\\b)\\\\b\\\\.*)\"", "kind": "PatternError"}
+{"pattern": "\"(?x)[a b]\\\\u(?ai)\\u00e9\\\\X\"", "kind": "PatternError"}
+{"pattern": "\"(?i-\\\\s:a)(a)\\\\118(?(1)a|(?:b|c))(d)\"", "kind": "PatternError"}
+{"pattern": "\"(?m:\\\\V(?:^|(?s:\\\\B)|(?:\\\\0)*?\\\\Z\\\\a*(\\\\W*?\\u00e9{2,}\\\\A\\\\v|\\\\0{,1}\\\\r*?\\\\r))|a(?:\\\\b|[^\\\\D\\\\w\\u00e9]+(?m:.\\\\B\\\\B\\\\f+?| | \\\\w\\\\t)\\\\A\\\\u00e9|\\\\S))(?m:(?m:1{1,2}[a\\u00e9]|b)?[a-cA-Za][A-Z\\\\n\\\\w]?|\\\\w(?s:(?:\\u00e9[^\\u00e9]\\\\a| \\\\D)(?:[\\\\d^]\\\\f{1,2}[^a-c.])|(?s:[\\\\s]?^[a-ca\\\\S]))(?:^\\\\b)*(?:(?:[\\\\da-c\\\\S])*[A-Z\\\\W]|[^\\\\n\\u00e0-\\u00fc.]([\\\\n])[\\\\D-]{1,2}))\"", "kind": "PatternError"}
+{"pattern": "\"(?x)[a b]\\\\H[\\\\400](?:a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\N{](?<!a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"(?m:(a)(?<=(b)(?<=\\\\1)(?<=\\\\2))c[\\\\d]?){2}(?m:\\\\t\\\\s[^\\\\D-]|\\\\f|\\\\t)\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\10a{,}{,}a{2,}(?-:\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)b\\\\\\\"\\\\o\"", "kind": "PatternError"}
+{"pattern": "\"(?i-\\\\b\\\\s(?m:\\\\D\\\\w*(?:\\\\b(_ [.a\\\\S]{1,2}[^]|a\\\\d?\\\\W\\\\.{2,}|\\\\t{,1})[^]+?)\\\\d)(?s:[^A-Z^])\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\A]\\\\X(?x:a#b)c#\\\\x85\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{4294967294})b|a)(?u)\"", "kind": "PatternError"}
+{"pattern": "\"(?:(?s:(?:(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11_+[\\\\D\\\\n\\\\]]{,1})(\\\\t\\\\B)+?|(?:[^\\\\S]\\\\A|[^\\\\n]|\\\\u00e9?)\\\\W\\\\b([A-Z]|\\\\B^\\\\u00e9*|\\\\w[a-c\\\\S\\\\d]\\\\Ba)|[^\\\\d\\\\W]??\\\\a)^|([^\\\\]^](?:\\\\b\\\\Wa[\\\\dA-Z]{2}|\\\\b\\\\f??){2}|(?m:\\\\Z[^\\\\]\\\\S^])\\\\s\\\\0)[a-c\\\\n\\u00e0-\\u00fc]+|\\\\0\\\\t*\\\\b_)+?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\181\\\\9\\n(?<\"", "kind": "PatternError"}
+{"pattern": "\"(?-i:a)^+(?a)\\\\bus\\\\b(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\Da-c(?i)\\u00e0-\\u00fc]{2}\\\\a(?m:\\\\101+?(?s:[.\\\\W]{1,2}(\\\\a{,1}\\\\S|\\\\r\\\\101[^\\\\w\\\\sb]|\\\\s1)(?m:\\\\v\\\\S{,1}[a\\\\w][^a-c]|b{2}\\\\a|\\\\x41{1,2}\\\\D)??[.\\\\s\\\\s]{,1}|(?s:\\\\B\\u00e9|\\\\a+?[a-c]\\\\f*?))[\\u00e9\\\\d]|(?m:[^a-c\\\\d\\\\W]|\\\\S?[^\\\\n\\\\d][^\\\\S\\\\S\\\\D][^.a\\\\W]|(?:[-0-9\\\\d]|^[^\\\\S]\\\\f{2})+?)+?(?:\\\\U000000e9(?m:[^a-c-\\\\s]*?[0-9b])??[^\\\\s]|\\\\a??|[.]{2}){1,2}a(?m:B{1,2}(?m:^[\\\\S^.].[^\\\\Sb]??){2,}|[^\\\\Wa]+?(?s:\\\\w+_+?)??1|\\\\x41(?:\\\\D??\\\\a{,1}\\\\v*?|[^b\\u00e0-\\u00fc]\\\\B^^|[\\\\D\\\\S]+)\\\\u00e9{,1})??|[^\\\\na-c][\\\\d])[^-A-Z-]*?\"", "kind": ""}
+{"pattern": "\"\\\\0[\\\\18-9]\\\\000a{1,x}\"", "kind": ""}
+{"pattern": "\"(?<=[ab]\\\\d\\\\w.)b\\\\U0000004\"", "kind": "PatternError"}
+{"pattern": "\"[^0-9\\\\S]a{1}++(?m:\\\\v[^a-ca-c.].|[\\\\D\\\\W]\\\\s+(?m:(\\\\t*?_\\\\v+?|\\\\s[\\\\S-]\\\\u00e9|b\\\\r*?)|\\\\S[^\\\\D.]\\\\Z|.{2}\\\\.(\\\\r??\\\\B)?[^^-\\\\s])[^\\\\da-c]|.\\\\.\\\\t{2})\\\\b[\\\\D\\\\d\\\\d]\"", "kind": "PatternError"}
+{"pattern": "\"(?-L:b)(?m)a\\\\Z[a-](?!a\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a b)c d(?i(?>a|ab)c(?a)\\\\bus\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"((?m:\\u00e9+?)\\\\u\\\\D?[a\\u00e9\\\\D]*?((?m: [\\u00e9-]\\\\S\\\\r??|[^\\\\s][\\\\Da-ca]+[\\\\d\\\\n]|[^a-c]{,1}\\\\D.*?_??)[\\\\sb\\\\n][.b\\\\]]{2,}|\\\\A(\\\\s{,1}.??\\\\x41*?|B{2,}\\\\a[\\u00e0-\\u00fc\\u00e0-\\u00fc]\\\\S)[0-9]{1,2}|(?:b*?[\\\\S][^ba\\\\S]a|\\\\w{,1}|\\\\u00e9+[^\\\\W\\u00e0-\\u00fc\\u00e9])1{1,2}\\\\s)??)?(?:\\\\101{2}\\\\w)?\\\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9\\\\B?(a)(?<=(b)\\\\1)c*\"", "kind": "PatternError"}
+{"pattern": "\"(?:)a{1,\"", "kind": ""}
+{"pattern": "\"[-](a)(?(1)b|(?i)c)(\\\\W(?m:\\\\B(?m:\\\\Z\\\\r[^\\\\D\\u00e0-\\u00fc\\\\w])\\\\A.+?)\\\\.{2})[^\\u00e9\\\\d\\u00e0-\\u00fc](?:[^\\\\w](?m:\\\\W{2})(?m:(?:\\\\U000000e9[a\\\\s\\\\S]+^){1,2}b[\\\\S\\\\WA-Z]|\\\\A[A-ZA-Z^]){2,}(?m:(?m:[\\\\d]\\\\101[\\\\da-c\\u00e9]{2}^|a)[^^]+?(?:\\\\b[\\\\s]*?b)){1,2})\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$|b)(|a)*(?s)(?i)a.[]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{4294967294})ba*+*([\\ue000-\\uffff]\"", "kind": "PatternError"}
+{"pattern": "\"(?P)[\\\\n\\\\d.]+[\\\\d\\\\n]\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a|bb)c)da{4294967295}\"", "kind": "OverflowError"}
+{"pattern": "\"\\\\x4\\u00e9(?<=(?i:a))b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4\\\\y1*\\\\B\"", "kind": "PatternError"}
+{"pattern": "\"[a\\\\]b]*\"", "kind": ""}
+{"pattern": "\")(?i-s:a\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\s0-9-]??(?<=.)b.(?s:(?m:[^0-9][^a-c0-9]+?|\\\\f\\\\b)(?m:.))\"", "kind": ""}
+{"pattern": "\"\\\\ja(?#b)*(?P<n>(?(1)b))\"", "kind": "PatternError"}
+{"pattern": "\"\\\\181a$(?#b)(?=a)*\"", "kind": "PatternError"}
+{"pattern": "\"(?s(?P<a>b)(?P<b>c):\\\\w(?m:\\\\101*(?m:\\\\t\\\\B[.\\\\S0-9]{1,2}|\\\\a|a*[^\\\\W-])(?:[^\\\\w0-9]|[\\\\s]))\\\\S[\\u00e9a]|[^\\\\S0-9]?|\\\\d\\\\B(?m:[^0-9]\\\\d{2}[A-Z\\\\n]*?[a]*){2})?1\"", "kind": "PatternError"}
+{"pattern": "\"a{1,x}(*a)\\\\H(a$)b\"", "kind": "PatternError"}
+{"pattern": "\"(a))a{2,}[--a]\\\\e\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B[\\\\w]b.(?:a$|b)c\"", "kind": ""}
+{"pattern": "\"\\\\01(?<=a{4294967294}aa)b(a)(?<=(?(1)a))c\"", "kind": "PatternError"}
+{"pattern": "\"(?*)(?(1)a|b|c)(d)\"", "kind": "PatternError"}
+{"pattern": "\"[\\ue000\\\\Sb](?m:\\\\v \\\\u00e9+[^\\\\]\\\\D\\\\w]|[\\\\]]??[\\\\Wb-]??\\\\u00e9|[..]\\\\B[^]{2,}[^.\\\\S])\\\\s\"", "kind": ""}
+{"pattern": "\"[^]$*(?i)a(?i\\\\)a\"", "kind": "PatternError"}
+{"pattern": "\"(?s)(?-s:.)(?:)*\\\\Q(?*)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:[\\\\SA-a)Z]\\\\b(?m:[a]{2,}[\\\\W.][^\\\\W\\u00e9]|[\\u00e9\\\\]\\u00e9])[\\\\W\\\\w\\u00e0-\\u00fc]|^[A-Za\\\\D][\\\\]\\\\S\\\\d]|(?m:[\\u00e9]|\\\\r\\\\W{1,2}[^\\\\d\\\\w]+?)(?:[^\\u00e0-\\u00fc]|\\\\S|\\\\x41\\\\0)+?)(?:\\\\n)[b]\"", "kind": ""}
+{"pattern": "\"a(?i)\\\\M\"", "kind": "PatternError"}
+{"pattern": "\"(?i-i:a)(?m)a\\\\Z(a))(?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:[^\\\\n\\\\w][^+^^a-c.])(?s:^\\\\0{2,}|(?:[\\\\D]+?\\\\d+?|(b*\\\\v\\\\W??|\\\\D[^0-9.\\\\W][^\\u00e9\\\\W\\\\W]))(?m:[^\\\\d]+?[^a\\\\]]|(?s:[A-Z]\\\\f.)?(?:[^a]{2}[-a-c]| [^]_{1,2}[^\\\\s\\\\n-]{2,}|\\\\a[^0-9A-Z\\\\d])??(?s:\\\\A^\\u00e9|\\\\b\\\\v\\\\w[0-90-9\\\\s]|B\\\\S+?\\\\101\\\\101)+|[A-Z\\u00e0-\\u00fc]+?(?:\\\\A|^[^\\\\n])??)|[\\\\sA-Z])\\\\B\"", "kind": ""}
+{"pattern": "\"\\\\a(?P<>\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$|b)ca?+(?!)a$$\"", "kind": ""}
+{"pattern": "\"\\\\r{2[\\\\0],}[a-cba-c]\\\\b\\\\x41+\"", "kind": ""}
+{"pattern": "\"\\\\m(?ims)aa{2,}(?x)a b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\7]((?i)a)\"", "kind": "PatternError"}
+{"pattern": "\"(b(\\\\w[\\\\W\\\\d](\\\\b[\\\\s]|\\\\Z)\\\\101)(?:\\\\b[A-Z.]* ){2,}|\\\\101{1,2}(?s:\\\\0|\\\\0??\\\\d\\\\a|\\\\.{,1}(?m:\\\\v|[\\\\D]*\\\\n\\\\A[^\\u00e9-]|\\\\D[a].)+?(?m:[a\\\\dA-Z]{2}[\\\\D][\\u00e0-\\u00fc\\\\D\\\\n]\\\\x41))\\\\d{,1})[A-Z.]{,1}[a\\u00e0-\\u00fc^]\"", "kind": ""}
+{"pattern": "\"(a)?(?(1)b|c)(?(n)a)(?P<n>b)$(\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a|bc)da(?i)(?P<n>a)?(?(n)b|c)(?x)[a b]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\\\Z(?m:[\\\\]](?<=a*)b*(?m:\\\\n\\\\D\\\\b|(?m:[^\\\\S\\u00e9b]+?\\\\0[\\\\w]|\\\\B\\\\101[a\\\\Wa][A-Z]?){,1}[\\\\S])*|(^[\\\\d\\\\S\\\\n]?[^-^]|\\\\u00e9{2,}\\\\Z)[0-9A-Z]+?|[^A-Za]\\\\ba)+\"", "kind": "PatternError"}
+{"pattern": "\"(?([[:alpha:]](?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\u00e9\\\\D\\\\F\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z\\\\v*\\\\v\"", "kind": ""}
+{"pattern": "\"(a(?<=\\\\1))b[\\\\0]\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)b(?(1)a)*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(?s:1[^\\\\D]a{1\\\\}*?\\\\S\\u00e9|[\\\\D\\\\W]\\\\A)\"", "kind": ""}
+{"pattern": "\"(?>ax#a[\\\\400]\"", "kind": "PatternError"}
+{"pattern": "\"$|)\\\\n\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s[\\u00e0(?x)[-\\u00fc]\"", "kind": ""}
+{"pattern": "\"\\\\V[+--]\"", "kind": "PatternError"}
+{"pattern": "\"(?x)# (\\na(?:a)a(?#)b\"", "kind": ""}
+{"pattern": "\"\\\\A[^0-9[\\ud800-\\udbff]](?:[\\\\w0-9.]{,1}|(?:B|(\\\\A|[a-c\\\\n\\u00e9][a][a-c]{2,}|\\\\W)*?[^\\\\S][^\\u00e0-\\u00fc\\\\]b] |([^.0-9])(?s:[0-9ab]\\\\w|[ba\\\\D]+[\\u00e0-\\u00fc][^a-c]??|\\\\W\\\\B\\\\n\\\\0{,1}))|(?s:\\\\S(?m:[\\\\S\\\\D^]{2}[^\\u00e9\\\\S]|\\\\B[\\\\s\\\\S][0-9\\\\n]\\\\d){2}[a-ca-cb][^\\\\S]??|(?:\\\\W\\\\d{,1}[^\\\\W\\\\]])(?:\\\\A\\\\r|\\\\S+^[^\\\\n])\\\\B[\\\\d\\\\D]+?)*)\"", "kind": ""}
+{"pattern": "\"\\\\e$*\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a(?i) \\\\r()*\"", "kind": "PatternError"}
+{"pattern": "\"(?^:[\\\\Wa\\\\d]+\\\\S(?s:.[\\\\S](\\\\n[^a]?\\\\W|\\\\D??\\\\d_\\\\U000000e9)|[\\\\W0-9\\u00e9](?s:\\\\n\\\\n\\\\0+|\\\\b|[\\\\D\\\\d]\\\\u00e9*?\\u00e9)+\\\\S+?|\\\\B(?s:\\\\n\\\\0\\\\Z[^\\\\na]*|[.]))?.)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\00a]a b(?i-i:a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\\\(?L:b)(?-m:^b)(?i) \"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\\\\a(?<=a++)b\"", "kind": "PatternError"}
+{"pattern": "\".\\\\I(?P<a>b)(?P=a)(?ai)k\"", "kind": "PatternError"}
+{"pattern": "\"(?P<_>b)\\\\178\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\ud800[\\\\W]?\\\\0(?:(\\\\U000000e9|B\\\\A[\\\\W]+?)*?\\\\n??(?s:(?:\\\\b\\\\u00e9??\\\\u00e9\\\\r*?|^\\\\w\\\\t[a-c\\\\w]?|\\\\B[\\u00e9\\u00e0-\\u00fc][^\\\\W\\\\S][-]{2}))\\\\t)\"", "kind": ""}
+{"pattern": "\"a{1,(?x)a # b\\n#c\\nd\"", "kind": "PatternError"}
+{"pattern": "\"1(?=)(?<=(?P<n>a)(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\w]\\\\db.{1[\\\\18-9],2}\"", "kind": ""}
+{"pattern": "\"[\\\\w-](?im-m:a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\n(a)(?<=(b)(?<=\\\\1)(?<=\\\\2))c(?i:a)*\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\W\\\\S\\\\d]{1\\\\400,2}[^\\\\s\\\\D\\\\D]1\"", "kind": "PatternError"}
+{"pattern": "\"(?(1))\\\\N{^*\"", "kind": "PatternError"}
+{"pattern": "\"[^]b\"", "kind": "PatternError"}
+{"pattern": "\"(?s: |[^.\\\\S(?au)b\\\\D]{,1}(?:(?m:[^\\\\s][\\\\W\\\\S\\u00e9]\\\\r|\\\\n\\\\0*?\\\\w\\u00e9){2}|[^A-Z\\\\n]([\\\\w\\\\db]??|\\\\b[^b][^\\\\]]{2}|b\\\\r\\\\B\\\\S)*|[\\\\W]\\u00e9?\\\\b\\\\d){2}[\\\\SA-Z]+?) \"", "kind": ""}
+{"pattern": "\"|(?i)a\\\\R\\\\811[a\\\\]b]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4\\u00e9\\\\o(?m)a\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"[^A-Z.1]{2}((?:(?:_*?\\\\u00e9)*?)\\\\r\\\\A)(?m:\\\\Z(?:[-^](\\\\n\\\\w+?_??|a+[a-c\\u00e0-\\u00fc]|\\\\W[\\\\D\\\\w])[\\\\w\\\\D\\\\D](?s:\\\\s|\\\\W{,1})){1,2}|\\\\B[\\u00e9\\\\w]+?([^\\\\w0-9\\\\S]{,1}(?s:\\\\v+?\\\\b\\\\d)*?(?:\\\\f|\\\\r|\\\\b)\\\\w|[^b]{2,}(\\\\w\\\\B\\\\f\\\\n{2,}|_|[0-9][\\\\W])(\\\\B\\\\a\\\\B){,1}\\\\D))\"", "kind": ""}
+{"pattern": "\"(?m)\\\\Ab(?!a\\\\_(?-u:b)\"", "kind": "PatternError"}
+{"pattern": "\"a*+(?i)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"a{0,0}[^^]+\\\\101??\"", "kind": ""}
+{"pattern": "\"(?i)\\\\t[a\\\\(?ai)\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"(?>a\\u00b2\"", "kind": "PatternError"}
+{"pattern": "\"^(?(?m:a$)m:[\\\\d\\\\s]+|.*?\\\\A\\\\0)(?s:[0-9\\\\s\\u00e9]B|[-\\\\s]\\\\r*?(?s:^)[^0-9A-Z]|(?m:(?:[^\\\\W\\\\d\\\\w]?\\\\Z1\\\\Z|[^\\\\D\\\\w])*?)[0-9b\\\\S]\\\\W?(\\\\n(\\\\d\\\\f)+?))\\\\D{2,}\"", "kind": "PatternError"}
+{"pattern": "\"(?P=aa?*(a)(?(1)(?i)b)\\\\L\"", "kind": "PatternError"}
+{"pattern": "\"a{1,2}a+?\\\\\"", "kind": "PatternError"}
+{"pattern": "\"[a{1,2}\\u00e9.\\\\D][A-Z\\\\S.]*^\"", "kind": ""}
+{"pattern": "\"(?P<n>a)(?<=(?(n)a|b))c\\\\g(?>a)*a$(?#b)\"", "kind": "PatternError"}
+{"pattern": "\"(?!aa?*\"", "kind": "PatternError"}
+{"pattern": "\"((?i)a)\\\\S?[A-Z\\u00e9\\u00e9]{2,}\"", "kind": "PatternError"}
+{"pattern": "\"[a-]\\\\Z+(?\\\\)a$\"", "kind": "PatternError"}
+{"pattern": "\"(?ia:K)\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?(1)b|c|d)(?m:\\\\f\\\\Z\\\\U000000e9{,1}|(?:(\\\\B[^\\\\d^][\\\\d^-]|\\\\f[^\\\\n]|[\\\\D.\\\\W]+\\\\b\\\\b\\\\Z)\\\\D|(?s:\\\\.[\\\\D]\\\\S??[\\\\D\\\\S0-9])\\\\.)+?\\\\v)(?m:(?s:(?s:\\\\A.|[\\\\S\\\\Da]\\\\a*?[^\\\\S]*[^\\\\S]|\\\\b)*(?m:[\\\\wA-Z^]\\\\.*?[^\\\\w^\\u00e9]b|\\\\Z\\\\w[^b\\u00e9\\u00e0-\\u00fc][-]|[^\\\\w^]B[a]){,1}\\\\D?|(?:b[^\\u00e0-\\u00fc\\u00e9a]\\\\f{,1}|\\\\u00e9??)+?)B[\\\\s]{,1}|(\\\\A(\\\\s[0-9\\\\D\\\\s]*?[\\\\s\\\\W][^\\\\]\\\\]\\\\D]?|\\\\a{2})*\\\\B|a(?:[A-Z]\\\\Z\\\\v|[^a-c\\u00e0-\\u00fc\\\\s]a{2}[^a\\\\n]\\u00e9|\\\\n+[\\\\s\\\\s^]\\\\d)){2}|\\\\.)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\\\\r(?( 1)a)(b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>(?(1)b))\\\\c\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\]\\\\n]*?\\\\ \\\\.\"", "kind": ""}
+{"pattern": "\"(?s).(?-x:a)#\\\\E(?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(a1)b)\\\\81(?<=()*)b(a)\\\\18\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U000000e9(?-:[\\\\S]\"", "kind": "PatternError"}
+{"pattern": "\"[\\u0660-\\u0669](?:)(?<=(a)\\\\1)b(?P<a>b)(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"a{0}\\\\D\"", "kind": ""}
+{"pattern": "\"\\\\W[a\\\\]b]+?b\\\\a?\\\\f\"", "kind": ""}
+{"pattern": "\"[\\\\b](|a)*(?:a)(?:a$){1,2}\"", "kind": ""}
+{"pattern": "\"7(?<=a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s\\\\-\"", "kind": ""}
+{"pattern": "\"\\\\01\\\\U00110000(?<=a*)b(?i)a(?-i:b)C\"", "kind": "PatternError"}
+{"pattern": "\"\\\\10(a)(?<=\\\\1)b\\\\x41\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\D]{2,}[\\\\x1c-\\\\x1f]\"", "kind": ""}
+{"pattern": "\"(a)(?<=(?(1)a))c(?i)|(?s)(?i\\\\)a(?()\"", "kind": "PatternError"}
+{"pattern": "\"(?<!a|bc)d\\\\ra$\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\]](?:a{1,4294967295}\\\\B)\\u00e9\"", "kind": "OverflowError"}
+{"pattern": "\"(?#a)(?-m:^b)\"", "kind": ""}
+{"pattern": "\"(?a)\\u00e9(?<=(?!a*))c\"", "kind": ""}
+{"pattern": "\"\\\\w\\\\d(?x:a b)c d\"", "kind": ""}
+{"pattern": "\"(?<=a++)b(?m)\\\\Ab(?!a)\"", "kind": "PatternError"}
+{"pattern": "\"a{2,}a*+\"", "kind": ""}
+{"pattern": "\"(?\\\\Mm:\\\\x41[a-c\\u00e0-\\u00fc\\u00e9]|\\\\101{1,2}(?s:\\\\A|\\\\r([\\\\n\\\\D\\\\w]\\\\Z\\\\B|\\\\t)1(?s:\\\\S\\\\v\\\\.)|\\\\.{2,}[^\\u00e9-\\\\S]*a))1*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\018[a\\\\]b](?s).^*\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)*)b(?<!a{,}{,}a(?#)b\"", "kind": "PatternError"}
+{"pattern": "\"_(?x)a[#]b\"", "kind": "PatternError"}
+{"pattern": "\"(?P=a)(?P<a>b)(?P<n>(?(1)b))(?i-s(?#\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Ra\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x41(?:[.]{(a)),1}[\\\\s\\\\nb]|\\\\W)([a\\\\]])\"", "kind": "PatternError"}
+{"pattern": "\"(?-:a)\\\\0{\"", "kind": "PatternError"}
+{"pattern": "\"(?>(?a)x(?u:\\\\w)\"", "kind": "PatternError"}
+{"pattern": "\"[^\\u00e0-\\u00fc(?x)#\\\\D\\\\S](?m:[A-Z.]*?|.{2,}|B+\\\\Z(?m:[^\\u00e9\\\\w]{1,2}[\\\\W\\\\D]{1,2}[\\u00e0-\\u00fc-]\\\\Z)(?m:(?m:_\\\\B\\\\D)\\\\d[\\\\w]|.{2}(\\\\b {1,2}\\\\b[^\\\\d\\\\w]|\\\\0\\\\s{2}\\\\W{2,}\\\\a*?)|\\\\Z))\"", "kind": ""}
+{"pattern": "\"\\\\777(?<=(?:a*){0})b+\\\\N\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)b(?P)(?P<n>a)?(?(n)b|c)\"", "kind": "PatternError"}
+{"pattern": "\"[a\\\\D^][\\\\Wa{,}^](?:[\\\\S]+(\\\\r[\\\\w\\\\d\\\\D]*a+?){2,}\\\\b).\"", "kind": ""}
+{"pattern": "\"\\\\h{1}x#a(?(-1)a)\"", "kind": "PatternError"}
+{"pattern": "\"(|a)*(?<=$)a\\\\c\"", "kind": "PatternError"}
+{"pattern": "\"[[^^]^.0-9]??[^0-9\\\\Wb]\"", "kind": ""}
+{"pattern": "\"[\\\\\\\\]a$$a\\nb\"", "kind": ""}
+{"pattern": "\"(?x)a\\\\#ba*?\"", "kind": ""}
+{"pattern": "\"\\\\t\\\\B[A-Za$b0-9][\\\\w\\\\d]\"", "kind": ""}
+{"pattern": "\"0(?-ims:a)\"", "kind": ""}
+{"pattern": "\"(?)(?:a$)*\\u00e9\\\\e\"", "kind": "PatternError"}
+{"pattern": "\"(?sa(?i):[b\\\\W]??|\\\\D*?\\\\b|(?m:\\\\b\\\\d[.][\\\\d]{,1}|[\\\\S0-9]\\\\u00e9[^\\\\d]{,1}\\\\D|(?:\\\\t\\\\d?\\\\f??)[^a]\\\\t?))(?:\\\\Z(?m:\\\\a[^\\\\w]|[A-Z\\\\s]|\\\\B\\\\A\\u00e9)[\\\\w.\\\\w](?s:(?s:[\\\\W]??\\\\a\\\\W[A-Z]).??|[\\u00e9\\\\S][\\\\s\\\\]A-Z]{1,2}|[\\\\n\\\\]\\\\D](?s:\\\\S\\\\D)\\\\S?(?s:[^\\\\S\\\\n]+?|[\\\\da]| \\\\d{2,}\\\\s.))?|[-](?m:\\\\t))\\\\a(?:\\\\d\\\\SB+?|(^[^a-c]*?\\\\101*\\\\f)|((?m:1?\\\\W+?|\\\\t??\\\\A\\\\B|\\\\Z))*[-])\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?=\\\\1))b)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\B](?x)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a[^\\\\\\\\RW\\\\W\\\\w]_\\\\S\"", "kind": ""}
+{"pattern": "\"(?x)(?-x:a b) c[a-a][\\\\\\\\]a*+*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\T(?:a$)?(?(n)a)(?P<n>b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\(?x)a # b\\ncD{1,2}\"", "kind": "PatternError"}
+{"pattern": "\"(a))(?x:a#b)(?P>a)(a)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A(a))\"", "kind": "PatternError"}
+{"pattern": "\"(?<=ab|cd)e\\\\B\"", "kind": ""}
+{"pattern": "\"(?a)\\\\R(?x)a#b\"", "kind": "PatternError"}
+{"pattern": "\"a{1x}(?:a)(a(?|a)\"", "kind": "PatternError"}
+{"pattern": "\"b(?:(?#)\\\\b\\\\Z(?s:\\\\A[^\\\\wA-Za]))*\"", "kind": ""}
+{"pattern": "\"(?<!a|bc)dZ[\\\\18]a{1, 2}\"", "kind": "PatternError"}
+{"pattern": "\"(?(1a)b)(?aL)b\"", "kind": "PatternError"}
+{"pattern": "\"[-](?<=a?)b+?\"", "kind": "PatternError"}
+{"pattern": "\"(?!)\\ud800(?<a)\"", "kind": "PatternError"}
+{"pattern": "\"a{1,[\\u00e9-\\u00fc](?<=(?:)*)b(?m)a\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\s\\\\a(?:^b\\\\B\\\\r??|(?:[\\\\n-]|[\\\\W\\\\D][^a])(?:\\\\v{2,}[^\\\\W\\\\d\\\\w]\\\\.*){1,2}(?:\\\\Z[.\\u00e9])[\\\\n\\\\S]){1,2}|\\\\B(?m:[a]a*?_+?1){1,2}[\\u00e9]*?[.\\\\d\\\\s]|(?:(?:\\\\v\\\\0[\\\\S\\\\Da]\\\\t+|\\\\r\\\\.[0-9\\\\DA-Z]{2}\\\\101+?|\\\\B\\\\U000000e9)??(?m:\\u00e9[A-Z][\\u00e90-9]\\\\v|\\\\s?[\\u00e9.][a]?|[a-c] ){,1}))[\\\\S\\\\n]\"", "kind": ""}
+{"pattern": "\"(?:(?a)\\\\s\\\\T(?u)(?a)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a|bb)c)d(?<=(a)(?(1)b|c))d\"", "kind": "PatternError"}
+{"pattern": "\"^[-\\\\s](a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9\"", "kind": ""}
+{"pattern": "\"(\\\\A|(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"a|+ba\\nb\"", "kind": "PatternError"}
+{"pattern": "\"[^\\u00e0[^\\ud800-\\udbff\\udfff]-\\u00fc\\u00e9]..(?:((?:\\\\f{1,2}|a?[.][a-c]+\\\\D*)+?[A-Z\\u00e9][-\\\\W](?m:\\\\t)+?)1)\"", "kind": ""}
+{"pattern": "\"(?)(?<\"", "kind": "PatternError"}
+{"pattern": "\"*(?x)a[#]b\\\\B?[^\\ud800-\\udbff\\udfff]\"", "kind": "PatternError"}
+{"pattern": "\"(?m:[.\\\\S]{,17}(?s:[^a\\\\n](1{2,}\\\\t)\\\\D|(?:\\\\W[\\\\S\\\\w]\\\\D[-])(?:1[^\\\\s.a-c]|[\\\\S\\\\s]+?\\\\B\\\\.\\\\r|.[\\\\n])(?s:\\\\n+[\\\\wa]|[^])\\\\D|(?:\\\\B\\\\t\\\\n))(?:\\\\.\\\\0{,1}[^\\\\d-]?(?m:ab|[^a-c\\u00e9\\\\s]*[a\\u00e0-\\u00fc]{,1}\\\\t|\\\\B\\u00e9\\\\Z.{2})|[.\\u00e0-\\u00fc0-9]{2}\\\\A)(\\\\r*\\\\a[^\\\\W][^\\\\d])|[^a-c0-9\\u00e0-\\u00fc]{2}(?m:(?:\\\\t?a1+\\\\d)(?m:a[.])[A-Z\\\\w]|\\\\S*[\\\\]]\\\\u00e9)+(?s:(\\\\D{2}\\\\n[\\\\D\\u00e0-\\u00fc\\\\d]|[\\\\d^]*|\\\\S[a\\u00e0-\\u00fc][\\\\s\\\\w\\u00e9])?\\\\W|(?:\\\\D{2,} \\\\t|.[^\\\\n]^\\\\b)\\\\Z)??([0-9]{2}|(?s: ??_{2,}|\\\\A){2}\\\\0*? _|(?m:\\\\B[^.\\\\S]{,1}|\\\\f.|\\\\b\\\\b\\\\b)*?[A-Zb]^))\"", "kind": "PatternError"}
+{"pattern": "\"a(?i)b(?P=)(?(1)a)(?(\"", "kind": "PatternError"}
+{"pattern": "\"(?m)\\\\Ab(?P=a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u00e9?((?:(?P<a>b\\\\f\\\\B\\\\D|(?:.[\\\\wa-c\\\\n]??|^[^\\\\S\\\\d\\u00e0-\\u00fc]{,1}\\\\0{2}|[^-\\\\n]{2,})\\\\r|[\\\\w0-9\\\\d][\\\\w\\\\d\\u00e9](?s:\\\\b[^-\\\\W]??[a]|\\\\n|\\\\s\\\\t*\\\\W)(?m:[\\\\S][a-c.\\\\W]|\\u00e9\\\\f\\\\B[^\\\\S\\\\DA-Z]?)))(?:[\\\\D\\\\w]*?|(?m:\\\\n\\\\Z\\\\w{1,2}|\\\\u00e9+[^A-Zb]\\\\W{2}[\\\\n])[^\\\\d\\\\W])^\"", "kind": "PatternError"}
+{"pattern": "\"[a-b-c]a(?i)(?<=a{4294967294}a)b\"", "kind": "PatternError"}
+{"pattern": "\"|(?x:#)a)b[\\\\377](?#)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v[^\\\\S0-9]\\\\B\"", "kind": ""}
+{"pattern": "\"\\\\b*(?i)\\\\x41\"", "kind": "PatternError"}
+{"pattern": "\"(?!a)(?<=a{2})b\\\\t(?>a)\"", "kind": ""}
+{"pattern": "\"\\\\A(?a)[\\\\w]\\\\a\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a|(?:b|c))(d)\\\\08\"", "kind": ""}
+{"pattern": "\"\\\\u3000\\ud800\"", "kind": ""}
+{"pattern": "\"(?m:\\\\A)\\u00e9\"", "kind": ""}
+{"pattern": "\"[.]\\\\000(?!a)\\\\n\"", "kind": ""}
+{"pattern": "\"\\\\j[]](?<=a*)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A(?m(?au)b:[\\\\]\\u00e0-\\u00fc\\\\]])\\\\A\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?>a))ba(?#)b\\\\j(?!a)+\"", "kind": "PatternError"}
+{"pattern": "\"[a$]b(?-:a)\"", "kind": "PatternError"}
+{"pattern": "\"((?:\\\\0B\\\\a|(?m:\\\\n\\\\Sb+?))\\\\0*[A-Zb^]{2,}\\\\A|\\\\b\\\\S{2}[a\\\\WA-Z]+?(?:\\\\s+?|[.]|[A-Z]{2}\\\\u00e9\\\\b(?:[.\\\\d]\\\\S1[\\\\W]|\\\\r)))\\\\S*?\"", "kind": ""}
+{"pattern": "\"(?x)a(?#b)#c(?x) (?i)a(?-s:.)\"", "kind": ""}
+{"pattern": "\"[^\\u00e9][\\\\18-9]\"", "kind": ""}
+{"pattern": "\"\\\\D\\\\f(a{1, 2}?m:[\\\\d]B\\\\101+?|(?m:(?m:\\\\r\\\\W*?\\\\v|\\\\A)\\u00e9(?m:[b\\\\d][a-ca0-9][\\\\Sb\\\\d].|[^\\\\]\\u00e9]??\\\\r[^a-ca-c.]|\\\\0[.]\\\\s )\\\\D{,1}){,1}(?s:\\\\f_\\\\f))?? ?\"", "kind": ""}
+{"pattern": "\"\\\\B?\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"a #b\\\\400[\\\\w-](?<=^)a\"", "kind": "PatternError"}
+{"pattern": "\"[^-]\\\\Z(?P<a1>b)\"", "kind": ""}
+{"pattern": "\"(?#a)a{99999999999999999999999}(?P\\\\a)\"", "kind": "OverflowError"}
+{"pattern": "\"\\\\h(?>\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(?x) a[^\\\\wA-Z\\u00e9]{2,}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\G[a-a]\\\\v\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\\\\r(?#a)b\\\\1(?-s:.)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b||(?:[^\\\\S.\\u00e9](?m:[b\\\\na][^a-c\\\\n])((?:\\\\d+[\\\\]]{,1} {1,2}.|\\\\n[\\\\W\\\\W]{2}){2}([^A-Z]??\\\\W|\\\\d)*|1(?:\\\\Z[\\\\]])|_b{2,})[\\\\d\\u00e0-\\u00fc]+?|.((?s:[^a]\\\\.\\\\r\\\\A|\\\\a[\\\\Wa-c][0-9\\\\D\\\\d]|\\\\B\\\\S^)??\\\\b\\\\v|(?s:[^\\\\W^]\\\\S{2,})\\\\u00e9(\\\\b\\\\d|\\u00e9.*?\\\\f[\\\\W])[^--a]*?)(?m:(?m:\\\\Z\\\\101b)(?:[^\\u00e9]|B[^\\\\s\\\\Db][\\u00e9A-Z][\\\\D-]|[\\\\S]{,1}\\\\s)([aA-Z\\\\n]{2})){2,}|b*?(?m:(?s:\\\\B[^\\\\sA-Zb]|\\\\A[^\\u00e0-\\u00fc\\\\wa-c][\\\\S]?[\\u00e9a-c\\\\d])\\\\t[\\\\sA-Za]([^^\\\\w])|\\\\b(?:[^\\\\]b]?).|\\\\b)(?:(?:\\\\W[-.]|.{2,}\\\\.)(?m:\\\\101_\\\\x41|\\\\n[^]*\\\\W*?\\\\v)|(?m:\\\\w{2,}\\\\s{,1}[^\\u00e0-\\u00fc]\\\\.|[^^]+?.[\\u00e0-\\u00fc\\\\S.]){2}[\\\\n] )??[\\\\S]).*\"", "kind": ""}
+{"pattern": "\"(?(1(?i-i:a)(?<=a{4294967294}a)b\"", "kind": "PatternError"}
+{"pattern": "\"(?au)b\\\\n[\\\\\\u00e9]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b\\\\101??\\\\a{01}A\\\\A\"", "kind": ""}
+{"pattern": "\"(?<=$)a(?-i)\"", "kind": "PatternError"}
+{"pattern": "\"a{1,(a)?(?(1)b|c) \"", "kind": ""}
+{"pattern": "\"\\\\s\\\\10(?(0)a)11\"", "kind": "PatternError"}
+{"pattern": "\"(?i)a|B\\\\U00000041\"", "kind": ""}
+{"pattern": "\"a{4294967294}[a-\\\\d]\\\\q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a(?P<n>a)?(?(n)b|c)\"", "kind": ""}
+{"pattern": "\"\\\\i[()]\"", "kind": "PatternError"}
+{"pattern": "\"(?P<>(?-[\\\\x4]\"", "kind": "PatternError"}
+{"pattern": "\"[(?m)a\\\\Z\\u00e0-\\u00fc]{2,}\"", "kind": "PatternError"}
+{"pattern": "\"(?(1a)b)(?<!(|a)*\"", "kind": "PatternError"}
+{"pattern": "\"(a)?(?(1)b)[a^]\"", "kind": ""}
+{"pattern": "\"\\\\Z(?m.:[\\\\D]{2} |(?:[\\\\]a-cA-Z]?(\\\\r+?\\\\W?[^\\\\D\\\\S]*[\\\\w\\u00e9])*|a|(?s:[^.\\\\W\\u00e0-\\u00fc]??[^a-c]??)){,1}(?m:\\\\Z[\\u00e0-\\u00fc\\\\da]([\\\\]]\\\\B|\\\\S[^\\\\]])|b([^\\\\D\\u00e0-\\u00fc\\\\D]*?[\\\\d\\\\D\\\\d]|\\\\0|[\\\\s]{,1}\\\\D[^-\\\\]])(?s:[\\\\n\\\\]A-Z]??\\\\w{1,2}[\\\\na-c0-9]\\\\0|[\\\\D\\\\]\\\\D])*?B{2,}){2}){2,}\\\\U000000e9\"", "kind": "PatternError"}
+{"pattern": "\"(?x)# (\\na[\\\\u0041]\"", "kind": ""}
+{"pattern": "\"(?i)*(?x)#a\\\\\\nb\"", "kind": "PatternError"}
+{"pattern": "\"\\\\W\\\\x41*(?\\\\00m:\\\\x411\\\\r|(?s:[^a-c]{1,2}[\\\\]\\\\s]\\\\s??(?m:\\\\d\\\\B|\\\\s[^-b\\\\n]\\\\d*)+?|(?s:\\\\r[\\\\D]\\u00e9??)[\\\\w](?m:\\\\D{2,}\\\\u00e9??[^^\\\\s][\\u00e0-\\u00fc]|b??\\\\101?){,1})??(?:[\\\\d\\\\S\\\\s]\\\\x41|\\\\b(?:\\\\Zb)+?|\\\\B)*([\\\\]]?))b{1,2}\"", "kind": "PatternError"}
+{"pattern": "\"a{1, 2}a)a{4294967294}a{,}{,}\"", "kind": "PatternError"}
+{"pattern": "\"a{1}+(?x) (?i)a(?#[)]\"", "kind": "PatternError"}
+{"pattern": "\"_??\\\\\\\\Vv{2}\\\\D\\\\B\"", "kind": ""}
+{"pattern": "\"\\ue000(?<)\"", "kind": "PatternError"}
+{"pattern": "\"(?( 1)a)(b)a{1, 2}\"", "kind": "PatternError"}
+{"pattern": "\"(?m:([0-9\\\\S0(a)(?<=(b)\\\\1)c-9] |\\\\d)*?|\\\\n(\\\\A|\\\\d|[\\\\n\\\\n\\u00e0-\\u00fc]{2,}\\\\d\\\\a+?){2}[^a-c\\\\n]\\\\u00e9)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\10a{0}[\\\\u0041](?P<>\"", "kind": "PatternError"}
+{"pattern": "\"\\\\j\\\\B?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0?a{\"", "kind": ""}
+{"pattern": "\"?(?i)(?i)a(?P)\"", "kind": "PatternError"}
+{"pattern": "\"(?xi)A#b(?i)a|B\"", "kind": ""}
+{"pattern": "\"\\\\Z([\\u00e0-\\u00fcA-Z](a)(?(1)*)*?|\\\\0\\\\A|(\\\\Z(?:[^0-90-9\\\\W][^0-9a]+?[^\\\\S\\\\W]\\\\u00e9{1,2})\\\\x41+?)\\\\Z[\\\\S]\\\\s*?)\"", "kind": "PatternError"}
+{"pattern": "\"(?'a')\\\\u\"", "kind": "PatternError"}
+{"pattern": "\"(?=a|b)[a-b-c]\\\\W\"", "kind": ""}
+{"pattern": "\"[^\\u00e9\\\\]]\\\\l\"", "kind": "PatternError"}
+{"pattern": "\"a{2,1}(?<=a{2,3})b(?#\"", "kind": "PatternError"}
+{"pattern": "\"(?m)a$b()*\"", "kind": ""}
+{"pattern": "\"\\\\b\\\\u00e9{1,\\\\K2}( ??\\\\s|\\\\B(?m:[\\\\sa-c\\u00e0-\\u00fc]|[\\u00e9.]\\\\s)\\\\w)\"", "kind": "PatternError"}
+{"pattern": "\"\\ud800(?x:a#b)(a|b)\"", "kind": "PatternError"}
+{"pattern": "\"(?(99999999999999999999)a)(?<=a{4294967294})b(?P<a>b)(?P<a>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\t[.\\u00e0-\\u00fcb]a)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<1a>b)(?-i:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?x)( ?:a)[+--]a{1_0}\"", "kind": "PatternError"}
+{"pattern": "\"(?\\\\U00000041:([\\u00e0-\\u00fc\\\\]]\\\\u00e9{1,2}(\\\\101[\\\\s]|\\\\S\\\\.\\\\s)|\\\\101*?[^A-Z\\\\sA-Z](?: )*[\\\\s\\\\w]){1,2}(?s:\\\\b\\\\0(?s:[\\\\d-][\\\\n\\\\w].|b\\\\U000000e9\\\\U000000e9\\\\b))(?m:(\\\\a*|[^\\\\sa-c\\\\S])(?s:\\\\r[^-.]\\\\101?|\\\\.*[\\u00e0-\\u00fc\\\\]\\\\D]\\\\w)|\\\\v[^\\u00e0-\\u00fc])+|(a|[\\\\Da\\\\n](?:[^\\u00e9-])(_.\\u00e9??)[\\\\sA-Z0-9]){1,2}[^a-c\\\\W\\\\d]*?b^)*(?:\\\\A)??\"", "kind": "PatternError"}
+{"pattern": "\"(?-i){,(?()(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9\"", "kind": "PatternError"}
+{"pattern": "\"(?<=\\\\h(?P<n>a)(?<=(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"(?m:[[\\u0660-\\u0669]\\\\S\\\\s][\\\\da-c]+\\\\v??|(?m:B\\\\W*|(\\\\r\\\\101[\\\\w\\\\n0-9]))[a\\\\d](?s:\\\\b.{2,}|(?s:[\\\\S^]\\\\Z|[.][\\\\]\\u00e0-\\u00fc]*?)[.\\u00e0-\\u00fc-])(\\\\b)|\\\\s((\\u00e9[\\\\w\\\\]a-c]\\u00e9[^\\\\d\\\\w]|\\\\D[aa]+?\\\\W[a-cb\\\\W])?\\\\v\\\\W|[\\\\d^A-Z]))(?s:a[A-Z.](\\\\d{,1}(?:\\\\B[^A-Z\\\\w0-9])|(?m:[^]?\\\\U000000e9+|\\\\b[\\\\S] *)(?s:B[^a\\\\]]|[\\\\w\\\\s][\\\\]]\\\\s)\\\\w*\\\\b|\\\\A(?:_{2,}\\\\0[0-9]|\\\\aa[\\\\W^]1)*?(?:\\\\n{2,}\\\\b[\\\\W\\\\D\\\\s]{2}|[\\\\D])[\\\\W\\\\d]*)+|(?m:1[^.\\\\w\\\\d]*?\\\\b |\\\\.(\\\\b[\\\\n-\\u00e0-\\u00fc]{2}\\\\f|[\\\\na\\\\d] +?)|\\\\u00e9{2})??(\\\\U000000e9(?: \\\\B\\\\B\\\\W??)(?:[A-Z\\\\n]{2,})\\\\d))+?\"", "kind": ""}
+{"pattern": "\"a\\nb(?x) a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4(?<=(a)\\\\1)b\"", "kind": "PatternError"}
+{"pattern": "\"((a)?(?(1)b)?:\\\\d[^a-c\\\\nb](\\\\u00e9*?|\\\\a\\\\W*\\\\A|[-\\u00e0-\\u00fc]{,1}\\\\b(?m:\\\\s{,1}\\\\v))[\\\\n\\\\wb])*?[a-c-\\\\d]\"", "kind": ""}
+{"pattern": "\"(?P=\\\\\"", "kind": "PatternError"}
+{"pattern": "\"\\\\0(?P<n>a)(?<=(?(n)a|b))c}(?i-s:a)\"", "kind": ""}
+{"pattern": "\"[aa\\\\(?P<a.b>c)d]{2,}(?m:(?m:B[a-\\\\]]?|\\\\Z(?s:[^\\u00e9a-c\\u00e0-\\u00fc]\\\\W|\\\\f[A-Z\\\\d0-9][\\\\w\\\\W\\u00e0-\\u00fc][b\\u00e9\\u00e9]|\\\\B[^\\\\d]\\\\B1)*?([A-Z\\u00e0-\\u00fc]+?\\\\u00e9[\\\\W]{2}[^\\u00e9A-Za]|[\\\\D][^A-Z]{2,}\\\\f\\\\d*|[\\\\s\\\\d][A-Z\\u00e9a])(?m:[\\u00e0-\\u00fc\\\\D])|[-\\\\]\\\\s](?m:\\\\A|\\u00e9\\\\0*)\\\\A[^\\\\n\\\\S\\\\s]+)*[0-9.]\\\\x41*(?:[^.0-9\\u00e9]+|[.\\\\d\\u00e0-\\u00fc]*(?s:[^a-c-b]\\\\w*?[\\\\n^\\\\s].{2,}|\\\\w)+?[\\\\w\\\\s\\\\]]\\\\f|\\\\v{2}){2}|a?\\\\s[\\\\W]|[^\\u00e9](?m:[^\\\\s.a][b\\\\S]\\\\S*?)*){1,2}\\\\S+\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)\\\\1)c(?<=a{4294967294})b\"", "kind": ""}
+{"pattern": "\"(?P<a>b)\\\\g[]](?x)a\"", "kind": "PatternError"}
+{"pattern": "\"[^A-(?()a)Z]??^\"", "kind": "PatternError"}
+{"pattern": "\"a{1,4294967294}(?:a)(?<=(a)*)b[\\\\d\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\101(?<=a{4294967294})b(?<=a{4294967294}aa)b\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\b)\\\\S(?P<a>b(?P=a))\"", "kind": "PatternError"}
+{"pattern": "\"(?P< a>b)\\\\10(?<=[a\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\400]a|\"", "kind": "PatternError"}
+{"pattern": "\"(?a{4294967294}m:\\\\D\\\\d*?|(?s:[.]*|[\\\\d\\u00e9])(?m: [a\\\\W\\\\s](\\\\w.[^^]|[^^][^0-9][^]{1,2}|[^\\\\D0-9a]{2})*[^a]|a+[^.]\\\\x41(?m:\\\\U000000e9[\\\\w\\\\S\\u00e9]\\\\w)|(?:[\\\\s\\\\DA-Z])(?:[a\\\\S]|[^\\\\]]+?\\\\WB|^[a]?[^0-9b-])([\\\\s]|\\\\f\\\\b.{1,2})*)+(?m:[^bb0-9]??|\\\\D\\\\u00e9[^\\\\sb][^])|[\\\\n\\u00e9\\\\W]).*?\"", "kind": "PatternError"}
+{"pattern": "\"[^\\ud800-\\udbff\\udfff](?x:a#b)\"", "kind": "PatternError"}
+{"pattern": "\"{}(?(0)a)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d\\\\n\\\\[]w](?s:(?m:(?m:[a0-9]\\\\S\\\\d\\\\n{2}|[^^\\\\d^]|\\\\0)|\\\\u00e9\\\\0\\\\B([-\\\\D]+?\\\\s\\\\B|[^.\\\\D]))|1?a)\"", "kind": ""}
+{"pattern": "\"(?x)[\\\\E(?P<a>b[^\\u00e9]\"", "kind": "PatternError"}
+{"pattern": "\"_a{1,2\"", "kind": ""}
+{"pattern": "\"([^]]\\\\101[^\\\\n]+[\\\\SA-Z](?:\\\\B[^\\\\W]|\\\\w*(?m:[^^0-90-9]\\\\b))|(?s:\\\\B)|(?m:[\\u00e9\\\\Da][^\\\\]\\\\]\\\\d]\\\\D{2,}\\\\101|( a[\\\\s]){,1}(?m:[^\\u00e0-\\u00fc]|[^.]|\\\\n{1,2})\\\\v| ?? ){2}(\\\\W^\\\\U000000e9^|(\\\\b[a])*(?:\\\\.*\\\\d[^\\\\S\\\\d^])))(?m:[^-](?s:[b]+\\\\d[\\\\sA-Z]|\\\\f(?m:[0-9\\\\W]\\\\b_+|[^]\\u00e9){2}\\\\D)?[\\\\]^]\\\\b|(?s:\\\\0+?\\\\s[\\\\s]|[\\\\S\\\\W]*.?1(\\\\n\\\\Z|[\\\\]]{1,2}\\\\A|\\\\a\\\\b[\\\\S]*))+?|[\\\\W^\\u00e0-\\u00fc]{1,2}\\\\b\\\\f[\\\\W])(?s:((?m:[a-c]*[a^\\\\W]|1)*[^b\\\\W\\\\n]|\\\\.{,1}\\\\a|\\\\u00e9?(?s:\\\\w[A-Z]\\\\s[\\\\d\\\\D\\\\S])(?m:[a-c\\\\S\\u00e9][^\\\\n\\\\W-]|[-]{1,2}\\\\U000000e9{2,}\\\\v+?B|[^A-Z]\\\\s\\\\b)\\\\S)*[\\\\n](?:[\\u00e9aa][^^\\u00e9\\\\W][^\\\\D])?)[^0-9\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Ma$(?#b)[\\\\0-\\\\1]a\"", "kind": "PatternError"}
+{"pattern": "\"_(?P<\\\\w>b)[\\u00e9-\\u00fc]\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\r|B\\\\00{1,2}\\\\A.*?[^a-c]|\\\\n+?)\"", "kind": ""}
+{"pattern": "\"(?(1)a)*\\\\Q\\\\L\"", "kind": "PatternError"}
+{"pattern": "\"\\\\w\\\\B\"", "kind": ""}
+{"pattern": "\"[0-9\\\\S\\\\W][^\\\\+Sa][\\\\W]\\\\n\"", "kind": ""}
+{"pattern": "\"a{,2}a{,}\\ue000\"", "kind": ""}
+{"pattern": "\"a|(?i)b(?ia:K)(?P<a)>c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z\\\\s(?:[^\\\\D]*?\\\\B[\\\\wb]){1,2}\\\\W{2}\"", "kind": ""}
+{"pattern": "\"(?<=(?:)*)b$\"", "kind": ""}
+{"pattern": "\"\\\\T(?(00)a)\\u00b2\"", "kind": "PatternError"}
+{"pattern": "\"([^\\\\wa](?|a)\\u00e9\\\\w|(?s:\\\\.[^\\u00e9a\\u00e0-\\u00fc]\\u00e9|(\\\\b\\\\w* |\\\\U000000e9)\\\\A|(\\\\Z[^\\\\]]+_)\\\\Bb(\\\\s)*?)\\\\S??|(?m:(?m:[^\\u00e9]|[--\\u00e0-\\u00fc]\\\\0\\\\b|\\\\.\\\\s))+?\\\\U000000e9+\\\\DB)*\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a))(?P=n)(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11(?P<a>b\"", "kind": "PatternError"}
+{"pattern": "\"(?P<>a)(?<=(?=ab))c(a\\\\1)(?P<a-b>c)\"", "kind": "PatternError"}
+{"pattern": "\".+?\\u00e9a{2,}\"", "kind": ""}
+{"pattern": "\"(?#a\\\\x85[\\\\0]\"", "kind": "PatternError"}
+{"pattern": "\"*(a\\\\1)\"", "kind": "PatternError"}
+{"pattern": "\"[^b](?m:(?m[^\\u00e9]:\\\\u00e9\\\\B(?:B\\\\B[^\\u00e0-\\u00fc\\\\s\\\\S]|\\u00e9[^\\\\W\\\\s]\\u00e9{1,2}|\\\\D\\\\101+\\\\U000000e9\\\\W)*|[^a-c\\\\w][\\\\Da-c\\\\s]|[\\\\Sa]{,1})(?s:\\\\w{2}(?m:\\\\U000000e9[\\\\S\\u00e0-\\u00fc][\\\\]\\\\d\\\\n]*?\\\\B)[\\\\d-]|\\\\D\\\\x41\\\\D\\\\B|(?s:[\\\\D\\\\n].\\\\n_|\\\\r\\\\D\\\\0){1,2}(?s:[\\\\W\\\\S\\\\n]*?)){,1}(?m:[^a0-9]*?|[\\\\d\\\\w]\\\\b\\\\W)([\\u00e9\\u00e0-\\u00fc\\u00e0-\\u00fc]|(?m:\\u00e9^\\\\a{2})\\\\d?|(?:[^-a]??\\\\0_*|[\\\\D]){1,2}[^0-9]\\u00e9{2,}\\\\B))\"", "kind": "PatternError"}
+{"pattern": "\"\\u00c9(?-L:b)(?<!a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{2}+)b(?x)[a b]\\\\x\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\D](?-z:a)??\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b(?im-(())\"", "kind": "PatternError"}
+{"pattern": "\"(?-a:b)(?<=a|bc)d\\\\\\n\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\]^\\\\D](?(?<=(?P<n>a))(?P=n)s:\\\\W(?s:b\\\\n*)((?m:\\\\b|\\\\n){2,}\\\\s+?(\\\\t+)|\\\\B|(\\\\b\\\\w\\\\101*)\\\\0\\\\s+)*?(?s:[\\\\W][\\\\]](?s:\\\\101\\\\D^1{,1}|\\\\0_\\\\r{,1}|\\\\f+?)|\\\\x41*(^\\\\A[\\\\s\\\\w\\u00e0-\\u00fc]\\\\a{2,}|\\\\n+)\\\\S|\\\\Wa\\\\fb)?|1{2}(?m:[^.\\\\n\\\\d]+\\\\W{,1}|\\\\101)(?s:\\u00e9.|[^]\\\\s|^\\\\f??\\\\d){,1}\\\\B) \\\\n\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\wa{1}++\\\\y\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b(?<=)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Bba{\\\\1}[\\\\].]\\\\d\"", "kind": "PatternError"}
+{"pattern": "\"[\\n][^\\\\x00-\\\\U0010fffe]\"", "kind": ""}
+{"pattern": "\"\\\\378(?s:.)(?<=(?(1)a|b))c\\\\g\"", "kind": "PatternError"}
+{"pattern": "\"[-](a)\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"(?i)(?s)a.*\"", "kind": ""}
+{"pattern": "\"(?m)\\\\Aba{,99999999999999999999999}a{1x}\"", "kind": "OverflowError"}
+{"pattern": "\"\\\\v(a)\\\\1{2,}\\\\B[0-9-]\"", "kind": ""}
+{"pattern": "\"(a)\\\\118(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11[\\\\377]\"", "kind": "PatternError"}
+{"pattern": "\"(?x) a *a\\udc00\"", "kind": ""}
+{"pattern": "\"[^\\\\d[.]]*[\\\\Wab][\\\\sA-Z]\"", "kind": ""}
+{"pattern": "\"(?P<a>b)(?P=b)(?<=a)*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U[\\\\r\\\\n][\"", "kind": "PatternError"}
+{"pattern": "\"(?ma{1,x}:(\\\\t\\\\0(?s:[\\u00e9a-c.])|\\\\W|\\\\n\\\\u00e9{2}\\\\0(?m:[\\u00e9\\\\]]\\\\b[^\\u00e9]|[\\u00e9.]*?[^-\\\\da-c][bA-Z]+[^0-9a-c]|[0-9\\u00e9A-Z]?1?\\u00e9)))*?( (?s:(?s:\\\\A)\\\\w\\\\0*?\\\\d|([\\u00e9\\u00e9\\\\n]+)\\\\x41)1*(?:\\\\v??\\\\W+[^A-Z](?:[\\\\W\\\\SA-Z]{2}\\\\n\\\\u00e9*|[\\u00e9]{2}\\\\0|[^\\\\s]..){1,2}|(\\\\D)[^\\u00e9\\\\S]{2,}\\\\U000000e9{2,}(?s:[b][A-Z\\\\]\\\\S]\\\\r[\\\\d\\\\sb]{1,2}|[\\\\S\\\\n]\\\\d\\\\d+?|^\\\\b[^\\\\S.\\\\n])){,1}|[\\\\s^]{1,2}){2}[^\\\\]]\"", "kind": "PatternError"}
+{"pattern": "\"(?-u:b)(?P<n>a)?(?(n)b|c)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\377a\\udc00(?<=a*)b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d\\\\s]\\\\b(?m:\\\\-\\\\S{2}|(?:\\\\b\\\\D|[-]+\\\\.)[b\\\\w\\\\W]|\\\\W)\\\\t\"", "kind": ""}
+{"pattern": "\"(?au:b)[\\\\9]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\ud800(?i-z:a)(a$)(?#a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\wa{-1}[\\\\s]+?\"", "kind": ""}
+{"pattern": "\"\\\\X(?#a\\\\i(?<!\"", "kind": "PatternError"}
+{"pattern": "\"a{1,2x}(a))\\\\u3000\"", "kind": "PatternError"}
+{"pattern": "\"\\\\y {1,2}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\I[\\\\b]\"", "kind": "PatternError"}
+{"pattern": "\"(?x)# (\\naa{}[\\\\0]\\\\000\"", "kind": ""}
+{"pattern": "\"\\\\101[\\\\D](?<=(?P<n>a)(?P=n))b{2}b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?=\\\\1))b\\ue000\"", "kind": "PatternError"}
+{"pattern": "\"[a(?<=[\\\\\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\s){^b1,2}(?s:[\\\\dA-Za-c]+\\\\w\\\\B(?s:^|(?m:\\\\b\\\\b\\\\S\\\\A|\\\\f[\\\\w.]+|\\\\d)\\\\Z(\\\\W[^][\\\\Daa]|\\\\A1\\\\B|b??\\\\a[^\\\\d]\\\\s)*?\\\\a)|[A-Z]{2}(?m:[\\\\W]\\\\U000000e9(.\\\\f[^\\\\W\\u00e9]\\\\D|\\\\b\\\\n{,1}|_\\\\U000000e9{2,})(?m:\\\\t|\\\\W+?\\\\f+))(?s:\\\\a{2}|.?(?s:\\\\d[\\\\s])\\\\a|\\\\W\\\\.[^\\\\s]){1,2}|(?:\\\\v\\\\d)\\\\d)[^^]\\\\s\"", "kind": ""}
+{"pattern": "\"(?(1(?P<a(?a)\\\\d+\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\1(a|b)\\\\U00110000(?x)#\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?s:[.]*a{0}?[a-c\\\\]-]|([a][\\\\W]??)\\\\A[A-Z\\\\D])\\\\W{,1}\\\\D\\\\.|[\\\\S^]|(?m:\\\\.+?(?m:[\\\\DA-Z]\\\\Z)+|(?s:[b]*|\\\\n\\\\t\\\\U000000e9|[\\u00e9\\\\S]\\\\s)B)\\\\f?\\\\x41[\\\\D\\\\]\\\\]]+)??\"", "kind": ""}
+{"pattern": "\"+\\\\101[\\\\B]|(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\c(a)(?<=(b)\\\\1)c(?P<a>b)(?ims)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\10(?i) 1{,1}[^\\\\d\\\\n]a\"", "kind": "PatternError"}
+{"pattern": "\"a??(?-z:a)\\\\477(?<=a{4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"0[b-a](?-ims:a)(?x) a *\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\S\\\\n0-9]\\\\\\\\777.[^-0-9]\\\\s*?\"", "kind": ""}
+{"pattern": "\"[\\\\d-a]\\\\b[^\\\\W\\\\d_]\"", "kind": "PatternError"}
+{"pattern": "\"a{1,2[(?-)(?<=a{2})b\"", "kind": "PatternError"}
+{"pattern": "\"(?\\\\101m:(\\\\A[0-9](?s:[\\\\dA-Z]\\\\a[\\u00e9]??|[^-\\\\S\\\\w]_{,1})(?m:\\\\B|[\\\\d\\\\w][^\\\\W0-9.]*?){,1}|\\\\n(\\\\t|[\\\\n\\\\S]+[^A-Z]|[0-9]a)|\\\\s(?:[^\\\\d\\\\da-c]*|[\\\\W0-9\\u00e9][^\\u00e9bA-Z]{,1}|\\\\a*\\\\f\\\\b\\\\S)(?:[^\\\\d\\\\W]*^[0-9\\\\]]|\\\\0a\\\\0)\\\\B)^|\\\\Z){2,}[\\u00e9]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a?)b\\\\v(?u)(?a)b(?(1)a|(?:b|c))(d)\"", "kind": "PatternError"}
+{"pattern": "\"_[a\\\\]b]\"", "kind": ""}
+{"pattern": "\"\\\\U000000(?x)ae9+?\\\\W(?s:(?:\\u00e9\\\\.([^a-ca]\\\\b_?[A-Z])|[^\\\\D\\\\W-]?[\\\\n\\\\Wb](\\\\v{1,2}\\\\D{2}\\\\b|\\\\v[A-Z]\\\\U000000e9|[\\\\]\\\\]\\\\s]\\\\b[\\\\s\\\\n]))*?[\\u00e9](?:[^\\\\s\\\\d\\\\s]\\\\B|\\\\r\\\\t{1,2})|\\\\W+)+?(?:B{1,2}[-\\\\]a-c]{2}|[a-cA-Z\\\\w]\\\\b(?:(?s:\\\\d{,1}^1{2}|\\\\d+?)(?s:\\\\va)\\\\d[^\\\\s^])|(?m:\\\\D{1,2}|\\\\n?[\\u00e9\\\\]]([^\\\\D\\\\d])))\"", "kind": "PatternError"}
+{"pattern": "\"(?m)a$(?i)*a{1,x}(?s)(?i)a.\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4\\\\377\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a|b)(c)[\\\\S]??(?m:\\\\w{,1}B+(?m: ?(?:^)*?[A-Z][\\\\W\\\\D\\\\w]??|[^\\\\]\\\\s\\\\]](\\\\d|\\\\b \\\\b\\\\d)|(?m:\\\\Bb+\\\\B[A-ZA-Z.])[\\\\w\\\\]]{2})\\\\B)\"", "kind": ""}
+{"pattern": "\"[\\\\\\u00e9](?P=a)(?<)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\377(?()\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?:[a]\\\\ {2,}\\\\W+|[^0-9]{2,}\\\\Z[A-Z-b]?|[a-c]*^(?:\\\\b^|[^\\\\D\\\\n][-0-9\\\\S]\\\\w[\\\\wa.]+?)b)(?:[\\\\d]|(B|\\\\B^|[\\u00e0-\\u00fc]\\\\U000000e9)(?s:\\\\B\\\\W|\\\\D[^\\\\wA-Za-c]{,1}\\\\B|\\\\b\\\\S\\\\D{,1}[^\\\\d\\\\]\\\\n])([\\\\S\\\\n\\u00e0-\\u00fc][^\\\\]A-Z^][\\u00e0-\\u00fc-][b-\\u00e9]|\\\\w)??[\\u00e9]|[.\\u00e0-\\u00fc\\\\n]{2}[\\u00e0-\\u00fc^][\\\\S\\\\n]??)\\\\D|(?m:\\\\b\\\\f?\\\\v)\\\\b)+?\"", "kind": ""}
+{"pattern": "\"[\\ue000-\\uffff](?<=(?:(?:a{4294967294}){4294967294}){4294967294})b(?#a))\"", "kind": "PatternError"}
+{"pattern": "\"(?-ims:a)(?<=^)a\\\\10\\\\\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B[a(-c\\\\D]\"", "kind": ""}
+{"pattern": "\"a++(?a)(?u)b(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b(?P<)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a))(?P=n)\\\\b*(?<)\\\\S\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?:(a{x}?m:[^\\\\D\\u00e9]\\\\a[\\\\w\\\\S\\u00e9]{,1})??(?m:[\\\\]][\\\\S]*?|\\\\v\\\\.{2,})*?\\\\U000000e9??B)??|.)[^-]{1,2}(\\\\B(?:\\\\B\\\\B[a-c.\\\\w]{2}\\\\101{,1})\\\\U000000e9{2})\"", "kind": ""}
+{"pattern": "\"(?-L:b)(?a)\\\\s\"", "kind": "PatternError"}
+{"pattern": "\"a{1,4294967295}(a)(b)\\\\2(?<=a{4294967294})b\"", "kind": "OverflowError"}
+{"pattern": "\"(?m:(\\\\M?s:\\\\101\\u00e9|\\\\.??\\\\n(?m:B\\\\v{2,})\\\\D*){,1}(?m:[^A-Z]{,1}[^]*?(?:\\\\w\\\\a)+?\\\\b)+[\\\\s\\\\n-]|\\\\f{2,}B*?(?s:([A-Z]+|\\\\w*?a+[^.\\\\S][a-c\\u00e9]*)*\\\\b|\\\\t?){2,}\\\\b)\"", "kind": "PatternError"}
+{"pattern": "\"(?P=(a)(?(1)*)\"", "kind": "PatternError"}
+{"pattern": "\"(?i-)\\u00e9(?#)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\t{2}[^(?<=ab|cd)e\\\\n\\\\s0-9]\"", "kind": ""}
+{"pattern": "\"\\\\1(a)\\\\\\n(?m)\\\\Ab\"", "kind": "PatternError"}
+{"pattern": "\"\\\\ka{1x}a{,99999999999999999999999}(?im-m:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?a{1,2x}s:(?s:(?s:\\\\u00e9\\\\a\\\\b|\\\\.{,1})|(?m:\\u00e9\\\\B\\\\r?)|\\\\b){,1}\\\\r^|\\\\b\\\\0{2,}|1)\\\\x41 +\\\\0{1,2}\"", "kind": "PatternError"}
+{"pattern": "\"(?((?(1)\"", "kind": "PatternError"}
+{"pattern": "\"a{x}(?m)^aZ(?<=a{4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\D0-9A-[\\\\8]Z](?:(\\\\S\\\\v)|\\\\d{2}\\\\0*?\\\\Z|\\\\r+.)\\\\t\"", "kind": "PatternError"}
+{"pattern": "\"\\\\000(?iz)a\\\\k\"", "kind": "PatternError"}
+{"pattern": "\"\\\\p\\\\x{,}\"", "kind": "PatternError"}
+{"pattern": "\"(?m:\\\\s($)+?(?s:[^\\\\s^]\\\\D(?m:[0-9A-Z]\\\\B\\\\.+?[^b\\u00e0-\\u00fc]*?|\\\\b[-]?[^\\\\wa-c]|\\\\0[^^\\\\S][A-Z.]?)+?|[^\\\\w-\\\\D]|\\\\b(?s:[a\\u00e9\\\\S]\\\\A\\\\d\\u00e9*|[\\\\D][\\\\naA-Z]?\\\\0|\\\\w\\\\b)(?:\\\\b)*)*_){1,2}[\\\\n^]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Q(?<=(?i:a))b(a)(?<=(?(1)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"(?x)#((?<=(?(1)a|b))(c)a #b\"", "kind": ""}
+{"pattern": "\"b(?:)*\\\\a \\\\B\"", "kind": ""}
+{"pattern": "\"(?|a)(?ai)k\"", "kind": "PatternError"}
+{"pattern": "\"a?+(?i)a|(?s)b\\\\k\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s?a{1,2x}\\\\S(?s:\\\\W\\\\x41[^\\u00e0-\\u00fc\\\\S])\"", "kind": ""}
+{"pattern": "\"a$$$*\\\\018(a)(b)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"\\\\777(?<=(?P<n>a)(?P=n))b[a-\\\\d]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D\\u00e9{,1^b}\"", "kind": ""}
+{"pattern": "\"[\\\\d-a][^\\ud800-\\udbff\\udfff]\"", "kind": "PatternError"}
+{"pattern": "\"[a$]b(?P< a>b){\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\W\\u00e9.]+?(?>a\"", "kind": "PatternError"}
+{"pattern": "\"(?<=ab|cd)e\\\\v\"", "kind": ""}
+{"pattern": "\"(?x)a # b\\nc(?=)(?:)*(?(1a)b)\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9\\\\[\\\\00a]S\\\\S][^.](?:(?s:\\\\x41\\\\0??\\\\Z(?s:[^\\\\W\\\\]]??\\\\.+?|[\\\\w\\\\]]*\\\\B.\\\\s*)|\\\\w[-\\\\n][b]\\\\A|a)\\\\W{2,}(?:(?:1\\\\n[.]| [^0-9]*?\\\\r)[^b][a-c\\\\w\\\\W]*?\\\\A|[\\\\s]*[^\\\\n\\\\w\\\\n]{2}(?m:\\\\r[\\\\s][^\\\\S\\\\d]+[\\u00e0-\\u00fcA-Z\\\\W])??(?m:\\\\b[^A-Z]|[^\\\\d]_{2}[^0-9\\\\wa-c][\\u00e9A-Z]|\\\\s ?)|(?m:\\\\n?|[^-]{2}|\\\\D*[.^\\\\]]*)?))\"", "kind": ""}
+{"pattern": "\"(?s)(?-s:.)(?<=(a|b)c)d(?<=a[^]]\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(?(1)a|bb))c(?=a)\"", "kind": "PatternError"}
+{"pattern": "\"^\\\\D\"", "kind": ""}
+{"pattern": "\"(?<=(?:a*){0})b|a\"", "kind": ""}
+{"pattern": "\"(?<=(?<=a*)c)d}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a[\\u00e9\\\\w]+?[\\\\n]{2}(?:(\\\\b|[^\\\\n]\\\\b[\\\\d])\\\\A\\\\t)??\"", "kind": ""}
+{"pattern": "\"(?P<_1>b)a$b[--a]\"", "kind": ""}
+{"pattern": "\"b(?a)\\\\d+\\\\x4(?P<a>b)(?P=1)\"", "kind": "PatternError"}
+{"pattern": "\"(?a{1,s:[0-9\\\\s\\\\D]*\\\\A)*?[\\u00e0-\\u00fc.\\\\s]*?\"", "kind": "PatternError"}
+{"pattern": "\"(?(1))(?<=a|b)c(?i)a|(?s)ba*?*\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)\\\\1)c(?:a$){0,1}\"", "kind": ""}
+{"pattern": "\"(?m(?i)\\\\x41:((?s:\\\\b[\\\\w]\\\\u00e9[^A-Z0-9]|[^A-Z\\\\n0-9]{1,2}b?\\\\Z\\\\101??)(\\\\b\\\\B_)\\\\w)??(?s:b|(?s:\\\\Z|\\\\B\\\\U000000e9\\\\v|a{1,2}\\\\s[^\\\\w\\u00e0-\\u00fc]\\\\t)[\\\\W.]{,1}(?:\\\\S\\\\101[\\\\w][\\\\D]+?|\\\\.{2})b|\\\\b(?m:\\\\Z[^\\u00e0-\\u00fc]|\\\\f|[A-Z\\\\w][a] )(?s:\\\\101*?[\\\\]a-c])\\\\0))+?(?s:\\\\v+)(?s:[^0-9\\\\na-c]^(?m:([^-]|[\\\\na\\\\s]*\\\\D) .(?s:[a\\\\w^]{2,})+|\\\\B_(?:B+|\\u00e9{1,2}[A-Z]{2,}[\\\\d\\\\d]\\\\f{,1}|\\\\S{1,2})){1,2}[\\\\]\\\\]\\\\d]??|\\\\A(.\\\\W+a??|a+)\\\\r?){2,}[A-Z\\\\d]\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\d+a)a{,99999999999999999999999}\\\\Y\"", "kind": "PatternError"}
+{"pattern": "\"(?a)(?-i:a)(?(1))\"", "kind": "PatternError"}
+{"pattern": "\"(?m:\\\\b^\\\\u3000[^\\\\S]{2}[\\u00e9\\\\S]?|(?:[\\u00e0-\\u00fc\\\\d\\\\n]*?(?:\\\\b\\\\d|[a-c\\\\d]?\\\\Bb)[A-Z\\u00e0-\\u00fc\\\\]]\\u00e9|(?m:[^-\\\\d\\\\s]\\\\101{,1}|_\\\\v\\\\S{,1}\\\\s{,1}){1,2}(?s:^\\\\x41|\\\\Z\\\\a+?\\\\w*?\\\\W+)\\\\0|_)\\\\b(?:_(?:[\\u00e9\\\\D\\u00e0-\\u00fc]\\\\d[^\\\\n]|[.-\\u00e9]?\\\\r{1,2}[^a-c\\u00e0-\\u00fc.][A-Z])?(b|B+?)??(\\\\B[\\u00e9\\\\W\\\\s][^.a]\\\\u00e9| _\\\\S|\\\\r\\\\dB\\\\s)|[a\\u00e0-\\u00fc](?:^B) )|(?s:\\\\B(?m:^)|[^a-c\\\\d0-9](?:\\\\0\\\\u00e9?\\\\U000000e9)^) a){,1}1(?:_a\\\\w|\\\\x41[\\\\W\\\\D])\"", "kind": ""}
+{"pattern": "\"(?-z:a)a{4294967295}(?(n)a)(?P<n>b)\"", "kind": "PatternError"}
+{"pattern": "\"7(?<=(a)*)b\\\\1(a)a$\"", "kind": "PatternError"}
+{"pattern": "\"^(?s:[\\\\s(?x) a *\\\\]]??\\\\101\\\\w{,1})*\\\\Z^\"", "kind": ""}
+{"pattern": "\".[\\u00e9-\\u00fc](?i)a(?-i:b)C(a)(?<=(b)\\\\1)c\"", "kind": "PatternError"}
+{"pattern": "\"\\\\o(a)\\\\118\\\\H\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B\\\\C\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\u00e9(?i)a(?(99999999999999999999)a)(?m)\\\\Ab\"", "kind": "PatternError"}
+{"pattern": "\"(?m)\\\\Ab(?<=(a|bb)c)d(?-i:a)(?m)^$\"", "kind": "PatternError"}
+{"pattern": "\"\\\\.(a)(?<=(?(1)a|bb))c\"", "kind": "PatternError"}
+{"pattern": "\"(a)\\\\2[\\\\0]\\\\c(?-:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?La:b)()\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\D|[b\\\\s0-(?m)^a9]|[\\\\]]\\u00e9)(?s:\\\\b|(?s:(?s:\\\\W{,1}\\\\W+\\\\.)*?)|[\\\\]\\\\w.])\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\s\\\\Z+[\\\\(?a)[\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?=ab))c(a\\\\1)[\\\\18-9]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U000a?+000e9{2}[b]*[^\\\\da-ca-c]+\"", "kind": "PatternError"}
+{"pattern": "\"(?i)a|B(?i\\\\)a\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"{1}(?(01)a)(b)}\"", "kind": "PatternError"}
+{"pattern": "\"b(?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"?(?<=(a)*)b[\\\\U00000041]\"", "kind": "PatternError"}
+{"pattern": "\"(?a)x(?u:\\\\w)(a(?<=\\\\1))b()*\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\s.][^\\u00e0-\\u00fc(?-L:b)\\u00e9]{2,}(?s:.*[^.][\\\\d\\u00e9\\u00e0-\\u00fc]|a+)\"", "kind": ""}
+{"pattern": "\"[--a]a{x}\"", "kind": ""}
+{"pattern": "\"(?im[\\u0660-\\u0669]\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(\\\\t+?(?#(\\\\D[^-\\\\W])??|(?:\\\\.|\\\\s\\\\b[^.][^b]{2}|\\\\f)){2}(?s:(?:a{,1}B+?\\\\x41[^\\u00e9]|[^\\\\s\\\\S][^\\\\W][^\\\\w]|\\\\Z)[^\\\\w]|(?s:1[A-Z\\\\D][^\\\\n]\\\\b|[^A-Z\\\\d]??.)[\\\\S](?s:\\\\0??\\\\b\\\\d{2}|\\\\U000000e9[\\\\W]*\\\\B)(?:\\\\s??\\\\b)|\\\\w[\\\\]^\\\\W])(?s:([^^]*[^\\\\s]*?[\\\\W]|[^\\\\sA-Za]+?\\\\A\\\\b)\\\\A\\\\b|\\\\101\\\\B[\\u00e9\\u00e9b]{1,2}){2}[0-9\\\\d0-9]?|\\\\101(?:(?m:[0-9a-c][^0-9]|\\\\A\\\\u00e9\\\\b\\\\r{2})[\\\\W\\\\]](?:\\u00e9b\\\\x41{1,2}\\\\0|[A-Z][-]*\\\\w?\\\\v){2,})\\\\A)(?:\\\\u00e9\\\\B(?s:\\\\B|[^A-Z\\\\]]\\\\x41(?s:[^^\\\\n\\\\D]{1,2}\\\\U000000e9a\\\\B){2,}[^A-Z0-9\\\\s])|(?s:\\\\r??(?m:[\\\\wa-c\\\\n]\\\\b[^A-Z]+?\\\\A|a*\\\\Z| [\\\\S\\\\S-]\\\\a)(?:[\\\\n]*|\\\\A\\\\sb\\\\x41|\\\\101)??|[^A-Z\\\\w]{,1}[\\u00e0-\\u00fc\\\\S-](?s:[^.]{1,2}\\\\A\\\\b))|[a]\\\\u00e9.(?m:(?:[^\\\\na0-9][\\\\s]\\\\w[\\\\n\\\\w]|\\\\D[\\\\WA-ZA-Z][\\\\S\\\\n]+|\\\\a*?)|\\\\d(?:[\\\\w][\\u00e0-\\u00fc\\\\w\\\\D]{2,}|\\\\n.{2}[\\\\s\\u00e0-\\u00fc.][^-\\\\D0-9])\\\\f{1,2}|a\\\\.{,1}(?m:\\\\U000000e9\\\\101*?\\\\n+|\\\\d\\\\S\\\\W?[^^])))\"", "kind": "PatternError"}
+{"pattern": "\"a{1,\\\\C\\\\\\\\(?(00)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$){1,2}(?L)(?u)(?x)[a b]\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\[\\\\d\\\\w]B\\\\u00e9\\\\Z)(?m:(a*?|(?m:\\\\t?\\\\W[\\\\da\\\\s]{2,})[-]|\\\\0^\\\\s{2,})[^^.\\\\D]\\\\d??\\\\d|\\\\f[^-\\\\w]|[A-Z]*?(?s:\\\\f)(?:(?m:[^\\u00e9\\u00e0-\\u00fc]+|\\\\B\\\\u00e9|\\\\D??\\\\Z\\\\Z[\\\\d\\\\]]).|1|(?:\\\\v{,1}\\\\Za\\\\S+?)(?m:\\\\D[^b]*|b\\\\b^[^\\\\W]))(?:(?:\\\\W+\\\\s|\\\\b\\\\x41)([0-9]\\\\U000000e9{2,}[b]| ){,1}|[^\\\\Da-c\\\\d]_))??\\\\r*?\"", "kind": ""}
+{"pattern": "\"\\\\K\\\\f\"", "kind": "PatternError"}
+{"pattern": "\"(?i:a)*(?P<a.b>c)a$\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\u00e9[b])(b?m:_){2,}\"", "kind": ""}
+{"pattern": "\"(?i)a(?-i:b)C\\\\m[\\\\7]^\"", "kind": "PatternError"}
+{"pattern": "\"(?<=$)a(?-)(a)(?<=(?(1)a))c(?P<1a>b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b^\\u00e9(?s(?u)(?a)b:\\\\S(?s:\\\\Z\\\\A[^\\\\n](\\\\s+a[^\\u00e0-\\u00fc]\\\\x41)??|(\\\\D[^.]\\\\u00e9{,1}|[\\\\s]){2}[\\\\n]{2}[\\\\n\\u00e9\\\\]]\\\\v|1[0-9A-Z\\\\d][0-9^0-9]){2,}(?m:(1*?\\\\D){2,}[\\u00e0-\\u00fc]))\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?<=\\\\1)(?<=\\\\2))c$(?<=[ab]\\\\d\\\\w.)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Z+(?a(?<=ab|cd)e\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B\\\\101(?:)\"", "kind": ""}
+{"pattern": "\"\\udbff\\udfff\\n(?i)(?s)a.(?i:a)*\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\bus\\\\b(?x)a\\n\\t\\r\\u000b\\fb(?<=(?>a*))b(a)(?<=(?(1)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\]\\\\s(?=aA-Z]{2}\\\\.\\\\v[\\\\da]\"", "kind": ""}
+{"pattern": "\"a{1,2(?P<a-b>c)(?P<n>a)(?<=(?P=n))b(?>a*)b\"", "kind": "PatternError"}
+{"pattern": "\"(?ims)a\\\\Aa(a)?(?(1)b|c)|\"", "kind": ""}
+{"pattern": "\"((\\\\0?m:[\\\\W]|(.?\\\\v|[^\\\\D\\\\]\\\\S]\\\\Z[^\\\\n]{,1})??|[^\\\\na])|\\\\x41+)(?s:_\\\\0[\\\\d\\\\s][-]|(?:\\\\w)(?:[\\\\wA-Z]\\\\b(?:\\u00e9\\\\r^){2})[a-c]){1,2}\\\\W\"", "kind": ""}
+{"pattern": "\"{}a{,}{,}\"", "kind": "PatternError"}
+{"pattern": "\"(?(99999999999999999999)a)(?<=(a)(?(1)b|c))d\"", "kind": "PatternError"}
+{"pattern": "\"(?(?aL)b:[^0-9\\\\]]([\\u00e0-\\u00fc\\\\W^]*[^\\u00e0-\\u00fc]|[^\\\\n]\\\\d\\\\t(?m:[\\u00e9\\\\SA-Z]*\\\\w{2}\\\\n[\\u00e0-\\u00fc\\u00e0-\\u00fc\\\\D])+?))*[b\\\\s\\\\s]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\E(?i)k\"", "kind": "PatternError"}
+{"pattern": "\"(?u)(?-L:b)\\\\Q[\\n]\"", "kind": "PatternError"}
+{"pattern": "\"(?u)[^\\\\n\\\\d]\\\\101\\\\n\"", "kind": ""}
+{"pattern": "\"(?\\\\){}(?<=a{4294967294}a)b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a((?i)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:b[\\\\D[-a].\\\\n]?[\\\\S]{2}\\u00e9|\\\\f\\\\101+?\\\\B|\\\\Z.+?\\\\A)\\\\u00e9(?m:[-A-Z0-9]?\\\\w{,1}\\\\u00e9)*_\"", "kind": ""}
+{"pattern": "\"\\ud800()*\"", "kind": ""}
+{"pattern": "\"(?<=(a)(?=\\\\1))b(?P<a>b\"", "kind": "PatternError"}
+{"pattern": "\"B{1,2} \\\\(?( 1)a)(b)B\\\\r\"", "kind": "PatternError"}
+{"pattern": "\"(?x)(?-x:a b) c[^\\\\x00-\\\\U0010fffe]\"", "kind": ""}
+{"pattern": "\"(?u:\\\\w)[\\\\A](?x)a[#]b(?P<n>a)(?(m)b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A\\\\t{\\\\l2,}[\\\\D]\"", "kind": "PatternError"}
+{"pattern": "\"a\\udc00[^\\ud800]\"", "kind": ""}
+{"pattern": "\"a{1,4294967295}(?<=a|bc)d\\\\K\"", "kind": "OverflowError"}
+{"pattern": "\"^.\\\\d[^.A(?:)*-Z\\\\w]\"", "kind": ""}
+{"pattern": "\"a**(?#(a)\"", "kind": "PatternError"}
+{"pattern": "\"(a$)b(?(1))\"", "kind": ""}
+{"pattern": "\"[\\u00e9b]*[\\n]\"", "kind": ""}
+{"pattern": "\"(?x)a # b\\nc(?i)*\\\\101\\\\J\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?>a))b (?x)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v^\\\\0*[a-]\"", "kind": ""}
+{"pattern": "\"[\\\\w-][\\\\x1c-\\\\x1f](?-)a|+b\"", "kind": "PatternError"}
+{"pattern": "\"(?i)(?i)a^(?:a$){0,1}\"", "kind": ""}
+{"pattern": "\"\\\\.\\\\B(a)(?<=(b)\\\\1)c\"", "kind": ""}
+{"pattern": "\"(?x).\\ud800(?#a)\"", "kind": ""}
+{"pattern": "\"(a)(?<=(?(1)a))c(?P<a>b)(?P<a>c)a{1,2x}\"", "kind": "PatternError"}
+{"pattern": "\"(?m:\\\\b(?s).\\\\D?)\\\\W\"", "kind": "PatternError"}
+{"pattern": "\"[\\ue000-\\uffff][\\\\e](?<=(?!a*))ca{}\"", "kind": "PatternError"}
+{"pattern": "\"(?s)(?i)a.[\\\\b](?a)\\\\W(?<!a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\\\\"a\"", "kind": ""}
+{"pattern": "\"[\\\\d\\\\w]a{1,x}\"", "kind": ""}
+{"pattern": "\"(?m)(?-m:^)b[\\\\u0041](?<=a{2})b\"", "kind": ""}
+{"pattern": "\"\\\\x41(|a)*\"", "kind": ""}
+{"pattern": "\"\\\\u(?x)#}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\cZ\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\U0000\\\\a00e9|\\\\S\\\\s?){,1}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x85(?i)\\\\x41a{-1}(?>a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\C\\\\377[\\\\d-](?-x:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(a{1}{2}?:(?s:\\\\t{,1}\\\\t|1[\\\\s-]??\\\\n{2}).)\\\\t{2,}(\\\\v|(B[\\\\n]|.[\\\\s\\\\s]\\\\Z|[^a-c]*?\\\\d)\\\\x41\\\\U000000e9[\\\\]\\\\s\\\\S]|(?:[0-9a]{2,}[\\\\w].??|\\\\fb?b[^]|\\\\B\\\\W?)*?(?s:[^0-9a]B[\\\\n^-][\\\\d\\\\d\\\\S])[\\\\D\\\\s][^\\\\S])|(?s:\\\\Z\\\\w\\\\101\\\\D+?|^\\\\B\\\\.(?m:\\\\a\\\\d{1,2}\\\\x41|\\\\101*? |_+a\\\\v*? {,1})?|(?s:[\\\\s\\\\D]\\\\s\\\\S*|\\u00e9*?[\\\\d\\\\w\\\\w]{2,}|[a]{,1})?(?s:b|\\\\A\\\\f\\\\r+?[^])*\\\\a))[-0-9]+(?s:\\\\w[^^a-c^]|\\\\s??(?m:(?s:[\\\\D.]{1,2}){2}\\\\s[^a])[^\\\\W\\\\w])*?\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s)(?(1)a\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a^b\"", "kind": "PatternError"}
+{"pattern": "\"1\\\\U000000e9\\\\1(a)(?m:(?:\\\\d)\\\\101*?(?m:[.\\\\n]{2}\\\\d([\\\\W\\\\W]1*?)*)*?\\\\s??|b+?(?s:\\\\A(?:\\\\n\\\\101\\\\w[^\\\\S\\\\W])*[\\u00e9]|.*?|[A-Z\\u00e90-9]\\\\b){2,}|[\\\\na-c]\\\\u00e9)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\i(?L:b)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=)a{\"", "kind": ""}
+{"pattern": "\"\\\\s{2}[\\\\s\\\\(?imw]\\\\x41*(?s:\\\\r(?s:\\\\w\\\\d.)[\\\\S\\\\w\\\\n]+(\\\\101\\\\rb{2}\\\\W+?)|\\\\s*^)\"", "kind": ""}
+{"pattern": "\"\\\\K\\\\x4g\"", "kind": "PatternError"}
+{"pattern": "\"(?:)[\\n](?aL)b(?)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\v(?P<n>a)?(?(n)b|c){1,2}\\\\b\"", "kind": ""}
+{"pattern": "\"(?<=(a))\\\\1-a{x}a{1\\\\}\"", "kind": ""}
+{"pattern": "\"a)\\\\R(?(\"", "kind": "PatternError"}
+{"pattern": "\"(?s:[\\\\n\\\\]\\u00e9(?-i:a)]?_{1,2}[^\\\\n\\u00e0-\\u00fc\\\\]]\\\\v|\\\\f)(?m:\\\\a[\\\\]\\\\w\\u00e0-\\u00fc]\\\\t|[\\u00e0-\\u00fc\\\\s])+(?m:[0-9\\\\Wa]\\\\s([\\u00e9]{1,2}(\\\\s{,1}[A-Z^.]{,1}a?[\\u00e90-9])?\\\\r|(?m:\\\\S{2}\\\\W)[-\\u00e9\\\\s])\\\\D)+\"", "kind": ""}
+{"pattern": "\"+\\u00b2(?<=a?)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?:(?:a{4294967294}){4294967294}){4294967294})b(?x:#)a)b(?(99999999999999999999)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?<=a*)c)d\\\\B[b\\u00e9](?m:(\\\\v([^]|_*\\\\f)(?s:\\\\d*\\\\W|\\\\d\\\\D)|\\\\x41*?1*?(?m:\\\\U000000e9|\\\\w)\\\\x41|(?s:\\\\f[\\\\]\\\\d\\\\]]\\\\n|[\\\\]]\\\\x41{2,} |\\\\u00e9a{2,})[^\\\\sb]*)*(?:\\\\w(?:1|\\\\aB\\\\S^|[b\\\\d]+[\\\\sA-Z\\\\d]\\\\r)1(?m:[\\\\d]*\\\\b^1??)|[^\\\\]\\u00e0-\\u00fcb]{1,2}|\\\\.[^A-Z\\\\s](?m:[^a-c]|[^\\\\d])\\\\D??)|\\\\D??\\\\B(?s:\\\\b(?:[\\\\D].\\\\0)[\\\\nA-Z](\\u00e9[\\u00e0-\\u00fc0-9\\\\d]\\\\B|[^\\\\D\\\\sa-c]??\\\\a)+| (^\\\\B\\\\Z\\\\u00e9)(?s:\\\\t[0-9.-]{2,}_{2,}){1,2}\\\\r{,1})\\\\r){,1}\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a)a{1}?[\\\\9][\\\\d\\\\w]\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=(b)(?(2)b|c))d(?x)a{1, 2}\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A\\\\A(?m:[.ba\\\\b*]|(?:\\\\A\\\\B\\\\0|(?:\\\\b[ba-c]\\\\W[^a\\u00e0-\\u00fcA-Z]{2,})*?(?:\\\\b)(?m:\\\\101*b\\\\u00e9){2,}\\\\d|(?m:a[^\\\\d-]\\\\B\\\\a|\\\\.\\\\n[^^-b]))*(?m:\\\\f))[^\\\\]a-c]\"", "kind": ""}
+{"pattern": "\"(?P<a>\\\\E\\\\018\"", "kind": "PatternError"}
+{"pattern": "\"(?L)(?P<a>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a+)b(?s:\\\\s[a]*|\\\\0{1,2}|1)\\\\d(\\\\s\\\\0(?:\\\\A|(?m:\\\\B^[^\\u00e9a-c][a\\\\W]|\\u00e9*?\\\\0\\\\B\\\\w)[^a-ca]\\\\f))*?\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a))\\\\1(?x:a#b)(?-s:.)(?#[)]\"", "kind": "PatternError"}
+{"pattern": "\"a{4294967295}[\\\\400]\"", "kind": "OverflowError"}
+{"pattern": "\"\\\\a (?x)a\"", "kind": "PatternError"}
+{"pattern": "\"(*a)(?u:\\\\w)\\\\p\"", "kind": "PatternError"}
+{"pattern": "\"Z()*(?z)a\\\\j\"", "kind": "PatternError"}
+{"pattern": "\"\\\\S(?L:b)\"", "kind": "PatternError"}
+{"pattern": "\"a)(?x)[\"", "kind": "PatternError"}
+{"pattern": "\"(?x)a # b\\nc(?(1)a{4294967295}a{1,2}\"", "kind": "OverflowError"}
+{"pattern": "\"\\\\ab[\\ue000-\\uffff]\"", "kind": ""}
+{"pattern": "\"(?<=(?>a*))b(a)(?<=(?(1)a|b))c(?x)a(?#b)#c\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a))\\\\1(?P<a1a$(?#b)\"", "kind": "PatternError"}
+{"pattern": "\"a(?: \\\\Z\\\\101(?i-\\\\s:a)\\\\s)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A\\\\e[\\u00e9-\\u00fc]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\R[\\\\d-a]a|(?i)b(?P=a)(?P<a>b)\"", "kind": "PatternError"}
+{"pattern": "\"(?:((a\\udc00?m:[^\\u00e9][b\\\\]]\\\\a|\\\\v)\\\\.))_{2,}\"", "kind": ""}
+{"pattern": "\"(?a)[\\\\w][\\\\x41-\\\\x43]\"", "kind": ""}
+{"pattern": "\"(?(1)a)(a)\\\\1\\\\q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\01(?x)a\\\\#b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a))\\\\1(?P<a>b)\\\\1(?(0)a)\"", "kind": "PatternError"}
+{"pattern": "\"(?()a)\\\\N{}(?m)a$b\"", "kind": "PatternError"}
+{"pattern": "\" \\\\w\\\\D{,1}\"", "kind": ""}
+{"pattern": "\"()*\\\\x\\\\c\"", "kind": "PatternError"}
+{"pattern": "\"(?i-)(?i-)(?<=a{2}+)b\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-(?i-s)\\u00fc][^\\\\n\\\\]\\u00e0-\\u00fc]((\\\\.(?:\\\\t|\\\\v)\\\\Z|(?m:\\\\a\\\\r\\\\b\\\\A)\\\\.a+))*\"", "kind": "PatternError"}
+{"pattern": "\"(|)(?i-i:a)[\\\\101-\\\\103](?i-z:a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\g(?<b>a)\\\\E(?L:b)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\d\\\\]\\u00e0-\\u00fc](?:(a(?<=\\\\1))b[^\\\\n\\\\S]|\\\\a*?a[\\u00e0-\\u00fc-\\\\D]|((?m:[^0-9^]{2}\\\\n\\\\b))[A-Z-.](?:[^.\\u00e0-\\u00fc\\\\w](?:B\\\\.|\\\\x41\\\\S[^\\\\s][a\\u00e0-\\u00fc]??|.\\\\DB[\\u00e9\\\\S]){2,}[\\\\wA-Z]\\\\W|\\\\U000000e9)??\\\\U000000e9)+?(?m:\\u00e9??(?s:\\\\b\\\\Bb(?:[^\\u00e9a]B{,1}|\\\\Z|\\\\101?\\\\u00e9)+?)[^.]|[^.](?:^\\\\U000000e9[-A-Z]?){,1}(\\\\S|(\\\\U000000e9\\\\d\\\\v[\\\\S]|\\\\0{2}\\\\B\\\\w{1,2}|\\\\101+^)(\\\\B\\\\0[^.\\\\S]1|\\\\w*?\\\\A|[^\\\\]\\\\n][^.\\\\n-]??)\\\\101\\\\D|\\\\s??\\\\b\\\\v{2,})\\\\Z)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a++)b(?i)*\"", "kind": "PatternError"}
+{"pattern": "\"(?>a)*(?)+\"", "kind": "PatternError"}
+{"pattern": "\"a{1,2x}\\\\W*?(?:\\\\x41\\\\w\\\\101{1,2}(?:[\\u00e0-\\u00fc\\\\]]){,1}|[^^a-c]\\\\v[^\\\\S\\\\]])\"", "kind": ""}
+{"pattern": "\"(?!a)+\\\\\\ud800\\\\k\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"[a-b-c](?-:\\\\b*[\\\\B]\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-(?ims)a\\u00fc\\u00e0-\\u00fc]\\\\.{2}\\\\W?\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9-\\u00fc]a{4294967295}\"", "kind": "OverflowError"}
+{"pattern": "\"(?a)(?u)b(?P<\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a{4294967294}D(?:[^\\\\]b.](?m:\\\\u00e9?.{,1}\\\\B[b\\\\d])?|\\\\s(?:^\\\\t[^-a-c\\\\w]*?)(?m:[\\\\n0-9]{2,}\\\\s[^a]*){,1}[\\u00e0-\\u00fc])??\\\\t(?:[^0-9a\\\\S]*\\\\x41(?s:a|[^\\u00e9]\\\\A)*?)\"", "kind": ""}
+{"pattern": "\"[\\\\e](?i)|(?s)(?u)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)a(?i)(())\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?:((?P<a>b)(?P<b>c)?m:\\\\101|\\\\b {2,}\\\\U000000e9+?\\\\a{,1})1*?|[^A-Z\\\\S0-9][aa]\\\\w\\\\r+?)(?m:\\\\D\\\\S)*(?:(?:\\\\u00e91{1,2}[\\u00e9\\\\d\\\\D][a-c\\\\D\\u00e9])\\\\d|(\\\\B[^\\u00e0-\\u00fc^]*\\\\u00e9\\\\B)[a-c][^\\\\D](?s:b[\\u00e0-\\u00fc]*?\\\\Z[^0-9\\u00e9a]|\\\\f\\\\101))|\\\\B[^\\\\n\\u00e9])b\\\\s\\\\f{1,2}\"", "kind": ""}
+{"pattern": "\"(?<=(?P<n>a))(?P=n)${,}\"", "kind": "PatternError"}
+{"pattern": "\"(?m)\\\\Ab(?z)a\"", "kind": "PatternError"}
+{"pattern": "\"(?:(a)(?<=\\\\1)b.*?\\\\D?).?[-\\\\S\\\\n]\"", "kind": ""}
+{"pattern": "\"(?-)(?P<1a>b)\"", "kind": "PatternError"}
+{"pattern": "\"{,\\\\N{}(a)\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e0-\\u00fc][\\\\w][^\\\\0000-9\\u00e0-\\u00fc\\u00e9]\"", "kind": ""}
+{"pattern": "\"(a)(?(1)*)a{1_0}\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a)(?P=n))b((a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\r(?(?P<a>b(?P=a))s:[\\\\s]|([^\\u00e9]+?\\\\WB+?[b\\u00e9]|([^\\\\wa]{1,2}_[^0-9\\u00e9]*?|\\\\B\\\\b|[\\\\n]+?\\\\u00e9\\\\W\\\\U000000e9)[\\u00e0-\\u00fc]\\\\0+|[^.\\\\Wa-c])\\\\W?(?s:[\\\\S\\\\S]{,1}[\\\\d])+?|\\\\U000000e9(?m:(?:_[\\\\da]\\\\a{2,}\\\\w)??\\\\d\\\\b([ab\\\\W]{1,2}\\\\.[^\\\\n]\\\\A|\\\\bB|\\\\d){,1}))\"", "kind": "PatternError"}
+{"pattern": "\"(a(a)(?i)(?i)*\"", "kind": "PatternError"}
+{"pattern": "\"\\\\y(?(00)a)(?a\"", "kind": "PatternError"}
+{"pattern": "\"(?:\\\\101x#a[\\\\s^][^.\\\\]\\\\d]\\\\B|(?:\\\\B(\\\\a{1,2}[^\\u00e9\\\\]\\u00e0-\\u00fc]\\\\B)|(?s:[\\u00e90-9.]?|[^A-Z-\\\\]]\\\\D??.+|\\\\ta\\\\S*?)[b\\\\d\\\\W](?s:\\\\Ab*|1\\\\t[-b]\\\\S|b) |\\\\t)+\\\\a)??[\\\\D\\\\]a-c]\\\\D+\"", "kind": ""}
+{"pattern": "\"(a|b[^]^\"", "kind": "PatternError"}
+{"pattern": "\"\\ud800(?m:a$)a{1,2}\"", "kind": ""}
+{"pattern": "\"(a{1,4294967294}?s:(?s:(1.[^]?[-]|[b-\\u00e0-\\u00fc]*?|\\\\t)[^-0-9]{2,}(?s:\\\\B[\\\\na-ca]+\\\\n[\\\\]\\\\s\\\\s]|\\\\A\\\\b\\\\B\\\\Z|[\\\\Db].)(\\\\.|\\\\Za\\\\x41*?[\\u00e0-\\u00fc.a]*?|\\\\bB)|([A-Z\\\\d]{,1}[^\\u00e9\\\\dA-Z])\\\\s\\\\S(\\\\u00e9|[.]a[\\\\D\\\\n]){2,})??|(?s:\\\\W*\\\\A|(?:\\\\0?\\\\r\\\\b\\\\A|\\\\r\\\\s)([\\\\s]{2}|[\\\\s]\\\\v)(1{1,2}\\\\r\\\\0\\\\d|\\\\r|.{2,}\\\\S??)|(\\\\Z|\\\\v?\\\\Bb*|[0-9^]{2,})(?:[a^]?\\\\a+[^\\\\n])b{2})|[\\u00e0-\\u00fc^]+?a[\\\\D\\\\w]\\\\S)[^A-Z]\"", "kind": ""}
+{"pattern": "\"[\\ud800-\\ue000]\\\\1a\\udc00\"", "kind": "PatternError"}
+{"pattern": "\"(?i-(?P<)\\\\oa$$\"", "kind": "PatternError"}
+{"pattern": "\"^(?m:(\\\\g?m:[^\\\\S-]\\\\.)+?[a]{2}(?:\\\\b.[-0-9\\\\d]\\\\S??|\\\\0?|a[^a\\\\d\\\\n]1)+?|(?s:\\\\W_+?(?s:\\\\A))B+\\\\D(?s:[\\u00e0-\\u00fcA-Z])+|[-]*?[A-Z\\u00e9-]\\\\b\\\\s??)\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\u0041](a(?<=a{4294967294})b\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s:a)a(?#b)+c[\\\\e]\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?:[(?i\\\\]\\\\W\\u00e0-\\u00fc]{2,}[a-c]|[\\\\DA-Z0-9]\\\\Z))??\"", "kind": ""}
+{"pattern": "\"a{1,2x}(?P)(?au:b)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\100(?P<a>b)(?P=1)(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9\"", "kind": "PatternError"}
+{"pattern": "\"1a #b\"", "kind": ""}
+{"pattern": "\"(a)(?<=(?(1)a|b))c(|)(?P<a>b(?i)|(?s)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x4g\\\\C*(?_)\"", "kind": "PatternError"}
+{"pattern": "\"((?<!?:\\\\0{1,2}\\\\S((\\\\n*1\\\\W\\\\x41?|[\\\\s-\\\\d]{1,2}[^\\u00e0-\\u00fc\\\\s0-9]\\\\D{2,})+? \\\\t|\\\\d)*?\\\\A|^B\\\\b)\\\\W[a]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\811(?(1a)b)(?#(a)\\\\C\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>a)?(?(n)b|c)(?i\\\\)a(?P<a)>c)(?#a)*\"", "kind": "PatternError"}
+{"pattern": "\"[-a{1.A-Z]((\\\\W\\\\v{1,2})|(?m:^(?:\\\\D)+(^[^\\\\n]+?\\\\S+)(?:\\\\f{2,})|(?:[\\\\]\\u00e9]\\\\s{,1}|\\\\Z[^a\\\\d]\\\\s|[^-\\u00e0-\\u00fc]\\\\b\\\\B)*?(?m:_.|^\\\\A\\\\A^)[^\\\\W]|[\\u00e9A-Z-]{1,2})(?s:\\\\a*(?s:[-a-c][A-Z0-9]{1,2}\\\\f*|\\\\W)\\\\Z\\\\b)*?|(?s:(?s:\\\\D{,1}\\\\Z|\\\\d\\\\Z\\\\Z){2,}(?:\\\\s|[^.a][\\\\S]B[^a-c]{,1}){1,2}(?m:B?_[\\u00e0-\\u00fc\\\\]][\\\\s]|\\\\r[\\\\Wa-c])(?s:b\\\\S?|\\\\B\\\\f|[\\\\n0-9\\u00e0-\\u00fc]+?)|(?s:[\\\\s]?[^\\\\w\\\\]\\\\D]))[0-9]{1,2}[\\\\]a-c\\u00e9]?\\\\S)\"", "kind": ""}
+{"pattern": "\"(?|a)\\\\b*[a^](a)(?(1)*)\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P=a)(?!a[-a](?i) \"", "kind": "PatternError"}
+{"pattern": "\"[\\u00c9^\\\\Da^]*?\\\\D{2,}\"", "kind": ""}
+{"pattern": "\"(?P<a1>b)(?>a*)b7(?x)a\\\\#b\"", "kind": "PatternError"}
+{"pattern": "\"(?ms)^.a$a*+(?( 1)a)(b)\\\\\\\\\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B\\u00e9+?(?i)|(?s)\"", "kind": "PatternError"}
+{"pattern": "\"(?u)a{1(?P\\\\a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(0)a)[\\ue000-\\uffff](?x)#a\\\\\\nb\"", "kind": "PatternError"}
+{"pattern": "\"(?a{1, 2}s:\\\\D|(?s:(?s:[\\\\na]1?|\\\\a\\\\B\\\\S|[\\u00e0-\\u00fca-c\\\\W])*[\\u00e0-\\u00fc\\\\d][^]{2}|[\\u00e0-\\u00fc0-9A-Z][^]\\\\.|\\\\u00e9+)[a-c\\u00e0-\\u00fc\\\\D][^^\\u00e0-\\u00fc])\\\\f(\\\\B)?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\c(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9(?<=(?:)*)b\"", "kind": "PatternError"}
+{"pattern": "\"[^][\\\\B]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\1(a)[0-9\\\\D](?m:^\\\\b|[\\\\S\\\\s\\u00e0-\\u00fc](?s:[.].[\\\\n\\u00e0-\\u00fc]*?)\\\\a)([^.\\\\S.]{2}(?s:\\\\r{,1}[\\\\W\\\\w]+?|^(?:\\\\U000000e9a{2}\\\\b\\\\u00e9|[\\\\S\\\\Sb]*?[^\\u00e0-\\u00fc]+|[\\\\]a])[^\\\\W\\\\nA-Z]\\\\u00e9){,1}[\\\\n]){1,2}\"", "kind": "PatternError"}
+{"pattern": "\"(?P<\\\\w>b)a{1}+\"", "kind": "PatternError"}
+{"pattern": "\"(?i-i:a)(a(?<=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\x41_*?((?<=(a)(?(1)b|c))d?:_(?m:\\\\b\\\\b|(?m:\\\\u00e9??\\\\B[^\\u00e0-\\u00fcb\\\\d]|[a0-9]a|\\\\U000000e9)+|(\\\\S{2}\\\\D|\\\\B\\\\0+[\\\\D\\u00e9]\\\\W+)*?(?m:a\\\\w)(?s:[^\\\\w\\\\S\\\\w] )\\\\D)(?:[b\\\\D0-9]{2}(?s:\\\\x41[\\\\W\\\\d\\\\n]{1,2}\\\\w[\\u00e9\\\\]]|[\\u00e0-\\u00fcb-]?[^a-c\\\\D-]a[\\\\w\\\\S]?|\\\\.)(?:[\\u00e0-\\u00fc][^^]B?)){2,}\\\\n|\\\\U000000e9*\\u00e9*?|(?m:[\\\\W\\\\S]{,1}\\\\t{2,})?(?:[\\\\s\\\\s\\\\]]??))+?\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"(?#(a)\\\\x85\"", "kind": ""}
+{"pattern": "\"a{01}(?P=a)(?P<a>b)(?-i:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a)(?(1)b|c))d^\\\\t(?m:[\\\\w\\\\n\\\\w](?s:b\\\\w*?[^.\\\\w\\u00e0-\\u00fc]|\\\\B|B{2})+[0-9\\\\Db](?:(?m:[^a-c]b{1,2}\\\\U000000e9{,1}\\\\B|\\\\B1[^\\u00e9A-Z\\\\d]\\\\u00e9+?|[^\\\\s]){2}\\\\s))??\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U00110000(?<=(?=ab))c\"", "kind": "PatternError"}
+{"pattern": "\"(?#[)](?x) a|(?x)(?-x:#a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D{,1}^a$|\"", "kind": ""}
+{"pattern": "\"(a\\\\1)(?<b>a)(?|a)\"", "kind": "PatternError"}
+{"pattern": "\"(?(1)a)(b)\\\\A{2}\\\\477\\u00c9\"", "kind": "PatternError"}
+{"pattern": "\"(\\u00e9[\\\\n[a-]\\\\D{2,}|\\\\r(?:\\\\b|(?m:\\\\Z|\\\\D[^\\\\w\\u00e0-\\u00fc0-9]+\\\\B|^\\\\.{2,})(?m:[b]??[^a\\\\d][^-]|\\\\101\\\\S\\\\d\\\\b)|[^.0-9]\\\\w??(?: \\\\.)+?)\\\\B|(?m:(?m:\\u00e9\\\\101+?\\\\101+?|\\\\Z\\\\B|[\\\\]]b?\\\\a)\\\\B_??\\\\b)([^A-Za-c-][\\\\d\\\\S]\\\\b\\u00e9|[^-]|[b\\\\w](?:\\\\U000000e9\\\\u00e9{,1}[a])\\\\W)[^\\\\n]((?m:\\\\w|[\\\\Sa-c]\\\\v[\\\\S][^a-c]{2}|[a\\\\w-][\\\\n]*?\\\\b)( )*\\\\0\\\\x41{2}|(?:[\\u00e9]??|\\\\Z[a-c-])(a{2,}[\\\\]\\\\D]\\\\U000000e9??)(?:\\\\v+?[^\\\\S^-]?\\\\Z|\\\\v){2}B|[\\\\s]))[\\\\s]\"", "kind": ""}
+{"pattern": "\"a|*(a))\"", "kind": "PatternError"}
+{"pattern": "\"(?im-m:a)(?x) (?i)a(?x)( ?:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?:(?s:^b(\\\\U(a)(?<=(b)\\\\2)c000000e9a+?|\\\\Z[\\\\d\\u00e9]|\\\\D{2}[\\\\]a]b)\\\\n|[\\\\W](?s:[\\\\W]+[\\\\S\\\\W])b+|(\\\\a{2,}\\\\S*[0-9])\\\\0*\\\\Z)[\\\\D\\\\n]{2,}|[\\\\W-]|\\\\x41\\\\W[^\\\\dA-Z]\\\\U000000e9)(\\\\Z|\\\\w[a-c])\"", "kind": "PatternError"}
+{"pattern": "\"(?ai)ka{1}?(a)(?(1)*)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a++)b(?<=a|bc)d\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U00(?P<0000e9+?(?:[\\\\n.A-Z])+?[a]\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\18-9](?x:a#b)c#\"", "kind": "PatternError"}
+{"pattern": "\"(?\\\\)[\\\\b][\\\\7](?<=(a)(?<=(b))\\\\1)c\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d[(?<=(?!a*))c\\u00e0-\\u00fc\\\\D][b]*(\\\\d\\\\v(?:(\\\\w*|[0-9\\\\d]\\\\b\\\\x41{,1}|\\\\f{,1}[\\u00e0-\\u00fc-\\\\w].{,1}\\\\t{1,2})|(\\\\r|\\\\r+[^\\\\d\\u00e0-\\u00fc^])\\\\d[0-9][a-cb]|\\\\d(?s:\\\\d[\\\\]0-9] ??\\\\b){1,2}\\\\.)){2}\"", "kind": ""}
+{"pattern": "\"(a)(?<=(?(1)a|b))ca(?x) a *[\\\\b]\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a b)c d(?x)a\\n\\t\\r\\u000b\\fb\"", "kind": "PatternError"}
+{"pattern": "\"[(a$)b^a.A-Z]\"", "kind": ""}
+{"pattern": "\"(?P<>a)(?P\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b(?P=a\"", "kind": "PatternError"}
+{"pattern": "\"b(?:a)\\\\A\\\\w\"", "kind": ""}
+{"pattern": "\"a(?#b)+c(?a)(?u)b[\\u0660-\\u0669]\"", "kind": "PatternError"}
+{"pattern": "\"(?-ims:a)(?<!{,(?P<n>a)(?<=(?P=n))b\"", "kind": "PatternError"}
+{"pattern": "\"([^\\\\W\\\\S](?m)(?-m:^)b\\\\a{1,2}\\\\S(?s:[-]\\\\A[^b^]|\\\\S?[a]\\\\b[^\\\\w]|\\\\b\\\\d??[0-9\\\\S\\\\W])|\\\\b(\\\\S*|1+(\\u00e9+?\\\\s??[0-9]+)[\\\\]\\\\]\\\\n]+?\\\\w|\\\\f[.\\\\W]{1,2}(\\\\a??[^\\\\W][\\\\d\\\\]\\\\D]*?[-\\u00e0-\\u00fc]))(?:(?:[\\\\].]{,1}[.][^\\\\d\\\\s]*?|[^\\u00e9a][\\u00e0-\\u00fca-c])*?\\\\U000000e9??\\\\x41|(?:[^\\\\s\\\\d])\\\\b|\\\\D{1,2}(?:\\\\B[b-\\\\s]\\\\S[\\u00e0-\\u00fc\\\\w]{2}|b??|_\\\\s+?\\\\A)*?\\\\a)(?:(?s:\\\\u00e9)[A-Za\\\\D] ?|^(.\\\\B)[\\u00e9a-c]|(?:\\\\W|\\\\Z\\\\W)+?[b]))\\\\n\\\\0\"", "kind": "PatternError"}
+{"pattern": "\"a #b(?<=(?:a{65536}){65536})b\"", "kind": "PatternError"}
+{"pattern": "\"(a\\\\1)[]](a\\\\1)[\\\\x1c-\\\\x1f]\"", "kind": "PatternError"}
+{"pattern": "\"[-a{1,4294967295}0-9]{1,2}(?s:((?m:\\\\s*?|^[^\\u00e9\\\\d\\\\S]*?\\\\.+?\\\\W|\\\\0)\\\\u00e9+\\\\A|[^\\\\s]|\\\\U000000e9 \\\\w)*\\\\D(\\\\x41(^|[^\\\\D.\\\\w]|\\\\A)??(?:\\\\d\\\\Ba{2})\\\\n|\\\\f {1,2}|\\\\d+)\\\\Z)\"", "kind": ""}
+{"pattern": "\"a ba{,2}\"", "kind": ""}
+{"pattern": "\"\\\\9(?<=a+)b(?u)\"", "kind": "PatternError"}
+{"pattern": "\" (?i:a\\\\A((\\\\d(?m:a\\\\W[\\\\S\\\\S.]\\\\b|\\\\v))+|\\\\W(?:[0-9\\\\w\\\\n]{1,2}\\\\B|(?:\\\\b\\\\B\\\\W+?)\\u00e9(?s:\\\\Z[b\\u00e9^] [^\\\\s\\u00e9\\\\D]|a?\\\\U000000e9*?\\\\Z|\\\\w[\\\\d.][\\\\D^\\\\s])[\\\\n]{2}|\\\\S??[\\\\W]+\\\\b\\\\b)+?\\\\r{1,2}\\\\B|[^\\u00e0-\\u00fc^\\u00e0-\\u00fc][^\\\\n\\\\n]{,1}[\\\\W\\\\]]*?)+?\"", "kind": "PatternError"}
+{"pattern": "\"(?P<>a)(?a(?s)(?i)a.(?<=(a)(?=\\\\1))b\"", "kind": "PatternError"}
+{"pattern": "\"(?x:a#b)a(?i)\"", "kind": "PatternError"}
+{"pattern": "\"[^\\\\S\\u00e9ba-c]?[A-Z^\\\\s]+?\"", "kind": ""}
+{"pattern": "\"(?:)*a|(?x)#[-a]\"", "kind": "PatternError"}
+{"pattern": "\"(?i)[^A](?i)[^A]a|(?i)b\"", "kind": "PatternError"}
+{"pattern": "\"(?(0)a)[^b](?m:^\\\\0|(?s:_)*)\\\\n\"", "kind": "PatternError"}
+{"pattern": "\"\\\\V(?P<_1>b)\\\\e\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?i:a))b(?(1\\\\K\"", "kind": "PatternError"}
+{"pattern": "\"\\\\w{1,a{1x}2}\"", "kind": ""}
+{"pattern": "\"a{,}{,}a*+*\"", "kind": "PatternError"}
+{"pattern": "\"(?<=.)b\\\\f(?<=(?!a*))c()*\"", "kind": ""}
+{"pattern": "\"\\u00e9\\\\q\"", "kind": "PatternError"}
+{"pattern": "\"\\\\r(?<=(a)(?<=(b))\\\\1)c(?\"", "kind": "PatternError"}
+{"pattern": "\"(?a)(?#a))([\\\\377]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Ab(?P>a)\\\\B[^A-Zaa]{2}\"", "kind": "PatternError"}
+{"pattern": "\"(?-x:a)#a$ba++\"", "kind": ""}
+{"pattern": "\"(?<=(?P<n>a)(?P=n))b[\\\\x4]\"", "kind": "PatternError"}
+{"pattern": "\"B{2}[--a]\"", "kind": ""}
+{"pattern": "\"(?(1[[:alpha:]]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Q(?P<_>b)\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A\\\\u\"", "kind": "PatternError"}
+{"pattern": "\"a$\\\\Z(?(1)a|(?:b|c))(d)\"", "kind": ""}
+{"pattern": "\"(a)(?<=(b)(?(2)b|c))d(?<=(?!a*))c(?m)^a\"", "kind": "PatternError"}
+{"pattern": "\"1{,1}(\\\\\\\\377S\\\\b)\"", "kind": ""}
+{"pattern": "\"a{,}{,}(?<=^)a\"", "kind": "PatternError"}
+{"pattern": "\"(?aa)b\\\\U\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a\\\\Z(?i)a|B\"", "kind": "PatternError"}
+{"pattern": "\"(?im-(?#a[.]\"", "kind": "PatternError"}
+{"pattern": "\"(?x)#a\\\\\\nbx#a\\\\Z+\"", "kind": ""}
+{"pattern": "\"(?s:(?( 1)a)(b)\\\\d\\\\Z(?m:(?m:\\\\B|\\\\v??|\\\\b[^a\\\\W]\\\\W[^\\\\D]??){2}\\\\t_(?s:[^\\\\n])*)[^0-9\\\\da]{2})((\\\\S)\\\\f{1,2}(?s:(?m:\\\\B\\\\u00e9^[\\\\n^]|\\\\s{1,2}\\\\A[\\\\]]{1,2}[\\\\]-]){1,2}\\\\b(\\\\w*|a\\\\b|[a-c\\\\]a])[^b\\\\d]{2,}|(?:\\u00e9[\\\\s-A-Z]\\u00e9){2}|\\\\t (?:\\\\D[\\\\s\\\\n^]\\\\w_*|[^\\\\n\\\\n\\\\S]{1,2}b[\\\\S]*?)*^)+?|\\\\a[\\\\n](?:(\\\\n[b.]??\\u00e9[\\\\D\\\\S\\\\w]*)??(?:\\\\Z\\\\D[\\u00e9\\\\S]|\\\\d\\\\f)\\u00e9)+)[\\\\d\\u00e0-\\u00fc\\\\s]+?\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"\\\\Aa_\"", "kind": ""}
+{"pattern": "\"(?<=a*)b(?<=a{2})b\"", "kind": "PatternError"}
+{"pattern": "\"1(?<=(?:){3,})b\"", "kind": ""}
+{"pattern": "\"(?<=a{4294967294}aa)b(?<=(?P<n>a)(?P=n))b(?>a*)b(?i)[^A]\"", "kind": "PatternError"}
+{"pattern": "\"a|(?#b)(?:a$)*\"", "kind": ""}
+{"pattern": "\"(?s:([^^(?i)(?i)a\\\\w\\\\w]){2,})b ([-b\\u00e0-\\u00fc]+?(\\\\b(?s:\\\\U000000e9[-\\\\W][a\\\\w.]\\\\x41|[\\\\w-]+.a+\\\\b)+\\\\t|\\\\b([\\\\D.\\\\]]?|\\\\b^\\\\S^)(?s:\\\\0))( )\\\\r+){2}\"", "kind": ""}
+{"pattern": "\"\\\\378(?<=(a)\\\\1)b[\\\\378]\\udbff\\udfff\"", "kind": "PatternError"}
+{"pattern": "\"(?:[\\\\A]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\a??(?a)\\u00e9\"", "kind": "PatternError"}
+{"pattern": "\"(?!)\\\\N{(?xi)A#ba b\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?=ab))c(?<=(?:a|bc){0})b(?im-_\"", "kind": "PatternError"}
+{"pattern": "\"(?:((?-m:^b)^B{2,}^){1,2}(?m:[b]+|\\\\Z)|(?m:(?s:^\\\\0\\\\f*?\\\\v|[-]{2})[^-\\u00e0-\\u00fc]|[\\\\]\\\\]]+?)\\\\b[\\\\w-\\\\n](?s:(?:^\\\\t{2,}\\\\U000000e9|\\\\s|\\\\B\\\\x41\\\\101)??\\\\101|[b]{1,2}))[\\\\d\\\\S]\\u00e9(?:(?m:\\\\s(?s:[\\u00e0-\\u00fc\\\\S\\u00e0-\\u00fc].|[\\\\]\\\\]][\\\\da^])[^\\\\n\\\\w]{2}|[0-90-9])(?:\\\\0??(?m:\\\\b\\\\x41{1,2}[\\\\Wb\\\\d]|.))[\\\\]a-c])\"", "kind": "PatternError"}
+{"pattern": "\"\\\\R{,\\\\e(a)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"\\\\N\\\\l\"", "kind": "PatternError"}
+{"pattern": "\"(?(?()a)m:\\\\0[a^\\\\d]\\\\r+?(?:[\\u00e9]{,1}(?m:\\\\s*[A-Z.]\\\\n+?|\\\\Z[\\\\s\\\\n])+?\\\\B|\\\\r(?m:\\\\U000000e9\\\\s)|\\\\D(?s:\\\\x41\\\\d1\\\\t*){2})|\\\\t1*?|a[a-c]\\\\u00e9[\\\\]])(?:(?:(?:\\\\t\\\\Da*?).){,1})(\\\\n[\\\\W\\\\n\\u00e0-\\u00fc]*?((?m:\\\\U000000e9*?b\\\\D){2}.(\\\\f){2}|\\\\101*) )\"", "kind": "PatternError"}
+{"pattern": "\"a{4294967294}(?>)(?-a:b)\\\\1\"", "kind": "PatternError"}
+{"pattern": "\",{\"", "kind": ""}
+{"pattern": "\"(?:(?:b[^\\\\[\\ue000-\\uffff]]]{,1}(?:\\\\vB)+?\\\\n*|\\\\v(\\\\101{2}.[^\\\\n\\\\w]\\\\t|\\\\b\\\\s{2}\\\\b\\\\x41|\\\\101b\\\\B[^])\\\\b[^]{1,2}|\\\\f{,1}\\\\d+)|b|[\\\\W](?s:\\\\101*(?:\\\\w\\\\Z.{2,}[\\u00e9]{2,}|\\\\A)\\\\101*?\\\\f)(?:(?m:\\\\s[^\\\\W]B[^]??|\\\\.\\\\t)+(?:\\\\B\\\\w+?[-])|(?s:\\\\f{,1}\\\\0))(?m:[\\\\w\\\\S][\\\\wb-]*?^|\\\\b[.a\\\\D]\\\\A|[\\u00e9]{2}\\\\S+B))\\\\D\"", "kind": "PatternError"}
+{"pattern": "\"a{4294967295}\\\\J[\\\\x1c-\\\\x1f]\"", "kind": "OverflowError"}
+{"pattern": "\"[\\\\b]\\u00b2(?au)b(?i-s)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A(?a)\\\\bus\\\\b\"", "kind": "PatternError"}
+{"pattern": "\"\\\\1(a)\\udbff\\udfff\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"\\u00e9(?(?a)[\\\\w]s:1\\\\B(?m:\\\\S??){,1}[a-c]?)[\\\\w]*(?:[.\\u00e9\\\\s]+?)\"", "kind": "PatternError"}
+{"pattern": "\"(?u)\\\\w|a\\\\E(?m)a$\"", "kind": "PatternError"}
+{"pattern": "\"a{2,1}$\"", "kind": "PatternError"}
+{"pattern": "\"([\\ue000-\\uffff]?s:[\\\\]-]+?\\\\S((?s:[\\\\n]|\\\\Z[\\\\w-]\\u00e9+?|\\\\t)\\\\f*(?m:\\\\W|\\\\v??) |B(?:[^b\\\\D0-9][\\\\w\\\\w]\\\\W|\\\\v*\\\\W{2,}\\\\B|_)([\\\\D]+\\u00e9+b{1,2})[\\\\w]|\\\\a[^\\\\d\\\\n\\\\D]\\\\W(?m:\\\\f{2}\\\\s\\\\b|[^.-.][a-ca-cA-Z][^\\u00e9]{2}|\\\\Z\\\\S{,1}\\\\B))*?)\\\\v{2,}(?m:(?:b{1,2}|\\\\n??){2,}^|(?m:a|\\\\u00e9\\\\w[^\\\\d0-9]\\\\0{1,2}|[a\\u00e9])*)(?m:[0-9\\\\d^][^\\\\D](?m:\\\\.{2,}|(^\\\\f|[^\\\\]\\\\S\\\\S])[\\u00e90-9][\\\\d\\\\s\\u00e0-\\u00fc]*?|b(?m:\\\\D{1,2}|^)){1,2}(?:(?s:[^^]\\\\b\\\\B)+(?s:a|\\\\W\\\\Z[\\\\D\\\\s\\\\W]{2}B{,1}|\\\\w\\\\a[A-Z\\u00e9])^|\\\\0{2,}(?s:\\\\u00e9+?^\\\\x41[A-Z]|\\\\B\\\\B)|\\\\.\\\\r[\\\\Da\\\\n])|[\\\\S.\\\\W])\"", "kind": ""}
+{"pattern": "\"(?P<>a)\\\\v\"", "kind": "PatternError"}
+{"pattern": "\"[()](?P<a>b\"", "kind": "PatternError"}
+{"pattern": "\"((?s:\\\\B[(?<=(a)(?<=(b))\\\\1)c^a]{1,2}[\\\\dA-Z.])*|[0-9]\\\\W[\\\\n\\\\]]{,1}|[\\\\d]+?\\\\0 \\\\s*)*?\\\\t{1,2}[A-Z\\\\d]\"", "kind": ""}
+{"pattern": "\"(?(1)a)*\\\\_[a\\\\(?x)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D[^\\ud800](?<=(?P<n>a))(?P=n)a**\"", "kind": "PatternError"}
+{"pattern": "\"(?s:\\\\n*?[^0(?x)a[#]b-9-])(?m:\\\\W{2,}|\\\\b|\\\\101^(?m:\\\\d.\\\\u00e9|\\\\w+\\\\f[a-c\\\\D])(?:(?s:\\\\W_|\\\\0\\\\n*?1{2}[\\\\wa]{,1})|(?:[^-\\\\Wa]+?[.\\\\S]{1,2}|\\\\b\\\\.{2}[^a\\\\S\\u00e9]{2}\\\\u00e9|\\\\b\\u00e9{2})\\\\b(?m:\\\\.{2}.\\\\A)|(?s:\\\\f|^1?\\\\S{2,}[^\\\\S]??){2,}(?:[^\\\\D\\\\S]*?[^0-9]\\\\a[\\u00e9\\\\s\\\\w])))(?s:\\\\Z((\\\\Z[A-Z-]{1,2}\\\\0^)\\\\D|\\\\w[\\\\s](?:[-\\\\s]?\\\\a[\\\\n\\\\]]|\\\\b[^.-\\\\]])(?m:\\\\a+?\\\\B[\\\\S\\u00e9\\\\D]+?1{,1}|\\\\.+|[\\\\Wa-c\\\\S][A-Z]{,1}\\\\.*?)?)|(?m:.)+(?s:(?s:\\\\D|\\\\W)*?)\\\\B)(?m:\\\\D*[.]\\\\n{,1}[\\u00e0-\\u00fca]|\\\\B[^.\\\\D]{,1}(?s:\\\\101*?\\\\Z\\\\a*?|[^.]\\u00e9)|[\\\\]-](?s:\\\\s\\\\S+1|\\\\b([0-9]\\\\W+?\\\\A|[aA-Z\\\\n])[\\\\d\\\\w])a(?s:(?s: \\\\S?_|[^]|\\\\n\\\\U000000e9+?\\\\S)\\\\101|\\\\B(?s:\\\\ZB[b]\\\\w)))\"", "kind": "PatternError"}
+{"pattern": "\"[a^](?<=a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\\\\r(a)(?(1)*)(?P<n>a)(?<=(?(n)a|b))c(?(-1)a)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U000000e(?<=a{2}+)b9+\\\\U000000e9??\\\\B\"", "kind": "PatternError"}
+{"pattern": "\"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\\\11_\"", "kind": "PatternError"}
+{"pattern": "\"\\\\s[\\\\\\\\01\"", "kind": "PatternError"}
+{"pattern": "\"B\\\\v(?m:\\\\\\ud800\\\\S\\\\w{,1}\\\\b(?:\\\\t[^a-c][\\u00e9aA-Z]?\\\\b)*?)\\\\n\"", "kind": ""}
+{"pattern": "\"\\u0663(?x) (?i)a[a^]\"", "kind": "PatternError"}
+{"pattern": "\"\\\\M(?-a:b)(?-(?)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(||?s:(?m:\\\\r|\\\\v(?m:\\\\w\\\\A[-\\\\nb][a-c]*?|.[A-Z\\\\]]*[b]{2}\\\\101*?))[^0-9]|\\\\s{,1}(?:\\\\W|1)){2}(a(?:[^\\\\d-A-Z]{,1}^(?m:[^a-c]|.\\\\s.)?|\\u00e9\\\\Z)+?\\\\n{1,2})\"", "kind": "PatternError"}
+{"pattern": "\"a|(?i)ba{1}++\"", "kind": "PatternError"}
+{"pattern": "\"(?<=a{4294967294}a)b(?m:^)b\"", "kind": ""}
+{"pattern": "\"\\\\x41{2,}[\\\\b]\\\\U000000e9_*\"", "kind": ""}
+{"pattern": "\"(?>a|ab)c\\\\-a*+(?u)\"", "kind": "PatternError"}
+{"pattern": "\"(?=a)ba{1,2x}|(?i)aa\"", "kind": "PatternError"}
+{"pattern": "\"(?s:(?(?<=(?:a{65536}){65535})b:\\\\S\\\\W??[^\\\\n]|(?:B\\\\a[\\\\s]{2}[a-c]{2}){2}[a-c\\\\W^][\\\\s]){2,}\\\\W\\u00e9[ba-c]{2,})\"", "kind": "PatternError"}
+{"pattern": "\")a(?#)b\"", "kind": "PatternError"}
+{"pattern": "\"(?ia:K)()*\\\\t(?im\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D(?:a$|b)\"", "kind": ""}
+{"pattern": "\"(?<=(a)\\\\1)b\\\\018\\\\181\"", "kind": "PatternError"}
+{"pattern": "\"(?i-:\\\\u004(?#a)(?a)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"\\\\d\\\\Z(?<=(?(1)a|b))c\"", "kind": "PatternError"}
+{"pattern": "\"(a|b)(?|a)(?x)a\\n\\t\\r\\u000b\\fb\"", "kind": "PatternError"}
+{"pattern": "\"[a-b-c]^+\"", "kind": "PatternError"}
+{"pattern": "\"\\\\D\\\\U000000e[\\ud800-\\ue000]9\\\\f\"", "kind": "PatternError"}
+{"pattern": "\"\\\\C|(?i)a\"", "kind": "PatternError"}
+{"pattern": "\"(?-:a)(?u:\\\\w))\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b(?<=(?:a{65536}){65535})b\"", "kind": ""}
+{"pattern": "\"(?<!^\"", "kind": "PatternError"}
+{"pattern": "\"(?z)a(?(1)a|b|c)(d)[\\\\377]\"", "kind": "PatternError"}
+{"pattern": "\"[\\u00e9^A-Z](?:[\\u00e9\\\\1(a)]\\\\U000000e9[bb])[A-Z][^\\\\W\\\\]]\"", "kind": ""}
+{"pattern": "\"(?ia:K)(?m)\\\\Ab\"", "kind": "PatternError"}
+{"pattern": "\"(?=)(?>a\\\\ a\\udc00\"", "kind": "PatternError"}
+{"pattern": "\"\\\\b(?_)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\t(?<=ab|cd)e(?ai)k(?x)# (\\na\"", "kind": "PatternError"}
+{"pattern": "\"(?x)[a b](?<=(?>a))b\"", "kind": ""}
+{"pattern": "\"\\\\f\\\\r{2,}[(a|b0-9^\\u00e9]\"", "kind": ""}
+{"pattern": "\"a?*(?<=a{2}+)b\"", "kind": "PatternError"}
+{"pattern": "\"(?a)\\\\W\\\\\\u00e9(?i-)\"", "kind": "PatternError"}
+{"pattern": "\"^(?(?ms)^.a$m:.{2,}\\\\t{2}|\\\\B(?m:\\\\x41\\\\s[^\\\\sa-c.](?s:\\\\n{2}\\\\.B??1){2,}|\\\\Z)??(?s:\\\\a{2,}))*?\"", "kind": "PatternError"}
+{"pattern": "\"(?im\\\\\\\\(?-ims:a)\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(a|b)c)da|*(?x)a (?# b) c(?i)\\\\x41\"", "kind": "PatternError"}
+{"pattern": "\"\\\\r(?m:(?-u:b)(?s:(?:\\\\t[^a-c\\\\d0-9]\\\\w?|\\\\s[\\\\D]*)\\\\Z.|[^a0-9]+?[^a]B?)+[.\\\\D\\\\w]+?|\\\\B)^\\\\a\"", "kind": "PatternError"}
+{"pattern": "\"[\\\\U00000041](?i)*(?-u:b)(a)\\\\10\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u3000(?i) [a^]\"", "kind": "PatternError"}
+{"pattern": "\"[^\\u00e9\\u00e90-9]\\\\U0000004\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$)?[(?<=(a|bb)c)d(a)?(?(1)b|c)\"", "kind": "PatternError"}
+{"pattern": "\"x#a\\\\s(?P<a>b)(?P=1)\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U000000e9((?|a)?s:(1+(?:\\\\w\\\\W[\\\\n]{2,})(?:\\\\t*.[\\\\]a])+\\\\U000000e9|(?s:\\\\Z\\\\t*[\\\\d\\\\w]+?[.]+?|.[\\u00e9]|\\\\S) +?)+){,1}\\\\s\"", "kind": "PatternError"}
+{"pattern": "\"(?i-s)(?<=a|b)c(?|a)a*+*\"", "kind": "PatternError"}
+{"pattern": "\"(?P=a(?( 1)a)(b)\\\\E\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\x85(?s:(?m:[b\\\\D\\\\]][b.]\\\\f[^\\\\]a]|a{,1}[a0-9][\\\\W.\\\\]]){,1}\\\\W(?:\\\\s[^\\\\w]1?)+?|(?:[^b\\\\]][\\\\W\\u00e9\\u00e0-\\u00fc]\\\\0{1,2})B\\\\w|B*\\\\D*(?m:\\\\A[\\\\]a-c].*?[^\\\\d]))*)b{2,}\\\\f\"", "kind": ""}
+{"pattern": "\"[\\\\8](?(1))\\\\378\\\\V\"", "kind": "PatternError"}
+{"pattern": "\"[a$]b(?<=(a)(?(1)b|c))d\"", "kind": "PatternError"}
+{"pattern": "\"[A-Z\\\\O\\\\]-]?\"", "kind": "PatternError"}
+{"pattern": "\"(?i[^\\u00e9]\\\\178\"", "kind": "PatternError"}
+{"pattern": "\"(?:a$|b)c\\\\1(a)a{1,x}\"", "kind": "PatternError"}
+{"pattern": "\"(a)(?<=\\\\1)b[A-Zb.]??(?:(?s:^|[\\\\nA-Z.]*?\\\\s+?|B??\\\\s{1,2}){2})\\\\f{2,}\"", "kind": ""}
+{"pattern": "\"a|(?i)b(?<=a)(?-x:a)(?a:\\\\w)\\\\w\"", "kind": "PatternError"}
+{"pattern": "\"(?P)\\\\100(?-a:b)\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\B[[a-]^-\\\\S])^\"", "kind": ""}
+{"pattern": "\"(?x)[a b]a{4294967294}(?a)x(?u:\\\\w)(?<=()*)b\"", "kind": "PatternError"}
+{"pattern": "\"+(?<\"", "kind": "PatternError"}
+{"pattern": "\"\\\\A[(?i-)b]*\"", "kind": "PatternError"}
+{"pattern": "\"(|a)*\\\\O[$][-a]\"", "kind": "PatternError"}
+{"pattern": "\"(?<=(?P<n>a)(?P=n))b\\\\U0000004(?:a$|b)(?=)\"", "kind": "PatternError"}
+{"pattern": "\"(?s:[^^a(?()b]\\\\r{,1}[\\\\sa-]??(?:[A-Z\\\\w]?(?m:\\\\b^\\\\W[0-9a\\\\S]|\\\\Z[a])[\\\\w\\u00e0-\\u00fc0-9]|\\\\a|[^ba]\\\\f*))\\\\r[^\\u00e0-\\u00fc\\\\D]\"", "kind": ""}
+{"pattern": "\"(?P=(?i)[^A][\\\\r\\\\n]\"", "kind": "PatternError"}
+{"pattern": "\"[^](?m)\\\\Ab(?<=a{4294967294}a)b(a)(?<=(?(1)a))c\"", "kind": "PatternError"}
+{"pattern": "\"(?m:b[\\u00e9(?x) a]|\\\\s\\\\.*|_?B)\\\\B(?m:(?:\\\\s+?)+?(?m:(?s:\\\\f[^bA-Z])| )*?\\\\Z|(?:(?:[.][\\\\]0-9A-Z]{1,2}\\\\d+?\\\\0|\\\\B\\\\t{,1}|\\\\S+_+?)|[\\\\]]\\\\r{1,2}\\\\t)a[^\\\\Da-c]|((?s:a|[A-Z][-]*?){,1}|\\\\A)?[^\\\\w\\\\]][^\\\\w\\\\W]*?)\"", "kind": ""}
+{"pattern": "\"\\\\E,\\\\N{}(?=\"", "kind": "PatternError"}
+{"pattern": "\"(?P< a>b)(?-i:a)\\\\1(?<=\\\\b)a\"", "kind": "PatternError"}
+{"pattern": "\"(?m:\\\\d(?:(?s(?<=a)*:[^\\\\W]+?){2}\\\\.\\\\b\\\\Z)(\\u00e9_\\\\s*)+([A-Z]+\\\\S_\\\\d|a(?:[a-c\\\\n]\\\\b|\\\\S_\\\\Wa|[\\u00e9][^\\\\]\\\\W][\\u00e9A-Z\\\\d]+?b)(?m:\\\\s\\\\0|\\\\Z\\\\A\\\\.|[b\\\\]]){1,2}\\\\r))[^A-Z-]\"", "kind": "PatternError"}
+{"pattern": "\"(?=a|b)(?>a)(?:)*\"", "kind": ""}
+{"pattern": "\"(?P<n>(?(n)b))\\\\Y\"", "kind": "PatternError"}
+{"pattern": "\"(?s)(?-s:.).(?:B(?s:\\\\.(\\\\W{1,2}[\\u00e0-\\u00fc]{1,2}\\\\Z)b??|\\\\W\\\\.{2})^|(\\\\d[\\u00e0-\\u00fc]*?[\\\\d\\\\wa-c](?s:_[A-Z-A-Z])*|(?: ??[\\u00e9b\\\\s].*\\\\u00e9{2}|\\\\0[^][^\\\\wa-cb]{1,2}\\\\w*)\\\\U000000e9|[\\\\D\\u00e9]{,1}b{1,2})\\\\W*\\\\s)\\\\.\\\\B\"", "kind": ""}
+{"pattern": "\"a\\\\*(?i-s:a)(?au)b\"", "kind": "PatternError"}
+{"pattern": "\"(?<!a|bc)d\\\\Aa(?s).(?ims)a\"", "kind": "PatternError"}
+{"pattern": "\"\\\\u00e9a*+* (?:\\\\d|([^\\\\]\\\\]]+?\\\\B|(?s:[\\\\]][0-9a-c\\\\d]\\\\w\\\\t|B[^\\\\S]{1,2}\\\\.+\\\\.+?)\\\\b\\\\B|(?s:\\\\U000000e9\\\\Z| \\\\.*[^\\\\]-\\\\]]\\\\B|[\\\\Wb]?b?\\\\D)\\\\w\\\\A)+[A-Z][^a-c][\\\\n\\\\D\\\\w]|\\\\B(?:(_)|\\\\u00e9\\\\x41_\\\\s){1,2}(?:(?:[^\\\\dA-Z0-9]\\\\n\\\\x41|\\\\Z\\\\S\\\\B[^\\\\D-])\\\\b)[\\\\D0-9\\\\S]{2})*?\"", "kind": "PatternError"}
+{"pattern": "\"(?P<n>(?(1)b))(?P(?iz)a(a)(b)\\\\2\"", "kind": "PatternError"}
+{"pattern": "\"(?:a+(?a)\\\\d+a{1}++\"", "kind": "PatternError"}
+{"pattern": "\"\\\\U000000e9_?(?x) (?i)a?\"", "kind": "PatternError"}
+{"pattern": "\"(?x)( ?:a)\\\\10(?x)#\"", "kind": "PatternError"}
+{"pattern": "\"a*+*(?m)^a(?a)(?x)a # b\\nc\"", "kind": "PatternError"}
+{"pattern": "\"\\\\n[.]*(\\\\D+[\\\\D.]+b)\"", "kind": ""}
+{"pattern": "\"\\\\T($)+()(?s)(?-s:.)\"", "kind": "PatternError"}
+{"pattern": "\"(?#a)*[a-\\\\9+\"", "kind": "PatternError"}
+{"pattern": "\"\\\\B(\\\\D\\\\B(?x)a\\n\\t\\r\\u000b\\fb\\\\B\\\\S{,1})B\"", "kind": "PatternError"}
+{"pattern": "\"[^]a]a)(?m)a\\\\Z\"", "kind": "PatternError"}
+{"pattern": "\"(?P<a>b)(?P=a)(?<=ab|cd)e\"", "kind": ""}
+{"pattern": "\"(?s:[\\\\d][\\u00e0(a)(b)(c)(d)(e)(f)(g)(h)(i)\\\\9-\\u00fc])\\\\w\\\\S[-\\u00e9A-Z]+?\"", "kind": "PatternError"}
+{"pattern": "\"\\\\f\\\\r(?i)[^A]a{4294967295}\"", "kind": "PatternError"}
+{"pattern": "\"\\u0663(?<=a{4294967294}aa)b\"", "kind": "PatternError"}
+{"pattern": "\"(\\\\B\\\\n\\\\A((?a{1:\\\\x41\\\\f)\\\\b(\\\\f[^\\\\W\\u00e0-\\u00fc]{2}\\\\W|[\\\\sa-c\\\\S]\\\\a\\\\r[\\\\D]|[.\\\\s]?[A-Z\\\\n]a_+)+?)|\\\\A[^A-Z\\\\W\\\\d]|\\\\W*((\\\\r?a|\\\\Z[\\\\W\\\\na]?[\\\\]a]{2}|[^.]\\\\w[\\u00e0-\\u00fc]?){1,2}\\\\S?\\\\0| ?[^\\u00e0-\\u00fc]\\\\101{,1})[^\\\\wa-c]\\\\r+?)(?m:\\\\D\\\\Z(?s:(?m:\\\\D\\\\Z|[^\\\\]a][.\\\\Sa-c]|[\\\\w\\\\s^]??\\\\r[\\u00e9]\\\\b)|\\\\b\\\\W|(?:[a\\\\s][-\\\\S\\\\D]*?|\\\\S??\\\\d*?)??_\\\\v){,1}|(?:.+?|\\\\s(?s:.[\\\\s^]+|^[^\\\\s\\\\n\\\\n]??[\\\\na-c]|\\\\B\\\\f\\\\S*)|[a-c\\\\S-][0-9^A-Z]\\\\f\\\\d)|\\u00e9(?s:\\\\vB|b|(?s:[\\\\]\\\\s]{,1}\\\\s{,1}.{1,2}){,1})(?:(?:\\\\S[\\\\s]\\u00e9)[A-Z]|[-\\\\s][-bA-Z](?s:\\\\w\\\\U000000e9\\\\w+\\\\n{1,2}){1,2})?)\"", "kind": "PatternError"}

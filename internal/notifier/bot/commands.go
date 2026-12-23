@@ -11,6 +11,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode"
@@ -31,35 +32,33 @@ const help = "WATA answers these commands, and only reads: nothing here pauses, 
 	"/help: this list"
 
 const (
-	// answerWithin is how long a command may take in all, whatever the database does.
-	answerWithin = 15 * time.Second
-	lastSignals  = 5
+	// The database is opened for each command, and a command never waits long for it.
+	connectWithin = 5 * time.Second
+	readWithin    = 10 * time.Second // each read
+	lastSignals   = 5
 )
 
-// Glance is what a command reads of the database: a postgres.Glance.
-type Glance interface {
-	Services() []postgres.SeenService
-	Pause() postgres.SeenPause
-	SaxoLogin(environment string) *postgres.SeenLogin
-	CapitalFeed() *postgres.SeenState
-	Recording() *postgres.SeenRecording
-	Engine() *postgres.SeenState
-	OpenPositions() []postgres.SeenPosition
-	Worst(positionIDs []string) map[string]float64
-	ClosedBetween(from, until time.Time) []postgres.SeenTrade
-	OpenedBetween(from, until time.Time) int
-	LastSignals(count int) []postgres.SeenSignal
-	Err() error
+// reader is what the commands ask of the database: a postgres.DB, on a connection that cannot write.
+type reader interface {
+	Ping(ctx context.Context) error
+	Heartbeats(ctx context.Context) (map[string]postgres.Heartbeat, error)
+	ShownRiskState(ctx context.Context) (postgres.RiskState, error)
+	SaxoLogin(ctx context.Context, environment string) (login postgres.SaxoLogin, there bool, err error)
+	CapitalFeedSign(ctx context.Context) (postgres.Sign, error)
+	RecorderSign(ctx context.Context) (at time.Time, bars int, err error)
+	EngineSign(ctx context.Context) (postgres.Sign, error)
+	ShownPositions(ctx context.Context) ([]postgres.ShownPosition, error)
+	ClosuresBetween(ctx context.Context, from, until time.Time) ([]postgres.ShownClosure, error)
+	OpenedBetween(ctx context.Context, from, until time.Time) (int, error)
+	LastDecisions(ctx context.Context, most int) ([]postgres.Decision, error)
 	Close()
 }
 
 // Commands answers the bot's commands, each from the database as it is when it is asked.
 type Commands struct {
 	settings
-	// look opens the database for one command.
-	look func(context.Context) (Glance, error)
-	// redact takes the secrets out of a text.
-	redact func(string) string
+	open   func() (reader, error)
+	redact func(string) string // takes the secrets out of a text
 }
 
 // settings are what the answers need of the configuration.
@@ -72,13 +71,16 @@ type settings struct {
 	most                          int64 // positions opened a day; any number unless it is above 0
 }
 
-// New makes them from the configuration, read once at the service's start.
-func New(c *config.Config, look func(context.Context) (Glance, error), redact func(string) string) (*Commands, error) {
+// New makes them from the configuration, read once at the service's start. redact takes the secrets out of a text.
+func New(c *config.Config, log *slog.Logger, redact func(string) string) (*Commands, error) {
 	s, err := settingsOf(c)
 	if err != nil {
 		return nil, err
 	}
-	return &Commands{s, look, redact}, nil
+	open := func() (reader, error) {
+		return postgres.Open(postgres.Address(c), postgres.Options{Max: 1, Settings: postgres.ReadOnly, Within: readWithin}, log)
+	}
+	return &Commands{s, open, redact}, nil
 }
 
 func settingsOf(c *config.Config) (settings, error) {
@@ -117,7 +119,7 @@ func commandOf(text string) string {
 
 // Answer is the answer to a command, in one message. A failure is one too, and says its kind alone.
 func (c *Commands) Answer(ctx context.Context, command string) string {
-	var say func(Glance, clock) string
+	var say saying
 	switch command {
 	case "/help", "/start": // /start is what Telegram sends when the chat is first opened
 		return help
@@ -132,112 +134,150 @@ func (c *Commands) Answer(ctx context.Context, command string) string {
 	default:
 		return "Unknown command " + c.cleaned(command, 40) + ".\n\n" + help
 	}
-	ctx, cancel := context.WithTimeout(ctx, answerWithin)
+	ctx, cancel := context.WithTimeout(ctx, connectWithin+readWithin)
 	defer cancel()
-	glance, err := c.look(ctx)
+	said, err := c.read(ctx, say)
 	if err != nil {
-		return unread(err)
-	}
-	defer glance.Close()
-	said := say(glance, clock{pytime.Now().In(c.zone), c.zoneName})
-	if err := glance.Err(); err != nil {
-		return unread(err)
+		kind := postgres.Kind(err)
+		if strings.ContainsFunc(kind, unicode.IsSpace) { // the server's own words, which may name what it holds
+			kind = "PostgresError"
+		}
+		return "Could not read WATA's database (" + kind + "): nothing was answered."
 	}
 	return said
 }
 
-func unread(err error) string {
-	kind := postgres.Kind(err)
-	if strings.ContainsFunc(kind, unicode.IsSpace) { // the server's own words, which may name what it holds
-		kind = "PostgresError"
+// saying is a command's answer, out of the database. It fails at the first thing that cannot be read.
+type saying func(ctx context.Context, db reader, at clock) (string, error)
+
+// read opens the database for one command.
+func (c *Commands) read(ctx context.Context, say saying) (string, error) {
+	db, err := c.open()
+	if err != nil {
+		return "", err
 	}
-	return "Could not read WATA's database (" + kind + "): nothing was answered."
+	defer db.Close()
+	connecting, cancel := context.WithTimeout(ctx, connectWithin)
+	defer cancel()
+	if err := db.Ping(connecting); err != nil {
+		return "", err
+	}
+	return say(ctx, db, clock{pytime.Now().In(c.zone), c.zoneName})
 }
 
-func (c *Commands) status(g Glance, at clock) string {
-	var trader, monitor *postgres.SeenService
-	for _, one := range g.Services() {
-		switch one.Service {
-		case "trader":
-			trader = &one
-		case "position_monitor":
-			monitor = &one
-		}
+func (c *Commands) status(ctx context.Context, db reader, at clock) (string, error) {
+	beats, err := db.Heartbeats(ctx)
+	if err != nil {
+		return "", err
+	}
+	risk, err := db.ShownRiskState(ctx)
+	if err != nil {
+		return "", err
+	}
+	login, there, err := db.SaxoLogin(ctx, c.saxo)
+	if err != nil {
+		return "", err
 	}
 	lines := []string{
-		fmt.Sprintf("WATA at %s (%s)", at.say(&at.now), at.zone),
-		traderLine(trader, at),
-		monitorLine(monitor, at),
-		pauseLine(g.Pause(), at),
-		saxoLine(g.SaxoLogin(c.saxo), at),
+		fmt.Sprintf("WATA at %s (%s)", at.say(at.now), at.zone),
+		traderLine(beats["trader"], at),
+		monitorLine(beats["position_monitor"], at),
+		pauseLine(risk, at),
+		saxoLine(login, there, at),
 	}
 	if c.capitalFeed {
-		lines = append(lines, stateLine("Capital.com feed", g.CapitalFeed(), feedSilentAfter, at))
+		sign, err := db.CapitalFeedSign(ctx)
+		if err != nil {
+			return "", err
+		}
+		lines = append(lines, signLine("Capital.com feed", sign, feedSilentAfter, at))
 	}
 	if c.recorder {
-		var last *postgres.SeenState
-		if recording := g.Recording(); recording != nil {
-			last = &postgres.SeenState{At: recording.At, State: "recording " + count(recording.Bars, "instrument")}
+		last, bars, err := db.RecorderSign(ctx)
+		if err != nil {
+			return "", err
 		}
-		lines = append(lines, stateLine("Price recorder", last, recorderSilentAfter, at))
+		sign := postgres.Sign{At: last, State: "recording " + count(bars, "instrument")}
+		lines = append(lines, signLine("Price recorder", sign, recorderSilentAfter, at))
 	}
 	if c.engine {
-		lines = append(lines, stateLine("TA engine", g.Engine(), engineSilentAfter, at))
+		sign, err := db.EngineSign(ctx)
+		if err != nil {
+			return "", err
+		}
+		lines = append(lines, signLine("TA engine", sign, engineSilentAfter, at))
 	}
-	lines = append(lines, positionsLine(g.OpenPositions()), todayLine(g.ClosedBetween(at.today())))
+	open, err := db.ShownPositions(ctx)
+	if err != nil {
+		return "", err
+	}
+	from, until := at.today()
+	closed, err := db.ClosuresBetween(ctx, from, until)
+	if err != nil {
+		return "", err
+	}
+	lines = append(lines, positionsLine(open), todayLine(closed))
 	if line := marketLine(market.Days(), at); line != "" {
 		lines = append(lines, line)
 	}
-	return strings.Join(append(lines, releaseLine(market.News(), c.news, at)), "\n")
+	return strings.Join(append(lines, releaseLine(market.News(), c.news, at)), "\n"), nil
 }
 
-func (c *Commands) positions(g Glance, at clock) string {
-	open := g.OpenPositions()
+func (c *Commands) positions(ctx context.Context, db reader, at clock) (string, error) {
+	open, err := db.ShownPositions(ctx)
+	if err != nil {
+		return "", err
+	}
 	if len(open) == 0 {
-		return fmt.Sprintf("No open position at %s (%s)", at.say(&at.now), at.zone)
+		return fmt.Sprintf("No open position at %s (%s)", at.say(at.now), at.zone), nil
 	}
-	ids := make([]string, len(open))
-	for i, position := range open {
-		ids[i] = position.ID
-	}
-	worst := g.Worst(ids)
-	blocks := []string{fmt.Sprintf("%s at %s (%s)", count(len(open), "open position"), at.say(&at.now), at.zone)}
+	blocks := []string{fmt.Sprintf("%s at %s (%s)", count(len(open), "open position"), at.say(at.now), at.zone)}
 	for _, position := range open {
-		var lowest *float64
-		if percent, known := worst[position.ID]; known {
-			lowest = &percent
-		}
-		blocks = append(blocks, c.positionLines(position, lowest, at))
+		blocks = append(blocks, c.positionLines(position, at))
 	}
-	return strings.Join(blocks, "\n\n")
+	return strings.Join(blocks, "\n\n"), nil
 }
 
-func (c *Commands) day(g Glance, at clock) string {
+func (c *Commands) day(ctx context.Context, db reader, at clock) (string, error) {
 	from, until := at.today()
-	closed := g.ClosedBetween(from, until)
-	opened := fmt.Sprintf("Positions opened today: %d", g.OpenedBetween(from, until))
-	if c.most > 0 {
-		opened += fmt.Sprintf(" of %d a day at most", c.most)
+	closed, err := db.ClosuresBetween(ctx, from, until)
+	if err != nil {
+		return "", err
+	}
+	opened, err := db.OpenedBetween(ctx, from, until)
+	if err != nil {
+		return "", err
+	}
+	open, err := db.ShownPositions(ctx)
+	if err != nil {
+		return "", err
 	}
 	lines := []string{fmt.Sprintf("Today, %s (%s)", at.now.Format("Mon 2 Jan"), at.zone), todayLine(closed)}
 	for _, trade := range closed {
 		lines = append(lines, c.tradeLine(trade, at))
 	}
-	for _, position := range g.OpenPositions() {
+	for _, position := range open {
 		lines = append(lines, fmt.Sprintf("Open: %s since %s, live %s",
-			side(position.Direction), at.say(position.OpenedAt), percent(position.Performance)))
+			side(position.Direction), at.say(position.OpenedAt), percent(position.Percent)))
 	}
-	return strings.Join(append(lines, opened), "\n")
+	last := fmt.Sprintf("Positions opened today: %d", opened)
+	if c.most > 0 {
+		last += fmt.Sprintf(" of %d a day at most", c.most)
+	}
+	return strings.Join(append(lines, last), "\n"), nil
 }
 
-func (c *Commands) signals(g Glance, at clock) string {
-	last := g.LastSignals(lastSignals)
+func (c *Commands) signals(ctx context.Context, db reader, at clock) (string, error) {
+	last, err := db.LastDecisions(ctx, lastSignals)
+	if err != nil {
+		return "", err
+	}
 	if len(last) == 0 {
-		return "No signal in the journal"
+		return "No signal in the journal", nil
 	}
 	lines := []string{fmt.Sprintf("Last %s (%s)", count(len(last), "signal"), at.zone)}
 	for _, signal := range last {
 		lines = append(lines, c.signalLine(signal, at))
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), nil
 }

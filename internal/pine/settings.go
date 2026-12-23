@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -141,20 +142,52 @@ func (s *section) clock(key, fallback string) string {
 	text = pytext.Strip(text)
 	if text == "" {
 		s.refuse(key, "a text")
-	} else if _, err := RestartMinute(text); err != nil {
+	} else if !isClock(text) {
 		s.refuse(key, "a time of day, HH:MM (UTC)")
 	}
 	return text
 }
 
-// RestartMinute is a restart time, HH:MM, in minutes after midnight.
-func RestartMinute(clock string) (int, error) {
-	if len(clock) == len("21:15") && clock[2] == ':' {
-		hour, hourErr := strconv.ParseUint(clock[:2], 10, 8)
-		minute, minuteErr := strconv.ParseUint(clock[3:], 10, 8)
-		if errors.Join(hourErr, minuteErr) == nil && hour < 24 && minute < 60 {
-			return int(hour)*60 + int(minute), nil
-		}
+// isClock says whether a text is a time of day, HH:MM.
+func isClock(text string) bool {
+	if len(text) != len("21:15") || text[2] != ':' {
+		return false
 	}
-	return 0, fmt.Errorf("%s is not a time of day, HH:MM", pytext.Repr(clock))
+	hour, hourErr := strconv.ParseUint(text[:2], 10, 8)
+	minute, minuteErr := strconv.ParseUint(text[3:], 10, 8)
+	return errors.Join(hourErr, minuteErr) == nil && hour < 24 && minute < 60
+}
+
+// RestartMinute is a restart time, HH:MM in UTC, in minutes after midnight. It is read as Python reads it, by the places of
+// its characters alone: 2115 is 21:05, and 21:60 is 22:00. The configuration's is checked before; one typed by hand is not.
+func RestartMinute(clock string) (int, error) {
+	characters := []rune(clock)
+	hours, err := integer(characters[:min(2, len(characters))])
+	if err != nil {
+		return 0, err
+	}
+	minutes, err := integer(characters[min(3, len(characters)):min(5, len(characters))])
+	if err != nil {
+		return 0, err
+	}
+	minute := hours*60 + minutes
+	if hour := pynum.FloorDivInt(int64(minute), 60); hour < 0 || hour > 23 {
+		return 0, fmt.Errorf("hour must be in 0..23, not %d", hour)
+	}
+	return minute, nil
+}
+
+// integer reads a few characters as Python's int() does: figures of any script, a sign before them, spaces around.
+func integer(characters []rune) (int, error) {
+	number, sign := strings.TrimSpace(string(characters)), 1
+	if rest, negative := strings.CutPrefix(number, "-"); negative {
+		number, sign = rest, -1
+	} else {
+		number = strings.TrimPrefix(number, "+")
+	}
+	if !isFigures(number) {
+		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", pytext.Repr(string(characters)))
+	}
+	value, err := strconv.Atoi(figures(number))
+	return sign * value, err
 }

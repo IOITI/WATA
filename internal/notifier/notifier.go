@@ -47,8 +47,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 		return nil
 	}
 	if c.On("reporting.telegram_commands", false) {
-		look := func(ctx context.Context) (bot.Glance, error) { return postgres.Look(ctx, c, log.Logger) }
-		commands, err := bot.New(c, look, log.Secrets.Redact)
+		commands, err := bot.New(c, log.Logger, log.Secrets.Redact)
 		if err != nil {
 			return err
 		}

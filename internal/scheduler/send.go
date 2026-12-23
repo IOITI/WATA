@@ -92,8 +92,10 @@ func toWebServer(c *config.Config) func(ctx context.Context, signal *pyjson.Obje
 // words says why the web server did not take a signal. httpx has the system's own words in the code that asks one thing
 // at a time, as this one did, and fewer in the code that asks several at once, whose words are ask's.
 func words(err error) string {
-	lost := (*ask.Unanswered)(nil)
-	if errors.As(err, &lost) {
+	if errors.Is(err, context.Canceled) {
+		return "timed out" // the service is stopping, and waits no longer
+	}
+	if lost := (*ask.Unanswered)(nil); errors.As(err, &lost) {
 		var refused syscall.Errno
 		switch {
 		case lost.Kind == "ConnectTimeout", lost.Kind == "ReadTimeout":
@@ -109,8 +111,6 @@ func words(err error) string {
 // toQueue is the way to RabbitMQ, through a connection for each message: there are a few a day.
 func toQueue(server rabbit.Server) func(ctx context.Context, queue rabbit.Queue, message []byte) error {
 	return func(ctx context.Context, queue rabbit.Queue, message []byte) error {
-		ctx, stop := program.Grace(ctx, putAtStop)
-		defer stop()
 		ctx, cancel := context.WithTimeout(ctx, putWithin)
 		defer cancel()
 		publisher := server.Publisher(queue)

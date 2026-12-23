@@ -11,6 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/jsonfile"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -18,6 +19,7 @@ import (
 func (c *console) configuration() {
 	c.editor = &editor.Editor{Path: c.ConfigPath, Log: c.as("config_editor"), Checks: []func(*config.Config) error{
 		func(candidate *config.Config) error { _, err := history.RecorderFrom(candidate); return err },
+		func(candidate *config.Config) error { _, err := pine.ReadEngineSettings(candidate); return err },
 		func(candidate *config.Config) error { _, err := SettingsFrom(candidate); return err },
 	}}
 	c.add(&editor.Pages{

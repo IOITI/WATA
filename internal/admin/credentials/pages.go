@@ -122,10 +122,10 @@ func (p *Pages) tryTelegram(r *http.Request, _ *struct{}) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	answer, err := telegram.BotOf(pytext.Str(value.Get("token")), value.Get("chat_id")).Write(r.Context(), tried, 10*time.Second)
+	answer, err := telegram.BotOf(pytext.Str(value.Get("token")), value.Get("chat_id")).WriteDirectly(r.Context(), tried, 10*time.Second)
 	works, said := err == nil && answer.Status == http.StatusOK, "Sent"
 	if nobody := (*telegram.Unreachable)(nil); errors.As(err, &nobody) {
-		said = "Telegram could not be reached (" + nobody.HTTPX + ")"
+		said = "Telegram could not be reached (" + nobody.Kind + ")"
 	} else if err != nil {
 		return nil, err
 	} else if !works {

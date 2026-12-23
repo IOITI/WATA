@@ -87,19 +87,17 @@ func (s *Sender) sendDirectly(ctx context.Context, text string) bool {
 	if !is {
 		return false
 	}
-	answer, err := bot.Write(ctx, text, directly)
+	answer, err := bot.WriteDirectly(ctx, text, directly)
 	if err == nil && answer.Taken() {
 		return true
 	}
-	kind := "HTTPStatusError"
-	if err != nil {
-		var silent *Unreachable
-		if !errors.As(err, &silent) {
-			return false // whoever asked waits no more
+	if ctx.Err() == nil { // and not because whoever asked waits no more
+		why := "HTTPStatusError"
+		if nobody := (*Unreachable)(nil); errors.As(err, &nobody) {
+			why = nobody.Kind
 		}
-		kind = silent.HTTPX
+		s.log.Error("Telegram did not take the message sent directly either: " + why)
 	}
-	s.log.Error("Telegram did not take the message sent directly either: " + kind)
 	return false
 }
 

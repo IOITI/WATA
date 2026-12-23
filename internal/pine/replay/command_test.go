@@ -89,8 +89,8 @@ func TestTheCommandAnswersAsPythons(t *testing.T) {
 		Indice            string
 		From, To          string
 		Messages          bool
-		HistoryDays       *int   `json:"history-days"`
-		RestartTime       string `json:"restart-time"`
+		HistoryDays       *int    `json:"history-days"`
+		RestartTime       *string `json:"restart-time"`
 		Node              string
 		Part              json.RawMessage
 		Heard, Out, Wrong string

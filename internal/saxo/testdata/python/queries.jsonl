@@ -1,0 +1,300 @@
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"AccountKey\": \"~-._!*'()\", \"Uics\": -3}", "want": "AccountKey=~-._%21%2A%27%28%29&Uics=-3"}
+{"params": "{\"AccountKey\": \"PositionBase,PositionView\", \"Field Groups\": false, \"\\u00e9\": \"Nasdaq 100\", \"$skip\": \"a+b/c==\", \"$top\": \"AbC|dE==\", \"Uics\": \"~-._!*'()\"}", "want": "AccountKey=PositionBase%2CPositionView&Field%20Groups=false&%C3%A9=Nasdaq%20100&%24skip=a%2Bb%2Fc%3D%3D&%24top=AbC%7CdE%3D%3D&Uics=~-._%21%2A%27%28%29"}
+{"params": "{\"AccountKey\": null, \"Uics\": \"AbC|dE==\", \"$skip\": false}", "want": "AccountKey=&Uics=AbC%7CdE%3D%3D&%24skip=false"}
+{"params": "{\"\\u00e9\": \"cl\\u00e9\", \"$top\": \"cl\\u00e9\", \"AccountKey\": \"x1Y2\", \"$skip\": \"a+b/c==\", \"Field Groups\": \"x1Y2\", \"Uics\": \"a+b/c==\"}", "want": "%C3%A9=cl%C3%A9&%24top=cl%C3%A9&AccountKey=x1Y2&%24skip=a%2Bb%2Fc%3D%3D&Field%20Groups=x1Y2&Uics=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"$top\": true, \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": \"AbC|dE==\", \"Field Groups\": true}", "want": "%24top=true&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=AbC%7CdE%3D%3D&Field%20Groups=true"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": \"\", \"AccountKey\": \"AbC|dE==\"}", "want": "%C3%A9=&AccountKey=AbC%7CdE%3D%3D"}
+{"params": "{\"$skip\": \"AbC|dE==\", \"AccountKey\": 0.5}", "want": "%24skip=AbC%7CdE%3D%3D&AccountKey=0.5"}
+{"params": "{\"Uics\": -3, \"AccountKey\": \"Nasdaq 100\", \"\\u00e9\": \"AbC|dE==\", \"Field Groups\": \"AbC|dE==\", \"$top\": \"~-._!*'()\"}", "want": "Uics=-3&AccountKey=Nasdaq%20100&%C3%A9=AbC%7CdE%3D%3D&Field%20Groups=AbC%7CdE%3D%3D&%24top=~-._%21%2A%27%28%29"}
+{"params": "{\"$skip\": 2.0, \"AccountKey\": 2.0, \"Field Groups\": \"a+b/c==\", \"$top\": \"\", \"\\u00e9\": \"a+b/c==\", \"Uics\": null}", "want": "%24skip=2.0&AccountKey=2.0&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=&%C3%A9=a%2Bb%2Fc%3D%3D&Uics="}
+{"params": "{\"Uics\": 0.5, \"AccountKey\": 50, \"$top\": \"x1Y2\", \"$skip\": \"PositionBase,PositionView\"}", "want": "Uics=0.5&AccountKey=50&%24top=x1Y2&%24skip=PositionBase%2CPositionView"}
+{"params": "{\"Uics\": \"a+b/c==\", \"Field Groups\": 0.5}", "want": "Uics=a%2Bb%2Fc%3D%3D&Field%20Groups=0.5"}
+{"params": "{\"\\u00e9\": \"x1Y2\", \"$top\": -3, \"Field Groups\": \"\", \"Uics\": \"PositionBase,PositionView\", \"$skip\": -3}", "want": "%C3%A9=x1Y2&%24top=-3&Field%20Groups=&Uics=PositionBase%2CPositionView&%24skip=-3"}
+{"params": "{\"AccountKey\": 2.0, \"Uics\": true, \"\\u00e9\": \"x1Y2\", \"Field Groups\": \"AbC|dE==\"}", "want": "AccountKey=2.0&Uics=true&%C3%A9=x1Y2&Field%20Groups=AbC%7CdE%3D%3D"}
+{"params": "{\"$skip\": \"Nasdaq 100\", \"Uics\": -3}", "want": "%24skip=Nasdaq%20100&Uics=-3"}
+{"params": "{\"\\u00e9\": \"x1Y2\"}", "want": "%C3%A9=x1Y2"}
+{"params": "{\"$skip\": \"a&b=c#d?e%20\", \"\\u00e9\": \"\", \"Field Groups\": \"Nasdaq 100\", \"$top\": \"a+b/c==\"}", "want": "%24skip=a%26b%3Dc%23d%3Fe%2520&%C3%A9=&Field%20Groups=Nasdaq%20100&%24top=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"Field Groups\": 0.5}", "want": "Field%20Groups=0.5"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": \"PositionBase,PositionView\", \"Field Groups\": \"cl\\u00e9\", \"\\u00e9\": \"PositionBase,PositionView\", \"$skip\": \"x1Y2\"}", "want": "%24top=PositionBase%2CPositionView&Field%20Groups=cl%C3%A9&%C3%A9=PositionBase%2CPositionView&%24skip=x1Y2"}
+{"params": "{\"$top\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": \"Nasdaq 100\", \"\\u00e9\": \"a+b/c==\", \"$skip\": \"\"}", "want": "%24top=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=Nasdaq%20100&%C3%A9=a%2Bb%2Fc%3D%3D&%24skip="}
+{"params": "{\"AccountKey\": \"cl\\u00e9\", \"$skip\": \"x1Y2\"}", "want": "AccountKey=cl%C3%A9&%24skip=x1Y2"}
+{"params": "{\"\\u00e9\": false, \"AccountKey\": \"AbC|dE==\", \"$top\": \"PositionBase,PositionView\"}", "want": "%C3%A9=false&AccountKey=AbC%7CdE%3D%3D&%24top=PositionBase%2CPositionView"}
+{"params": "{\"Field Groups\": \"PositionBase,PositionView\", \"$top\": \"~-._!*'()\", \"AccountKey\": true}", "want": "Field%20Groups=PositionBase%2CPositionView&%24top=~-._%21%2A%27%28%29&AccountKey=true"}
+{"params": "{\"AccountKey\": \"Nasdaq 100\"}", "want": "AccountKey=Nasdaq%20100"}
+{"params": "{\"Field Groups\": 2.0, \"$skip\": \"Nasdaq 100\", \"AccountKey\": \"Nasdaq 100\", \"$top\": 2.0, \"\\u00e9\": \"a+b/c==\", \"Uics\": null}", "want": "Field%20Groups=2.0&%24skip=Nasdaq%20100&AccountKey=Nasdaq%20100&%24top=2.0&%C3%A9=a%2Bb%2Fc%3D%3D&Uics="}
+{"params": "{\"AccountKey\": \"a+b/c==\", \"$skip\": \"~-._!*'()\"}", "want": "AccountKey=a%2Bb%2Fc%3D%3D&%24skip=~-._%21%2A%27%28%29"}
+{"params": "{\"$skip\": \"cl\\u00e9\", \"Uics\": \"AbC|dE==\"}", "want": "%24skip=cl%C3%A9&Uics=AbC%7CdE%3D%3D"}
+{"params": "{}", "want": ""}
+{"params": "{\"AccountKey\": \"a&b=c#d?e%20\", \"\\u00e9\": 0.5, \"Field Groups\": \"AbC|dE==\", \"$top\": \"cl\\u00e9\", \"Uics\": -3}", "want": "AccountKey=a%26b%3Dc%23d%3Fe%2520&%C3%A9=0.5&Field%20Groups=AbC%7CdE%3D%3D&%24top=cl%C3%A9&Uics=-3"}
+{"params": "{\"\\u00e9\": \"cl\\u00e9\", \"AccountKey\": 0, \"$skip\": \"AbC|dE==\", \"$top\": true, \"Field Groups\": null, \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%C3%A9=cl%C3%A9&AccountKey=0&%24skip=AbC%7CdE%3D%3D&%24top=true&Field%20Groups=&Uics=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": \"a+b/c==\", \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": 0, \"$top\": \"\"}", "want": "%24skip=a%2Bb%2Fc%3D%3D&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=0&%24top="}
+{"params": "{\"Uics\": \"a+b/c==\"}", "want": "Uics=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"$top\": -3, \"Uics\": \"a+b/c==\", \"Field Groups\": \"x1Y2\", \"AccountKey\": false}", "want": "%24top=-3&Uics=a%2Bb%2Fc%3D%3D&Field%20Groups=x1Y2&AccountKey=false"}
+{"params": "{\"$top\": \"a+b/c==\"}", "want": "%24top=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"Uics\": \"a&b=c#d?e%20\"}", "want": "Uics=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"\\u00e9\": \"a+b/c==\", \"AccountKey\": \"AbC|dE==\", \"Field Groups\": \"AbC|dE==\", \"$skip\": \"Nasdaq 100\", \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$top\": \"Nasdaq 100\"}", "want": "%C3%A9=a%2Bb%2Fc%3D%3D&AccountKey=AbC%7CdE%3D%3D&Field%20Groups=AbC%7CdE%3D%3D&%24skip=Nasdaq%20100&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&%24top=Nasdaq%20100"}
+{"params": "{}", "want": ""}
+{"params": "{\"AccountKey\": \"cl\\u00e9\", \"$skip\": \"a+b/c==\", \"Field Groups\": \"Nasdaq 100\"}", "want": "AccountKey=cl%C3%A9&%24skip=a%2Bb%2Fc%3D%3D&Field%20Groups=Nasdaq%20100"}
+{"params": "{\"AccountKey\": \"a+b/c==\", \"$skip\": \"x1Y2\", \"Uics\": \"~-._!*'()\", \"$top\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": \"x1Y2\"}", "want": "AccountKey=a%2Bb%2Fc%3D%3D&%24skip=x1Y2&Uics=~-._%21%2A%27%28%29&%24top=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=x1Y2"}
+{"params": "{\"\\u00e9\": 2.0, \"Uics\": false, \"$top\": \"AbC|dE==\", \"$skip\": false, \"AccountKey\": null, \"Field Groups\": 2.0}", "want": "%C3%A9=2.0&Uics=false&%24top=AbC%7CdE%3D%3D&%24skip=false&AccountKey=&Field%20Groups=2.0"}
+{"params": "{\"$skip\": 50, \"Field Groups\": \"a+b/c==\", \"$top\": null, \"\\u00e9\": \"cl\\u00e9\", \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%24skip=50&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=&%C3%A9=cl%C3%A9&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"Field Groups\": 2.0, \"\\u00e9\": 2.0, \"$top\": \"a+b/c==\", \"Uics\": \"\", \"AccountKey\": 2.0}", "want": "Field%20Groups=2.0&%C3%A9=2.0&%24top=a%2Bb%2Fc%3D%3D&Uics=&AccountKey=2.0"}
+{"params": "{\"$skip\": 0, \"Uics\": null}", "want": "%24skip=0&Uics="}
+{"params": "{\"\\u00e9\": \"a&b=c#d?e%20\", \"$top\": \"AbC|dE==\", \"Uics\": \"a&b=c#d?e%20\"}", "want": "%C3%A9=a%26b%3Dc%23d%3Fe%2520&%24top=AbC%7CdE%3D%3D&Uics=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"\\u00e9\": \"Nasdaq 100\"}", "want": "%C3%A9=Nasdaq%20100"}
+{"params": "{\"Uics\": 0, \"\\u00e9\": 0, \"AccountKey\": false}", "want": "Uics=0&%C3%A9=0&AccountKey=false"}
+{"params": "{\"AccountKey\": 0, \"$skip\": 2.0, \"Uics\": \"cl\\u00e9\"}", "want": "AccountKey=0&%24skip=2.0&Uics=cl%C3%A9"}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": \"a+b/c==\", \"Field Groups\": \"a+b/c==\", \"$top\": \"x1Y2\", \"Uics\": \"PositionBase,PositionView\", \"\\u00e9\": \"Nasdaq 100\", \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%24skip=a%2Bb%2Fc%3D%3D&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=x1Y2&Uics=PositionBase%2CPositionView&%C3%A9=Nasdaq%20100&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$skip\": \"a+b/c==\", \"AccountKey\": \"AbC|dE==\", \"Uics\": \"a&b=c#d?e%20\", \"$top\": \"a+b/c==\", \"Field Groups\": null, \"\\u00e9\": true}", "want": "%24skip=a%2Bb%2Fc%3D%3D&AccountKey=AbC%7CdE%3D%3D&Uics=a%26b%3Dc%23d%3Fe%2520&%24top=a%2Bb%2Fc%3D%3D&Field%20Groups=&%C3%A9=true"}
+{"params": "{\"AccountKey\": 2.0, \"Uics\": \"cl\\u00e9\", \"Field Groups\": \"~-._!*'()\"}", "want": "AccountKey=2.0&Uics=cl%C3%A9&Field%20Groups=~-._%21%2A%27%28%29"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": 2.0, \"AccountKey\": \"Nasdaq 100\", \"$top\": \"cl\\u00e9\", \"Uics\": true, \"Field Groups\": \"cl\\u00e9\"}", "want": "%C3%A9=2.0&AccountKey=Nasdaq%20100&%24top=cl%C3%A9&Uics=true&Field%20Groups=cl%C3%A9"}
+{"params": "{\"$skip\": -3, \"AccountKey\": false}", "want": "%24skip=-3&AccountKey=false"}
+{"params": "{\"\\u00e9\": 2.0, \"Field Groups\": \"cl\\u00e9\", \"$skip\": 0.5, \"Uics\": \"AbC|dE==\", \"$top\": false, \"AccountKey\": \"cl\\u00e9\"}", "want": "%C3%A9=2.0&Field%20Groups=cl%C3%A9&%24skip=0.5&Uics=AbC%7CdE%3D%3D&%24top=false&AccountKey=cl%C3%A9"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": 50, \"AccountKey\": \"PositionBase,PositionView\", \"$skip\": null, \"$top\": \"Nasdaq 100\", \"Field Groups\": \"a+b/c==\"}", "want": "%C3%A9=50&AccountKey=PositionBase%2CPositionView&%24skip=&%24top=Nasdaq%20100&Field%20Groups=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"Uics\": 0, \"$skip\": -3, \"$top\": \"\", \"\\u00e9\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": null}", "want": "Uics=0&%24skip=-3&%24top=&%C3%A9=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups="}
+{"params": "{\"$top\": 2.0, \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%24top=2.0&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": 2.0}", "want": "%24skip=2.0"}
+{"params": "{\"$skip\": null}", "want": "%24skip="}
+{"params": "{\"Uics\": \"cl\\u00e9\", \"\\u00e9\": \"x1Y2\", \"$top\": \"cl\\u00e9\", \"Field Groups\": \"AbC|dE==\", \"$skip\": null}", "want": "Uics=cl%C3%A9&%C3%A9=x1Y2&%24top=cl%C3%A9&Field%20Groups=AbC%7CdE%3D%3D&%24skip="}
+{"params": "{\"$top\": 0, \"\\u00e9\": true, \"$skip\": true, \"Uics\": true, \"Field Groups\": \"\", \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%24top=0&%C3%A9=true&%24skip=true&Uics=true&Field%20Groups=&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$top\": \"\", \"Uics\": 2.0, \"Field Groups\": \"cl\\u00e9\", \"\\u00e9\": -3, \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": \"\"}", "want": "%24top=&Uics=2.0&Field%20Groups=cl%C3%A9&%C3%A9=-3&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip="}
+{"params": "{\"$top\": \"x1Y2\", \"\\u00e9\": null, \"$skip\": \"a&b=c#d?e%20\", \"Field Groups\": \"a&b=c#d?e%20\", \"Uics\": \"cl\\u00e9\"}", "want": "%24top=x1Y2&%C3%A9=&%24skip=a%26b%3Dc%23d%3Fe%2520&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&Uics=cl%C3%A9"}
+{"params": "{\"$top\": 0, \"Field Groups\": false, \"AccountKey\": false}", "want": "%24top=0&Field%20Groups=false&AccountKey=false"}
+{"params": "{\"Uics\": true, \"\\u00e9\": 2.0}", "want": "Uics=true&%C3%A9=2.0"}
+{"params": "{\"$top\": \"Nasdaq 100\", \"\\u00e9\": \"a&b=c#d?e%20\", \"Uics\": -3, \"$skip\": -3}", "want": "%24top=Nasdaq%20100&%C3%A9=a%26b%3Dc%23d%3Fe%2520&Uics=-3&%24skip=-3"}
+{"params": "{\"AccountKey\": \"Nasdaq 100\", \"Field Groups\": \"Nasdaq 100\", \"$top\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": 0}", "want": "AccountKey=Nasdaq%20100&Field%20Groups=Nasdaq%20100&%24top=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=0"}
+{"params": "{\"\\u00e9\": \"cl\\u00e9\", \"Uics\": true, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": \"AbC|dE==\", \"$top\": true, \"AccountKey\": false}", "want": "%C3%A9=cl%C3%A9&Uics=true&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=AbC%7CdE%3D%3D&%24top=true&AccountKey=false"}
+{"params": "{\"Uics\": \"AbC|dE==\", \"AccountKey\": 0.5, \"$skip\": -3, \"Field Groups\": 2.0, \"\\u00e9\": 0.5}", "want": "Uics=AbC%7CdE%3D%3D&AccountKey=0.5&%24skip=-3&Field%20Groups=2.0&%C3%A9=0.5"}
+{"params": "{\"$top\": 50, \"Uics\": 2.0, \"Field Groups\": \"a&b=c#d?e%20\", \"\\u00e9\": 0.5, \"$skip\": \"a+b/c==\", \"AccountKey\": \"PositionBase,PositionView\"}", "want": "%24top=50&Uics=2.0&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&%C3%A9=0.5&%24skip=a%2Bb%2Fc%3D%3D&AccountKey=PositionBase%2CPositionView"}
+{"params": "{\"Uics\": \"cl\\u00e9\", \"\\u00e9\": 0.5}", "want": "Uics=cl%C3%A9&%C3%A9=0.5"}
+{"params": "{\"$skip\": -3, \"AccountKey\": 50, \"Uics\": \"cl\\u00e9\", \"\\u00e9\": \"cl\\u00e9\"}", "want": "%24skip=-3&AccountKey=50&Uics=cl%C3%A9&%C3%A9=cl%C3%A9"}
+{"params": "{\"$top\": false, \"AccountKey\": \"AbC|dE==\"}", "want": "%24top=false&AccountKey=AbC%7CdE%3D%3D"}
+{"params": "{\"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": true, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": \"cl\\u00e9\"}", "want": "%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=true&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=cl%C3%A9"}
+{"params": "{\"AccountKey\": false, \"Field Groups\": \"cl\\u00e9\", \"$top\": 0, \"Uics\": \"x1Y2\", \"$skip\": \"Nasdaq 100\"}", "want": "AccountKey=false&Field%20Groups=cl%C3%A9&%24top=0&Uics=x1Y2&%24skip=Nasdaq%20100"}
+{"params": "{\"\\u00e9\": 2.0, \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": \"x1Y2\", \"Field Groups\": \"a+b/c==\", \"$top\": \"a&b=c#d?e%20\", \"Uics\": \"a+b/c==\"}", "want": "%C3%A9=2.0&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=x1Y2&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=a%26b%3Dc%23d%3Fe%2520&Uics=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"AccountKey\": 0}", "want": "AccountKey=0"}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": 50, \"AccountKey\": \"AbC|dE==\", \"$skip\": \"a&b=c#d?e%20\", \"\\u00e9\": \"x1Y2\", \"Uics\": \"cl\\u00e9\", \"Field Groups\": \"Nasdaq 100\"}", "want": "%24top=50&AccountKey=AbC%7CdE%3D%3D&%24skip=a%26b%3Dc%23d%3Fe%2520&%C3%A9=x1Y2&Uics=cl%C3%A9&Field%20Groups=Nasdaq%20100"}
+{"params": "{\"$top\": \"PositionBase,PositionView\", \"$skip\": null, \"Uics\": \"a&b=c#d?e%20\", \"Field Groups\": 50}", "want": "%24top=PositionBase%2CPositionView&%24skip=&Uics=a%26b%3Dc%23d%3Fe%2520&Field%20Groups=50"}
+{"params": "{\"AccountKey\": \"a&b=c#d?e%20\", \"$skip\": -3, \"\\u00e9\": null, \"$top\": \"x1Y2\", \"Field Groups\": \"~-._!*'()\"}", "want": "AccountKey=a%26b%3Dc%23d%3Fe%2520&%24skip=-3&%C3%A9=&%24top=x1Y2&Field%20Groups=~-._%21%2A%27%28%29"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": \"AbC|dE==\", \"Field Groups\": true, \"AccountKey\": \"~-._!*'()\", \"Uics\": \"AbC|dE==\", \"$top\": \"AbC|dE==\"}", "want": "%C3%A9=AbC%7CdE%3D%3D&Field%20Groups=true&AccountKey=~-._%21%2A%27%28%29&Uics=AbC%7CdE%3D%3D&%24top=AbC%7CdE%3D%3D"}
+{"params": "{\"Field Groups\": -3, \"AccountKey\": \"cl\\u00e9\"}", "want": "Field%20Groups=-3&AccountKey=cl%C3%A9"}
+{"params": "{\"$top\": \"a+b/c==\"}", "want": "%24top=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"\\u00e9\": \"x1Y2\", \"$top\": \"x1Y2\", \"Uics\": \"AbC|dE==\", \"$skip\": -3}", "want": "%C3%A9=x1Y2&%24top=x1Y2&Uics=AbC%7CdE%3D%3D&%24skip=-3"}
+{"params": "{\"\\u00e9\": \"a&b=c#d?e%20\", \"$top\": false, \"Uics\": \"\", \"$skip\": true}", "want": "%C3%A9=a%26b%3Dc%23d%3Fe%2520&%24top=false&Uics=&%24skip=true"}
+{"params": "{\"AccountKey\": \"x1Y2\", \"Uics\": 0.5, \"Field Groups\": \"AbC|dE==\", \"\\u00e9\": null, \"$top\": \"Nasdaq 100\"}", "want": "AccountKey=x1Y2&Uics=0.5&Field%20Groups=AbC%7CdE%3D%3D&%C3%A9=&%24top=Nasdaq%20100"}
+{"params": "{\"Uics\": \"Nasdaq 100\"}", "want": "Uics=Nasdaq%20100"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": \"x1Y2\", \"$skip\": \"a+b/c==\", \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$top\": 0, \"\\u00e9\": 0.5, \"Field Groups\": 50}", "want": "Uics=x1Y2&%24skip=a%2Bb%2Fc%3D%3D&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%24top=0&%C3%A9=0.5&Field%20Groups=50"}
+{"params": "{\"AccountKey\": null, \"Field Groups\": \"AbC|dE==\"}", "want": "AccountKey=&Field%20Groups=AbC%7CdE%3D%3D"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"Field Groups\": \"a&b=c#d?e%20\", \"Uics\": \"AbC|dE==\", \"AccountKey\": \"PositionBase,PositionView\", \"$skip\": \"x1Y2\"}", "want": "Field%20Groups=a%26b%3Dc%23d%3Fe%2520&Uics=AbC%7CdE%3D%3D&AccountKey=PositionBase%2CPositionView&%24skip=x1Y2"}
+{"params": "{\"Uics\": \"cl\\u00e9\"}", "want": "Uics=cl%C3%A9"}
+{"params": "{\"\\u00e9\": 2.0, \"$skip\": \"a&b=c#d?e%20\", \"$top\": 50}", "want": "%C3%A9=2.0&%24skip=a%26b%3Dc%23d%3Fe%2520&%24top=50"}
+{"params": "{\"AccountKey\": \"cl\\u00e9\", \"Uics\": \"x1Y2\", \"$top\": 50, \"Field Groups\": \"AbC|dE==\", \"$skip\": \"PositionBase,PositionView\", \"\\u00e9\": \"~-._!*'()\"}", "want": "AccountKey=cl%C3%A9&Uics=x1Y2&%24top=50&Field%20Groups=AbC%7CdE%3D%3D&%24skip=PositionBase%2CPositionView&%C3%A9=~-._%21%2A%27%28%29"}
+{"params": "{\"\\u00e9\": false, \"Uics\": \"Nasdaq 100\"}", "want": "%C3%A9=false&Uics=Nasdaq%20100"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": \"x1Y2\"}", "want": "%24top=x1Y2"}
+{"params": "{\"$top\": \"~-._!*'()\"}", "want": "%24top=~-._%21%2A%27%28%29"}
+{"params": "{\"$top\": 0, \"Uics\": \"AbC|dE==\", \"$skip\": \"x1Y2\", \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%24top=0&Uics=AbC%7CdE%3D%3D&%24skip=x1Y2&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$top\": \"PositionBase,PositionView\"}", "want": "%24top=PositionBase%2CPositionView"}
+{"params": "{\"Field Groups\": \"x1Y2\"}", "want": "Field%20Groups=x1Y2"}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "Uics=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": \"PositionBase,PositionView\", \"\\u00e9\": \"AbC|dE==\", \"Field Groups\": 50}", "want": "%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=PositionBase%2CPositionView&%C3%A9=AbC%7CdE%3D%3D&Field%20Groups=50"}
+{"params": "{\"Field Groups\": \"x1Y2\", \"$top\": \"x1Y2\"}", "want": "Field%20Groups=x1Y2&%24top=x1Y2"}
+{"params": "{\"AccountKey\": \"a+b/c==\", \"Field Groups\": \"AbC|dE==\", \"$top\": 2.0, \"\\u00e9\": \"PositionBase,PositionView\", \"Uics\": false}", "want": "AccountKey=a%2Bb%2Fc%3D%3D&Field%20Groups=AbC%7CdE%3D%3D&%24top=2.0&%C3%A9=PositionBase%2CPositionView&Uics=false"}
+{"params": "{\"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": 50, \"\\u00e9\": \"x1Y2\"}", "want": "Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=50&%C3%A9=x1Y2"}
+{"params": "{\"\\u00e9\": \"\", \"$top\": true}", "want": "%C3%A9=&%24top=true"}
+{"params": "{\"AccountKey\": 0}", "want": "AccountKey=0"}
+{"params": "{\"\\u00e9\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": 0, \"$top\": \"a+b/c==\", \"$skip\": \"AbC|dE==\", \"AccountKey\": \"~-._!*'()\"}", "want": "%C3%A9=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=0&%24top=a%2Bb%2Fc%3D%3D&%24skip=AbC%7CdE%3D%3D&AccountKey=~-._%21%2A%27%28%29"}
+{"params": "{\"Field Groups\": -3, \"$skip\": \"\", \"Uics\": \"a+b/c==\", \"$top\": 0.5}", "want": "Field%20Groups=-3&%24skip=&Uics=a%2Bb%2Fc%3D%3D&%24top=0.5"}
+{"params": "{\"Field Groups\": 0.5, \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": \"x1Y2\", \"\\u00e9\": \"PositionBase,PositionView\"}", "want": "Field%20Groups=0.5&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=x1Y2&%C3%A9=PositionBase%2CPositionView"}
+{"params": "{\"$top\": 0.5, \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": 2.0, \"Uics\": 0.5, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": \"a&b=c#d?e%20\"}", "want": "%24top=0.5&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=2.0&Uics=0.5&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$top\": \"\", \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": null, \"$skip\": \"a+b/c==\"}", "want": "%24top=&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=&%24skip=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"AccountKey\": \"Nasdaq 100\", \"$skip\": null, \"Uics\": null, \"\\u00e9\": \"AbC|dE==\", \"Field Groups\": \"\", \"$top\": \"a+b/c==\"}", "want": "AccountKey=Nasdaq%20100&%24skip=&Uics=&%C3%A9=AbC%7CdE%3D%3D&Field%20Groups=&%24top=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"AccountKey\": 50}", "want": "AccountKey=50"}
+{"params": "{\"\\u00e9\": -3, \"AccountKey\": \"PositionBase,PositionView\", \"$skip\": \"PositionBase,PositionView\", \"$top\": null, \"Field Groups\": 0, \"Uics\": true}", "want": "%C3%A9=-3&AccountKey=PositionBase%2CPositionView&%24skip=PositionBase%2CPositionView&%24top=&Field%20Groups=0&Uics=true"}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": \"~-._!*'()\", \"$skip\": 2.0, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "Uics=~-._%21%2A%27%28%29&%24skip=2.0&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": 2.0, \"Field Groups\": \"a+b/c==\", \"Uics\": \"~-._!*'()\", \"\\u00e9\": \"Nasdaq 100\", \"$top\": \"~-._!*'()\"}", "want": "%24skip=2.0&Field%20Groups=a%2Bb%2Fc%3D%3D&Uics=~-._%21%2A%27%28%29&%C3%A9=Nasdaq%20100&%24top=~-._%21%2A%27%28%29"}
+{"params": "{\"Uics\": \"Nasdaq 100\"}", "want": "Uics=Nasdaq%20100"}
+{"params": "{\"$top\": 0.5, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": 50, \"\\u00e9\": \"~-._!*'()\"}", "want": "%24top=0.5&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=50&%C3%A9=~-._%21%2A%27%28%29"}
+{"params": "{\"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": 50, \"Uics\": \"Nasdaq 100\", \"$skip\": 0.5, \"$top\": \"x1Y2\"}", "want": "%C3%A9=50&Uics=Nasdaq%20100&%24skip=0.5&%24top=x1Y2"}
+{"params": "{}", "want": ""}
+{"params": "{\"AccountKey\": true, \"$top\": 0.5, \"Field Groups\": -3, \"\\u00e9\": \"Nasdaq 100\"}", "want": "AccountKey=true&%24top=0.5&Field%20Groups=-3&%C3%A9=Nasdaq%20100"}
+{"params": "{\"Uics\": \"x1Y2\", \"AccountKey\": \"cl\\u00e9\", \"$skip\": \"cl\\u00e9\", \"Field Groups\": true, \"$top\": 0.5}", "want": "Uics=x1Y2&AccountKey=cl%C3%A9&%24skip=cl%C3%A9&Field%20Groups=true&%24top=0.5"}
+{"params": "{\"Uics\": \"\", \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": 2.0, \"\\u00e9\": null, \"AccountKey\": -3}", "want": "Uics=&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=2.0&%C3%A9=&AccountKey=-3"}
+{"params": "{\"\\u00e9\": \"a+b/c==\", \"Field Groups\": \"Nasdaq 100\", \"$top\": 2.0, \"Uics\": 0, \"$skip\": \"Nasdaq 100\"}", "want": "%C3%A9=a%2Bb%2Fc%3D%3D&Field%20Groups=Nasdaq%20100&%24top=2.0&Uics=0&%24skip=Nasdaq%20100"}
+{"params": "{\"Field Groups\": -3, \"$skip\": 2.0, \"AccountKey\": 0.5, \"\\u00e9\": \"x1Y2\"}", "want": "Field%20Groups=-3&%24skip=2.0&AccountKey=0.5&%C3%A9=x1Y2"}
+{"params": "{\"$skip\": 0, \"AccountKey\": false, \"$top\": 50, \"Field Groups\": \"PositionBase,PositionView\", \"\\u00e9\": \"x1Y2\", \"Uics\": false}", "want": "%24skip=0&AccountKey=false&%24top=50&Field%20Groups=PositionBase%2CPositionView&%C3%A9=x1Y2&Uics=false"}
+{"params": "{\"$skip\": -3, \"Uics\": \"AbC|dE==\", \"\\u00e9\": 0.5}", "want": "%24skip=-3&Uics=AbC%7CdE%3D%3D&%C3%A9=0.5"}
+{"params": "{\"\\u00e9\": \"x1Y2\", \"Uics\": \"a+b/c==\", \"AccountKey\": true, \"Field Groups\": \"a+b/c==\", \"$top\": \"Nasdaq 100\"}", "want": "%C3%A9=x1Y2&Uics=a%2Bb%2Fc%3D%3D&AccountKey=true&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=Nasdaq%20100"}
+{"params": "{\"\\u00e9\": \"PositionBase,PositionView\"}", "want": "%C3%A9=PositionBase%2CPositionView"}
+{"params": "{\"Field Groups\": \"x1Y2\", \"AccountKey\": \"\", \"\\u00e9\": \"a&b=c#d?e%20\"}", "want": "Field%20Groups=x1Y2&AccountKey=&%C3%A9=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": \"cl\\u00e9\", \"Uics\": \"PositionBase,PositionView\", \"\\u00e9\": null, \"AccountKey\": 0, \"$top\": false}", "want": "%24skip=cl%C3%A9&Uics=PositionBase%2CPositionView&%C3%A9=&AccountKey=0&%24top=false"}
+{"params": "{\"$skip\": \"~-._!*'()\", \"Uics\": 2.0, \"AccountKey\": \"~-._!*'()\"}", "want": "%24skip=~-._%21%2A%27%28%29&Uics=2.0&AccountKey=~-._%21%2A%27%28%29"}
+{"params": "{\"Uics\": 0.5, \"$top\": \"cl\\u00e9\", \"Field Groups\": \"cl\\u00e9\"}", "want": "Uics=0.5&%24top=cl%C3%A9&Field%20Groups=cl%C3%A9"}
+{"params": "{\"AccountKey\": \"PositionBase,PositionView\", \"$top\": 0.5}", "want": "AccountKey=PositionBase%2CPositionView&%24top=0.5"}
+{"params": "{}", "want": ""}
+{"params": "{\"Field Groups\": null}", "want": "Field%20Groups="}
+{"params": "{\"Uics\": 2.0, \"Field Groups\": false, \"$top\": null, \"AccountKey\": -3, \"\\u00e9\": false, \"$skip\": \"~-._!*'()\"}", "want": "Uics=2.0&Field%20Groups=false&%24top=&AccountKey=-3&%C3%A9=false&%24skip=~-._%21%2A%27%28%29"}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": 0.5, \"Field Groups\": -3, \"$skip\": \"a+b/c==\", \"\\u00e9\": 50}", "want": "%24top=0.5&Field%20Groups=-3&%24skip=a%2Bb%2Fc%3D%3D&%C3%A9=50"}
+{"params": "{\"Field Groups\": 2.0, \"Uics\": \"AbC|dE==\", \"\\u00e9\": \"PositionBase,PositionView\", \"$top\": 2.0}", "want": "Field%20Groups=2.0&Uics=AbC%7CdE%3D%3D&%C3%A9=PositionBase%2CPositionView&%24top=2.0"}
+{"params": "{\"Uics\": \"~-._!*'()\", \"$top\": \"cl\\u00e9\", \"$skip\": \"x1Y2\", \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": \"a+b/c==\", \"\\u00e9\": \"\"}", "want": "Uics=~-._%21%2A%27%28%29&%24top=cl%C3%A9&%24skip=x1Y2&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=a%2Bb%2Fc%3D%3D&%C3%A9="}
+{"params": "{}", "want": ""}
+{"params": "{\"AccountKey\": false, \"$top\": false}", "want": "AccountKey=false&%24top=false"}
+{"params": "{\"AccountKey\": \"x1Y2\"}", "want": "AccountKey=x1Y2"}
+{"params": "{\"Uics\": true, \"Field Groups\": 0.5, \"$skip\": null, \"\\u00e9\": -3, \"$top\": \"\"}", "want": "Uics=true&Field%20Groups=0.5&%24skip=&%C3%A9=-3&%24top="}
+{"params": "{\"Field Groups\": \"\", \"$skip\": true, \"Uics\": \"a+b/c==\", \"\\u00e9\": 0.5, \"AccountKey\": false, \"$top\": \"x1Y2\"}", "want": "Field%20Groups=&%24skip=true&Uics=a%2Bb%2Fc%3D%3D&%C3%A9=0.5&AccountKey=false&%24top=x1Y2"}
+{"params": "{\"AccountKey\": 0.5, \"Uics\": \"cl\\u00e9\"}", "want": "AccountKey=0.5&Uics=cl%C3%A9"}
+{"params": "{\"Field Groups\": \"Nasdaq 100\", \"Uics\": \"AbC|dE==\", \"$top\": 2.0, \"\\u00e9\": \"a&b=c#d?e%20\", \"$skip\": -3}", "want": "Field%20Groups=Nasdaq%20100&Uics=AbC%7CdE%3D%3D&%24top=2.0&%C3%A9=a%26b%3Dc%23d%3Fe%2520&%24skip=-3"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"Field Groups\": 50, \"$skip\": \"a&b=c#d?e%20\", \"AccountKey\": 0.5, \"\\u00e9\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": \"AbC|dE==\"}", "want": "Field%20Groups=50&%24skip=a%26b%3Dc%23d%3Fe%2520&AccountKey=0.5&%C3%A9=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=AbC%7CdE%3D%3D"}
+{"params": "{\"Field Groups\": \"AbC|dE==\", \"\\u00e9\": \"Nasdaq 100\", \"$top\": \"~-._!*'()\"}", "want": "Field%20Groups=AbC%7CdE%3D%3D&%C3%A9=Nasdaq%20100&%24top=~-._%21%2A%27%28%29"}
+{"params": "{\"AccountKey\": \"PositionBase,PositionView\", \"$skip\": true, \"Field Groups\": null, \"\\u00e9\": \"PositionBase,PositionView\"}", "want": "AccountKey=PositionBase%2CPositionView&%24skip=true&Field%20Groups=&%C3%A9=PositionBase%2CPositionView"}
+{"params": "{\"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": 0}", "want": "Uics=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=0"}
+{"params": "{\"Field Groups\": -3}", "want": "Field%20Groups=-3"}
+{"params": "{\"\\u00e9\": \"\", \"Field Groups\": 50, \"$top\": \"PositionBase,PositionView\"}", "want": "%C3%A9=&Field%20Groups=50&%24top=PositionBase%2CPositionView"}
+{"params": "{\"AccountKey\": 2.0, \"Field Groups\": \"x1Y2\", \"$skip\": null}", "want": "AccountKey=2.0&Field%20Groups=x1Y2&%24skip="}
+{"params": "{\"\\u00e9\": \"PositionBase,PositionView\", \"$skip\": \"a+b/c==\", \"Uics\": \"AbC|dE==\", \"Field Groups\": \"a&b=c#d?e%20\", \"$top\": \"PositionBase,PositionView\", \"AccountKey\": false}", "want": "%C3%A9=PositionBase%2CPositionView&%24skip=a%2Bb%2Fc%3D%3D&Uics=AbC%7CdE%3D%3D&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&%24top=PositionBase%2CPositionView&AccountKey=false"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": true}", "want": "%C3%A9=true"}
+{"params": "{\"Field Groups\": 50, \"$top\": \"cl\\u00e9\"}", "want": "Field%20Groups=50&%24top=cl%C3%A9"}
+{"params": "{\"Field Groups\": 0, \"Uics\": true, \"$skip\": \"~-._!*'()\", \"\\u00e9\": \"a+b/c==\", \"$top\": -3, \"AccountKey\": 50}", "want": "Field%20Groups=0&Uics=true&%24skip=~-._%21%2A%27%28%29&%C3%A9=a%2Bb%2Fc%3D%3D&%24top=-3&AccountKey=50"}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": null, \"AccountKey\": 2.0, \"Uics\": -3, \"\\u00e9\": \"AbC|dE==\"}", "want": "%24skip=&AccountKey=2.0&Uics=-3&%C3%A9=AbC%7CdE%3D%3D"}
+{"params": "{\"\\u00e9\": \"a&b=c#d?e%20\", \"$skip\": \"~-._!*'()\", \"$top\": \"~-._!*'()\", \"AccountKey\": \"a+b/c==\"}", "want": "%C3%A9=a%26b%3Dc%23d%3Fe%2520&%24skip=~-._%21%2A%27%28%29&%24top=~-._%21%2A%27%28%29&AccountKey=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"$top\": \"a+b/c==\", \"\\u00e9\": 50, \"Uics\": \"PositionBase,PositionView\", \"AccountKey\": 0.5}", "want": "%24top=a%2Bb%2Fc%3D%3D&%C3%A9=50&Uics=PositionBase%2CPositionView&AccountKey=0.5"}
+{"params": "{\"Uics\": \"AbC|dE==\", \"$skip\": \"a+b/c==\", \"AccountKey\": \"AbC|dE==\", \"Field Groups\": false}", "want": "Uics=AbC%7CdE%3D%3D&%24skip=a%2Bb%2Fc%3D%3D&AccountKey=AbC%7CdE%3D%3D&Field%20Groups=false"}
+{"params": "{\"\\u00e9\": \"\"}", "want": "%C3%A9="}
+{"params": "{\"AccountKey\": -3, \"$top\": \"cl\\u00e9\"}", "want": "AccountKey=-3&%24top=cl%C3%A9"}
+{"params": "{\"\\u00e9\": \"~-._!*'()\", \"Uics\": 2.0, \"$skip\": true, \"$top\": null, \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%C3%A9=~-._%21%2A%27%28%29&Uics=2.0&%24skip=true&%24top=&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": \"x1Y2\", \"$top\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=x1Y2&%24top=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"\\u00e9\": \"a&b=c#d?e%20\", \"Uics\": \"\", \"Field Groups\": false, \"$skip\": -3}", "want": "%C3%A9=a%26b%3Dc%23d%3Fe%2520&Uics=&Field%20Groups=false&%24skip=-3"}
+{"params": "{\"Field Groups\": \"x1Y2\", \"Uics\": null}", "want": "Field%20Groups=x1Y2&Uics="}
+{"params": "{\"AccountKey\": 0.5, \"\\u00e9\": 0, \"$skip\": \"a&b=c#d?e%20\", \"Field Groups\": \"Nasdaq 100\"}", "want": "AccountKey=0.5&%C3%A9=0&%24skip=a%26b%3Dc%23d%3Fe%2520&Field%20Groups=Nasdaq%20100"}
+{"params": "{\"AccountKey\": 0, \"\\u00e9\": \"x1Y2\", \"Uics\": false}", "want": "AccountKey=0&%C3%A9=x1Y2&Uics=false"}
+{"params": "{\"\\u00e9\": \"~-._!*'()\", \"Uics\": null, \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%C3%A9=~-._%21%2A%27%28%29&Uics=&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": \"cl\\u00e9\", \"Field Groups\": \"x1Y2\", \"$top\": 50}", "want": "%24skip=cl%C3%A9&Field%20Groups=x1Y2&%24top=50"}
+{"params": "{\"Uics\": \"Nasdaq 100\", \"Field Groups\": \"PositionBase,PositionView\", \"\\u00e9\": \"cl\\u00e9\", \"$skip\": \"~-._!*'()\"}", "want": "Uics=Nasdaq%20100&Field%20Groups=PositionBase%2CPositionView&%C3%A9=cl%C3%A9&%24skip=~-._%21%2A%27%28%29"}
+{"params": "{\"\\u00e9\": \"x1Y2\"}", "want": "%C3%A9=x1Y2"}
+{"params": "{\"Uics\": \"x1Y2\", \"\\u00e9\": -3, \"$skip\": \"PositionBase,PositionView\", \"Field Groups\": \"\"}", "want": "Uics=x1Y2&%C3%A9=-3&%24skip=PositionBase%2CPositionView&Field%20Groups="}
+{"params": "{\"$top\": \"a&b=c#d?e%20\"}", "want": "%24top=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$skip\": 0.5, \"\\u00e9\": \"AbC|dE==\", \"Field Groups\": null}", "want": "%24skip=0.5&%C3%A9=AbC%7CdE%3D%3D&Field%20Groups="}
+{"params": "{\"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": \"~-._!*'()\", \"Uics\": null, \"$skip\": \"cl\\u00e9\", \"$top\": false, \"\\u00e9\": null}", "want": "Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=~-._%21%2A%27%28%29&Uics=&%24skip=cl%C3%A9&%24top=false&%C3%A9="}
+{"params": "{\"$top\": \"\", \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%24top=&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$top\": \"AbC|dE==\", \"\\u00e9\": \"\", \"AccountKey\": \"~-._!*'()\", \"$skip\": \"a+b/c==\", \"Field Groups\": 50, \"Uics\": \"Nasdaq 100\"}", "want": "%24top=AbC%7CdE%3D%3D&%C3%A9=&AccountKey=~-._%21%2A%27%28%29&%24skip=a%2Bb%2Fc%3D%3D&Field%20Groups=50&Uics=Nasdaq%20100"}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": \"\", \"Field Groups\": 50, \"AccountKey\": \"PositionBase,PositionView\", \"Uics\": 0, \"\\u00e9\": true}", "want": "%24top=&Field%20Groups=50&AccountKey=PositionBase%2CPositionView&Uics=0&%C3%A9=true"}
+{"params": "{\"Field Groups\": \"\", \"Uics\": null, \"$top\": null, \"\\u00e9\": false}", "want": "Field%20Groups=&Uics=&%24top=&%C3%A9=false"}
+{"params": "{\"$skip\": \"x1Y2\", \"Uics\": \"a&b=c#d?e%20\", \"Field Groups\": \"x1Y2\", \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "%24skip=x1Y2&Uics=a%26b%3Dc%23d%3Fe%2520&Field%20Groups=x1Y2&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"\\u00e9\": \"~-._!*'()\", \"Uics\": null, \"Field Groups\": 0, \"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$top\": 2.0, \"$skip\": null}", "want": "%C3%A9=~-._%21%2A%27%28%29&Uics=&Field%20Groups=0&AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%24top=2.0&%24skip="}
+{"params": "{\"AccountKey\": \"Nasdaq 100\", \"$skip\": \"~-._!*'()\", \"Uics\": true, \"$top\": \"AbC|dE==\", \"\\u00e9\": -3, \"Field Groups\": \"Nasdaq 100\"}", "want": "AccountKey=Nasdaq%20100&%24skip=~-._%21%2A%27%28%29&Uics=true&%24top=AbC%7CdE%3D%3D&%C3%A9=-3&Field%20Groups=Nasdaq%20100"}
+{"params": "{\"$skip\": 50}", "want": "%24skip=50"}
+{"params": "{\"Field Groups\": \"\", \"AccountKey\": \"Nasdaq 100\", \"Uics\": \"AbC|dE==\"}", "want": "Field%20Groups=&AccountKey=Nasdaq%20100&Uics=AbC%7CdE%3D%3D"}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": \"\", \"Uics\": true, \"AccountKey\": null, \"Field Groups\": -3, \"$skip\": \"PositionBase,PositionView\"}", "want": "%24top=&Uics=true&AccountKey=&Field%20Groups=-3&%24skip=PositionBase%2CPositionView"}
+{"params": "{\"$top\": \"a&b=c#d?e%20\", \"Uics\": -3, \"\\u00e9\": \"PositionBase,PositionView\"}", "want": "%24top=a%26b%3Dc%23d%3Fe%2520&Uics=-3&%C3%A9=PositionBase%2CPositionView"}
+{"params": "{\"$top\": \"AbC|dE==\", \"AccountKey\": \"a&b=c#d?e%20\", \"Uics\": -3, \"\\u00e9\": \"x1Y2\", \"Field Groups\": \"\"}", "want": "%24top=AbC%7CdE%3D%3D&AccountKey=a%26b%3Dc%23d%3Fe%2520&Uics=-3&%C3%A9=x1Y2&Field%20Groups="}
+{"params": "{\"\\u00e9\": null, \"AccountKey\": 0, \"Uics\": \"cl\\u00e9\"}", "want": "%C3%A9=&AccountKey=0&Uics=cl%C3%A9"}
+{"params": "{\"$top\": \"a&b=c#d?e%20\", \"$skip\": \"AbC|dE==\", \"\\u00e9\": 2.0, \"Field Groups\": true, \"Uics\": -3}", "want": "%24top=a%26b%3Dc%23d%3Fe%2520&%24skip=AbC%7CdE%3D%3D&%C3%A9=2.0&Field%20Groups=true&Uics=-3"}
+{"params": "{\"$top\": true, \"AccountKey\": -3}", "want": "%24top=true&AccountKey=-3"}
+{"params": "{\"Uics\": \"AbC|dE==\", \"\\u00e9\": 0, \"Field Groups\": null, \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "Uics=AbC%7CdE%3D%3D&%C3%A9=0&Field%20Groups=&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": 0, \"Field Groups\": 50, \"$top\": null, \"AccountKey\": \"~-._!*'()\"}", "want": "%24skip=0&Field%20Groups=50&%24top=&AccountKey=~-._%21%2A%27%28%29"}
+{"params": "{\"$skip\": 0.5, \"$top\": \"AbC|dE==\", \"\\u00e9\": \"x1Y2\"}", "want": "%24skip=0.5&%24top=AbC%7CdE%3D%3D&%C3%A9=x1Y2"}
+{"params": "{\"Field Groups\": 50, \"$top\": 2.0, \"$skip\": 0, \"\\u00e9\": -3, \"Uics\": \"x1Y2\", \"AccountKey\": \"\"}", "want": "Field%20Groups=50&%24top=2.0&%24skip=0&%C3%A9=-3&Uics=x1Y2&AccountKey="}
+{"params": "{\"\\u00e9\": \"\", \"AccountKey\": -3, \"Uics\": \"x1Y2\", \"$skip\": \"a&b=c#d?e%20\"}", "want": "%C3%A9=&AccountKey=-3&Uics=x1Y2&%24skip=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$skip\": \"Nasdaq 100\", \"$top\": \"a+b/c==\", \"\\u00e9\": \"x1Y2\"}", "want": "%24skip=Nasdaq%20100&%24top=a%2Bb%2Fc%3D%3D&%C3%A9=x1Y2"}
+{"params": "{\"Field Groups\": 50}", "want": "Field%20Groups=50"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": 50, \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": 50, \"$skip\": null, \"$top\": 0, \"Field Groups\": 0.5}", "want": "%C3%A9=50&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=50&%24skip=&%24top=0&Field%20Groups=0.5"}
+{"params": "{\"$skip\": \"Nasdaq 100\", \"\\u00e9\": 50, \"$top\": \"x1Y2\"}", "want": "%24skip=Nasdaq%20100&%C3%A9=50&%24top=x1Y2"}
+{"params": "{\"Uics\": \"a&b=c#d?e%20\", \"\\u00e9\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "Uics=a%26b%3Dc%23d%3Fe%2520&%C3%A9=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": \"a+b/c==\", \"$top\": \"~-._!*'()\", \"AccountKey\": 2.0, \"Field Groups\": true, \"\\u00e9\": true}", "want": "%24skip=a%2Bb%2Fc%3D%3D&%24top=~-._%21%2A%27%28%29&AccountKey=2.0&Field%20Groups=true&%C3%A9=true"}
+{"params": "{\"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": \"\", \"$top\": \"\", \"Field Groups\": null, \"Uics\": \"Nasdaq 100\"}", "want": "%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=&%24top=&Field%20Groups=&Uics=Nasdaq%20100"}
+{"params": "{\"AccountKey\": false, \"Field Groups\": 0, \"$skip\": 0.5}", "want": "AccountKey=false&Field%20Groups=0&%24skip=0.5"}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": \"x1Y2\", \"$top\": null, \"$skip\": -3, \"AccountKey\": \"\"}", "want": "Uics=x1Y2&%24top=&%24skip=-3&AccountKey="}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": \"~-._!*'()\", \"$skip\": \"AbC|dE==\", \"Uics\": 2.0, \"Field Groups\": true, \"AccountKey\": true}", "want": "%C3%A9=~-._%21%2A%27%28%29&%24skip=AbC%7CdE%3D%3D&Uics=2.0&Field%20Groups=true&AccountKey=true"}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": \"cl\\u00e9\", \"Field Groups\": 50, \"AccountKey\": \"AbC|dE==\", \"$skip\": \"Nasdaq 100\"}", "want": "Uics=cl%C3%A9&Field%20Groups=50&AccountKey=AbC%7CdE%3D%3D&%24skip=Nasdaq%20100"}
+{"params": "{\"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$top\": -3, \"\\u00e9\": \"\"}", "want": "AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%24top=-3&%C3%A9="}
+{"params": "{\"Uics\": 0}", "want": "Uics=0"}
+{"params": "{\"\\u00e9\": \"cl\\u00e9\"}", "want": "%C3%A9=cl%C3%A9"}
+{"params": "{\"Uics\": 0, \"Field Groups\": 50, \"AccountKey\": \"a+b/c==\"}", "want": "Uics=0&Field%20Groups=50&AccountKey=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"\\u00e9\": null, \"$top\": \"Nasdaq 100\", \"Field Groups\": \"a&b=c#d?e%20\", \"$skip\": true}", "want": "AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&%C3%A9=&%24top=Nasdaq%20100&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&%24skip=true"}
+{"params": "{\"$skip\": \"x1Y2\", \"\\u00e9\": \"\", \"$top\": \"a&b=c#d?e%20\", \"AccountKey\": \"cl\\u00e9\"}", "want": "%24skip=x1Y2&%C3%A9=&%24top=a%26b%3Dc%23d%3Fe%2520&AccountKey=cl%C3%A9"}
+{"params": "{\"AccountKey\": true, \"\\u00e9\": \"x1Y2\", \"$skip\": \"~-._!*'()\"}", "want": "AccountKey=true&%C3%A9=x1Y2&%24skip=~-._%21%2A%27%28%29"}
+{"params": "{\"$top\": \"a&b=c#d?e%20\"}", "want": "%24top=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{}", "want": ""}
+{"params": "{\"$top\": 0.5, \"Uics\": \"x1Y2\", \"AccountKey\": 0, \"\\u00e9\": 50}", "want": "%24top=0.5&Uics=x1Y2&AccountKey=0&%C3%A9=50"}
+{"params": "{\"$skip\": \"x1Y2\", \"\\u00e9\": null, \"Field Groups\": \"\", \"$top\": 50, \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": null}", "want": "%24skip=x1Y2&%C3%A9=&Field%20Groups=&%24top=50&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey="}
+{"params": "{\"AccountKey\": 0.5, \"$top\": \"a&b=c#d?e%20\", \"Uics\": null, \"$skip\": -3, \"\\u00e9\": \"\\u00e9\\u20ac\\ud83d\\ude00\"}", "want": "AccountKey=0.5&%24top=a%26b%3Dc%23d%3Fe%2520&Uics=&%24skip=-3&%C3%A9=%C3%A9%E2%82%AC%F0%9F%98%80"}
+{"params": "{\"$skip\": 2.0, \"AccountKey\": 0.5}", "want": "%24skip=2.0&AccountKey=0.5"}
+{"params": "{\"$top\": true, \"\\u00e9\": -3, \"AccountKey\": \"a+b/c==\", \"$skip\": 2.0}", "want": "%24top=true&%C3%A9=-3&AccountKey=a%2Bb%2Fc%3D%3D&%24skip=2.0"}
+{"params": "{}", "want": ""}
+{"params": "{\"Uics\": 0, \"$skip\": \"PositionBase,PositionView\", \"Field Groups\": 0}", "want": "Uics=0&%24skip=PositionBase%2CPositionView&Field%20Groups=0"}
+{"params": "{\"Field Groups\": \"~-._!*'()\", \"Uics\": \"~-._!*'()\"}", "want": "Field%20Groups=~-._%21%2A%27%28%29&Uics=~-._%21%2A%27%28%29"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"Field Groups\": -3, \"\\u00e9\": \"cl\\u00e9\"}", "want": "Field%20Groups=-3&%C3%A9=cl%C3%A9"}
+{"params": "{\"AccountKey\": 0.5}", "want": "AccountKey=0.5"}
+{"params": "{\"$top\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": 0.5, \"Field Groups\": 50, \"\\u00e9\": 50}", "want": "%24top=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=0.5&Field%20Groups=50&%C3%A9=50"}
+{"params": "{\"Field Groups\": 2.0, \"$top\": \"a&b=c#d?e%20\", \"Uics\": \"a+b/c==\", \"$skip\": \"Nasdaq 100\", \"\\u00e9\": \"\", \"AccountKey\": null}", "want": "Field%20Groups=2.0&%24top=a%26b%3Dc%23d%3Fe%2520&Uics=a%2Bb%2Fc%3D%3D&%24skip=Nasdaq%20100&%C3%A9=&AccountKey="}
+{"params": "{\"$skip\": \"a+b/c==\", \"Field Groups\": \"a&b=c#d?e%20\", \"Uics\": 2.0, \"\\u00e9\": \"\", \"$top\": -3, \"AccountKey\": \"PositionBase,PositionView\"}", "want": "%24skip=a%2Bb%2Fc%3D%3D&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&Uics=2.0&%C3%A9=&%24top=-3&AccountKey=PositionBase%2CPositionView"}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": \"\", \"$top\": \"AbC|dE==\", \"AccountKey\": true}", "want": "%24skip=&%24top=AbC%7CdE%3D%3D&AccountKey=true"}
+{"params": "{\"$top\": \"\", \"Uics\": \"PositionBase,PositionView\", \"Field Groups\": \"a&b=c#d?e%20\"}", "want": "%24top=&Uics=PositionBase%2CPositionView&Field%20Groups=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$skip\": 2.0, \"Field Groups\": \"a+b/c==\"}", "want": "%24skip=2.0&Field%20Groups=a%2Bb%2Fc%3D%3D"}
+{"params": "{\"AccountKey\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": \"a+b/c==\"}", "want": "AccountKey=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=a%2Bb%2Fc%3D%3D"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": true, \"$skip\": \"\", \"AccountKey\": \"AbC|dE==\", \"Uics\": null, \"Field Groups\": \"a+b/c==\", \"$top\": \"PositionBase,PositionView\"}", "want": "%C3%A9=true&%24skip=&AccountKey=AbC%7CdE%3D%3D&Uics=&Field%20Groups=a%2Bb%2Fc%3D%3D&%24top=PositionBase%2CPositionView"}
+{"params": "{\"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Uics\": -3, \"AccountKey\": \"x1Y2\", \"$skip\": true, \"$top\": \"a&b=c#d?e%20\", \"\\u00e9\": true}", "want": "Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&Uics=-3&AccountKey=x1Y2&%24skip=true&%24top=a%26b%3Dc%23d%3Fe%2520&%C3%A9=true"}
+{"params": "{\"\\u00e9\": \"~-._!*'()\", \"$top\": null, \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": true}", "want": "%C3%A9=~-._%21%2A%27%28%29&%24top=&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=true"}
+{"params": "{\"Uics\": \"x1Y2\", \"\\u00e9\": \"\", \"AccountKey\": \"\", \"$skip\": \"~-._!*'()\"}", "want": "Uics=x1Y2&%C3%A9=&AccountKey=&%24skip=~-._%21%2A%27%28%29"}
+{"params": "{\"Field Groups\": \"x1Y2\", \"Uics\": \"AbC|dE==\", \"$top\": \"PositionBase,PositionView\", \"AccountKey\": 2.0, \"$skip\": 50}", "want": "Field%20Groups=x1Y2&Uics=AbC%7CdE%3D%3D&%24top=PositionBase%2CPositionView&AccountKey=2.0&%24skip=50"}
+{"params": "{\"$skip\": false, \"\\u00e9\": \"a+b/c==\", \"Field Groups\": \"~-._!*'()\", \"AccountKey\": \"\", \"$top\": 2.0}", "want": "%24skip=false&%C3%A9=a%2Bb%2Fc%3D%3D&Field%20Groups=~-._%21%2A%27%28%29&AccountKey=&%24top=2.0"}
+{"params": "{\"AccountKey\": 0.5, \"Uics\": \"~-._!*'()\", \"\\u00e9\": 50}", "want": "AccountKey=0.5&Uics=~-._%21%2A%27%28%29&%C3%A9=50"}
+{"params": "{\"Uics\": \"~-._!*'()\", \"$top\": true, \"Field Groups\": 50, \"$skip\": \"AbC|dE==\", \"AccountKey\": 0, \"\\u00e9\": \"PositionBase,PositionView\"}", "want": "Uics=~-._%21%2A%27%28%29&%24top=true&Field%20Groups=50&%24skip=AbC%7CdE%3D%3D&AccountKey=0&%C3%A9=PositionBase%2CPositionView"}
+{"params": "{\"Field Groups\": 0.5, \"Uics\": \"~-._!*'()\"}", "want": "Field%20Groups=0.5&Uics=~-._%21%2A%27%28%29"}
+{"params": "{\"AccountKey\": \"~-._!*'()\", \"Uics\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"$skip\": \"PositionBase,PositionView\"}", "want": "AccountKey=~-._%21%2A%27%28%29&Uics=%C3%A9%E2%82%AC%F0%9F%98%80&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&%24skip=PositionBase%2CPositionView"}
+{"params": "{\"Uics\": \"cl\\u00e9\", \"\\u00e9\": 0.5, \"$top\": \"a&b=c#d?e%20\"}", "want": "Uics=cl%C3%A9&%C3%A9=0.5&%24top=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"$top\": \"~-._!*'()\", \"$skip\": false, \"Uics\": \"\", \"Field Groups\": false, \"AccountKey\": \"a&b=c#d?e%20\"}", "want": "%24top=~-._%21%2A%27%28%29&%24skip=false&Uics=&Field%20Groups=false&AccountKey=a%26b%3Dc%23d%3Fe%2520"}
+{"params": "{\"Field Groups\": \"AbC|dE==\", \"$skip\": \"x1Y2\", \"\\u00e9\": \"x1Y2\", \"$top\": \"\"}", "want": "Field%20Groups=AbC%7CdE%3D%3D&%24skip=x1Y2&%C3%A9=x1Y2&%24top="}
+{"params": "{\"$top\": \"cl\\u00e9\", \"AccountKey\": \"x1Y2\", \"\\u00e9\": 0, \"$skip\": \"Nasdaq 100\"}", "want": "%24top=cl%C3%A9&AccountKey=x1Y2&%C3%A9=0&%24skip=Nasdaq%20100"}
+{"params": "{}", "want": ""}
+{"params": "{}", "want": ""}
+{"params": "{\"$skip\": 0}", "want": "%24skip=0"}
+{"params": "{\"Field Groups\": 2.0}", "want": "Field%20Groups=2.0"}
+{"params": "{\"Uics\": 50}", "want": "Uics=50"}
+{"params": "{\"$top\": \"cl\\u00e9\", \"Field Groups\": \"a&b=c#d?e%20\", \"Uics\": \"AbC|dE==\", \"$skip\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": 0}", "want": "%24top=cl%C3%A9&Field%20Groups=a%26b%3Dc%23d%3Fe%2520&Uics=AbC%7CdE%3D%3D&%24skip=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=0"}
+{"params": "{}", "want": ""}
+{"params": "{\"\\u00e9\": \"x1Y2\"}", "want": "%C3%A9=x1Y2"}
+{"params": "{\"AccountKey\": 2.0, \"Uics\": null, \"$skip\": true, \"Field Groups\": \"~-._!*'()\", \"$top\": \"\"}", "want": "AccountKey=2.0&Uics=&%24skip=true&Field%20Groups=~-._%21%2A%27%28%29&%24top="}
+{"params": "{\"Field Groups\": \"PositionBase,PositionView\"}", "want": "Field%20Groups=PositionBase%2CPositionView"}
+{"params": "{\"Uics\": -3, \"$skip\": \"PositionBase,PositionView\", \"Field Groups\": \"\\u00e9\\u20ac\\ud83d\\ude00\", \"AccountKey\": \"Nasdaq 100\", \"$top\": \"AbC|dE==\"}", "want": "Uics=-3&%24skip=PositionBase%2CPositionView&Field%20Groups=%C3%A9%E2%82%AC%F0%9F%98%80&AccountKey=Nasdaq%20100&%24top=AbC%7CdE%3D%3D"}
+{"params": "{\"AccountKey\": 50, \"Uics\": 2.0, \"\\u00e9\": 0, \"$top\": \"AbC|dE==\"}", "want": "AccountKey=50&Uics=2.0&%C3%A9=0&%24top=AbC%7CdE%3D%3D"}

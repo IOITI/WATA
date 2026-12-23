@@ -112,7 +112,7 @@ func (p *Poller) ask(ctx context.Context, method string, arguments *pyjson.Objec
 	if err != nil && ctx.Err() == nil {
 		why, unreachable := err.Error(), (*telegram.Unreachable)(nil)
 		if errors.As(err, &unreachable) {
-			why = unreachable.Requests
+			why = unreachable.Kind
 		}
 		p.sayOnceInAWhile("unreachable", "Telegram could not be reached for the commands: "+why)
 	}
