@@ -66,3 +66,16 @@ def faults(draw, count):
                 over.set()
                 playing.join()
         yield {"name": name, "sent": sent.decode(), "then": then, "status": status, "body": body, "kind": kind, "words": words}
+
+
+@answers("internal/ask", "addresses", count=60)
+def addresses(draw, count):
+    """How the client writes the address of what it asked: a port that is the scheme's own is left out."""
+    import httpx
+
+    hosts = ("web_server1", "watchlist1", "127.0.0.1", "[::1]", "[fe80::1]", "localhost", "admin.example.org", "80", "a-443")
+    for _ in range(count):
+        port = draw.choice(("", "", ":80", ":80", ":443", ":443", ":8081", ":8", ":4430", ":180"))
+        address = f"{draw.choice(('http', 'http', 'https'))}://{draw.choice(hosts)}{port}{draw.choice(('/internal/signal', '/trade/v1/prices/', '/a/80:80', '/a:443', ''))}"
+        query = draw.choice(({}, {}, {"after": "5", "wait": "25"}, {"FieldGroups": "a,b c"}, {"at": "2026-12-23T10:00:00+01:00"}))
+        yield {"address": address, "query": query, "shown": str(httpx.Request("GET", address, params=query or None).url)}
