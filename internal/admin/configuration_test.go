@@ -12,8 +12,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/IOITI/wata/internal/admin/agent"
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/reference"
@@ -299,4 +301,37 @@ func TestTwentyVersionsOfTheConfigurationAreKept(t *testing.T) {
 	if saves := e.History(100); len(saves) != 2 {
 		t.Errorf("%d saves written down, 2 made", len(saves))
 	}
+}
+
+func TestTheSectionsAreReadAsPythonReadsThem(t *testing.T) {
+	reference.Each(t, "own", func(c struct {
+		Path    string `json:"path"`
+		Section string `json:"section"`
+		Refused string `json:"refused"`
+		Read    string `json:"read"`
+	}) error {
+		section, err := pyjson.UnmarshalString(c.Section)
+		if err != nil {
+			return err
+		}
+		var read interface{ Object() *pyjson.Object }
+		if c.Path == "admin.mcp" {
+			read, err = endpoint.LimitsFrom(section)
+		} else {
+			read, err = agent.SettingsFrom(section)
+		}
+		said := ""
+		if err != nil {
+			said = err.Error()
+		}
+		if said != c.Refused {
+			return reference.Different(c.Path+" "+c.Section, said, c.Refused)
+		}
+		if err == nil {
+			if got := written(t, read.Object()); got != c.Read {
+				return reference.Different(c.Path+" "+c.Section, got, c.Read)
+			}
+		}
+		return nil
+	})
 }

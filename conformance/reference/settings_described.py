@@ -306,3 +306,108 @@ def edited(draw, count):
                 assert json.loads(written.read()) is not None
             journal = editor.history(5)[0]
             yield {**case, "said": text(said), "saved": text(saved), "written": text({key: value for key, value in journal.items() if key != "at"})}
+
+
+# ── the sections read whole ──
+
+
+def read_whole(file: dict):
+    """A configuration as a service holds it."""
+    import tempfile
+
+    from src.configuration import ConfigurationManager
+
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as written:
+        json.dump(file, written)
+        written.flush()
+        return ConfigurationManager(written.name)
+
+
+def one_of(draw, param):
+    """A value for a parameter: most of the time a right one, often at the edge."""
+    if param.kind == "bool":
+        return draw.choice((True, False, True, False, 0, "yes", None) if draw.random() < 0.3 else (True, False))
+    if param.choices:
+        return draw.choice([*[choice[0] if isinstance(choice, (list, tuple)) else choice for choice in param.choices]] * 3 + ["none", None, 1])
+    low, high = param.minimum if param.minimum is not None else 0, param.maximum if param.maximum is not None else 5000
+    inside = draw.choice((low, high, int((low + high) / 2), (low + high) / 2))
+    return inside if draw.random() < 0.8 else draw.choice((low - 1, high + 1, float(low), low - 0.25, "7", None, True))
+
+
+def section_of(draw, prefix: str) -> dict:
+    from src.admin.config_catalog import CATALOG as catalog
+
+    params = [param for param in catalog.params if param.path.startswith(prefix)]
+    kept = draw.sample(params, draw.choice((0, 1, 2, 5, len(params) // 2, len(params))))
+    section = {param.path.removeprefix(prefix): one_of(draw, param) for param in kept}
+    if draw.random() < 0.6:  # one mistake at the most: the first is all that is said
+        for param in kept:
+            if (name := param.path.removeprefix(prefix)) in section and draw.random() < 0.97:
+                section[name] = copy.deepcopy(param.default)
+    if draw.random() < 0.1:
+        section[draw.choice(("mdoel", "Enabled", "zz", "aa"))] = 1
+    return section
+
+
+@answers("internal/admin", "own", count=260)
+def own(draw, count):
+    """What Claude's endpoint and the AI agent may use and spend, and the console's own limits."""
+    import dataclasses
+
+    from src.admin.agent.settings import AgentSettings
+    from src.admin.mcp_server.limits import McpLimits
+
+    for _ in range(count):
+        path = draw.choice(("admin.mcp", "admin.ai_agent", "admin.ai_agent"))
+        section = section_of(draw, path + ".") if draw.random() < 0.95 else draw.choice((None, [], 5, "x", {}))
+        read = McpLimits if path == "admin.mcp" else AgentSettings
+        case = {"path": path, "section": text(section)}
+        try:
+            yield {**case, "refused": "", "read": text(dataclasses.asdict(read.from_config(section)))}
+        except ValueError as refused:
+            yield {**case, "refused": str(refused), "read": ""}
+
+
+@answers("internal/history", "recorder", count=300)
+def recorder(draw, count):
+    """The price recorder's settings, and whether the turbos should be quoted at a moment."""
+    import datetime
+
+    from src.price_recorder.settings import RecorderSettings
+
+    whole = example()
+    for _ in range(count):
+        section = section_of(draw, "trade.config.price_recorder.")
+        instruments = [{"label": "us100", "uic": 4912, "asset_type": "CfdOnIndex"} for _ in range(draw.randint(0, 2))]
+        if instruments and draw.random() < 0.3:
+            instruments[-1][draw.choice(("label", "uic", "asset_type"))] = draw.choice(("", None, 5, 5.0, True, "x"))
+        elif draw.random() < 0.1:
+            instruments = draw.choice(([5], [[]], {}, "x", None))
+        if draw.random() < 0.7:
+            section["instruments"] = instruments
+        else:
+            section.pop("instruments", None)
+        section = draw.choice((section,) * 30 + (None, [], "x", 5))
+        hours = {"trading_start_hour": draw.choice((8, 2, 0)), "trading_end_hour": draw.choice((22, 23)), "timezone": draw.choice((None, None, "", "America/New_York", "UTC"))}
+        file = copy.deepcopy(whole)
+        file["trade"]["config"]["price_recorder"] = section
+        for rule in file["trade"]["rules"]:
+            if rule["rule_type"] == "market_hours":
+                rule["rule_config"].update(hours)
+            if rule["rule_type"] == "market_closed_dates":
+                rule["rule_config"]["market_closed_dates"] = ["24/12/2026", "01/01/2027"]
+        case, held = {"section": text(section), "hours": text(hours)}, read_whole(file)
+        try:
+            settings = RecorderSettings.from_config(held)
+        except ValueError as refused:
+            yield {**case, "refused": str(refused)}
+            continue
+        moments = [datetime.datetime(2026, 12, 18, tzinfo=datetime.timezone.utc) + datetime.timedelta(minutes=draw.randrange(21 * 1440)) for _ in range(6)]
+        yield {
+            **case, "refused": "",
+            "read": text([
+                settings.enabled, settings.refresh_interval_seconds, settings.max_instruments, settings.refresh_rate_ms,
+                [[one.label, one.uic, one.asset_type] for one in settings.instruments], settings.retention_months, settings.alert_after_seconds, settings.record_volume,
+            ]),
+            "quoted": {moment.isoformat(): settings.is_trading_time(moment) for moment in moments},
+        }
