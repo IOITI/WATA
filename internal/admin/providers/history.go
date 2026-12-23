@@ -73,7 +73,7 @@ type added struct{ symbol, label string }
 func (h *History) added() []added {
 	content, err := jsonfile.Object(h.registry())
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // none to speak of, as Python
 	}
 	entries, _ := content.Get("instruments").([]any)
 	labels, symbols := map[string]bool{Symbols[0].Label: true}, map[string]bool{Symbols[0].Symbol: true}
@@ -198,7 +198,7 @@ func (h *History) write(entries []added) error {
 func (h *History) Labels() []string {
 	entries, err := os.ReadDir(filepath.Join(h.root, Dukascopy, "bars"))
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // none to speak of, as Python
 	}
 	var found []string
 	for _, entry := range entries {
@@ -214,7 +214,7 @@ func (h *History) Labels() []string {
 func (h *History) Days(label string) []pytime.Date {
 	entries, err := os.ReadDir(h.source(label).BarsFolder())
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // none to speak of, as Python
 	}
 	var days []pytime.Date
 	for _, entry := range entries {
