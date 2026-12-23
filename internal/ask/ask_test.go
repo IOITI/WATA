@@ -8,7 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -105,6 +108,7 @@ func TestAServerThatIsNotThere(t *testing.T) {
 		"ConnectError: [Errno -2] Name or service not known":            nowhere(&net.OpError{Op: "dial", Err: &net.DNSError{IsNotFound: true}}),
 		"ConnectError: [Errno -3] Temporary failure in name resolution": nowhere(&net.OpError{Op: "dial", Err: &net.DNSError{IsTemporary: true}}),
 		"ConnectTimeout: ": nowhere(nil),
+		"ConnectError: [Errno 2] No such file or directory": Through("/nowhere/docker.sock", time.Second),
 	} {
 		_, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: "http://127.0.0.1:1/"})
 		lost := (*Unanswered)(nil)
@@ -130,6 +134,36 @@ func TestAServerThatLeftWhileAConnectionToItWasKept(t *testing.T) {
 		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); fmt.Sprint(err) != "All connection attempts failed" {
 			t.Fatalf("a server gone is said %v", err)
 		}
+	}
+}
+
+func TestAServerAtASocketIsAskedOnce(t *testing.T) {
+	folder, err := os.MkdirTemp("", "wata") // of its own: a socket's path has some hundred characters at most
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(folder)
+	listener, err := net.Listen("unix", filepath.Join(folder, "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked atomic.Int32
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked.Add(1) > 1 {
+			panic(http.ErrAbortHandler) // the connection closed without a word
+		}
+		_, _ = fmt.Fprintf(w, "%s %s of %s", r.Method, r.URL, r.Host)
+	})}
+	defer server.Close()
+	go func() { _ = server.Serve(listener) }()
+	client := Through(filepath.Join(folder, "s"), time.Second)
+	defer client.Close()
+	ask := Request{Method: http.MethodGet, URL: "http://docker/_ping"}
+	if answer, err := client.Do(t.Context(), ask); err != nil || string(answer.Body) != "GET /_ping of docker" {
+		t.Errorf("asked at a socket: %v %v", answer, err)
+	}
+	if _, err := client.Do(t.Context(), ask); fmt.Sprint(err) != "Server disconnected without sending a response." || asked.Load() != 2 {
+		t.Errorf("a server that closes without a word is said %v, asked %d times", err, asked.Load())
 	}
 }
 
