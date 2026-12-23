@@ -246,14 +246,15 @@ func TestSetsAsPython(t *testing.T) {
 	}
 	reference.Each(t, "sets", func(c question) error {
 		log, lines := listening()
-		kept := newRecorded(c.Most, instrumentsOf(c.Underlyings), pytime.NewDate(2026, 12, 18), log)
+		kept := newRecorded(c.Most, instrumentsOf(c.Underlyings), pytime.NewDate(2026, 12, 18))
 		for _, step := range c.Steps {
 			today, err := time.Parse(time.DateOnly, step.Day)
 			if err != nil {
 				return err
 			}
 			began := kept.begins(pytime.DateOf(today))
-			added := kept.add(instrumentsOf(step.Found), time.Unix(step.At, 0))
+			added, removed := kept.add(instrumentsOf(step.Found), time.Unix(step.At, 0))
+			sayRemoved(log, c.Most, removed)
 			var subscriptions [][4]any
 			for _, one := range kept.subscriptions(step.Fields) {
 				subscriptions = append(subscriptions, [4]any{one.Reference, one.AssetType, one.UICs, one.FieldGroups})

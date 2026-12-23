@@ -116,7 +116,7 @@ func (m *manager) run(ctx context.Context, serve func() error) error {
 	if m.searchFirst {
 		err := m.refresh(ctx)
 		if ctx.Err() != nil {
-			return nil
+			return nil //nolint:nilerr // asked to stop, whatever that cut short
 		}
 		if err != nil {
 			return err
