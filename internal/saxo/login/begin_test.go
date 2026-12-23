@@ -2,9 +2,11 @@ package login
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -86,13 +88,17 @@ func TestTheCodeOfALoginIsForEachServiceThatLogsIn(t *testing.T) {
 func slowly(t *testing.T, takes time.Duration) (*Login, *table) {
 	t.Helper()
 	keys := aView(t, "trader")
-	tokens := pyjson.Obj("access_token", "old", "expires_in", int64(1200), "refresh_token", "spent", "refresh_token_expires_in", int64(3600))
-	tokens.Set(savedAt, pytime.ISONaive(pytime.Now().Add(-20*time.Minute)))
-	sealed, err := seal("saxo.live.tokens", tokens, keys)
-	if err != nil {
-		t.Fatal(err)
+	sealed := func(_, access string) *pyjson.Object {
+		tokens := pyjson.Obj("access_token", access, "expires_in", int64(1200), "refresh_token", "spent", "refresh_token_expires_in", int64(3600))
+		tokens.Set(savedAt, pytime.ISONaive(pytime.Now()))
+		sealed, err := seal("saxo.live.tokens", tokens, keys)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sealed
 	}
-	rows := &table{begun: time.Now(), row: &row{generation: 4, sealed: sealed}}
+	rows := &table{begun: time.Now(), row: &row{generation: 4, sealed: sealed("tokens", "old")}, seal: sealed}
+	time.Sleep(19 * time.Minute)
 	o, _ := options(keys, rows)
 	l, err := New(settled(t, "live", t.TempDir(), pyjson.Obj("AppKey", made.key, "AppSecret", made.secret)), o)
 	if err != nil {
@@ -129,6 +135,34 @@ func TestAStopWaitsForTheTokensOnTheirWay(t *testing.T) {
 		time.Sleep(20 * time.Minute)
 		if _, err := l.Token(t.Context()); err == nil || err.Error() != "The login to Saxo is closed: the service is stopping" {
 			t.Errorf("a renewal begins after the stop: %v", err)
+		}
+	})
+}
+
+// While another service has the login, whoever asks for a token waits, and is given the one the other renewed: Saxo is not
+// asked twice with one refresh token.
+func TestTheLockOfAnotherServiceIsWaitedFor(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l, rows := slowly(t, time.Second)
+		other, err := os.Create(filepath.Join(l.folder, ".token_refresh.lock"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer other.Close()
+		if err := syscall.Flock(int(other.Fd()), syscall.LOCK_EX); err != nil {
+			t.Fatal(err)
+		}
+		began := time.Now()
+		ctx, leave := context.WithTimeout(t.Context(), 5*time.Second)
+		defer leave()
+		if token, err := l.Token(ctx); token != "" || !errors.Is(err, context.DeadlineExceeded) || time.Since(began) != 5*time.Second {
+			t.Errorf("one that waits no longer is given %q, %v after %v", token, err, time.Since(began))
+		}
+		rows.renewed = []written{{At: int64(rows.now()) + 5, Tokens: "the other's"}}
+		time.AfterFunc(10*time.Second, func() { _ = syscall.Flock(int(other.Fd()), syscall.LOCK_UN) })
+		token, err := l.Token(t.Context())
+		if waited := time.Since(began); token != "the other's" || err != nil || rows.row.generation != 5 || waited < 15*time.Second || waited > 16*time.Second {
+			t.Errorf("it is given %q, %v after %v, of the generation %d", token, err, waited, rows.row.generation)
 		}
 	})
 }
