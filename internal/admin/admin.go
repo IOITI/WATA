@@ -127,7 +127,9 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 }
 
 // as is the log under the name of a module of the Python's admin, which its lines have always had.
-func (c *console) as(module string) *slog.Logger { return logging.Named(c.log.Logger, "src.admin."+module) }
+func (c *console) as(module string) *slog.Logger {
+	return logging.Named(c.log.Logger, "src.admin."+module)
+}
 
 // add takes a part's routes.
 func (c *console) add(part routed) { c.parts = append(c.parts, part) }

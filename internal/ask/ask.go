@@ -107,6 +107,8 @@ func (c *Client) Do(ctx context.Context, r Request) (*Answer, error) {
 	silent := time.AfterFunc(within, func() { end(errSilent) })
 	defer silent.Stop()
 	request, err := r.made(httptrace.WithClientTrace(asking, &httptrace.ClientTrace{
+		// Asked again when the server had closed the connection that was kept.
+		GetConn: func(string) { connected.Store(false) },
 		GotConn: func(httptrace.GotConnInfo) {
 			connected.Store(true)
 			silent.Reset(within)

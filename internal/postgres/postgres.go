@@ -143,7 +143,7 @@ func Occasional(c *config.Config, log *slog.Logger) (*DB, error) {
 // ForLooking makes the pool of a program that shows what is there: a few connections of its own, on which the server refuses
 // to write.
 func ForLooking(c *config.Config, most int, log *slog.Logger) (*DB, error) {
-	return Open(dsnOf(c), Options{Min: 1, Max: most, Settings: ReadOnly}, log)
+	return Open(Address(c), Options{Min: 1, Max: most, Settings: ReadOnly}, log)
 }
 
 // Close closes the pool, once every connection is given back.
