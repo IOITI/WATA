@@ -70,6 +70,7 @@ type field struct {
 	shape    *shape
 	required bool
 	fallback reflect.Value
+	empty    bool // the fallback is not described
 }
 
 var (
@@ -114,8 +115,9 @@ func recordOf(typed reflect.Type, path string) *shape {
 		}
 		read.shape = shapeOfField(one.Type, one.Tag, path)
 		text, has := one.Tag.Lookup("default")
-		read.required = !read.shape.null && !has
-		if has {
+		_, read.empty = one.Tag.Lookup("empty")
+		read.required = !read.shape.null && !has && !read.empty
+		if has || read.empty {
 			read.fallback = fallback(read.shape, one.Type, text, path)
 		}
 		record.fields = append(record.fields, read)

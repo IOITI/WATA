@@ -121,9 +121,13 @@ func Raised(signals []any, indice string, delay float64, start, end int64) []sim
 	return events
 }
 
-// closes are the scheduler's closes of each day, a moment after their minute begins: earlier on a day the US market
-// closes early.
-func closes(days []pytime.Date, s *settings.Settings, zone *time.Location, firstID int) ([]simulated.Event, error) {
+// closes are the scheduler's closes of each day, a moment after their minute begins on the clocks of the trading hours:
+// earlier on a day the US market closes early.
+func closes(days []pytime.Date, s *settings.Settings, firstID int) ([]simulated.Event, error) {
+	zone, err := pytime.Zone(s.MarketZone())
+	if err != nil {
+		return nil, err
+	}
 	sale, err := market.ParseClock(s.CloseAt)
 	if err != nil {
 		return nil, err
