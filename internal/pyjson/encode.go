@@ -26,6 +26,8 @@ type Style struct {
 	Unicode  bool // ensure_ascii=False: é stays é
 	SortKeys bool // sort_keys=True
 	Finite   bool // allow_nan=False: NaN and the infinities are refused
+	// Default gives what to write in place of a value JSON has no word for, a moment for instance (default=).
+	Default func(value any) (any, error)
 }
 
 // Marshal writes a value as json.dumps does. Besides what Unmarshal gives, it takes an int, a pynum.Number, and slices of
@@ -95,7 +97,14 @@ func (e *encoder) value(value any, depth int) error {
 	case []*Object:
 		return list(e, v, depth)
 	default:
-		return fmt.Errorf("a %T is not JSON serializable", value)
+		if e.style.Default == nil {
+			return fmt.Errorf("a %T is not JSON serializable", value)
+		}
+		instead, err := e.style.Default(value)
+		if err != nil {
+			return err
+		}
+		return e.value(instead, depth+1)
 	}
 	return nil
 }

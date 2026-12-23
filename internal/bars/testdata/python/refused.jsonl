@@ -1,0 +1,15 @@
+{"side": "bid", "ticks": -1, "time": {"want": null}, "range": {"error": "ValueError: A range is one tick at least"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "bid", "ticks": 0, "time": {"want": null}, "range": {"error": "ValueError: A range is one tick at least"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "bid", "ticks": 1, "time": {"want": null}, "range": {"want": null}, "builder": {"want": null}}
+{"side": "ask", "ticks": -1, "time": {"want": null}, "range": {"error": "ValueError: A range is one tick at least"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "ask", "ticks": 0, "time": {"want": null}, "range": {"error": "ValueError: A range is one tick at least"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "ask", "ticks": 1, "time": {"want": null}, "range": {"want": null}, "builder": {"want": null}}
+{"side": "mid", "ticks": -1, "time": {"error": "ValueError: Unknown side 'mid'"}, "range": {"error": "ValueError: Unknown side 'mid'"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "mid", "ticks": 0, "time": {"error": "ValueError: Unknown side 'mid'"}, "range": {"error": "ValueError: Unknown side 'mid'"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "mid", "ticks": 1, "time": {"error": "ValueError: Unknown side 'mid'"}, "range": {"error": "ValueError: Unknown side 'mid'"}, "builder": {"want": null}}
+{"side": "", "ticks": -1, "time": {"error": "ValueError: Unknown side ''"}, "range": {"error": "ValueError: Unknown side ''"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "", "ticks": 0, "time": {"error": "ValueError: Unknown side ''"}, "range": {"error": "ValueError: Unknown side ''"}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "", "ticks": 1, "time": {"error": "ValueError: Unknown side ''"}, "range": {"error": "ValueError: Unknown side ''"}, "builder": {"want": null}}
+{"side": "it's", "ticks": -1, "time": {"error": "ValueError: Unknown side \"it's\""}, "range": {"error": "ValueError: Unknown side \"it's\""}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "it's", "ticks": 0, "time": {"error": "ValueError: Unknown side \"it's\""}, "range": {"error": "ValueError: Unknown side \"it's\""}, "builder": {"error": "ValueError: A range is one tick at least"}}
+{"side": "it's", "ticks": 1, "time": {"error": "ValueError: Unknown side \"it's\""}, "range": {"error": "ValueError: Unknown side \"it's\""}, "builder": {"want": null}}

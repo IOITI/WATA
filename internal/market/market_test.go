@@ -81,6 +81,11 @@ func TestTheWindowsAroundReleasesArePythons(t *testing.T) {
 		if err := same("the window to sell in", at, found, c.ToSell); err != nil {
 			return err
 		}
+		flats := rule.Flats(calendar, moment-3600*7, moment+3600*5)
+		at, found = flats.At(moment)
+		if err := same("the window to sell in, of a stretch", at, found, c.ToSell); err != nil {
+			return err
+		}
 		at, found = rule.NextWindow(calendar, moment)
 		if err := same("the next window", at, found, c.Next); err != nil {
 			return err

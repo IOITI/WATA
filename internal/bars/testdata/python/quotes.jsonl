@@ -1,0 +1,250 @@
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": 8.45, \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Mid\": true, \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": "23011.5 - 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": true, \"Mid\": null, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"NoMarket\"}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": -1.5, \"Mid\": 8, \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": \"8.45\", \"PriceTypeBid\": \"Indicative\", \"PriceTypeAsk\": \"NoMarket\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 8.45, \"Mid\": -1.5, \"PriceTypeBid\": \"Tradable\", \"MarketState\": \"Open\"}}", "want": "0.0 8.45 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": true, \"Mid\": true, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Tradable\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 8.45, \"PriceTypeBid\": \"Tradable\", \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": "8.45 8.45 0"}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": null, \"PriceTypeBid\": \"Tradable\", \"DelayedByMinutes\": 0}}", "want": "8.0 - 0"}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Mid\": -1.5, \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Mid\": 8, \"PriceTypeBid\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}, \"Uic\": 7}", "want": "0.0 8.0 15"}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": \"8.45\", \"Mid\": 8, \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": true}}", "want": "0.0 - 1"}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"Mid\": 8.45, \"PriceTypeBid\": \"Indicative\", \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": -1}}", "want": "8.45 8.45 -1"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 8, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": 15.7}}", "want": "0.0 8.0 15"}
+{"row": "{\"Quote\": {\"PriceTypeAsk\": \"NoMarket\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Mid\": 8.45, \"PriceTypeBid\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}}", "want": "8.45 8.45 15"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": \"8.45\", \"Mid\": 8.45, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": 0}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 8, \"Mid\": \"8.45\", \"PriceTypeBid\": \"OldIndicative\"}, \"Uic\": 7}", "want": "0.0 8.0 0"}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": true, \"PriceTypeBid\": null, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": true, \"Ask\": 8, \"Mid\": 8, \"PriceTypeBid\": \"Indicative\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 23011.5, \"MarketState\": \"Open\", \"DelayedByMinutes\": true}, \"Uic\": 7}", "want": "0.0 23011.5 1"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": true, \"Mid\": 23011.5, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": \"15\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 8, \"PriceTypeAsk\": null, \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": "8.45 8.0 15"}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Ask\": 8.45, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": null, \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 23011.5, \"DelayedByMinutes\": \"15\"}}", "want": "23011.5 23011.5 0"}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 23011.5, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 0, \"PriceTypeBid\": \"Tradable\", \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": null, \"Mid\": 0, \"PriceTypeBid\": \"Tradable\", \"MarketState\": null, \"DelayedByMinutes\": null}, \"Uic\": 7}", "want": "0.0 - 0"}
+{"row": "{\"Quote\": {\"PriceTypeBid\": \"Indicative\", \"PriceTypeAsk\": \"Tradable\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 23011.5, \"Mid\": 8, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 0, \"Mid\": 8.45, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": null, \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": 0, \"PriceTypeBid\": \"NoMarket\", \"DelayedByMinutes\": 15.7}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": null, \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 8, \"Mid\": null, \"PriceTypeBid\": null, \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 0, \"PriceTypeAsk\": \"NoAccess\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": null, \"Mid\": 23011.5, \"PriceTypeBid\": \"NoAccess\", \"MarketState\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": true, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\", \"DelayedByMinutes\": null}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Mid\": 8, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": null}}", "want": "8.45 8.0 0"}
+{"row": "{\"Quote\": {\"Ask\": 8, \"Mid\": 8.45, \"MarketState\": null, \"DelayedByMinutes\": true}, \"Uic\": 7}", "want": "8.45 8.0 1"}
+{"row": "{\"Quote\": {\"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": null, \"DelayedByMinutes\": 15.7}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"PriceTypeBid\": null, \"PriceTypeAsk\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}}", "want": "8.0 - 15"}
+{"row": "{\"Quote\": {\"Bid\": 0, \"PriceTypeBid\": \"Indicative\", \"DelayedByMinutes\": 15.7}, \"Uic\": 7}", "want": "0.0 - 15"}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 8, \"Mid\": true, \"PriceTypeAsk\": \"Indicative\"}}", "want": "8.45 8.0 0"}
+{"row": "{\"Quote\": {\"Mid\": 8.45, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Indicative\", \"DelayedByMinutes\": 15.7}}", "want": "8.45 8.45 15"}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": null, \"Mid\": 0, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": null, \"DelayedByMinutes\": null}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Mid\": 8.45, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"NoAccess\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Mid\": 8.45, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Tradable\"}, \"Uic\": 7}", "want": "0.0 8.45 0"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Mid\": 23011.5, \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 23011.5, \"Mid\": 8, \"PriceTypeBid\": \"NoAccess\", \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": true, \"Ask\": 0, \"Mid\": 8, \"PriceTypeBid\": \"NoMarket\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": null, \"Ask\": true, \"Mid\": -1.5, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Tradable\"}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": true, \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 23011.5, \"Mid\": 23011.5, \"PriceTypeBid\": \"Indicative\", \"PriceTypeAsk\": \"Tradable\"}}", "want": "23011.5 23011.5 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 8.45, \"Mid\": 8.45, \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"MarketState\": \"Closed\", \"DelayedByMinutes\": true}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": 0, \"PriceTypeBid\": \"Tradable\", \"DelayedByMinutes\": true}}", "want": "8.0 0.0 1"}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 23011.5, \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": "23011.5 23011.5 0"}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 23011.5, \"Mid\": 0, \"PriceTypeAsk\": \"Indicative\", \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 23011.5, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Indicative\", \"DelayedByMinutes\": true}}", "want": "23011.5 23011.5 1"}
+{"row": "{\"Quote\": {\"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": true, \"Mid\": true, \"PriceTypeBid\": \"NoMarket\", \"MarketState\": null}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": \"8.45\", \"Mid\": \"8.45\", \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": "8.45 - 0"}
+{"row": "{\"Quote\": {\"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Indicative\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": true, \"Mid\": 23011.5, \"PriceTypeAsk\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}, \"Uic\": 7}", "want": "8.45 - 15"}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Ask\": 23011.5, \"Mid\": -1.5, \"PriceTypeBid\": \"Indicative\", \"MarketState\": null, \"DelayedByMinutes\": \"15\"}, \"Uic\": 7}", "want": "23011.5 23011.5 0"}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": true, \"Mid\": 8.45, \"PriceTypeBid\": \"NoAccess\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": true, \"Ask\": -1.5, \"Mid\": -1.5, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": -1.5, \"Ask\": null, \"Mid\": true, \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": "-1.5 - 0"}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 0, \"PriceTypeAsk\": \"NoMarket\", \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": null, \"Mid\": 8, \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"NoMarket\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 0, \"PriceTypeBid\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": "8.0 0.0 15"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Ask\": 8.45, \"Mid\": 8, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": true}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 23011.5, \"Mid\": 8.45, \"PriceTypeBid\": \"NoAccess\", \"MarketState\": \"Open\", \"DelayedByMinutes\": \"15\"}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 23011.5, \"Mid\": 8.45}}", "want": "0.0 23011.5 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 0, \"Mid\": 0, \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Mid\": 8, \"PriceTypeBid\": \"Tradable\", \"DelayedByMinutes\": \"15\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": null, \"Ask\": 8, \"Mid\": true, \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": 8.45, \"PriceTypeBid\": \"Tradable\", \"MarketState\": null}}", "want": "8.0 8.45 0"}
+{"row": "{\"Quote\": {\"Ask\": true, \"Mid\": -1.5, \"PriceTypeBid\": null, \"DelayedByMinutes\": 15.7}}", "want": "-1.5 - 15"}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": \"8.45\", \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": \"8.45\", \"Mid\": true, \"PriceTypeBid\": \"Indicative\", \"DelayedByMinutes\": 15.7}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"PriceTypeBid\": null, \"DelayedByMinutes\": 0}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": null, \"PriceTypeAsk\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 0, \"Mid\": 8.45, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"Indicative\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 0, \"Mid\": -1.5}}", "want": "0.0 0.0 0"}
+{"row": "{\"Quote\": {\"Ask\": 8, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": null, \"Ask\": 23011.5, \"Mid\": 8.45, \"PriceTypeBid\": \"Indicative\", \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"Mid\": 8}, \"Uic\": 7}", "want": "8.0 8.45 0"}
+{"row": "{\"Quote\": {\"Bid\": true, \"Mid\": 8.45, \"PriceTypeBid\": null, \"PriceTypeAsk\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": 8.45, \"Mid\": -1.5, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Mid\": 0, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Ask\": true, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": "23011.5 - 15"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": null, \"Ask\": 8, \"PriceTypeBid\": null, \"PriceTypeAsk\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Mid\": 8, \"PriceTypeBid\": \"Tradable\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 23011.5, \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": -1.5, \"Ask\": -1.5, \"Mid\": \"8.45\"}}", "want": "-1.5 -1.5 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": 0, \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Mid\": \"8.45\", \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": null, \"DelayedByMinutes\": true}}", "want": "23011.5 - 1"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 8, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": 15.7}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": 0, \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Closed\"}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": -1.5, \"Mid\": 23011.5, \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"Mid\": 0, \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"NoAccess\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15.7}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": 8, \"PriceTypeBid\": \"OldIndicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": -1}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Mid\": true, \"PriceTypeBid\": \"Tradable\", \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": \"15\"}}", "want": "23011.5 - 0"}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 8, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"NoMarket\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 15}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 23011.5, \"Mid\": null, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Closed\", \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": true, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"OldIndicative\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": null, \"Mid\": 8.45, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": \"15\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": null, \"PriceTypeBid\": \"Indicative\"}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Mid\": 8, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Tradable\", \"DelayedByMinutes\": 0}}", "want": "8.0 8.0 0"}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 8.45, \"PriceTypeBid\": \"NoMarket\", \"PriceTypeAsk\": \"Indicative\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"MarketState\": null}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"DelayedByMinutes\": \"15\"}, \"Uic\": 7}", "want": "23011.5 - 0"}
+{"row": "{\"Quote\": {\"Bid\": 23011.5, \"Ask\": 23011.5, \"PriceTypeBid\": \"NoAccess\", \"MarketState\": null, \"DelayedByMinutes\": null}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": \"8.45\", \"Mid\": 8, \"PriceTypeBid\": \"Tradable\", \"DelayedByMinutes\": 0}}", "want": "8.0 - 0"}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Mid\": null, \"PriceTypeBid\": null, \"MarketState\": \"Open\"}}", "want": "8.45 - 0"}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 0, \"Mid\": 23011.5, \"PriceTypeBid\": \"OldIndicative\", \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Open\", \"DelayedByMinutes\": true}}", "want": "23011.5 0.0 1"}
+{"row": "{}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": -1.5, \"Mid\": 23011.5, \"PriceTypeAsk\": \"NoAccess\", \"DelayedByMinutes\": 15}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Mid\": 8.45, \"PriceTypeBid\": null, \"MarketState\": \"Open\"}, \"Uic\": 7}", "want": "8.45 8.45 0"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": -1.5, \"Ask\": null, \"Mid\": 23011.5, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": \"Open\", \"DelayedByMinutes\": null}}", "want": "-1.5 - 0"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8.45, \"Ask\": 8.45, \"PriceTypeBid\": null}}", "want": "8.45 8.45 0"}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"PriceTypeBid\": \"Tradable\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"PriceTypeBid\": \"Indicative\", \"MarketState\": \"Open\", \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": \"8.45\", \"MarketState\": \"Open\", \"DelayedByMinutes\": 0}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 23011.5, \"MarketState\": \"Open\"}}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"MarketState\": \"Open\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"Mid\": true, \"PriceTypeAsk\": \"Tradable\", \"MarketState\": null}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Mid\": true, \"PriceTypeBid\": \"Tradable\", \"DelayedByMinutes\": 15.7}}", "want": "8.0 - 15"}
+{"row": "{\"Quote\": {\"Ask\": 0, \"Mid\": 8.45, \"PriceTypeBid\": \"NoMarket\", \"DelayedByMinutes\": 0}}", "want": null}
+{"row": "{\"Quote\": {\"Ask\": 8.45, \"PriceTypeAsk\": null, \"DelayedByMinutes\": true}, \"Uic\": 7}", "want": null}
+{"row": "{}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": \"8.45\", \"Ask\": -1.5, \"PriceTypeBid\": \"OldIndicative\", \"MarketState\": null, \"DelayedByMinutes\": -1}}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 8, \"Ask\": \"8.45\", \"Mid\": true, \"MarketState\": \"Open\"}}", "want": "8.0 - 0"}
+{"row": "{\"Quote\": {\"Bid\": -1.5, \"Mid\": 23011.5, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"OldIndicative\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": null}", "want": null}
+{"row": "{\"Quote\": {\"Bid\": 0, \"Ask\": 23011.5, \"PriceTypeBid\": \"NoAccess\", \"PriceTypeAsk\": \"NoAccess\"}, \"Uic\": 7}", "want": null}
+{"row": "{\"Quote\": {}}", "want": null}
