@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/book"
-	"github.com/IOITI/wata/internal/history"
+	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -121,7 +121,7 @@ func (l *living) requests(given *pyjson.Object) *Requests {
 		zone = pytime.MustZone(name)
 	}
 	holds := &holding{l, given.In("database")}
-	return &Requests{Runs: l.Runs, Book: holds, Orders: holds, Prices: history.NewDukascopy(filepath.Join(l.root, "prices")), Zone: zone}
+	return &Requests{Runs: l.Runs, Book: holds, Orders: holds, Prices: providers.NewHistory(filepath.Join(l.root, "prices")), Zone: zone}
 }
 
 // reads are the steps that read the database, by the name a step gives them.

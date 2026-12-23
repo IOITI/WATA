@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/book"
+	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/calibration"
 	"github.com/IOITI/wata/internal/backtest/settings"
-	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -45,7 +45,7 @@ type Requests struct {
 	Runs   *Runs
 	Book   Recorded
 	Orders calibration.Database // that of WATA's own orders
-	Prices *history.Dukascopy
+	Prices *providers.History
 	Zone   *time.Location // the trading timezone
 }
 

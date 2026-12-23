@@ -2,6 +2,7 @@ package backtests
 
 import (
 	"cmp"
+	"context"
 	"os"
 	"slices"
 
@@ -270,4 +271,31 @@ func (r *Runs) Delete(id string) error {
 // DeleteAll removes several.
 func (r *Runs) DeleteAll(ids []string) (removed []string, left []Left, err error) {
 	return each(ids, r.Delete)
+}
+
+// autopsied are the runs as an autopsy reads them.
+type autopsied struct{ *Runs }
+
+func (a autopsied) Request(id string) (*pyjson.Object, error)  { return a.RequestOf(id) }
+func (a autopsied) Settings(id string) (*pyjson.Object, error) { return a.SettingsOf(id) }
+
+func (a autopsied) State(id string) (string, error) {
+	state, err := a.StateOf(id)
+	return state.Text("state"), err
+}
+
+func (a autopsied) Kept(id, name string) *pyjson.Object {
+	kept, _ := a.Runs.Kept(id, name) // a run that is gone is said by what is read next
+	object, _ := kept.(*pyjson.Object)
+	return object
+}
+
+func (a autopsied) Keep(id, name string, content *pyjson.Object) error {
+	return a.Runs.Keep(id, name, content)
+}
+
+// Autopsy says what separated a finished run's winning trades from its losing ones, worked out once and kept. bars are the
+// minutes of the asset its days are drawn on.
+func (r *Runs) Autopsy(ctx context.Context, id string, bars autopsy.Bars) (*pyjson.Object, error) {
+	return autopsy.Run(ctx, autopsied{r}, bars, r.journal, id)
 }
