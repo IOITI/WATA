@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os/exec"
 	"reflect"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -19,6 +21,7 @@ import (
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -26,111 +29,162 @@ import (
 	"github.com/IOITI/wata/internal/telegram"
 )
 
-// database is what a command finds, by the name of each question: its rows, each its columns in their order.
-type database struct {
-	t       *testing.T
-	rows    map[string][][]json.RawMessage
-	asked   map[string][]any
-	failing error
-	closed  bool
+// found is what a command finds in the database: the rows Python was given, by the name of each question.
+type found struct {
+	t      *testing.T
+	rows   map[string][][]json.RawMessage
+	asked  map[string][]any
+	closed bool
+	// failsAt is which of its reads fails, the first being 1; none when 0.
+	failsAt, reads int
 }
 
-func rowsOf[T any](d *database, name string, arguments ...any) []T {
-	if arguments == nil {
-		arguments = []any{}
+var errGone = &net.OpError{Op: "read", Err: syscall.ECONNRESET}
+
+// ask gives a question's rows, and notes what it was asked with.
+func (f *found) ask(name string, arguments ...any) ([][]json.RawMessage, error) {
+	f.asked[name] = append([]any{}, arguments...)
+	if f.reads++; f.reads == f.failsAt {
+		return nil, errGone
 	}
-	d.asked[name] = arguments
-	found := make([]T, len(d.rows[name]))
-	for i, row := range d.rows[name] {
-		into := reflect.ValueOf(&found[i]).Elem()
-		if into.NumField() != len(row) {
-			d.t.Fatalf("%s: %d columns for %T", name, len(row), found[i])
-		}
-		for column, written := range row {
-			var err error
-			switch field := into.Field(column).Addr().Interface().(type) {
-			case **float64:
-				err = json.Unmarshal(written, (**reference.Float)(reflect.ValueOf(field).UnsafePointer()))
-			case *float64:
-				err = json.Unmarshal(written, (*reference.Float)(field))
-			default:
-				err = json.Unmarshal(written, field)
+	return f.rows[name], nil
+}
+
+// scan reads a row's columns, a null leaving what is there.
+func (f *found) scan(row []json.RawMessage, into ...any) {
+	if len(row) != len(into) {
+		f.t.Fatalf("%d columns, and %d are read", len(row), len(into))
+	}
+	for i, written := range row {
+		var x *reference.Float
+		var err error
+		switch into := into[i].(type) {
+		case *float64:
+			if err = json.Unmarshal(written, &x); x != nil {
+				*into = float64(*x)
 			}
-			if err != nil {
-				d.t.Fatalf("%s, column %d: %v", name, column, err)
+		case **float64:
+			if err = json.Unmarshal(written, &x); x != nil {
+				*into = (*float64)(x)
 			}
+		default:
+			err = json.Unmarshal(written, into)
+		}
+		if err != nil {
+			f.t.Fatalf("%s: %v", written, err)
 		}
 	}
-	return found
 }
 
-func rowOf[T any](d *database, name string, arguments ...any) *T {
-	for _, one := range rowsOf[T](d, name, arguments...) {
-		return &one
+func (f *found) Ping(context.Context) error { return nil }
+func (f *found) Close()                     { f.closed = true }
+
+func (f *found) Heartbeats(context.Context) (map[string]postgres.Heartbeat, error) {
+	rows, err := f.ask("services")
+	beats := map[string]postgres.Heartbeat{}
+	for _, row := range rows {
+		var service, figures string
+		var beat postgres.Heartbeat
+		f.scan(row, &service, &beat.At, &beat.Version, &figures)
+		value, _ := pyjson.UnmarshalString(figures)
+		beat.Figures, _ = value.(*pyjson.Object)
+		beats[service] = beat
 	}
-	return nil
+	return beats, err
 }
 
-func (d *database) Services() []postgres.SeenService {
-	return rowsOf[postgres.SeenService](d, "services")
-}
-
-func (d *database) Pause() (pause postgres.SeenPause) {
-	type state struct {
-		Key string
-		At  *time.Time
-	}
-	for _, one := range rowsOf[state](d, "pause") {
-		switch one.Key {
+func (f *found) ShownRiskState(context.Context) (state postgres.RiskState, err error) {
+	rows, err := f.ask("pause")
+	delete(f.asked, "pause") // whose keys are the statement's own business
+	for _, row := range rows {
+		var key string
+		var at time.Time
+		f.scan(row, &key, &at)
+		switch key {
 		case "entries_paused_since":
-			pause.Since = one.At
+			state.PausedSince = at
 		case "entries_paused_by_account_guard":
-			pause.AccountGuard = one.At
+			state.PausedByAccountGuard = at
 		case "entries_paused_by_edge_guard":
-			pause.EdgeGuard = one.At
+			state.PausedByEdgeGuard = at
 		}
 	}
-	delete(d.asked, "pause")
-	return pause
+	return state, err
 }
 
-func (d *database) SaxoLogin(environment string) *postgres.SeenLogin {
-	return rowOf[postgres.SeenLogin](d, "login", environment)
-}
-func (d *database) CapitalFeed() *postgres.SeenState { return rowOf[postgres.SeenState](d, "feed") }
-func (d *database) Engine() *postgres.SeenState      { return rowOf[postgres.SeenState](d, "engine") }
-func (d *database) Recording() *postgres.SeenRecording {
-	return rowOf[postgres.SeenRecording](d, "recorder")
-}
-func (d *database) OpenPositions() []postgres.SeenPosition {
-	return rowsOf[postgres.SeenPosition](d, "positions")
-}
-
-func (d *database) Worst(ids []string) map[string]float64 {
-	type worst struct {
-		ID      string
-		Percent float64
+func (f *found) SaxoLogin(_ context.Context, environment string) (login postgres.SaxoLogin, there bool, err error) {
+	rows, err := f.ask("login", environment)
+	for _, row := range rows {
+		f.scan(row, &login.RefreshEndsAt, &login.LapsedSince)
 	}
-	found := map[string]float64{}
-	for _, one := range rowsOf[worst](d, "worst", ids) {
-		found[one.ID] = one.Percent
+	return login, len(rows) > 0, err
+}
+
+func (f *found) sign(name string) (sign postgres.Sign, err error) {
+	rows, err := f.ask(name)
+	for _, row := range rows {
+		f.scan(row, &sign.At, &sign.State)
 	}
-	return found
+	return sign, err
 }
 
-func (d *database) ClosedBetween(from, until time.Time) []postgres.SeenTrade {
-	return rowsOf[postgres.SeenTrade](d, "closed", from.UTC(), until.UTC())
+func (f *found) CapitalFeedSign(context.Context) (postgres.Sign, error) { return f.sign("feed") }
+func (f *found) EngineSign(context.Context) (postgres.Sign, error)      { return f.sign("engine") }
+func (f *found) RecorderSign(context.Context) (at time.Time, bars int, err error) {
+	rows, err := f.ask("recorder")
+	for _, row := range rows {
+		f.scan(row, &at, &bars)
+	}
+	return at, bars, err
 }
 
-func (d *database) OpenedBetween(from, until time.Time) int {
-	return rowOf[struct{ Opened int }](d, "opened", from.UTC(), until.UTC()).Opened
+func (f *found) ShownPositions(context.Context) (positions []postgres.ShownPosition, err error) {
+	rows, err := f.ask("positions")
+	ids := []string{}
+	for _, row := range rows {
+		var p postgres.ShownPosition
+		f.scan(row, &p.ID, &p.Direction, &p.Name, &p.Amount, &p.OpenPrice, &p.OpenedAt, &p.Best, &p.Bid, &p.Percent, &p.SeenAt)
+		positions, ids = append(positions, p), append(ids, p.ID)
+	}
+	if len(ids) > 0 {
+		f.asked["worst"] = []any{ids}
+	}
+	for _, row := range f.rows["worst"] {
+		var id string
+		var worst *float64
+		f.scan(row, &id, &worst)
+		positions[slices.Index(ids, id)].Worst = worst
+	}
+	return positions, err
 }
 
-func (d *database) LastSignals(count int) []postgres.SeenSignal {
-	return rowsOf[postgres.SeenSignal](d, "signals", count)
+func (f *found) ClosuresBetween(_ context.Context, from, until time.Time) (closed []postgres.ShownClosure, err error) {
+	rows, err := f.ask("closed", from.UTC(), until.UTC())
+	for _, row := range rows {
+		var c postgres.ShownClosure
+		f.scan(row, &c.Direction, &c.OpenedAt, &c.ClosedAt, &c.Percent, &c.Profit, &c.Reason)
+		closed = append(closed, c)
+	}
+	return closed, err
 }
-func (d *database) Err() error { return d.failing }
-func (d *database) Close()     { d.closed = true }
+
+func (f *found) OpenedBetween(_ context.Context, from, until time.Time) (opened int, err error) {
+	rows, err := f.ask("opened", from.UTC(), until.UTC())
+	for _, row := range rows {
+		f.scan(row, &opened)
+	}
+	return opened, err
+}
+
+func (f *found) LastDecisions(_ context.Context, most int) (last []postgres.Decision, err error) {
+	rows, err := f.ask("signals", most)
+	for _, row := range rows {
+		var d postgres.Decision
+		f.scan(row, &d.Action, &d.Index, &d.Confidence, &d.ReceivedAt, &d.DecidedAt, &d.Outcome, &d.Reason)
+		last = append(last, d)
+	}
+	return last, err
+}
 
 // configured is the tests' configuration, with what a question lays over it.
 func configured(t *testing.T, settings json.RawMessage) *config.Config {
@@ -154,6 +208,17 @@ func redact(text string) string {
 	return secrets.Redact(text)
 }
 
+// answering makes the commands of a configuration, on what is found.
+func answering(t *testing.T, settings json.RawMessage, open func() (reader, error)) *Commands {
+	t.Helper()
+	commands, err := New(configured(t, settings), slog.New(slog.DiscardHandler), redact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands.open = open
+	return commands
+}
+
 func TestTheAnswersArePythons(t *testing.T) {
 	type question struct {
 		Command  string
@@ -164,11 +229,8 @@ func TestTheAnswersArePythons(t *testing.T) {
 		Said     string
 	}
 	reference.Each(t, "commands", func(q question) (different error) {
-		found := &database{t: t, rows: q.Rows, asked: map[string][]any{}}
-		commands, err := New(configured(t, q.Settings), func(context.Context) (Glance, error) { return found, nil }, redact)
-		if err != nil {
-			return err
-		}
+		db := &found{t: t, rows: q.Rows, asked: map[string][]any{}}
+		commands := answering(t, q.Settings, func() (reader, error) { return db, nil })
 		synctest.Test(t, func(t *testing.T) {
 			time.Sleep(time.Until(q.Now))
 			if said := commands.Answer(t.Context(), q.Command); said != q.Said {
@@ -178,17 +240,14 @@ func TestTheAnswersArePythons(t *testing.T) {
 		if different != nil {
 			return different
 		}
-		if found.closed != (len(q.Rows) > 0) {
-			return fmt.Errorf("%s: the connection closed: %v", q.Command, found.closed)
+		if db.closed != (len(q.Rows) > 0) {
+			return fmt.Errorf("%s: the connection closed: %v", q.Command, db.closed)
 		}
-		if q.Command != "/positions" {
-			delete(q.Asked, "worst") // Python reads them for /status and /day too, and says nothing of them
-		}
-		if len(found.asked) != len(q.Asked) {
-			return reference.Different("what "+q.Command+" asks", found.asked, q.Asked)
+		if len(db.asked) != len(q.Asked) {
+			return reference.Different("what "+q.Command+" asks", db.asked, q.Asked)
 		}
 		for name, arguments := range q.Asked {
-			got := found.asked[name]
+			got := db.asked[name]
 			if len(got) != len(arguments) {
 				return reference.Different("what "+q.Command+" asks of "+name, got, arguments)
 			}
@@ -235,7 +294,7 @@ func TestTheMomentsAreSaidAsPythonDoes(t *testing.T) {
 	type question struct {
 		Zone           string
 		Now            time.Time
-		Moment         *time.Time
+		Moment         time.Time // the zero one for none
 		At             string
 		ToTheSecond    string `json:"to_the_second"`
 		Ago            string
@@ -373,7 +432,7 @@ func TestTheUpdatesAreReadAndAnsweredAsPythonDoes(t *testing.T) {
 }
 
 // What the package may import of WATA's own: what computes, what reads, what says things. Nothing that puts a message in a
-// queue, and of the database its reading alone (the interface Glance).
+// queue, and of the database what the interface reader names.
 func TestThePackageKnowsNothingThatWritesPublishesOrTrades(t *testing.T) {
 	const module = "github.com/IOITI/wata/internal/"
 	allowed := []string{"config", "market", "postgres", "program", "pyjson", "pynum", "pytext", "pytime", "rules", "telegram"}
@@ -389,48 +448,108 @@ func TestThePackageKnowsNothingThatWritesPublishesOrTrades(t *testing.T) {
 			t.Errorf("it imports %s", imported)
 		}
 	}
-	for method := range reflect.TypeFor[*postgres.Glance]().Methods() {
-		if _, known := reflect.TypeFor[Glance]().MethodByName(method.Name); !known {
-			t.Errorf("a command cannot ask %s, and a Glance can", method.Name)
-		}
+}
+
+// Where the configuration says the database is, on a connection of which PostgreSQL takes nothing that writes.
+func TestTheDatabaseIsOnlyRead(t *testing.T) {
+	database := postgrestest.New(t)
+	settings := pyjson.MustMarshal(pyjson.Obj("postgresql.dsn", database.Address()), pyjson.Style{})
+	commands, err := New(configured(t, settings), slog.New(slog.DiscardHandler), redact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if said := commands.Answer(t.Context(), "/signals"); said != "No signal in the journal" {
+		t.Errorf("before there is a table: %s", said)
+	}
+	if err := database.Open(t, nil).CreateTables(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if said := commands.Answer(t.Context(), "/status"); !strings.Contains(said, "Entries: taken (not paused)\nSaxo login: none in the database") {
+		t.Errorf("before anything is written: %s", said)
+	}
+	db, err := commands.open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.(*postgres.DB).RecordLoss(t.Context(), time.Now()); err == nil || !strings.Contains(err.Error(), "read-only transaction") {
+		t.Errorf("a write: %v", err)
+	}
+	if open := database.Connections(t); open != 1 {
+		t.Errorf("%d connections are open: each command closes its own", open)
 	}
 }
 
 func TestADatabaseThatCannotBeReadIsSaidWithoutDetails(t *testing.T) {
-	c := configured(t, json.RawMessage("{}"))
 	const secret = "made-up-password"
+	never := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
 	for name, one := range map[string]struct {
-		look func(context.Context) (Glance, error)
+		open func() (reader, error)
 		said string
+		took time.Duration
 	}{
-		"it cannot be reached": {func(context.Context) (Glance, error) {
-			return nil, fmt.Errorf("postgresql://wata:%s@nowhere: %w", secret, context.DeadlineExceeded)
-		}, "TimeoutError"},
-		"it refuses": {func(context.Context) (Glance, error) {
-			return nil, errors.New("password authentication failed for user " + secret)
-		}, "PostgresError"},
-		"a question fails": {func(context.Context) (Glance, error) {
-			return &database{t: t, asked: map[string][]any{}, failing: context.DeadlineExceeded}, nil
-		}, "TimeoutError"},
-		"it never answers": {func(ctx context.Context) (Glance, error) {
-			<-ctx.Done()
-			return nil, ctx.Err()
-		}, "TimeoutError"},
+		"its address cannot be read": {func() (reader, error) { return nil, errors.New("postgresql.dsn: " + secret) }, "PostgresError", 0},
+		"it cannot be reached": {func() (reader, error) {
+			return unreachable{ping: func(context.Context) error {
+				return fmt.Errorf("postgresql://wata:%s@nowhere: %w", secret, context.DeadlineExceeded)
+			}}, nil
+		}, "TimeoutError", 0},
+		"it refuses": {func() (reader, error) {
+			return unreachable{ping: func(context.Context) error { return errors.New("password authentication failed for user " + secret) }}, nil
+		}, "PostgresError", 0},
+		"it never answers": {func() (reader, error) { return unreachable{ping: never}, nil }, "TimeoutError", 5 * time.Second},
+		"nor what it is asked": {func() (reader, error) {
+			return unreachable{ping: func(context.Context) error { return nil }, ask: never}, nil
+		}, "TimeoutError", 15 * time.Second},
 	} {
+		commands := answering(t, json.RawMessage("{}"), one.open)
 		synctest.Test(t, func(t *testing.T) {
-			commands, err := New(c, one.look, redact)
-			if err != nil {
-				t.Fatal(err)
-			}
 			asked := time.Now()
 			if said := commands.Answer(t.Context(), "/signals"); said != "Could not read WATA's database ("+one.said+"): nothing was answered." {
 				t.Errorf("%s: %s", name, said)
 			}
-			if took := time.Since(asked); took != 0 && took != 15*time.Second || name == "it never answers" && took == 0 {
+			if took := time.Since(asked); took != one.took {
 				t.Errorf("%s: said after %s", name, took)
 			}
 		})
 	}
+}
+
+// unreachable is a database that is not there, or no longer.
+type unreachable struct {
+	reader
+	ping, ask func(context.Context) error
+}
+
+func (u unreachable) Close()                         {}
+func (u unreachable) Ping(ctx context.Context) error { return u.ping(ctx) }
+func (u unreachable) LastDecisions(ctx context.Context, _ int) ([]postgres.Decision, error) {
+	return nil, u.ask(ctx)
+}
+
+func TestWhatCannotBeReadWholeIsNotAnswered(t *testing.T) {
+	all := json.RawMessage(`{"trade.config.capital_feed.enabled": true, "trade.config.price_recorder.enabled": true, "trade.config.ta_engine.enabled": true}`)
+	for command, reads := range map[string]int{"/status": 8, "/positions": 1, "/day": 3, "/signals": 1} {
+		for failsAt := 1; failsAt <= reads+1; failsAt++ {
+			db := &found{t: t, asked: map[string][]any{}, failsAt: failsAt}
+			said := answering(t, all, func() (reader, error) { return db, nil }).Answer(t.Context(), command)
+			if failed := said == "Could not read WATA's database (ConnectionResetError): nothing was answered."; failed != (failsAt <= reads) {
+				t.Errorf("%s, whose read %d failed: %s", command, failsAt, said)
+			}
+			if db.reads != min(failsAt, reads) || !db.closed {
+				t.Errorf("%s, whose read %d failed: %d reads, closed %v", command, failsAt, db.reads, db.closed)
+			}
+		}
+	}
+}
+
+func TestACommandWaitsForTheDatabaseAsLongAsPythonDoes(t *testing.T) {
+	reference.Each(t, "limits", func(q struct{ Connects, Reads float64 }) error {
+		if got := []float64{connectWithin.Seconds(), readWithin.Seconds()}; !slices.Equal(got, []float64{q.Connects, q.Reads}) {
+			return reference.Different("how long", got, q)
+		}
+		return nil
+	})
 }
 
 func TestSettingsThatCannotBeReadMakeNoCommands(t *testing.T) {
