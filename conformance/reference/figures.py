@@ -12,8 +12,11 @@ from conformance.reference import answers, heard
 
 TRADES = "internal/trades"
 ROBUSTNESS = "internal/backtest/robustness"
+FIGURES = "internal/backtest/figures"
 
 ROBUSTNESS_TESTS = "tests/test_backtest_robustness.py"
+RUN_TESTS = "tests/test_backtest_run.py"
+GAP_TESTS = "tests/test_backtest_gaps.py"
 
 REASONS = (
     "Performance (Stoploss (-15%) hit at -16.2%)", "Performance (Takeprofit (60%) hit at 61%)", "Performance (Trailing Stop: peak 9.1%, now 0.8%)",
@@ -247,3 +250,131 @@ def redrawn(draw, count):
     for _ in range(count):
         days = some_results(draw, 90)
         yield {"days": written(days), "drawdown": written(monte_carlo_drawdown(days)), "without_best": written(without_best_days(days))}
+
+
+# ── what a run found ──
+
+# What the figures read in a trade, a day and a signal, and what one that a test made up without them is taken to have. A
+# question has them as rows, in this order.
+TRADE = {"performance_percent": 0.0, "max_performance_percent": 0.0, "min_performance_percent": 0.0, "holding_seconds": 0, "group": ""}
+PAID = {"cost": 0.0, "scale_percent": 0.0, "commission": 0.0, "flags": []}
+DAY = {"day": "", "day_percent": 0.0, "profit_loss": 0.0, "equity": 0.0, "partial": False}
+SIGNAL = {"fate": "", "source": "", "rule": None, "trade_id": None, "refused_for_funds": []}
+
+
+def _read(rows: list[dict], names: dict) -> list[dict]:
+    return [{name: missing if row.get(name) is None else row[name] for name, missing in names.items()} for row in rows]
+
+
+def _table(rows: list[dict]) -> str:
+    return written([list(row.values()) for row in rows])
+
+
+@heard(FIGURES, "trades", "src.backtest.figures:trade_figures", RUN_TESTS, GAP_TESTS)
+def trades_asked(trades, day_percents, days_with_an_entry, with_range=True):
+    from src.backtest.figures import trade_figures
+
+    told = _read([{**trade, "group": trade["exit"]["group"]} for trade in trades], TRADE)
+    return {"trades": _table(told), "days": written(day_percents), "entered": days_with_an_entry, "range": with_range,
+            "want": written(trade_figures([{**trade, "exit": {"group": trade["group"]}} for trade in told], day_percents, days_with_an_entry, with_range=with_range))}
+
+
+def a_traded(draw) -> dict:
+    result = a_result(draw)
+    return {
+        "day": "2026-10-14", "performance_percent": result, "max_performance_percent": max(result, 0.0, a_result(draw)), "min_performance_percent": min(result, 0.0, a_result(draw)),
+        "holding_seconds": draw.randint(0, 30_000), "cost": round(draw.uniform(5, 1000), 2), "scale_percent": draw.choice((100.0, 50.0, 33.3, 76.5)),
+        "commission": draw.choice((0.0, 2.0, 4.0, 3.99)), "exit": {"group": draw.choice(("Stop-loss", "Take-profit", "Trailing stop", "Explicit close", "Other é"))},
+        "flags": draw.sample(("hole", "sold_after_hole", "frozen_quote", "index_priced", "knocked_out", "carried", "unresolved"), draw.choice((0, 0, 0, 1, 1, 2, 3))),
+    }
+
+
+def some_trades(draw) -> list[dict]:
+    trades = [a_traded(draw) for _ in range(draw.choice((0, 1, 2, 3, 8, 29, 30, 99, 100)))]
+    kind = draw.random()
+    if kind < 0.1:  # none of them lost, or none won, or none made anything
+        trades = [{**trade, "performance_percent": abs(trade["performance_percent"])} for trade in trades]
+    elif kind < 0.2:
+        trades = [{**trade, "performance_percent": -abs(trade["performance_percent"])} for trade in trades]
+    elif kind < 0.25:
+        trades = [{**trade, "performance_percent": draw.choice((0.0, -0.0))} for trade in trades]
+    return trades
+
+
+@answers(FIGURES, "trades", count=50)
+def traded(draw, count):
+    for _ in range(count):
+        percents = some_results(draw, 59)
+        yield trades_asked(some_trades(draw), percents, draw.randint(0, len(percents)), draw.random() < 0.7)
+
+
+@heard(FIGURES, "account", "src.backtest.figures:money", RUN_TESTS, GAP_TESTS)
+def account_asked(trades, days, capital, signals):
+    from src.backtest.figures import curve, money, rests_on, signal_tallies
+
+    trades, days, signals = _read(trades, PAID), _read(days, DAY), _read(signals, SIGNAL)
+    return {"trades": _table(trades), "days": _table(days), "capital": written(capital), "signals": _table(signals),
+            "money": written(money(trades, days, capital, signals)), "curve": written(curve(days)), "tallies": written(signal_tallies(signals)),
+            "rests_on": written(rests_on(trades, signals, days))}
+
+
+@answers(FIGURES, "account", count=50)
+def an_account(draw, count):
+    for _ in range(count):
+        capital = draw.choice((1000, 1000.0, 100, 21.82, 0, 0.0, 333.335))
+        days, equity = [], capital
+        for day in some_days(draw.choice((0, 1, 2, 5, 12, 40))):
+            equity = max(0.0, round(equity + draw.choice((0.0, a_result(draw) * capital / 50)), 2))
+            days.append({"day": day, "day_percent": a_result(draw), "profit_loss": a_result(draw), "equity": equity, "partial": draw.random() < 0.2})
+        signals = []
+        for _ in range(draw.choice((0, 1, 6, 25))):
+            fate = draw.choice(("executed", "refused", "failed", "unpriced", "closed", "ignored", "not_a_signal"))
+            rule = {"executed": None, "closed": None, "not_a_signal": "not_a_signal"}.get(
+                fate, draw.choice(("market_hours", "cooldown", "insufficient_funds", "funds_refused", "no_market", "superseded", None)))
+            signals.append({"fate": fate, "source": draw.choice(("pine", "journal", "schedule", "é")), "rule": rule,
+                            "trade_id": draw.choice((None, 3, 12)), "refused_for_funds": draw.choice((None, [], [{"units": 100, "price": 5.61, "cost": 561.0}]))})
+        yield account_asked(some_trades(draw)[:40], days, capital, signals)
+
+
+@heard(FIGURES, "noise", "src.backtest.figures:noise_spread", GAP_TESTS)
+def noise_asked(cells):
+    from src.backtest.figures import noise_spread
+
+    return {"cells": written(cells), "want": written(noise_spread(cells))}
+
+
+@answers(FIGURES, "noise", count=30)
+def noise(draw, count):
+    for _ in range(count):
+        levels = draw.sample((0, 1, 1.0, 0.1, 0.25, 0.5, 2, 0.0), draw.randint(1, 5))
+        cells = [{"values": [level, seed], "whole": draw.choice((None, {}, {"total_percent": None}, *[{"total_percent": a_result(draw)}] * 9))}
+                 for level in levels for seed in range(1, draw.randint(1, 5))]
+        draw.shuffle(cells)
+        yield noise_asked(cells)
+
+
+@answers(FIGURES, "random", count=60)
+def at_random(draw, count):
+    from src.backtest.figures import against_random, histogram
+    from src.backtest.rules import compounded
+
+    for _ in range(count):
+        totals = [compounded(some_results(draw, 25)) for _ in range(draw.choice((0, 1, 2, 5, 20, 100)))]
+        if draw.random() < 0.25:  # nothing made, but by some: 0.0 and -0.0 keep the order they came in
+            totals = [draw.choice((1.5, -1.5, 0.0, -0.0)[draw.randrange(3):]) for _ in range(draw.choice((3, 30, 100)))]
+        total, seed, entries = draw.choice((a_result(draw), 0.0, *totals[:3])), draw.choice((1, 7, 20261012)), draw.randint(0, 500)
+        yield {"total": total, "totals": totals, "seed": seed, "entries": entries, "want": written(against_random(total, totals, seed=seed, entries=entries)),
+               "histogram": written(histogram(totals))}
+
+
+@answers(FIGURES, "alone", count=80)
+def alone(draw, count):
+    """What the admin asks for by itself (src/admin/edge_watch.py, src/admin/run_projection.py), a quantile to its last digit."""
+    from src.backtest.figures import longest_losing_streak, quantile, sample_size, worst_drawdown
+
+    for _ in range(count):
+        values = some_results(draw, 40)
+        share = draw.choice((0.0, 0.01, 0.1, 0.5, 0.9, 0.99, 1.0, draw.random()))
+        trades, days = draw.choice((0, 29, 30, 99, 100, 250)), draw.choice((0, 19, 20, 59, 60, 200))
+        yield {"values": values, "share": share, "quantile": quantile(values, share), "streak": longest_losing_streak(values),
+               "drawdown": worst_drawdown(values), "trades": trades, "days": days, "sample": sample_size(trades, days)}
