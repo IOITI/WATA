@@ -39,6 +39,9 @@ func TestTheCredentialsTablesBesidePython(t *testing.T) {
 	none := func(*postgres.DB, context.Context) error { return nil }
 	setBeside(t, postgrestest.New, none, func(b *beside) {
 		s.beside, b.opened = b, s.openRow
+		s.readCredentials()
+		s.readLogin()
+	}, func(b *beside) {
 		oneOf(b,
 			s.keepCredential, s.keepCredential, s.removeCredential, s.recordCheck, s.readCredentials, s.readCredentials,
 			s.renewTokens, s.renewTokens, s.renewTokens, s.lapse, s.lapse, s.remind, s.remind, s.refuse, s.readLogin, s.readLogin,

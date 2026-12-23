@@ -14,15 +14,14 @@ import (
 
 func TestTheTradesTablesBesidePython(t *testing.T) {
 	setBeside(t, postgrestest.New, (*postgres.DB).CreateTables, func(b *beside) {
-		if len(b.made) == 0 { // nothing is there yet
-			b.readPositions()
-			b.readDay()
-			b.readDays()
-			b.readRisk()
-			b.readRequests()
-			b.readBalances()
-			b.shown()
-		}
+		b.readPositions()
+		b.readDay()
+		b.readDays()
+		b.readRisk()
+		b.readRequests()
+		b.readBalances()
+		b.shown()
+	}, func(b *beside) {
 		oneOf(b,
 			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
 			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,

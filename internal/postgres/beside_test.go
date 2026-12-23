@@ -46,20 +46,28 @@ type beside struct {
 	opened func(table, row string) string
 }
 
-// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides. made makes the place of each side.
-func setBeside(t *testing.T, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error, call func(*beside)) {
+// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides. made makes the place of each
+// side. read reads all there is to read: before the first call, when nothing is there yet, and after the last.
+func setBeside(t *testing.T, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error, read, call func(*beside)) {
 	for seed := range uint64(*draws) {
 		t.Run(fmt.Sprintf("draw %d", seed), func(t *testing.T) {
 			b := newBeside(t, seed, made, tables)
+			defer func() {
+				if t.Failed() {
+					t.Logf("after these calls:\n%s", strings.Join(b.made[max(0, len(b.made)-12):], "\n"))
+				}
+			}()
+			read(b)
 			for i := range *calls {
 				call(b)
 				if i%10 == 9 { // a later call may write over what this one did wrong
 					b.sameTables()
 				}
 				if t.Failed() {
-					t.Fatalf("after %d calls:\n%s", i+1, strings.Join(b.made[max(0, len(b.made)-12):], "\n"))
+					return
 				}
 			}
+			read(b)
 			b.sameRows()
 		})
 	}

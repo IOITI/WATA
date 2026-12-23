@@ -23,14 +23,13 @@ func TestTheRecordersTablesBesidePython(t *testing.T) {
 		return errors.Join(db.CreatePriceTables(ctx), db.CreateCapitalTables(ctx))
 	}
 	setBeside(t, postgrestest.NewApart, tables, func(b *beside) {
-		if len(b.made) == 0 { // nothing is there yet
-			b.capitalAsset()
-			b.capitalWrittenUntil()
-			b.firstCapitalBar()
-			b.capitalBars()
-			b.recordedSince()
-			b.recordedBars()
-		}
+		b.capitalAsset()
+		b.capitalWrittenUntil()
+		b.firstCapitalBar()
+		b.capitalBars()
+		b.recordedSince()
+		b.recordedBars()
+	}, func(b *beside) {
 		oneOf(b,
 			b.makeMonths, b.makeMonths, b.makeMonths, b.dropMonths, b.aPartitionOfAnotherName,
 			b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket,
