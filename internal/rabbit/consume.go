@@ -34,7 +34,28 @@ func (s Server) Consume(ctx context.Context, queue Queue, handle func(message []
 // goes with the connection. It holds longest messages at most, the oldest going first: a price is worth only its
 // moment. Nothing is acknowledged.
 func (s Server) Listen(ctx context.Context, key string, longest int, take func(message []byte)) {
-	s.keep(ctx, prices+" "+key, func(ch *amqp.Channel) (<-chan amqp.Delivery, error) {
+	s.keep(ctx, prices+" "+key, priceQueue(key, longest), taking(take))
+}
+
+// Follow is Listen for one who says itself how it goes, and logs nothing of its own: reading is called each time the queue
+// is read, failed each time it could not be, and the next try comes after the wait given.
+func (s Server) Follow(ctx context.Context, key string, longest int, wait time.Duration, take func(message []byte), reading func(), failed func(error)) {
+	for {
+		err := s.read(ctx, priceQueue(key, longest), taking(take), reading)
+		if ctx.Err() != nil {
+			return
+		}
+		failed(err)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
+func priceQueue(key string, longest int) func(*amqp.Channel) (<-chan amqp.Delivery, error) {
+	return func(ch *amqp.Channel) (<-chan amqp.Delivery, error) {
 		if err := declarePrices(ch); err != nil {
 			return nil, err
 		}
@@ -48,10 +69,14 @@ func (s Server) Listen(ctx context.Context, key string, longest int, take func(m
 			return nil, err
 		}
 		return ch.Consume(queue.Name, "", true, false, false, false, nil)
-	}, func(message amqp.Delivery) error {
+	}
+}
+
+func taking(take func(message []byte)) func(amqp.Delivery) error {
+	return func(message amqp.Delivery) error {
 		take(message.Body)
 		return nil
-	})
+	}
 }
 
 // The waits between two tries of a connection, the last one again after them.
