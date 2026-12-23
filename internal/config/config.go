@@ -97,6 +97,19 @@ func (c *Config) Value(path string) any {
 	return value
 }
 
+// Holds says whether something is written at a path, null too.
+func (c *Config) Holds(path string) bool {
+	var value any = c.data.Load()
+	for key := range strings.SplitSeq(path, ".") {
+		object, is := value.(*pyjson.Object)
+		if !is || !object.Has(key) {
+			return false
+		}
+		value = object.Get(key)
+	}
+	return true
+}
+
 // Section is the object at a path, an empty one when there is none.
 func (c *Config) Section(path string) *pyjson.Object {
 	if section, is := c.Value(path).(*pyjson.Object); is {
