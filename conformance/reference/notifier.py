@@ -220,7 +220,7 @@ class Database:
                 for _ in range(draw.choice((0, 1, 2, 5)))]
 
 
-@answers(BOT, "commands", count=118)
+@answers(BOT, "commands", count=108)
 def commands(draw, count):
     """Each command's answer, out of a made-up database and of the real calendars."""
     import asyncio
@@ -282,6 +282,14 @@ def commands(draw, count):
         command = ("/status", "/positions", "/status", "/day", "/status", "/signals")[n % 6 if n >= 8 else 0] if n % 60 != 59 else draw.choice(("/help", "/start", "/close", "/", "/" + "é" * 50, "/7829220002"))
         said = bot.Commands(bot.CommandSettings.from_config(configured), calendars, connect, lambda: now).answer(command)
         yield {"command": command, "now": now, "settings": settings, "rows": database.rows, "asked": database.asked, "said": said}
+
+
+@answers(BOT, "limits", count=1)
+def limits(draw, count):
+    """How long a command waits for the database, in seconds."""
+    from src.mq_telegram import commands as bot
+
+    yield {"connects": bot.CONNECT_TIMEOUT_SECONDS, "reads": bot.STATEMENT_TIMEOUT_SECONDS}
 
 
 @answers(BOT, "texts", count=1)

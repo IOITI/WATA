@@ -15,7 +15,7 @@ func (c *console) system() {
 	db, folder := health.Database{DB: c.reader}, logs.Folder(c.Logs)
 	c.health = &health.Health{
 		Version: c.version, ConfigPath: c.ConfigPath, Zone: c.Zone, Logs: folder, Services: c.services, Database: db,
-		LiveIndices: func() []string { return nil },
+		LiveIndices: c.liveIndices,
 		Login:       func(context.Context) (health.Login, error) { return health.Login{}, nil },
 		News:        health.AtNews(c.config, c.Zone),
 		Days:        health.AtDays(c.Zone),

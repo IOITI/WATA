@@ -71,7 +71,7 @@ func (s *shape) request(r *http.Request, named map[string]string, in any) error 
 		}
 	}
 	var wrong faults
-	query, _ := url.ParseQuery(r.URL.RawQuery)
+	query := queryOf(r.URL.RawQuery)
 	for _, in := range []string{"path", "query", "body", "form"} {
 		for i := range s.fields {
 			one := &s.fields[i]
@@ -94,6 +94,36 @@ func (s *shape) request(r *http.Request, named map[string]string, in any) error 
 		}
 	}
 	return wrong.asError()
+}
+
+// queryOf reads a query as Starlette does. A % that escapes nothing is a %, and what is no letter of ASCII is as many
+// letters as it has bytes: an address is one of Latin-1 until its escapes are read.
+func queryOf(raw string) url.Values {
+	values := url.Values{}
+	for pair := range strings.SplitSeq(raw, "&") {
+		if pair == "" {
+			continue
+		}
+		name, value, _ := strings.Cut(strings.ReplaceAll(latin1(pair), "+", " "), "=")
+		values.Add(pytext.Unquote(name), pytext.Unquote(value))
+	}
+	return values
+}
+
+// Header is a header as Python's services read it: the first of its name, each of its bytes a letter of Latin-1.
+func Header(r *http.Request, name string) (value string, sent bool) {
+	if sent := r.Header.Values(name); len(sent) > 0 {
+		return latin1(sent[0]), true
+	}
+	return "", false
+}
+
+func latin1(raw string) string {
+	letters := make([]rune, len(raw))
+	for i := range len(raw) {
+		letters[i] = rune(raw[i])
+	}
+	return string(letters)
 }
 
 // asked is what a query gives a field: the last of its values, or all of them for a list.

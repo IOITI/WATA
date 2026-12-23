@@ -8,6 +8,7 @@ import dataclasses
 import http.server
 import json
 import socket
+import socketserver
 import threading
 import time
 
@@ -32,22 +33,35 @@ class Answer:
     status: int = 200
     body: object = ""  # written as JSON, but for a text
     after: float = 0.0  # seconds
-    headers: dict = dataclasses.field(default_factory=dict)
+    headers: dict[str, str] = dataclasses.field(default_factory=dict)  # besides those of its body
     whole: bool = True  # or the connection closes in the middle of its body
 
 
 CUT = "the connection closed without a word"
 
 
-class Scripted:
-    """The server, from ``with Scripted(...) as server`` on. ``usual(request)`` answers what the test has no answer for."""
+class _OnASocket(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_UNIX
 
-    def __init__(self, usual=lambda request: Answer(), port: int = 0):
+    def server_bind(self):  # an HTTP server's own looks its host up
+        socketserver.TCPServer.server_bind(self)
+
+
+class Scripted:
+    """
+    The server, from ``with Scripted(...) as server`` on, at a port of this machine or at a Unix socket.
+    ``usual(request)`` answers what the test has no answer for.
+    """
+
+    def __init__(self, usual=lambda request: Answer(), port: int = 0, socket_path: str = ""):
         self.asked: list[Asked] = []
         self.closing = threading.Event()
         self._usual, self._next = usual, collections.defaultdict(collections.deque)
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
-        self.address = f"http://127.0.0.1:{self._server.server_port}"
+        if socket_path:
+            self._server, self.address = _OnASocket(socket_path, self._handler(on_tcp=False)), socket_path
+        else:
+            self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
+            self.address = f"http://127.0.0.1:{self._server.server_port}"
 
     def __enter__(self):
         threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
@@ -74,12 +88,12 @@ class Scripted:
     def _carry(self, request: Asked, connection: socket.socket, read) -> None:
         """A connection asked for by ``request`` to go on as another protocol's (Upgrade): it is this method's until it returns."""
 
-    def _handler(self):
+    def _handler(self, on_tcp: bool = True):
         scripted = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
-            disable_nagle_algorithm = True  # an answer's head does not wait for its body to leave
+            disable_nagle_algorithm = on_tcp  # an answer's head does not wait for its body to leave
 
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
