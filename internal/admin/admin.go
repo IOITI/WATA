@@ -15,6 +15,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
+	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/proposed"
@@ -64,6 +65,7 @@ type console struct {
 	watcher        *events.Watcher
 	health         *health.Health
 	operator       *session
+	research       *export.Export
 
 	parts []routed
 	work  []func(context.Context)
@@ -128,6 +130,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.storage()
+	one.researchFiles()
 	one.acting()
 	one.configuration()
 
