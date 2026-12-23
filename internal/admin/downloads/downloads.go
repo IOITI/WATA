@@ -459,12 +459,12 @@ func (d *Downloads) follow(task chan struct{}, child Running, launched error, la
 	if err := d.afterFetch(state, report, label); err != nil {
 		d.Log.Warn(fmt.Sprintf("Could not note how the download of prices went: %s", err))
 	}
-	close(task)
 	d.mu.Unlock()
 	// A download the service started by itself is not news to whoever is on the page.
 	if d.Publish != nil {
 		d.Publish("prices_fetch_finished", pyjson.Obj("state", state, "automatic", pyjson.Truthy(status.Get("automatic")), "label", label))
 	}
+	close(task)
 }
 
 // Stop asks the download under way to stop.
@@ -742,25 +742,44 @@ func (d *Downloads) afterFetch(state string, report *pyjson.Object, label string
 	if kept, is := keeper.Get("settled").(*pyjson.Object); is {
 		settled = kept.Clone()
 	}
-	unanswered := false
-	for _, one := range days {
-		day, is := one.(*pyjson.Object)
-		if !is || !day.Has("unpublished_hours") || !day.Has("unanswered_hours") || !day.Has("status") || !day.Has("day") {
-			return errors.New("the report holds a day that is not one")
-		}
-		if label == fetch.DefaultLabel {
-			asked, err := pytime.ParseDate(pytext.Str(day.Get("day")))
+	// A report that lacks what is read of a day fails where Python does: each value is read only when it is needed.
+	if label == fetch.DefaultLabel {
+		for _, one := range days {
+			day, err := reading(one)
+			if err != nil {
+				return err
+			}
+			asked, err := pytime.ParseDate(pytext.Str(day.get("day")))
+			if day.err != nil {
+				return day.err
+			}
 			if err != nil {
 				return err
 			}
 			// The server answered for every hour it was asked, and said it has no file for some of them: days after the
 			// fact, they are not hours still to be published.
-			if pyjson.Truthy(day.Get("unpublished_hours")) && !pyjson.Truthy(day.Get("unanswered_hours")) &&
+			if pyjson.Truthy(day.get("unpublished_hours")) && !pyjson.Truthy(day.get("unanswered_hours")) &&
 				asked.Before(today(now).Add(-giveUpAfterDays)) && len(openHours(asked)) > 0 {
-				settled.Set(pytext.Str(day.Get("day")), day.Get("status"))
+				settled.Set(pytext.Str(day.get("day")), day.get("status"))
+			}
+			if day.err != nil {
+				return day.err
 			}
 		}
-		unanswered = unanswered || pyjson.Truthy(day.Get("unanswered_hours")) || day.Get("status") == "not tried"
+	}
+	unanswered := false
+	for _, one := range days {
+		day, err := reading(one)
+		if err != nil {
+			return err
+		}
+		unanswered = pyjson.Truthy(day.get("unanswered_hours")) || day.get("status") == "not tried"
+		if day.err != nil {
+			return day.err
+		}
+		if unanswered {
+			break
+		}
 	}
 	failures, _ := pyjson.Whole(keeper.Get("failures"))
 	var wait float64
@@ -774,6 +793,27 @@ func (d *Downloads) afterFetch(state string, report *pyjson.Object, label string
 		failures, wait = 0, keepPause
 	}
 	return d.setKeeper(pyjson.Obj("next_at", now+wait, "failures", failures, "settled", settled))
+}
+
+// reportedDay is a day of the downloader's report, which remembers the first value it was asked for and did not have.
+type reportedDay struct {
+	object *pyjson.Object
+	err    error
+}
+
+func reading(value any) (*reportedDay, error) {
+	object, is := value.(*pyjson.Object)
+	if !is {
+		return nil, errors.New("the report holds a day that is not one")
+	}
+	return &reportedDay{object: object}, nil
+}
+
+func (r *reportedDay) get(key string) any {
+	if r.err == nil && !r.object.Has(key) {
+		r.err = errors.New(pytext.Repr(key))
+	}
+	return r.object.Get(key)
 }
 
 // RetainOnce removes the days older than retain_days, of every instrument: their bars and the hours fetched for them. Only

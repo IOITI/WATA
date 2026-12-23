@@ -228,3 +228,231 @@ def histories(draw, count):
                         step["registry"] = file.read()
                 steps.append(step)
             yield {"files": files, "steps": steps}
+
+
+# ── downloads ──
+
+DOWNLOADS = "internal/admin/downloads"
+
+
+class Child:
+    """A downloader that has ended, or that waits to be asked to stop."""
+
+    def __init__(self, code: int, waits: bool):
+        import asyncio
+
+        self.returncode = None
+        self.code = code
+        self.asked = asyncio.Event()
+        if not waits:
+            self.asked.set()
+
+    async def wait(self):
+        await self.asked.wait()
+        self.returncode = self.code
+        return self.code
+
+    def terminate(self):
+        self.asked.set()
+
+    def kill(self):
+        self.asked.set()
+
+
+def a_report(draw, now: float):
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    kind = draw.choice(("none", "good", "good", "good", "empty", "bad"))
+    if kind == "none":
+        return None
+    if kind == "empty":
+        return {}
+    days = [{"day": (today - timedelta(days=draw.randrange(0, 12))).isoformat(), "status": draw.choice(("written", "partial", "incomplete", "empty", "not tried", "kept")),
+             "unpublished_hours": draw.choice((0, 0, 3)), "unanswered_hours": draw.choice((0, 0, 0, 2))} for _ in range(draw.randrange(1, 4))]
+    if kind == "bad":
+        days.append(draw.choice(({"day": "2026-10-01"}, {"status": "empty"})))
+    return {"days": days}
+
+
+def a_config(draw) -> str:
+    zone = draw.choice(("Europe/Paris", "America/New_York", "Asia/Kolkata", "Nowhere/Else", "", None))
+    hours = {"trading_start_hour": draw.choice((0, 8, 15, "9", 7.9, None)), "trading_end_hour": draw.choice((10, 18, 22, 24, "22"))}
+    if draw.random() < 0.5:
+        hours["timezone"] = zone
+    config = {"trade": {"rules": [{"rule_type": "other"}, {"rule_type": "market_hours", "rule_config": hours}], "config": {"general": {"timezone": draw.choice(("Europe/Paris", "UTC", None))}}}}
+    if draw.random() < 0.1:
+        config = draw.choice(({}, {"trade": {}}, {"trade": {"rules": []}}, {"trade": {"rules": [{"rule_type": "market_hours"}], "config": {}}}))
+    return "{" if draw.random() < 0.05 else json.dumps(config)
+
+
+def tree(root: str) -> list:
+    found = []
+    for folder, folders, names in os.walk(root):
+        for name in folders + names:
+            found.append(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/"))
+    return sorted(name for name in found if "/_fetch" not in name and not name.endswith("instruments.json"))
+
+
+def kept_state(root: str) -> dict:
+    found = {}
+    for name in ("status.json", "keeper.json", "keep.json"):
+        path = os.path.join(root, "dukascopy", "_fetch", name)
+        found[name] = ""
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as file:
+                found[name] = file.read()
+    return found
+
+
+@answers(DOWNLOADS, "scenes", count=28)
+def scenes(draw, count):
+    import asyncio
+
+    for _ in range(count):
+        yield asyncio.run(a_scene(draw))
+
+
+async def a_scene(draw) -> dict:
+    import asyncio
+
+    from src.admin import data, downloads
+    from src.admin.errors import InvalidRequest, NotPossible
+    from src.price_history import dukascopy
+
+    with tempfile.TemporaryDirectory() as folder:
+        root, legacy, config_path = os.path.join(folder, "prices"), os.path.join(folder, "legacy"), os.path.join(folder, "config.json")
+        clock = [draw.choice((T0, T0 + 86_400 * 4 + 3600 * 23, 1_792_882_800.25)) + draw.randrange(0, 86_400) + draw.choice((0.0, 0.5, 0.123456))]
+        config = a_config(draw)
+        with open(config_path, "w", encoding="utf-8") as file:
+            file.write(config)
+        today = datetime.fromtimestamp(clock[0], timezone.utc).date()
+
+        files = {}
+        if draw.random() < 0.5:
+            files["dukascopy/instruments.json"] = json.dumps({"instruments": [{"symbol": "USA500IDXUSD", "label": "us500"}]})
+        for label, symbol in (("us100", "USATECHIDXUSD"), ("us500", "USA500IDXUSD")):
+            for _ in range(draw.randrange(0, 7)):
+                day = today - timedelta(days=draw.choice((0, 1, 2, 3, 4, 5, 9, 20, 40, 130, 400)))
+                whole = draw.random() < 0.2
+                if draw.random() < 0.6:
+                    files[f"dukascopy/bars/{label}/{day.isoformat()}.csv.gz"] = "x"
+                hours = [hour for hour in dukascopy.day_hours(day) if not dukascopy.market_is_closed(hour)]
+                for hour in (hours[:24] if whole and day.weekday() != 2 else hours[: draw.choice((0, 1, 2))]):
+                    files[dukascopy.raw_path("", symbol, hour).replace(os.sep, "/")] = "x"
+        if draw.random() < 0.2:
+            files["dukascopy/bars/us100/notes.txt"] = "x"
+            files["dukascopy/raw/USATECHIDXUSD/notes/x"] = "x"
+            files["dukascopy/raw/USATECHIDXUSD/2020/13/01/x"] = "x"
+            files["dukascopy/raw/USATECHIDXUSD/2020/02/01/x"] = "x"
+            files["dukascopy/bars/us100/2020-02-30.csv.gz"] = "x"
+        for name, text in files.items():
+            path = os.path.join(root, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as file:
+                file.write(text)
+        former = {}
+        for name in ("keep.json", "keeper.json"):
+            if draw.random() < 0.3:
+                former[name] = json.dumps(draw.choice((
+                    {"enabled": True, "days": draw.choice((5, 30, "7", 10.5)), "retain_days": draw.choice((0, 30, 200))},
+                    {"next_at": clock[0] + 100, "failures": 2, "settled": {(today - timedelta(days=4)).isoformat(): "empty"}},
+                    {}, {"enabled": 0},
+                )))
+                os.makedirs(legacy, exist_ok=True)
+                with open(os.path.join(legacy, name), "w", encoding="utf-8") as file:
+                    file.write(former[name])
+
+        events, launched, plan = [], [], {}
+
+        async def launcher(arguments, log_path):
+            launched.append([part.replace(root, "ROOT") for part in arguments[1:]])
+            if plan.get("fails"):
+                raise OSError("no such program")
+            with open(log_path, "a", encoding="utf-8", newline="") as log:
+                log.write(plan.get("output", ""))
+            if plan.get("report") is not None:
+                with open(arguments[arguments.index("--report") + 1], "w", encoding="utf-8") as file:
+                    json.dump(plan["report"], file)
+            return Child(plan.get("code", 0), plan.get("waits", False))
+
+        service = downloads.HistoryDownloads(
+            prices_root=root, hours=downloads.config_hours(config_path), launcher=launcher,
+            publish=lambda kind, **said_of: events.append({"kind": kind, **said_of}), clock=lambda: clock[0], legacy_state=legacy,
+        )
+        steps = []
+        for _ in range(draw.randrange(3, 12)):
+            op = draw.choice(("coverage", "storage", "start", "start", "stop", "status", "set_keep", "set_keep", "keep_status", "keep_once", "keep_once", "retain", "retain", "wait", "busy", "orphan"))
+            label = draw.choice(("", "", "us100", "us500", "nope"))
+            first = today - timedelta(days=draw.choice((-1, 0, 1, 3, 8, 30, 45, 400)))
+            last = first + timedelta(days=draw.choice((-1, 0, 2, 5, 40, 91, 92, 365, 366)))
+            step = {"op": op, "label": label, "from": first.isoformat(), "to": last.isoformat(), "want": "", "error": "", "status": 0,
+                    "enabled": draw.random() < 0.7, "days": draw.choice((0, 1, 5, 14, 120, 730, 731)), "retain": draw.choice((None, 0, 3, 14, 200, 3650, 3651)),
+                    "seconds": 0.0, "code": draw.choice((0, 1, 1, 2, -9)), "fails": draw.random() < 0.1, "waits": False, "automatic": draw.random() < 0.3,
+                    "report": "", "output": draw.choice(("", "one\ntwo\r\nthree\rfour", "".join(f"line {i}\n" for i in range(45)), "a\n\nb é\n"))}
+            report = a_report(draw, clock[0])
+            step["report"] = "" if report is None else json.dumps(report)
+            plan.clear()
+            plan.update(code=step["code"], fails=step["fails"], output=step["output"], report=report)
+            try:
+                if op == "coverage":
+                    step["want"] = said(service.coverage(first, last, label or None))
+                elif op == "storage":
+                    step["want"] = said(service.storage())
+                elif op in ("start", "stop"):
+                    step["waits"] = op == "stop"
+                    plan["waits"] = step["waits"]
+                    if op == "start":
+                        service.start_fetch(first, last, automatic=step["automatic"], label=label or None)
+                    else:
+                        first = last = today - timedelta(days=2)
+                        step["from"], step["to"] = first.isoformat(), last.isoformat()
+                        service.start_fetch(first, last, automatic=step["automatic"], label=label or None)
+                        await asyncio.sleep(0)
+                        if not plan["fails"]:
+                            service.stop_fetch()
+                    await service._fetch_task
+                    step["want"] = said(service.fetch_status())
+                elif op == "busy":
+                    plan["waits"], plan["fails"], step["fails"] = True, False, False
+                    service.start_fetch(first - timedelta(days=60), first - timedelta(days=60), automatic=step["automatic"])
+                    await asyncio.sleep(0)
+                    seen = [service.fetch_status(), service.keep_status(), service.keep_once(), service.retain_once()]
+                    try:
+                        service.start_fetch(first - timedelta(days=60), first - timedelta(days=60))
+                    except (InvalidRequest, NotPossible) as e:
+                        seen.append(str(e))
+                    service.stop_fetch()
+                    await service._fetch_task
+                    step["want"] = said(seen)
+                elif op == "orphan":
+                    os.makedirs(os.path.join(root, "dukascopy", "_fetch"), exist_ok=True)
+                    with open(os.path.join(root, "dukascopy", "_fetch", "status.json"), "w", encoding="utf-8") as file:
+                        file.write('{"state": "running", "label": "us100"}')
+                    step["want"] = said(service.fetch_status())
+                elif op == "status":
+                    step["want"] = said(service.fetch_status())
+                elif op == "set_keep":
+                    step["want"] = said(service.set_keep(step["enabled"], step["days"], step["retain"]))
+                elif op == "keep_status":
+                    step["want"] = said(service.keep_status())
+                elif op == "keep_once":
+                    step["want"] = service.keep_once()
+                    if service._fetch_task is not None:
+                        await service._fetch_task
+                elif op == "retain":
+                    step["want"] = str(service.retain_once())
+                else:
+                    step["seconds"] = float(draw.choice((60, 299.5, 1800, 3600, 43_200, 90_000)))
+                    clock[0] += step["seconds"]
+                    today = datetime.fromtimestamp(clock[0], timezone.utc).date()
+            except InvalidRequest as e:
+                step["error"], step["status"] = str(e), 422
+            except NotPossible as e:
+                step["error"], step["status"] = str(e), 409
+            step["state"] = kept_state(root)
+            step["tree"] = tree(root) if op == "retain" else []
+            step["events"] = said(events)
+            step["launched"] = said(launched)
+            events.clear()
+            launched.clear()
+            steps.append(step)
+        return {"config": config, "now": clock[0] - sum(step["seconds"] for step in steps), "files": files, "legacy": former, "steps": steps}
