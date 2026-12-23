@@ -33,6 +33,8 @@ PYTHON = {
     "trader": "src/trader/__init__.py",
     "position_monitor": "src/position_monitor/__init__.py",
     "admin": "src/admin/__init__.py",
+    # No service, but what the services ask of Saxo, one thing at a time.
+    "saxo": "conformance/drivers/saxo.py",
 }
 
 
@@ -159,8 +161,11 @@ class Place:
             section[key] = value
         return config
 
-    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None) -> Service:
-        """The service, started on the configuration with ``changes``."""
+    def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None, program: str = "", runtime: Runtime | None = None) -> Service:
+        """
+        The service, started on the configuration with ``changes``. ``program`` runs another one in its place, with its role
+        and its key; ``runtime`` in another language than the others.
+        """
         number = len(self.services)
         config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
         with open(config_path, "w", encoding="utf-8") as config:
@@ -179,7 +184,7 @@ class Place:
             around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
         with open(output, "wb") as written:
             process = subprocess.Popen(
-                self.runtime.command(role, port), cwd=ROOT, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+                (runtime or self.runtime).command(program or role, port), cwd=ROOT, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
             )
         self.services.append(Service(role, port, process, output))
         return self.services[-1]

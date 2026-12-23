@@ -2,6 +2,8 @@ package saxo
 
 import (
 	"context"
+	"crypto/rand"
+	"fmt"
 	"math"
 	"net/http"
 
@@ -87,7 +89,15 @@ func (s Stop) Order(account Account) *pyjson.Object {
 		"ManualOrder", false, "AccountKey", account.Key)})
 }
 
-// Place sends an order under the id its request is written down with, and gives Saxo's answer.
+// RequestID is a new id, for an order or a cancellation, that no other has.
+func RequestID() string {
+	id := [16]byte{}
+	_, _ = rand.Read(id[:])                         // it never fails
+	id[6], id[8] = id[6]&0x0f|0x40, id[8]&0x3f|0x80 // a random UUID says that it is one
+	return fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:])
+}
+
+// Place sends an order under the id its request is written down with (RequestID), and gives Saxo's answer.
 //
 // Each has an id of its own: without one, Saxo refuses an order identical to one of the last 15 seconds (409), and a sale
 // tried again is identical. An order held back by a limit leaves again under the same id: it is the same.

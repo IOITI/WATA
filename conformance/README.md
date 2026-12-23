@@ -61,6 +61,12 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 - A test looks from outside only: never at a class or a function of either language.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
   CI uses a real one, and a real PostgreSQL.
+- `fakes/saxo.py` is a Saxo with one account and the turbos a test gives it: its login, its REST API and its streams. The
+  Python is led to it by `run_python.py`. The Go is only when it is built with the tag `conformance`, as `conftest.py` does,
+  and then never reaches Saxo; a program that is shipped has no variable that could send an order elsewhere.
+- `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of
+  Saxo (`services/test_saxo.py`), in the place of a service (`Place.start("trader", program="saxo")`). A driver in Go
+  exists for the tag `conformance` alone.
 
 ## 4. How long it takes today
 
