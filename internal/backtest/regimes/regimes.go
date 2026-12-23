@@ -129,7 +129,7 @@ func volatility(asset *recorded.Asset, hours Hours) *float64 {
 		now := price(asset, at)
 		if before != 0 && now != 0 {
 			change := pynum.Log(now / before)
-			squares.Add(change * change)
+			squares.Add(float64(change * change))
 			returns++
 		}
 		before = now
