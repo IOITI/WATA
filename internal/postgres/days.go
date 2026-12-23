@@ -230,7 +230,9 @@ func highestStood(results []float64) float64 {
 	highest := 1 + results[0]/100
 	for _, result := range results {
 		value *= 1 + result/100
-		highest = max(highest, value)
+		if value > highest { // not max, for which a result that is no number would be the highest
+			highest = value
+		}
 	}
 	return pynum.Round((highest-1)*100, 2)
 }

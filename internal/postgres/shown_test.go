@@ -26,8 +26,12 @@ func (b *beside) beat() {
 	b.same("a heartbeat", b.done(b.db.Beat(b.t.Context(), service, started, "0.114.2", figures)), python)
 }
 
-// shown reads what each command of the bot shows.
 func (b *beside) shown() {
+	b.shows(b.between("turbo_data_position", oneOf(b, "execution_time_close", "execution_time_open")))
+}
+
+// shows reads what each command of the bot does, its day being that stretch of time.
+func (b *beside) shows(from, until time.Time) {
 	ctx := b.t.Context()
 	beats, err := b.db.Heartbeats(ctx)
 	listed := []any{}
@@ -69,8 +73,6 @@ func (b *beside) shown() {
 	b.same("the open positions shown", b.gave(open, err), b.eachRow(b.bot("OPEN_POSITIONS_SQL"), unnamed))
 	b.same("their worst", b.sorted(b.gave(worst, err)), b.sorted(b.bot("WORST_SQL", ids)))
 
-	from := b.recently()
-	until := oneOf(b, b.recently(), from.Add(time.Duration(b.IntN(9*24))*time.Hour))
 	closures, err := b.db.ClosuresBetween(ctx, from, until)
 	closed := []any{}
 	for _, c := range closures {
@@ -134,7 +136,7 @@ func TestTheSignsOfTheServicesBesidePython(t *testing.T) {
 		b.same("the recorder's", b.gave(rows, err), b.bot("RECORDER_SQL"))
 	}
 	signs()
-	b.shown() // no table is made yet: everything reads as empty
+	b.shows(b.recently(), b.recently()) // no table is made yet: everything reads as empty
 	for _, db := range []*postgres.DB{b.db, b.theirs} {
 		if err := errors.Join(db.CreateTables(t.Context()), db.CreatePriceTables(t.Context()), db.CreateCapitalTables(t.Context()), db.CreateEngineTables(t.Context())); err != nil {
 			t.Fatal(err)

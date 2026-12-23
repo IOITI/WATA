@@ -11,8 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
@@ -89,16 +87,13 @@ func (b *beside) tenSeconds(table string) int64 {
 	return at
 }
 
-// starts are the moments of the rows of a table.
+// starts are the seconds at which the rows of a table begin.
 func (b *beside) starts(table string) []int64 {
 	b.t.Helper()
-	rows, err := b.rows[0].Query(b.t.Context(), "SELECT extract(epoch FROM ts)::bigint FROM "+table+" ORDER BY 1")
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	starts, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-	if err != nil {
-		b.t.Fatal(err)
+	moments := b.moments(table, "ts")
+	starts := make([]int64, len(moments))
+	for i, at := range moments {
+		starts[i] = at.Unix()
 	}
 	return starts
 }

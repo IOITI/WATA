@@ -319,7 +319,7 @@ func (b *beside) readRequests() {
 func (b *beside) recordDecision() {
 	d := postgres.Decision{
 		SignalUUID: b.id("signal"), Action: oneOf(b, "long", "short", "close-position", ""), Index: oneOf(b, "us100", ""), Confidence: orNone(b, 3, b.Float64()),
-		DecidedAt: b.recently(), Outcome: oneOf(b, "executed", "refused", "ignored"), Reason: oneOf(b, "", "Breaking trading rule: é"),
+		DecidedAt: b.perhaps(), Outcome: oneOf(b, "executed", "refused", "ignored"), Reason: oneOf(b, "", "Breaking trading rule: é"),
 		PositionID: oneOf(b, b.id("position"), ""), OrderID: oneOf(b, b.id("order"), ""),
 	}
 	signalAt, receivedAt, alertAt := b.written(b.recently()), b.written(b.recently()), b.written(b.recently())

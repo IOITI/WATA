@@ -294,6 +294,36 @@ func (b *beside) recently() time.Time {
 	return midnight.Add(within)
 }
 
+// moments are those that a column of a table of ours holds, in order.
+func (b *beside) moments(table, column string) []time.Time {
+	b.t.Helper()
+	rows, err := b.rows[0].Query(b.t.Context(), fmt.Sprintf("SELECT %s FROM %s WHERE %[1]s IS NOT NULL ORDER BY 1", column, table))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	moments, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return moments
+}
+
+// between is a stretch of time, either end of which is one of those moments half of the time.
+func (b *beside) between(table, column string) (from, until time.Time) {
+	b.t.Helper()
+	moments := b.moments(table, column)
+	end := func() time.Time {
+		if len(moments) > 0 && b.IntN(2) == 0 {
+			return moments[b.IntN(len(moments))].UTC()
+		}
+		return b.recently()
+	}
+	if from, until = end(), end(); until.Before(from) {
+		return until, from
+	}
+	return from, until
+}
+
 // written is a moment as Saxo writes it, or a signal, or WATA itself; or a text that is none.
 func (b *beside) written(at time.Time) *string {
 	switch b.IntN(14) {

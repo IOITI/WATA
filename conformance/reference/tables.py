@@ -45,11 +45,15 @@ def stood(draw, count):
     """A day's results: the highest they stood at, and where they ended."""
     from src.database.postgres import AsyncDbPositionManager as Positions
 
-    for _ in range(count):
-        results = [
+    drawn = [
+        [
             draw.choice((round(draw.gauss(0, 6), 2), round(draw.gauss(0, 6), 2), draw.gauss(0, 6), 0.0, None, -100.0, 0.5, 1e-9))
             for _ in range(draw.choice((0, 1, 1, 2, 3, 5, 9, 40)))
         ]
+        for _ in range(count)
+    ]
+    none = float("nan")  # which a column may hold, though nothing writes one
+    for results in drawn + [[none], [none, 5.0], [5.0, none], [-3.0, none, 7.0], [float("inf"), 1.0], [1.0, float("-inf")]]:
         rows = [(result,) for result in results]
         yield {"results": results, "highest": Positions._calculate_best_percentage(rows), "end": Positions._calculate_final_percentage(rows)}
 
