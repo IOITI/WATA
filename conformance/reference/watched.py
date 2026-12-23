@@ -558,8 +558,8 @@ def applications(draw, count):
             for name in run_to_live.NEWS_EVENTS:
                 settings[name] = False
             settings["news_window"] = True
-        if draw.random() < 0.3:
-            settings["market_timezone"] = "trading"
+        if draw.random() < 0.6:
+            settings["market_timezone"] = draw.choice(("trading", "trading", "America/New_York", "Europe/London"))
         run_file = {"settings": settings, "changed": changed}
         found = run_to_live.differences(run_file, config)
         names = [row["setting"] for row in found["differences"]]
@@ -589,7 +589,7 @@ PROJECTION = "internal/admin/projection"
 def nyse(draw, count):
     from src.admin.us_market_rules import nyse_days
 
-    for year in range(2010, 2010 + count):
+    for year in (1999, 2100, 2199, 2285, *range(2010, 2010 + count - 4)):
         days = nyse_days(year)
         yield {"year": year, "days": [f"{day.isoformat()} {found.kind} {found.close_new_york} {found.name}"
                                       for day, found in days.items()]}

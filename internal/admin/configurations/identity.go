@@ -158,11 +158,11 @@ func resolved(written any) *pyjson.Object {
 	if !is {
 		return nil
 	}
-	read, err := settings.Read(file)
-	if err != nil {
-		return nil //nolint:nilerr // settings that cannot be read give no configuration
+	// Settings that cannot be read give no configuration.
+	if read, err := settings.Read(file); err == nil {
+		return canonical(plain(read.Object())).(*pyjson.Object)
 	}
-	return canonical(plain(read.Object())).(*pyjson.Object)
+	return nil
 }
 
 // StrategyID is what runs of one strategy share, whatever their settings: "same strategy, other settings".

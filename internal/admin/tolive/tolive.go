@@ -36,13 +36,16 @@ const (
 )
 
 // The releases, one boolean each in a run and one list in config.json.
-var releases = []struct{ setting, event string }{
+// released is a release the rule may name, with the setting of a run that says it was watched.
+type released struct{ setting, event string }
+
+var releases = []released{
 	{"news_fomc", "FOMC"}, {"news_cpi", "CPI"}, {"news_nfp", "NFP"}, {"news_pce", "PCE"},
 	{"news_ppi", "PPI"}, {"news_retail", "RETAIL"}, {"news_gdp", "GDP"}, {"news_jolts", "JOLTS"},
 }
 
 func release(name string) bool {
-	return slices.ContainsFunc(releases, func(one struct{ setting, event string }) bool { return one.setting == name })
+	return slices.ContainsFunc(releases, func(one released) bool { return one.setting == name })
 }
 
 // The window's own settings, placed with it when it is switched on.
@@ -251,12 +254,12 @@ func Compare(runFile, config, live *pyjson.Object) Differences {
 				row.Note = "Removes the rule from config.json"
 			}
 			row.Own = row.Own || slices.ContainsFunc(minutes, changed.Has) ||
-				slices.ContainsFunc(releases, func(one struct{ setting, event string }) bool { return changed.Has(one.setting) })
+				slices.ContainsFunc(releases, func(one released) bool { return changed.Has(one.setting) })
 			found.Rows = append(found.Rows, row)
-		} else if on && !slices.ContainsFunc(releases, func(one struct{ setting, event string }) bool { return !run.Has(one.setting) }) &&
+		} else if on && !slices.ContainsFunc(releases, func(one released) bool { return !run.Has(one.setting) }) &&
 			!slices.Equal(watched(run), watched(live)) {
 			row := Row{Setting: events, Label: eventsLabel, Group: field.Group, Before: watched(live), After: watched(run),
-				Own:   slices.ContainsFunc(releases, func(one struct{ setting, event string }) bool { return changed.Has(one.setting) }),
+				Own:   slices.ContainsFunc(releases, func(one released) bool { return changed.Has(one.setting) }),
 				Paths: []string{rulePath + ".rule_config.events"}}
 			if len(watched(run)) == 0 {
 				row.WhyNot = "config.json's rule needs one release at least"

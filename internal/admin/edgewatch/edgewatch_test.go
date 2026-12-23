@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/reference"
 )
 
@@ -149,6 +150,14 @@ func TestTheGridEndsAtTheHorizon(t *testing.T) {
 	}
 	if got := grid(203); !slices.Equal(got[len(got)-2:], []int{200, 203}) {
 		t.Errorf("grid(203) ends %v", got[len(got)-4:])
+	}
+}
+
+// A rank is rare under one path in twenty, not at it.
+func TestARankAtItsBoundIsNotRare(t *testing.T) {
+	at, under := pynum.Real(5), pynum.Real(4.999)
+	if rare(&at) || !rare(&under) || rare(nil) {
+		t.Error("the bound of a rare rank moved")
 	}
 }
 

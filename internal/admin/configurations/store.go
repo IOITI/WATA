@@ -61,7 +61,7 @@ func (s *Store) read() *pyjson.Object {
 	defer s.reading.Unlock()
 	info, err := os.Stat(s.indexPath())
 	if err != nil {
-		return &pyjson.Object{} //nolint:nilerr // no file, no configuration
+		return &pyjson.Object{}
 	}
 	if s.cached != nil && s.at.Equal(info.ModTime()) {
 		return s.cached
@@ -180,10 +180,8 @@ func (s *Store) Forget(configurations []string) (int, error) {
 }
 
 func (s *Store) lines(path string) (found []*pyjson.Object) {
-	held, err := jsonfile.List(path)
-	if err != nil {
-		return nil //nolint:nilerr // a record that cannot be read holds nothing
-	}
+	// A record that cannot be read holds nothing.
+	held, _ := jsonfile.List(path)
 	for _, one := range held {
 		if line, is := one.(*pyjson.Object); is {
 			found = append(found, line)
@@ -223,10 +221,8 @@ func (s *Store) AddHistory(configuration string, line *pyjson.Object) error {
 // Replaced is the configuration whose nightly run a run was, with its line's name and last day, once it was replaced;
 // nil otherwise.
 func (s *Store) Replaced(runID string) *pyjson.Object {
-	names, err := os.ReadDir(s.folder)
-	if err != nil {
-		return nil //nolint:nilerr // no folder, nothing replaced
-	}
+	// No folder, nothing replaced: the names read before an error are still looked at, and there are none.
+	names, _ := os.ReadDir(s.folder)
 	for _, name := range names {
 		configuration := strings.TrimSuffix(name.Name(), ".json")
 		if name.Name() == indexFile || !configurationID.MatchString(configuration) {
