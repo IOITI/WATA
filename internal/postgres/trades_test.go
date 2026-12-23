@@ -208,25 +208,38 @@ func (b *beside) recordLoss() {
 }
 
 func (b *beside) pause() {
-	ctx, at, judged := b.t.Context(), b.recently(), b.recently()
+	ctx, at := b.t.Context(), b.recently()
 	switch b.IntN(4) {
 	case 0:
 		b.same("a pause", b.done(b.db.PauseEntries(ctx, at)), b.asked(risk+"pause_entries", at))
 	case 1:
 		b.same("the account guard's pause", b.done(b.db.PauseByAccountGuard(ctx, at)), b.asked(risk+"pause_entries_by_guard", at))
+	case 2:
+		b.pauseByEdge(b.recently())
 	default:
-		if b.IntN(2) == 0 {
-			judged = time.Now().Add(time.Minute) // after any resume
-		}
-		paused, err := b.db.PauseByEdgeGuard(ctx, at, judged)
-		b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
+		b.pauseByEdge(afterAnyResume())
 	}
 	b.readRisk()
 }
 
-// halfPaused leaves who paused without the pause.
+func afterAnyResume() time.Time { return time.Now().Add(time.Minute) }
+
+func (b *beside) pauseByEdge(judged time.Time) {
+	at := b.recently()
+	paused, err := b.db.PauseByEdgeGuard(b.t.Context(), at, judged)
+	b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
+}
+
+// halfPaused leaves who paused without the pause, which no call does, and has the edge guard pause again: when it had paused
+// before, the pause alone is written, and its name is there already.
 func (b *beside) halfPaused() {
+	if b.IntN(2) == 0 {
+		b.resume()
+		b.pauseByEdge(afterAnyResume())
+	}
 	b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
+	b.pauseByEdge(afterAnyResume())
+	b.readRisk()
 }
 
 func (b *beside) resume() {
