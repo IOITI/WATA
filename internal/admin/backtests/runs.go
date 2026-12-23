@@ -189,8 +189,8 @@ func unreadable(why string, cause error) error {
 	return &refuse.Error{Kind: refuse.NotPossible, Said: "The live configuration cannot be read: " + why, Cause: cause}
 }
 
-// longestModelled is how many days a run on turbos made up may have.
-func (r *Runs) longestModelled() int { return max(r.Longest, longestModelled) }
+// LongestModelled is how many days a run on turbos made up may have.
+func (r *Runs) LongestModelled() int { return max(r.Longest, longestModelled) }
 
 // Offered is what the form offers: every setting with its live value, the limits of a run, and the account that a run
 // starts with beside the live one. balance is what the account held at the last daily report, nil when it is not known.
@@ -223,7 +223,7 @@ func (r *Runs) Offered(balance *float64) (*pyjson.Object, error) {
 		),
 		"limits", pyjson.Obj(
 			"period_days", r.Longest, "queued", r.Queued, "name_length", longestName,
-			"tags", mostTags, "tag_length", longestTag, "modelled_period_days", r.longestModelled(),
+			"tags", mostTags, "tag_length", longestTag, "modelled_period_days", r.LongestModelled(),
 		),
 		"turbo_model", modelSummary(r.measured()),
 	), nil

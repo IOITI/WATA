@@ -250,7 +250,7 @@ func checkDay(given any, what string) (pytime.Date, error) {
 // limitOf is how many days a run on these turbos may have.
 func (r *Runs) limitOf(turbos string) int {
 	if turbos == modelled {
-		return r.longestModelled()
+		return r.LongestModelled()
 	}
 	return r.Longest
 }

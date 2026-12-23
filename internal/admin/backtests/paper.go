@@ -46,7 +46,8 @@ func (r *Runs) PaperIndex() *pyjson.Object { return r.paperOf(indexFile) }
 
 func (r *Runs) paperReports() *pyjson.Object { return r.paperOf(reportsFile) }
 
-func (r *Runs) references() *pyjson.Object { return r.paperOf(referencesFile) }
+// References are the runs that the days of each owner are judged against, by owner.
+func (r *Runs) References() *pyjson.Object { return r.paperOf(referencesFile) }
 
 // entryOf is what a file has of an owner, to be changed: made when it has nothing.
 func entryOf(file *pyjson.Object, owner string) *pyjson.Object {
@@ -257,14 +258,14 @@ func (r *Runs) SetReference(id string) (*pyjson.Object, error) {
 		return nil, refuse.NotPossiblef("This run was not made from a signal rule nor of the signals WATA received: start one " +
 			"from the rule to make it its reference")
 	}
-	if err := r.writePaper(referencesFile, r.references().Set(owner, id)); err != nil {
+	if err := r.writePaper(referencesFile, r.References().Set(owner, id)); err != nil {
 		return nil, err
 	}
 	return r.Paper(true), nil
 }
 
 // Reference is the run that an owner's days are judged against, "" when it has none.
-func (r *Runs) Reference(owner string) string { return r.references().Text(owner) }
+func (r *Runs) Reference(owner string) string { return r.References().Text(owner) }
 
 // ReferenceOf is what a reference is, without its results: its name, its tested days, whether it is done and made with the
 // server's code. It is nil for a run that is gone.
@@ -309,7 +310,7 @@ func (r *Runs) isStale(madeWith *pyjson.Object) any {
 // Paper are the days on paper of each rule, the newest first, with the run that they are judged against, and its report
 // since it began; and apart, those of the signals WATA received. withReports false leaves the reports out.
 func (r *Runs) Paper(withReports bool) *pyjson.Object {
-	references, index := r.references(), r.PaperIndex()
+	references, index := r.References(), r.PaperIndex()
 	owners := map[string]bool{}
 	for owner := range index.Keys() {
 		owners[owner] = true

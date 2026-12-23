@@ -345,7 +345,7 @@ func (r *Runs) settleRemakeOf(id, old string, state State, why string) error {
 				return err
 			}
 		}
-		references, moved := r.references(), false
+		references, moved := r.References(), false
 		for owner, kept := range references.All() {
 			if kept == old {
 				references.Set(owner, id)
