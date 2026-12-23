@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -290,6 +292,40 @@ func TestWhatTheServiceDoesEndsBeforeTheStream(t *testing.T) {
 			})
 		})
 	}
+}
+
+// While the service is slow with the prices it is told, a message that changes none is over at once and those after it are read;
+// one that changes some waits for its turn to be told.
+func TestAMessageThatChangesNoPriceWaitsForNobody(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		began, told := time.Now(), []string{}
+		s, log := streaming(t, Options{Client: &desk{}, Prices: func(_ context.Context, now Prices) error {
+			at := time.Since(began)
+			told = append(told, fmt.Sprint(at, " ", now.Of.Reference, " ", now.Rows[0].Get("Quote").(*pyjson.Object).Get("Bid")))
+			if at > 0 && now.Of.Reference == "b" {
+				time.Sleep(10 * time.Second)
+			}
+			return nil
+		}}, connection{Opens: "yes", Then: []event{
+			{1000, "frame", messageOf("_resetsubscriptions", `{"TargetReferenceIds": ["b"]}`)},
+			{2000, "frame", messageOf("a", `{}`)},
+			{3000, "frame", messageOf("a", `7`)},
+			{4000, "frame", messageOf("a", `{"Uic": 211, "Quote": {"Bid": 6}}`)},
+		}})
+		if err := s.Follow(t.Context(), []Subscription{{Reference: "a", UICs: []int{211}}, {Reference: "b", UICs: []int{211}}}); err != nil {
+			t.Fatal(err)
+		}
+		over := running(t, s)
+		time.Sleep(15 * time.Second)
+		s.Stop(t.Context())
+		over()
+		if !regexp.MustCompile(`:00:03\.000\S* .*Unexpected info price payload type: <class 'int'>`).MatchString(log.String()) {
+			t.Error("the message after one that changes nothing is not read as it comes:", log)
+		}
+		if want := []string{"0s a 5.07", "0s b 5.07", "1s b 5.07", "11s a 6"}; !slices.Equal(told, want) {
+			t.Errorf("it is told %q, not %q", told, want)
+		}
+	})
 }
 
 // messageOf is what Saxo says under a reference, as a connection's script holds it.
