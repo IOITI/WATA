@@ -25,24 +25,40 @@ func TestTheTradesTablesBesidePython(t *testing.T) {
 	}, func(b *beside) {
 		oneOf(b,
 			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
-			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
+			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closedTogether,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
 			b.recordLoss, b.pause, b.pause, b.pause, b.halfPaused, b.resume, b.readRisk,
-			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.recordRequest, b.readRequests,
-			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld,
+			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.triedAgain, b.triedAgain, b.readRequests,
+			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld, b.endedOtherwise,
 		)()
 	})
 }
 
-// grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be; and, once in a
-// while, leaves a position that has ended with another status than its end's.
+// grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be.
 func (b *beside) grownOld() {
 	b.both("UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE account_balance_history SET recorded_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE trade_risk_state SET value_time = '2026-01-05T10:00:00Z' WHERE key = 'entries_resumed_at'")
-	if b.IntN(3) == 0 {
-		b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id LIKE '%7'")
-	}
+}
+
+// endedOtherwise leaves some of the positions that have ended with another status than Closed, which no call does, and
+// reads all that counts the closed ones.
+func (b *beside) endedOtherwise() {
+	b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id ~ '[37]$'")
+	b.readDay()
+	b.readDays()
+	b.both("DELETE FROM trade_performance")
+	b.keepToday()
+	b.showsAll()
+}
+
+// laid makes the positions lie the same on both sides, in an order that no statement asks for. What a statement does not
+// order comes as its table lies, and a server puts a row that is written again in a hole it finds, at its own time: a sum of
+// profits would differ in its last bit, and the best that a day stood at by more.
+func (b *beside) laid() {
+	b.t.Helper()
+	b.both("CREATE INDEX IF NOT EXISTS laid ON turbo_data_position (md5(position_id))")
+	b.both("CLUSTER turbo_data_position USING laid")
 }
 
 const positions = "AsyncDbPositionManager."
@@ -72,8 +88,24 @@ func (b *beside) recordPosition() {
 	b.same("a position's row", b.done(err), python)
 }
 
-func (b *beside) closePosition() {
-	id, closed := b.id("position"), b.written(b.recently())
+func (b *beside) closePosition() { b.closePositionAt(b.id("position"), b.written(b.recently())) }
+
+// closedTogether closes some of the positions there are at one moment of today, then reads all that has an order of theirs.
+func (b *beside) closedTogether() {
+	held := texts(b.t, b.rows[0], "SELECT position_id FROM turbo_data_position ORDER BY 1")
+	if len(held) == 0 {
+		return
+	}
+	at := new(pytime.ISO(pytime.DateOf(time.Now().UTC()).At(13, b.IntN(60), 0, time.UTC)))
+	for range 4 {
+		b.closePositionAt(oneOf(b, held...), at)
+	}
+	b.readDay()
+	b.readDays()
+	b.showsAll()
+}
+
+func (b *beside) closePositionAt(id string, closed *string) {
 	c := postgres.Closure{
 		Price: orNone(b, 12, b.price()), Total: orNone(b, 12, b.price()*31), Profit: orNone(b, 12, b.percent()*3),
 		Percent: orNone(b, 8, b.percent()), Reason: oneOf(b, "Stop-loss hit at -8.47 %", "SaxoAPI", "", strings.Repeat("é", 128)),
@@ -111,6 +143,7 @@ func (b *beside) keepWorst() {
 }
 
 func (b *beside) readPositions() {
+	b.laid()
 	ctx := b.t.Context()
 	open, err := b.db.OpenPositions(ctx)
 	ids, both := []any{}, []any{}
@@ -126,6 +159,7 @@ func (b *beside) readPositions() {
 }
 
 func (b *beside) readDay() {
+	b.laid()
 	ctx := b.t.Context()
 	trades, err := b.db.TradesToday(ctx)
 	b.same("the trades of the day", b.gave(trades, err), b.asked(positions+"get_today_trade_count"))
@@ -149,6 +183,7 @@ func (b *beside) readDay() {
 }
 
 func (b *beside) readDays() {
+	b.laid()
 	ctx := b.t.Context()
 	days := 1 + b.IntN(9)
 	last, err := b.db.LastDays(ctx, days)
@@ -183,6 +218,7 @@ func (b *beside) keepToday() {
 	if b.IntN(4) == 0 { // so that the day is written again, once more is closed
 		b.both("DELETE FROM trade_performance")
 	}
+	b.laid()
 	python := b.asked("AsyncDbTradePerformanceManager.create_last_day_trade_performance_data")
 	b.same("the day kept", b.done(b.db.KeepToday(b.t.Context())), python)
 }
@@ -195,25 +231,38 @@ func (b *beside) recordLoss() {
 }
 
 func (b *beside) pause() {
-	ctx, at, judged := b.t.Context(), b.recently(), b.recently()
+	ctx, at := b.t.Context(), b.recently()
 	switch b.IntN(4) {
 	case 0:
 		b.same("a pause", b.done(b.db.PauseEntries(ctx, at)), b.asked(risk+"pause_entries", at))
 	case 1:
 		b.same("the account guard's pause", b.done(b.db.PauseByAccountGuard(ctx, at)), b.asked(risk+"pause_entries_by_guard", at))
+	case 2:
+		b.pauseByEdge(b.recently())
 	default:
-		if b.IntN(2) == 0 {
-			judged = time.Now().Add(time.Minute) // after any resume
-		}
-		paused, err := b.db.PauseByEdgeGuard(ctx, at, judged)
-		b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
+		b.pauseByEdge(afterAnyResume())
 	}
 	b.readRisk()
 }
 
-// halfPaused leaves who paused without the pause.
+func afterAnyResume() time.Time { return time.Now().Add(time.Minute) }
+
+func (b *beside) pauseByEdge(judged time.Time) {
+	at := b.recently()
+	paused, err := b.db.PauseByEdgeGuard(b.t.Context(), at, judged)
+	b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
+}
+
+// halfPaused leaves who paused without the pause, which no call does, and has the edge guard pause again: when it had paused
+// before, the pause alone is written, and its name is there already.
 func (b *beside) halfPaused() {
+	if b.IntN(2) == 0 {
+		b.resume()
+		b.pauseByEdge(afterAnyResume())
+	}
 	b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
+	b.pauseByEdge(afterAnyResume())
+	b.readRisk()
 }
 
 func (b *beside) resume() {
@@ -266,9 +315,17 @@ func (b *beside) perhaps() time.Time {
 	return b.recently()
 }
 
+// recordExecution writes what is known of an order twice, as its service does, and in either order: with its outcome or
+// before it.
 func (b *beside) recordExecution() {
+	order := b.id("order")
+	b.recordExecutionOf(order)
+	b.recordExecutionOf(order)
+}
+
+func (b *beside) recordExecutionOf(order string) {
 	e := postgres.OrderExecution{
-		OrderID: b.id("order"), Purpose: oneOf(b, "open", "close", "stop", ""), PositionID: oneOf(b, b.id("position"), ""),
+		OrderID: order, Purpose: oneOf(b, "open", "close", "stop", ""), PositionID: oneOf(b, b.id("position"), ""),
 		SentAt: b.perhaps(), AcceptedAt: b.perhaps(), ConfirmedAt: b.perhaps(), GaveUpAt: b.perhaps(), Lookups: b.IntN(9),
 		Outcome: oneOf(b, "", "", "confirmed", "gave_up", "error"), CancelAccepted: orNone(b, 2, b.IntN(2) == 0),
 		Detail: oneOf(b, "", "Not among Saxo's closed positions", "é"), RecordedBy: oneOf(b, "trader", "position_monitor", ""),
@@ -280,7 +337,21 @@ func (b *beside) recordExecution() {
 	b.same("what became of an order", b.done(b.db.RecordExecution(b.t.Context(), e)), python)
 }
 
-func (b *beside) recordRequest() {
+func (b *beside) recordRequest() { b.recordThisRequest(b.request()) }
+
+// triedAgain makes a sale's requests, or a purchase's, one after the other, and asks what became of it: the last one made is
+// not the last one written.
+func (b *beside) triedAgain() {
+	position, order, purpose := b.id("position"), b.id("order"), oneOf(b, "open", "close")
+	for range 3 {
+		r := b.request()
+		r.PositionID, r.OrderID, r.Purpose, r.Outcome = position, order, purpose, oneOf(b, "accepted", "accepted", "refused")
+		b.recordThisRequest(r)
+	}
+	b.whyAndWhat([]string{position}, []string{order})
+}
+
+func (b *beside) request() postgres.OrderRequest {
 	r := postgres.OrderRequest{
 		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
 		Purpose: oneOf(b, "open", "close", "close", "stop", ""), PositionID: oneOf(b, "position 1", "position 2", b.id("position"), ""), SignalUUID: oneOf(b, b.id("signal"), ""),
@@ -293,6 +364,10 @@ func (b *beside) recordRequest() {
 	if b.IntN(40) == 0 {
 		r.Reason = "a \x00 PostgreSQL takes in no text"
 	}
+	return r
+}
+
+func (b *beside) recordThisRequest(r postgres.OrderRequest) {
 	python := b.asked("AsyncDbOrderRequestManager.record", named(r.Instrument).Set("request_id", r.ID).Set("requested_at", r.RequestedAt).Set(
 		"answered_at", r.AnsweredAt).Set("recorded_by", null(r.RecordedBy)).Set("operation", null(r.Operation)).Set("purpose", null(r.Purpose)).Set(
 		"position_id", null(r.PositionID)).Set("signal_uuid", null(r.SignalUUID)).Set("action", null(r.Direction)).Set("reason", null(r.Reason)).Set(
@@ -318,8 +393,11 @@ func (b *beside) ids(kind string) []string {
 	return ids
 }
 
-func (b *beside) readRequests() {
-	ctx, sold, bought := b.t.Context(), b.ids("position"), b.ids("order")
+func (b *beside) readRequests() { b.whyAndWhat(b.ids("position"), b.ids("order")) }
+
+// whyAndWhat reads why positions were sold, and what orders bought.
+func (b *beside) whyAndWhat(sold, bought []string) {
+	ctx := b.t.Context()
 	reasons, err := b.db.SaleReasons(ctx, sold)
 	sameKeys(b, "why positions were sold", reasons, err, b.asked("AsyncDbOrderRequestManager.sale_reasons", sold), func(_, reason string) any { return reason })
 	purchases, err := b.db.Purchases(ctx, bought)

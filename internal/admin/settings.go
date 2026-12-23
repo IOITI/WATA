@@ -19,9 +19,9 @@ type Settings struct {
 	Logs       string // the folder of the services' logs
 	Zone       *time.Location
 
-	// Files is the console's folder: its password, its scripts, the agent's conversations.
-	Password, Scripts, Agent, FormerTokens string
-	Backtests, Prices, Backups             string // folders shared with others
+	Password, FormerTokens     string // files
+	Scripts, Agent             string // folders of the console's own
+	Backtests, Prices, Backups string // folders it shares with others
 
 	Idle, Session time.Duration
 	Proxies       []string // whose X-Forwarded-For is believed
@@ -29,8 +29,8 @@ type Settings struct {
 	Secure, ActionsOn, EditingOn, BacktestsOn, EndpointOn, LuxAlgoOn bool
 }
 
-// SettingsFrom reads them. path is where the configuration was read.
-func SettingsFrom(c *config.Config, path string) (*Settings, error) {
+// SettingsFrom reads them.
+func SettingsFrom(c *config.Config) (*Settings, error) {
 	zone, err := pytime.Zone(c.Text("trade.config.general.timezone", "Europe/Paris"))
 	if err != nil {
 		return nil, err
@@ -38,7 +38,7 @@ func SettingsFrom(c *config.Config, path string) (*Settings, error) {
 	kept := func(name, usual string) string { return c.Text("admin.persistant."+name, usual) }
 	s := &Settings{
 		Listen:       net.JoinHostPort(c.Text("admin.api_host", "0.0.0.0"), strconv.Itoa(c.Whole("admin.api_port", 8082))),
-		ConfigPath:   path,
+		ConfigPath:   c.Path,
 		Logs:         c.Text("logging.persistant.log_path", ""),
 		Zone:         zone,
 		Password:     kept("credentials_path", "/app/var/lib/admin/credentials.json"),

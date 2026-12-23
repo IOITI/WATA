@@ -26,14 +26,20 @@ func Failed(err error) bool {
 	return is
 }
 
+// stopped is the SQLSTATE of a command that the server was asked to stop.
+const stopped = "57014"
+
 // inWords says a failure as the services' lines do: what the server refused in its own words, with its detail and its
-// hint, and a failed connection on one line, where pgx writes one for each address it tried.
-func inWords(err error) error {
+// hint, and a failed connection on one line, where pgx writes one for each address it tried. A command stopped once its
+// context had ended failed for that, whatever the server says of it.
+func inWords(ctx context.Context, err error) error {
 	var refused *pgconn.PgError
 	var failed *pgconn.ConnectError
 	switch {
 	case err == nil:
 		return nil
+	case errors.As(err, &refused) && refused.Code == stopped && ctx.Err() != nil:
+		return &failure{ctx.Err().Error(), ctx.Err()}
 	case errors.As(err, &failed):
 		return &failure{strings.Join(strings.Fields(err.Error()), " "), err}
 	case errors.As(err, &refused):

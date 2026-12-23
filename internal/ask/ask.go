@@ -125,7 +125,7 @@ func (c *Client) Do(ctx context.Context, r Request) (*Answer, error) {
 	silent := time.AfterFunc(within, func() { end(errSilent) })
 	defer silent.Stop()
 	request, err := r.made(httptrace.WithClientTrace(asking, &httptrace.ClientTrace{
-		// Once more when a connection that was kept turns out to be closed: another is made then.
+		// Asked again when the server had closed the connection that was kept.
 		GetConn:           func(string) { connected.Store(false) },
 		TLSHandshakeStart: func() { silent.Reset(within) },
 		GotConn: func(httptrace.GotConnInfo) {
@@ -155,7 +155,17 @@ func (c *Client) Do(ctx context.Context, r Request) (*Answer, error) {
 		return nil, failed(err, &cutShort{received: len(body), expected: response.ContentLength})
 	}
 	_, reason, _ := strings.Cut(response.Status, " ")
-	return &Answer{Status: response.StatusCode, Headers: response.Header, Body: body, reason: reason, address: request.URL.String()}, nil
+	return &Answer{Status: response.StatusCode, Headers: response.Header, Body: body, reason: reason, address: shown(*request.URL)}, nil
+}
+
+// shown is an address as httpx writes it: its port left out where it is the usual one, http://web_server1:80 being
+// http://web_server1.
+func shown(address url.URL) string {
+	switch address.Scheme + ":" + address.Port() {
+	case "http:80", "https:443":
+		address.Host = strings.TrimSuffix(address.Host, ":"+address.Port())
+	}
+	return address.String()
 }
 
 // watched is the body of an answer, whose silence is counted from its last bytes.

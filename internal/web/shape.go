@@ -23,7 +23,8 @@ import (
 // a null; so need not one with a default:"…". The others must be. What a field takes is its type's: a string, an int64, a
 // float64, a bool, a pytime.Date, a slice, a struct, a *pyjson.Object, whose values may be held to one kind by
 // values:"string" or values:"integer", or an any, for a bool, a number or a text. A field of type Given is told which of
-// the others were there.
+// the others were there. The fields of a struct embedded without a tag are the route's own, as those of a period of days
+// that several take.
 //
 // The bounds are pydantic's: min_length and max_length (of a text or of a slice), ge, gt, le, pattern, oneof (words, with
 // spaces between).
@@ -65,7 +66,7 @@ type bounds struct {
 type field struct {
 	in       string // path, query, body, form; json in a record
 	name     string
-	place    int
+	place    []int // as reflect.Value.FieldByIndex takes it
 	shape    *shape
 	required bool
 	fallback reflect.Value
@@ -95,11 +96,18 @@ func recordOf(typed reflect.Type, path string) *shape {
 			record.given = i
 			continue
 		}
-		read := field{place: i}
+		read := field{place: []int{i}}
 		for _, in := range []string{"path", "query", "body", "form", "json"} {
 			if name, is := one.Tag.Lookup(in); is {
 				read.in, read.name = in, name
 			}
+		}
+		if read.in == "" && one.Anonymous {
+			for _, shared := range recordOf(one.Type, path).fields {
+				shared.place = append([]int{i}, shared.place...)
+				record.fields = append(record.fields, shared)
+			}
+			continue
 		}
 		if read.in == "" {
 			panic(fmt.Sprintf("web: %s: nothing says where %s.%s is", path, typed, one.Name))

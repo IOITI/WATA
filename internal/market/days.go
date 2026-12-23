@@ -3,6 +3,8 @@ package market
 import (
 	_ "embed"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -23,7 +25,8 @@ type Day struct {
 	Day  pytime.Date
 	Name string
 	// Close is when an early close comes; 0 for a day closed all day.
-	Close float64
+	Close   float64
+	NewYork string // the hour of an early close, in New York
 }
 
 // DaysCalendar holds the days the US stock market is closed or closes early: Nasdaq, where the Nasdaq 100 is listed,
@@ -63,7 +66,7 @@ func ReadDays(content string) (*DaysCalendar, error) {
 		if err != nil {
 			return nil, err
 		}
-		day := Day{Day: date, Name: row["name"]}
+		day := Day{Day: date, Name: row["name"], NewYork: clock}
 		if clock != "" {
 			if day.Close, err = inNewYork(date, clock); err != nil {
 				return nil, err
@@ -77,6 +80,11 @@ func ReadDays(content string) (*DaysCalendar, error) {
 		c.Until = pytime.NewDate(last, time.December, 31)
 	}
 	return c, nil
+}
+
+// All are the days it holds, the first one first.
+func (c *DaysCalendar) All() []Day {
+	return slices.SortedFunc(maps.Values(c.byDay), func(a, b Day) int { return a.Day.Compare(b.Day) })
 }
 
 // Closed is the day, when the US market is closed on it.

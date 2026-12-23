@@ -66,7 +66,7 @@ func (b *TimeBars) Add(made []Candle, rows Rows, recordedUntil int64) []Candle {
 func (b *TimeBars) finish(made []Candle) []Candle {
 	b.fills = false
 	done := b.bucket
-	if !done.whole() {
+	if !done.Whole() {
 		return made
 	}
 	done.CloseTime = BucketEnd(done.OpenTime, b.seconds) * 1000
@@ -106,7 +106,7 @@ func (b *RangeBars) Add(made []Candle, rows Rows, _ int64) []Candle {
 	prices, scale := rows.Of(b.side), scaleOf(b.decimals)
 	for i, start := range rows.Start {
 		bar := prices.At(i)
-		if !bar.whole() {
+		if !bar.Whole() {
 			continue
 		}
 		b.starts = append(b.starts, start)

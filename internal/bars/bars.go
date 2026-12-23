@@ -80,8 +80,8 @@ type OHLC struct{ Open, High, Low, Close float64 }
 // flat are the prices of a bar that opens, and has not moved.
 func flat(price float64) OHLC { return OHLC{price, price, price, price} }
 
-// whole says whether all four are there.
-func (p OHLC) whole() bool {
+// Whole says whether all four are there.
+func (p OHLC) Whole() bool {
 	return !IsMissing(p.Open) && !IsMissing(p.High) && !IsMissing(p.Low) && !IsMissing(p.Close)
 }
 

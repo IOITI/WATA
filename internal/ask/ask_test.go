@@ -248,6 +248,20 @@ func TestAHandshakeHasItsOwnTime(t *testing.T) {
 	})
 }
 
+func TestAServerThatLeftWhileAConnectionToItWasKept(t *testing.T) {
+	client := New(time.Second, 8)
+	for range 40 { // the client sees the kept connection closed as it asks, or before: both are met
+		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); err != nil {
+			t.Fatal(err)
+		}
+		server.Close()
+		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); fmt.Sprint(err) != "All connection attempts failed" {
+			t.Fatalf("a server gone is said %v", err)
+		}
+	}
+}
+
 func TestWhatIsSent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body := make([]byte, r.ContentLength)
@@ -266,5 +280,24 @@ func TestWhatIsSent(t *testing.T) {
 	}
 	if want := `{"said": "POST /a?b=c%2Bd application/json wata:p:q {'\u00e9': 1.0}"}`; string(answer.Body) != want {
 		t.Errorf("sent %s, wanted %s", answer.Body, want)
+	}
+}
+
+func TestAnAddressIsShownWithoutItsUsualPort(t *testing.T) {
+	for address, want := range map[string]string{
+		"http://web_server1:80/internal/signal": "http://web_server1/internal/signal",
+		"http://web_server1:8081/x":             "http://web_server1:8081/x",
+		"http://web_server1/x":                  "http://web_server1/x",
+		"https://a:443/x":                       "https://a/x",
+		"http://a:443/x":                        "http://a:443/x",
+		"http://[::1]:80/x":                     "http://[::1]/x",
+	} {
+		at, err := url.Parse(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := shown(*at); got != want {
+			t.Errorf("%s is shown as %s, wanted %s", address, got, want)
+		}
 	}
 }

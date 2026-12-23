@@ -3,7 +3,6 @@ package telegram
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -428,11 +427,9 @@ func TestAMessageIsInTheQueueOfTheTelegramService(t *testing.T) {
 	ctx, done := context.WithTimeout(t.Context(), 10*time.Second)
 	defer done()
 	rabbit.FromConfig(c, log).Consume(ctx, rabbit.Telegram, func(message []byte) error {
-		var held struct{ Message string }
-		if err := json.Unmarshal(message, &held); err != nil || held.Message != "through the queue" {
-			t.Errorf("%s in the queue: %v", message, err)
+		if string(message) == `{"message": "through the queue"}` { // and not one that another test left there
+			done()
 		}
-		done()
 		return nil
 	})
 	if !errors.Is(ctx.Err(), context.Canceled) {
