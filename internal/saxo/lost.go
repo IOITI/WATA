@@ -1,0 +1,251 @@
+package saxo
+
+import (
+	"bytes"
+	"compress/flate"
+	"compress/gzip"
+	"compress/zlib"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+
+	"github.com/IOITI/wata/internal/pytext"
+)
+
+// errNotTaken is that of a request its connection did not take, whose other end said goodbye: another one may.
+var errNotTaken = errors.New("the connection takes no more requests")
+
+// lost is what became of a request whose answer did not begin.
+func (l *line) lost(ctx context.Context, err error) error {
+	if stopped := ctx.Err(); stopped != nil {
+		return stopped // whoever asked no longer waits
+	}
+	switch {
+	case l.givenUp():
+		return &Unanswered{"ReadTimeout", "", err}
+	case notTaken.MatchString(err.Error()):
+		return errNotTaken
+	case isReset(err):
+		return &Unanswered{"ReadError", "", err}
+	}
+	if words := onStream(err); words != "" {
+		return &Unanswered{"RemoteProtocolError", words, err}
+	}
+	if isOver(err) {
+		if l.shared {
+			return &Unanswered{"RemoteProtocolError", "Server disconnected", err}
+		}
+		return &Unanswered{"RemoteProtocolError", "Server disconnected without sending a response.", err}
+	}
+	if line := noHTTP.FindStringSubmatch(err.Error()); line != nil {
+		if text, err := strconv.Unquote(line[1]); err == nil {
+			return &Unanswered{"RemoteProtocolError", "illegal status line: bytearray(b" + pytext.Repr(text) + ")", err}
+		}
+	}
+	return &Unanswered{"RemoteProtocolError", err.Error(), err}
+}
+
+// cut is what became of an answer that stopped after some bytes of its body.
+func (l *line) cut(ctx context.Context, err error, response *http.Response, received int) error {
+	if stopped := ctx.Err(); stopped != nil {
+		return stopped
+	}
+	switch {
+	case l.givenUp():
+		return &Unanswered{"ReadTimeout", "", err}
+	case isReset(err):
+		return &Unanswered{"ReadError", "", err}
+	}
+	words := onStream(err)
+	switch {
+	case words != "":
+	case !isOver(err):
+		words = err.Error()
+	case l.shared && l.http.Err() != nil:
+		words = "Server disconnected"
+	case l.shared:
+		words = fmt.Sprintf("InvalidBodyLengthError: Expected %d bytes, received %d", response.ContentLength, received)
+		return &Unanswered{"LocalProtocolError", words, err}
+	case response.ContentLength >= 0:
+		words = fmt.Sprintf("peer closed connection without sending complete message body (received %d bytes, expected %d)",
+			received, response.ContentLength)
+	default:
+		words = "peer closed connection without sending complete message body (incomplete chunked read)"
+	}
+	return &Unanswered{"RemoteProtocolError", words, err}
+}
+
+// unreached is why Saxo could not be reached.
+func unreached(err error) *Unanswered {
+	if name := (*net.DNSError)(nil); errors.As(err, &name) {
+		// In the words of the C library Python asks.
+		if name.IsNotFound {
+			return &Unanswered{"ConnectError", "[Errno -2] Name or service not known", err}
+		}
+		return &Unanswered{"ConnectError", "[Errno -3] Temporary failure in name resolution", err}
+	}
+	if isTimeout(err) {
+		return &Unanswered{"ConnectTimeout", "", err}
+	}
+	if dial := (*net.OpError)(nil); errors.As(err, &dial) && dial.Op == "dial" {
+		return &Unanswered{"ConnectError", "All connection attempts failed", err}
+	}
+	if isOver(err) || isReset(err) {
+		return &Unanswered{"ConnectError", "", err}
+	}
+	return &Unanswered{"ConnectError", err.Error(), err} // the certificate, most likely
+}
+
+func isTimeout(err error) bool {
+	waited := net.Error(nil)
+	return errors.As(err, &waited) && waited.Timeout()
+}
+
+func isReset(err error) bool {
+	return errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
+}
+
+// isOver says whether the connection was closed.
+func isOver(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || closed.MatchString(err.Error())
+}
+
+// What the library says without a name of its own.
+var (
+	noHTTP   = regexp.MustCompile(`malformed HTTP response (".*")$`)
+	closed   = regexp.MustCompile(`server closed idle connection|client conn could not be established`)
+	notTaken = regexp.MustCompile(`client conn not usable$|received Server's graceful shutdown GOAWAY$`)
+	goodbye  = regexp.MustCompile(`LastStreamID=(\d+), ErrCode=(\w+), debug=(".*")$`)
+)
+
+// streamReset is a stream of an HTTP/2 connection that the server ended. The library's own error is not exported; it fills
+// in any struct that has its fields.
+type streamReset struct {
+	StreamID uint32
+	Code     uint32
+	Cause    error
+}
+
+func (s streamReset) Error() string {
+	return fmt.Sprintf("<StreamReset stream_id:%d, error_code:%d, remote_reset:True>", s.StreamID, s.Code)
+}
+
+// The errors of HTTP/2 (RFC 9113, 7), each at its number.
+var http2Errors = []string{
+	"NO_ERROR", "PROTOCOL_ERROR", "INTERNAL_ERROR", "FLOW_CONTROL_ERROR", "SETTINGS_TIMEOUT", "STREAM_CLOSED", "FRAME_SIZE_ERROR",
+	"REFUSED_STREAM", "CANCEL", "COMPRESSION_ERROR", "CONNECT_ERROR", "ENHANCE_YOUR_CALM", "INADEQUATE_SECURITY", "HTTP_1_1_REQUIRED",
+}
+
+// onStream is how an HTTP/2 server ended a request, or the connection with a goodbye: "" when it did neither.
+func onStream(err error) string {
+	if reset := (streamReset{}); errors.As(err, &reset) {
+		return reset.Error()
+	}
+	said := goodbye.FindStringSubmatch(err.Error())
+	if said == nil {
+		return ""
+	}
+	why, more := "None", ""
+	if more, err = strconv.Unquote(said[3]); err == nil && more != "" {
+		why = "b" + pytext.Repr(more[:min(len(more), 20)])
+	}
+	return fmt.Sprintf("<ConnectionTerminated error_code:%d, last_stream_id:%s, additional_data:%s>", slices.Index(http2Errors, said[2]), said[1], why)
+}
+
+// decoded takes the encodings away from a body: gzip and deflate, the two WATA asks for. One it does not know is left.
+func decoded(headers http.Header, body []byte) ([]byte, error) {
+	encodings := strings.Split(strings.Join(headers.Values("Content-Encoding"), ","), ",")
+	for _, encoding := range slices.Backward(encodings) {
+		if len(body) == 0 {
+			break
+		}
+		plain := io.Reader(nil)
+		err := error(nil)
+		switch strings.ToLower(strings.TrimSpace(encoding)) {
+		case "gzip":
+			unzipped := (*gzip.Reader)(nil)
+			if unzipped, err = gzip.NewReader(bytes.NewReader(body)); err == nil {
+				unzipped.Multistream(false)
+				plain = unzipped
+			}
+		case "deflate":
+			if plain, err = zlib.NewReader(bytes.NewReader(body)); err != nil {
+				plain, err = flate.NewReader(bytes.NewReader(body)), nil // some servers leave zlib's own head out
+			}
+		default:
+			continue
+		}
+		read := []byte(nil)
+		if err == nil {
+			read, err = io.ReadAll(plain)
+		}
+		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) { // cut short, it is taken as it is
+			return nil, &Unanswered{"DecodingError", "Error -3 while decompressing data: " + zlibWords(err), err}
+		}
+		body = read
+	}
+	return body, nil
+}
+
+func zlibWords(err error) string {
+	switch {
+	case errors.Is(err, gzip.ErrHeader), errors.Is(err, zlib.ErrHeader):
+		return "incorrect header check"
+	case errors.Is(err, gzip.ErrChecksum), errors.Is(err, zlib.ErrChecksum):
+		return "incorrect data check"
+	}
+	return err.Error()
+}
+
+// versionOf is the version of HTTP an answer came in, as httpx says it.
+func versionOf(response *http.Response) string {
+	if response.ProtoMajor == 2 {
+		return "HTTP/2"
+	}
+	return response.Proto
+}
+
+// reasonOf is HTTP's words for a status: those of the answer, or the usual ones where HTTP/2 sends none.
+func reasonOf(response *http.Response) string {
+	if response.ProtoMajor == 2 {
+		return phrase(response.StatusCode)
+	}
+	_, reason, _ := strings.Cut(response.Status, " ")
+	return strings.Map(func(r rune) rune {
+		if r >= 0x80 {
+			return -1
+		}
+		return r
+	}, reason)
+}
+
+// phrase is what a status is called: http.StatusText, but for the one httpx writes otherwise.
+func phrase(status int) string {
+	if status == http.StatusRequestURITooLong {
+		return "Request-URI Too Long"
+	}
+	return http.StatusText(status)
+}
+
+// text is an answer's body as a text: in the encoding it says it is in, UTF-8 otherwise, what is none replaced.
+func (a *answer) text() string {
+	_, parameters, _ := mime.ParseMediaType(a.headers.Get("Content-Type"))
+	switch strings.ToLower(parameters["charset"]) {
+	case "iso-8859-1", "latin-1", "latin1":
+		runes := make([]rune, len(a.body))
+		for i, c := range a.body {
+			runes[i] = rune(c)
+		}
+		return string(runes)
+	}
+	return pytext.Decode(a.body)
+}
