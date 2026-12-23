@@ -352,3 +352,77 @@ def fit(draw, count):
 
         answer = fitted(build, limit, lambda found: limit if found["at"] >= fits_at else limit + 1)
         yield {"fits_at": fits_at, "built": built, "answer": json.dumps(answer)}
+
+
+# ── a backtest's request as the research method handles it ──
+
+
+REQUESTS = "internal/research/requests"
+
+
+@answers(REQUESTS, "trials", count=40)
+def trials(draw, count):
+    from src.research.requests import trials_of
+
+    for _ in range(count):
+        axes = [{"name": f"in_{i}", "values": draw.sample(range(20), draw.randint(0, 5))} for i in range(draw.randint(0, 3))]
+        body = {"name": "x", "sweep": draw.choice((None, {}, {"axes": axes}, {"axes": []}, {"other": 1}))}
+        if draw.random() < 0.2:
+            del body["sweep"]
+        yield {"body": said(body), "want": trials_of(body)}
+
+
+def run_of(draw) -> dict:
+    kind = draw.choice(("pine", "ta_signals", "journal"))
+    request: dict = {key: value for key, value in (("name", "Run é"), ("tags", ["a"]), ("from", "2026-10-13"), ("to", "2026-10-14"),
+                                                   ("indice", "us100")) if draw.random() < 0.7}
+    if draw.random() < 0.7:
+        request["changes"] = draw.choice(({}, None, {"stoploss_percent": -5, "capital": 1000.5}))
+    source: dict = {"kind": kind}
+    if kind == "pine":
+        rule = {"script": {"id": "abc123abc123", "version": draw.randint(1, 9), "sha256": "x"}, "id": "r", "name": "n"}
+        for key, value in (("asset", {"provider": "capital", "key": "US100"}), ("side", "bid"), ("bars", {"type": "time", "timeframe": "1"}),
+                           ("inputs", [{"id": "in_0", "value": draw.choice((9, 1.5, "a", True))}]), ("alerts", []),
+                           ("alert_calls", "ignore"), ("confidence_plot", None)):
+            if draw.random() < 0.7:
+                rule[key] = value
+        source["rule"] = rule
+    else:
+        if kind == "ta_signals" and draw.random() < 0.8:
+            source["rule"] = draw.choice(("f13986be5e9b", None, {"id": "x"}))
+        request["chart"] = {"asset": "capital/US100", "side": "bid"}
+    request["source"] = source
+    run = {"request": request}
+    if draw.random() < 0.8:
+        run["settings"] = draw.choice(({"settings": {"capital": 1000, "stoploss_percent": -7.5, "on": True, "none": None}}, {}, None))
+    return run
+
+
+@answers(REQUESTS, "body", count=60)
+def body(draw, count):
+    from src.research.requests import body_of, value_of
+
+    for _ in range(count):
+        run = run_of(draw)
+        parameter = draw.choice(("in_0", "in_1", "capital", "stoploss_percent", "on", "none", "nothing"))
+        try:
+            value, refused = said(value_of(run, parameter)), ""
+        except ValueError as error:
+            value, refused = "", str(error)
+        yield {"run": said(run), "parameter": parameter, "want": said(body_of(run)), "value": value, "refused": refused}
+
+
+@answers(REQUESTS, "neighbours", count=200)
+def neighbours(draw, count):
+    from src.research.requests import neighbour_values
+
+    numbers = (0, 1, 2, 3, -7, 5, 15, 25, 100, 1000, 0.0, 0.5, 1.5, 2.5, -7.5, 0.05, 1e-07, 12.345678, 2.675, True, False, None, "a", [1])
+    for _ in range(count):
+        value = draw.choice((*numbers, draw.randint(-200, 200), round(draw.uniform(-50, 50), draw.randint(0, 8))))
+        given = {"step": draw.choice((None, None, 1, 2, 3, 0.5, 2.0, 0.0001, 0)), "count": draw.choice((0, 1, 2, 3, 5)),
+                 "least": draw.choice((None, None, 0, 1, -5.5, 100)), "most": draw.choice((None, None, 0, 10, 20.5, 1000))}
+        try:
+            want, refused = said(neighbour_values(value, **given)), ""
+        except ValueError as error:
+            want, refused = "", str(error)
+        yield {"value": said(value), "given": said(given), "want": want, "refused": refused}
