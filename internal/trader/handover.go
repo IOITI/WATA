@@ -39,5 +39,9 @@ func toMonitor(publish func(ctx context.Context, message []byte) error, log *slo
 
 // wordsOf is what kept RabbitMQ from taking a message, as Python writes the error.
 func wordsOf(err error) string {
-	return fmt.Sprintf("%s(%s)", rabbit.Kind(err), pytext.Repr(err.Error()))
+	kind := rabbit.Kind(err)
+	if kind == "TimeoutError" {
+		return kind + "()"
+	}
+	return fmt.Sprintf("<%s: (%s,)>", kind, pytext.Repr(err.Error())) // as its library's own errors show themselves
 }

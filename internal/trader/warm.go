@@ -23,7 +23,7 @@ const slowRehearsal = 50 * time.Millisecond
 // left alone.
 func (t *trader) keepReady(ctx context.Context, every time.Duration) {
 	for {
-		pause(ctx, float64(every.Milliseconds()))
+		pause(ctx, every)
 		if ctx.Err() != nil {
 			return
 		}
@@ -34,17 +34,24 @@ func (t *trader) keepReady(ctx context.Context, every time.Duration) {
 func (t *trader) readyOnce(ctx context.Context) {
 	mark, flat := t.balance.mark(), t.nothingOpen(ctx)
 	power, err := t.balance.refresh(ctx)
-	if err != nil && ctx.Err() == nil {
+	if ctx.Err() != nil {
+		return // the trader stops
+	}
+	if err != nil {
 		t.log.Warn("Saxo keep-warm call failed: " + err.Error())
 	}
 	t.balance.prove(mark, flat && err == nil && t.nothingOpen(ctx))
 	if !t.inHand.Load() {
-		if took := rehearse(ctx, t.rehearsal(power), t.inHand.Load); took.clock > slowRehearsal {
+		took := rehearse(ctx, t.rehearsal(power), t.inHand.Load)
+		if ctx.Err() != nil {
+			return
+		}
+		if took.clock > slowRehearsal {
 			t.log.Info("Rehearsing a signal's way to an order took " + took.String() + ".")
 		}
 	}
 	if t.settings.entry.Guard.On() {
-		if _, err := t.checks.guard.watch(ctx, t.lastWorth()); err != nil && ctx.Err() == nil {
+		if _, err := t.checks.guard.watch(ctx, t.lastWorth()); err != nil {
 			t.log.Error("The account guard could not be checked: " + err.Error())
 		}
 	}
@@ -72,8 +79,8 @@ type step struct {
 	run  func(ctx context.Context) error
 }
 
-// rehearsal is what an entry runs through before its order leaves: everything that reads or computes, nothing that acts, and
-// no request to Saxo. The checks are the trader's own, all but the account guard, which can pause the entries and say so.
+// rehearsal is what an entry runs through before its order leaves: everything that reads the rows or computes, nothing that
+// acts, and no request to Saxo. The checks are the trader's own.
 func (t *trader) rehearsal(power float64) []step {
 	now := time.Now().UTC().Format("2006-01-02T15:04:05Z")
 	first := "n/a"
@@ -101,7 +108,7 @@ func (t *trader) rehearsal(power float64) []step {
 		}},
 	}
 	for _, one := range t.checks.all() {
-		if !one.acts {
+		if one.rehearsed {
 			steps = append(steps, step{one.name, func(ctx context.Context) error { return one.run(ctx, e) }})
 		}
 	}
@@ -109,9 +116,6 @@ func (t *trader) rehearsal(power float64) []step {
 		t.buyer.scale(e)
 		return nil
 	}})
-	if !t.buyer.watchlist.on {
-		return steps
-	}
 	for name, uic := range t.settings.indices.All() {
 		for _, direction := range [...]turbo.Direction{turbo.Long, turbo.Short} {
 			steps = append(steps, step{fmt.Sprintf("the %s turbo of %s", direction, name), func(ctx context.Context) error {

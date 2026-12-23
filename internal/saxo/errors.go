@@ -41,6 +41,14 @@ func Kind(err error) string {
 	return "Exception"
 }
 
+// Made is what an error was made with, without what its words add to it: what Python's repr shows of an exception.
+func Made(err error) string {
+	if one := (interface{ made() string })(nil); errors.As(err, &one) {
+		return one.made()
+	}
+	return wordsOf(err)
+}
+
 // wordsOf is the text of an error: httpx has none for some of the ways an answer does not come.
 func wordsOf(err error) string {
 	if silence := (*ask.Unanswered)(nil); errors.As(err, &silence) {
@@ -189,6 +197,9 @@ func (r *Refusal) logged(request string) string {
 // Kind says which of Python's exceptions it was: KindRefused, KindFundsShort or KindLoginRefused.
 func (r *Refusal) Kind() string { return r.kind }
 
+// made is what it says before what Saxo answered.
+func (r *Refusal) made() string { return r.message }
+
 func (r *Refusal) Error() string {
 	switch r.kind {
 	case KindFundsShort:
@@ -215,9 +226,8 @@ type Failure struct {
 // Kind is KindFailed.
 func (f *Failure) Kind() string  { return KindFailed }
 func (f *Failure) Unwrap() error { return f.cause }
-func (f *Failure) Error() string {
-	return fmt.Sprintf("Unexpected request error: %s, Endpoint: %s", wordsOf(f.cause), f.Path)
-}
+func (f *Failure) made() string  { return "Unexpected request error: " + wordsOf(f.cause) }
+func (f *Failure) Error() string { return f.made() + ", Endpoint: " + f.Path }
 
 // odd is an answer of another shape than Saxo documents, in the words Python had for reading it all the same. It is never
 // taken for an empty answer: a position that is not among Saxo's is taken for sold.

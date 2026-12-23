@@ -78,7 +78,7 @@ func (r *Records) write(otherwise string, row func(ctx context.Context) error) {
 	ctx, end := context.WithTimeout(context.Background(), writeWithin)
 	defer end()
 	if err := row(ctx); err != nil {
-		r.log.Warn(otherwise + ": " + postgres.Kind(err))
+		r.log.Warn(otherwise + ": " + Repr(err))
 	}
 }
 
@@ -178,6 +178,18 @@ func (r *request) write() {
 // Words say an error as the rows, the journal and the messages do: by the name Python gives it, then its text.
 func Words(err error) string {
 	return Kind(err) + ": " + err.Error()
+}
+
+// Repr is an error as Python's repr writes an exception.
+func Repr(err error) string {
+	kind, words := Kind(err), saxo.Made(err)
+	if postgres.Failed(err) {
+		kind, words = postgres.Words(err)
+	}
+	if words == "" {
+		return kind + "()"
+	}
+	return kind + "(" + pytext.Repr(words) + ")"
 }
 
 // Kind is what an error of Saxo's or of the database's is called in WATA's logs, its journal and its messages: Python's

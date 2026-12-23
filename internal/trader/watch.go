@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"sync"
 	"time"
 
@@ -98,7 +99,7 @@ func (w *watch) clock(at time.Time) string { return at.In(w.zone).Format("15:04"
 // tell says something, without the lock: what it is about may change meanwhile.
 func (w *watch) tell(ctx context.Context, text string) {
 	if err := w.say(ctx, text); err != nil {
-		w.log.Warn(fmt.Sprintf("Could not say %s: %s", pytext.Repr(text), err))
+		w.log.Warn(fmt.Sprintf("Could not say %s: %s", pytext.Repr(text), broker.Repr(err)))
 	}
 }
 
@@ -140,7 +141,7 @@ func (w *watch) look(ctx context.Context) {
 	w.lookForSignals(ctx)
 	for _, one := range [...]func(ctx context.Context) error{w.lookAtLogin, w.lookAtSession} {
 		if err := one(ctx); err != nil && ctx.Err() == nil {
-			w.log.Warn("Trader watch check failed: " + err.Error())
+			w.log.Warn("Trader watch check failed: " + broker.Repr(err))
 		}
 	}
 }
@@ -247,6 +248,9 @@ func (w *watch) takeFullLevel(ctx context.Context, now time.Time, taken bool) {
 	level := orNone(w.level.TradeLevel)
 	w.mu.Unlock()
 	if err := w.session.TakeFullTrading(ctx); err != nil {
+		if ctx.Err() != nil {
+			return // the trader stops
+		}
 		words := broker.Words(err)
 		w.log.Warn("Saxo refused the full session level: " + words)
 		w.mu.Lock()
@@ -290,7 +294,9 @@ func (w *watch) figures() *pyjson.Object {
 	defer w.mu.Unlock()
 	silence, saw := any(nil), any(nil)
 	if w.silence.Float() > 0 {
-		silence = w.silence
+		if silence = w.silence; !w.silence.IsWhole() {
+			silence = pynum.Real(math.Floor(w.silence.Float() * 60 / 60))
+		}
 	}
 	if w.seen || w.full {
 		level := &pyjson.Object{}

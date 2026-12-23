@@ -3,6 +3,7 @@ package trader
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/rabbit"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/saxo"
 	"github.com/IOITI/wata/internal/saxo/access"
 	"github.com/IOITI/wata/internal/telegram"
 )
@@ -28,6 +30,39 @@ const closuresWithin = 10 * time.Second
 // worthLasts is how old the account's value may be for its guard.
 const worthLasts = 2 * time.Minute
 
+const shuttingDown = "--- Shutting down WATA Async Trader ---"
+
+// outside is all that the trader reaches: Saxo, the watchlist manager, WATA's rows, the operator and the position monitor.
+type outside struct {
+	saxo      exchange
+	account   saxo.Account
+	login     renewals
+	turbos    turbos
+	watchlist shortlist
+	rows      rows
+	// say sends a message to the operator.
+	say func(ctx context.Context, text string) error
+	// hand gives the position monitor a sale to make, and says whether it was given.
+	hand func(ctx context.Context, positionID, reason string) bool
+}
+
+// exchange is what is asked of Saxo (saxo.Client).
+type exchange interface {
+	broker.Saxo
+	session
+}
+
+// rows are WATA's tables (postgres.DB).
+type rows interface {
+	day
+	guarded
+	bought
+	broker.Rows
+	broker.Tables
+	broker.Days
+	RecordDecision(ctx context.Context, d postgres.Decision) error
+}
+
 // Run is the trader: it handles the signals until ctx ends, then finishes the one in hand and writes down what it did.
 func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	version := program.Version()
@@ -37,13 +72,17 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 		return err
 	}
 	defer sender.Close()
-	defer log.Info("--- Shutting down WATA Async Trader ---")
 	err := run(ctx, c, version, sender.Send, log)
-	if err == nil || ctx.Err() != nil {
-		return nil // stopped while it started: nothing was in hand
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil { // stopped while it started: nothing was in hand
+		log.Info(shuttingDown)
+		return nil
 	}
 	log.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
 	_ = sender.Send(ctx, "CRITICAL STARTUP FAILURE: "+err.Error())
+	log.Info(shuttingDown)
 	return err
 }
 
@@ -82,18 +121,22 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	defer exchange.Close()
 	log.Info("Saxo account read (its keys are kept out of the logs)")
 
-	t, err := newTrader(c, settings, exchange, db, say, log)
+	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
+	defer queue.Close()
+	list := newWatchlist(c)
+	defer list.client.Close()
+	t, err := newTrader(c, settings, outside{
+		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
+		watchlist: list, rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger),
+	}, log.Logger)
 	if err != nil {
 		return err
 	}
 	defer t.finish()
-	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
-	defer queue.Close()
-	t.hand = toMonitor(queue.Publish, log.Logger)
 
 	var beside sync.WaitGroup
 	defer beside.Wait()
-	between, end := context.WithCancel(ctx)
+	between, end := context.WithCancel(context.WithoutCancel(ctx)) // a signal in hand at the stop is finished first
 	defer end()
 	beside.Go(func() {
 		program.Heartbeat{Service: role, Version: version, Figures: t.watch.figures, Write: db.Beat, Log: log.Logger}.Run(between)
@@ -112,41 +155,38 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 		return err
 	}
 	log.Info(fmt.Sprintf("Trader startup complete. Waiting for signals (%s)...", mode))
-	t.run(ctx, signals, newInbox(c, t.journal, log.Logger))
+	t.run(ctx, signals, newInbox(c, t.journal, t.log))
+	log.Info(shuttingDown)
 	return nil
 }
 
-func newTrader(
-	c *config.Config, settings *settings, exchange *access.Access, db *postgres.DB,
-	say func(ctx context.Context, text string) error, log *logging.Log,
-) (*trader, error) {
-	records := broker.NewRecords(db, role, log.Logger)
-	orders, err := broker.New(c, exchange.Account, exchange, records, log.Logger)
+func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger) (*trader, error) {
+	records := broker.NewRecords(o.rows, role, log)
+	orders, err := broker.New(c, o.account, o.saxo, records, log)
 	if err != nil {
 		return nil, err
 	}
-	report := &broker.DailyReport{Broker: orders, Days: db, Milestones: milestonesOf(c), Say: say, Log: log.Logger}
+	report := &broker.DailyReport{Broker: orders, Days: o.rows, Milestones: milestonesOf(c), Say: o.say, Log: logging.Named(log, mainLog)}
 	enough := settings.entry.Limits.NoEntryAbove.Float()
 	t := &trader{
-		base: log.Logger, log: logging.Named(log.Logger, "__main__"), settings: settings, broker: orders, say: say, report: report.Send,
+		base: log, log: logging.Named(log, mainLog), settings: settings, broker: orders, say: o.say, hand: o.hand, report: report.Send,
 		sales: &broker.Sales{
-			Broker: orders, Tables: db, Say: say, Cooldown: settings.entry.Limits.CooldownMinutes, Enough: &enough, Report: report.Send,
-			Zone: settings.entry.Trading, Log: log.Logger,
+			Broker: orders, Tables: o.rows, Say: o.say, Cooldown: settings.entry.Limits.CooldownMinutes, Enough: &enough, Report: report.Send,
+			Zone: settings.entry.Trading, Log: log,
 		},
 		balance: &balance{read: orders.SpendingPower, lasts: c.Number("trade.config.buying_power.balance_cache_max_age_seconds", 0)},
-		journal: newJournal(db.RecordDecision, log.Logger),
+		journal: newJournal(o.rows.RecordDecision, log), reported: map[string]bool{},
 	}
 	hours := &settings.entry.Hours
-	t.watch = newWatch(c, settings.entry.Trading, func(now time.Time) bool { return inHours(hours, now) }, logging.Named(log.Logger, "src.trade.trader_watch"))
-	t.watch.say, t.watch.login, t.watch.session = say, exchange.Login, exchange
+	t.watch = newWatch(c, settings.entry.Trading, func(now time.Time) bool { return inHours(hours, now) }, logging.Named(log, "src.trade.trader_watch"))
+	t.watch.say, t.watch.login, t.watch.session = o.say, o.login, o.saxo
 	t.checks = &checks{
-		rules: &settings.entry, indices: settings.indices, rows: db, worth: t.worth, login: t.watch.refusesEntries,
-		guard: &guard{rule: settings.entry.Guard, rows: db, say: say, log: log.Logger, since: time.Now()},
+		rules: &settings.entry, indices: settings.indices, rows: o.rows, worth: t.worth, login: t.watch.refusesEntries,
+		guard: &guard{rule: settings.entry.Guard, rows: o.rows, say: o.say, log: log, since: time.Now()},
 	}
 	t.buyer = &buyer{
-		log: logging.Named(log.Logger, servicesLog), settings: settings, stop: stopFrom(c), broker: orders, records: records,
-		turbos:    finder.New(c, exchange, exchange.Account, log.Logger),
-		watchlist: newWatchlist(c), balance: t.balance, rows: db, timings: c.Text("logging.persistant.log_path", "."),
+		log: logging.Named(log, servicesLog), settings: settings, stop: stopFrom(c), broker: orders, records: records,
+		turbos: o.turbos, watchlist: o.watchlist, balance: t.balance, rows: o.rows, timings: c.Text("logging.persistant.log_path", "."),
 	}
 	return t, nil
 }
@@ -178,5 +218,4 @@ func (t *trader) finish() {
 	t.sales.Wait(closuresWithin)
 	t.journal.wait()
 	t.buyer.records.Wait()
-	t.buyer.watchlist.client.Close()
 }
