@@ -24,6 +24,9 @@ const (
 	Simulation = "simulation"
 )
 
+// Environments are their names, the real accounts' first.
+var Environments = []string{Live, Simulation}
+
 var environments = map[string]Environment{
 	Live: {
 		Name:      Live,
@@ -41,15 +44,24 @@ var environments = map[string]Environment{
 	},
 }
 
+// EnvironmentNamed is the one of a name, and whether there is one.
+func EnvironmentNamed(name string) (Environment, bool) {
+	environment, known := environments[name]
+	if !known {
+		return Environment{}, false
+	}
+	return standingIn(environment), true
+}
+
 // EnvironmentOf is the one the configuration names (saxo_auth.env), the live one when it names none.
 func EnvironmentOf(c *config.Config) (Environment, error) {
 	name := Live
 	if section := c.Section("saxo_auth"); section.Has("env") {
 		name, _ = section.Get("env").(string) // null is not taken for the real accounts
 	}
-	environment, known := environments[name]
+	environment, known := EnvironmentNamed(name)
 	if !known {
 		return Environment{}, errors.New("saxo_auth.env must be one of live, simulation")
 	}
-	return standingIn(environment), nil
+	return environment, nil
 }
