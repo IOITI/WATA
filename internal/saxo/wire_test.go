@@ -2,6 +2,7 @@ package saxo
 
 import (
 	"bufio"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
@@ -204,10 +205,11 @@ func TestWhatGoesWithEachRequest(t *testing.T) {
 	type question struct {
 		Call    string      `json:"call"`
 		Secure  bool        `json:"secure"`
+		Cookie  string      `json:"cookie"` // that of the answer to the request before
 		Headers [][2]string `json:"headers"`
 	}
 	reference.Each(t, "headers", func(q question) error {
-		heard := make(chan [][2]string, 1)
+		heard := make(chan [][2]string, 2)
 		server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			all := [][2]string{}
 			if r.ProtoMajor == 1 {
@@ -225,6 +227,9 @@ func TestWhatGoesWithEachRequest(t *testing.T) {
 				}
 			}
 			slices.SortFunc(all, func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
+			if q.Cookie != "" {
+				w.Header().Set("Set-Cookie", q.Cookie)
+			}
 			heard <- all
 		}))
 		if q.Secure {
@@ -241,13 +246,18 @@ func TestWhatGoesWithEachRequest(t *testing.T) {
 			c.wire.trusted = &tls.Config{RootCAs: x509.NewCertPool()}
 			c.wire.trusted.RootCAs.AddCert(server.Certificate())
 		}
-		if q.Call == "authorise" {
+		switch {
+		case q.Call == "authorise":
 			_ = c.Authorise(t.Context(), "ctx-1", "a.token")
-		} else {
+		case q.Cookie != "":
+			_, _ = calls[q.Call](t.Context(), c, "3f1c")
+			<-heard
+			fallthrough
+		default:
 			_, _ = calls[q.Call](t.Context(), c, "3f1c")
 		}
 		if got := <-heard; !slices.Equal(got, q.Headers) {
-			return reference.Different(q.Call, got, q.Headers)
+			return reference.Different(q.Call+" "+q.Cookie, got, q.Headers)
 		}
 		return nil
 	})
@@ -349,6 +359,56 @@ func TestAConnectionThatIsHeardIsKept(t *testing.T) {
 	}
 	if err := <-slow; err != nil || opened.Load() != 1 {
 		t.Errorf("the slow one gave %v, on connection %d", err, opened.Load())
+	}
+}
+
+// The answer to one request does not end the watch over the others under way: a connection that then falls silent is given up,
+// its patience after the last thing that came.
+func TestAConnectionThatFallsSilentIsGivenUp(t *testing.T) {
+	c, _ := overHTTP2(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPatch {
+			<-r.Context().Done()
+			return
+		}
+		_, _ = io.WriteString(w, oneAccount)
+	})
+	c.wire.patience = 600 * time.Millisecond
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	began, lost := time.Now(), make(chan error)
+	go func() { lost <- c.TakeFullTrading(ctx) }()
+	time.Sleep(300 * time.Millisecond)
+	if _, err := c.Accounts(ctx); err != nil {
+		t.Error(err)
+	}
+	err, silence := <-lost, (*ask.Unanswered)(nil)
+	if !errors.As(err, &silence) || silence.Kind != "ReadTimeout" || time.Since(began) < 900*time.Millisecond {
+		t.Errorf("gave %v after %v", err, time.Since(began))
+	}
+}
+
+// Whoever asks may stop waiting before the request leaves. The place kept for it on a connection is free again: an answer
+// due for ever would have the connection given up as silent later, with the order it carries then.
+func TestARequestThatNeverLeavesTakesNoPlace(t *testing.T) {
+	asked := atomic.Int64{}
+	c, opened := overHTTP2(t, func(w http.ResponseWriter, _ *http.Request) {
+		asked.Add(1)
+		_, _ = io.WriteString(w, oneAccount)
+	})
+	c.wire.patience = 200 * time.Millisecond
+	if _, err := c.Accounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	for range 5 {
+		if _, err := c.wire.send(gone, http.MethodPost, c.environment.API, http.Header{}, nil); !errors.Is(err, context.Canceled) {
+			t.Errorf("gave %v", err)
+		}
+	}
+	time.Sleep(2 * c.wire.patience)
+	if _, err := c.Accounts(t.Context()); err != nil || opened.Load() != 1 || asked.Load() != 2 {
+		t.Errorf("the next one gave %v, on connection %d; %d requests came", err, opened.Load(), asked.Load())
 	}
 }
 
