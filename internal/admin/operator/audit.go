@@ -7,12 +7,12 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -75,21 +75,9 @@ func announced(from, action, detail string) string {
 }
 
 func (t *Trail) append(from, action, detail string) error {
-	line := pyjson.MustMarshal(pyjson.Obj("at", pytime.ISO(pytime.Now()), "ip", from, "action", action, "detail", detail), pyjson.Style{})
 	t.writing.Lock()
 	defer t.writing.Unlock()
-	if err := os.MkdirAll(filepath.Dir(t.Path), 0o755); err != nil { //nolint:gosec // the log's folder, as Python makes it
-		return err
-	}
-	file, err := os.OpenFile(t.Path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // read by whoever reads the logs
-	if err != nil {
-		return err
-	}
-	if _, err := file.Write(append(line, '\n')); err != nil {
-		_ = file.Close()
-		return err
-	}
-	return file.Close()
+	return jsonfile.Append(t.Path, pyjson.Obj("at", pytime.ISO(pytime.Now()), "ip", from, "action", action, "detail", detail), pyjson.Style{})
 }
 
 // Read gives the last entries, the newest first.
