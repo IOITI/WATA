@@ -284,8 +284,9 @@ def test_what_breaks_for_a_while_loses_no_bar_and_is_said(server, capital, teleg
     with server.a_way_to_the_database() as (way, address):
         nobody = f"127.0.0.1:{free_port()}"
         feed = start({"alert_after_seconds": 30}, **{"postgresql.dsn": address, "rabbitmq.hostname": nobody})
+        until(lambda: capital.listeners("US100"), 30)
         with moving(capital):
-            until(lambda: feed.rows("capital_minute", "ts"), 100)
+            until(lambda: feed.rows("capital_minute", "ts"), 80)
             in_the_next_ten_seconds()
             way.close()
             capital.refuses(403)
