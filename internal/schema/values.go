@@ -216,7 +216,8 @@ func alike(a, b any, counting bool) bool {
 }
 
 // unique is whether no two members of a list are equal. Python sorts them, and compares each with the next one alone;
-// what cannot be sorted, it compares two by two, as is done here of a NaN too, which has no place in an order.
+// what cannot be sorted, it compares two by two. So is a list with a NaN here, which has no place in an order: Python
+// sorts it all the same, and what it then says depends on where its sort left it.
 func unique(list []any) bool {
 	sorted, sortable := slices.Clone(list), true
 	slices.SortStableFunc(sorted, func(a, b any) int {

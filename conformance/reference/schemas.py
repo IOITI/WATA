@@ -237,12 +237,17 @@ def checked(validator, document: str) -> dict:
 
 @answers(SCHEMA, "checks", count=230)
 def checks(draw, count):
-    """Schemas of every draft, and what is wrong with values by them."""
+    """
+    Schemas of every draft, and what is wrong with values by them. Items that are to be unique hold no NaN: jsonschema sorts
+    them and compares neighbours, and where a sort leaves a number that has no order depends on how it goes about it.
+    """
     with in_order():
         for _ in range(count):
             document = json.dumps(whole(draw, draw.choice(tuple(DRAFTS))))
             validator, refused = read(document)
             values = [] if refused else [checked(validator, json.dumps(value(draw))) for _ in range(draw.randint(2, 5))]
+            if "uniqueItems" in document:
+                values = [one for one in values if "NaN" not in one["value"]]
             if len(document) < 1500:
                 yield {"schema": document, **refused, "values": [one for one in values if len(one.get("text", "")) < 1500]}
 
@@ -257,6 +262,7 @@ EACH = (  # what a word is given, with what it goes with, and values on both sid
     *(({word: 1, f"exclusive{word.capitalize()}": alone}, (0, 1, 1.0, 2, 0.5, True, "a", float("nan"))) for word in ("minimum", "maximum") for alone in (True, False)),
     *(({word: by}, (0, 1, 1.5, 2, 10 ** 30, 1e30, "a")) for word in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum") for by in (1, 1.5, 1e30)),
     *(({word: by}, ("", "a", "ab", "\U0001f600", [], [1], [1, 2], [1, 2, 3], {}, {"a": 1}, {"a": 1, "b": 2}, 1)) for word in ("minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties") for by in (0, 1)),
+    ({"uniqueItems": True}, ([float("nan"), float("nan")], [1, float("nan")], [1, 1, float("nan")], [[float("nan")], [float("nan")]])),  # no sort moves these
     ({"pattern": "^a+$"}, ("a", "ba", "", 1)),
     ({"format": "date"}, ("2026-13-13", 1)),
     ({"const": 1}, (1, 1.0, True, "1", None)), ({"const": [0, {"a": False}]}, ([0, {"a": False}], [False, {"a": 0}], [0.0, {"a": False}])), ({"const": None}, (None, 0)),
