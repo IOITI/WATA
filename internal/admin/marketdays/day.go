@@ -164,7 +164,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 			if pyjson.Truthy(kind) {
 				about = pyjson.Obj("kind", kind, "rule", candidate.Get("rule"))
 				var onPaper *pyjson.Object
-				for _, day := range paper.Objects(pytext.Str(candidate.Get("rule"))) {
+				for _, day := range listed(paper, pytext.Str(candidate.Get("rule"))) {
 					if day.Get("day") == runDay {
 						onPaper = day
 						break
@@ -212,7 +212,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 			return nil, err
 		}
 		var startSaid, endSaid any
-		average := [][]any{}
+		average := []any{}
 		if is {
 			startSaid, endSaid = daykind.UTCISO(from), daykind.UTCISO(to)
 			for _, point := range daykind.AverageLine(bars, from, to) {
@@ -221,7 +221,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 		}
 		windows = append(windows, said.Set("start", startSaid).Set("end", endSaid).Set("average", average))
 	}
-	drawn := [][]any{}
+	drawn := []any{}
 	for _, bar := range bars {
 		drawn = append(drawn, []any{bar.T, rounded4(bar.Open), rounded4(bar.High), rounded4(bar.Low), rounded4(bar.Close)})
 	}
@@ -280,21 +280,21 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 	if err != nil {
 		return nil, err
 	}
-	listed := []*pyjson.Object{}
+	compared := []*pyjson.Object{}
 	if !q.WithoutRules {
-		listed = s.ruleRows()
+		compared = s.ruleRows()
 	}
 	if q.Mapped {
-		listed = append(listed, candidates...)
+		compared = append(compared, candidates...)
 	} else {
-		listed = append(listed, picked(candidates, q.Configurations)...)
+		compared = append(compared, picked(candidates, q.Configurations)...)
 	}
 	kept := []string{"percent", "trades", "wins"}
 	if q.Mapped {
 		kept = append(kept, "lowest", "drawdown")
 	}
 	t := trading{found.windows, found.digest(), tradingTimezone(config)}
-	results, err := s.resultsBy(ctx, listed, t, q.Mapped)
+	results, err := s.resultsBy(ctx, compared, t, q.Mapped)
 	if err != nil {
 		return nil, err
 	}
@@ -306,7 +306,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 		locked := held.holds(day)
 		ofDay := &pyjson.Object{}
 		if !locked {
-			for _, candidate := range listed {
+			for _, candidate := range compared {
 				result := resultOf(results[candidate.Get("id")], day, chosen.Name)
 				counted := result
 				if result != nil && minutes != 0 {
@@ -369,7 +369,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 		}
 		near := ready.Nearest(name, given)
 		twins := []*pyjson.Object{}
-		for _, twin := range near.Objects("twins") {
+		for _, twin := range listed(near, "twins") {
 			twins = append(twins, described(twin, way.minutes))
 		}
 		var nearest any
@@ -377,7 +377,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 			nearest = described(one, way.minutes)
 		}
 		means := &pyjson.Object{}
-		for _, candidate := range listed {
+		for _, candidate := range compared {
 			id := pytext.Str(candidate.Get("id"))
 			var values []float64
 			for _, twin := range twins {
@@ -396,7 +396,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 			Set("twins", twins).Set("nearest", nearest).Set("means", means)
 	}
 	rows := []*pyjson.Object{}
-	for _, candidate := range listed {
+	for _, candidate := range compared {
 		said := pyjson.Obj("id", candidate.Get("id"), "name", candidate.Get("name"), "run", candidate.Get("run"),
 			"experiment", candidate.Get("experiment"), "modelled", pyjson.Truthy(candidate.Get("modelled")),
 			"chart", candidate.Get("chart"))
@@ -553,7 +553,7 @@ func (s *Service) Similar(ctx context.Context, day pytime.Date, asset, window st
 		return nil, err
 	}
 	about := map[string]*pyjson.Object{}
-	for _, row := range found.Objects("rows") {
+	for _, row := range listed(found, "rows") {
 		about[row.Text("id")] = pyjson.Obj("name", row.Get("name"), "run", row.Get("run"),
 			"experiment", row.Get("experiment"), "modelled", row.Get("modelled"), "chart", row.Get("chart"))
 	}

@@ -89,12 +89,12 @@ func (s *Service) candidates(ctx context.Context) ([]*pyjson.Object, error) {
 	if listing != nil && now-listing.at <= listingSeconds {
 		return listing.value, nil
 	}
-	listed, err := s.Configurations(ctx)
+	answer, err := s.Configurations(ctx)
 	if err != nil {
 		return nil, err
 	}
 	found := []*pyjson.Object{}
-	for _, item := range listed.Objects("items") {
+	for _, item := range listed(answer, "items") {
 		latest := item.In("latest")
 		if item.Get("kind") != "run" || latest.Get("kind") != "run" || pyjson.Truthy(latest.Get("paper")) ||
 			slices.ContainsFunc(baseKeys, func(k string) bool { return pyjson.Truthy(latest.Get(k)) }) {
@@ -117,7 +117,7 @@ func (s *Service) candidates(ctx context.Context) ([]*pyjson.Object, error) {
 			"modelled", latest.Get("turbos") == "modelled", "chart", chart, "experiment", latest.Get("experiment"),
 			"decomposes", latest.Get("decomposes"), "nightly", pyjson.Truthy(item.In("nightly").Get("on")),
 			"indice", item.Get("indice"), "total_percent", latest.In("headline").Get("total_percent"),
-			"distinct", distinct, "runs", runsByDay(latest, item.Objects("runs")))
+			"distinct", distinct, "runs", runsByDay(latest, listed(item, "runs")))
 		var avoids any
 		if made, err := s.Runs.SettingsOf(pytext.Str(candidate.Get("run"))); err == nil {
 			avoids = pyjson.Truthy(made.Get("news_window"))
@@ -274,7 +274,7 @@ func (s *Service) readRun(run string, candidate *pyjson.Object, t trading) (*pyj
 
 func (s *Service) joinedResults(candidate *pyjson.Object, t trading) (*pyjson.Object, error) {
 	sessions := &pyjson.Object{}
-	for _, run := range candidate.Objects("runs") {
+	for _, run := range listed(candidate, "runs") {
 		results, err := s.runResults(run, t)
 		if err != nil {
 			return nil, err
@@ -331,7 +331,7 @@ func (s *Service) ruleRows() []*pyjson.Object {
 			if kind == realKind && s.Positions == nil {
 				continue
 			}
-			stale := kind == paperKind && slices.ContainsFunc(paper.Objects(id), func(day *pyjson.Object) bool {
+			stale := kind == paperKind && slices.ContainsFunc(listed(paper, id), func(day *pyjson.Object) bool {
 				return pyjson.Truthy(day.Get("stale"))
 			})
 			said := "real trades"
@@ -479,12 +479,12 @@ func realSessions(positions []*pyjson.Object, lived []dayresults.Session) *pyjso
 }
 
 func (s *Service) paperResults(row *pyjson.Object, t trading) (*pyjson.Object, error) {
-	listed := slices.Clone(s.paperDays().Objects(pytext.Str(row.Get("rule"))))
-	slices.SortStableFunc(listed, func(a, b *pyjson.Object) int {
+	paperListed := slices.Clone(listed(s.paperDays(), pytext.Str(row.Get("rule"))))
+	slices.SortStableFunc(paperListed, func(a, b *pyjson.Object) int {
 		return cmp.Compare(pytext.Str(a.Get("day")), pytext.Str(b.Get("day")))
 	})
 	key := fmt.Sprint(row.Get("id"), row.Get("since"), t.digest, t.zone, int64(s.now()/listingSeconds))
-	for _, day := range listed {
+	for _, day := range paperListed {
 		key += fmt.Sprint("|", day.Get("day"), day.Get("run_id"), day.Get("state"))
 	}
 	if found, there := read(s, &s.results, key); there {
@@ -499,7 +499,7 @@ func (s *Service) paperResults(row *pyjson.Object, t trading) (*pyjson.Object, e
 		wanted[session.RunDay] = true
 	}
 	var days, trades []*pyjson.Object
-	for _, day := range listed {
+	for _, day := range paperListed {
 		date, _ := day.Get("day").(string)
 		if !wanted[date] {
 			continue
@@ -557,7 +557,8 @@ func (s *Service) resultsBy(ctx context.Context, rows []*pyjson.Object, t tradin
 type box struct{ from, to string } // the days of the lock box; to "" for every day after from
 
 func (s *Service) lockbox() *box {
-	if s.LockBox == nil {
+	// The lock box is the backtests' own: without them there is none, as Python.
+	if s.LockBox == nil || s.Runs == nil {
 		return nil
 	}
 	held := s.LockBox()

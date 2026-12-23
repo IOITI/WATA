@@ -496,3 +496,11 @@ func (s *Service) Recompute(ref string, first, last *pytime.Date) (*pyjson.Objec
 	s.Wake()
 	return pyjson.Obj("asset", asset.Ref(), "sessions", len(chosen)), nil
 }
+
+// listed are the objects a key holds, whether the list was read from a file or made here.
+func listed(o *pyjson.Object, key string) []*pyjson.Object {
+	if made, is := o.Get(key).([]*pyjson.Object); is {
+		return made
+	}
+	return o.Objects(key)
+}
