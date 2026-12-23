@@ -209,7 +209,7 @@ func escaped(b []byte, kind byte, r rune, digits int) []byte {
 	return append(b, text...)
 }
 
-// ReprOf is Python's repr of a value read from JSON: None, True, 7, 7.0, 'R60', ['a', 1] or {'a': 1}.
+// ReprOf is Python's repr of a value that JSON can hold: None, True, 7, 7.0, 'R60', ['a', 1] or {'a': 1}.
 func ReprOf(value any) string {
 	switch v := value.(type) {
 	case nil:
@@ -229,18 +229,20 @@ func ReprOf(value any) string {
 		return v.String()
 	case float64:
 		return pynum.Repr(v)
+	case pynum.Number:
+		return v.String()
 	case []any:
-		members := make([]string, len(v))
-		for i, member := range v {
-			members[i] = ReprOf(member)
-		}
-		return "[" + strings.Join(members, ", ") + "]"
+		return listOf(v)
 	case []string:
-		members := make([]string, len(v))
-		for i, member := range v {
-			members[i] = Repr(member)
-		}
-		return "[" + strings.Join(members, ", ") + "]"
+		return listOf(v)
+	case []float64:
+		return listOf(v)
+	case []int:
+		return listOf(v)
+	case []int64:
+		return listOf(v)
+	case []*pyjson.Object:
+		return listOf(v)
 	case *pyjson.Object:
 		members := make([]string, 0, v.Len())
 		for key, member := range v.All() {
@@ -248,7 +250,15 @@ func ReprOf(value any) string {
 		}
 		return "{" + strings.Join(members, ", ") + "}"
 	}
-	panic("pytext: ReprOf a kind of value JSON does not have")
+	return fmt.Sprint(value) // no kind of JSON's: a text in a message or a log line is never worth a service
+}
+
+func listOf[T any](list []T) string {
+	members := make([]string, len(list))
+	for i, member := range list {
+		members[i] = ReprOf(member)
+	}
+	return "[" + strings.Join(members, ", ") + "]"
 }
 
 // Str is Python's str of a value read from JSON: a text as it is, anything else as repr writes it.

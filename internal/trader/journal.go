@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -69,7 +70,7 @@ func (j *journal) record(signal *pyjson.Object, outcome, reason, positionID, ord
 }
 
 func (j *journal) failed(id string, err error) {
-	j.log.Warn(fmt.Sprintf("Could not journal the outcome of signal %s: %s", id, err))
+	j.log.Warn(fmt.Sprintf("Could not journal the outcome of signal %s: %s", id, broker.Repr(err)))
 }
 
 // wait gives the rows under way a time to be written in, at a stop.

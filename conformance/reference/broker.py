@@ -51,11 +51,11 @@ class Stage:
 
         kind = KINDS[type(endpoint).__name__]
         if kind == "place":
-            self.note("asked", kind, text(endpoint.data))
+            self.note("asked", kind, json.loads(text(endpoint.data)))
         elif kind == "cancel":
             self.note("asked", kind, str(endpoint).rsplit("/", 1)[1])
         else:
-            self.note("asked", kind, text(endpoint.params.get("$top")))
+            self.note("asked", kind, endpoint.params.get("$top"))
         some = self.answers[kind]
         if kind in ("place", "cancel"):  # one after the other
             answer = some.pop(0) if len(some) > 1 else some[0]
@@ -84,7 +84,7 @@ class Stage:
         self.failing("closure")
         at = update["execution_time_close"]
         figures = [update[f"position_{name}"] for name in ("close_price", "total_close_price", "profit_loss", "total_performance_percent")]
-        self.note("closure", str(position_id), text([None if one is None else float(one) for one in figures]),
+        self.note("closure", str(position_id), [None if one is None else float(one) for one in figures],
                   update["position_close_reason"], None if at is None else at.isoformat())
         self.open = [one for one in self.open if one["position_id"] != position_id]
 
@@ -103,13 +103,13 @@ class Stage:
     async def insert_turbo_order_data(self, row):
         price = row["instrument_price"]
         row = {**row, "order_submit_time": self.moment(row["order_submit_time"]), "instrument_price": None if price is None else float(price)}
-        self.note("order", text(row))
+        self.note("order", row)
 
     def recorded(self, what: str):
         async def record(entry):
             row = {key: self.moment(value) if key.endswith("_at") else float(value) if key in ("amount", "price_seen") and value is not None else value
                    for key, value in entry.items() if key != "request_id"}
-            self.note(what, text(row))
+            self.note(what, row)
 
         return types.SimpleNamespace(record=record)
 

@@ -79,6 +79,8 @@ def with_ports_in_names() -> None:
 
 def with_the_disk_sampled_here() -> None:
     """The scheduler and the admin read the newest sample of the disk in /app/var/lib/disk: in the folder they are run from."""
+    if os.environ.get("WATA_DISK_PATH"):  # the admin of a test that says where its samples are
+        return
     from src.disk import files
 
     files.LATEST = os.path.join(os.getcwd(), "var", "lib", "disk", files.LATEST)  # whole: what it is joined to is dropped

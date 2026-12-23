@@ -20,6 +20,9 @@ func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("%s: line %d column %d (char %d)", e.Message, e.Line, e.Column, e.Char)
 }
 
+// Kind is its name in Python, which WATA's messages say before its words.
+func (e *SyntaxError) Kind() string { return "JSONDecodeError" }
+
 // ErrTooDeep is the refusal of a document whose arrays and objects hold one another too far down, where Python raises
 // RecursionError.
 var ErrTooDeep = errors.New("maximum recursion depth exceeded while decoding a JSON document")

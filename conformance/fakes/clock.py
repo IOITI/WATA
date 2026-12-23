@@ -102,4 +102,4 @@ def build(root: str, program: str, folder: str) -> None:
         with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
             file.write(content)
     overlay = os.path.join(folder, "overlay.json")
-    subprocess.run(["go", "build", "-buildvcs=false", "-overlay", overlay, "-o", folder + os.sep, f"./cmd/{program}"], cwd=root, check=True)
+    subprocess.run(["go", "build", "-buildvcs=false", "-tags", "conformance", "-overlay", overlay, "-o", folder + os.sep, f"./cmd/{program}"], cwd=root, check=True)
