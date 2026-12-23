@@ -150,7 +150,8 @@ func TestTheLockOfAnotherServiceIsWaitedFor(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer other.Close()
-		if err := syscall.Flock(int(other.Fd()), syscall.LOCK_EX); err != nil {
+		held := int(other.Fd())
+		if err := syscall.Flock(held, syscall.LOCK_EX); err != nil {
 			t.Fatal(err)
 		}
 		began := time.Now()
@@ -160,7 +161,7 @@ func TestTheLockOfAnotherServiceIsWaitedFor(t *testing.T) {
 			t.Errorf("one that waits no longer is given %q, %v after %v", token, err, time.Since(began))
 		}
 		rows.renewed = []written{{At: int64(rows.now()) + 5, Tokens: "the other's"}}
-		time.AfterFunc(7*time.Second, func() { _ = syscall.Flock(int(other.Fd()), syscall.LOCK_UN) })
+		time.AfterFunc(7*time.Second, func() { _ = syscall.Flock(held, syscall.LOCK_UN) })
 		token, err := l.Token(t.Context())
 		if waited := time.Since(began); token != "the other's" || err != nil || waited < 12*time.Second || waited > 12*time.Second+lockLookedFor {
 			t.Errorf("it is given %q, %v after %v", token, err, waited)
