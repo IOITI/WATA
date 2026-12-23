@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -252,30 +253,38 @@ func TestAMonthOfDaysIsRememberedAndNoMore(t *testing.T) {
 	}
 }
 
+var _ Database = (*postgres.DB)(nil)
+
 // aDatabase answers as WATA's, from what a test gives it.
 type aDatabase struct {
 	asked []string
 	fails error
 }
 
-func (d *aDatabase) CapitalInstrument(_ context.Context, epic string) (int64, int, bool, error) {
+func (d *aDatabase) CapitalAsset(_ context.Context, epic string) (postgres.CapitalAsset, bool, error) {
 	d.asked = append(d.asked, epic)
-	return 5, 1, epic == "US100", d.fails
+	switch epic {
+	case "US100":
+		return postgres.CapitalAsset{ID: 5, Decimals: new(1)}, true, d.fails
+	case "GOLD":
+		return postgres.CapitalAsset{ID: 6}, true, d.fails // Capital.com did not say its decimals
+	}
+	return postgres.CapitalAsset{}, false, d.fails
 }
 
-func (d *aDatabase) CapitalBars(_ context.Context, number, start, end int64) (bars.Rows, error) {
-	return d.bars("capital", number, start, end)
+func (d *aDatabase) CapitalBars(_ context.Context, instrument int64, from, until time.Time) (bars.Rows, error) {
+	return d.bars("capital", instrument, from, until)
 }
 
-func (d *aDatabase) SaxoBars(_ context.Context, number, start, end int64) (bars.Rows, error) {
-	return d.bars("saxo", number, start, end)
+func (d *aDatabase) RecorderBars(_ context.Context, instrument int64, from, until time.Time) (bars.Rows, error) {
+	return d.bars("saxo", instrument, from, until)
 }
 
-func (d *aDatabase) bars(table string, number, start, end int64) (bars.Rows, error) {
-	d.asked = append(d.asked, fmt.Sprint(table, " ", number, " ", start, " ", end))
+func (d *aDatabase) bars(table string, instrument int64, from, until time.Time) (bars.Rows, error) {
+	d.asked = append(d.asked, fmt.Sprint(table, " ", instrument, " ", from.Unix(), " ", until.Unix()))
 	var rows bars.Rows
 	price := bars.OHLC{Open: 8.4, High: 8.4, Low: 8.4, Close: 8.4}
-	rows.Add(start, price, price, 1)
+	rows.Add(from.Unix(), price, price, 1)
 	return rows, d.fails
 }
 
@@ -294,7 +303,10 @@ func TestTheDatabaseIsReadBeforeTheFiles(t *testing.T) {
 	if want := "US100, capital 5 10 30, capital 5 10 30, saxo 7 10 30"; strings.Join(db.asked, ", ") != want {
 		t.Errorf("it was asked %s, not %s", strings.Join(db.asked, ", "), want)
 	}
-	if _, err := assets.Bars(t.Context(), "capital", "GOLD", 10, 30); err == nil || err.Error() != "The Capital.com feed has not recorded GOLD" {
+	if found, err := assets.Bars(t.Context(), "capital", "GOLD", 10, 30); err != nil || found.Said != nil || found.Decimals() != 2 {
+		t.Errorf("an instrument whose decimals are not known: %+v, %v", found, err)
+	}
+	if _, err := assets.Bars(t.Context(), "capital", "OIL", 10, 30); err == nil || err.Error() != "The Capital.com feed has not recorded OIL" {
 		t.Errorf("an instrument that is not recorded: %v", err)
 	}
 	db.fails = errors.New("gone")

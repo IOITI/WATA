@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -29,14 +31,11 @@ func (r Recording) Decimals() int {
 	return bars.Decimals(bars.LeastDecimals, r.Bid.Close[:min(r.Len(), pricesRead)])
 }
 
-// Database is where the Capital.com feed and the price recorder write what they record.
+// Database is what is read of WATA's own, a *postgres.DB: the tables of the Capital.com feed and of the price recorder.
 type Database interface {
-	// CapitalInstrument finds the number and the decimals of an epic the feed has recorded.
-	CapitalInstrument(ctx context.Context, epic string) (number int64, decimals int, found bool, err error)
-	// CapitalBars are an instrument's that begin in [start, end), oldest first.
-	CapitalBars(ctx context.Context, number, start, end int64) (bars.Rows, error)
-	// SaxoBars are those of an instrument of the price recorder.
-	SaxoBars(ctx context.Context, number, start, end int64) (bars.Rows, error)
+	CapitalAsset(ctx context.Context, epic string) (asset postgres.CapitalAsset, there bool, err error)
+	CapitalBars(ctx context.Context, instrument int64, from, until time.Time) (bars.Rows, error)
+	RecorderBars(ctx context.Context, instrument int64, from, until time.Time) (bars.Rows, error)
 }
 
 // Assets reads the ten-second bars of WATA's assets, wherever they are kept:
@@ -49,19 +48,14 @@ type Assets struct {
 	db        Database
 	files     *Files
 
-	mu      sync.Mutex
-	numbers map[string]capital
-}
-
-type capital struct {
-	number   int64
-	decimals int
+	mu    sync.Mutex
+	epics map[string]postgres.CapitalAsset // those the feed was found to record
 }
 
 // NewAssets reads the recorded bars from the database and, where it is nil, from files. Without either, only Dukascopy's
 // days can be read.
 func NewAssets(dukascopy *Dukascopy, db Database, files *Files) *Assets {
-	return &Assets{dukascopy: dukascopy, db: db, files: files, numbers: map[string]capital{}}
+	return &Assets{dukascopy: dukascopy, db: db, files: files, epics: map[string]postgres.CapitalAsset{}}
 }
 
 // Bars is what was recorded of an asset from start to end.
@@ -85,7 +79,7 @@ func (a *Assets) Bars(ctx context.Context, provider, key string, start, end int6
 		}
 		switch {
 		case a.db != nil:
-			rows, err := a.db.SaxoBars(ctx, number, start, end)
+			rows, err := a.db.RecorderBars(ctx, number, time.Unix(start, 0), time.Unix(end, 0))
 			return Recording{Rows: rows}, err
 		case a.files != nil:
 			return a.files.Saxo(number, start, end)
@@ -97,21 +91,19 @@ func (a *Assets) Bars(ctx context.Context, provider, key string, start, end int6
 
 func (a *Assets) capital(ctx context.Context, epic string, start, end int64) (Recording, error) {
 	a.mu.Lock()
-	one, known := a.numbers[epic]
+	asset, known := a.epics[epic]
 	a.mu.Unlock()
 	if !known {
-		number, decimals, found, err := a.db.CapitalInstrument(ctx, epic)
-		if err != nil {
+		var err error
+		if asset, known, err = a.db.CapitalAsset(ctx, epic); err != nil {
 			return Recording{}, err
-		}
-		if !found {
+		} else if !known {
 			return Recording{}, fmt.Errorf("The Capital.com feed has not recorded %s", epic)
 		}
-		one = capital{number, decimals}
 		a.mu.Lock()
-		a.numbers[epic] = one
+		a.epics[epic] = asset
 		a.mu.Unlock()
 	}
-	rows, err := a.db.CapitalBars(ctx, one.number, start, end)
-	return Recording{Rows: rows, Said: &one.decimals}, err
+	rows, err := a.db.CapitalBars(ctx, asset.ID, time.Unix(start, 0), time.Unix(end, 0))
+	return Recording{Rows: rows, Said: asset.Decimals}, err
 }
