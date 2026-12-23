@@ -382,7 +382,7 @@ jobs:
         go-version-file: go.mod
 
     - name: Lint
-      uses: golangci/golangci-lint-action@v10
+      uses: golangci/golangci-lint-action@v10.0.0  # it has no tag v10
       with:
         version: v2.16.0
 
