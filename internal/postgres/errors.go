@@ -19,13 +19,25 @@ type said struct {
 func (e *said) Error() string { return e.words }
 func (e *said) Unwrap() error { return e.cause }
 
-// onALine puts a failed connection on one line, as the lines of a log are: pgx writes one for each address it tried.
-func onALine(err error) error {
+// inWords says a failure as the services' lines do: what the server refused in its own words, with its detail and its
+// hint, and a failed connection on one line, where pgx writes one for each address it tried.
+func inWords(err error) error {
+	var refused *pgconn.PgError
 	var failed *pgconn.ConnectError
-	if !errors.As(err, &failed) {
-		return err
+	switch {
+	case errors.As(err, &failed):
+		return &said{strings.Join(strings.Fields(err.Error()), " "), err}
+	case errors.As(err, &refused):
+		words := refused.Message
+		if refused.Detail != "" {
+			words += "\nDETAIL:  " + refused.Detail
+		}
+		if refused.Hint != "" {
+			words += "\nHINT:  " + refused.Hint
+		}
+		return &said{words, err}
 	}
-	return &said{strings.Join(strings.Fields(err.Error()), " "), err}
+	return err
 }
 
 // What asyncpg names the server's refusals a service meets as it starts, by their SQLSTATE.
