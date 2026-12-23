@@ -1,6 +1,7 @@
 package postgres_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -281,7 +282,7 @@ func (b *beside) recordExecution() {
 
 func (b *beside) recordRequest() {
 	r := postgres.OrderRequest{
-		ID: b.id("request ") + b.id(""), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
+		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
 		Purpose: oneOf(b, "open", "close", "close", "stop", ""), PositionID: oneOf(b, "position 1", "position 2", b.id("position"), ""), SignalUUID: oneOf(b, b.id("signal"), ""),
 		Direction: oneOf(b, "long", "short", ""), Reason: oneOf(b, "", "Take-profit hit", "Explicit Close (All)", "é"), Instrument: b.instrument(),
 		AssetType: oneOf(b, "MiniFuture", ""), Side: oneOf(b, "Buy", "Sell", ""), Amount: orNone(b, 5, float64(b.IntN(300))), OrderType: oneOf(b, "Market", ""),
@@ -301,7 +302,15 @@ func (b *beside) recordRequest() {
 	b.same("a request to Saxo", b.done(b.db.RecordRequest(b.t.Context(), r)), python)
 }
 
+// ids are several of them, or all there are.
 func (b *beside) ids(kind string) []string {
+	if b.IntN(2) == 0 {
+		ids := make([]string, pool(kind))
+		for i := range ids {
+			ids[i] = fmt.Sprintf("%s %d", kind, i)
+		}
+		return ids
+	}
 	ids := make([]string, b.IntN(12))
 	for i := range ids {
 		ids[i] = b.id(kind)

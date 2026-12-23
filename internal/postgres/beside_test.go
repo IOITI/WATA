@@ -272,12 +272,14 @@ func orNone[T any](b *beside, in int, value T) *T {
 	return &value
 }
 
-func (b *beside) id(kind string) string {
-	of := 20
+func (b *beside) id(kind string) string { return fmt.Sprintf("%s %d", kind, b.IntN(pool(kind))) }
+
+// pool is how many ids there are of a kind.
+func pool(kind string) int {
 	if kind == "position" { // whose row is written once, and says the most
-		of = 60
+		return 60
 	}
-	return fmt.Sprintf("%s %d", kind, b.IntN(of))
+	return 20
 }
 
 func (b *beside) price() float64 { return pynum.Round(b.Float64()*20, 2) }
