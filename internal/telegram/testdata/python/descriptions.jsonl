@@ -1,0 +1,60 @@
+{"answer": "{\"description\": \"twice\", \"description\": \"the last\"}", "want": "the last"}
+{"answer": "{\"ok\": false}", "want": ""}
+{"answer": "{", "want": ""}
+{"answer": "12", "want": ""}
+{"answer": "null", "want": ""}
+{"answer": "\"text\"", "want": ""}
+{"answer": "[]", "want": ""}
+{"answer": "<html>502 Bad Gateway</html>", "want": ""}
+{"answer": "", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Unauthorized\"}", "want": "Unauthorized"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": []}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": null}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\"}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7}", "want": "7"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: message is too long\"}", "want": "Bad Request: message is too long"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: can't parse entities: Unsupported start tag \\\"b1\\\" at byte offset 0\"}", "want": "Bad Request: can't parse entities: Unsupported start tag \"b1\" at byte offset 0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": null}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": false}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\"}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Unauthorized\"}", "want": "Unauthorized"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Unauthorized\"}", "want": "Unauthorized"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\"}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": false}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: message is too long\"}", "want": "Bad Request: message is too long"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7}", "want": "7"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": false}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\"}", "want": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": [\"a\", 1.5]}", "want": "['a', 1.5]"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7}", "want": "7"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\"}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": false}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {\"why\": null}}", "want": "{'why': None}"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7}", "want": "7"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 7.0}", "want": "7.0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: message is too long\"}", "want": "Bad Request: message is too long"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": []}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: message is too long\"}", "want": "Bad Request: message is too long"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\"}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": [\"a\", 1.5]}", "want": "['a', 1.5]"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\"}", "want": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 0}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": {}}", "want": ""}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Bad Request: can't parse entities: Unsupported start tag \\\"b1\\\" at byte offset 0\"}", "want": "Bad Request: can't parse entities: Unsupported start tag \"b1\" at byte offset 0"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": \"Unauthorized\"}", "want": "Unauthorized"}
+{"answer": "{\"ok\": false, \"error_code\": 400, \"description\": 0}", "want": ""}
