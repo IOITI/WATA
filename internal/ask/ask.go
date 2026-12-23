@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptrace"
 	"net/url"
 	"strings"
@@ -25,22 +26,39 @@ type Client struct {
 	http   *http.Client
 }
 
-// New is a client that waits within for a connection, for the beginning of an answer, and for each part of it after. It
-// keeps a connection for as long as said without a request, and never follows a redirection.
-func New(within, keep time.Duration) *Client {
-	return over(&http.Transport{
+// Option is something a client does besides.
+type Option func(*Client)
+
+// Cookies gives each server back the cookies it gave, for as long as the client lives.
+func Cookies(c *Client) {
+	c.http.Jar, _ = cookiejar.New(nil) // it never fails
+}
+
+// Over asks over something else than the network.
+func Over(transport http.RoundTripper) Option {
+	return func(c *Client) { c.http.Transport = transport }
+}
+
+// New is a client that waits within for a connection, for its handshake, for the beginning of an answer, and for each part
+// of it after. It keeps a connection for as long as said without a request, and never follows a redirection.
+func New(within, keep time.Duration, options ...Option) *Client {
+	c := by(&http.Transport{
 		Proxy:               http.ProxyFromEnvironment,
 		DialContext:         (&net.Dialer{}).DialContext,
 		IdleConnTimeout:     keep,
 		MaxIdleConnsPerHost: 20,
 	}, within)
+	for _, option := range options {
+		option(c)
+	}
+	return c
 }
 
 // Through is a client of the one server that listens at a socket of this machine, whatever host its requests name. It makes
 // a connection for each: Go asks a GET again by itself when the server closes a connection that was kept instead of
 // answering, and nobody is told.
 func Through(socket string, within time.Duration) *Client {
-	return over(&http.Transport{
+	return by(&http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return new(net.Dialer).DialContext(ctx, "unix", socket)
 		},
@@ -48,7 +66,7 @@ func Through(socket string, within time.Duration) *Client {
 	}, within)
 }
 
-func over(way *http.Transport, within time.Duration) *Client {
+func by(way *http.Transport, within time.Duration) *Client {
 	way.Protocols = new(http.Protocols)
 	way.Protocols.SetHTTP1(true)
 	return &Client{within: within, http: &http.Client{
@@ -64,10 +82,10 @@ type Request struct {
 	Method   string
 	URL      string
 	Query    url.Values
-	Headers  map[string]string
-	JSON     any    // the body, written as JSON; nil for none
-	Body     []byte // or as it is
-	User     string // for a server that asks who, with their password
+	Headers  map[string]string // sent under the names they have here, their capitals kept
+	JSON     any               // the body, written as JSON; nil for none
+	Body     []byte            // or as it is
+	User     string            // for a server that asks who, with their password
 	Password string
 	Within   time.Duration // instead of the client's own
 }
@@ -101,7 +119,7 @@ func (r *Request) made(ctx context.Context) (*http.Request, error) {
 		request.Header.Set("Content-Type", kind)
 	}
 	for name, value := range r.Headers {
-		request.Header.Set(name, value)
+		request.Header[name] = []string{value}
 	}
 	if r.User != "" {
 		request.SetBasicAuth(r.User, r.Password)
@@ -122,7 +140,8 @@ func (c *Client) Do(ctx context.Context, r Request) (*Answer, error) {
 	defer silent.Stop()
 	request, err := r.made(httptrace.WithClientTrace(asking, &httptrace.ClientTrace{
 		// Asked again when the server had closed the connection that was kept.
-		GetConn: func(string) { connected.Store(false) },
+		GetConn:           func(string) { connected.Store(false) },
+		TLSHandshakeStart: func() { silent.Reset(within) },
 		GotConn: func(httptrace.GotConnInfo) {
 			connected.Store(true)
 			silent.Reset(within)
