@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from conformance.reference import answers
@@ -257,15 +258,46 @@ def said_of(window) -> str:
     ])
 
 
-def session_asked(draw, program, prices, runs, *, lean, messages, kept) -> dict:
-    from src.ta_engine import replay
-    from src.ta_engine.rules import EngineRule
+def outcomes_of(session, runs) -> list:
+    """The runs made one after the other, and what came of each."""
     from src.ta_engine.runner import RunnerDown, RunnerFailed
 
+    async def held():
+        outcomes = []
+        await session.start()
+        for run in runs:
+            if "spoil" in run:
+                for path in Path(session.cache).rglob("*.json"):
+                    path.write_text(run["spoil"])
+                continue
+            session.history_days = run["history_days"]
+            try:
+                window = await session.window(*run["span"], period=run["within"], detail=run["detail"])
+                outcomes.append(["day", said_of(window)])
+            except (RunnerFailed, RunnerDown, ValueError) as e:
+                outcomes.append([type(e).__name__, str(e)])
+        await session.stop()
+        return outcomes
+
+    return asyncio.run(held())
+
+
+def files_kept(folder) -> dict:
+    return {str(path.relative_to(folder)): path.read_text() for path in sorted(Path(folder).rglob("*")) if path.is_file()}
+
+
+def engine_rule_of(rule, source, sources):
+    from src.ta_engine.rules import EngineRule
+
+    return EngineRule(rule, source, tuple({**library, "source": text} for library, text in zip(rule["libraries"], sources)))
+
+
+def session_asked(draw, program, prices, runs, *, lean, messages, kept) -> dict:
+    from src.ta_engine import replay
+
     rule, source, sources = program
-    asked = json.dumps(rule)
-    engine_rule = EngineRule(rule, source, tuple({**library, "source": text} for library, text in zip(rule["libraries"], sources)))
-    told, outcomes = [], []
+    asked, told = json.dumps(rule), []
+    engine_rule = engine_rule_of(rule, source, sources)
     with tempfile.TemporaryDirectory() as folder:
         stand_in, part, cache = Path(folder, "stand_in.py"), Path(folder, "part"), Path(folder, "kept")
         stand_in.write_text(STAND_IN)
@@ -274,25 +306,8 @@ def session_asked(draw, program, prices, runs, *, lean, messages, kept) -> dict:
         session._runner_digest = "the runner"  # its command is not the one of the Go tests
         played = the_part(draw, session, runs)
         part.write_text(json.dumps(played))
-        rule["alerts"][:] = json.loads(asked)["alerts"]
-
-        async def held():
-            await session.start()
-            for run in runs:
-                if "spoil" in run:
-                    for path in cache.rglob("*.json"):
-                        path.write_text(run["spoil"])
-                    continue
-                session.history_days = run["history_days"]
-                try:
-                    window = await session.window(*run["span"], period=run["within"], detail=run["detail"])
-                    outcomes.append(["day", said_of(window)])
-                except (RunnerFailed, RunnerDown, ValueError) as e:
-                    outcomes.append([type(e).__name__, str(e)])
-            await session.stop()
-
-        asyncio.run(held())
-        files = {str(path.relative_to(cache)): short(path.read_text()) for path in sorted(cache.rglob("*")) if path.is_file()} if kept else {}
+        outcomes = outcomes_of(session, runs)
+        files = {name: short(text) for name, text in files_kept(cache).items()}
         heard = [short(line) for line in Path(folder, "part.heard").read_text().splitlines()]
     return {
         "rule": asked, "source": source, "sources": sources, "prices": prices, "runs": runs, "lean": lean, "messages": messages, "kept": kept, "part": played,
@@ -435,3 +450,47 @@ def commands(draw, count):
                 done.append({**{name: value for name, value in asked.items() if value is not None}, "part": part,
                              "heard": digest(heard.read_text()) if heard.exists() else "", "out": out.getvalue(), "wrong": wrong.getvalue().replace(folder, "<folder>"), "code": code})
         yield {"files": files, "walk": made, "asked": done}
+
+
+# ── beside the Go, on the real runner ──
+
+
+async def continued(rule, question) -> list:
+    """What the TA engine asks the runner of a rule: its bars, then a few more at a time, and its run checked."""
+    from src.ta_engine import replay
+    from src.ta_engine.engine import Engine
+    from src.ta_engine.runner import NodeRunner
+
+    chart, rows = rule.rule["bars"], walk(*question["walk"])
+    bars = replay.built_bars(replay._builder(chart, rule.rule["side"], rows, 1), rows, rows[-1][0] + 10, ValueError())
+    runner, place = NodeRunner(question["command"], None, timeout_seconds=60), question["first"]
+    await runner.start()
+    answers = [await runner.request(Engine._load_request(None, SimpleNamespace(rule=rule), bars[:place], continued=question["continued"]))]
+    for more in question["steps"]:
+        if more:
+            answers.append(await runner.request({"op": "append", "rule": rule.id, "bars": bars[place:place + more]}))
+            place += more
+        else:
+            answers.append(await runner.request({"op": "check", "rule": rule.id}))
+    await runner.request({"op": "unload", "rule": rule.id})
+    await runner.stop()
+    return [json.dumps(answer) for answer in answers]
+
+
+def beside(question) -> dict:
+    """The same rule on the runner that a question names, over the same days or continued bar after bar."""
+    from src.ta_engine import replay
+
+    rule = json.loads(question["rule"])
+    ours = engine_rule_of(rule, question["source"], question["sources"])
+    if "steps" in question:
+        return {"answers": asyncio.run(continued(ours, question))}
+    session = replay.ReplaySession(rule, ours, Walked(question["prices"]), command=question["command"], lean=question["lean"], messages=question["messages"],
+                                   cache=question["kept"])
+    return {"outcomes": outcomes_of(session, question["runs"]), "counts": [session.run_windows, session.cached_windows]}
+
+
+if __name__ == "__main__":
+    # A question a line, an answer a line: how the Go tests of this package have Python beside them.
+    for line in sys.stdin:
+        print(json.dumps(beside(json.loads(line))), flush=True)
