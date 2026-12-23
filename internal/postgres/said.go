@@ -13,14 +13,20 @@ import (
 	"github.com/IOITI/wata/internal/logging"
 )
 
-// Said is a failure of the database as the recorders write it in their log and say it to Telegram, its kind and its words:
-// "ConnectionRefusedError: [Errno 111] Connection refused". A time that ran out has its kind alone.
-func Said(err error) string {
-	kind, words := logging.Words(err)
+// Words says a failure of the database as the recorders' lines do: its kind, ConnectionRefusedError, and its words,
+// [Errno 111] Connection refused. A time that ran out has no words.
+func Words(err error) (kind, words string) {
 	if unopened := (*pgconn.ConnectError)(nil); !errors.As(err, &unopened) && lost(err) {
-		kind, words = "ConnectionDoesNotExistError", "connection was closed in the middle of operation"
+		return "ConnectionDoesNotExistError", "connection was closed in the middle of operation"
 	}
-	kind = cmp.Or(kind, Kind(err))
+	kind, words = logging.Words(err)
+	return cmp.Or(kind, Kind(err)), words
+}
+
+// Said is a failure of the database in one text, as the recorders write it in their log and say it to Telegram:
+// "ConnectionRefusedError: [Errno 111] Connection refused".
+func Said(err error) string {
+	kind, words := Words(err)
 	switch {
 	case words == "":
 		return kind
