@@ -38,6 +38,10 @@ func Open(ctx context.Context, o Options) (*Access, error) {
 	if err != nil {
 		return nil, err
 	}
+	return open(ctx, environment, o)
+}
+
+func open(ctx context.Context, environment saxo.Environment, o Options) (*Access, error) {
 	queue := rabbit.FromConfig(o.Reader.Config, o.Log.Logger)
 	in, err := login.New(o.Reader.Config, login.Options{
 		Role: o.Reader.Role, Credentials: o.Credentials, Keys: o.Reader.Keys, Rows: o.Rows, Log: o.Log,
