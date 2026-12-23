@@ -236,3 +236,17 @@ func TestAMomentOfTheDatabaseIsItsOwn(t *testing.T) {
 		t.Errorf("%v is %v, %v", at, found, is)
 	}
 }
+
+func TestTheDaysAreListedAsPythonListsThem(t *testing.T) {
+	reference.Each(t, "live_days", func(c struct{ In, Want string }) error {
+		in := object(t, c.In)
+		real := map[string]float64{}
+		for day, result := range in.Get("real").(*pyjson.Object).All() {
+			real[day] = *floatOf(result)
+		}
+		if got := text(LiveDays(objects(in.Get("paper")), real)); got != c.Want {
+			return fmt.Errorf("%s: got %s\nwanted %s", c.In, got, c.Want)
+		}
+		return nil
+	})
+}

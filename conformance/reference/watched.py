@@ -636,3 +636,67 @@ def projections(draw, count):
         short = {key: value for key, value in found.items() if key not in ("days", "skipped")}
         yield {"in": text({"run": run, "days": days, "trades": trades, "settings": settings, "rules": rules, "signals": signals,
                            "now": now.isoformat(), "error": error}), "short": text(short), "whole": digest(found)}
+
+
+# ── the days as they were traded, real and on paper ──
+
+@answers(LIVE_CHECK, "live_days", count=40)
+def live_days_asked(draw, count):
+    from src.admin.live_drift import live_days
+
+    for _ in range(count):
+        day = lambda: f"2026-11-{draw.randint(2, 9):02d}"
+        paper = []
+        for _ in range(draw.randint(0, 6)):
+            one = {"day": day()}
+            for key in ("day_percent", "state", "run_id", "trades", "stale", "made_with"):
+                if draw.random() < 0.7:
+                    one[key] = draw.choice((None, 0, 1.25, "done", True, ["a"]))
+            paper.append(one)
+        real = {day(): draw.choice((None, 0.0, -2.5, 3)) for _ in range(draw.randint(0, 5))}
+        real = {key: value for key, value in real.items() if value is not None}
+        yield {"in": text({"paper": paper, "real": real}), "want": text(live_days(paper, {k: float(v) for k, v in real.items()}))}
+
+
+# ── a run for LuxAlgo's prop-firm simulator ──
+
+PROPFIRM = "internal/admin/propfirm"
+
+
+@answers(PROPFIRM, "checks", count=60)
+def checks(draw, count):
+    from src.admin import propfirm_check
+
+    for index in range(count):
+        size = draw.choice((0, 9, 10, 10, 11, 25, 99, 100, 101)) if index % 9 else draw.choice((0, 9, 10))
+        trades = []
+        for number in range(size):
+            trade = {"performance_percent": draw.choice((round(draw.gauss(0, 12), 2), round(draw.gauss(0, 12), 2), -15.0, 15, 0.0))}
+            if draw.random() < 0.05:
+                trade["performance_percent"] = draw.choice((None, "3", True))
+            if draw.random() < 0.9:
+                trade["day"] = f"2026-11-{draw.randint(2, 6):02d}"
+            if draw.random() < 0.9:
+                trade["exit"] = draw.choice(({"filled_at": f"2026-11-0{draw.randint(2, 6)}T1{draw.randint(0, 2)}:00:00Z"},) * 8
+                                            + ({}, None, {"filled_at": None}))
+            trades.append(trade)
+        days = [{"status": draw.choice(("tested", "tested", "missing", None))} for _ in range(draw.choice((0, 1, 3, 7, 30)))]
+        settings = draw.choice(({"stoploss_percent": -15}, {"stoploss_percent": -20.0}, {"stoploss_percent": 7.5},
+                                {"stoploss_percent": -3}) * 3 + ({"stoploss_percent": 0}, {"stoploss_percent": True}, {}))
+        asked = {"risk_percent": draw.choice((0.5, 0.5, 0.1, 5.0, 5.01, 0.09, 1.0)),
+                 "product_type": draw.choice(("futures", "cfd", "futures", "cfd", "stocks")),
+                 "account_min": draw.choice((None, None, 1000.0, 999.0, 50000.0, 1000001.0)),
+                 "account_max": draw.choice((None, None, 1000000.0, 2000000.0, 25000.0))}
+        answer: dict = {}
+        try:
+            said = propfirm_check.figures(trades, days, settings)
+            answer["figures"] = said
+            answer["asked"] = propfirm_check.request_of(said, **asked)
+            kept = {"asked_at": "2026-12-23T10:00:00Z", "bar": propfirm_check.BAR,
+                    "asked": {key: value for key, value in answer["asked"].items() if key != "rSeries"},
+                    "figures": {key: value for key, value in said.items() if key != "r_series"}, "answer": {"ok": 1}}
+            answer["kept"] = kept
+        except propfirm_check.NotCheckable as refused:
+            answer["refused"] = str(refused)
+        yield {"in": text({"trades": trades, "days": days, "settings": settings, "asked": asked}), "want": digest(answer),
+               "said": answer.get("refused", "")}
