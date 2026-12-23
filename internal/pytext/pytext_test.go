@@ -2,10 +2,13 @@ package pytext
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -173,4 +176,24 @@ func TestWhatChangedBetweenTwoVersions(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestAnErrorOfTheSystemsHasPythonsWords(t *testing.T) {
+	reference.Each(t, "oserrors", func(c struct {
+		Number int     `json:"number"`
+		Path   *string `json:"path"`
+		Want   string  `json:"want"`
+	}) error {
+		var err error = syscall.Errno(c.Number)
+		if c.Path != nil {
+			err = fmt.Errorf("the token: %w", &fs.PathError{Op: "open", Path: *c.Path, Err: err})
+		}
+		if got := OSError(err); got != c.Want {
+			return reference.Different(err.Error(), got, c.Want)
+		}
+		return nil
+	})
+	if got := OSError(errors.New("no error of the system's")); got != "no error of the system's" {
+		t.Errorf("another error: %s", got)
+	}
 }

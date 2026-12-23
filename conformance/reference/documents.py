@@ -1,6 +1,7 @@
 """What ``internal/pyjson`` and ``internal/pytext`` must answer: JSON read and written, texts cut, quoted and split."""
 
 import json
+import os
 import re
 
 from conformance.reference import answers, raised
@@ -207,3 +208,13 @@ def diffs(draw, count):
                 after[at:at] = [draw.choice(("", "new", "plot(a)", "line 3"))] * draw.choice((1, 2))
         around = draw.choice((0, 1, 3, 3))
         yield {"before": lines, "after": after, "around": around, "diff": list(difflib.unified_diff(lines, after, "version 1", "the draft", n=around, lineterm=""))}
+
+
+@answers(TEXT, "oserrors", count=26)
+def oserrors(draw, count):
+    """An error of the system's: those that have one number and the same words on Linux and on a Mac."""
+    numbers = (1, 2, 5, 12, 13, 17, 20, 21, 22, 24, 28, 30, 32)
+    for asked in range(count):
+        number = numbers[asked % len(numbers)]
+        path = None if asked < len(numbers) else draw.choice(("/run/secrets/service_control_token", "it's here", "\u00e9t\u00e9", ""))
+        yield {"number": number, "path": path, "want": str(OSError(number, os.strerror(number), *([] if path is None else [path])))}
