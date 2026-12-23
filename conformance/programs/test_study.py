@@ -118,6 +118,17 @@ def studies(made) -> dict[str, tuple[str, dict]]:
                                                                    'alertcondition(x > 0, "A", "A")\n'), **tested}),
         "rule of a missing library": ("rule", {"source": script("import user/Nowhere/1 as n\nplot(close)\n"), **tested}),
         "rule of an older version of Pine": ("rule", {"source": "//@version=4\nstudy(\"old\")\nplot(close)\n", **tested}),
+        "rule with no day to take": ("rule", {"source": script(EMA), "asset": "capital/US100", "days": 1,
+                                              "avoid": [["2026-12-01", None], ["x", "y"], []]}),
+        "view of a run's own parts": ("view", {
+            "parts": {"script": {"id": ids["Cross"], "name": "Kept", "version": 1, "source": CROSS},
+                      "libraries": [{"id": ids["Bands"], "name": "Bands", "version": 1, "source": BANDS},
+                                    {"id": ids["Maths"], "name": "Maths", "version": 1, "source": MATHS}],
+                      "inputs": [{"id": "in_0", "value": 21}],
+                      "chart": {"asset": {"provider": "capital", "key": "US100"}, "side": "ask", "bars": {"type": "range", "ticks": 200}}},
+            "alerts": {"Enter Long": "long", "Exit": "close-position"}, "day": "2026-10-14", "view": bounds(date(2026, 10, 14)),
+            "history_days": 0, "regime": {"weekday": "Wednesday", "news": [], "labels": {}, "gap_percent": None, "bars": 3},
+            "engine": [bounds(date(2026, 10, 14))[0] - 3600, bounds(date(2026, 10, 14))[1]], "picture": False}),
         "view": ("view", {**cross(made), "day": "2026-10-14", "view": bounds(date(2026, 10, 14)), "trades": trades,
                           "signals": [{"at": "2026-10-14T11:00:00Z", "action": "long", "fate": "refused", "rule": "x", "reason": "no"}],
                           "signals_by_fate": {"refused": 1}, "picture": False}),
@@ -199,6 +210,7 @@ def test_both_languages_answer_alike(answers, name):
     if theirs != ours and theirs is not None and ours is not None:
         at = next((place for place, pair in enumerate(zip(theirs, ours)) if pair[0] != pair[1]), min(len(theirs), len(ours)))
         pytest.fail(f"from character {at}:\n  Python …{theirs[max(0, at - 200):at + 120]}…\n  Go     …{ours[max(0, at - 200):at + 120]}…")
+    assert theirs is not None, said
     assert theirs == ours, said
     assert theirs_code == our_code, said
 
