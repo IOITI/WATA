@@ -96,7 +96,7 @@ func (w *wire) send(ctx context.Context, method, address string, headers http.He
 			return nil, err
 		}
 		w.cookies.SetCookies(request.URL, (&http.Response{Header: got.headers}).Cookies())
-		if got.body, err = decoded(got.headers, got.body); err != nil {
+		if got.body, err = Decoded(got.headers, got.body); err != nil {
 			return nil, err
 		}
 		return got, nil
@@ -157,7 +157,7 @@ func (w *wire) connect(ctx context.Context, to *url.URL) (*line, error) {
 		TLSClientConfig:     w.trusted.Clone(),
 		TLSHandshakeTimeout: w.patience,
 		ForceAttemptHTTP2:   !w.older,
-		DisableCompression:  true, // decoded does it, as httpx did
+		DisableCompression:  true, // Decoded does it, as httpx did
 	}
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
 		TLSHandshakeDone: func(agreed tls.ConnectionState, _ error) { l.shared = agreed.NegotiatedProtocol == "h2" },

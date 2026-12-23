@@ -170,8 +170,9 @@ func terminated(code, last, why string) string {
 // gzipMark begins what gzip wrote.
 const gzipMark = "\x1f\x8b"
 
-// decoded takes the encodings away from a body: gzip and deflate, the two WATA asks for. One it does not know is left.
-func decoded(headers http.Header, body []byte) ([]byte, error) {
+// Decoded takes the encodings away from the body of an answer: gzip and deflate, the two WATA asks for. One it does not know is
+// left. Its error is an ask.Unanswered.
+func Decoded(headers http.Header, body []byte) ([]byte, error) {
 	encodings := strings.Split(strings.Join(headers.Values("Content-Encoding"), ","), ",")
 	for _, encoding := range slices.Backward(encodings) {
 		if len(body) == 0 {
