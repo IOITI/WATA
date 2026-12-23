@@ -53,14 +53,13 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 		return nil, err
 	}
 	marketDay := unusual(&days, now)
-	written, _ := days.ClosedDates()
 	return pyjson.Obj(
 		"date", today,
 		"timezone", p.Zone.String(),
 		"trading_mode", p.Config.Value("trade.config.trading_mode"),
 		"day", day,
 		"limits", p.limits(),
-		"market_closed_today", slices.Contains(written, today) || marketDay.Get("kind") == "closed",
+		"market_closed_today", p.closedToday(&days, marketDay, now),
 		"market_day", orNull(marketDay),
 		"cooldown", p.cooldown(state.LastLoss, now),
 		"news", p.news(now),
@@ -181,6 +180,12 @@ func unusual(days *calendar.Settings, now time.Time) *pyjson.Object {
 		said.Set(key, moment)
 	}
 	return said
+}
+
+// closedToday says whether the trader takes no entry all day: the US market is closed, or the configuration says so.
+func (p *Pages) closedToday(days *calendar.Settings, marketDay *pyjson.Object, now time.Time) bool {
+	written, _ := days.ClosedDates()
+	return marketDay.Get("kind") == "closed" || slices.Contains(written, pytime.DateOf(now.In(p.Zone)))
 }
 
 // cooldown is the time after a loss when the trader takes no entry.

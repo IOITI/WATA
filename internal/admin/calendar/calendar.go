@@ -27,16 +27,18 @@ const (
 type Settings struct {
 	trading    *time.Location
 	hours, day *pyjson.Object // the market_hours and day_trading rules
-	dates      []any          // as they are written
-	news       any            // the macro_news rule's settings, nil without it
-	hasNews    bool
+	news       *pyjson.Object // the macro_news rule's, nil without it
+	dates      []any          // the closed ones, as they are written
 }
 
 // SettingsOf reads them. trading is the zone WATA's days are counted in.
 func SettingsOf(c *config.Config, trading *time.Location) Settings {
-	news := c.Rule("macro_news")
-	dates, _ := c.Rule("market_closed_dates").Get("market_closed_dates").([]any)
-	return Settings{trading: trading, hours: c.Rule("market_hours"), day: c.Rule("day_trading"), dates: dates, news: news, hasNews: news != nil}
+	return settingsOf(c.Rule, trading)
+}
+
+func settingsOf(rule func(kind string) *pyjson.Object, trading *time.Location) Settings {
+	dates, _ := rule("market_closed_dates").Get("market_closed_dates").([]any)
+	return Settings{trading: trading, hours: rule("market_hours"), day: rule("day_trading"), news: rule("macro_news"), dates: dates}
 }
 
 // Zone is the one the trader reads its hours and its closed dates in: the market_hours rule's, else the trading one.
@@ -174,7 +176,7 @@ func (s *Settings) addReleases(days map[pytime.Date][]block, today pytime.Date) 
 	var wrong any
 	applied := false
 	why := "rule_off"
-	if s.hasNews {
+	if s.news != nil {
 		read, err := market.NewsRuleFrom(s.news)
 		if applied = err == nil; applied {
 			rule, why = read, "not_named"
@@ -205,7 +207,7 @@ func (s *Settings) addReleases(days map[pytime.Date][]block, today pytime.Date) 
 	}
 	held := slices.DeleteFunc(slices.Clone(market.Kinds), func(kind string) bool { _, is := calendar.KnownUntil([]string{kind}); return !is })
 	return pyjson.Obj(
-		"on", s.hasNews, "rule_error", wrong, "events", named, "default_events", market.DefaultKinds, "readable", true, "all_events", held,
+		"on", s.news != nil, "rule_error", wrong, "events", named, "default_events", market.DefaultKinds, "readable", true, "all_events", held,
 		"known_from", dated(calendar.KnownFrom(kinds)), "known_until", dated(calendar.KnownUntil(kinds)), "upkeep", upkeep,
 	)
 }
