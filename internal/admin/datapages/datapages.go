@@ -64,6 +64,8 @@ func (p *Pages) Routes(doors operator.Doors) {
 	in.Get("/api/data/providers/{provider}", p.provider)
 	in.Get("/api/data/providers/saxo/config", p.recorderConfig)
 	editing.Put("/api/data/providers/saxo/config", p.saveRecorder)
+	in.Get("/api/data/providers/capital/config", p.capitalConfig)
+	editing.Put("/api/data/providers/capital/config", p.saveCapital)
 	in.Get("/api/data/providers/saxo/availability", p.availability)
 	in.Get("/api/data/providers/dukascopy/instruments", p.instruments)
 	in.Post("/api/data/providers/dukascopy/instruments", p.addInstrument, http.StatusCreated)

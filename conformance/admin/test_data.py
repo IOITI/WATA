@@ -69,6 +69,13 @@ def made(place) -> None:
                  VALUES (1, $1, $1, '0.1', 'demo', 'streaming', NULL, '{"instruments": [{"epic": "US100", "market": "TRADEABLE"}]}')""",
               NOW)
 
+    for name in ("bars/us100/2026-03-09.csv.gz", "bars/us100/2026-03-10.csv.gz", "bars/us100/notes.txt",
+                 "quotes/us100/2026-03-09.csv.gz", "quotes/us100/2026-03-10.csv.gz.part", "quotes/us100/2026-13-01.csv.gz"):
+        path = os.path.join(place.folder, "var", "lib", "price_history", "capital", *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(name)
+
     for label, days in (("us100", (BEFORE, DAY)), ("empty", ())):
         folder = os.path.join(place.folder, "var", "lib", "price_history", "dukascopy", "bars", label)
         os.makedirs(folder, exist_ok=True)
@@ -115,9 +122,6 @@ def test_the_assets(bench):
 
 def test_each_asset(bench):
     for asset in ASSETS:
-        # What the Capital.com asset's recording says waits for the feed's settings.
-        if asset.startswith("capital"):
-            continue
         bench.get(f"/api/data/assets/{asset}")
         bench.get(f"/api/data/assets/{asset}?from={BEFORE}")
     for asset in NONE:
@@ -148,8 +152,6 @@ def test_the_range_bars(bench):
 
 def test_what_goes_beside_the_prices(bench):
     for asset in ASSETS:
-        if asset.startswith("capital"):
-            continue
         for query in (PERIOD, f"from={DAY}", "from=2026-01-01&to=2026-03-10", ""):
             bench.get(f"/api/data/assets/{asset}/context?{query}", status=None, near=("seconds",))
         for query in (PERIOD, f"from={DAY}", "from=2020-01-01", "from=2026-01-01&to=2026-03-10"):
@@ -193,6 +195,11 @@ def test_the_downloads_that_are_refused(bench):
     bench.ask("PUT", "/api/data/providers/dukascopy/keep", json={"enabled": False, "days": 30, "retain_days": 0})
 
 
+def test_the_feed_page(bench):
+    bench.get("/api/data/providers/capital", near=("detail", "seconds"))
+    bench.get("/api/data/providers/capital/config", own=("revision",))
+
+
 def test_the_recorder_saved(bench):
     # Each side's file is its own, and so its revision.
     def revision(side) -> str:
@@ -208,3 +215,15 @@ def test_the_recorder_saved(bench):
                   each=lambda side, section=section: {"json": {"section": section, "revision": revision(side)}})
     bench.ask("PUT", "/api/data/providers/saxo/config", status=409, each=lambda side: {"json": {"section": {}, "revision": before[side.name]}})
     bench.get("/api/data/providers/saxo/config", own=("revision",))
+
+
+def test_the_feed_saved(bench):
+    def revision(side) -> str:
+        return side.browser.get("/api/data/providers/capital/config").json()["revision"]
+
+    one = {"epic": "US100", "label": "us100"}
+    for section in ({"enabled": True, "instruments": [one, one]}, {"instruments": [one, {**one, "epic": "DE40"}]}, {"enabled": "yes"},
+                    {"environment": "real"}, {"instruments": []}, {"alert_after_seconds": 3}, {"enabled": True, "instruments": [one]}):
+        bench.ask("PUT", "/api/data/providers/capital/config", own=("backup", "revision"),
+                  each=lambda side, section=section: {"json": {"section": section, "revision": revision(side)}})
+    bench.get("/api/data/providers/capital", near=("detail", "seconds"))
