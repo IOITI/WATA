@@ -138,6 +138,8 @@ class Program:
 class Life:
     """The service over a folder, and what may be done to it, by name."""
 
+    LOGS, EVENING = ("src.admin.backtests",), False
+
     def __init__(self, root: str, world: dict, told: dict):
         self.root, self.told, self.code = root, told, "today"
         self.heard, self.programs, self.numbered = [], {}, 0
@@ -463,7 +465,9 @@ class Life:
         return whole.hexdigest()[:16]
 
     async def step(self, what: str, given: dict) -> dict:
+        from src.admin.backtest_configurations import UnknownConfiguration
         from src.admin.errors import DatabaseUnavailable, InvalidRequest, NotPossible, UnknownRun
+        from src.admin.ta_rules import InvalidRule, RuleNotFound
 
         before, self.heard = set(self.runs()), []
         self.now += 60
@@ -476,7 +480,11 @@ class Life:
             said = json.dumps(answer)
         except UnknownRun:
             made["error"] = ["not found", "No such backtest"]
-        except InvalidRequest as e:
+        except UnknownConfiguration:
+            made["error"] = ["not found", "No such configuration"]
+        except RuleNotFound as e:
+            made["error"] = ["not found", str(e)]
+        except (InvalidRequest, InvalidRule) as e:
             made["error"] = ["invalid", str(e).replace(self.root, "<root>")]
         except NotPossible as e:
             made["error"] = ["not possible", str(e).replace(self.root, "<root>")]
@@ -524,9 +532,12 @@ def played(world: dict, told: dict, plan, works=True, player=Life) -> dict:
         root = os.path.realpath(folder)
         with mock.patch("src.admin.backtests.code_digest", lambda: "today"):
             life = player(root, world, told)
-        logger = logging.getLogger("src.admin.backtests")
+        loggers = [logging.getLogger(name) for name in life.LOGS]
+        levels = [logger.level for logger in loggers]
         handler = Heard(life)
-        logger.addHandler(handler)
+        for logger in loggers:
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
         cgroup = os.path.join(root, "cgroup")
         with (mock.patch("src.admin.backtests.secrets.token_hex", life.token_hex), mock.patch("asyncio.to_thread", inline),
               mock.patch("src.admin.backtests.code_digest", lambda: life.code),
@@ -535,8 +546,10 @@ def played(world: dict, told: dict, plan, works=True, player=Life) -> dict:
             try:
                 asyncio.run(live(life))
             finally:
-                logger.removeHandler(handler)
-    return {**told, "works": works, "steps": steps}
+                for logger, level in zip(loggers, levels, strict=True):
+                    logger.removeHandler(handler)
+                    logger.setLevel(level)
+    return {**told, "works": works, **({"evening": True} if player.EVENING else {}), "steps": steps}
 
 
 # ── what is asked for ──

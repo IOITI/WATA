@@ -91,16 +91,18 @@ func (t *Trading) CatchUp(ctx context.Context) (asked int, err error) {
 	if err != nil {
 		return 0, err
 	}
-	for _, step := range [...]func(context.Context, pytime.Date, *time.Location) (int, error){
-		t.received, t.raised, t.reports, t.makeAgain,
-	} {
+	for _, step := range [...]func(context.Context, pytime.Date, *time.Location) (int, error){t.received, t.raised, t.reports} {
 		more, err := step(ctx, today, zone)
 		asked += more
 		if err != nil {
 			return asked, err
 		}
 	}
-	return asked, nil
+	// What was just asked for waits, or did a moment ago: the days made with older code are left to the next time.
+	if _, waiting := t.Runs.Line(); asked > 0 || len(waiting) > 0 {
+		return asked, nil
+	}
+	return t.makeAgain(ctx, zone)
 }
 
 // today is the day it is in the trading zone, and that zone.
@@ -183,7 +185,7 @@ func (t *Trading) replay(ctx context.Context, first, last pytime.Date, report bo
 		changes.Set("execution", settings.Measured) // WATA's own fills, once enough orders were measured
 	}
 	return pyjson.Obj(
-		"from", first, "to", last, "indice", indice, "name", "Paper: the signals received, "+since(first, report), "tags", []any{"paper"},
+		"from", first.String(), "to", last.String(), "indice", indice, "name", "Paper: the signals received, "+since(first, report), "tags", []any{"paper"},
 		"source", pyjson.Obj("kind", "journal"),
 		"chart", pyjson.Obj("asset", IndexAsset(config, indice), "side", "bid", "bars", pyjson.Obj("type", "time", "timeframe", "1")),
 		"changes", changes, "baseline", noBaseline(), "paper", paperOf(backtests.LivePaper, first, report),
@@ -342,7 +344,7 @@ func bodyOf(rule *pine.Rule, first, last pytime.Date, report bool, capital *floa
 		side = rule.Kept.Get("side")
 	}
 	return pyjson.Obj(
-		"from", first, "to", last, "indice", rule.Indice, "name", pytext.Head(name, backtests.LongestName), "tags", []any{"paper"},
+		"from", first.String(), "to", last.String(), "indice", rule.Indice, "name", pytext.Head(name, backtests.LongestName), "tags", []any{"paper"},
 		"source", pyjson.Obj("kind", "ta_signals", "rule", pyjson.Obj("id", rule.ID, "name", rule.Name)),
 		"chart", pyjson.Obj("asset", rule.Kept.Get("asset"), "side", side, "bars", rule.Kept.Get("bars")),
 		"baseline", noBaseline(), "paper", paperOf(rule.ID, first, report),
@@ -363,18 +365,14 @@ func paperOf(owner string, first pytime.Date, report bool) *pyjson.Object {
 	if report {
 		return pyjson.Obj("rule", owner, "report", true)
 	}
-	return pyjson.Obj("rule", owner, "day", first)
+	return pyjson.Obj("rule", owner, "day", first.String())
 }
 
 // ── the days made with older code ──
 
-// makeAgain has the days made with other backtest code than the server's made again, the newest first and a few at a time,
-// while no other run waits. Only the code: a day keeps the settings of its night, which the real day of the signals WATA
-// received was traded under.
-func (t *Trading) makeAgain(ctx context.Context, _ pytime.Date, zone *time.Location) (asked int, err error) {
-	if _, waiting := t.Runs.Line(); len(waiting) > 0 {
-		return 0, nil
-	}
+// makeAgain has the days made with other backtest code than the server's made again, the newest first and a few at a time.
+// Only the code: a day keeps the settings of its night, which the real day of the signals WATA received was traded under.
+func (t *Trading) makeAgain(ctx context.Context, zone *time.Location) (asked int, err error) {
 	rules, err := t.traded()
 	if err != nil {
 		return 0, err

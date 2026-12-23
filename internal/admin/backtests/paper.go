@@ -352,8 +352,8 @@ func (r *Runs) referenceOrNull(references *pyjson.Object, owner string) any {
 }
 
 // paperDays are an owner's days, the newest first, each with what it made.
-func (r *Runs) paperDays(runs *pyjson.Object) []*pyjson.Object {
-	days := []*pyjson.Object{}
+func (r *Runs) paperDays(runs *pyjson.Object) []any {
+	days := []any{}
 	for _, day := range slices.Backward(slices.Sorted(runs.Keys())) {
 		id := runs.Text(day)
 		if id == noEntry {

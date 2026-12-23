@@ -38,13 +38,19 @@ class Database:
         if name in self.holds["down"]:
             raise DatabaseUnavailable("down")
         found = self.holds.get(name)
-        if isinstance(found, dict):  # so many of a row, one after the other
+        if isinstance(found, dict) and "times" in found:  # so many of a row, one after the other
             row = real_rows([found["row"]])[0]
             return [{**row, "id": i + 1, "raised_at": row["raised_at"] + timedelta(seconds=i * found["every"])} for i in range(found["times"])]
         return real_rows(found) if isinstance(found, list) else found
 
     async def last_balance(self):
         return self.read("balance")
+
+    async def balance_before(self, day):
+        return self.read("balance_before", day)
+
+    async def performance(self, start=None, end=None):
+        return {"daily": self.read("performance", start) or []}
 
     async def journal_between(self, first, last):
         return self.read("received", first, last) or []
@@ -68,14 +74,15 @@ class Database:
         return self.read("bars", provider, instrument, first, last) or []
 
     async def execution_rows(self, start, end):
-        self.read("orders", start.isoformat(), end.isoformat())
-        return {}
+        orders = self.read("orders", start.isoformat(), end.isoformat())
+        return {name: real_rows(rows) for name, rows in (orders or {}).items()}
 
 
 class Asking(Life):
     """The service with a database beside it."""
 
-    async def reads(self, given, of, *arguments, **named):
+    def at_its_time(self):
+        """What is read now is read at the time it is in this life."""
         from src.admin import backtest_requests
 
         life = self
@@ -85,7 +92,12 @@ class Asking(Life):
             def now(cls, tz=None):
                 return datetime.fromtimestamp(life.now, tz)
 
-        with mock.patch.object(backtest_requests, "datetime", Clock):
+        return mock.patch.object(backtest_requests, "datetime", Clock)
+
+    async def reads(self, given, of, *arguments, **named):
+        from src.admin import backtest_requests
+
+        with self.at_its_time():
             return await getattr(backtest_requests, of)(Database(self, given["database"]), *arguments, **named)
 
     async def do_ask(self, given):

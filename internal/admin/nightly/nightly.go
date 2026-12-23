@@ -381,11 +381,10 @@ func (b *Backtests) Settle() error {
 	var all []*listed
 	for id, entry := range b.entries() {
 		last := entry.In("last")
-		run := last.Text("run")
-		if run == "" || pyjson.Truthy(last.Get("settled")) {
+		if !pyjson.Truthy(last.Get("run")) || pyjson.Truthy(last.Get("settled")) {
 			continue
 		}
-		state := b.stateOf(run)
+		state := b.stateOf(last.Text("run"))
 		if state == backtests.Queued || state == backtests.Running {
 			continue
 		}

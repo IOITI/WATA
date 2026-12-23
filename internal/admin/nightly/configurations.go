@@ -266,7 +266,7 @@ func (b *Backtests) Configurations(everyRun bool) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.Obj("items", shown, "day", now.day, "market_open", now.open, "most_days", b.mostDays("")), nil
+	return pyjson.Obj("items", shown, "day", now.day.String(), "market_open", now.open, "most_days", b.mostDays("")), nil
 }
 
 // Page is a configuration with every run of it, what its nightly runs said, and those of its strategy that ran with other
@@ -295,7 +295,7 @@ func (b *Backtests) Page(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.Obj("configuration", shown, "history", history, "related", related, "day", now.day, "market_open", now.open), nil
+	return pyjson.Obj("configuration", shown, "history", history, "related", related, "day", now.day.String(), "market_open", now.open), nil
 }
 
 // described are the configurations, each with its newest runs, or with every one, as whole has them.
@@ -431,9 +431,9 @@ func (b *Backtests) nightlyOf(one *group, entry *pyjson.Object, now evening) *py
 		waits = "line"
 	}
 	return pyjson.Obj(
-		"on", pyjson.Truthy(set.Get("on")), "from", begins, "since", set.Get("since"), "telegram", pyjson.Truthy(set.Get("telegram")),
+		"on", pyjson.Truthy(set.Get("on")), "from", begins.String(), "since", set.Get("since"), "telegram", pyjson.Truthy(set.Get("telegram")),
 		"most_days", most, "last", orNothingIn(last), "up_to_date", upToDate,
-		"next", pyjson.Obj("day", target, "from", first, "to", to, "waits", waits),
+		"next", pyjson.Obj("day", target.String(), "from", first.String(), "to", to.String(), "waits", waits),
 	)
 }
 
