@@ -252,7 +252,6 @@ func (p *Pages) bars(r *http.Request, in *struct {
 	days
 	Interval int64 `query:"interval" default:"10"`
 }) (any, error) {
-	ctx := r.Context()
 	if !bars.Served(in.Interval) {
 		return nil, web.Refuse(http.StatusUnprocessableEntity, fmt.Sprintf("The interval is a whole number of seconds from %d to %d",
 			bars.Seconds, bars.LongestInterval))
@@ -262,18 +261,23 @@ func (p *Pages) bars(r *http.Request, in *struct {
 			return nil, err
 		}
 	}
-	provider, err := providers.Checked(in.Provider)
+	return p.BarsOf(r.Context(), in.Provider, in.Key, in.From, in.To, in.Interval)
+}
+
+// BarsOf are the bars of an asset over whole days, of an interval that is served, as the pages are given them.
+func (p *Pages) BarsOf(ctx context.Context, provider, key string, from, to *pytime.Date, interval int64) (*pyjson.Object, error) {
+	provider, err := providers.Checked(provider)
 	if err != nil {
 		return nil, err
 	}
-	asked, err := p.period(in.days)
+	asked, err := p.period(days{from, to})
 	if err != nil {
 		return nil, err
 	}
 	if err := asked.historyWithin(provider); err != nil {
 		return nil, err
 	}
-	instrument, err := p.instrumentAsset(ctx, provider, in.Key)
+	instrument, err := p.instrumentAsset(ctx, provider, key)
 	if err != nil {
 		return nil, err
 	}
@@ -286,13 +290,13 @@ func (p *Pages) bars(r *http.Request, in *struct {
 		if err != nil {
 			return nil, err
 		}
-		joined, err := bars.Join(read, in.Interval, bars.MostBars+1)
+		joined, err := bars.Join(read, interval, bars.MostBars+1)
 		if err != nil {
 			return nil, err
 		}
 		rows = joinedRows(joined)
 	} else {
-		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), asked.start, asked.end, in.Interval, bars.MostBars+1)
+		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), asked.start, asked.end, interval, bars.MostBars+1)
 		if err != nil {
 			return nil, err
 		}
@@ -303,11 +307,11 @@ func (p *Pages) bars(r *http.Request, in *struct {
 	}
 	if len(rows) > bars.MostBars {
 		return nil, refuse.Invalidf("More than %d bars in this period at %d seconds: choose a longer interval or a shorter period",
-			bars.MostBars, in.Interval)
+			bars.MostBars, interval)
 	}
 	// The rows are written last, as the Python writes them.
 	return pyjson.Obj("instrument", instrument, "from", asked.first, "to", asked.last, "timezone", p.Zone.String(),
-		"interval", in.Interval, "columns", barColumns, "through", through, "bars", rows), nil
+		"interval", interval, "columns", barColumns, "through", through, "bars", rows), nil
 }
 
 // ── range bars ──
