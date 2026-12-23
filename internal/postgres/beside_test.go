@@ -183,18 +183,19 @@ func sameKeys[V any](b *beside, what string, ours map[string]V, err error, pytho
 var aMoment = regexp.MustCompile(`\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:\d\d)?|Z)`)
 
 // timeless writes "now" for the moments of this run, and "in ten minutes" for those of ten minutes after: the clock is read
-// by each side on its own.
+// by each side on its own. What it takes for one or the other does not depend on when it is asked: a moment drawn there
+// reads the same on both sides.
 func (b *beside) timeless(text string) string {
+	const longest = 5 * time.Minute // of a sequence of calls
 	return aMoment.ReplaceAllStringFunc(text, func(moment string) string {
 		at, _, err := pytime.Parse(moment)
 		if err != nil {
 			b.t.Fatalf("%s: %v", moment, err)
 		}
-		now := time.Now().Add(time.Second)
-		switch soon := at.Add(-10 * time.Minute); {
-		case at.After(b.began) && at.Before(now):
+		switch after := at.Sub(b.began); {
+		case after > 0 && after < longest:
 			return "now"
-		case soon.After(b.began) && soon.Before(now):
+		case after > 10*time.Minute && after < 10*time.Minute+longest:
 			return "in ten minutes"
 		}
 		return moment
