@@ -180,3 +180,169 @@ class Teller:
         yield "remaking", {}
 
 
+# ── told ──
+
+STORIES = []
+
+
+def story(**told):
+    def keep(tell):
+        STORIES.append((tell, told))
+        return tell
+    return keep
+
+
+def from_a_rule(name="Cross on R60") -> dict:
+    return {
+        "kind": "pine", "script": {"id": CROSS_ID, "version": 1}, "asset": {"provider": "dukascopy", "key": "us100"}, "side": "bid",
+        "bars": {"type": "range", "ticks": 60}, "inputs": [], "alerts": [{"title": "Enter Long", "action": "long"}], "from_rule": {"id": RULE, "name": name},
+    }
+
+
+@story()
+def ended_badly(tell):
+    """How a run that died is told of: where it was, its runner's day and memory, what the kernel stopped."""
+    engine = {"engine_day": "2026-10-13T03:00:00Z", "bars": 23160, "runner_peak_mb": 1640.5}
+    for number, (code, progress, said, kernel) in enumerate((
+            (-9, {"phase": "signals", "day": "2026-10-13", "done": 1, "total": 3, **engine}, "", {**CGROUP, "memory.events": "oom 1\noom_kill 1\n"}),
+            (-6, {"phase": "signals", **engine, "bars": None}, "a line\n", {"memory.events": "oom 3\noom_kill 3\n"}),
+            (-9, {"phase": "days", "total": 4, "done": 0}, "", {"memory.max": "max\n"}), (3, {"phase": "report", "engine_day": "2026-10-13"}, "\n \n", None),
+            (-15, {"phase": "resting", "day": "2026-10-13"}, "one\ntwo\n", {"memory.max": "0\n", "memory.events": "low 0\n"}), (1, None, "x\n" * 9, None),
+            (0, {"phase": "days", "total": 2, "day": "2026-10-14"}, "", None), (0, {}, "no summary", {"memory.events": "oom_kill 1\n"}),
+            (-11, {"phase": "signals", "engine_day": "2026-10-13", "runner_peak_mb": 0.5}, "", None))):
+        yield tell.asks(kind=("pine", "journal")[number % 2], by=(None, AGENT)[number % 2])
+        run = tell.newest()
+        if number == 2:
+            yield tell.loses(run, "progress.json", json.dumps({"phase": "days", "done": 1}))
+            yield "get", {"run": run}
+            yield "state", {"run": run}
+        yield "end", {"run": run, "code": code, "files": {} if progress is None else {"progress.json": json.dumps(progress)}, "said": said, "kernel": kernel}
+        yield "get", {"run": run}
+    yield "cannot_start", {"why": "no such program"}
+    yield tell.asks()
+    yield "get", {"run": tell.newest()}
+
+
+@story(queued=50, kinds={"digest": "digest-1"})
+def cut_and_started_again(tell):
+    """The admin stops while a run is made, others wait and the turbos are measured; then runs made again, cut twice."""
+    olds = []
+    for kind in ("pine", "journal", "raised", "pine"):
+        olds.append((yield from tell.made(kind, code="older")))
+    yield tell.asks("pine")
+    yield tell.asks("pine", AGENT)
+    yield tell.asks("journal")
+    yield "line", {}
+    yield "measure", {"from": "2026-10-13", "to": "2026-10-16"}
+    yield "measure", {"from": "2026-10-13", "to": "2026-10-16"}
+    yield "turbo_model", {}
+    yield tell.loses("20261019-190000-aaaaaa", "settings.json", "{}")  # never a run: it has no request
+    yield "stop", {}
+    yield "turbo_model", {}
+    yield "list", {"offset": 0, "limit": 200}
+    yield "start", {"code": "today"}
+    yield "turbo_model", {}
+    yield "remake_preview", {}
+    yield "remake", {"runs": [*olds, olds[0]]}
+    yield "remaking", {}
+    yield tell.asks("pine")  # it is made before those to be made again
+    yield "stop", {}
+    yield "start", {"code": "today"}
+    yield "remaking", {}
+    yield tell.ends(tell.newest())
+    again = tell.newest()
+    # One that ended as the admin stopped: its status says so, and nobody settled it.
+    yield "stop", {}
+    yield tell.loses(again, "status.json", json.dumps({"state": "done", "created_at": "2026-10-19T20:30:00Z"}))
+    yield "start", {"code": "today"}
+    yield "remaking", {}
+    yield "newest_of", {"run": olds[1]}
+    yield "stop", {}
+    yield tell.loses(tell.newest(), "status.json", json.dumps({"state": "failed", "error": "one\ntwo"}))
+    yield "start", {"code": "tomorrow"}
+    yield "stop_remaking", {}
+    yield from tell.all()
+
+
+@story(queued=50)
+def judged_again_in_turn(tell):
+    """A stress and a model check of a run made again wait for it; and what becomes of them once it failed."""
+    yield from tell.measured()
+    base = yield from tell.made("pine", code="older", turbos="recorded", source=from_a_rule(), changes={})
+    yield "set_reference", {"run": base}
+    made = []
+    for what, more in (("stress", {"kind": "fills"}), ("stress", {"kind": "noise", "by": CLAUDE}), ("model_check", {})):
+        yield what, {"run": base, **more}
+        made.append(tell.newest())
+        yield tell.ends(made[-1], "older")
+    for run in (base, *made):
+        yield "judged", {"run": run}
+    yield "remake", {"stale": True}  # the newest first: the check, before the run it checks
+    yield "remaking", {}
+    yield tell.ends(tell.newest())
+    yield "reference", {"run": base}
+    yield "newest_of", {"run": base}
+    yield "end", {"run": tell.newest(), "code": 1, "files": {}, "said": "it broke\nthere\n"}
+    yield "remaking", {}
+    yield "cancel", {"run": tell.newest()}
+    yield "remaking", {}
+    if tell.busy():
+        yield tell.ends(tell.newest())
+    yield "remaking", {}
+    yield "remake", {"runs": [base]}
+    # On another day the code has changed again: the run that made the base again is made again, and fails.
+    yield "stop", {}
+    yield "start", {"code": "tomorrow"}
+    yield "remake_preview", {}
+    yield "remake", {"stale": True}
+    yield "end", {"run": tell.busy()[-1], "code": -9, "files": {}, "said": ""}
+    yield "remaking", {}
+    for _ in range(4):
+        if tell.busy():
+            yield tell.ends(tell.busy()[-1])
+    yield "remaking", {}
+    yield "newest_of", {"run": base}
+    yield from tell.all()
+
+
+@story(queued=50, workers=2)
+def made_again_badly(tell):
+    """Runs to be made again that cannot be any more: removed, damaged, forgotten."""
+    olds = []
+    for kind in ("pine", "journal", "raised", "pine", "sweep", "pine"):
+        olds.append((yield from tell.made(kind, code="older")))
+    yield "stress", {"run": olds[5], "kind": "fills"}
+    stress = tell.newest()
+    yield tell.ends(stress, "older")
+    yield tell.asks("pine")
+    yield tell.asks("journal")
+    yield "remake", {"runs": [*olds, stress]}  # none of them starts: two runs are made
+    yield "remake", {"runs": [olds[0]]}
+    yield "delete", {"run": olds[0]}
+    yield tell.loses(olds[1], "settings.json", "{")
+    yield tell.loses(olds[2], "request.json", "[1]")
+    yield tell.loses(olds[5], "request.json", "{")
+    busy = tell.busy()
+    yield tell.ends(busy[0])
+    yield "remaking", {}
+    yield tell.asks("pine", AGENT)
+    yield tell.asks("pine")
+    yield "line", {}
+    yield tell.ends(busy[1])
+    yield "remaking", {}
+    yield "stop_remaking", {}
+    yield "remaking", {}
+    while tell.busy():
+        yield tell.ends(tell.busy()[0])
+    yield "remaking", {}
+    yield "stop_remaking", {}
+    yield "remake", {"runs": [olds[3], olds[3]]}
+    yield "delete", {"run": olds[3]}  # removed before the one that makes it again ends
+    if tell.busy():
+        yield tell.ends(tell.busy()[0])
+    yield "remake", {"runs": [olds[4]]}
+    yield "file", {"path": "backtests/remakes.json", "text": None}  # forgotten while its run is made
+    if tell.busy():
+        yield tell.ends(tell.busy()[0])
+    yield "file", {"path": "backtests/remakes.json", "text": "[]"}
+    yield from tell.all()
