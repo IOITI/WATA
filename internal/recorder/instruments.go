@@ -3,7 +3,6 @@ package recorder
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -57,16 +56,19 @@ func turbosNow(ctx context.Context, from search, exchange string, indices *pyjso
 	for index, underlying := range indices.All() {
 		for _, way := range turbo.Directions {
 			candidates, err := from.Candidates(ctx, finder.Search{Exchange: exchange, Underlying: underlying, Direction: way})
-			none := (*finder.NotFound)(nil)
-			switch {
-			case errors.As(err, &none):
-				log.Info(fmt.Sprintf("No turbo to record for %s %s right now: %v", index, way, err))
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if err != nil {
+				switch saxo.Kind(err) {
+				case "NoMarketAvailableException", "NoTurbosAvailableException":
+					log.Info(fmt.Sprintf("No turbo to record for %s %s right now: %v", index, way, err))
+				case saxo.KindFailed:
+					log.Warn(fmt.Sprintf("Turbo search failed for %s %s: %v", index, way, err))
+				default:
+					return nil, err
+				}
 				continue
-			case err != nil && ctx.Err() == nil && saxo.Kind(err) == saxo.KindFailed:
-				log.Warn(fmt.Sprintf("Turbo search failed for %s %s: %v", index, way, err))
-				continue
-			case err != nil:
-				return nil, err
 			}
 			for _, row := range candidates.Rows {
 				if one, is := turboIn(row, candidates.Known, index, underlying, way); is {
