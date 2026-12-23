@@ -21,8 +21,10 @@ Nothing WATA recorded is ever asked: the repository is public. The questions are
 
 import dataclasses
 import datetime
+import importlib
 import json
 import os
+import pkgutil
 import platform
 import random
 import sys
@@ -154,7 +156,8 @@ def raised(function: Callable, *arguments):
 
 
 def load() -> list[Subject]:
-    """Every subject, by package and name."""
-    from conformance.reference import credentials, documents, logs, moments, numbers, randomness, settings, trading  # noqa: F401  (each registers its own)
-
+    """Every subject, by package and name: each module of this folder registers its own as it is imported."""
+    for module in pkgutil.iter_modules(__path__):
+        if not module.name.startswith("__"):
+            importlib.import_module(f"{__name__}.{module.name}")
     return sorted(SUBJECTS, key=lambda subject: (subject.package, subject.name))

@@ -20,23 +20,28 @@ var (
 	// What Python's standard library answers. It knows nothing of WATA.
 	python = []string{"pynum", "pyrand", "pyjson", "pytext", "pytime"}
 	// WATA's own knowledge: computed from what it is given, with no network, no database, no process.
-	domain = []string{"market", "rules", "disk"}
+	domain = []string{"market", "rules", "disk", "bars", "turbo", "message"}
 	// How a program is set up, and the outside it talks to.
-	ground = []string{"config", "logging", "vault", "postgres", "rabbit"}
-	// One per container. None knows another, and nothing but a program knows one.
-	services = []string{}
+	ground = []string{"config", "logging", "vault", "postgres", "rabbit", "schema", "process", "saxo", "capital", "telegram"}
+	// What several programs do with both: a Pine script run, an order sent and followed, a backtest.
+	work = []string{"history", "pine", "broker", "backtest", "research"}
+	// One per container, and what the admin alone is made of. None knows another, and nothing but a program knows one.
+	services = []string{
+		"webserver", "trader", "monitor", "watchlist", "scheduler", "notifier", "recorder", "feed", "engine", "control",
+		"admin", "release",
+	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{"reference", "postgres/postgrestest", "architecture", "tools/programs"}
 )
 
-// outside says which package alone may import a library, so that changing one is that package's business.
+// outside says which packages alone may import a library, so that changing one is their business.
 var outside = map[string]string{
 	"github.com/jackc/pgx/v5":         "postgres",
 	"github.com/rabbitmq/amqp091-go":  "rabbit",
 	"github.com/santhosh-tekuri/":     "schema",
-	"github.com/coder/websocket":      "stream",
-	"github.com/anthropics/":          "agent",
-	"github.com/modelcontextprotocol": "mcpserver",
+	"github.com/coder/websocket":      "saxo capital",
+	"github.com/anthropics/":          "admin/agent",
+	"github.com/modelcontextprotocol": "admin",
 }
 
 // What a computation has no use for.
@@ -90,7 +95,7 @@ func TestEachPackageKnowsOnlyWhatStandsUnderIt(t *testing.T) {
 	for _, one := range packages(t) {
 		name := inside(one.ImportPath)
 		program := strings.HasPrefix(one.ImportPath, module+"cmd/")
-		if name != "" && !of(name, slices.Concat(python, domain, ground, services, apart)) {
+		if name != "" && !of(name, slices.Concat(python, domain, ground, work, services, apart)) {
 			t.Errorf("internal/%s is in no layer: name it in the one it belongs to", name)
 		}
 		if slices.Contains(vague, path.Base(one.ImportPath)) || slices.Contains(vague, one.Name) {
@@ -109,6 +114,8 @@ func TestEachPackageKnowsOnlyWhatStandsUnderIt(t *testing.T) {
 				t.Errorf("internal/%s imports internal/%s: it knows nothing of WATA", name, known)
 			case of(name, domain) && !of(known, slices.Concat(python, domain)):
 				t.Errorf("internal/%s imports internal/%s: it computes from what it is given", name, known)
+			case of(name, ground) && of(known, work):
+				t.Errorf("internal/%s imports internal/%s, which stands on it", name, known)
 			case of(known, services) && !program && strings.Split(name, "/")[0] != strings.Split(known, "/")[0]:
 				t.Errorf("%s imports internal/%s: a service is known by its program alone", one.ImportPath, known)
 			}
@@ -133,7 +140,7 @@ func TestALibraryIsKnownByOnePackage(t *testing.T) {
 			for library, owner := range outside {
 				if strings.HasPrefix(imported, library) {
 					found = true
-					if name := inside(one.ImportPath); !of(name, []string{owner}) {
+					if name := inside(one.ImportPath); !of(name, strings.Fields(owner)) {
 						t.Errorf("%s imports %s, which internal/%s alone knows", one.ImportPath, imported, owner)
 					}
 				}
