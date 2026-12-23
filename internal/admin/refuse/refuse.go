@@ -15,7 +15,6 @@ const (
 	NotPossible                 // not in the state the request needs
 	NotFound                    // nothing has that name
 	Unavailable                 // another service of WATA could not be reached, or refused
-	NoDatabase                  // PostgreSQL could not be reached, or refused the query
 )
 
 // Error is a refusal.

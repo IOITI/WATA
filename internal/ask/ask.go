@@ -5,7 +5,6 @@ package ask
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -153,8 +152,18 @@ func (w watched) Read(p []byte) (int, error) {
 // Read gives the value of an answer's JSON.
 func (a *Answer) Read() (any, error) { return pyjson.Unmarshal(a.Body) }
 
-// Into reads an answer's JSON into a struct.
-func (a *Answer) Into(value any) error { return json.Unmarshal(a.Body, value) }
+// Object gives the object of an answer's JSON.
+func (a *Answer) Object() (*pyjson.Object, error) {
+	value, err := a.Read()
+	if err != nil {
+		return nil, err
+	}
+	object, is := value.(*pyjson.Object)
+	if !is {
+		return nil, fmt.Errorf("the answer of %s is no object", a.address)
+	}
+	return object, nil
+}
 
 // Refused is an answer that is no success, as an error.
 type Refused struct {
