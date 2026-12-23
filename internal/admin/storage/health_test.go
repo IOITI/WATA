@@ -58,7 +58,7 @@ func TestWhatTheMadeUpCasesDoNotMeet(t *testing.T) {
 	if sampleNear(aDayLate, at) == nil || sampleNear(aDayLate, at.Add(-time.Second)) != nil {
 		t.Error("a sample a day after is the last one taken")
 	}
-	put(t, folder, "disk/latest.json", `{"at":"2026-11-16T01:00:00+00:00"}`)
+	put(t, folder, "disk/latest.json", aSampleOfElevenHoursAgo)
 	if entry, _ := watch.Health(t.Context()); entry.Status != health.Warning {
 		t.Error("a stopped timer is a warning", entry)
 	}
@@ -77,7 +77,7 @@ func TestAStoppedTimerIsSaidOnTelegram(t *testing.T) {
 	watch := watching(folder, time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC))
 	var told []string
 	watch.Notify = func(_ context.Context, text string) error { told = append(told, text); return nil }
-	put(t, folder, "disk/latest.json", `{"at":"2026-11-16T01:00:00+00:00"}`)
+	put(t, folder, "disk/latest.json", aSampleOfElevenHoursAgo)
 	for range 2 {
 		if err := watch.Tick(t.Context()); err != nil {
 			t.Fatal(err)
@@ -87,3 +87,5 @@ func TestAStoppedTimerIsSaidOnTelegram(t *testing.T) {
 		t.Error(told)
 	}
 }
+
+const aSampleOfElevenHoursAgo = `{"at":"2026-11-16T01:00:00+00:00","filesystems":[{"total":96000000000,"available":40000000000,"wata":true}]}`
