@@ -161,7 +161,7 @@ func (r *recorder) describe(ctx context.Context, one capital.Instrument) error {
 func (r *recorder) setStatus(epic, status string) {
 	of := r.followed[epic]
 	r.mu.Lock()
-	at := time.Now()
+	at := received()
 	before := of.status
 	of.status, of.statusAt = &status, at
 	if status != capital.Tradeable && (before == nil || *before == capital.Tradeable) {

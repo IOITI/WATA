@@ -13,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -196,4 +197,21 @@ func TestADatabaseThatHangsAtTheStopIsNotWaitedForLong(t *testing.T) {
 			t.Errorf("after %s: %s", w.now(), last)
 		}
 	})
+}
+
+func TestAQuoteIsInTheSameTenSecondsInItsFileAsInItsBar(t *testing.T) {
+	const ten = bars.Seconds * time.Second
+	for _, after := range []time.Duration{0, 1, 100 * time.Microsecond, ten - 100*time.Microsecond, ten - time.Microsecond, ten - 10, ten - 1, ten} {
+		synctest.Test(t, func(t *testing.T) {
+			r := newRecorder(capital.Settings{Instruments: []capital.Instrument{{Epic: "US100", Label: "us100"}}}, slog.New(slog.DiscardHandler))
+			r.live, r.quotes = newPublisher(nil, r.log), newQuoteFiles(t.TempDir(), 0, r.log)
+			time.Sleep(after)
+			r.take(capital.Quote{Epic: "US100", Bid: 1, Ask: 2})
+			rx, _, _ := strings.Cut(string(r.quotes.taken()[0].lines), ",")
+			sent, err := strconv.ParseInt(rx, 10, 64)
+			if begins := r.followed["US100"].forming.bar.Start; err != nil || sent/10_000*10 != begins || begins != 946_684_800+int64(after/ten)*10 {
+				t.Errorf("received %v after the start of ten seconds: %s in the files, in the bar of %d (%v)", after, rx, begins, err)
+			}
+		})
+	}
 }

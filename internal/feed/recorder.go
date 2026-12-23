@@ -148,6 +148,10 @@ func newRecorder(settings capital.Settings, log *slog.Logger) *recorder {
 	return r
 }
 
+// received is now, as what Capital.com sends is stamped: to the microsecond. The last nanoseconds of ten seconds would be in
+// the next ones once written from a float, and a quote is in the same ten seconds in its file as in its bar.
+func received() time.Time { return time.Now().Truncate(time.Microsecond) }
+
 // seconds is a moment as Python's clock gives it, from which everything written of the quotes is counted.
 func seconds(at time.Time) float64 { return float64(at.UnixNano()) / 1e9 }
 
@@ -164,7 +168,7 @@ func (r *recorder) take(q capital.Quote) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	// Stamped here, where the bars are closed too: the ten seconds that are over have every quote stamped before their end.
-	at := time.Now()
+	at := received()
 	rx := milliseconds(at)
 	r.builder.Quoted(q.Epic, quote, at)
 	bar := of.forming.take(bars.StartOf(at), quote)

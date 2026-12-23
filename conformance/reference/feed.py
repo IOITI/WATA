@@ -481,7 +481,7 @@ def a_script(draw, number: int) -> dict:
         if draw.random() < 0.6:
             acts.append({"at": at, "what": "nothing", "path": path, "content": ""})
 
-    return {
+    script = {
         "how": "whole" if number == 0 else "briefly" if short else "by fifties",
         "starts": starts, "lasts": lasts, "environment": draw.choice(("demo", "live")), "instruments": instruments,
         "minutes": draw.random() < 0.7, "day_files": draw.random() < 0.7, "quote_files": draw.random() < 0.8, "months": draw.choice((0, 0, 1, 6)),
@@ -497,6 +497,27 @@ def a_script(draw, number: int) -> dict:
         "first_bars": [draw.choice((None, int(starts) - draw.randrange(5 * DAY), int(starts))) for _ in instruments],
         "before": before, "acts": acts, "looks": sorted(round(draw.uniform(0, lasts), 2) + 0.00077 for _ in range(4)),
     }
+    return script | for_certain(script, number % 24, today)
+
+
+def for_certain(script: dict, number: int, today) -> dict:
+    """What luck may leave out of the few scripts that are kept, one thing a script."""
+    every, label = {"from": -5.00027, "until": 90_000.0, "takes": 0.0, "text": "it failed"}, script["instruments"][0][1]
+    quotes, whole = f"capital/quotes/{label}", member("rx_ms,t_ms,bid,ask\n1,,1.0,2.0\n")
+    longer, never = {"lasts": 99.12013, "alert_after": 31, "faults": []}, {"from": -1.0, "since": None, "connections": 0, "last_break": None, "answers": {}}
+    return {
+        1: lambda: {"quote_files": True, "before": [a_file(f"{quotes}/{day}", whole) for day in (f"{today}.csv.gz", f"{today}.csv.gz.part", f"{today}.csv.gz.final.part")], "acts": []},
+        2: lambda: {**longer, "quotes": [], "refused": [{"from": every["from"], "until": every["until"], "code": "error.invalid.details"}]},
+        4: lambda: {**longer, "quotes": script["quotes"][:2], "stream": [never], "refused": []},
+        5: lambda: {**longer, "quotes": script["quotes"][:2], "stream": [never, {**never, "from": 20.00037, "last_break": f"said {HUSHED}"}], "refused": []},
+        6: lambda: {"quote_files": True, "before": [{"what": "a folder", "path": f"{quotes}/{today - timedelta(days=3)}.csv.gz.part", "content": ""}], "acts": []},
+        8: lambda: {**longer, "minutes": True, "instruments": [*script["instruments"][:1], ["GOLD", "gold"]], "faults": [{**every, "whom": "rest", "kind": "capital"}]},
+        9: lambda: {"faults": [{**every, "whom": "rest", "kind": "refused"}]},
+        10: lambda: {"lasts": 2.12013, "faults": [{**every, "whom": "rest", "takes": 5.0, "kind": ""}], "quotes": script["quotes"][:1], "acts": []},
+        11: lambda: {"starts": script["starts"] // 10 * 10 + 5.25, "day_files": True, "days_kept": 3, "faults": [{**every, "from": 3500.00027, "until": 3700.00027, "whom": "store", "takes": 7.0, "kind": ""}]},
+        13: lambda: {"day_files": True, "days_kept": 3, "faults": [], "acts": [], "before": [
+            a_file(f"capital/bars/{name}/{day}.csv.gz", whole) for name in (label, "gone") for day in (today - timedelta(days=9), today - timedelta(days=3), "1999-13-01")]},
+    }.get(number, dict)()
 
 
 @answers(FEED, "recorded", count=24)
