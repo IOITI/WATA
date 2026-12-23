@@ -347,6 +347,9 @@ func (f *Finder) wants(row *pyjson.Object) bool {
 	return now.Open() && f.wanted.InRange(now.Bid)
 }
 
+// InBand says whether a bid is one the operator buys turbos at.
+func (f *Finder) InBand(bid float64) bool { return f.wanted.InRange(bid) }
+
 // withTerms gives rows with how each turbo is traded beside its quote. What Saxo does not say, or refuses, is left out.
 func (f *Finder) withTerms(ctx context.Context, s Search, rows []*pyjson.Object, groups []group) ([]*pyjson.Object, error) {
 	told, err := f.together(ctx, s, groups, "Uic", theTerms, "Failed to load candidate details: ")

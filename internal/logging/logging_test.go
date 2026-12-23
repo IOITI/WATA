@@ -398,3 +398,15 @@ func saidOnStderr(t *testing.T, meanwhile func()) string {
 	}
 	return string(content)
 }
+
+func TestACommandSaysOnTheTerminalWhatIsWrongAlone(t *testing.T) {
+	var out strings.Builder
+	log := OnTerminal(&out, "%(levelname)s %(name)s: %(message)s")
+	log.Secrets.Register("saxo.account_key", "Zq3xKey9AccountT0")
+	log.Info("Asked.")
+	Named(log.Logger, "src.trade.async_services").Warn("No instruments found. {'AccountKey': 'Zq3xKey9AccountT0'}")
+	want := "WARNING src.trade.async_services: No instruments found. {'AccountKey': '***'}\n"
+	if out.String() != want {
+		t.Errorf("%q, want %q", out.String(), want)
+	}
+}
