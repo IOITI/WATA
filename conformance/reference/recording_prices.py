@@ -115,7 +115,7 @@ def underlyings(draw, count):
                "found": [an_instrument(one) for one in found], "asked": asked, "said": lines}
 
 
-@answers(RECORDER, "sets", count=40)
+@answers(RECORDER, "sets", count=32)
 def sets(draw, count):
     """What is recorded, search after search and day after day."""
     from src.price_recorder import instruments
@@ -123,9 +123,9 @@ def sets(draw, count):
     def some(role, most):
         return [instruments.Instrument(uic=draw.randint(1, 30), asset_type=draw.choice(KINDS[:2]), role=role, symbol=draw.choice("abcd")) for _ in range(draw.randint(0, most))]
 
-    for _ in range(count):
+    for index in range(count):
         day = [datetime.date(2026, 12, 18)]
-        most, fixed = draw.choice((3, 8, 150)), some("underlying", 3)
+        most, fixed = draw.choice((3, 8, 150)) if index else 150, some("underlying", 3)
         steps = []
         with lines_of(OF_INSTRUMENTS) as lines:
             kept = instruments.RecordingSet(most, today=lambda: day[0])
@@ -133,6 +133,8 @@ def sets(draw, count):
             for number in range(draw.choice((2, 5))):
                 day[0] += datetime.timedelta(days=draw.random() < 0.25)
                 began, found = kept.start_new_day_if_needed(), some("turbo", draw.choice((3, 12)))
+                if index == 0 and number == 1:  # more than one subscription holds
+                    found = [instruments.Instrument(uic=uic, asset_type=KINDS[0], role="turbo") for uic in draw.sample(range(1, 400), 115)]
                 at = 1_797_000_000 + draw.choice((number, number // 2)) * 300
                 added = kept.add_turbos(found, datetime.datetime.fromtimestamp(at, datetime.timezone.utc))
                 fields = draw.choice((("Quote",), ("Quote", "PriceInfoDetails")))
@@ -181,11 +183,22 @@ def volumes(draw, count):
 
 # When a recorder is started, by Paris: in the day, near the end of the trading hours, before midnight, of a weekend.
 IN_THE_DAY = ("2026-12-18T09:59:51+00:00", "2026-12-18T14:30:04+00:00", "2026-07-15T08:12:00+00:00")
-STARTS = {"evening": ("2026-12-17T20:53:12+00:00",), "midnight": ("2026-12-17T22:57:05+00:00", "2026-06-30T21:56:42+00:00"), "weekend": ("2026-12-19T10:00:07+00:00", "2026-12-20T22:56:41+00:00")}
+STARTS = {"evening": ("2026-12-17T20:53:12+00:00",), "days": ("2026-12-17T19:40:12+00:00",), "midnight": ("2026-12-17T22:57:05+00:00", "2026-06-30T21:56:42+00:00"), "weekend": ("2026-12-19T10:00:07+00:00", "2026-12-20T22:56:41+00:00")}
 # What each life is about. Whatever may happen on the way happens to any of them.
-PLOTS = ("calm", "away", "volume", "silent", "midnight", "refused", "lost", "many", "hangs", "evening", "nothing", "back", "weekend", "deaf", "slow", "short", "cut")
+PLOTS = ("calm", "away", "volume", "silent", "midnight", "refused", "lost", "many", "hangs", "evening", "nothing", "back", "weekend", "deaf", "slow", "short", "cut", "days")
 WRITES = ["bars", "coverage"]
 UPKEEP = ["months", "describes", "drops"]
+
+
+class Steady(Hurried):
+    """The same clock, each of its moments a whole tenth of a millisecond: the ten thousand waits of a day, added up, would drift."""
+
+    def __init__(self):
+        super().__init__()
+        self._clock_resolution = 1e-4
+
+    def time(self):
+        return round(self.now, 4)
 
 
 def a_quote(draw, price):
@@ -210,14 +223,16 @@ def a_life(draw, plot):
     """How a recorder is set, and what happens to it: all moments are milliseconds since its start, none that of something else."""
     every = 300 if plot == "lost" else draw.choice((30, 60)) if plot in ("midnight", "many") else draw.choice((30, 60, 60, 300))
     seconds = {"lost": 4300, "silent": 700, "volume": 620, "short": 420, "weekend": 400, "midnight": 160, "many": 160}.get(plot, 0) + draw.choice((90, 160, 330))
+    if plot == "days":  # an evening, a night, a day and the beginning of the next
+        every, seconds = 3600, 101000
     section = {"enabled": True, "refresh_interval_seconds": every, "alert_after_seconds": draw.choice((30, 60, 120)),
-               "record_volume": plot in ("volume", "short", "midnight") or draw.random() < 0.5}
+               "record_volume": plot in ("volume", "short", "midnight", "days") or draw.random() < 0.5}
     if plot == "many" or draw.random() < 0.1:
         section["max_instruments"] = draw.choice((3, 4, 5) if plot == "many" else (1, 3, 4))
     if plot == "back" or draw.random() < 0.6:
         section["retention_months"] = draw.choice((3, 12) if plot == "back" else (0, 3, 12))
     hours = draw.choice(({"trading_start_hour": 8, "trading_end_hour": 22}, {"trading_start_hour": 2, "trading_end_hour": 16, "timezone": "America/New_York"},
-                         {"trading_start_hour": 9, "trading_end_hour": 21}, *([{}] if plot != "midnight" else [])))
+                         {"trading_start_hour": 9, "trading_end_hour": 21}, *([{}] if plot != "midnight" else [])) if plot != "days" else ({"trading_start_hour": 8, "trading_end_hour": 22},))
     settings = {"trade.config.price_recorder": section, "trade.config.general.timezone": "Europe/Paris", "trade.rules": [
         {"rule_type": "market_hours", "rule_config": hours}, {"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": draw.choice(([], [], ["15/07/2026", "25/12/2026"]))}}]}
 
@@ -269,10 +284,16 @@ def a_life(draw, plot):
         kind = draw.choice((*KINDS, "CfdOnIndex")) if plot != "many" else KINDS[number % 2]
         uics = {"CfdOnIndex": [4910], "StockIndex": [4911]}.get(kind, [50000 + one for one in draw.sample(range(1, 9), draw.choice((1, 3, 6)) if plot != "many" else 8)]) + draw.choice(([], [], [], [None]))
         trains.append({"from": round(begins * ends / 10) * 10 + (2, 3, 4, 6, 7)[number], "until": round(draw.choice((1.0, 1.0, 0.7)) * ends), "step": step, "type": kind, "uics": uics, "first": draw.randrange(9)})
+    if plot == "days":  # the volume is not told once the market is closed, no turbo is quoted before it has been open for some minutes, and its index never
+        windows, short = [], [[5400005, 6000005]]
+        finds, follows = [{**one, "found": list(range(7)), "kind": "", "text": ""} for one in finds], [{**one, "tells": False} for one in follows]
+        trains = [{"from": begins + 10 * (kind == KINDS[1]) + 2, "until": until, "step": 9000, "type": kind, "uics": list(range(50001, 50008)), "first": 0}
+                  for begins, until in ((0, 4600000), (41340000, 85000000)) for kind in KINDS[:2]]
     return {
-        "began": draw.choice(STARTS.get(plot, IN_THE_DAY)), "lasts": ends + 5 + draw.randrange(900) * 10, "settings": settings, "pool": pool, "underlyings": draw.choice(([7], [7], [7, 8], [])) if plot != "nothing" else [],
+        "began": draw.choice(STARTS.get(plot, IN_THE_DAY)), "lasts": ends + 5 + draw.randrange(900) * 10, "settings": settings, "pool": pool, "underlyings": draw.choice(([7], [7], [7, 8], [])) if plot not in ("nothing", "days") else [7] if plot == "days" else [],
         "before": some(3) + draw.choice(([], [7])) if plot in ("back", "many") or draw.random() < 0.2 else [], "finds": finds, "follows": follows, "windows": windows, "short": short,
-        "shapes": shapes, "trains": trains, "writes": draw.choice((0, 10, 30)), "dropped": ["price_bar_10s_2025_11", "price_volume_2025_11"] if plot == "back" or draw.random() < 0.5 else []}
+        "shapes": shapes, "trains": trains, "writes": draw.choice((0, 10, 30)),
+        "dropped": ["price_bar_10s_2025_11", "price_volume_2025_11"][:2 if plot == "back" else draw.choice((0, 0, 1, 2))]}
 
 
 class Around:
@@ -419,7 +440,7 @@ def lives(draw, count):
                 await asyncio.gather(*quotes, return_exceptions=True)
             return around
 
-        with contextlib.closing(Hurried()) as loop:
+        with contextlib.closing(Steady()) as loop:
             around = loop.run_until_complete(lived())
         written = around.written
         # What is written is long: each forty lines of it by what they come to.

@@ -302,7 +302,7 @@ func TestVolumesAsPython(t *testing.T) {
 			may := func(of key) bool { return slices.Contains(step.May, of.uic) }
 			switch step.Do {
 			case "note":
-				total, is := volumeIn(objectOf(t, step.Row))
+				total, is := VolumeIn(objectOf(t, step.Row))
 				if is != step.Read {
 					return reference.Different(step.Row, is, step.Read)
 				}

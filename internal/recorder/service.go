@@ -2,8 +2,7 @@
 // follow, made into ten-second bars in the database, for the backtests to come.
 //
 // It is switched on by the operator, and stands on its own: it has its own stream and its own connections to the database,
-// and no trading service calls it or waits for it. Beside it, three commands run by hand: one writes what was recorded as a
-// file, and two ask Saxo what it quotes and what it takes as orders, without ever ordering.
+// and no trading service calls it or waits for it. The commands run by hand beside it are in the package prices.
 package recorder
 
 import (

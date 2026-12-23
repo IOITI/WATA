@@ -132,7 +132,7 @@ func (r *recorder) take(_ context.Context, told stream.Prices) error {
 		}
 		r.builder.Quoted(of, quote, at)
 		// Of an instrument that quotes alone: a total sent with a closed market is the day before's.
-		if total, is := volumeIn(row); r.counts && is {
+		if total, is := VolumeIn(row); r.counts && is {
 			r.volumes.note(of, total, at)
 		}
 	}
@@ -275,7 +275,7 @@ func sayRemoved(log *slog.Logger, most, removed int) {
 // fields are what is asked of Saxo: the quotes, and the volume while it is wanted. mu is held.
 func (r *recorder) fields() []string {
 	if r.counts {
-		return []string{"Quote", volumeFields}
+		return []string{"Quote", VolumeFields}
 	}
 	return []string{"Quote"}
 }
