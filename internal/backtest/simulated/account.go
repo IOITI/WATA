@@ -304,6 +304,9 @@ func (a *Account) enter(event *Event, decided float64) {
 			// The entry failed, and the signal still turned the other way: what is held is sold.
 			sold = append(sold, a.sellHeld(event, purchase.left)...)
 		}
+		if failed.rule == FundsRefused {
+			failed.reason = fundsRefused(purchase.refusals, a.cash) // the cash said is what the sale above left
+		}
 		signal := a.note(event, decided, failed.fate, failed.rule, failed.reason)
 		signal.Sold, signal.Looked, signal.Selection, signal.Refusals = sold, choice.looked(), choice.candidates, failed.refusals
 		a.freeAt = max(purchase.left, a.freeAt)
@@ -538,7 +541,7 @@ func (a *Account) order(p *purchase) *failure {
 			fewer = rules.NextAmount(p.units, sized)
 		}
 		if fewer <= 0 {
-			failed := &failure{fate: Failed, rule: FundsRefused, reason: fundsRefused(p.refusals, a.cash)}
+			failed := &failure{fate: Failed, rule: FundsRefused}
 			if attempt > 1 {
 				failed.refusals = p.refusals
 			}
