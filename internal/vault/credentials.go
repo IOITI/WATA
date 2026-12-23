@@ -6,11 +6,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
-	"github.com/IOITI/wata/internal/pytime"
 )
 
 // The names of the credentials.
@@ -57,8 +55,8 @@ func (p Part) most(characters int) Part {
 	return p
 }
 
-// saxoReaders are the services that log in to Saxo: its apps and its tokens are sealed for them.
-var saxoReaders = []string{"trader", "position_monitor", "watchlist_manager", "price_recorder"}
+// SaxoReaders are the services that log in to Saxo: its apps, its tokens and the codes of its logins are sealed for them.
+var SaxoReaders = []string{"trader", "position_monitor", "watchlist_manager", "price_recorder"}
 
 func token() Part {
 	return part("token", "Token", true, `^[A-Za-z0-9_-]{24,128}$`, "24 to 128 letters, digits, - and _")
@@ -66,7 +64,7 @@ func token() Part {
 
 func saxoApp(environment string) Credential {
 	return Credential{
-		Name: "saxo." + environment + ".app", Label: "Saxo " + environment + " app", Readers: saxoReaders,
+		Name: "saxo." + environment + ".app", Label: "Saxo " + environment + " app", Readers: SaxoReaders,
 		Parts: []Part{
 			part("app_key", "App key", false, `^[A-Za-z0-9]{16,64}$`,
 				"the app's key, as Saxo's developer portal shows it: letters and digits"),
@@ -236,27 +234,4 @@ func PublicOf(name string, value *pyjson.Object) *pyjson.Object {
 		public.Set("host", host)
 	}
 	return public
-}
-
-// graces are how long the token before a rotation is still accepted: TradingView's alerts are changed by hand, one by
-// one, and the services that send the internal token are restarted in a few minutes.
-var graces = map[string]time.Duration{WebhookToken: time.Hour, InternalToken: 15 * time.Minute}
-
-// Accepted are the tokens the web server takes at a moment: the current one, and the one before for a while after a
-// rotation.
-func Accepted(name string, value *pyjson.Object, now time.Time) []string {
-	current, _ := value.Get("token").(string)
-	if current == "" {
-		return nil
-	}
-	tokens := []string{current}
-	previous, _ := value.Get("previous").(string)
-	rotated, _ := value.Get("rotated_at").(string)
-	if previous != "" && rotated != "" {
-		at, aware, err := pytime.Parse(rotated)
-		if since := now.Sub(at); err == nil && aware && since >= 0 && since < graces[name] {
-			tokens = append(tokens, previous)
-		}
-	}
-	return tokens
 }
