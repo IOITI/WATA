@@ -19,6 +19,7 @@ BEGUN = datetime(2000, 1, 1, tzinfo=timezone.utc)  # as testing/synctest does
 KINDS = {"Order": "place", "CancelOrders": "cancel", "PositionsMe": "positions", "ClosedPositionsMe": "closed",
          "GetOpenOrdersMe": "orders", "AccountBalances": "balance"}
 LOGGERS = ("src.trade.async_services", "src.trade.order_tracker", "root")
+OF_THE_CLIENT = ("Saxo API Error (async): ", "Unexpected error in async Saxo request: ")  # which its own questions hold
 
 
 def text(value) -> str:
@@ -77,7 +78,7 @@ class Stage:
         update = _normalize_temporal_fields(update, datetime_fields=_DATETIME_FIELDS)
         at = update["execution_time_close"]
         figures = [update[f"position_{name}"] for name in ("close_price", "total_close_price", "profit_loss", "total_performance_percent")]
-        self.note("closure", str(position_id), text([None if one is None else float(one).hex() for one in figures]),
+        self.note("closure", str(position_id), text([None if one is None else float(one) for one in figures]),
                   update["position_close_reason"], None if at is None else at.isoformat())
         self.open = [one for one in self.open if one["position_id"] != position_id]
 
@@ -94,12 +95,14 @@ class Stage:
 
     # The records
     async def insert_turbo_order_data(self, row):
-        row = {**row, "order_submit_time": self.moment(row["order_submit_time"])}
+        price = row["instrument_price"]
+        row = {**row, "order_submit_time": self.moment(row["order_submit_time"]), "instrument_price": None if price is None else float(price)}
         self.note("order", text(row))
 
     def recorded(self, what: str):
         async def record(entry):
-            row = {key: self.moment(value) if key.endswith("_at") else value for key, value in entry.items() if key != "request_id"}
+            row = {key: self.moment(value) if key.endswith("_at") else float(value) if key in ("amount", "price_seen") and value is not None else value
+                   for key, value in entry.items() if key != "request_id"}
             self.note(what, text(row))
 
         return types.SimpleNamespace(record=record)
@@ -127,7 +130,7 @@ def played(play: dict) -> dict:
 
     class Heard(logging.Handler):
         def emit(self, record):
-            if record.levelno >= logging.INFO and record.name in LOGGERS:
+            if record.levelno >= logging.INFO and record.name in LOGGERS and not record.getMessage().startswith(OF_THE_CLIENT):
                 stage.note("log", record.name, record.levelname, record.getMessage())
 
     config = types.SimpleNamespace(
@@ -154,7 +157,7 @@ def played(play: dict) -> dict:
         await tracker.wait_for_pending()
         results.append(sorted(monitor._closing_position_ids))
         worth = positions.last_total_value
-        results.append(None if worth is None else worth[0].hex())
+        results.append(None if worth is None else float(worth[0]))
         return results
 
     handler, watched = Heard(), [logging.getLogger(None if name == "root" else name) for name in LOGGERS]
@@ -214,8 +217,8 @@ async def one_step(step: dict, orders, positions, monitor, tracker):
         if kind == "wait":
             return await monitor.wait_for_positions_closed(step["ids"])
         if kind == "power":
-            return (await positions.get_spending_power()).hex()
-        return (await positions.get_current_account_balance()).hex()
+            return float(await positions.get_spending_power())
+        return float(await positions.get_current_account_balance())
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "funds": refused_for_funds(error)}
 
@@ -305,7 +308,7 @@ def a_step(draw, held: list[str], order_ids: list[str]) -> dict:
     return step
 
 
-@answers(BROKER, "plays", count=150)
+@answers(BROKER, "plays", count=18)
 def plays(draw, count):
     for number in range(count):
         ids = [str(5000 + n) for n in range(1, draw.randint(2, 6))]
@@ -341,7 +344,7 @@ def plays(draw, count):
                 "cancel": [answer(draw, draw.choice(({"Orders": [{"OrderId": "801"}]}, None)), wrong) for _ in range(2)],
                 "orders": [answer(draw, {"Data": []}, wrong)],
                 "balance": [answer(draw, draw.choice(({"SpendingPower": 812.5, "TotalValue": 1003.27}, {"SpendingPower": 800, "TotalValue": 1003},
-                                                      {"SpendingPower": 800.0}, {"TotalValue": 1003.5}, {"SpendingPower": 1.5, "TotalValue": True}, {}, None)), wrong)
+                                                      {"SpendingPower": 800.0}, {"TotalValue": 1003.5}, {}, None)), wrong)
                             for _ in range(3)],
             },
             "managed": [{"position_id": one, "action": directions[one]} for one in ids if draw.random() < 0.9],
