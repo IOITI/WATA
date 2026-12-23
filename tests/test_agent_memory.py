@@ -49,6 +49,13 @@ def actions(memory):
 
 # ── the store ──
 
+def test_a_change_is_read_back_whatever_separators_its_text_holds(memory):
+    body = "One line\u2028another\u0085a third."
+    memory.save(OPERATOR, "separators", **{**LESSON, "body": body})
+    [line] = memory.history()
+    assert line["name"] == "separators" and line["after"]["body"] == body
+
+
 def test_an_entry_is_saved_changed_from_the_revision_read_and_forgotten_each_change_journaled(memory):
     saved, created = memory.save(AGENT, "range-ticks", **LESSON)
     with pytest.raises(InvalidRequest, match="read it first"):

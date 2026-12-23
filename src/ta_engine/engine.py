@@ -174,6 +174,8 @@ class RuleRun:
     milliseconds: int | None = None
     retry_at: float = 0.0
     run_key: tuple = ()
+    # What its load told the runner to keep of its runs (``reads_of``): the rest is left out of every run since.
+    reads: dict | None = None
     # The runner it was loaded on.
     slot: RunnerSlot | None = None
     # When it was last given its bars: the shadow rule given them longest ago goes first.
@@ -192,6 +194,23 @@ class RuleRun:
     # When its new bars stopped continuing its run, and why (FOR_HEAP...): none while they continue, or never did.
     whole_since: float | None = None
     whole_for: str | None = None
+
+
+def _reads(rule: EngineRule) -> dict:
+    """What a rule reads of its script's runs: all the runner keeps and answers of them."""
+    return reads_of(rule.rule, (rule.source, *(entry["source"] for entry in rule.libraries)))
+
+
+def _reads_more(rule: EngineRule, run: RuleRun) -> bool:
+    """
+    Whether a rule now reads something its runner was told to leave out of its runs: an alert mapped since, its
+    script's alert() calls, a plot for its confidence. It would raise nothing until its next load.
+    """
+    if not run.loaded or run.reads is None:
+        return False
+    wanted = _reads(rule)
+    return (not set(wanted["alerts"]) <= set(run.reads["alerts"])
+            or any(wanted[name] and not run.reads[name] for name in ("alert_calls", "plots")))
 
 
 @dataclass
@@ -454,12 +473,12 @@ class Engine:
                 run.rule, run.state, run.detail = rule, OFF, None
                 continue
             moved = run.slot is not None and run.slot is not self._slot_for(rule.mode)
-            if rule.run_key != run.run_key or run.rule.mode == OFF or moved:
-                # Another runner (shadow to live, or back): loaded again there, from its history.
+            if rule.run_key != run.run_key or run.rule.mode == OFF or moved or _reads_more(rule, run):
+                # Another runner (shadow to live, or back), or an alert it did not read: loaded again, from its history.
                 await self._unload(run)
                 self._runs[rule_id] = RuleRun(rule=rule)
             else:
-                # A new name, mode or mapping of the alerts: what runs stays as it is.
+                # A new name, a new mode on its runner, or other actions for the alerts it reads: what runs stays.
                 run.rule = rule
 
     async def _unload(self, run: RuleRun) -> None:
@@ -660,7 +679,7 @@ class Engine:
             "continued": continued,
             # All the runner keeps and answers of the rule's runs: the alerts it maps, and its plots only if it
             # reads one. A script may raise an alert at every bar and draw twenty plots for five alerts read.
-            "reads": reads_of(rule.rule, (rule.source, *(entry["source"] for entry in rule.libraries))),
+            "reads": _reads(rule),
         }
 
     async def _request(self, run: RuleRun, kind: str, message: dict, bars: list, now: float) -> dict:
@@ -690,12 +709,13 @@ class Engine:
         run.state, run.detail = LOADING, None
         run.slot = self._slot_of(run)
         asked = self._continues(run, now)
+        request = self._load_request(run, bars, continued=asked)
         try:
-            answer = await self._request(run, LOAD, self._load_request(run, bars, continued=asked), bars, now)
+            answer = await self._request(run, LOAD, request, bars, now)
         except RunnerFailed as e:
             await self._failed(run, f"The script does not run: {e}", now)
             return
-        run.loaded, run.state = True, RUNNING
+        run.loaded, run.state, run.reads = True, RUNNING, request["reads"]
         run.detail = "; ".join(answer.get("warnings") or []) or None
         run.continued = answer.get("continued") is True
         run.whole = None if run.continued else answer.get("whole") or (None if asked else self._why_whole(run))

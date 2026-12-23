@@ -149,6 +149,8 @@ class ForwardChecks:
         self._asking: set[str] = set()
         self._wakeup = asyncio.Event()
         self._telling: set[asyncio.Task] = set()
+        # The loop its task runs on: what a route's thread has to say is said there.
+        self._loop: asyncio.AbstractEventLoop | None = None
         backtests.on_finished(self._finished)
 
     # ── what it keeps ──
@@ -611,9 +613,13 @@ class ForwardChecks:
         if self._notify is None or not text:
             return
         try:
-            task = asyncio.get_running_loop().create_task(self._said(text))
+            loop = asyncio.get_running_loop()
         except RuntimeError:
+            # From a thread of the pool, where the operator's stop runs (src/admin/routers/research.py).
+            if self._loop is not None and not self._loop.is_closed():
+                self._loop.call_soon_threadsafe(self._tell, text)
             return
+        task = loop.create_task(self._said(text))
         self._telling.add(task)
         task.add_done_callback(self._telling.discard)
 
@@ -630,6 +636,7 @@ class ForwardChecks:
 
     async def keep(self) -> None:
         """Until cancelled: settle what ended and ask what is due, every few minutes or once woken."""
+        self._loop = asyncio.get_running_loop()
         while True:
             self._wakeup.clear()
             try:

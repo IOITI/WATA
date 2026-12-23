@@ -377,6 +377,23 @@ def test_the_operator_stops_one(setup):
         setup.checks.check("../etc")
 
 
+def test_the_operators_stop_is_said_on_telegram_though_it_runs_in_a_thread(setup):
+    """The route stops one in a thread of the pool, which has no loop: nothing was said until v0.115.0."""
+    started = setup.checks.start(setup.experiment, setup.candidate)
+
+    async def stopped():
+        kept = asyncio.create_task(setup.checks.keep())
+        await asyncio.sleep(0)
+        await asyncio.to_thread(setup.checks.stop, started["id"])
+        await asyncio.sleep(0.05)
+        kept.cancel()
+
+    asyncio.run(stopped())
+
+    [said] = setup.said
+    assert said.startswith("Forward check of 'Open block' ended (")
+
+
 def test_a_candidate_made_again_on_newer_code_is_followed(setup):
     setup.checks.start(setup.experiment, setup.candidate)
     remade = asked(setup, pine(setup.scripts, **{"from": "2026-10-05", "to": "2026-10-16"}), setup.experiment)

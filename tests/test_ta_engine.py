@@ -1111,6 +1111,44 @@ def test_a_rule_switched_to_live_keeps_running_and_one_whose_inputs_changed_is_l
     assert runner.requests[-1]["inputs"] == {"in_0": 9}
 
 
+def remapped(scripts, rule, **changes):
+    """The rule as the page saves it with other alerts, all else as it was."""
+    kept = {key: rule[key] for key in ("name", "asset", "side", "bars", "alerts", "alert_calls", "confidence_plot", "indice", "inputs")}
+    rules = RuleStore(scripts)
+    return rules.update(rule["id"], {**kept, "script": {"id": rule["script"]["id"], "version": 1}, **changes}, rules.load()["revision"])
+
+
+def test_an_alert_mapped_on_a_running_rule_is_read_at_once(scripts):
+    """Its runner keeps the alerts its load named and no other: until v0.115.0 the alert raised nothing before the next load."""
+    engine, rule, clock, source, runner, journal, sender, _ = engine_with(scripts)
+    run(engine.tick())
+    titles = {entry["title"] for entry in rule["alerts"]}
+    assert set(runner.requests[0]["reads"]["alerts"]) == titles and titles
+
+    remapped(scripts, rule, alerts=[*rule["alerts"], {"title": "Mapped since", "action": "close-position"}])
+    run(engine.tick())
+    assert [request["op"] for request in runner.requests] == ["load", "unload", "load"]
+    assert set(runner.requests[-1]["reads"]["alerts"]) == titles | {"Mapped since"}
+
+    remapped(scripts, rule, alerts=[*rule["alerts"], {"title": "Mapped since", "action": "close-position"}], alert_calls="message")
+    run(engine.tick())
+    assert [request["op"] for request in runner.requests] == ["load", "unload", "load", "unload", "load"]
+    assert runner.requests[-1]["reads"]["alert_calls"] is True
+
+
+def test_a_rule_that_reads_no_more_than_before_keeps_its_run(scripts):
+    engine, rule, clock, source, runner, journal, sender, _ = engine_with(scripts)
+    run(engine.tick())
+    # Another action for an alert it reads already, then one it reads no more.
+    other = {"long": "short", "short": "long"}
+    remapped(scripts, rule, alerts=[{**entry, "action": other.get(entry["action"], entry["action"])} for entry in rule["alerts"]])
+    run(engine.tick())
+    remapped(scripts, rule, alerts=[{**entry, "action": "ignore" if index == 0 else entry["action"]}
+                                    for index, entry in enumerate(rule["alerts"])])
+    run(engine.tick())
+    assert [request["op"] for request in runner.requests] == ["load"]
+
+
 def test_a_rule_switched_off_is_unloaded_and_said_off(scripts):
     engine, rule, clock, source, runner, journal, sender, _ = engine_with(scripts)
     run(engine.tick())

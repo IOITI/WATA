@@ -70,7 +70,9 @@ def _read_json(path: str):
 def _read_lines(path: str) -> list[dict]:
     try:
         with open(path, encoding="utf-8") as in_file:
-            lines = in_file.read().splitlines()
+            # Not splitlines(), which also ends a line at the separators a text may hold (U+2028, U+0085...): they
+            # are written as they are, and a line cut at one was read as two that are not whole.
+            lines = in_file.read().split("\n")
     except FileNotFoundError:
         return []
     values = []

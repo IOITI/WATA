@@ -48,7 +48,7 @@ Already racy in Python:
 - `asyncio.Event.set()` is called from pool threads (`forward_checks.py:293`, `live_check_service.py:198`).
 
 Differs from AGENTS.md:
-- **Forward checks:** one the operator stops never says its end on Telegram. `stop` runs in a pool thread (`r/research.py:218`), where `_tell` finds no loop and returns silently (`forward_checks.py:610-616`). Fixed in Python since (0.114.3).
+- **Forward checks:** one the operator stops never says its end on Telegram. `stop` runs in a pool thread (`r/research.py:218`), where `_tell` finds no loop and returns silently (`forward_checks.py:610-616`). Fixed in Python since (0.115.0).
 
 ## 2. Strangler proxy
 

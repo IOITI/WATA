@@ -50,6 +50,15 @@ def meta(store, now=NOW, **changes):
     return store.create(value)
 
 
+def test_a_line_is_read_whole_whatever_separators_its_text_holds(store):
+    """A model's words, or a script's, may hold one: the line was cut there and dropped until v0.115.0."""
+    conversation = meta(store)["id"]
+    texts = ["one\u2028two", "one\u2029two", "one\u0085two", "one\x0btwo\x0cthree", "one\x1ctwo\x1dthree\x1efour", "one\r\ntwo\nthree"]
+    for text in texts:
+        store.append(conversation, "messages", {"role": "user", "content": text})
+    assert [line["content"] for line in store.read(conversation, "messages")] == texts
+
+
 def test_an_id_is_checked_before_any_path_is_built(store):
     for wrong in ("../../etc", "20261028-080000-a1b2c3/..", "x", "", None):
         with pytest.raises(UnknownConversation):

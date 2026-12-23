@@ -266,7 +266,8 @@ class MemoryStore:
     def _journal(self) -> list[dict]:
         try:
             with open(self._path("journal.jsonl"), encoding="utf-8") as in_file:
-                lines = in_file.read().splitlines()
+                # Not splitlines(), which also ends a line at the separators a text may hold (U+2028, U+0085...).
+                lines = in_file.read().split("\n")
         except FileNotFoundError:
             return []
         values = []
