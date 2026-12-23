@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/operator"
@@ -38,15 +39,8 @@ func (s *session) Routes(doors operator.Doors) {
 
 func (s *session) info(r *http.Request, _ *struct{}) (any, error) {
 	var restarts, release any
-	needed, known := []*pyjson.Object(nil), false
-	if s.restarts != nil {
-		needed, known = s.restarts(r.Context())
-	}
-	required := len(needed) > 0
-	if known {
+	if needed, known := s.waiting(r.Context()); known {
 		restarts = append([]*pyjson.Object{}, needed...)
-	} else {
-		required = s.changedSince()
 	}
 	if s.release != nil {
 		if newest := s.release(); newest != nil {
@@ -61,10 +55,27 @@ func (s *session) info(r *http.Request, _ *struct{}) (any, error) {
 		"config_edit_enabled", s.EditingOn,
 		"backtests_enabled", s.BacktestsOn, // the downloads of prices are switched with them
 		"totp_enabled", s.desk.Credentials.SecondFactor(),
-		"restart_required", required,
+		"restart_required", s.restartRequired(r.Context(), ""),
 		"restart_services", restarts,
 		"release", release,
 	), nil
+}
+
+// waiting are the services that run without a change saved since they started, when that is known.
+func (s *session) waiting(ctx context.Context) (services []*pyjson.Object, known bool) {
+	if s.restarts == nil {
+		return nil, false
+	}
+	return s.restarts(ctx)
+}
+
+// restartRequired says whether a service, or any of them for "", runs without a change saved since it started.
+func (s *session) restartRequired(ctx context.Context, service string) bool {
+	needed, known := s.waiting(ctx)
+	if !known {
+		return s.changedSince()
+	}
+	return slices.ContainsFunc(needed, func(one *pyjson.Object) bool { return service == "" || one.Get("id") == service })
 }
 
 // changedSince says whether the configuration was saved since the console started, whose own start stands for the other

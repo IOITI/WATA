@@ -3,6 +3,8 @@
 import copy
 import hashlib
 import json
+import os
+import re
 
 from conformance.reference import answers
 
@@ -186,3 +188,121 @@ def warned(draw, count):
         }
         live = draw.choice(([], ["us100"], ["dax", "us100"], ["dax", "dax", "fr40"]))
         yield {"config": text(config), "live": live, "warnings": text(warnings(config, live))}
+
+
+# ── the configuration's editor ──
+
+
+def edits(draw, config, times: int) -> list:
+    """Changes made by hand to ``config``, and what they were: [where, key, value], or [where, key] for one taken off."""
+    made = []
+    for _ in range(times):
+        where, node = draw.choice(places(config))
+        value = copy.deepcopy(draw.choice((*VALUES, "********")))
+        if isinstance(node, dict):
+            key = draw.choice([*node, "added", "Password", "a_token_path", "day_trade"])
+            if draw.random() < 0.2:
+                node.pop(key, None)
+                made.append([where, key])
+                continue
+        elif node:
+            key = draw.randrange(len(node))
+        else:
+            continue
+        node[key] = value
+        made.append([where, key, copy.deepcopy(value)])
+    return made
+
+
+def places(node, where=()) -> list:
+    """Each object and each list of a configuration, and the way to it."""
+    found = [(list(where), node)] if isinstance(node, (dict, list)) else []
+    for key, one in node.items() if isinstance(node, dict) else enumerate(node) if isinstance(node, list) else ():
+        found += places(one, (*where, key))
+    return found
+
+
+def by_the_browser(node):
+    """A configuration as a browser sends it back: it knows no difference between 25.0 and 25."""
+    if isinstance(node, dict):
+        return {key: by_the_browser(value) for key, value in node.items()}
+    if isinstance(node, list):
+        return [by_the_browser(value) for value in node]
+    return int(node) if isinstance(node, float) and node.is_integer() else node
+
+
+def likely(draw, config) -> list:
+    """Changes such as an operator makes: values of the catalog's parameters, most of them right."""
+    from src.admin.config_catalog import CATALOG as catalog, place
+
+    made = []
+    for _ in range(draw.randint(1, 4)):
+        param = draw.choice([param for param in catalog.params if param.access == "editable" and "*" not in param.path])
+        if param.kind == "bool":
+            value = draw.choice((True, False, False, 1))
+        elif param.choices:
+            value = draw.choice([*[choice[0] if isinstance(choice, (list, tuple)) else choice for choice in param.choices], "none"])
+        elif param.minimum is not None or param.maximum is not None:
+            low, high = param.minimum if param.minimum is not None else 0, param.maximum if param.maximum is not None else 100
+            value = draw.choice((low, high, (low + high) / 2, int((low + high) / 2), low - 1, high + 1, float(low)))
+        else:
+            value = copy.deepcopy(draw.choice((param.default, param.default, *VALUES)))
+        try:
+            place(config, param.path, copy.deepcopy(value))
+        except (AttributeError, TypeError, KeyError):
+            continue
+        made.append([param.path, value])
+    return made
+
+
+@answers("internal/admin", "edited", count=130)
+def edited(draw, count):
+    """
+    What the Configuration page does with what a browser sends: the changes of a save said before it is made, the file it writes,
+    what it writes down, and each refusal; an older version put back; a section saved alone.
+    """
+    import tempfile
+
+    from src.admin import config_editor
+
+    whole = example()
+    for _ in range(count):
+        file, kind = copy.deepcopy(whole), draw.choice(("save", "save", "save", "restore", "section"))
+        around = edits(draw, file, draw.choice((0, 0, 0, 1)))  # what was done on the server
+        sent, path = by_the_browser(config_editor.mask_secrets(file)) if kind != "restore" else copy.deepcopy(file), ""
+        chosen = likely(draw, sent) if draw.random() < 0.7 else []
+        done = edits(draw, sent, draw.choice((0, 1, 1, 2)) if chosen else draw.randint(0, 2))
+        case = {"kind": kind, "around": text(around), "chosen": text(chosen), "done": text(done), "stale": draw.random() < 0.05, "live": draw.choice(([], ["us100"], ["dax"]))}
+        with tempfile.TemporaryDirectory() as folder:
+            place, note = os.path.join(folder, "config.json"), os.path.join(folder, "config.json.bak-20261201-080000")
+            with open(place, "w", encoding="utf-8") as written:
+                json.dump(file, written)
+            with open(note, "w", encoding="utf-8") as written:
+                json.dump(sent, written)
+            editor = config_editor.ConfigEditor(place)
+            loaded = editor.load()
+            case["masked"], revision = digest(loaded["config"]), "another" if case["stale"] else loaded["revision"]
+            said = None
+            try:
+                if kind == "save":
+                    said = editor.preview(sent, case["live"])
+                    saved = editor.save(sent, revision, by="10.0.0.2")
+                elif kind == "restore":
+                    saved = editor.restore_backup(os.path.basename(note), revision)
+                else:
+                    case["path"] = path = draw.choice(("trade.config.price_recorder", "trade.config.capital_feed", "trade.config.price_recorder", "trade.rules"))
+                    section = editor.load_section(path)["section"] if path != "trade.rules" else None
+                    case["section"] = text(section)
+                    case["value"] = text(value := draw.choice((section, {"enabled": True}, {"enabled": 1}, {**(section or {}), draw.choice(("max_instruments", "enabled", "retention_months", "environment", "instruments")): draw.choice(VALUES)}, None)))
+                    saved = editor.save_section(path, value, revision, by=None)
+            except (config_editor.ConfigInvalid, config_editor.ConfigConflict) as refused:
+                yield {**case, "refused": [type(refused).__name__, str(refused)], "said": text(said)}
+                continue
+            except (AttributeError, TypeError):
+                continue  # a file no hand would write: the page says "Internal Server Error"
+            backup = saved.pop("backup")
+            assert re.fullmatch(r"config\.json\.bak-\d{8}-\d{6}", backup) and backup != os.path.basename(note)
+            with open(place, encoding="utf-8") as written:
+                assert json.loads(written.read()) is not None
+            journal = editor.history(5)[0]
+            yield {**case, "said": text(said), "saved": text(saved), "written": text({key: value for key, value in journal.items() if key != "at"})}

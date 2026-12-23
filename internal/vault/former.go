@@ -24,8 +24,8 @@ import (
 // A credential that has no row yet is read where it was before PostgreSQL held it: config.json, the environment, or
 // the web server's token file.
 
-// former gives a credential's value at its place of before; nil when there is none.
-func (r *Reader) former(name string) *pyjson.Object {
+// Former gives a credential's value at its place of before; nil when there is none. It is read only while it has no row.
+func (r *Reader) Former(name string) *pyjson.Object {
 	switch name {
 	case TelegramBot:
 		token, chat := r.Config.Value("telegram.bot_token"), r.Config.Value("telegram.chat_id")

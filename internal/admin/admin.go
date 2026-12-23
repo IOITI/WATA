@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/book"
+	"github.com/IOITI/wata/internal/admin/credentials"
+	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/operator"
@@ -52,6 +54,8 @@ type console struct {
 	reader, writer *postgres.DB
 	book           *book.Book // what the reader says of WATA's trades
 	credentials    *vault.Reader
+	vault          *credentials.Vault
+	editor         *editor.Editor
 	services       *services.Services
 	telegram       *telegram.Sender
 	hub            *events.Hub
@@ -101,6 +105,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	}
 	one.atEnd(one.writer.Close)
 	one.credentials = program.Credentials(role, one.reader, c, log)
+	one.vault = &credentials.Vault{Rows: one.reader, Writer: one.writer, Reader: one.credentials, Feed: one.feedsState}
 	one.services = services.New(c, one.internalToken, one.as("services"))
 	one.atEnd(one.services.Close)
 	one.telegram = telegram.NewSender(c, log.Logger)
@@ -122,6 +127,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.session()
 	one.trading()
 	one.system()
+	one.configuration()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
@@ -183,11 +189,11 @@ func (c *console) ownBot(ctx context.Context) { c.credentials.ReadWaiting(ctx, 0
 // internalToken is the one that opens the inside of the web server, read again when it is asked for: it may have been
 // rotated since.
 func (c *console) internalToken(ctx context.Context) (string, error) {
-	read, err := c.credentials.Read(ctx, vault.InternalToken)
+	value, err := c.vault.Open(ctx, vault.InternalToken)
 	if err != nil {
 		return "", err
 	}
-	token, _ := read.Value(vault.InternalToken).Get("token").(string)
+	token, _ := value.Get("token").(string)
 	if token == "" {
 		return "", refuse.Unavailablef("web_server: no internal token is set (Credentials)")
 	}
