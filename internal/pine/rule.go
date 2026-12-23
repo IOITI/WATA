@@ -334,9 +334,9 @@ func (r *Rule) WithInputs(changed ...Input) Rule {
 	return rule
 }
 
-// readRule reads a rule of rules.json, which its store checked when it wrote it. What is not as it writes it, in a file
-// changed by hand, is left out: CheckRule says what is wrong with it.
-func readRule(object *pyjson.Object) Rule {
+// ReadRule reads a rule as rules.json keeps it, and a run of a backtest. Its store checked it when it was saved: what is not
+// as a store writes it is left out.
+func ReadRule(object *pyjson.Object) Rule {
 	text := func(of *pyjson.Object, key string) string {
 		found, _ := of.Get(key).(string)
 		return found

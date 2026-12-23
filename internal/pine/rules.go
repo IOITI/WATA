@@ -85,7 +85,7 @@ func (r *Rules) Load() (Loaded, error) {
 	loaded.Rules = make([]Rule, len(list))
 	for i, one := range list {
 		object, _ := one.(*pyjson.Object)
-		loaded.Rules[i] = readRule(object)
+		loaded.Rules[i] = ReadRule(object)
 	}
 	return loaded, nil
 }
@@ -248,7 +248,7 @@ func (w *Writer) replace(loaded Loaded, id string, rule *pyjson.Object) (Saved, 
 	rules := slices.Clone(loaded.kept)
 	rules[place] = rule
 	revision, err := w.commit(rules)
-	return Saved{readRule(rule), loaded.Rules[place], revision}, err
+	return Saved{ReadRule(rule), loaded.Rules[place], revision}, err
 }
 
 // check reads the fields given to a rule: name, asset, side, bars, script, inputs, alerts, alert_calls, confidence_plot,
@@ -365,7 +365,7 @@ func (w *Writer) Create(fields *pyjson.Object, revision string, mode Mode, madeB
 		rule.Set("made_by", madeBy)
 	}
 	revision, err = w.commit(append(slices.Clip(loaded.kept), rule))
-	return Saved{Rule: readRule(rule), Revision: revision}, err
+	return Saved{Rule: ReadRule(rule), Revision: revision}, err
 }
 
 // Update changes a rule and leaves its mode. Its libraries stay at the versions it runs, unless they are to be refreshed.
@@ -393,7 +393,7 @@ func (w *Writer) Update(id string, fields *pyjson.Object, revision string, refre
 		return Saved{before, before, revision}, nil
 	}
 	if before.Mode == Live {
-		if err := aloneOnIndice(loaded.Rules, readRule(rule)); err != nil {
+		if err := aloneOnIndice(loaded.Rules, ReadRule(rule)); err != nil {
 			return Saved{}, err
 		}
 	}

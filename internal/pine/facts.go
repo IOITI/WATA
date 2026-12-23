@@ -129,6 +129,11 @@ func isPineTS(source string) bool {
 	return false
 }
 
+// isFigures says whether a text is made of figures alone, of any script.
+func isFigures(text string) bool {
+	return text != "" && strings.IndexFunc(text, func(r rune) bool { return !unicode.IsDigit(r) }) < 0
+}
+
 // figures is a whole number written in figures of any script, in ours: ٦ is 6, and 006 too.
 func figures(text string) string {
 	ours := strings.Map(func(r rune) rune {
