@@ -405,6 +405,8 @@ def body(draw, count):
     for _ in range(count):
         run = run_of(draw)
         parameter = draw.choice(("in_0", "in_1", "capital", "stoploss_percent", "on", "none", "nothing"))
+        if isinstance(run["request"]["source"].get("rule"), str):
+            parameter = "capital"  # a rule named by its id alone has no inputs to read
         try:
             value, refused = said(value_of(run, parameter)), ""
         except ValueError as error:
