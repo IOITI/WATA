@@ -6,11 +6,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
-	"github.com/IOITI/wata/internal/pytime"
 )
 
 // The names of the credentials.
@@ -236,27 +234,4 @@ func PublicOf(name string, value *pyjson.Object) *pyjson.Object {
 		public.Set("host", host)
 	}
 	return public
-}
-
-// graces are how long the token before a rotation is still accepted: TradingView's alerts are changed by hand, one by
-// one, and the services that send the internal token are restarted in a few minutes.
-var graces = map[string]time.Duration{WebhookToken: time.Hour, InternalToken: 15 * time.Minute}
-
-// Accepted are the tokens the web server takes at a moment: the current one, and the one before for a while after a
-// rotation.
-func Accepted(name string, value *pyjson.Object, now time.Time) []string {
-	current, _ := value.Get("token").(string)
-	if current == "" {
-		return nil
-	}
-	tokens := []string{current}
-	previous, _ := value.Get("previous").(string)
-	rotated, _ := value.Get("rotated_at").(string)
-	if previous != "" && rotated != "" {
-		at, aware, err := pytime.Parse(rotated)
-		if since := now.Sub(at); err == nil && aware && since >= 0 && since < graces[name] {
-			tokens = append(tokens, previous)
-		}
-	}
-	return tokens
 }
