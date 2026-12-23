@@ -2,10 +2,13 @@ package pytext
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -42,6 +45,35 @@ func TestATextIsCutAndQuotedAsPythonDoes(t *testing.T) {
 		}
 		if got := SplitLines(c.Text); !slices.Equal(got, c.Lines) {
 			return reference.Different("splitlines of "+asked, got, c.Lines)
+		}
+		return nil
+	})
+}
+
+func TestHalfOfAPairIsACharacter(t *testing.T) {
+	type question struct {
+		Text string `json:"text"`
+		N    int    `json:"n"`
+		Len  int    `json:"len"`
+		Repr string `json:"repr"`
+		Head string `json:"head"`
+		Tail string `json:"tail"`
+	}
+	reference.Each(t, "halves", func(c question) error {
+		read, err := pyjson.UnmarshalString(c.Text)
+		if err != nil {
+			return err
+		}
+		text := read.(string)
+		if got := Len(text); got != c.Len {
+			return reference.Different("len of "+c.Text, got, c.Len)
+		}
+		for _, one := range []struct{ name, got, want string }{
+			{"repr", Repr(text), c.Repr}, {"head", Repr(Head(text, c.N)), c.Head}, {"tail", Repr(Tail(text, c.N)), c.Tail},
+		} {
+			if one.got != one.want {
+				return reference.Different(one.name+" of "+c.Text, one.got, one.want)
+			}
 		}
 		return nil
 	})
@@ -144,4 +176,24 @@ func TestWhatChangedBetweenTwoVersions(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestAnErrorOfTheSystemsHasPythonsWords(t *testing.T) {
+	reference.Each(t, "oserrors", func(c struct {
+		Number int     `json:"number"`
+		Path   *string `json:"path"`
+		Want   string  `json:"want"`
+	}) error {
+		var err error = syscall.Errno(c.Number)
+		if c.Path != nil {
+			err = fmt.Errorf("the token: %w", &fs.PathError{Op: "open", Path: *c.Path, Err: err})
+		}
+		if got := OSError(err); got != c.Want {
+			return reference.Different(err.Error(), got, c.Want)
+		}
+		return nil
+	})
+	if got := OSError(errors.New("no error of the system's")); got != "no error of the system's" {
+		t.Errorf("another error: %s", got)
+	}
 }

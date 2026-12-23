@@ -68,6 +68,7 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   an address of its own machine alone).
 - `fakes/clock.py` makes any hour of any day come when a test wants it: `clock.shows(moment)`, for a service started with
   `clock.environment` by the runtime of the fixture `led`. What lasts a second still lasts one.
+- `fakes/docker.py` is Docker's Engine at a socket, and never the real one.
 
 ## 4. How long it takes today
 

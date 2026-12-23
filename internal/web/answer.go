@@ -1,10 +1,12 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -24,6 +26,16 @@ func dated(value any) (any, error) {
 	return nil, fmt.Errorf("a %T cannot be answered", value)
 }
 
+// asJSON writes an answer. One with half a pair of UTF-16 in a text has no form in UTF-8, and cannot be answered: Python
+// fails there too.
+func asJSON(value any) ([]byte, error) {
+	text, err := pyjson.Marshal(value, answered)
+	if err == nil && !utf8.Valid(text) {
+		return nil, errors.New("half a pair of UTF-16 cannot be answered")
+	}
+	return text, err
+}
+
 func write(w http.ResponseWriter, r *http.Request, status int, answer any) error {
 	if by, is := answer.(http.Handler); is {
 		by.ServeHTTP(w, r)
@@ -33,7 +45,7 @@ func write(w http.ResponseWriter, r *http.Request, status int, answer any) error
 		w.WriteHeader(status)
 		return nil
 	}
-	text, err := pyjson.Marshal(answer, answered)
+	text, err := asJSON(answer)
 	if err != nil {
 		return err
 	}
@@ -42,7 +54,7 @@ func write(w http.ResponseWriter, r *http.Request, status int, answer any) error
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
-	text, err := pyjson.Marshal(value, answered)
+	text, err := asJSON(value)
 	if err != nil {
 		failed(w)
 		return
@@ -75,7 +87,7 @@ func (c *Content) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 
 // JSON is a value answered with another status than its route's, or with headers.
 func JSON(status int, value any, headers map[string]string) (http.Handler, error) {
-	text, err := pyjson.Marshal(value, answered)
+	text, err := asJSON(value)
 	if err != nil {
 		return nil, err
 	}
