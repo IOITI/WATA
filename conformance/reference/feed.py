@@ -53,7 +53,6 @@ class World:
         self.notes: dict[str, list] = {name: [] for name in ("store", "rest", "live", "telegram", "log", "expects")}
         self.ids = {epic: number for number, (epic, _) in enumerate(script["instruments"], 1)}
         self.lock = None
-        self.asking = 0  # what the database and Telegram have not answered yet
 
     # ── the clock ──
 
@@ -79,12 +78,7 @@ class World:
         self.note(whom, what, *said)
         now = self.now()
         fault = next((fault for fault in self.script["faults"] if fault["whom"] == whom and fault["from"] <= now < fault["until"]), {})
-        waited_for = whom in ("store", "telegram")
-        self.asking += waited_for
-        try:
-            await asyncio.sleep(TAKES[what] + fault.get("takes", 0.0))
-        finally:
-            self.asking -= waited_for
+        await asyncio.sleep(TAKES[what] + fault.get("takes", 0.0))
         if fault.get("kind"):
             raise wrong(fault["kind"], fault["text"])
 
@@ -270,7 +264,7 @@ def shortly(value):
 
 
 def recorded(script: dict) -> dict | None:
-    """What the feed did by a script; None when two things fell at one moment, of which Go may do either first."""
+    """What the feed did by a script; None when a moment that is written to the second fell on one."""
     from src.capital_feed.day_files import DayFiles
     from src.capital_feed.live import LivePublisher
     from src.capital_feed.quote_files import QuoteFiles
@@ -337,12 +331,10 @@ def recorded(script: dict) -> dict | None:
         try:
             running = asyncio.ensure_future(recorder.run())
             await world.until(script["lasts"])
-            if world.asking or recorder._minutes_at is not None and abs(recorder._minutes_at - round(recorder._minutes_at)) < 1e-4:
-                recorder.stop()
-                await running
-                return None
             recorder.stop()
             await running
+            if recorder._minutes_at is not None and abs(recorder._minutes_at - round(recorder._minutes_at)) < 1e-4:
+                return None
             world.note("store", "ends", recorder.state()["figures"])
             # A line of the log is always told whole, but where there are many.
             said_whole = {whom for whom in ("log", "telegram", "expects") if script["how"] == "briefly" or len(world.notes[whom]) <= 50}
@@ -496,7 +488,7 @@ def a_script(draw, number: int) -> dict:
         "days_kept": draw.choice((0, 0, 3, 30)), "quote_days_kept": draw.choice((0, 0, 3, 5)), "alert_after": draw.choice((31, 31, 44, 66, 305)),
         "dropped": draw.choice(([], [], ["capital_bar_10s_1999_05"], ["capital_bar_10s_1999_05", "capital_bar_10s_1999_06"])),
         "quotes": quotes_of(draw, instruments, starts, lasts, (0.4, 7) if short else (lasts / 80, lasts / 30)),
-        "stream": stream, "refused": [{**a_while(), "code": "error.invalid.details"} for _ in range(draw.choice((0, 0, 0, 1)))],
+        "stream": stream, "refused": [{**a_while(300), "code": "error.invalid.details"} for _ in range(draw.choice((0, 0, 0, 1)))],
         "descriptions": {epic: {
             "name": draw.choice(("US Tech 100", "Été \"100\", x", "", None)), "type": draw.choice(("INDICES", None)), "currency": draw.choice(("USD", None)),
             "decimals": draw.choice((1, 0, None)), "zone": draw.choice(("UTC", "UTC", "Europe/London", None)),

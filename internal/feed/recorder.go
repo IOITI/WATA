@@ -237,12 +237,11 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 				return
 			}
 		}
-		r.writeClosed(ctx)
-		r.writeState(ctx)
-		if ctx.Err() != nil {
-			return
+		for _, does := range []func(context.Context){r.writeClosed, r.writeState, r.beHeard} {
+			if does(ctx); ctx.Err() != nil {
+				return
+			}
 		}
-		r.beHeard(ctx)
 	}
 }
 
