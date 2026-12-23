@@ -160,6 +160,10 @@ func percentile(sorted []float64, share float64) any {
 	if len(sorted) == 0 {
 		return nil
 	}
+	return shareOf(sorted, share)
+}
+
+func shareOf(sorted []float64, share float64) float64 {
 	return sorted[pynum.RoundInt(share*float64(len(sorted)-1))]
 }
 
