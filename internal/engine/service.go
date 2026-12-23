@@ -84,7 +84,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	e.feed, e.journal, e.tell = db, db, operator.Send
 	e.measured = newMonitoring(db, settings.MonitoringDays, logging.Named(log.Logger, "src.ta_engine.monitoring"))
 	e.hand = &sender{
-		address: settings.WebServer, client: client, log: logging.Named(log.Logger, "src.ta_engine.sender"),
+		address: settings.WebServer, ask: client.Do, log: logging.Named(log.Logger, "src.ta_engine.sender"),
 		// Read at the first signal, and once it was refused: it may have been rotated since the start.
 		read: func(ctx context.Context) (string, error) { return internalToken(ctx, credentials) },
 	}

@@ -45,10 +45,10 @@ type sent struct {
 // One that got no answer is sent again, under the same key. An answer is final, whatever it says, and so is a request that
 // waited its time out. A refused token alone is read again, once: it may have been rotated.
 type sender struct {
-	address string // of the web server
-	client  *ask.Client
-	read    func(ctx context.Context) (string, error) // the web server's token, as it is now
-	token   string                                    // the one held: "" until it is read, and once it was refused
+	address string                                                              // of the web server
+	ask     func(ctx context.Context, request ask.Request) (*ask.Answer, error) // an ask.Client's Do
+	read    func(ctx context.Context) (string, error)                           // the web server's token, as it is now
+	token   string                                                              // the one held: "" until it is read, and once it was refused
 	log     *slog.Logger
 }
 
@@ -122,7 +122,7 @@ func (s *sender) post(ctx context.Context, path string, body *pyjson.Object, key
 	if key != "" {
 		headers[keyHeader] = key
 	}
-	return s.client.Do(ctx, ask.Request{Method: http.MethodPost, URL: s.address + path, JSON: body, Headers: headers, Within: within})
+	return s.ask(ctx, ask.Request{Method: http.MethodPost, URL: s.address + path, JSON: body, Headers: headers, Within: within})
 }
 
 // unanswered names the failure of a request, and says it as the journal has it: ConnectError: All connection attempts failed.

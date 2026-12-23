@@ -111,7 +111,9 @@ func (e *engine) waitForRows(ctx context.Context, boundary time.Time) {
 	if pause(ctx, time.Until(boundary.Add(askFrom))) {
 		return
 	}
-	often, latest := boundary.Add(askOftenFor), boundary.Add(settled)
+	// Once and for all: a clock put back meanwhile holds no tick up.
+	now := time.Now()
+	often, latest := now.Add(boundary.Add(askOftenFor).Sub(now)), now.Add(boundary.Add(settled).Sub(now))
 	asking := e.covered >= boundary.Add(-2*tickEvery).Unix()
 	for time.Now().Before(latest) {
 		if asking {
