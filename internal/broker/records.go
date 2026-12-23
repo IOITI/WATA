@@ -177,11 +177,19 @@ func (r *request) write() {
 
 // Words say an error as the rows, the journal and the messages do: by the name Python gives it, then its text.
 func Words(err error) string {
-	kind := saxo.Kind(err)
-	if postgres.Failed(err) {
-		kind = postgres.Kind(err)
+	return Kind(err) + ": " + err.Error()
+}
+
+// Kind is what an error of Saxo's or of the database's is called in WATA's logs, its journal and its messages: Python's
+// exception.
+func Kind(err error) string {
+	if named, is := err.(interface{ Kind() string }); is { // its own, whatever it comes from
+		return named.Kind()
 	}
-	return kind + ": " + err.Error()
+	if postgres.Failed(err) {
+		return postgres.Kind(err)
+	}
+	return saxo.Kind(err)
 }
 
 // kept is a body as it is kept: a text as it is, the rest as JSON, cut to what a row holds.

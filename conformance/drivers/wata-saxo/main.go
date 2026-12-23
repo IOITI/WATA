@@ -134,16 +134,16 @@ func (d *driver) done(ctx context.Context, asked arguments) (any, error) {
 		}
 		return pyjson.Obj("refused", orNone(d.login.Refused()), "lapses", orNone(said)), err
 	case "account":
-		accounts, err := d.client.Accounts(ctx)
+		account, err := d.client.Account(ctx)
 		if err != nil {
 			return nil, err
 		}
-		d.log.Secrets.Register("saxo.account_key", accounts[0].Key)
-		d.log.Secrets.Register("saxo.client_key", accounts[0].ClientKey)
+		d.log.Secrets.Register("saxo.account_key", account.Key)
+		d.log.Secrets.Register("saxo.client_key", account.ClientKey)
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		d.account = accounts[0]
-		return []string{d.account.Key, d.account.ClientKey}, nil
+		d.account = account
+		return []string{account.Key, account.ClientKey}, nil
 	case "spending", "worth":
 		balance, err := d.client.Balance(ctx, account)
 		figure, missing := balance.SpendingPower, saxo.ErrNoSpendingPower

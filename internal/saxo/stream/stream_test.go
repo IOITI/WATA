@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -290,6 +292,124 @@ func TestWhatTheServiceDoesEndsBeforeTheStream(t *testing.T) {
 			})
 		})
 	}
+}
+
+// While the service is slow with the prices it is told, a message that changes none is over at once and those after it are read;
+// one that changes some waits for its turn to be told.
+func TestAMessageThatChangesNoPriceWaitsForNobody(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		began, told := time.Now(), []string{}
+		s, log := streaming(t, Options{Client: &desk{}, Prices: func(_ context.Context, now Prices) error {
+			at := time.Since(began)
+			told = append(told, fmt.Sprint(at, " ", now.Of.Reference, " ", now.Rows[0].Get("Quote").(*pyjson.Object).Get("Bid")))
+			if at > 0 && now.Of.Reference == "b" {
+				time.Sleep(10 * time.Second)
+			}
+			return nil
+		}}, connection{Opens: "yes", Then: []event{
+			{1000, "frame", messageOf("_resetsubscriptions", `{"TargetReferenceIds": ["b"]}`)},
+			{2000, "frame", messageOf("a", `{}`)},
+			{3000, "frame", messageOf("a", `7`)},
+			{4000, "frame", messageOf("a", `{"Uic": 211, "Quote": {"Bid": 6}}`)},
+		}})
+		if err := s.Follow(t.Context(), []Subscription{{Reference: "a", UICs: []int{211}}, {Reference: "b", UICs: []int{211}}}); err != nil {
+			t.Fatal(err)
+		}
+		over := running(t, s)
+		time.Sleep(15 * time.Second)
+		s.Stop(t.Context())
+		over()
+		if !regexp.MustCompile(`:00:03\.000\S* .*Unexpected info price payload type: <class 'int'>`).MatchString(log.String()) {
+			t.Error("the message after one that changes nothing is not read as it comes:", log)
+		}
+		if want := []string{"0s a 5.07", "0s b 5.07", "1s b 5.07", "11s a 6"}; !slices.Equal(told, want) {
+			t.Errorf("it is told %q, not %q", told, want)
+		}
+	})
+}
+
+// A reset of everything makes the positions' subscription again, then those to prices. When Saxo refuses the first, the others
+// are left as they are, and the positions are asked for again when the stream comes back.
+func TestAResetOfEverything(t *testing.T) {
+	for name, want := range map[string][]string{
+		"taken": {
+			"subscribe pos-2", "subscribe long", "unsubscribe pos-2", "subscribe pos-3", "unsubscribe long", "subscribe long",
+		},
+		"refused": {"subscribe pos-2", "subscribe long", "unsubscribe pos-2", "subscribe pos-3", "subscribe pos-3"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				began, told := time.Now(), []string{}
+				saxoAPI := &desk{does: func(_ context.Context, asked string) error {
+					if name == "refused" && asked == "subscribe pos-3" && time.Since(began) < 5*time.Second {
+						return errors.New("not now")
+					}
+					return nil
+				}}
+				s, log := streaming(t, Options{Client: saxoAPI, Positions: func(_ context.Context, held []saxo.Position) error {
+					told = append(told, fmt.Sprint(time.Since(began), " ", len(held)))
+					return nil
+				}},
+					connection{Opens: "yes", Then: []event{{1000, "frame", messageOf("_resetsubscriptions", "{}")}, {5000, "drop", ""}}},
+					connection{Opens: "yes"})
+				if err := s.Follow(t.Context(), []Subscription{{Reference: "long", UICs: []int{211}}}); err != nil {
+					t.Fatal(err)
+				}
+				over := running(t, s)
+				time.Sleep(10 * time.Second)
+				if asked := saxoAPI.was(); !slices.Equal(asked, want) {
+					t.Errorf("%q was asked, not %q", asked, want)
+				}
+				s.Stop(t.Context())
+				over()
+				if want := map[string][]string{"taken": {"0s 1", "1s 1"}, "refused": {"0s 1", "6s 1"}}[name]; !slices.Equal(told, want) {
+					t.Errorf("the positions were told %q, not %q", told, want)
+				}
+				if strings.Contains(log.String(), "Error parsing WS frame: not now") != (name == "refused") {
+					t.Error(log)
+				}
+			})
+		})
+	}
+}
+
+// What Saxo tells of a subscription being made again comes after its snapshot, in order; from then on it comes as before.
+// Asked for again before the old one has ended, it is made again once; asked for later, once more.
+func TestWhatComesWhileASubscriptionIsMadeAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		began, told := time.Now(), []string{}
+		saxoAPI := &desk{does: func(_ context.Context, asked string) error {
+			switch {
+			case asked == "unsubscribe long":
+				time.Sleep(time.Second)
+			case time.Since(began) > 0:
+				time.Sleep(2 * time.Second)
+			}
+			return nil
+		}}
+		again := messageOf("_resetsubscriptions", `{"TargetReferenceIds": ["long"]}`)
+		bid := func(price string) string { return messageOf("long", `{"Uic": 211, "Quote": {"Bid": `+price+`}}`) }
+		s, _ := streaming(t, Options{Client: saxoAPI, Prices: func(_ context.Context, now Prices) error {
+			told = append(told, fmt.Sprint(time.Since(began), " ", now.Rows[0].Get("Quote").(*pyjson.Object).Get("Bid")))
+			return nil
+		}}, connection{Opens: "yes", Then: []event{
+			{1000, "frame", again}, {1500, "frame", again}, {2500, "frame", bid("6")}, {3000, "frame", bid("7")}, {5000, "frame", bid("8")},
+			{6000, "frame", again}, {8000, "frame", again},
+		}})
+		if err := s.Follow(t.Context(), []Subscription{{Reference: "long", UICs: []int{211}}}); err != nil {
+			t.Fatal(err)
+		}
+		over := running(t, s)
+		time.Sleep(20 * time.Second)
+		s.Stop(t.Context())
+		over()
+		if want := []string{"0s 5.07", "4s 5.07", "4s 6", "4s 7", "5s 8", "9s 5.07", "12s 5.07"}; !slices.Equal(told, want) {
+			t.Errorf("it is told %q, not %q", told, want)
+		}
+		if asked, want := strings.Join(saxoAPI.was(), ", "), "subscribe long"+strings.Repeat(", unsubscribe long, subscribe long", 3)+", unsubscribe"; asked != want {
+			t.Errorf("%s was asked, not %s", asked, want)
+		}
+	})
 }
 
 // messageOf is what Saxo says under a reference, as a connection's script holds it.

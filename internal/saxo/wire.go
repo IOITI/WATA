@@ -82,10 +82,10 @@ func (w *wire) send(ctx context.Context, method, address string, headers http.He
 			request.AddCookie(cookie)
 		}
 		l, err := w.line(ctx, request.URL)
-		if stopped := ctx.Err(); stopped != nil {
-			return nil, stopped // whoever asked no longer waits
-		}
 		if err != nil {
+			if stopped := ctx.Err(); stopped != nil {
+				return nil, stopped // whoever asked no longer waits
+			}
 			return nil, unreached(err)
 		}
 		got, err := l.carry(request)
@@ -267,9 +267,14 @@ func (l *line) old() bool {
 	return old
 }
 
-// carry sends a request the line expects the answer of, and gives this answer as it came.
+// carry sends a request the line expects the answer of, and gives this answer as it came. It does not leave once whoever
+// asked no longer waits.
 func (l *line) carry(request *http.Request) (*answer, error) {
 	defer l.had()
+	if stopped := request.Context().Err(); stopped != nil {
+		l.http.Release()
+		return nil, stopped
+	}
 	first := l.sent.Add(1) == 1
 	response, err := l.http.RoundTrip(request)
 	if err != nil {

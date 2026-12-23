@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/broker/brokertest"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -22,11 +23,12 @@ import (
 func selling(t *testing.T, placed string) (*stage, *Sales) {
 	t.Helper()
 	const position = `{"PositionId": "5001", "PositionBase": {"Amount": 3, "Uic": 90, "AssetType": "WarrantKnockOut", "CanBeClosed": true}}`
-	s := &stage{t: t, play: object(t, `{"best": 1.0, "today": 2.0}`), begun: time.Now(), ids: map[string]bool{}, answers: map[string][]*pyjson.Object{
-		"positions": {pyjson.Obj("after", 0.01, "status", 200, "body", `{"Data": [`+position+`]}`)},
-		"closed":    {pyjson.Obj("after", 0.01, "status", 200, "body", `{"Data": [{"ClosedPosition": {"OpeningPositionId": "5001", "OpenPrice": 5.0, "ClosingPrice": 5.5, "Amount": 3}}]}`)},
-		"place":     {object(t, placed)},
-	}, managed: []*pyjson.Object{pyjson.Obj("position_id", "5001", "action", "long")}}
+	answer := func(body string) []any { return []any{pyjson.Obj("after", 0.01, "status", 200, "body", body)} }
+	s := brokertest.New(t, pyjson.Obj("best", 1.0, "today", 2.0, "managed", []any{pyjson.Obj("position_id", "5001", "action", "long")}, "saxo", pyjson.Obj(
+		"positions", answer(`{"Data": [`+position+`]}`),
+		"closed", answer(`{"Data": [{"ClosedPosition": {"OpeningPositionId": "5001", "OpenPrice": 5.0, "ClosingPrice": 5.5, "Amount": 3}}]}`),
+		"place", []any{object(t, placed)},
+	)))
 	c, err := config.Load("../../tests/test_config.json")
 	if err != nil {
 		t.Fatal(err)
@@ -36,22 +38,7 @@ func selling(t *testing.T, placed string) (*stage, *Sales) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, &Sales{Broker: b, Tables: s, Zone: time.UTC, Log: log, Say: func(_ context.Context, text string) error {
-		s.note("said", text)
-		return nil
-	}}
-}
-
-func (s *stage) told(what string) []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var all []string
-	for _, one := range s.events {
-		if strings.HasPrefix(one.what, `["`+what+`"`) {
-			all = append(all, one.what)
-		}
-	}
-	return all
+	return s, &Sales{Broker: b, Tables: s, Zone: time.UTC, Log: log, Say: s.Say}
 }
 
 const taken = `{"after": 0.2, "status": 200, "body": "{\"OrderId\": \"7100\"}"}`
@@ -75,8 +62,8 @@ func TestAPositionIsSoldOnceWhoeverDecidesIt(t *testing.T) {
 		all.Wait()
 		sales.Wait(time.Minute)
 		sales.Broker.records.Wait()
-		if asked := s.told("asked"); sold.Load() != 1 || len(slices.DeleteFunc(asked, func(one string) bool { return !strings.Contains(one, `"place"`) })) != 1 {
-			t.Errorf("it was sold %d times: %v", sold.Load(), s.told("asked"))
+		if asked := s.Told("asked"); sold.Load() != 1 || len(slices.DeleteFunc(asked, func(one string) bool { return !strings.Contains(one, `"place"`) })) != 1 {
+			t.Errorf("it was sold %d times: %v", sold.Load(), s.Told("asked"))
 		}
 		if sales.UnderWay("5001") {
 			t.Error("the position is not given back once its end is written down")
@@ -142,7 +129,7 @@ func TestARowHoldsWhatWasKnownWhenItWasKept(t *testing.T) {
 		sales.Broker.records.Keep(trace, nil)
 		sales.Broker.records.Wait()
 		first, last := 0, 0
-		for _, one := range s.told("execution") {
+		for _, one := range s.Told("execution") {
 			if strings.Contains(one, `\"lookups\": 0, \"outcome\": null`) {
 				first++
 			}
@@ -151,7 +138,7 @@ func TestARowHoldsWhatWasKnownWhenItWasKept(t *testing.T) {
 			}
 		}
 		if first != 1 || last != 1 {
-			t.Errorf("the two rows are %v", s.told("execution"))
+			t.Errorf("the two rows are %v", s.Told("execution"))
 		}
 	})
 }
