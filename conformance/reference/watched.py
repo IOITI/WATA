@@ -540,3 +540,99 @@ def applications(draw, count):
             except InvalidRequest as refused:
                 applied.append({"chosen": chosen, "refused": str(refused), "said": run_to_live.said(found["differences"], chosen)})
         yield {"in": text({"run": run_file, "config": config, "live": live}), "found": text(found), "applied": text(applied)}
+
+
+# ── a run's pace over the days to come ──
+
+PROJECTION = "internal/admin/projection"
+
+
+@answers(PROJECTION, "nyse", count=90)
+def nyse(draw, count):
+    from src.admin.us_market_rules import nyse_days
+
+    for year in range(2010, 2010 + count):
+        days = nyse_days(year)
+        yield {"year": year, "days": [f"{day.isoformat()} {found.kind} {found.close_new_york} {found.name}"
+                                      for day, found in days.items()]}
+
+
+def a_run_of_days(draw):
+    start = draw.choice((date(2026, 10, 12), date(2026, 11, 20), date(2026, 12, 18), date(2027, 3, 22), date(2029, 6, 25),
+                         date(2030, 12, 20)))
+    days, trades, signals = [], [], []
+    length = draw.choice((0, 3, 5, 6, 12, 30))
+    day = start
+    for _ in range(length):
+        while day.weekday() >= 5:
+            day += timedelta(days=1)
+        text_of = day.isoformat()
+        record = {"day": text_of, "status": "tested" if draw.random() < 0.9 else draw.choice(("missing", None))}
+        if draw.random() < 0.15:
+            record["partial"] = True
+        if draw.random() < 0.03:
+            record["day"] = draw.choice((None, "x", ""))
+        days.append(record)
+        for _ in range(draw.choice((0, 1, 1, 2, 4))):
+            hour = draw.choice((8, 13, 15, 16, 17, 18, 20, 21))
+            entered = f"{text_of}T{hour:02d}:{draw.choice((0, 20, 45, 59)):02d}:00Z"
+            left = f"{text_of}T{draw.choice((hour, 17, 18, 19, 21)):02d}:{draw.choice((0, 50, 59)):02d}:30Z"
+            trade = {"day": text_of, "entry": {"decided_at": draw.choice((entered,) * 9 + (None, "2026-10-12 09:00"))},
+                     "exit": {"filled_at": draw.choice((left,) * 9 + (None,))},
+                     "profit_loss": draw.choice((round(draw.gauss(2, 25), 2), round(draw.gauss(2, 25), 2), None, "3", True, 7))}
+            if draw.random() < 0.02:
+                trade["profit_loss"] = -5000.0
+            trades.append(trade)
+        if draw.random() < 0.15:
+            signals.append({"day": draw.choice((text_of, text_of, None)), "rule": draw.choice(("account_guard", "cooldown"))})
+        day += timedelta(days=1)
+    draw.shuffle(days)
+    return days, trades, signals
+
+
+@answers(PROJECTION, "projections", count=28)
+def projections(draw, count):
+    from src.admin import run_projection
+    from src.backtest.settings import BacktestSettings
+    from src.trade.market_calendar import read_market_calendar
+
+    for index in range(count):
+        days, trades, signals = a_run_of_days(draw)
+        settings = BacktestSettings().to_dict()
+        if draw.random() < 0.3:
+            settings[draw.choice(("pause_below_balance_eur", "pause_after_drawdown_percent"))] = draw.choice((50, 12.5))
+        if draw.random() < 0.3:
+            settings["closed_dates"] = [f"{d[8:]}/{d[5:7]}/{d[:4]}" for d in (r["day"] for r in days) if isinstance(d, str) and len(d) == 10][:2] + ["x"]
+        if draw.random() < 0.3:
+            settings.update(draw.choice(({"trading_end_hour": 18, "close_position_time": "17:40"}, {"capital": 0},
+                                         {"risky_start_hour": 20, "risky_start_minute": 30, "nobody_knows": 1})))
+        run = {"id": draw.choice(("20261012-090000-abc123", "é", None)) if index % 7 == 0 else f"2026-{index}", "kind": "run",
+               "status": {"state": "done"}, "summary": {"figures": {"trades": 1}, "money": {"capital": draw.choice((1000, 100.0, 21.82, 0, None, "x"))}}}
+        for name in ("stale", "forward_of", "calibrated_of", "decomposes"):
+            if draw.random() < 0.15:
+                run[name] = draw.choice((True, "r1", "", None))
+        if draw.random() < 0.25:
+            run["paper"] = draw.choice(({"report": True}, {"report": True}, {"rule": "x"}, None))
+        if index == 16:
+            run["kind"] = "sweep"
+        if index % 11 == 5:
+            run.update(draw.choice(({"kind": "sweep"}, {"status": {"state": "failed"}}, {"summary": {}}, {"summary": None})))
+        closed = draw.choice(([], ["25/12/2026", "01/01/2027"], ["04/11/2026", "x", 5, None, "29/02/2028"], "25/12/2026", None))
+        rules = [{"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": closed}}, "x"]
+        if draw.random() < 0.6:
+            rules.append({"rule_type": "market_hours", "rule_config": draw.choice(
+                ({"timezone": "America/New_York"}, {"timezone": ""}, {}, {"timezone": "Asia/Tokyo"}))})
+        now = draw.choice((datetime(2026, 11, 25, 23, 30, tzinfo=timezone.utc), datetime(2026, 12, 23, 8, 0, tzinfo=timezone.utc),
+                           datetime(2028, 2, 28, 12, 0, tzinfo=timezone.utc), datetime(2027, 3, 1, 1, 0, tzinfo=timezone.utc),
+                           datetime(2030, 7, 3, 12, 0, tzinfo=timezone.utc), datetime(2026, 11, 27, 23, 30, tzinfo=timezone.utc)))
+        unreadable = draw.random() < 0.12
+        calendar = None if unreadable else read_market_calendar()
+        error = "unreadable" if unreadable else None
+        try:
+            found = run_projection.projection(run, days, trades, settings, rules, "Europe/Paris", now,
+                                              signals_of=lambda: signals, calendar=calendar, calendar_error=error)
+        except run_projection.NotProjectable as refused:
+            found = {"usable": False, "why_not": str(refused), "run_id": run.get("id")}
+        short = {key: value for key, value in found.items() if key not in ("days", "skipped")}
+        yield {"in": text({"run": run, "days": days, "trades": trades, "settings": settings, "rules": rules, "signals": signals,
+                           "now": now.isoformat(), "error": error}), "short": text(short), "whole": digest(found)}
