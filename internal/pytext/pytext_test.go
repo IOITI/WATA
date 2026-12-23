@@ -45,6 +45,35 @@ func TestATextIsCutAndQuotedAsPythonDoes(t *testing.T) {
 	})
 }
 
+func TestHalfOfAPairIsACharacter(t *testing.T) {
+	type question struct {
+		Text string `json:"text"`
+		N    int    `json:"n"`
+		Len  int    `json:"len"`
+		Repr string `json:"repr"`
+		Head string `json:"head"`
+		Tail string `json:"tail"`
+	}
+	reference.Each(t, "halves", func(c question) error {
+		read, err := pyjson.UnmarshalString(c.Text)
+		if err != nil {
+			return err
+		}
+		text := read.(string)
+		if got := Len(text); got != c.Len {
+			return reference.Different("len of "+c.Text, got, c.Len)
+		}
+		for _, one := range []struct{ name, got, want string }{
+			{"repr", Repr(text), c.Repr}, {"head", Repr(Head(text, c.N)), c.Head}, {"tail", Repr(Tail(text, c.N)), c.Tail},
+		} {
+			if one.got != one.want {
+				return reference.Different(one.name+" of "+c.Text, one.got, one.want)
+			}
+		}
+		return nil
+	})
+}
+
 func TestBytesAndEscapesAreReadAsPythonReadsThem(t *testing.T) {
 	type question struct {
 		Hex      string `json:"hex"`
