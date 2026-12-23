@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -48,33 +49,95 @@ func TestWhatTheCompilerReadsChangesIt(t *testing.T) {
 	}
 }
 
+func write(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// names lists a folder.
+func names(t *testing.T, folder string) []string {
+	t.Helper()
+	found, err := os.ReadDir(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all []string
+	for _, one := range found {
+		all = append(all, one.Name())
+	}
+	return all
+}
+
 func TestOnlyWhatABuildMadeIsRemoved(t *testing.T) {
-	folder := t.TempDir()
-	write := func(name, content string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	root := t.TempDir()
+	folder, aside := filepath.Join(root, "bin"), filepath.Join(root, "aside")
+	write(t, filepath.Join(aside, "wata-new"), "a program")
+	write(t, filepath.Join(folder, "wata-gone"), "a program")
+	if err := replace(folder, aside); err == nil {
+		t.Error("a folder no build made is replaced")
 	}
-	write("wata-gone", "a program")
-	if err := empty(folder); err == nil {
-		t.Error("a folder no build made is emptied")
+	write(t, filepath.Join(folder, manifestName), `{"programs": {"wata-gone": {}}}`)
+	write(t, filepath.Join(folder, "notes.txt"), "mine")
+	if err := replace(folder, aside); err == nil {
+		t.Error("a folder that holds something else is replaced")
 	}
-	write(manifestName, `{"programs": {"wata-gone": {}}}`)
-	write("notes.txt", "mine")
-	if err := empty(folder); err == nil {
-		t.Error("a folder that holds something else is emptied")
+	if left := names(t, folder); len(left) != 3 {
+		t.Errorf("a refusal leaves %v", left)
 	}
 	if err := os.Remove(filepath.Join(folder, "notes.txt")); err != nil {
 		t.Fatal(err)
 	}
-	if err := empty(folder); err != nil {
+	write(t, filepath.Join(folder, finderFile), "")
+	if err := replace(folder, aside); err != nil {
 		t.Fatal(err)
 	}
-	if left, _ := os.ReadDir(folder); len(left) != 0 {
-		t.Errorf("%v is left", left)
+	if now := names(t, folder); !slices.Equal(now, []string{"wata-new"}) {
+		t.Errorf("the folder holds %v", now)
 	}
-	if err := empty(filepath.Join(folder, "new")); err != nil {
+	if err := replaceable(filepath.Join(root, "none")); err != nil {
 		t.Error(err)
+	}
+	write(t, filepath.Join(root, "seen", finderFile), "")
+	if err := replaceable(filepath.Join(root, "seen")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestABuildThatFailsLeavesTheOneBeforeAndTheWayToTheNext(t *testing.T) {
+	t.Chdir(t.TempDir())
+	write(t, "go.mod", "module example.org/a\n\ngo 1.27\n")
+	write(t, "cmd/one/main.go", "package main\n\nfunc main() {}\n")
+	if err := build(t.Context(), "bin"); err != nil {
+		t.Fatal(err)
+	}
+	first := names(t, "bin")
+	if !slices.Equal(first, []string{manifestName, "one"}) {
+		t.Fatalf("built %v", first)
+	}
+	// go list takes it, the compiler does not.
+	write(t, "cmd/two/main.go", "package main\n\nfunc main() { missing() }\n")
+	if err := build(t.Context(), "bin"); err == nil {
+		t.Fatal("a program that does not compile is built")
+	}
+	if now := names(t, "bin"); !slices.Equal(now, first) {
+		t.Errorf("a failed build leaves %v", now)
+	}
+	write(t, "cmd/two/main.go", "package main\n\nfunc main() {}\n")
+	if err := os.RemoveAll("cmd/one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := build(t.Context(), "bin"); err != nil {
+		t.Fatal(err)
+	}
+	if now := names(t, "bin"); !slices.Equal(now, []string{manifestName, "two"}) {
+		t.Errorf("the next build holds %v", now)
+	}
+	if left := names(t, "."); !slices.Equal(left, []string{"bin", "cmd", "go.mod"}) {
+		t.Errorf("left beside: %v", left)
 	}
 }

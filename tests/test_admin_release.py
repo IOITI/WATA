@@ -99,10 +99,39 @@ def test_an_applys_outcome_is_said_once(release):
     assert found.news(found.status(), {}, NOW) == []
 
 
+def test_an_apply_that_went_silent_is_over_and_said_so_once(release):
+    """The server restarted under it: nothing ends it, and every request would be refused until somebody looks there."""
+    under_way = {"id": "cut", "kind": "apply", "by": "watadeploy", "version": "0.61.0", "done": False, "steps": []}
+    # The longest silence of one that runs is some forty minutes: a dump, then every container stopped and started.
+    found = release(applying=under_way, at="2026-10-30T22:15:00+00:00")
+    assert found.applying() == under_way and found.news(found.status(), {}, NOW) == []
+    with pytest.raises(ReleaseRefused, match="under way"):
+        found.ask(["trader1"], False, "x")
+    found = release(applying=under_way, at="2026-10-30T21:55:00+00:00")
+    assert found.applying() is None and found.summary()["applying"] is False
+    message, = found.news(found.status(), {}, NOW)
+    assert message.startswith("⚠️ WATA: what watadeploy was applying (0.61.0) stopped without a word")
+    assert found.news(found.status(), {}, NOW) == []
+    assert found.ask(["trader1"], False, "x")["containers"] == ["trader1"]
+    # watadeploy closes it under the same id at its next command: said already.
+    found = release(applying=None, last={**under_way, "done": True, "error": "cut short"}, containers=[])
+    assert found.news(found.status(), {}, NOW) == []
+
+
+@pytest.mark.parametrize("kind, said", [
+    ("runtime", "⚠️ WATA: trader1 not moved from Python to Go, on 0.61.0, by watadeploy"),
+    ("rollback", "⚠️ WATA: 0.61.0 not rolled back, by watadeploy"), ("apply", "⚠️ WATA: 0.61.0 not applied, by watadeploy")])
+def test_what_was_held_back_whole_is_not_said_done(kind, said):
+    step = {"container": "trader1", "state": "held", "detail": "Held back: 1 position open", "after": "wata-base:0.61.0"}
+    if kind == "runtime":
+        step.update(runtime_before="python", runtime_after="go")
+    lines = outcome_said({"kind": kind, "version": "0.61.0", "by": "watadeploy", "steps": [step]}).splitlines()
+    assert lines == [said, "trader1: held back (Held back: 1 position open)"]
+
+
 def test_a_change_of_language_is_said_as_one():
     step = {"container": "ta_engine1", "state": "ready", "detail": "its state written since its start",
             "before": "wata-base:0.120.0", "after": "wata-base:0.120.0", "runtime_before": "python", "runtime_after": "go"}
-    # On the image it runs, whatever release was installed since.
     record = {"kind": "runtime", "version": "0.121.0", "by": "watadeploy", "steps": [step]}
     assert outcome_said(record).splitlines()[0] == "🚀 WATA: ta_engine1 moved from Python to Go, on 0.120.0, by watadeploy"
     step.update(state="rolled_back", detail="exited (code 1); back on python on wata-base:0.120.0")

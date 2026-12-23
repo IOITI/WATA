@@ -7,7 +7,8 @@ container by container.
     watadeploy apply [--services a,b]     recreate what changed and may go now (--force: whatever holds it)
     watadeploy rollback [container ...]   the last apply's containers back on their images of before
     watadeploy runtime                    the language each container's service runs in
-    watadeploy runtime CONTAINER go|python  its service in that language, on the image it runs (--force as for apply)
+    watadeploy runtime CONTAINER go|python  its service in that language, the newest release's (--force as for apply);
+                                          undone by the same command, never by rollback
     watadeploy full                       every container stopped and started again (infrastructure changes)
     watadeploy check-config               does every image in use still start on config.json?
     watadeploy check-image VERSION        the checks of src/release/check.py, in that release's image
@@ -18,8 +19,9 @@ container by container.
 
 Run as root on the server (the wrapper /usr/local/bin/watadeploy sets
 PYTHONPATH to the newest release's folder). Exit codes: 0 done, 1 refused or
-impossible, 3 an apply stopped on a container that did not come back or was
-not seen at work.
+impossible (a rollback or a change of language held back is not done), 3 an
+apply stopped on a container that did not come back or was not seen at work,
+or by hand.
 """
 
 import argparse
@@ -30,6 +32,7 @@ from src.release.host import (
     FAILED,
     GO,
     NOT_READY,
+    READY,
     ROLLED_BACK,
     RUNTIMES,
     DeployError,
@@ -47,7 +50,10 @@ def _names(value: str | None) -> list[str] | None:
 
 def _outcome(record: dict) -> int:
     states = {step.get("state") for step in record.get("steps") or []}
-    return 3 if states & {FAILED, ROLLED_BACK, NOT_READY} else 0
+    if states & {FAILED, ROLLED_BACK, NOT_READY}:
+        return 3
+    # What an apply finds held back waits for the next one; these two are asked for now, and were not made.
+    return 1 if record.get("kind") in ("rollback", "runtime") and states and READY not in states else 0
 
 
 def _said_record(host: Host, record: dict) -> None:
@@ -118,8 +124,12 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             return _outcome(record)
         if options.command == "runtime":
             if options.container is None:
+                cut_short = host.cut_short()
                 for name, language in host.runtimes().items():
-                    host._out(f"{name}: {language}")
+                    pinned = cut_short.get(name)
+                    host._out(f"{name}: {language}" + (
+                        f", on trial when a switch was cut short: its pin says {pinned}, which the next apply puts back"
+                        if pinned else ""))
                 return 0
             if options.language is None:
                 raise ValueError(f"Which language for {options.container}: {' or '.join(RUNTIMES)}?")
@@ -160,6 +170,9 @@ def main(arguments: list[str], host: Host | None = None) -> int:
     except (DeployError, ValueError) as e:
         print(f"watadeploy: {e}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("watadeploy: stopped by hand (watadeploy status says what runs)", file=sys.stderr)
+        return 3
     return 1
 
 

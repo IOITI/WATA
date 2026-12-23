@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -142,10 +143,11 @@ def test_a_go_program_is_said_beside_its_services_python(made_up):
 
     found = built()
     recorder = found["containers"]["price_recorder1"]
-    # Its Python as before, its Go beside it: its own files, how every container starts, its libraries.
+    # Its Python as before, its Go beside it: its own files, what it reads, how every container starts, its libraries.
     assert {key: recorder[key] for key in ("files", "code")} \
         == {key: before["containers"]["price_recorder1"][key] for key in ("files", "code")}
-    assert recorder["go"]["files"] == ["cmd/wata-price-recorder/main.go", "internal/bars/bars.go", "src/start.sh"]
+    assert recorder["go"]["files"] == ["cmd/wata-price-recorder/main.go", "internal/bars/bars.go", "src/lib/data/days.csv",
+                                       "src/start.sh"]
     assert recorder["go"]["distributions"] == {"example.com/pgx": "v1.0.0"}
     assert set(recorder["go"]["files"]) <= set(found["files"]) and "cmd/other/main.go" not in found["files"]
     assert "go" not in found["containers"]["trader1"]
@@ -156,13 +158,61 @@ def test_a_go_program_is_said_beside_its_services_python(made_up):
         assert [index for index in range(3) if said(changed)[index] != said(found)[index]] == [which]
         assert changed["containers"]["price_recorder1"]["code"] == recorder["code"]
         assert changed["platform"]["digest"] == found["platform"]["digest"] == before["platform"]["digest"]
+    # A file it reads as it runs changes it in either language: no build says that one.
+    (made_up / "src/lib/data/days.csv").write_text("a,b\n1,2\n")
+    read = built()["containers"]["price_recorder1"]
+    assert read["go"]["code"] != recorder["go"]["code"] and read["code"] != recorder["code"]
+
+
+def test_the_files_a_service_reads_as_it_runs_are_its_go_versions_too(tmp_path):
+    """In WATA itself: the Pine runner for the engine, the checker and the interface for the admin."""
+    shutil.copytree("src", tmp_path / "src", ignore=shutil.ignore_patterns("__pycache__", "node_modules"))
+    read = {"src/ta_engine/runner/runner.mjs": {"ta_engine1", "admin1"}, "src/ta_engine/checker/check.mjs": {"admin1"},
+            "src/admin/static/index.html": {"admin1"}}
+    services = {program_of(role): {"files": ["cmd/one.go"], "modules": {}} for role in CONTAINERS.values()}
+    _tree(tmp_path, {**{path: "one" for path in read},
+                     "bin/manifest.json": json.dumps({"go": "go1.27.5", "files": {"cmd/one.go": "1"}, "programs": services})})
+    codes = lambda: {name: entry["go"]["code"] for name, entry in manifest.manifest(  # noqa: E731
+        str(tmp_path), with_libraries=False, with_platform=False)["containers"].items()}
+    before = codes()
+    for path, readers in read.items():
+        (tmp_path / path).write_text("two")
+        now = codes()
+        assert {name for name in now if now[name] != before[name]} == readers, path
+        before = now
+
+
+def test_the_programs_a_service_starts_are_its_own_whatever_its_language(made_up, monkeypatch):
+    """The admin's backtests and studies, once in Go: a fix of theirs alone must reach it, and no other container."""
+    monkeypatch.setattr(manifest, "CHILDREN", {"price_recorder": manifest.CHILDREN["admin"]})
+
+    def built(code="b1", library="v1.0.0", **more):
+        _tree(made_up, {"bin/manifest.json": json.dumps({
+            "go": "go1.27.5", "files": {"cmd/wata-backtest/main.go": code, "cmd/wata-price-recorder/main.go": "a1"},
+            "programs": {"wata-backtest": {"files": ["cmd/wata-backtest/main.go"], "modules": {"example.com/pgx": library}},
+                         **more}})})
+        return manifest.manifest(str(made_up), with_platform=False)["containers"]
+
+    python = built()["price_recorder1"]
+    service = {"wata-price-recorder": {"files": ["cmd/wata-price-recorder/main.go"], "modules": {"example.com/mcp": "v2.0.0"}}}
+    both = built(**service)
+    recorder = both["price_recorder1"]
+    assert "cmd/wata-backtest/main.go" in python["files"] and "go" not in python
+    assert python["distributions"]["example.com/pgx"] == "v1.0.0"
+    assert set(recorder["go"]["files"]) >= {"cmd/wata-price-recorder/main.go", "cmd/wata-backtest/main.go"}
+    assert recorder["go"]["distributions"] == {"example.com/mcp": "v2.0.0", "example.com/pgx": "v1.0.0"}
+    for changed, key in ((built(code="b2", **service), "code"), (built(library="v1.1.0", **service), "libraries")):
+        assert {name for name in changed if changed[name] != both[name]} == {"price_recorder1"}
+        for before, after in ((recorder, changed["price_recorder1"]), (recorder["go"], changed["price_recorder1"]["go"])):
+            assert [one for one in ("code", "libraries") if before[one] != after[one]] == [key]
 
 
 def test_every_go_program_of_a_service_is_a_containers():
     """cmd/wata-<role>, as the start script and the manifest name it: another name would never be started."""
     services = {program_of(role) for role in CONTAINERS.values()}
+    children = {name for names in manifest.CHILDREN.values() for name in names}
     for folder in pathlib.Path("cmd").iterdir():
-        assert folder.name in services | {"watactl"}, folder.name
+        assert folder.name in services | children | {"watactl"}, folder.name
 
 
 def test_it_runs_fed_on_stdin_as_the_server_feeds_it_to_an_image(made_up):

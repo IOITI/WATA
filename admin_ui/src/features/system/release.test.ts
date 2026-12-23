@@ -90,6 +90,9 @@ describe('what waits and why', () => {
     expect(
       reasonsSaid(container({ kind: 'change', reasons: { libraries: [{ name: 'anthropic', from: '2.3.0', to: '2.4.0' }], compose: ['volumes'] } })),
     ).toBe('its libraries (anthropic 2.3.0 → 2.4.0); its compose definition (volumes)')
+    expect(reasonsSaid(container({ kind: 'change', reasons: { language: 'it runs Go and its pin says Python: a switch was cut short' } }))).toBe(
+      'it runs Go and its pin says Python: a switch was cut short',
+    )
   })
 
   it('says each container’s release beside the newest', () => {
@@ -157,12 +160,32 @@ describe('applying', () => {
       detail: 'its state written since its start', started_at: null, runtime_before: 'python', runtime_after: 'go' }
     const apply: ReleaseApply = { id: 'a', kind: 'runtime', by: 'watadeploy', force: false, version: '0.61.0', request: null, started_at: '', done: true, steps: [step] }
     expect(applySaid(apply, true)).toBe('Changing the language of a service')
-    expect(applySaid(apply, false)).toBe('Language change done')
+    expect(applySaid(apply, false)).toBe('Language changed')
+    expect(applySucceeded(apply)).toBe(true)
     expect(stepMove(step)).toBe('Python → Go, on wata-base:0.60.0')
     expect(applyOutcome(apply)).toBe('ta_engine1: at work in Go.')
     // An apply's step keeps its images alone.
     expect(stepMove({ ...step, runtime_before: undefined, runtime_after: undefined, before: null })).toBe('— → wata-base:0.60.0')
     expect(applySaid({ ...apply, kind: 'apply' }, true)).toBe('Applying 0.61.0')
+  })
+
+  it('never says done what was held back whole, or undone', () => {
+    const step: ReleaseStep = { container: 'trader1', role: 'trader', before: 'wata-base:0.60.0', after: 'wata-base:0.61.0', state: 'held',
+      detail: 'Held back: 1 position open', started_at: null }
+    const apply: ReleaseApply = { id: 'a', kind: 'apply', by: 'watadeploy', force: false, version: '0.61.0', request: null, started_at: '', done: true, steps: [step] }
+    const said = { apply: 'Nothing applied', rollback: 'Nothing rolled back', full: 'Nothing restarted', runtime: 'Language not changed' } as const
+    for (const kind of ['apply', 'rollback', 'full', 'runtime'] as const) {
+      expect(applySaid({ ...apply, kind }, false)).toBe(said[kind])
+      expect(applySucceeded({ ...apply, kind })).toBe(false)
+      expect(applyOutcome({ ...apply, kind })).toBe('trader1: Held back: 1 position open.')
+    }
+    // One of two held back: the other was moved.
+    const both = { ...apply, steps: [step, { ...step, container: 'admin1', state: 'ready' as const }] }
+    expect([applySaid(both, false), applySucceeded(both)]).toEqual(['Apply done', true])
+    // Not seen at work, it stays on the release; a language does not.
+    const unseen = { ...apply, steps: [{ ...step, state: 'not_ready' as const }] }
+    expect([applySaid(unseen, false), applySucceeded(unseen)]).toEqual(['Apply done', false])
+    expect(applySaid({ ...unseen, kind: 'runtime' }, false)).toBe('Language not changed')
   })
 
   it('follows a request until the server says what became of it, and gives up after its path unit would have', () => {

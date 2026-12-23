@@ -350,13 +350,13 @@ watadeploy plan                  # what the newest release changes, and what may
 watadeploy apply                 # recreate what changed and may go now (--services a,b; --force)
 watadeploy rollback [container]  # the last apply's containers back on their images of before
 watadeploy runtime               # the language each service runs in, Python or Go
-watadeploy runtime trader1 go    # one service switched, and back with "python": the same guards as apply
+watadeploy runtime trader1 go    # one service switched, on the newest release; back with "python", never with rollback
 watadeploy full                  # every container stopped and started again, on the newest release
 watadeploy check-config          # does every image in use still start on config.json?
 watadeploy prune                 # older releases' folders and images (the install runs it)
 ```
 
-A service switched to the other language that does not stay up, or is not seen at work, is put back in the one it had.
+A service is switched to the other language under the same guards as an apply, once the release it would run is applied to it. One that does not stay up, or is not seen at work, is put back in the language it had, and so is one whose switch is stopped by hand; one whose switch was cut short (the server restarted) is said by `watadeploy status`, and put back by the next apply.
 
 An apply dumps the database first, then recreates one container at a time (the backups first, the admin last),
 each once the one before is at work again: one that does not stay up is put back on its image of before and the

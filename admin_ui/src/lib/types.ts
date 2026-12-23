@@ -1734,6 +1734,8 @@ export interface ReleaseReasons {
   compose?: string[]
   image?: string
   unknown?: string
+  /** It runs another language than its pin says: a switch (watadeploy runtime) was cut short. */
+  language?: string
   /** Python, Node or the system's packages alone: optional. */
   platform?: string
 }

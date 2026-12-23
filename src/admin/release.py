@@ -41,6 +41,9 @@ WAITING_KINDS = ("change", "optional")
 WATCH_SECONDS = 5
 # What is remembered of what was announced.
 KEPT_ANNOUNCED = 50
+# An apply said to run whose status says nothing new for that long is over, its command ended without a word (the server
+# restarted, a kill): the longest silence of one that runs is a dump, then every container stopped and started.
+SILENT_SECONDS = 3600
 # The states of an apply's step that went wrong (src/release/host.py), and how each is said (as on the System page).
 WENT_WRONG = ("failed", "rolled_back", "not_ready")
 LANGUAGE_SAID = {"python": "Python", "go": "Go"}
@@ -85,16 +88,19 @@ def outcome_said(record: dict) -> str:
     """One message for an apply, a rollback, a full restart or a change of language that ended."""
     steps = record.get("steps") or []
     kind = {"apply": "applied", "rollback": "rolled back", "full": "restarted whole"}.get(record.get("kind"), "applied")
-    wrong = [step for step in steps if step.get("state") in WENT_WRONG]
+    wrong = record.get("error") or [step for step in steps if step.get("state") in WENT_WRONG]
+    at_work = [step for step in steps if step.get("state") == "ready"]
     if record.get("kind") == "runtime" and steps:
-        # A service run in the other language, on the image it ran (watadeploy runtime): one container.
+        # A service run in the other language (watadeploy runtime): one container.
         before, after = (LANGUAGE_SAID.get(steps[0].get(key), "?") for key in ("runtime_before", "runtime_after"))
         moved = f"from {before} to {after}, on {str(steps[0].get('after') or '').rpartition(':')[2]}"
-        head = (f"⚠️ WATA: {steps[0].get('container')} not moved {moved}" if wrong or record.get("error")
-                else f"🚀 WATA: {steps[0].get('container')} moved {moved}")
+        head = (f"🚀 WATA: {steps[0].get('container')} moved {moved}" if at_work and not wrong
+                else f"⚠️ WATA: {steps[0].get('container')} not moved {moved}")
+    elif wrong:
+        head = f"⚠️ WATA: {record.get('version')} {kind} only in part"
     else:
-        head = (f"⚠️ WATA: {record.get('version')} {kind} only in part" if wrong or record.get("error")
-                else f"🚀 WATA: {record.get('version')} {kind}")
+        head = (f"🚀 WATA: {record.get('version')} {kind}" if at_work or not steps
+                else f"⚠️ WATA: {record.get('version')} not {kind}")
     lines = [f"{head}, by {record.get('by') or 'watadeploy'}"]
     for step in steps:
         detail = f" ({step['detail']})" if step.get("detail") and step.get("state") != "ready" else ""
@@ -129,8 +135,13 @@ class Release:
 
     def applying(self, status: dict | None = None) -> dict | None:
         """The apply under way, if one is: the admin's own restarts wait for it."""
-        found = (self.status() if status is None else status).get("applying")
-        return found if isinstance(found, dict) and not found.get("done") else None
+        status = self.status() if status is None else status
+        found = status.get("applying")
+        if not isinstance(found, dict) or found.get("done"):
+            return None
+        said_at = status.get("at")
+        silent = isinstance(said_at, str) and said_at < _now_iso(lambda: self._clock() - SILENT_SECONDS)
+        return None if silent else found
 
     @staticmethod
     def waiting(status: dict) -> dict[str, dict]:
@@ -237,6 +248,13 @@ class Release:
             if announced or (status.get("last") or {}).get("finished_at", "") >= _now_iso(lambda: now - 3600):
                 messages.append(outcome_said(last))
             applies.append(last["id"])
+        under_way = status.get("applying")
+        if isinstance(under_way, dict) and under_way.get("id") and under_way["id"] not in applies and not (
+                under_way.get("done") or self.applying(status)):
+            # Closed by watadeploy's next command under the same id: said once.
+            messages.append(f"⚠️ WATA: what {under_way.get('by') or 'watadeploy'} was applying ({under_way.get('version')}) "
+                            f"stopped without a word: watadeploy status on the server says what runs")
+            applies.append(under_way["id"])
         cleanup = status.get("cleanup")
         if isinstance(cleanup, dict) and cleanup.get("id") and cleanup["id"] not in cleanups:
             if announced or (cleanup.get("finished_at") or "") >= _now_iso(lambda: now - 3600):

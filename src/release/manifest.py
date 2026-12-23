@@ -32,8 +32,11 @@ tests/test_release_manifest.py holds the tables to the code.
 A container may run its service's Go program instead (WATA_RUNTIME, which
 watadeploy pins: ``watadeploy runtime``). Its entry then says, under ``go``,
 the same of that program: its files and its libraries, as the build wrote them
-(``bin/manifest.json``, ``./go_build.sh``). A change of the Go alone leaves the
-containers that run Python as they are, and the other way round.
+(``bin/manifest.json``, ``./go_build.sh``), with the files of ``DATA`` its
+service reads in either language. A change of the Go alone leaves the
+containers that run Python as they are, and the other way round, but for the
+programs a service starts as its children (``CHILDREN``): they are the
+service's whatever the language of either.
 """
 
 import argparse
@@ -99,6 +102,8 @@ DATA = {
 EVERY_CONTAINER = ("src/start_python_script.sh",)
 # The Go programs of a release and what each is made of, built beside src/ (internal/tools/programs).
 GO_MANIFEST = "bin/manifest.json"
+# The Go programs a service starts itself, by role: the admin's backtests and studies.
+CHILDREN = {"admin": ("wata-backtest", "wata-study")}
 # Kept under src/ and read by nothing.
 UNREAD = ("src/saxo_authen/README.md", "src/saxo_authen/img.png")
 
@@ -341,34 +346,32 @@ def manifest(root: str, with_libraries: bool = True, with_platform: bool = True)
     source = Source(root)
     files: dict[str, str] = {}
     built = go_built(root)
+    programs = built.get("programs") or {}
+
+    def described(paths: set[str], distributions: dict[str, str] | None) -> dict:
+        paths = sorted(paths)
+        found = {"files": paths, "code": digest(*(f"{path}={files[path]}".encode() for path in paths))}
+        if distributions is not None:
+            found["distributions"] = dict(sorted(distributions.items()))
+            found["libraries"] = digest(*(f"{name}=={version}".encode() for name, version in sorted(distributions.items())))
+        return found
+
     containers = {}
     for container, role in CONTAINERS.items():
         modules, outside = source.closure(role)
-        paths = sorted({source.modules[module] for module in modules}
-                       | set(source.data_files(modules)) | set(EVERY_CONTAINER))
-        for path in paths:
-            files[path] = source.file_digest(path)
-        entry = {
-            "role": role,
-            "files": paths,
-            "code": digest(*(f"{path}={files[path]}".encode() for path in paths)),
-            "imports": sorted(outside),
-        }
-        if with_libraries:
-            found = libraries(outside)
-            entry["distributions"] = found
-            entry["libraries"] = digest(*(f"{name}=={version}".encode() for name, version in found.items()))
-        program = (built.get("programs") or {}).get(program_of(role))
-        if program:
-            mine = {path: built["files"][path] for path in program["files"]}
-            mine.update((path, source.file_digest(path)) for path in EVERY_CONTAINER)
-            files.update(mine)
-            entry["go"] = {
-                "files": sorted(mine),
-                "code": digest(*(f"{path}={mine[path]}".encode() for path in sorted(mine))),
-                "distributions": program["modules"],
-                "libraries": digest(*(f"{name}=={program['modules'][name]}".encode() for name in sorted(program["modules"]))),
-            }
+        children = [programs[name] for name in CHILDREN.get(role, ()) if name in programs]
+        # What the service reads and starts, whichever language it runs in.
+        shared = {*source.data_files(modules), *EVERY_CONTAINER}
+        python = {source.modules[module] for module in modules} | shared
+        files.update((path, source.file_digest(path)) for path in python)
+        go = {path for child in children for path in child["files"]}
+        go_libraries = {name: version for child in children for name, version in child["modules"].items()}
+        files.update((path, built["files"][path]) for path in go)
+        entry = {"role": role, "imports": sorted(outside), **described(
+            python | go, {**libraries(outside), **go_libraries} if with_libraries else None)}
+        if program := programs.get(program_of(role)):
+            files.update((path, built["files"][path]) for path in program["files"])
+            entry["go"] = described({*program["files"], *go, *shared}, {**go_libraries, **program["modules"]})
         containers[container] = entry
     return {
         "manifest": MANIFEST_VERSION,

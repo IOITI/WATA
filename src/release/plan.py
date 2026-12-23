@@ -18,6 +18,8 @@ Containers that change because of the same file form a group, and a group
 moves together: a newer src/admin/ta_rules.py in the admin than in the TA
 engine would let one write rules the other refuses. A group goes now when
 none of its members is held back (src/release/guards.py); otherwise it waits.
+A container in Go is linked by the Python it was ported from as well: a fix is
+made in both languages at once, and neither may go without the other.
 """
 
 from dataclasses import dataclass, field
@@ -27,6 +29,7 @@ from src.release.guards import ORDER, Situation, deploy_refusal
 UNCHANGED, CHANGE, OPTIONAL, INFRASTRUCTURE, ABSENT = "unchanged", "change", "optional", "infrastructure", "absent"
 NOW, PENDING, SKIP = "now", "pending", "skip"
 WATA, BACKUP, INFRA = "wata", "backup", "infrastructure"
+LANGUAGES = {"python": "Python", "go": "Go"}
 # Files listed in a reason before "and N more".
 SHOWN_FILES = 12
 
@@ -49,6 +52,11 @@ class Container:
     compose: list[str] | None = field(default_factory=list)
     # The image's own settings (environment, command, user) differ from the newest's.
     image_settings: bool = False
+    # The language it runs and the one its pin names: two only when a switch was cut short (Host.runtime).
+    runtime: str = "python"
+    pinned: str = "python"
+    # For one in Go, the files of its Python that changed: none of what it runs, but what others may change with.
+    linked: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -66,6 +74,8 @@ class Step:
     held_with: list[str] = field(default_factory=list)
     # Asked for alone although its group has other members: said, not refused.
     ahead_of: list[str] = field(default_factory=list)
+    # The changed files that link it to others without being what it runs (Container.linked).
+    linked: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -97,7 +107,13 @@ def reasons_of(container: Container) -> tuple[str, dict]:
         return ABSENT, {}
     current, target = container.current, container.target
     reasons: dict = {}
-    if current is None or target is None:
+    if container.runtime != container.pinned:
+        # Every file differs, being another language's: that is all there is to say.
+        reasons["language"] = (f"it runs {LANGUAGES.get(container.runtime)} and its pin says "
+                               f"{LANGUAGES.get(container.pinned)}: a switch was cut short")
+    elif current is not None and target is None and container.runtime == "go":
+        reasons["unknown"] = "this release holds no Go version of it"
+    elif current is None or target is None:
         # What it runs cannot be read: changed, rather than left behind unseen.
         reasons["unknown"] = "what it runs could not be read"
     else:
@@ -145,7 +161,7 @@ def groups_of(steps: list[Step]) -> None:
 
     owners: dict[str, str] = {}
     for step in changing:
-        for path in step.reasons.get("code") or []:
+        for path in [*(step.reasons.get("code") or []), *step.linked]:
             if path in owners:
                 parent[root(step.container)] = root(owners[path])
             else:
@@ -174,7 +190,7 @@ def make_plan(containers: list[Container], situation: Situation, *, holds: dict[
             held = "; ".join(reason for reason in found if reason) or None
         steps.append(Step(container=container.name, role=container.role, kind=kind, when=SKIP,
                           version=container.version, target=target if kind in (CHANGE, OPTIONAL) else None,
-                          reasons=reasons, held=held))
+                          reasons=reasons, held=held, linked=container.linked))
     groups_of(steps)
     named = set(wanted) if wanted is not None else None
     if named is not None:
@@ -229,6 +245,8 @@ def said(step: Step) -> str:
     """One line for a person: what changes and whether it goes now."""
     parts = []
     reasons = step.reasons
+    if "language" in reasons:
+        parts.append(reasons["language"])
     if "code" in reasons:
         files = reasons["code"]
         shown = ", ".join(files[:SHOWN_FILES]) + (f" and {len(files) - SHOWN_FILES} more" if len(files) > SHOWN_FILES else "")

@@ -57,6 +57,34 @@ def test_an_admin_only_release_moves_the_admin_alone_market_open_or_not():
     assert steps["ta_engine1"].kind == UNCHANGED
 
 
+def test_a_container_in_go_moves_with_those_that_run_the_python_it_was_ported_from():
+    """The trader in Go and the admin in Python, one fix made in both: their files have nothing in common."""
+    go = {"internal/rules/entry.go": "a", "src/start_python_script.sh": "s"}
+    trader = container("trader1", "trader", fingerprint(go), fingerprint({**go, "internal/rules/entry.go": "b"}),
+                       runtime="go", pinned="go", linked=["src/trade/rules.py"])
+    admin = container("admin1", "admin", fingerprint(ADMIN), fingerprint({**ADMIN, "src/trade/rules.py": "b"}))
+    steps = steps_by_name(make_plan([admin, trader], Situation(market_open=True), target="0.61.0"))
+    assert steps["trader1"].group == steps["admin1"].group is not None
+    assert steps["trader1"].when == steps["admin1"].when == PENDING and steps["admin1"].held_with == ["trader1"]
+    # What links it is not what it runs: its reasons say its Go alone.
+    assert steps["trader1"].reasons == {"code": ["internal/rules/entry.go"]}
+    # Its Go unchanged, its Python's change is nothing to it, and it holds nobody back.
+    trader = container("trader1", "trader", fingerprint(go), fingerprint(go), runtime="go", pinned="go",
+                       linked=["src/trade/rules.py"])
+    steps = steps_by_name(make_plan([admin, trader], Situation(market_open=True), target="0.61.0"))
+    assert steps["trader1"].kind == UNCHANGED and steps["admin1"].when == NOW
+
+
+def test_a_container_that_does_not_run_the_language_of_its_pin_changes_whatever_its_files():
+    trader = container("trader1", "trader", fingerprint({"internal/rules/entry.go": "a"}), fingerprint(TRADER),
+                       runtime="go", pinned="python")
+    step, = make_plan([trader], Situation(), target="0.61.0")
+    assert (step.kind, step.when) == (CHANGE, NOW)
+    assert said(step) == "trader1: it runs Go and its pin says Python: a switch was cut short → now"
+    step, = make_plan([container("trader1", "trader", fingerprint({}), None, runtime="go", pinned="go")], Situation())
+    assert step.kind == CHANGE and "this release holds no Go version of it" in said(step)
+
+
 def test_a_shared_file_makes_one_group_held_while_one_member_is():
     after_admin = fingerprint({**ADMIN, "src/admin/ta_rules.py": "r2"})
     after_engine = fingerprint({**ENGINE, "src/admin/ta_rules.py": "r2"})

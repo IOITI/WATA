@@ -22,16 +22,21 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // The server: Debian on x86-64, any processor of it, no C library called.
 var target = []string{"GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0"}
 
 const manifestName = "manifest.json"
+
+// What macOS leaves in a folder that was looked at: nobody's.
+const finderFile = ".DS_Store"
 
 // manifest says what the programs are made of.
 type manifest struct {
@@ -64,9 +69,11 @@ type listed struct {
 }
 
 func main() {
-	folder := flag.String("o", "bin", "the folder the programs are built in, emptied first")
+	folder := flag.String("o", "bin", "the folder the programs are put in, in the place of an earlier build's")
 	flag.Parse()
-	if err := build(context.Background(), *folder); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := build(ctx, *folder); err != nil {
 		fmt.Fprintln(os.Stderr, "programs:", err)
 		os.Exit(1)
 	}
@@ -84,9 +91,23 @@ func build(ctx context.Context, folder string) error {
 	if len(made.Programs) == 0 {
 		return errors.New("cmd/ holds no program")
 	}
-	if err := empty(folder); err != nil {
+	if err := replaceable(folder); err != nil {
 		return err
 	}
+	// Built aside, then put in place whole: one that fails leaves the folder as it was, for the next.
+	aside, err := os.MkdirTemp(filepath.Dir(filepath.Clean(folder)), ".bin-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(aside)
+	if err := compile(ctx, made, aside); err != nil {
+		return err
+	}
+	return replace(folder, aside)
+}
+
+// compile builds the programs into a folder, and writes the manifest beside them.
+func compile(ctx context.Context, made manifest, folder string) error {
 	// The same code gives the same bytes wherever it is built: no path, no time, no commit of this machine.
 	command := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", folder+string(filepath.Separator), "./cmd/...")
 	command.Env = append(os.Environ(), target...)
@@ -112,15 +133,18 @@ func build(ctx context.Context, folder string) error {
 	return nil
 }
 
-// empty makes the folder, or takes out of it what an earlier build left: a program gone since must not ship. A folder
-// that no build made is refused, whatever was meant by it.
-func empty(folder string) error {
+// replaceable refuses a folder that holds what no build made, whatever was meant by it: its content is about to go.
+func replaceable(folder string) error {
 	found, err := os.ReadDir(folder)
-	if errors.Is(err, fs.ErrNotExist) || err == nil && len(found) == 0 {
-		return os.MkdirAll(folder, 0o755)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
 	}
 	if err != nil {
 		return err
+	}
+	found = slices.DeleteFunc(found, func(one fs.DirEntry) bool { return one.Name() == finderFile })
+	if len(found) == 0 {
+		return nil
 	}
 	var before manifest
 	if content, err := os.ReadFile(filepath.Join(folder, manifestName)); err != nil || json.Unmarshal(content, &before) != nil {
@@ -131,12 +155,21 @@ func empty(folder string) error {
 			return fmt.Errorf("%s holds %s, which no build made: nothing is removed from it", folder, one.Name())
 		}
 	}
-	for _, one := range found {
-		if err := os.Remove(filepath.Join(folder, one.Name())); err != nil {
-			return err
-		}
-	}
 	return nil
+}
+
+// replace puts what was built aside in the folder's place: a program gone since the build before must not ship.
+func replace(folder, aside string) error {
+	if err := replaceable(folder); err != nil {
+		return err
+	}
+	if err := os.Chmod(aside, 0o755); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(folder); err != nil {
+		return err
+	}
+	return os.Rename(aside, folder)
 }
 
 // list asks go list for the programs and every package they are made of, as built for the server.

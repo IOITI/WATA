@@ -232,6 +232,7 @@ jobs:
         printf '%s\n' 'services:' \
           '  trader1:' '    image: ${WATA_IMAGE_TRADER1:-wata-base:latest}' '    init: true' '    command: ["sleep", "3600"]' \
           '  admin1:' '    image: ${WATA_IMAGE_ADMIN1:-wata-base:latest}' '    init: true' '    profiles: ["admin"]' \
+          '    environment: ["WATA_RUNTIME=${WATA_RUNTIME_ADMIN1:-python}"]' \
           '    labels: ["traefik.enable=true"]' '    command: ["sleep", "3600"]' > toy/1.0.0/deploy/docker-compose.yml
         printf 'COMPOSE_PROJECT_NAME=toy\nCOMPOSE_PROFILES=admin\n' > toy/.env
         printf 'WATA_IMAGE_TRADER1=wata-base:toy-old\nWATA_IMAGE_ADMIN1=wata-base:toy-old\n' > toy/release/images.env
@@ -256,6 +257,22 @@ jobs:
         assert set(docker.compose('1.0.0', ['config', '--services']).stdout.split()) == {'trader1', 'admin1'}
         print('read back:', sorted(found))
         "
+        # A language on trial (watadeploy runtime), its image with it: given to that one start before what the pins'
+        # file says of both, which stays as it was, and which the next start goes by.
+        printf 'WATA_RUNTIME_ADMIN1=go\n' >> toy/release/images.env
+        cp toy/release/images.env toy/pins-before
+        PYTHONPATH=. python3 -c "
+        from src.release.host import Host, Layout, Move, runtime_of
+        host = Host(Layout(base='$PWD/toy'))
+        host._recreate('1.0.0', 'admin1', Move('admin1', 'admin', 'wata-base:toy-new', 'wata-base:toy-old', runtime_after='python'))
+        tried = host.docker.inspect('toy-admin1-1')
+        assert (tried['Config']['Image'], runtime_of(tried)) == ('wata-base:toy-old', 'python'), tried['Config']
+        host._recreate('1.0.0', 'admin1')
+        back = host.docker.inspect('toy-admin1-1')
+        assert (back['Config']['Image'], runtime_of(back)) == ('wata-base:toy-new', 'go'), back['Config']
+        "
+        cmp toy/pins-before toy/release/images.env
+        test "$(docker inspect -f '{{.Id}}' toy-trader1-1)" = "$trader"
         # A command of its own, on another image than its service's, never one of Traefik's servers.
         one=$(WATA_IMAGE_TRADER1=wata-base:toy-new compose run -d --no-deps --label traefik.enable=false trader1 sleep 30)
         test "$(docker inspect -f '{{index .Config.Labels "traefik.enable"}}' "$one")" = false

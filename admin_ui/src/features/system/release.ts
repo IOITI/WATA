@@ -68,6 +68,7 @@ export function isCareful(entry: Pick<ReleaseContainer, 'role'>): boolean {
 export function reasonsSaid(entry: ReleaseContainer): string {
   const reasons = entry.reasons ?? {}
   const parts: string[] = []
+  if (reasons.language) parts.push(reasons.language)
   if (reasons.code) {
     const shown = reasons.code.slice(0, SHOWN_FILES).join(', ')
     const more = reasons.code.length > SHOWN_FILES ? ` and ${reasons.code.length - SHOWN_FILES} more` : ''
@@ -139,18 +140,31 @@ export function refusingImages(state: ReleaseState): ReleaseConfigImage[] {
 
 const LANGUAGE = { python: 'Python', go: 'Go' }
 
-/** What watadeploy is doing, or has done: an apply's title. */
+/**
+ * Whether anything was moved: a container not seen at work stays where it was put, but for a change of language, which
+ * is then undone.
+ */
+function movedAny(apply: ReleaseApply): boolean {
+  return apply.steps.some((step) => step.state === 'ready' || (step.state === 'not_ready' && apply.kind !== 'runtime'))
+}
+
+/** What watadeploy is doing, or has done: an apply's title. What was held back whole is not said done. */
 export function applySaid(apply: ReleaseApply, running: boolean): string {
+  const moved = movedAny(apply)
   switch (apply.kind) {
     case 'rollback':
-      return running ? `Rolling back ${apply.version}` : 'Rollback done'
+      if (running) return `Rolling back ${apply.version}`
+      return moved ? 'Rollback done' : 'Nothing rolled back'
     case 'full':
-      return running ? `Restarting everything ${apply.version}` : 'Full restart done'
-    // A service run in the other language, on the image it ran: no release is applied.
+      if (running) return `Restarting everything ${apply.version}`
+      return moved ? 'Full restart done' : 'Nothing restarted'
+    // A service run in the other language: no release is applied.
     case 'runtime':
-      return running ? 'Changing the language of a service' : 'Language change done'
+      if (running) return 'Changing the language of a service'
+      return moved ? 'Language changed' : 'Language not changed'
     default:
-      return running ? `Applying ${apply.version}` : 'Apply done'
+      if (running) return `Applying ${apply.version}`
+      return moved ? 'Apply done' : 'Nothing applied'
   }
 }
 
@@ -177,9 +191,9 @@ export function applyOutcome(apply: ReleaseApply): string {
   return parts.length ? `${parts.join('; ')}.` : 'Nothing was applied.'
 }
 
-/** Whether an apply ended with every container it moved at work. */
+/** Whether an apply moved something, and ended with every container it moved at work. */
 export function applySucceeded(apply: ReleaseApply): boolean {
-  return !apply.error && apply.steps.every((step) => step.state === 'ready' || step.state === 'held')
+  return !apply.error && movedAny(apply) && apply.steps.every((step) => step.state === 'ready' || step.state === 'held')
 }
 
 /**

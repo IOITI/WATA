@@ -41,3 +41,4 @@ lab/strategies/*
 
 # The Go programs, built by package.sh
 /bin/
+/.bin-*/
