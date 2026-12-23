@@ -501,6 +501,26 @@ def evenings_that_go_wrong(tell):
     yield "configuration", {"configuration": its}
 
 
+@story(NIGHTLY, queued=50)
+def without_a_run_to_make_again(tell):
+    """A configuration switched on that has no finished run of its own any more: it waits for one."""
+    yield tell.runs_like(name="Cross")
+    base = tell.newest()
+    yield tell.done(base)
+    its = tell.configuration(base)
+    yield "change_configuration", {"configuration": its, "changes": {"nightly": {"on": True, "telegram": True}}}
+    for ends in ("fails", "stopped", "done"):
+        yield tell.runs_like(name="Cross")
+        yield ("cancel", {"run": tell.newest()}) if ends == "stopped" else getattr(tell, ends)(tell.newest())
+        if ends == "fails":
+            yield "delete", {"run": base}
+        yield "nightly_look", {}
+        yield "configuration", {"configuration": its}
+        yield "extend_configuration", {"configuration": its}
+    yield from tell.all_done()
+    yield "configuration", {"configuration": its}
+
+
 @story(NIGHTLY, queued=1)
 def with_a_line_that_is_full(tell):
     """An agent's run fills the line; the nightly runs wait, and are asked for by hand in vain."""
@@ -756,3 +776,44 @@ def lives(draw, count):
     for _ in range(count):
         how = a_told(workers=draw.choice([1, 1, 2]), queued=100, config=draw.choice(["example", "example", "example", "two"]), longest=draw.choice([365, 365, 10]))
         yield played(world, how, lambda life: a_plan(draw, life, 45), player=Evening)
+
+
+# ── the hours they wait for ──
+
+def a_configuration(draw) -> dict:
+    """What config.json says of WATA's hours: well most often, and wrongly in the ways a hand edit can."""
+    own = {"trading_start_hour": pick(draw, 8, 8, 2, 0, "9", 7.9, None, "soon"), "trading_end_hour": pick(draw, 22, 22, 16, 24, "18", True)}
+    if draw.random() < 0.6:
+        own["timezone"] = pick(draw, "America/New_York", "America/New_York", "Asia/Kolkata", "", None, "Nowhere/Else")
+    if draw.random() < 0.05:
+        del own[draw.choice(list(own))]
+    general = pick(draw, {"timezone": "Europe/Paris"}, {"timezone": "Europe/Paris"}, {"timezone": "UTC"}, {}, {"timezone": "Nowhere/Else"})
+    rules = [{"rule_type": "day_trading", "rule_config": {}}, {"rule_type": "market_hours", "rule_config": own}, {"rule_type": "market_hours", "rule_config": {}}]
+    whole = {"trade": {"rules": rules, "config": {"general": general}}}
+    return whole if draw.random() < 0.95 else pick(draw, {}, {"trade": {}}, {"trade": {"rules": rules[:1]}}, {"trade": {"rules": rules, "config": {}}})
+
+
+@answers(HOURS, "hours", count=250)
+def hours(draw, count):
+    """Whether the market is open at a moment, and the newest day whose hours are over."""
+    from src.admin.downloads import market_is_open, trading_hours, trading_timezone
+    from src.admin.paper import debriefed_day, last_finished_day
+
+    def read(what, *given):
+        try:
+            return what(*given)
+        except (KeyError, ValueError, TypeError):
+            return None  # what asks says it in the log, in words of its own
+
+    for _ in range(count):
+        config = a_configuration(draw)
+        moments = []
+        for _ in range(4):
+            # Around the clocks' changes of 2026 (25 October in Europe, 1 November in New York), whole hours above all.
+            now = datetime(2026, 10, 19, tzinfo=timezone.utc).timestamp() + 3600 * draw.randrange(24 * 21) + pick(draw, 0, 0, 1800, 3599.999)
+            day = read(debriefed_day, config, now)
+            moments.append({"now": now, "open": market_is_open(config, now), "day": day and day.isoformat()})
+        today = date(2026, 10, 19) + timedelta(days=draw.randrange(21))
+        found = read(trading_hours, config)
+        yield {"config": json.dumps(config), "hours": found and [str(part) for part in found], "zone": read(trading_timezone, config), "moments": moments,
+               "today": today.isoformat(), "before": last_finished_day(today).isoformat()}
