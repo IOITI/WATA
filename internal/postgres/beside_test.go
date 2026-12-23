@@ -41,17 +41,21 @@ type beside struct {
 	rows   [2]*pgx.Conn // ours, then the Python's
 	began  time.Time
 	made   []string // the calls so far, for what goes wrong
+	starts []int64  // the ten seconds drawn so far, for the recorders' bars
 	// opened gives a row with what is sealed in it opened, since nothing is sealed twice the same.
 	opened func(table, row string) string
 }
 
-// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides.
-func setBeside(t *testing.T, tables func(*postgres.DB, context.Context) error, call func(*beside)) {
+// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides. made makes the place of each side.
+func setBeside(t *testing.T, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error, call func(*beside)) {
 	for seed := range uint64(*draws) {
 		t.Run(fmt.Sprintf("draw %d", seed), func(t *testing.T) {
-			b := newBeside(t, seed, tables)
+			b := newBeside(t, seed, made, tables)
 			for i := range *calls {
 				call(b)
+				if i%10 == 9 { // a later call may write over what this one did wrong
+					b.sameTables()
+				}
 				if t.Failed() {
 					t.Fatalf("after %d calls:\n%s", i+1, strings.Join(b.made[max(0, len(b.made)-12):], "\n"))
 				}
@@ -61,13 +65,13 @@ func setBeside(t *testing.T, tables func(*postgres.DB, context.Context) error, c
 	}
 }
 
-func newBeside(t *testing.T, seed uint64, tables func(*postgres.DB, context.Context) error) *beside {
+func newBeside(t *testing.T, seed uint64, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error) *beside {
 	t.Helper()
 	// The day must be the same one on both sides.
 	if left := time.Until(pytime.DateOf(time.Now().UTC()).Add(1).At(0, 0, 0, time.UTC)); left < 20*time.Second {
 		time.Sleep(left)
 	}
-	ours, theirs := postgrestest.New(t), postgrestest.New(t)
+	ours, theirs := made(t), made(t)
 	b := &beside{
 		Rand: rand.New(rand.NewPCG(seed, 20261223)), t: t, db: ours.Open(t, nil), python: theirs.Python(t),
 		rows: [2]*pgx.Conn{ours.Connect(t), theirs.Connect(t)}, began: time.Now().Add(-time.Second),
@@ -189,16 +193,36 @@ func (b *beside) timeless(text string) string {
 	})
 }
 
-// sameRows holds every row of every table of ours to the Python's.
+// sameIds makes the next id of a table the same on both sides. A row the server refuses for a text that is too long takes an
+// id or not, as the server made its plan of the statement on that connection.
+func (b *beside) sameIds(table string) {
+	b.t.Helper()
+	b.both("SELECT setval('" + table + "_id_seq', (SELECT coalesce(max(id), 0) + 1 FROM " + table + "))")
+}
+
+// sameRows holds every row of every table of ours to the Python's, once there are some.
 func (b *beside) sameRows() {
 	b.t.Helper()
-	const tables = `SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p') AND NOT c.relispartition ORDER BY 1`
+	if b.sameTables() == 0 {
+		b.t.Error("no row was written")
+	}
+}
+
+// sameTables does it at any time, and says how many rows of ours there are.
+func (b *beside) sameTables() (filled int) {
+	b.t.Helper()
+	const (
+		here   = " FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p') "
+		tables = "SELECT c.relname::text" + here + "AND NOT c.relispartition ORDER BY 1"
+		parts  = "SELECT c.relname || ' ' || pg_get_expr(c.relpartbound, c.oid)" + here + "AND c.relispartition ORDER BY 1"
+	)
 	names := texts(b.t, b.rows[0], tables)
 	if others := texts(b.t, b.rows[1], tables); !slices.Equal(names, others) {
 		b.t.Fatalf("the tables are %v, and the Python's %v", names, others)
 	}
-	filled := 0
+	if ours, others := texts(b.t, b.rows[0], parts), texts(b.t, b.rows[1], parts); !slices.Equal(ours, others) {
+		b.t.Errorf("the partitions are %v, and the Python's %v", ours, others)
+	}
 	for _, name := range names {
 		var held [2][]string
 		for side, c := range b.rows {
@@ -213,9 +237,7 @@ func (b *beside) sameRows() {
 			b.t.Errorf("%s: %d rows, and %d of the Python's; Go alone has\n%s\nand Python alone\n%s", name, len(held[0]), len(held[1]), ours, python)
 		}
 	}
-	if filled == 0 {
-		b.t.Error("no row was written")
-	}
+	return filled
 }
 
 // apart gives the first rows each side has alone.

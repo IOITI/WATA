@@ -30,7 +30,7 @@ func (db *DB) SaxoTokens(ctx context.Context, environment string) (SaxoTokens, e
 	tokens, _, err := one(ctx, db, func(row pgx.CollectableRow) (t SaxoTokens, err error) {
 		var sealed *string
 		if err = row.Scan(&sealed, &t.Generation); sealed != nil {
-			t.Sealed = envelope(*sealed)
+			t.Sealed = objectOf(*sealed)
 		}
 		return t, err
 	}, "SELECT sealed, generation FROM saxo_token WHERE environment = $1", environment)
@@ -143,7 +143,7 @@ func (db *DB) ClaimSaxoCode(ctx context.Context, environment, role string) (*pyj
 	if err != nil || !there {
 		return nil, err
 	}
-	return envelope(sealed), nil
+	return objectOf(sealed), nil
 }
 
 // ExpectSaxoLogin keeps the state the link of a login was made with, as its SHA-256 in hexadecimal, until it ends: the

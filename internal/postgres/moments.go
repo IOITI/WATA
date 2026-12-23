@@ -5,16 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgtype/zeronull"
-
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
-)
-
-// What a column takes and gives where the zero value is NULL.
-type (
-	orNull  = zeronull.Text        // a text, "" being NULL
-	orNever = zeronull.Timestamptz // a moment, the zero one being NULL
 )
 
 // Moment reads a moment written as text, by Saxo, in a signal or by WATA itself, as the rows take it: with its offset from

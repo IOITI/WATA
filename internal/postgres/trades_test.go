@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
 func TestTheTradesTablesBesidePython(t *testing.T) {
-	setBeside(t, (*postgres.DB).CreateTables, func(b *beside) {
+	setBeside(t, postgrestest.New, (*postgres.DB).CreateTables, func(b *beside) {
 		oneOf(b,
 			b.recordPosition, b.recordPosition, b.recordPosition, b.closePosition, b.closePosition, b.closePosition,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,

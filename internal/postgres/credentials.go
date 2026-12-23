@@ -32,18 +32,9 @@ func (db *DB) SealedCredentials(ctx context.Context, names []string) (map[string
 	}
 	found := make(map[string]*pyjson.Object, len(rows))
 	for _, one := range rows {
-		found[one.name] = envelope(one.envelope)
+		found[one.name] = objectOf(one.envelope)
 	}
 	return found, nil
-}
-
-// envelope reads an object kept in a row. Something else gives an empty one: an envelope that opens for nobody.
-func envelope(kept string) *pyjson.Object {
-	value, _ := pyjson.UnmarshalString(kept)
-	if sealed, is := value.(*pyjson.Object); is {
-		return sealed
-	}
-	return &pyjson.Object{}
 }
 
 // Credentials are those that have a row, in the order of their names, without their envelopes: what is shown of them.
@@ -51,7 +42,7 @@ func (db *DB) Credentials(ctx context.Context) ([]vault.Row, error) {
 	rows, err := all(ctx, db, func(row pgx.CollectableRow) (c vault.Row, err error) {
 		var public string
 		err = row.Scan(&c.Name, &public, &c.Readers, (*orNull)(&c.Fingerprint), &c.SetAt, (*orNull)(&c.SetBy))
-		c.Public = envelope(public)
+		c.Public = objectOf(public)
 		return c, err
 	}, "SELECT name, public, readers, fingerprint, set_at, set_by FROM credential ORDER BY name")
 	if noSuchTable(err) {

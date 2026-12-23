@@ -143,6 +143,11 @@ func Plain(value any) any {
 			return *v
 		}
 		return nil
+	case *int64:
+		if v != nil {
+			return *v
+		}
+		return nil
 	case *float64:
 		if v != nil {
 			return *v
