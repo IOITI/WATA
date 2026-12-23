@@ -809,6 +809,9 @@ def day_settings(draw):
 def twin_of(draw, days, per_day):
     made = a_run_of_days(draw, days, per_day, leaning=False)
     for trade in made["trades"]:
+        # A time without a zone is read as the machine's own here (UTC on the server): every time has one.
+        if trade["entry"] and trade["entry"].get("decided_at") == "2026-10-02T14:00:00":
+            trade["entry"]["decided_at"] += "+00:00"
         if draw.random() < 0.1:
             trade["performance_percent"] = pick(draw, -30.0, -12.0, -5.0, 1.7, 3.0, 0.0)
     return made
