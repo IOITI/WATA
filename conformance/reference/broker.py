@@ -289,7 +289,7 @@ def a_closed_one(draw, position_id: str) -> dict:
 
 def why(draw, purpose: str) -> dict:
     given = {"purpose": purpose, "position_id": draw.choice((None, "5001")), "signal_uuid": draw.choice((None, "8a7e2c9e-0000-4000-8000-000000000001")),
-             "action": draw.choice((None, "long", "short")), "reason": draw.choice((None, "Stoploss (-7%) hit at -7.4%", "x" * 2100, "é, à")),
+             "action": draw.choice((None, "long", "short")), "reason": "x" * 2100 if draw.random() < 0.04 else draw.choice((None, "Stoploss (-7%) hit at -7.4%", "é, à")),
              "instrument_name": draw.choice((None, "US Tech 100")), "instrument_symbol": draw.choice((None, "T1")),
              "instrument_currency": draw.choice((None, "EUR")), "price_seen": draw.choice((None, 5.25, 7.0))}
     return {key: value for key, value in given.items() if value is not None}
@@ -314,17 +314,17 @@ def a_step(draw, held: list[str], order_ids: list[str]) -> dict:
     return step
 
 
-@answers(BROKER, "plays", count=18)
+@answers(BROKER, "plays", count=34)
 def plays(draw, count):
     for number in range(count):
-        ids = [str(5000 + n) for n in range(1, draw.randint(2, 6))]
+        ids = [str(5000 + n) for n in range(1, draw.choice((2, 3, 3, 4, 4, 6)))]
         order_ids = [str(700 + n) for n in range(1, len(ids) + 1)]
         directions = {one: draw.choice(("long", "short", "long", None)) for one in ids}
         wrong = draw.choice((0.0, 0.0, 0.12, 0.3))
-        steps = [a_step(draw, ids, order_ids) for _ in range(draw.randint(1, 4))]
+        steps = [a_step(draw, ids, order_ids) for _ in range(draw.choice((1, 1, 2, 2, 3, 4)))]
         lists = []
         left = list(zip(ids, order_ids, strict=True))
-        for _ in range(draw.randint(1, 5)):
+        for _ in range(draw.randint(1, 4)):
             body = {"Data": [a_position(draw, *one) for one in left]}
             if draw.random() < 0.5:
                 body = {"__count": len(left), **body}
@@ -333,12 +333,12 @@ def plays(draw, count):
                 left.pop(draw.randrange(len(left)))
         closed = []
         done: list[str] = []
-        for _ in range(draw.randint(1, 5)):
+        for _ in range(draw.randint(1, 3)):
             done += draw.sample(ids, draw.randrange(len(ids)))
             closed.append(answer(draw, {"Data": [a_closed_one(draw, one) for one in dict.fromkeys(done)]}, wrong))
         placed = [answer(draw, draw.choice((
             {"OrderId": str(7100 + n)}, {"OrderId": str(7100 + n)}, {"OrderId": str(7100 + n), "Orders": []}, {"Orders": [{}, {"OrderId": "66"}]}, {}, None,
-        )) if draw.random() < 0.3 else {"OrderId": str(7100 + n)}, wrong) for n in range(sum(4 if step["do"] == "close" else 1 for step in steps))]
+        )) if draw.random() < 0.3 else {"OrderId": str(7100 + n)}, wrong) for n in range(sum(min(len(ids), 4) if step["do"] == "close" else 1 for step in steps))]
         cancelled = [answer(draw, draw.choice(({"Orders": [{"OrderId": "801"}]}, None)), wrong) for _ in placed]
         for one, after in zip(placed + cancelled, draw.sample(range(1, 900), 2 * len(placed)), strict=True):
             one["after"] = after / 1000  # two never come at the same moment
