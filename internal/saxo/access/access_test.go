@@ -167,3 +167,15 @@ func TestAServiceThatCannotComeInLeavesNothingOpen(t *testing.T) {
 		t.Errorf("a service without its key gave %v, %v", a, err)
 	}
 }
+
+func TestALoginIsClosedWithTheRest(t *testing.T) {
+	_, o, _, _ := service(t, http.StatusOK, "")
+	in, err := login.New(o.Reader.Config, login.Options{Role: "trader", Keys: o.Reader.Keys, Rows: row{}, Credentials: o.Credentials, Log: o.Log})
+	if err != nil {
+		t.Fatal(err)
+	}
+	(&Access{Client: saxo.NewClient(saxo.Options{Tokens: in, Log: o.Log.Logger}), Login: in}).Close()
+	if _, err := in.Token(t.Context()); err == nil || err.Error() != "The login to Saxo is closed: the service is stopping" {
+		t.Errorf("a login closed gave %v", err)
+	}
+}
