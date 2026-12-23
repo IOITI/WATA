@@ -83,6 +83,7 @@ def candles(draw, start: int, end: int) -> list:
 
 @answers(SIGNALRULES, "history", count=10)
 def history(draw, count):
+    from src.admin.routers.ta import _moment
     from src.admin.ta_history import HistoryCount, last_restart
 
     for i in range(count):
@@ -107,13 +108,14 @@ def history(draw, count):
             rows += candles(draw, int(now) - 3000, int(now))
         rows = sorted({row[0]: row for row in rows}.values())
         counted = HistoryCount(chart, side, decimals, start=start, restart=restart, now=now)
-        cut = draw.randrange(len(rows) + 1) if rows else 0
+        # A page of the route holds more rows than the decimals are read from.
+        cut = max(min(len(rows), 2000), draw.randrange(len(rows) + 1) if rows else 0)
         counted.add(rows[:cut])
         counted.add(rows[cut:])
         counted.finish()
         yield {"chart": chart, "side": side, "decimals": decimals, "now": now, "minute": minute, "start": start,
                "restart": restart, "rows": rows, "cut": cut, "at_restart": counted.at_restart, "loaded": counted.loaded,
-               "days": counted.engine_days()}
+               "days": [{**day, "start": _moment(day["start"]), "end": _moment(day["end"])} for day in counted.engine_days()]}
 
 
 # ── what a rule ran over time ──
@@ -206,8 +208,9 @@ def definition(draw, count):
         history = lines(draw)
         rule = draw.choice((None, {**runs(draw), "id": RULE, "created_at": moment(draw), "updated_at": moment(draw)},
                             {**runs(draw), "id": RULE, "run_changed_at": moment(draw), "created_at": moment(draw)}, {"id": RULE}))
-        stamps = [line["at"] for line in history]
-        at = draw.choice((None, "x", moment(draw), *stamps, (NOW - timedelta(days=draw.randrange(40))).timestamp()))
+        # The callers give whole seconds: a signal's moment or an engine day's start.
+        stamps = [int(datetime.fromisoformat(line["at"]).timestamp()) for line in history]
+        at = draw.choice((*stamps, *(stamp - 1 for stamp in stamps), int((NOW - timedelta(seconds=draw.randrange(40 * 86400))).timestamp())))
         want = said(definition_at, history, rule, RULE, at)
         yield {"lines": history, "rule": rule, "at": at, **want}
 
@@ -232,7 +235,7 @@ def licence(draw, count):
     for _ in range(count):
         source = draw.choice(("\n", "\r\n")).join(
             draw.choice(HEADERS) if draw.random() < 0.8 else "// " + "x" * 5 for _ in range(draw.choice((0, 1, 3, 6, 45))))
-        found, owner = licence_of(source)
+        found, owner = licence_of(source).values()
         yield {"source": source, "licence": found, "owner": owner, "derived": derived_from_header(source)}
 
 

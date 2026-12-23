@@ -528,7 +528,7 @@ func (p *Pages) historyBars(r *http.Request, in *barsCounted) (any, error) {
 	}
 	restart := lastRestart(now, restartMinute)
 	count := &historyCount{start: restart - int64(historyDays)*daySeconds, restart: restart, now: now}
-	rows, err := p.DB.CapitalBars(ctx, instrument.ID, time.Unix(count.first(), 0).UTC(), p.now())
+	rows, err := p.DB.CapitalBars(ctx, instrument.ID, time.Unix(count.first(), 0).UTC(), pytime.FromTimestamp(now, time.UTC))
 	if err != nil && !postgres.NotMade(err) {
 		return nil, err
 	}
