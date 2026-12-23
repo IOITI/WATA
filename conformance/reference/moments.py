@@ -14,8 +14,8 @@ FORMATS = ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M:%S", "%Y%m%d-%H%M%S", "%d/%m/%Y
            "%Y-%m-%dT%H:%M:%S.%f")
 
 
-# A moment as somebody writes one. CPython has read a few more (17,0554 for an hour, +05:90), not the same ones from one
-# version to the next: those are not asked.
+# A moment as somebody writes one. CPython reads a few more (+05:90), not the same ones from one version to the next:
+# those are asked of the image's alone (odd_moments).
 WRITTEN = re.compile(r".{7,10}(.\d\d(:?\d\d(:?\d\d([.,]\d+)?)?)?(Z|[+-]\d\d(:?[0-5]\d(:?[0-5]\d)?)?)?)?", re.DOTALL)
 
 
@@ -125,6 +125,53 @@ def out_of_range(draw, count):
     for _ in range(count):
         text = f"2026-{draw.randint(0, 14):02d}-{draw.randint(0, 33):02d}T{draw.randint(0, 25):02d}:{draw.randint(50, 61):02d}:{draw.randint(50, 61):02d}"
         yield {"text": text, **raised(lambda: datetime.fromisoformat(text).isoformat())}
+
+
+def a_clock(draw) -> str:
+    """Hours, minutes and seconds as no clock shows them, their marks now and then out of their place."""
+    mark = draw.choice((":", ":", ""))
+    said = mark.join(f"{draw.randint(0, 99) if draw.random() < 0.1 else draw.randint(0, 24)}".zfill(2) for _ in range(draw.randint(1, 3)))
+    if draw.random() < 0.1:
+        said = said.replace(":", draw.choice(".,"), 1)
+    return said + draw.choice(("", "", "", ".5", ",123", ".123456", ".1234567", "4", "."))
+
+
+@answers(PACKAGE, "odd_moments", count=600, image=True)
+def odd_moments(draw, count):
+    """Dates and times written anyhow, and Python's whole words for those it refuses."""
+    asked = 0
+    while asked < count:
+        zone = draw.choice(("", "Z", f"+{a_clock(draw)}", f"-{a_clock(draw)}"))
+        text = f"{a_day_said(draw)}{draw.choice('TT -5é')}{a_clock(draw)}{zone}"
+        if draw.random() < 0.3:
+            text = spoilt(draw, text)
+        given = raised(datetime.fromisoformat, text)
+        if "want" in given:
+            if given["want"].tzinfo and given["want"].utcoffset().microseconds:
+                continue  # Go's offsets are of whole seconds
+            given = {"want": given["want"].isoformat()}
+        asked += 1
+        yield {"text": text, **given}
+
+
+@answers(PACKAGE, "odd_days", count=300, image=True)
+def odd_days(draw, count):
+    for text in ("20261019xx", "2026101912", "2026W43-1", "2026-W431", "2026W431xx", "2026-W43-1", "2026-10-1 ", "2026W531", "2025W531", "9999W527"):
+        yield {"text": text, **raised(date.fromisoformat, text)}
+    for _ in range(count):
+        text = spoilt(draw, spoilt(draw, a_day_said(draw)))
+        yield {"text": text, **raised(date.fromisoformat, text)}
+
+
+@answers(PACKAGE, "odd_formats", count=300, image=True)
+def odd_formats(draw, count):
+    """Moments whose noughts are spaces, or are not there: 3.14 reads an hour so (T 9:05), where 3.12 did not."""
+    for _ in range(count):
+        wanted = draw.choice(FORMATS)
+        text = re.sub(r"(?<!\d)0", lambda _: draw.choice("0  ") if draw.random() < 0.8 else "", a_moment(draw).strftime(wanted))
+        if draw.random() < 0.2:
+            text = spoilt(draw, text)
+        yield {"text": text, "format": wanted, **raised(lambda: datetime.strptime(text, wanted).isoformat())}
 
 
 @answers(PACKAGE, "zones")

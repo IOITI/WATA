@@ -37,7 +37,7 @@
 {"text": ":0", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
 {"text": "-0.", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
 {"text": "\\b\\\\\\r\ufeff\\\"\\u0000b\"\r\n}\n]", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
-{"text": "[\n{\"\\u007f\\\\Z\"\r\n:true\n,\t\"\\t/\\u00df\"\t:\"0\\f\u0301_\\ud83d\\ude00\",\r\n\"\\\"--\"\n:\n\"Z\\t\u200b-\\u0000Z\u00e9\"  },\n[\n{  \"/-\\u00df\" : [\t 0\r\n,  \"\u4e2d-/\u00a0\u0301\u4e2d\\/\"\r\n]\r\n,\"\\n\\u007f\\\"\":\n[\r\n \"\\u2028", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 14 column 4 (char 151)"}
+{"text": "[\n{\"\\u007f\\\\Z\"\r\n:true\n,\t\"\\t/\\u00df\"\t:\"0\\f\u0301_\\ud83d\\ude00\",\r\n\"\\\"--\"\n:\n\"Z\\t\u200b-\\u0000Z\u00e9\"  },\n[\n{  \"/-\\u00df\" : [\t 0\r\n,  \"\u4e2d-/\u00a0\u0301\u4e2d\\/\"\r\n]\r\n,\"\\n\\u007f\\\"\":\n[\r\n \"\\u2028", "error": "JSONDecodeError: Unterminated string starting at: line 14 column 2 (char 149)"}
 {"text": "true,", "error": "JSONDecodeError: Extra data: line 1 column 5 (char 4)"}
 {"text": "{\"'\":[\n0\r\n,NaN] ,\"\\u200b\" ", "error": "JSONDecodeError: Expecting ':' delimiter: line 3 column 17 (char 26)"}
 {"text": "53\\.4", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
@@ -380,7 +380,7 @@
 {"text": "{\"\\u0041\"\t: {\t\"\\uD800\":\n9223372036854775807\r\n,  \"\":  {}}  ,\"\\ud83d\\ude00\":[\t[\n]  }", "error": "JSONDecodeError: Expecting ',' delimiter: line 4 column 4 (char 81)"}
 {"text": "\"'\\n\\u2028Z\\\\'", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
 {"text": "{\"\":\t{\n \"Z\\u2028\\u001f\\uD800\"\n: { \n\"\\u00a0\"\r\n:\tnull,  \"\ud83d\ude00/\"  :{\"\\b \"  :\n\"\u007f\u2028\",\t\"\\ue000aa\":  \"/\"  ,\r\n\"\u00df\u00a0 \"\r\n: false\n}, \"\ue000b\\ud83d\\ude00\":\tnull}  ,\"\u20ac\u200bb\"\r\n:{}\r\n}}", "want": "{\"\": {\"Z\\u2028\\u001f\\ud800\": {\"\\u00a0\": null, \"\\ud83d\\ude00/\": {\"\\b \": \"\\u007f\\u2028\", \"\\ue000aa\": \"/\", \"\\u00df\\u00a0 \": false}, \"\\ue000b\\ud83d\\ude00\": null}, \"\\u20ac\\u200bb\": {}}}"}
-{"text": "\"} \\u0000\\n\\r\\r\\u0000\\u0301\\ud834\\udd1e\\ufeff\\u2028", "error": "JSONDecodeError: Invalid \\uXXXX escape: line 1 column 47 (char 46)"}
+{"text": "\"} \\u0000\\n\\r\\r\\u0000\\u0301\\ud834\\udd1e\\ufeff\\u2028", "error": "JSONDecodeError: Unterminated string starting at: line 1 column 1 (char 0)"}
 {"text": "34\\udd1e\\ta\\r/\\/\"\n}\t,-0.0,\t[1e", "error": "JSONDecodeError: Extra data: line 1 column 3 (char 2)"}
 {"text": "ul", "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"}
 {"text": "[", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}

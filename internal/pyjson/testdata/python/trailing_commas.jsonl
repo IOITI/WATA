@@ -1,0 +1,23 @@
+{"text": "[1,]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 1 column 3 (char 2)"}
+{"text": "[1 , \n]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 1 column 4 (char 3)"}
+{"text": "{\"a\":1,}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 1 column 7 (char 6)"}
+{"text": "{\"a\":1 ,\t}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 1 column 8 (char 7)"}
+{"text": "[[1],\n[2,]]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 2 column 3 (char 8)"}
+{"text": "[,]", "error": "JSONDecodeError: Expecting value: line 1 column 2 (char 1)"}
+{"text": "{,}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+{"text": "[1,,2]", "error": "JSONDecodeError: Expecting value: line 1 column 4 (char 3)"}
+{"text": "{\r\n, }", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 2 column 1 (char 3)"}
+{"text": "{\r\n  \"\\f\"\r\n:false\n,\"\u00df\u2028'\":\r\n-0.0  ,\"-\u20ac\"\n:true,\r\n\"\\u20ac\\/\"\t:[\ttrue\t,  9223372036854775807]\t, \"\u2028\"  :\r\nnull,}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 8 column 5 (char 104)"}
+{"text": "[\n\"\ue000\u200b\ud83d\ude00\\b' \u2028a\u007f\\u001f\u0301\\udc00\",]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 2 column 26 (char 27)"}
+{"text": "{\t\r\n\"\\u00df-\":\ntrue\t,  \"\\u0000/\"\r\n: \"\\ud83d\\ude00\\n'\",\t}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 4 column 20 (char 53)"}
+{"text": "{ \"\\u4e2d0\\r\\ud83d\\u0041\":\"0\", \"'\\u4e2d\\u00e9\"\n: \"\\t\\u200b \\u4e2d\\u00E9\",\t}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 2 column 26 (char 72)"}
+{"text": "[  \n-814650552380076713933111\n,  null,\t{  \r\n\"\ue000\\f\\b\\ud83d\\ude00\" :\r\n\"-\\u200b\\u0041\"  },]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 5 column 19 (char 85)"}
+{"text": "{,}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+{"text": "{\t\"\"\n:\r\n1e400\t, \"\\\"\\u200b\\n\": 0,\"\\ud83d\\ude00\\\\\":{\r\n\"a\\u0041\" :\t-0\r\n}\r\n,\t\"\\udc00\"\t: false,\"\\u007f \\n\\/\":true\n,\r\n}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 7 column 1 (char 109)"}
+{"text": "{   \"\\fZ\\b\":\n\"b0\\ufeff\\u007f\\\\\\ud834\\udd1e\\\" \\ue000 \"\r\n,}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 3 column 1 (char 55)"}
+{"text": "{\t\" \\u00e9\\/\" :false,\t\"\u200b\\b\\/\"\r\n:[  \"\\ufeff\\u0000\\\"\\f\\u0301\\ud834\\udd1e\\b\", null  ,]\r\n}", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 2 column 51 (char 81)"}
+{"text": "[\t\"\\ud834\\udd1e\",\t{\t}  ,\t]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 1 column 24 (char 23)"}
+{"text": "{\r\n\"\u00e9\"\t: 1e400\r\n,\r\n}", "error": "JSONDecodeError: Illegal trailing comma before end of object: line 3 column 1 (char 16)"}
+{"text": "{\r\n, }", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 2 column 1 (char 3)"}
+{"text": "{  ,}", "error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 4 (char 3)"}
+{"text": "[\r\ntrue\n, ]", "error": "JSONDecodeError: Illegal trailing comma before end of array: line 3 column 1 (char 8)"}

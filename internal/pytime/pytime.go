@@ -10,7 +10,9 @@
 package pytime
 
 import (
+	"fmt"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -22,15 +24,24 @@ func Now() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 
 // ISO is moment.isoformat() of a datetime that has a zone: 2026-10-19T14:30:05.120000+02:00, the microseconds left out
 // when there are none.
-func ISO(t time.Time) string {
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02T15:04:05-07:00")
+func ISO(t time.Time) string { return ISONaive(t) + offset(t) }
+
+// offset is how far from UTC the clocks of a moment are, as Python writes it: its seconds only when it has some, as
+// before the zones of 1911, or as a caller may send.
+func offset(t time.Time) string {
+	_, seconds := t.Zone()
+	if seconds%60 == 0 {
+		return t.Format("-07:00")
 	}
-	return t.Format("2006-01-02T15:04:05.000000-07:00")
+	sign := "+"
+	if seconds < 0 {
+		sign, seconds = "-", -seconds
+	}
+	return fmt.Sprintf("%s%02d:%02d:%02d", sign, seconds/3600, seconds/60%60, seconds%60)
 }
 
 // ISOSeconds is moment.isoformat(timespec="seconds") of a datetime that has a zone.
-func ISOSeconds(t time.Time) string { return t.Format("2006-01-02T15:04:05-07:00") }
+func ISOSeconds(t time.Time) string { return t.Format("2006-01-02T15:04:05") + offset(t) }
 
 // ISONaive is moment.isoformat() of a datetime without a zone: what its clock shows, and no offset.
 func ISONaive(t time.Time) string {
@@ -41,12 +52,7 @@ func ISONaive(t time.Time) string {
 }
 
 // Text is str(moment) of a datetime that has a zone: its isoformat() with a space in the middle.
-func Text(t time.Time) string {
-	if t.Nanosecond()/1000 == 0 {
-		return t.Format("2006-01-02 15:04:05-07:00")
-	}
-	return t.Format("2006-01-02 15:04:05.000000-07:00")
-}
+func Text(t time.Time) string { return strings.Replace(ISO(t), "T", " ", 1) }
 
 // FromTimestamp is datetime.fromtimestamp(seconds, zone): the nearest microsecond, a tie going to the even one.
 func FromTimestamp(seconds float64, zone *time.Location) time.Time {

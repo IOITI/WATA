@@ -1,0 +1,94 @@
+{"text": "2026-13-01", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-02-29", "error": "ValueError: day 29 must be in range 1..28 for month 2 in year 2026"}
+{"text": "2026-00-10", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-01-00", "error": "ValueError: day 0 must be in range 1..31 for month 1 in year 2026"}
+{"text": "0000-01-01", "error": "ValueError: year must be in 1..9999, not 0"}
+{"text": "2026-04-31", "error": "ValueError: day 31 must be in range 1..30 for month 4 in year 2026"}
+{"text": "2026-01-31T24:00:00", "want": "2026-02-01T00:00:00"}
+{"text": "2026-01-31T24:00:01", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2026-01-31T25:00", "error": "ValueError: hour must be in 0..23, not 25"}
+{"text": "2026-01-31T12:60", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-01-31T12:00:60", "error": "ValueError: second must be in 0..59, not 60"}
+{"text": "2026-12-31T24:00", "want": "2027-01-01T00:00:00"}
+{"text": "2026-01-31T12:00+25:00", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=1, seconds=3600)"}
+{"text": "2026-01-31T12:00+23:60", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=1)"}
+{"text": "2026-08-26T01:53:57", "want": "2026-08-26T01:53:57"}
+{"text": "2026-01-33T01:51:59", "error": "ValueError: day 33 must be in range 1..31 for month 1 in year 2026"}
+{"text": "2026-02-32T03:59:50", "error": "ValueError: day 32 must be in range 1..28 for month 2 in year 2026"}
+{"text": "2026-07-08T25:57:57", "error": "ValueError: hour must be in 0..23, not 25"}
+{"text": "2026-12-10T16:59:54", "want": "2026-12-10T16:59:54"}
+{"text": "2026-01-00T19:53:51", "error": "ValueError: day 0 must be in range 1..31 for month 1 in year 2026"}
+{"text": "2026-14-15T20:59:53", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-07-30T04:55:59", "want": "2026-07-30T04:55:59"}
+{"text": "2026-00-27T15:50:51", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-04-17T07:52:52", "want": "2026-04-17T07:52:52"}
+{"text": "2026-08-01T05:55:52", "want": "2026-08-01T05:55:52"}
+{"text": "2026-14-13T10:50:55", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-05-20T11:51:59", "want": "2026-05-20T11:51:59"}
+{"text": "2026-13-12T19:55:51", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-08-31T12:50:59", "want": "2026-08-31T12:50:59"}
+{"text": "2026-03-06T16:61:59", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-09-14T21:61:53", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-11-28T16:60:53", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-13-05T10:60:56", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-10-05T00:50:54", "want": "2026-10-05T00:50:54"}
+{"text": "2026-03-10T00:54:55", "want": "2026-03-10T00:54:55"}
+{"text": "2026-04-11T14:52:50", "want": "2026-04-11T14:52:50"}
+{"text": "2026-11-22T13:54:54", "want": "2026-11-22T13:54:54"}
+{"text": "2026-02-09T07:57:51", "want": "2026-02-09T07:57:51"}
+{"text": "2026-08-04T12:61:59", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-12-24T06:60:51", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-03-15T01:54:61", "error": "ValueError: second must be in 0..59, not 61"}
+{"text": "2026-03-20T24:51:52", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2026-09-23T23:58:57", "want": "2026-09-23T23:58:57"}
+{"text": "2026-13-00T08:51:60", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-07-07T05:53:57", "want": "2026-07-07T05:53:57"}
+{"text": "2026-04-33T08:59:61", "error": "ValueError: day 33 must be in range 1..30 for month 4 in year 2026"}
+{"text": "2026-11-02T17:60:59", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-10-30T17:58:54", "want": "2026-10-30T17:58:54"}
+{"text": "2026-10-27T02:59:56", "want": "2026-10-27T02:59:56"}
+{"text": "2026-13-21T04:51:52", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-06-31T14:58:51", "error": "ValueError: day 31 must be in range 1..30 for month 6 in year 2026"}
+{"text": "2026-14-08T04:59:56", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-01-19T00:51:56", "want": "2026-01-19T00:51:56"}
+{"text": "2026-11-27T05:57:59", "want": "2026-11-27T05:57:59"}
+{"text": "2026-14-24T00:54:50", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-07-11T01:61:52", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-09-11T20:60:57", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-05-08T07:54:54", "want": "2026-05-08T07:54:54"}
+{"text": "2026-12-18T19:55:59", "want": "2026-12-18T19:55:59"}
+{"text": "2026-06-24T25:53:53", "error": "ValueError: hour must be in 0..23, not 25"}
+{"text": "2026-05-08T14:59:52", "want": "2026-05-08T14:59:52"}
+{"text": "2026-09-14T16:58:55", "want": "2026-09-14T16:58:55"}
+{"text": "2026-13-16T24:51:54", "error": "ValueError: month must be in 1..12, not 13"}
+{"text": "2026-04-28T16:50:61", "error": "ValueError: second must be in 0..59, not 61"}
+{"text": "2026-14-02T19:57:60", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-01-20T02:50:53", "want": "2026-01-20T02:50:53"}
+{"text": "2026-07-08T11:54:60", "error": "ValueError: second must be in 0..59, not 60"}
+{"text": "2026-06-00T25:54:54", "error": "ValueError: day 0 must be in range 1..30 for month 6 in year 2026"}
+{"text": "2026-12-18T05:52:59", "want": "2026-12-18T05:52:59"}
+{"text": "2026-00-20T08:53:54", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-00-01T13:61:56", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-00-25T10:52:55", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-00-23T11:54:50", "error": "ValueError: month must be in 1..12, not 0"}
+{"text": "2026-03-26T03:61:56", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-11-30T10:54:53", "want": "2026-11-30T10:54:53"}
+{"text": "2026-04-19T12:59:61", "error": "ValueError: second must be in 0..59, not 61"}
+{"text": "2026-04-12T11:56:61", "error": "ValueError: second must be in 0..59, not 61"}
+{"text": "2026-04-04T15:52:53", "want": "2026-04-04T15:52:53"}
+{"text": "2026-12-30T17:53:55", "want": "2026-12-30T17:53:55"}
+{"text": "2026-06-32T00:59:60", "error": "ValueError: day 32 must be in range 1..30 for month 6 in year 2026"}
+{"text": "2026-08-28T24:51:51", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2026-04-26T14:60:55", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-04-01T13:50:51", "want": "2026-04-01T13:50:51"}
+{"text": "2026-04-31T15:60:59", "error": "ValueError: day 31 must be in range 1..30 for month 4 in year 2026"}
+{"text": "2026-11-29T11:55:56", "want": "2026-11-29T11:55:56"}
+{"text": "2026-10-16T21:61:55", "error": "ValueError: minute must be in 0..59, not 61"}
+{"text": "2026-03-03T10:58:52", "want": "2026-03-03T10:58:52"}
+{"text": "2026-05-31T12:57:61", "error": "ValueError: second must be in 0..59, not 61"}
+{"text": "2026-08-14T13:60:53", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-09-05T20:52:55", "want": "2026-09-05T20:52:55"}
+{"text": "2026-07-10T00:60:55", "error": "ValueError: minute must be in 0..59, not 60"}
+{"text": "2026-14-11T09:60:52", "error": "ValueError: month must be in 1..12, not 14"}
+{"text": "2026-09-17T08:52:52", "want": "2026-09-17T08:52:52"}
+{"text": "2026-04-08T17:52:55", "want": "2026-04-08T17:52:55"}

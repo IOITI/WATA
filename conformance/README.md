@@ -21,7 +21,9 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
   (`recording.py`), in a file beside.
 - Make the questions reach every line of the Python they ask about, refusals included: `coverage` says which are not.
 - The reference is the image's Python (3.14, Linux, x86-64). What differs elsewhere (the C library's last digit, words
-  changed since 3.12) is marked `image=True` and made in CI alone.
+  changed since 3.12) is marked `image=True`: CI makes it, says which answers are new or differ from those kept, and
+  gives them all as the artifact `reference-answers` of its job `go`, to commit once the difference is understood.
+  A function that changed between the two versions is ported from 3.14's source, not from what an older Python does here.
 - **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
 
 ## 2. The ledger: nothing forgotten

@@ -1,0 +1,600 @@
+{"text": "2026-01-25\u00e906:11+062115", "want": "2026-01-25T06:11:00+06:21:15"}
+{"text": "2027-06-20T0408.1234567+03.", "error": "ValueError: Invalid isoformat string: '2027-06-20T0408.1234567+03.'"}
+{"text": "20230915523:13.123456+03:02", "error": "ValueError: Invalid isoformat string: '20230915523:13.123456+03:02'"}
+{"text": "2026-W43\u00e90", "error": "ValueError: Invalid isoformat string: '2026-W43\u00e90'"}
+{"text": "20260429\u00e9170291.1234567", "error": "ValueError: second must be in 0..59, not 91"}
+{"text": "2024-W53-1\u00e922,123-17", "error": "ValueError: Invalid isoformat string: '2024-W53-1\u00e922,123-17'"}
+{"text": "2027-08-01 11:22:14-14:22.1234567", "error": "ValueError: Invalid isoformat string: '2027-08-01 11:22:14-14:22.1234567'"}
+{"text": "2027W24T08,123-080921,123", "error": "ValueError: Invalid isoformat string: '2027W24T08,123-080921,123'"}
+{"text": "206W382 13:01:07.5Z", "error": "ValueError: Invalid isoformat string: '206W382 13:01:07.5Z'"}
+{"text": "2027-W53-1T0603.5-73.1234567", "error": "ValueError: Invalid isoformat string: '2027-W53-1T0603.5-73.1234567'"}
+{"text": "2028W24-22:04.1234567+04.5", "error": "ValueError: Invalid isoformat string: '2028W24-22:04.1234567+04.5'"}
+{"text": "2026-W39\u00e907:23:05-22:24.5", "error": "ValueError: Invalid isoformat string: '2026-W39\u00e907:23:05-22:24.5'"}
+{"text": "2024-W53-1T04:19:08.5Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1T04:19:08.5Z'"}
+{"text": "2023-W45-2T16,04:734", "error": "ValueError: Invalid isoformat string: '2023-W45-2T16,04:734'"}
+{"text": "20250527", "want": "2025-05-27T00:00:00"}
+{"text": "20240806-09,01:13+09:05,123", "error": "ValueError: Invalid isoformat string: '20240806-09,01:13+09:05,123'"}
+{"text": "2023W35\u00e918:00:14.1234567Z", "want": "2023-08-28T18:00:14.123456+00:00"}
+{"text": "20240630512.22:13.1234567Z", "error": "ValueError: Invalid isoformat string: '20240630512.22:13.1234567Z'"}
+{"text": "2024-W16-15040423.123456Z", "error": "ValueError: Invalid isoformat string: '2024-W16-15040423.123456Z'"}
+{"text": "2026-W1651505", "want": "2026-04-13T15:05:00"}
+{"text": "2025-W53-1T11:18:32.5-211116", "error": "ValueError: Invalid isoformat string: '2025-W53-1T11:18:32.5-211116'"}
+{"text": "2024-W53-1-12:21:09.123456", "error": "ValueError: Invalid isoformat string: '2024-W53-1-12:21:09.123456'"}
+{"text": "2027-04-07\u00e9181223.123456Z", "want": "2027-04-07T18:12:23.123456+00:00"}
+{"text": "2028-W53-1\u00e904.123456-12:09:12", "error": "ValueError: Invalid isoformat string: '2028-W53-1\u00e904.123456-12:09:12'"}
+{"text": "2027W136", "want": "2027-04-03T00:00:00"}
+{"text": "2024-02-08-400213+12:21:114", "error": "ValueError: Invalid isoformat string: '2024-02-08-400213+12:21:114'"}
+{"text": "2025-W12-6-03:174", "error": "ValueError: Invalid isoformat string: '2025-W12-6-03:174'"}
+{"text": "2027-06-21-01:04:17Z", "want": "2027-06-21T01:04:17+00:00"}
+{"text": "2024-09-12100521.Z", "error": "ValueError: Invalid isoformat string: '2024-09-12100521.Z'"}
+{"text": "2027-W53-1T23:17:07.", "error": "ValueError: Invalid isoformat string: '2027-W53-1T23:17:07.'"}
+{"text": "2026-W12 04,123Z", "error": "ValueError: Invalid isoformat string: '2026-W12 04,123Z'"}
+{"text": "2026-08-05T16,00.5+19.1234567", "error": "ValueError: Invalid isoformat string: '2026-08-05T16,00.5+19.1234567'"}
+{"text": "2025-12-26591:22:23.1234567-21,19", "error": "ValueError: Invalid isoformat string: '2025-12-26591:22:23.1234567-21,19'"}
+{"text": "2026-09-19\u00e911:09-10", "want": "2026-09-19T11:09:00-10:00"}
+{"text": "2026W33-141115-144", "error": "ValueError: Invalid isoformat string: '2026W33-141115-144'"}
+{"text": "2025-W12-1T024254.1234567-16:07:11.", "error": "ValueError: Invalid isoformat string: '2025-W12-1T024254.1234567-16:07:11.'"}
+{"text": "2024-01-04\u00e921:22:23.1234567Z", "want": "2024-01-04T21:22:23.123456+00:00"}
+{"text": "2026-12-16T03:24-20:14:00", "want": "2026-12-16T03:24:00-20:14"}
+{"text": "2027-09-16 07.03:04-17:02:03.1234567", "error": "ValueError: Invalid isoformat string: '2027-09-16 07.03:04-17:02:03.1234567'"}
+{"text": "2026-06-0251802.", "error": "ValueError: Invalid isoformat string: '2026-06-0251802.'"}
+{"text": "2025-W04T0924Z", "want": "2025-01-20T09:24:00+00:00"}
+{"text": "20260407-13", "want": "2026-04-07T13:00:00"}
+{"text": "2027W27T64:14.5", "error": "ValueError: Invalid isoformat string: '2027W27T64:14.5'"}
+{"text": "2026-W11 20.12345677", "error": "ValueError: Invalid isoformat string: '2026-W11 20.12345677'"}
+{"text": "2027-06-17T23:02.5-03:15.", "error": "ValueError: Invalid isoformat string: '2027-06-17T23:02.5-03:15.'"}
+{"text": "2025123155305.5", "error": "ValueError: Invalid isoformat string: '2025123155305.5'"}
+{"text": "2026-W50-4T22.5-09:33:054", "error": "ValueError: Invalid isoformat string: '2026-W50-4T22.5-09:33:054'"}
+{"text": "2024W4250117134+04.123456", "error": "ValueError: Invalid isoformat string: '2024W4250117134+04.123456'"}
+{"text": "2026W347 05:17+46:17:13.5", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=1, seconds=80233, microseconds=500000)"}
+{"text": "2024-W53-1\u00e916:11,123Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1\u00e916:11,123Z'"}
+{"text": "2023W36 23:16.123456-06", "error": "ValueError: Invalid isoformat string: '2023W36 23:16.123456-06'"}
+{"text": "2026-", "error": "ValueError: Invalid isoformat string: '2026-'"}
+{"text": "2026-W53-1T17", "want": "2026-12-28T17:00:00"}
+{"text": "2025-W178\u00e904.Z", "error": "ValueError: Invalid isoformat string: '2025-W178\u00e904.Z'"}
+{"text": "2023-W41-1-20:18:104-09", "want": "2023-10-09T20:18:10-09:00"}
+{"text": "20251106T73.5", "error": "ValueError: Invalid isoformat string: '20251106T73.5'"}
+{"text": "2025-W02-2T0719+20,123", "error": "ValueError: Invalid isoformat string: '2025-W02-2T0719+20,123'"}
+{"text": "2028-W09-7\u00e905:22:21+24.58", "error": "ValueError: Invalid isoformat string: '2028-W09-7\u00e905:22:21+24.58'"}
+{"text": "2025-W53-1T17:13:06Z", "error": "ValueError: Invalid isoformat string: '2025-W53-1T17:13:06Z'"}
+{"text": "2027-04-150T03:16+18:02:15.123456", "error": "ValueError: Invalid isoformat string: '2027-04-150T03:16+18:02:15.123456'"}
+{"text": "2025-W19-55081520-05.5", "error": "ValueError: Invalid isoformat string: '2025-W19-55081520-05.5'"}
+{"text": "202+4-W53-1T23Z", "error": "ValueError: Invalid isoformat string: '202+4-W53-1T23Z'"}
+{"text": "2025-07-05\u00e915,123+11:49.", "error": "ValueError: Invalid isoformat string: '2025-07-05\u00e915,123+11:49.'"}
+{"text": "20271006\u00e901.", "error": "ValueError: Invalid isoformat string: '20271006\u00e901.'"}
+{"text": "20270212511:11:16-013:05.5", "error": "ValueError: Invalid isoformat string: '20270212511:11:16-013:05.5'"}
+{"text": "2026-W53-1T17:24:09.5-18.16.5", "error": "ValueError: Invalid isoformat string: '2026-W53-1T17:24:09.5-18.16.5'"}
+{"text": "2025-W53-1T18.00:164", "error": "ValueError: Invalid isoformat string: '2025-W53-1T18.00:164'"}
+{"text": "2025-02-17T961", "error": "ValueError: Invalid isoformat string: '2025-02-17T961'"}
+{"text": "2025-02-06T17:53:10", "want": "2025-02-06T17:53:10"}
+{"text": "2027-W53-1T20:18:10-02:07", "error": "ValueError: Invalid isoformat string: '2027-W53-1T20:18:10-02:07'"}
+{"text": "2024-W53-1T05:15,123Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1T05:15,123Z'"}
+{"text": "2027-W53-150516.123456", "error": "ValueError: Invalid isoformat string: '2027-W53-150516.123456'"}
+{"text": "2026-W53-1 160208.Z", "error": "ValueError: Invalid isoformat string: '2026-W53-1 160208.Z'"}
+{"text": "2028W023504:04:17,123", "want": "2028-01-12T04:04:17.123000"}
+{"text": "2025-10-13-02+14.123456", "error": "ValueError: Invalid isoformat string: '2025-10-13-02+14.123456'"}
+{"text": "2027-W22-15202212,123+00", "error": "ValueError: Invalid isoformat string: '2027-W22-15202212,123+00'"}
+{"text": "2025-W53-1T0717034-0719", "error": "ValueError: Invalid isoformat string: '2025-W53-1T0717034-0719'"}
+{"text": "2026W46T16,123Z", "error": "ValueError: Invalid isoformat string: '2026W46T16,123Z'"}
+{"text": "2027-07-17-01:19:66.5+211712", "error": "ValueError: second must be in 0..59, not 66"}
+{"text": "2024-W53-1 17.1234567Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1 17.1234567Z'"}
+{"text": "2028-04-27T2709.1234567", "error": "ValueError: Invalid isoformat string: '2028-04-27T2709.1234567'"}
+{"text": "2027-W53-1-19:23:22,123Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1-19:23:22,123Z'"}
+{"text": "20240918\u00e955.5+03:68:02.1234567", "error": "ValueError: Invalid isoformat string: '20240918\u00e955.5+03:68:02.1234567'"}
+{"text": "2024-W33T18:01:02Z", "want": "2024-08-12T18:01:02+00:00"}
+{"text": "2028W01-23:00.-02:03:11.5", "error": "ValueError: Invalid isoformat string: '2028W01-23:00.-02:03:11.5'"}
+{"text": "20260302T16:134Z", "want": "2026-03-02T16:13:00+00:00"}
+{"text": "2026W04152", "error": "ValueError: hour must be in 0..23, not 52"}
+{"text": "2026-07-27T22051", "error": "ValueError: Invalid isoformat string: '2026-07-27T22051'"}
+{"text": "2026-06-04T241814.123456", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2024-01-28T01514:09Z", "error": "ValueError: Invalid isoformat string: '2024-01-28T01514:09Z'"}
+{"text": "2028-W", "error": "ValueError: Invalid isoformat string: '2028-W'"}
+{"text": "2026-W33-253116114", "error": "ValueError: hour must be in 0..23, not 25"}
+{"text": "2027-10-11T03:13.5-00", "error": "ValueError: Invalid isoformat string: '2027-10-11T03:13.5-00'"}
+{"text": "2028-W23-3521.", "error": "ValueError: Invalid isoformat string: '2028-W23-3521.'"}
+{"text": "2026W491T22:15.1234567", "error": "ValueError: Invalid isoformat string: '2026W491T22:15.1234567'"}
+{"text": "2026-W14515:05:05-12,04:19,123", "error": "ValueError: Invalid isoformat string: '2026-W14515:05:05-12,04:19,123'"}
+{"text": "20240302 17:14Z", "want": "2024-03-02T17:14:00+00:00"}
+{"text": "2025-07-03T354+2301.5", "error": "ValueError: Invalid isoformat string: '2025-07-03T354+2301.5'"}
+{"text": "20270228T0603+13.", "error": "ValueError: Invalid isoformat string: '20270228T0603+13.'"}
+{"text": "20250402\u00e988:064", "error": "ValueError: Invalid isoformat string: '20250402\u00e988:064'"}
+{"text": "2026W233\u00e905:11:21+1816.5", "error": "ValueError: Invalid isoformat string: '2026W233\u00e905:11:21+1816.5'"}
+{"text": "2024-07-30 240822.", "error": "ValueError: Invalid isoformat string: '2024-07-30 240822.'"}
+{"text": "2027W", "error": "ValueError: Invalid isoformat string: '2027W'"}
+{"text": "20231104T06:15:02.123456", "want": "2023-11-04T06:15:02.123456"}
+{"text": "20261128T18:92.5Z", "error": "ValueError: Invalid isoformat string: '20261128T18:92.5Z'"}
+{"text": "20280412-112415", "want": "2028-04-12T11:24:15"}
+{"text": "2027-W53-1\u00e9024+15:19:22", "error": "ValueError: Invalid isoformat string: '2027-W53-1\u00e9024+15:19:22'"}
+{"text": "2026W412 20134", "error": "ValueError: Invalid isoformat string: '2026W412 20134'"}
+{"text": "2024W524T05.", "error": "ValueError: Invalid isoformat string: '2024W524T05.'"}
+{"text": "2023-", "error": "ValueError: Invalid isoformat string: '2023-'"}
+{"text": "2027W52\u00e900Z", "want": "2027-12-27T00:00:00+00:00"}
+{"text": "2027-W22-6510+1301", "error": "ValueError: hour must be in 0..23, not 65"}
+{"text": "2026-W48\u00e931:18,123+220317.1234567", "error": "ValueError: Invalid isoformat string: '2026-W48\u00e931:18,123+220317.1234567'"}
+{"text": "2024W09T05:03:10.5+04", "want": "2024-02-26T05:03:10.500000+04:00"}
+{"text": "2026W495\u00e921:16.123456", "error": "ValueError: Invalid isoformat string: '2026W495\u00e921:16.123456'"}
+{"text": "2027-W1.9-5-03:01:02,123", "error": "ValueError: Invalid isoformat string: '2027-W1.9-5-03:01:02,123'"}
+{"text": "2026-W53-1-00.123456Z", "error": "ValueError: Invalid isoformat string: '2026-W53-1-00.123456Z'"}
+{"text": "2024W211\u00e913,10:05,123+06.1234567", "error": "ValueError: Invalid isoformat string: '2024W211\u00e913,10:05,123+06.1234567'"}
+{"text": "2027-03-18515:22.1234567Z", "error": "ValueError: Invalid isoformat string: '2027-03-18515:22.1234567Z'"}
+{"text": "2026-W04-4T86.1234567-82", "error": "ValueError: Invalid isoformat string: '2026-W04-4T86.1234567-82'"}
+{"text": "2027-05-20501.1234567+06.", "error": "ValueError: Invalid isoformat string: '2027-05-20501.1234567+06.'"}
+{"text": "2024-W05-5-18Z", "want": "2024-02-02T18:00:00+00:00"}
+{"text": "2027-W53-1543.24:", "error": "ValueError: Invalid isoformat string: '2027-W53-1543.24:'"}
+{"text": "2024W154 00", "want": "2024-04-11T00:00:00"}
+{"text": "2026-W02-1-21:01,123+12.123456", "error": "ValueError: Invalid isoformat string: '2026-W02-1-21:01,123+12.123456'"}
+{"text": "202611035031015,123-22.1234567", "error": "ValueError: Invalid isoformat string: '202611035031015,123-22.1234567'"}
+{"text": "2024-02-01\u00e92320.1234567Z", "error": "ValueError: Invalid isoformat string: '2024-02-01\u00e92320.1234567Z'"}
+{"text": "20250708T08:01:194-2304", "want": "2025-07-08T08:01:19-23:04"}
+{"text": "2028-W24-2T06,123", "error": "ValueError: Invalid isoformat string: '2028-W24-2T06,123'"}
+{"text": "2926W272T0347.1234567Z", "error": "ValueError: Invalid isoformat string: '2926W272T0347.1234567Z'"}
+{"text": "2025W42548", "error": "ValueError: hour must be in 0..23, not 48"}
+{"text": "2024-08-08-08.5-12.", "error": "ValueError: Invalid isoformat string: '2024-08-08-08.5-12.'"}
+{"text": "2026-11-17\u00e914.Z", "error": "ValueError: Invalid isoformat string: '2026-11-17\u00e914.Z'"}
+{"text": "2027-W358T19:44Z", "error": "ValueError: Invalid isoformat string: '2027-W358T19:44Z'"}
+{"text": "2024-W48 02.123456-20:16", "error": "ValueError: Invalid isoformat string: '2024-W48 02.123456-20:16'"}
+{"text": "2025-W09T011317Z", "want": "2025-02-24T01:13:17+00:00"}
+{"text": "20260321T054Z", "want": "2026-03-21T05:00:00+00:00"}
+{"text": "2025-06-14T10-13:076.5", "error": "ValueError: Invalid isoformat string: '2025-06-14T10-13:076.5'"}
+{"text": "202501085071913.1234567", "want": "2025-01-08T07:19:13.123456"}
+{"text": "2023W362 23:034+120220", "want": "2023-09-05T23:03:00+12:02:20"}
+{"text": "2024-02-15\u00e912:007.1234567Z", "error": "ValueError: Invalid isoformat string: '2024-02-15\u00e912:007.1234567Z'"}
+{"text": "20251122-13:36.1234567+214", "error": "ValueError: Invalid isoformat string: '20251122-13:36.1234567+214'"}
+{"text": "2025-W21", "want": "2025-05-19T00:00:00"}
+{"text": "2026-W30- 05:14:21.123456", "error": "ValueError: Invalid isoformat string: '2026-W30- 05:14:21.123456'"}
+{"text": "2023W465 14:14:22", "want": "2023-11-17T14:14:22"}
+{"text": "2024-05-20 20:05:24.123456Z", "want": "2024-05-20T20:05:24.123456+00:00"}
+{"text": "2024-W40-4T05:19:21", "want": "2024-10-03T05:19:21"}
+{"text": "206-W28T11:09+04044", "error": "ValueError: Invalid isoformat string: '206-W28T11:09+04044'"}
+{"text": "20240505T17:21:09,123+08", "want": "2024-05-05T17:21:09.123000+08:00"}
+{"text": "2026-W38 23", "want": "2026-09-14T23:00:00"}
+{"text": "2025W38T03-08", "want": "2025-09-15T03:00:00-08:00"}
+{"text": "2028W16-64.Z", "error": "ValueError: Invalid isoformat string: '2028W16-64.Z'"}
+{"text": "2025-12-25-40.00+06:06", "error": "ValueError: Invalid isoformat string: '2025-12-25-40.00+06:06'"}
+{"text": "2023-07-29T23,123Z", "error": "ValueError: Invalid isoformat string: '2023-07-29T23,123Z'"}
+{"text": "2026-10-26-11:05.", "error": "ValueError: Invalid isoformat string: '2026-10-26-11:05.'"}
+{"text": "2026-07-0", "error": "ValueError: Invalid isoformat string: '2026-07-0'"}
+{"text": "2025-W44-5T1311.1234567", "error": "ValueError: Invalid isoformat string: '2025-W44-5T1311.1234567'"}
+{"text": "2025W351 219801Z", "error": "ValueError: minute must be in 0..59, not 98"}
+{"text": "2027W253 1524.+09:20.5", "error": "ValueError: Invalid isoformat string: '2027W253 1524.+09:20.5'"}
+{"text": "206-W18-6T1802.5+23:10:02.1234567", "error": "ValueError: Invalid isoformat string: '206-W18-6T1802.5+23:10:02.1234567'"}
+{"text": "20660115T03:22:19+034", "error": "ValueError: Invalid isoformat string: '20660115T03:22:19+034'"}
+{"text": "2025-W28-6-69", "error": "ValueError: hour must be in 0..23, not 69"}
+{"text": "2024-W47-1 061124Z", "want": "2024-11-18T06:11:24+00:00"}
+{"text": "2025W17\u00e908:21:04-68:07:13,123", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=-3, seconds=13966, microseconds=877000)"}
+{"text": "2025-W16 04.Z", "error": "ValueError: Invalid isoformat string: '2025-W16 04.Z'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2026-04-255134-10:13", "want": "2026-04-25T13:00:00-10:13"}
+{"text": "2023-08-10-0616,12", "error": "ValueError: Invalid isoformat string: '2023-08-10-0616,12'"}
+{"text": "2026W17-071419.-02:15:05,123", "error": "ValueError: Invalid isoformat string: '2026W17-071419.-02:15:05,123'"}
+{"text": "2025W297T1302.1234567+16", "error": "ValueError: Invalid isoformat string: '2025W297T1302.1234567+16'"}
+{"text": "2028-W24\u00e9414-04,09:03", "error": "ValueError: Invalid isoformat string: '2028-W24\u00e9414-04,09:03'"}
+{"text": "2024-W19\u00e908,123+07:11:04.5", "error": "ValueError: Invalid isoformat string: '2024-W19\u00e908,123+07:11:04.5'"}
+{"text": "2026-11-15\u00e9", "error": "ValueError: Invalid isoformat string: '2026-11-15\u00e9'"}
+{"text": "2024W50 12:07:114+16:23", "want": "2024-12-09T12:07:11+16:23"}
+{"text": "2024-W53-1\u00e9182004", "error": "ValueError: Invalid isoformat string: '2024-W53-1\u00e9182004'"}
+{"text": "2024W09T07.15:06.1234567-102313", "error": "ValueError: Invalid isoformat string: '2024W09T07.15:06.1234567-102313'"}
+{"text": "2025-W34-4\u00e911:16+18", "want": "2025-08-21T11:16:00+18:00"}
+{"text": "2028-W53-1 09,22+3204", "error": "ValueError: Invalid isoformat string: '2028-W53-1 09,22+3204'"}
+{"text": "20280320\u00e911.1234567", "error": "ValueError: Invalid isoformat string: '20280320\u00e911.1234567'"}
+{"text": "2025W25T12.123456", "error": "ValueError: Invalid isoformat string: '2025W25T12.123456'"}
+{"text": "2025-04-24T17:14:06.123456-10:21.5", "error": "ValueError: Invalid isoformat string: '2025-04-24T17:14:06.123456-10:21.5'"}
+{"text": "2028-W53-1T12194", "error": "ValueError: Invalid isoformat string: '2028-W53-1T12194'"}
+{"text": "2024-W08 16.", "error": "ValueError: Invalid isoformat string: '2024-W08 16.'"}
+{"text": "2023-11-16T360217.5-0914", "error": "ValueError: hour must be in 0..23, not 36"}
+{"text": "2026W22-19:14.1234567Z", "error": "ValueError: Invalid isoformat string: '2026W22-19:14.1234567Z'"}
+{"text": "2024W046T14.04:236123456Z", "error": "ValueError: Invalid isoformat string: '2024W046T14.04:236123456Z'"}
+{"text": "2028-W53-1 01.123456-004", "error": "ValueError: Invalid isoformat string: '2028-W53-1 01.123456-004'"}
+{"text": "2025W042T23:17Z", "want": "2025-01-21T23:17:00+00:00"}
+{"text": "20260713T224210Z", "want": "2026-07-13T22:42:10+00:00"}
+{"text": "2027-04-16T121504.1234567+23:36:05", "want": "2027-04-16T12:15:04.123456+23:36:05"}
+{"text": "2024W305-26:13.1234567", "error": "ValueError: Invalid isoformat string: '2024W305-26:13.1234567'"}
+{"text": "2024W186T111", "error": "ValueError: Invalid isoformat string: '2024W186T111'"}
+{"text": "2024W1055230608,123-03:06:214", "error": "ValueError: Invalid isoformat string: '2024W1055230608,123-03:06:214'"}
+{"text": "202,8W01T07:10.1234567", "error": "ValueError: Invalid isoformat string: '202,8W01T07:10.1234567'"}
+{"text": "2028W24506:20:07.Z", "error": "ValueError: Invalid isoformat string: '2028W24506:20:07.Z'"}
+{"text": "2027-03-05515:10:11.1234567-08:09:14", "want": "2027-03-05T15:10:11.123456-08:09:14"}
+{"text": "2025-W53-1T10:12:22.1234567", "error": "ValueError: Invalid isoformat string: '2025-W53-1T10:12:22.1234567'"}
+{"text": "2025-11-29T22:19:024+18.1234567", "error": "ValueError: Invalid isoformat string: '2025-11-29T22:19:024+18.1234567'"}
+{"text": "2026-W53-1 03:11Z", "want": "2026-12-28T03:11:00+00:00"}
+{"text": "2023-W53-1587,123Z", "error": "ValueError: Invalid isoformat string: '2023-W53-1587,123Z'"}
+{"text": "20240918\u00e910.634+07.123456", "error": "ValueError: Invalid isoformat string: '20240918\u00e910.634+07.123456'"}
+{"text": "2026-06-025181306.Z", "error": "ValueError: Invalid isoformat string: '2026-06-025181306.Z'"}
+{"text": "2023-W47-1T19.123456Z", "error": "ValueError: Invalid isoformat string: '2023-W47-1T19.123456Z'"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2027W19 1507-00,123", "error": "ValueError: Invalid isoformat string: '2027W19 1507-00,123'"}
+{"text": "2024-W1 61:73:204", "error": "ValueError: Invalid isoformat string: '2024-W1 61:73:204'"}
+{"text": "2027-W27-3-11.5", "error": "ValueError: Invalid isoformat string: '2027-W27-3-11.5'"}
+{"text": "2027-05-22 18034Z", "want": "2027-05-22T18:03:00+00:00"}
+{"text": "2023-12-25T14:19.5", "error": "ValueError: Invalid isoformat string: '2023-12-25T14:19.5'"}
+{"text": "20230819T21:15:13.+36:02.1234567", "error": "ValueError: Invalid isoformat string: '20230819T21:15:13.+36:02.1234567'"}
+{"text": "2027-W53-151505+07:0:06", "error": "ValueError: Invalid isoformat string: '2027-W53-151505+07:0:06'"}
+{"text": "20284W11571,14:24.1234567+04.", "error": "ValueError: Invalid isoformat string: '20284W11571,14:24.1234567+04.'"}
+{"text": "2026-06-26-13:07:21Z", "want": "2026-06-26T13:07:21+00:00"}
+{"text": "2027-06-07T15.123456-07.123456", "error": "ValueError: Invalid isoformat string: '2027-06-07T15.123456-07.123456'"}
+{"text": "2026-W21T122822Z", "want": "2026-05-18T12:28:22+00:00"}
+{"text": "20280521\u00e902:06-08:06", "want": "2028-05-21T02:06:00-08:06"}
+{"text": "2025-W39\u00e92408244-11,123", "error": "ValueError: Invalid isoformat string: '2025-W39\u00e92408244-11,123'"}
+{"text": "2024-03-09T02:73:03.123456Z", "error": "ValueError: minute must be in 0..59, not 73"}
+{"text": "20240513-044", "error": "ValueError: Invalid isoformat string: '20240513-044'"}
+{"text": "20260830517:24.5Z", "error": "ValueError: Invalid isoformat string: '20260830517:24.5Z'"}
+{"text": "2026-W52-2\u00e917,19Z", "error": "ValueError: Invalid isoformat string: '2026-W52-2\u00e917,19Z'"}
+{"text": "2027-W53-1", "error": "ValueError: Invalid isoformat string: '2027-W53-1'"}
+{"text": "2028-04-17T20+:304+034", "error": "ValueError: Invalid isoformat string: '2028-04-17T20+:304+034'"}
+{"text": "2027-W38-5-132105,123-23:16.", "error": "ValueError: Invalid isoformat string: '2027-W38-5-132105,123-23:16.'"}
+{"text": "2027-02-15T0512.123456-100222.23456", "error": "ValueError: Invalid isoformat string: '2027-02-15T0512.123456-100222.23456'"}
+{"text": "2024-11-2250909", "want": "2024-11-22T09:09:00"}
+{"text": "2025-W27-6T09:24+150352", "want": "2025-07-05T09:24:00+15:03:52"}
+{"text": "2024-08-10T204Z", "want": "2024-08-10T20:00:00+00:00"}
+{"text": "2027-W47 22:03:08.5", "want": "2027-11-22T22:03:08.500000"}
+{"text": "204W26514.+19:22:22", "error": "ValueError: Invalid isoformat string: '204W26514.+19:22:22'"}
+{"text": "2025-W53-1 12:48:044", "error": "ValueError: Invalid isoformat string: '2025-W53-1 12:48:044'"}
+{"text": "2026W382T05.", "error": "ValueError: Invalid isoformat string: '2026W382T05.'"}
+{"text": "2028W217T04+20", "want": "2028-05-28T04:00:00+20:00"}
+{"text": "2027-W34514:17:13Z", "want": "2027-08-23T14:17:13+00:00"}
+{"text": "2024-06-24-21,123-05.123456", "error": "ValueError: Invalid isoformat string: '2024-06-24-21,123-05.123456'"}
+{"text": "2028-05-23\u00e921:22:21,123", "want": "2028-05-23T21:22:21.123000"}
+{"text": "2027-08-31T07:06.-7308.123456", "error": "ValueError: Invalid isoformat string: '2027-08-31T07:06.-7308.123456'"}
+{"text": "2024-01-16502.", "error": "ValueError: Invalid isoformat string: '2024-01-16502.'"}
+{"text": "20261014T02:04:054-02", "want": "2026-10-14T02:04:05-02:00"}
+{"text": "2026-W53-1T22.5Z", "error": "ValueError: Invalid isoformat string: '2026-W53-1T22.5Z'"}
+{"text": "2026-W16-4T70+07:07:16,123", "error": "ValueError: hour must be in 0..23, not 70"}
+{"text": "20240202-11.1234567Z", "error": "ValueError: Invalid isoformat string: '20240202-11.1234567Z'"}
+{"text": "2026-W53-1T16,123", "error": "ValueError: Invalid isoformat string: '2026-W53-1T16,123'"}
+{"text": "2025-05-25-16:00+20.1234567", "error": "ValueError: Invalid isoformat string: '2025-05-25-16:00+20.1234567'"}
+{"text": "2027W062T1107184+04.1234567", "error": "ValueError: Invalid isoformat string: '2027W062T1107184+04.1234567'"}
+{"text": "2023-09-10T04-11.20.5", "error": "ValueError: Invalid isoformat string: '2023-09-10T04-11.20.5'"}
+{"text": "2026-W33-1 19:19:04Z", "want": "2026-08-10T19:19:04+00:00"}
+{"text": "2025W18T23:21:08-074", "error": "ValueError: Invalid isoformat string: '2025W18T23:21:08-074'"}
+{"text": "2023W297T09.1234567Z", "error": "ValueError: Invalid isoformat string: '2023W297T09.1234567Z'"}
+{"text": "20260221520-1122.1234567", "error": "ValueError: Invalid isoformat string: '20260221520-1122.1234567'"}
+{"text": "2023-12-13510:11-11,084", "error": "ValueError: Invalid isoformat string: '2023-12-13510:11-11,084'"}
+{"text": "2026-03-01T1202.123456-12", "error": "ValueError: Invalid isoformat string: '2026-03-01T1202.123456-12'"}
+{"text": "2027W517T02:19:64,123", "error": "ValueError: second must be in 0..59, not 64"}
+{"text": "20270623 04:08+13.1234567", "error": "ValueError: Invalid isoformat string: '20270623 04:08+13.1234567'"}
+{"text": "20250303T15:19+0", "error": "ValueError: Invalid isoformat string: '20250303T15:19+0'"}
+{"text": "2024W116 04Z", "want": "2024-03-16T04:00:00+00:00"}
+{"text": "2028-W53-1\u00e915:07:244Z", "error": "ValueError: Invalid isoformat string: '2028-W53-1\u00e915:07:244Z'"}
+{"text": "2023-08-27-097103-14", "error": "ValueError: minute must be in 0..59, not 71"}
+{"text": "2023-W53-1T141510.12W34567-1805.123456", "error": "ValueError: Invalid isoformat string: '2023-W53-1T141510.12W34567-1805.123456'"}
+{"text": "2027W02516.52:56.5", "error": "ValueError: Invalid isoformat string: '2027W02516.52:56.5'"}
+{"text": "2023-W44T140421,123Z", "want": "2023-10-30T14:04:21.123000+00:00"}
+{"text": "2024-W36-1-241324.5-14.05:08", "error": "ValueError: Invalid isoformat string: '2024-W36-1-241324.5-14.05:08'"}
+{"text": "2026-W0", "error": "ValueError: Invalid isoformat string: '2026-W0'"}
+{"text": "2028-06-12T07.5-041907.", "error": "ValueError: Invalid isoformat string: '2028-06-12T07.5-041907.'"}
+{"text": "2024-W44T33,123+00:02:00.1234567", "error": "ValueError: Invalid isoformat string: '2024-W44T33,123+00:02:00.1234567'"}
+{"text": "2024-W48T16:04:20.123456Z", "want": "2024-11-25T16:04:20.123456+00:00"}
+{"text": "2024-06-12T11,123Z", "error": "ValueError: Invalid isoformat string: '2024-06-12T11,123Z'"}
+{"text": "2024W31\u00e906-16:22:07", "want": "2024-07-29T06:00:00-16:22:07"}
+{"text": "2025-10-27512:18.123456+03:20.1234567", "error": "ValueError: Invalid isoformat string: '2025-10-27512:18.123456+03:20.1234567'"}
+{"text": "2025-W13-1507:32-10:23:064", "error": "ValueError: Invalid isoformat string: '2025-W13-1507:32-10:23:064'"}
+{"text": "2028-W21-4T20:16,123", "error": "ValueError: Invalid isoformat string: '2028-W21-4T20:16,123'"}
+{"text": "2025-W35-5-06:02:17.123456Z", "want": "2025-08-29T06:02:17.123456+00:00"}
+{"text": "2024W47T08,123-00:15,123", "error": "ValueError: Invalid isoformat string: '2024W47T08,123-00:15,123'"}
+{"text": "2027-W53-1 20.5Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1 20.5Z'"}
+{"text": "2027-04-19\u00e914:14,123+2321", "error": "ValueError: Invalid isoformat string: '2027-04-19\u00e914:14,123+2321'"}
+{"text": "2023-10-11\u00e913:15:154-189421", "want": "2023-10-11T13:15:15-19:34:21"}
+{"text": "2026175\u00e905,123Z", "error": "ValueError: Invalid isoformat string: '2026175\u00e905,123Z'"}
+{"text": "2025022451723.1234567Z", "error": "ValueError: Invalid isoformat string: '2025022451723.1234567Z'"}
+{"text": "20251119501:01.-10:16:00.5", "error": "ValueError: Invalid isoformat string: '20251119501:01.-10:16:00.5'"}
+{"text": "2027-W13-1\u00e91803-15.5", "error": "ValueError: Invalid isoformat string: '2027-W13-1\u00e91803-15.5'"}
+{"text": "2028-04-22-09.123456+12.5", "error": "ValueError: Invalid isoformat string: '2028-04-22-09.123456+12.5'"}
+{"text": "2025-W53-1-18-23", "error": "ValueError: Invalid isoformat string: '2025-W53-1-18-23'"}
+{"text": "2026W483-02.123456", "error": "ValueError: Invalid isoformat string: '2026W483-02.123456'"}
+{"text": "2027-07-28513:19,123-10:10.123456", "error": "ValueError: Invalid isoformat string: '2027-07-28513:19,123-10:10.123456'"}
+{"text": "2027W12569.15:14", "error": "ValueError: Invalid isoformat string: '2027W12569.15:14'"}
+{"text": "2027-10-22\u00e90719024-60.5", "error": "ValueError: Invalid isoformat string: '2027-10-22\u00e90719024-60.5'"}
+{"text": "2027-W53-1 062009+06:13.123456", "error": "ValueError: Invalid isoformat string: '2027-W53-1 062009+06:13.123456'"}
+{"text": "20280405-06+15:06.", "error": "ValueError: Invalid isoformat string: '20280405-06+15:06.'"}
+{"text": "2024-W29-6T09.123456-03,39:20", "error": "ValueError: Invalid isoformat string: '2024-W29-6T09.123456-03,39:20'"}
+{"text": "2025W27550813", "want": "2025-07-04T08:13:00"}
+{"text": "2025W47\u00e908,0,7.5Z", "error": "ValueError: Invalid isoformat string: '2025W47\u00e908,0,7.5Z'"}
+{"text": "2023-W40-05.-10:06:16.", "error": "ValueError: Invalid isoformat string: '2023-W40-05.-10:06:16.'"}
+{"text": "2026-W01\u00e916.123456Z", "error": "ValueError: Invalid isoformat string: '2026-W01\u00e916.123456Z'"}
+{"text": "20260418 16.Z", "error": "ValueError: Invalid isoformat string: '20260418 16.Z'"}
+{"text": "2026-02-07 14:02,123+21:07", "error": "ValueError: Invalid isoformat string: '2026-02-07 14:02,123+21:07'"}
+{"text": "2026-W46-5 374Z", "error": "ValueError: hour must be in 0..23, not 37"}
+{"text": "2024-W10-6\u00e900:22Z", "want": "2024-03-09T00:22:00+00:00"}
+{"text": "2026W493T014", "error": "ValueError: Invalid isoformat string: '2026W493T014'"}
+{"text": "2027-W10-16.5Z", "error": "ValueError: Invalid isoformat string: '2027-W10-16.5Z'"}
+{"text": "2027-W08T180517.5+60:11:02", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=2, seconds=43862)"}
+{"text": "2026-03-24523:004-08,123", "error": "ValueError: Invalid isoformat string: '2026-03-24523:004-08,123'"}
+{"text": "2024W25\u00e9170108.5-0.1234567", "error": "ValueError: Invalid isoformat string: '2024W25\u00e9170108.5-0.1234567'"}
+{"text": "2024W497T23:19:21-17", "want": "2024-12-08T23:19:21-17:00"}
+{"text": "2025-W5-1 621501", "error": "ValueError: Invalid isoformat string: '2025-W5-1 621501'"}
+{"text": "20260126 23-24:15:14.1234567", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=-2, seconds=85485, microseconds=876544)"}
+{"text": "2027-W5", "error": "ValueError: Invalid isoformat string: '2027-W5'"}
+{"text": "2024W282T11:16:014", "error": "ValueError: Invalid isoformat string: '2024W282T11:16:014'"}
+{"text": "2025W021T1017.5+06,123", "error": "ValueError: Invalid isoformat string: '2025W021T1017.5+06,123'"}
+{"text": "2028-W06509,123", "error": "ValueError: Invalid isoformat string: '2028-W06509,123'"}
+{"text": "2025-01-11T16:01Z", "want": "2025-01-11T16:01:00+00:00"}
+{"text": "", "error": "ValueError: Invalid isoformat string: ''"}
+{"text": "2027-W53-1T082006.+99:06:94.1234567", "error": "ValueError: Invalid isoformat string: '2027-W53-1T082006.+99:06:94.1234567'"}
+{"text": "2025-06-14\u00e917:11.1234567+23:19:03.", "error": "ValueError: Invalid isoformat string: '2025-06-14\u00e917:11.1234567+23:19:03.'"}
+{"text": "2027-W53-1-0015044Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1-0015044Z'"}
+{"text": "2028-W21T-19:10:11-211608", "error": "ValueError: Invalid isoformat string: '2028-W21T-19:10:11-211608'"}
+{"text": "2024-04-265000708.123456", "want": "2024-04-26T00:07:08.123456"}
+{"text": "2023-W48-6-24,123", "error": "ValueError: Invalid isoformat string: '2023-W48-6-24,123'"}
+{"text": "2027-W53-1-07.1234567Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1-07.1234567Z'"}
+{"text": "20250609-0722-14:02.1234567", "error": "ValueError: Invalid isoformat string: '20250609-0722-14:02.1234567'"}
+{"text": "20280407T00:24:20", "want": "2028-04-07T00:24:20"}
+{"text": "2028-W08-6500,20:834119", "error": "ValueError: Invalid isoformat string: '2028-W08-6500,20:834119'"}
+{"text": "2025-01-07\u00e920:78:07+19:22", "error": "ValueError: minute must be in 0..59, not 78"}
+{"text": "20271209T19Z", "want": "2027-12-09T19:00:00+00:00"}
+{"text": "2023W39-01:21", "want": "2023-09-25T01:21:00"}
+{"text": "2024-W01-7\u00e921+8.1234567", "error": "ValueError: Invalid isoformat string: '2024-W01-7\u00e921+8.1234567'"}
+{"text": "2024-12-12T03:15.+24:09:12.1234567", "error": "ValueError: Invalid isoformat string: '2024-12-12T03:15.+24:09:12.1234567'"}
+{"text": "2027W51351116", "want": "2027-12-22T11:16:00"}
+{"text": "2025-03-05-1220,123", "error": "ValueError: Invalid isoformat string: '2025-03-05-1220,123'"}
+{"text": "2026-W53-1T77.", "error": "ValueError: Invalid isoformat string: '2026-W53-1T77.'"}
+{"text": "2025W44 124", "error": "ValueError: Invalid isoformat string: '2025W44 124'"}
+{"text": "20270829T02Z", "want": "2027-08-29T02:00:00+00:00"}
+{"text": "2025-W111-1 7308.5+14.123456", "error": "ValueError: Invalid isoformat string: '2025-W111-1 7308.5+14.123456'"}
+{"text": "2025-W53-1T17:22.5-19:07.1234567", "error": "ValueError: Invalid isoformat string: '2025-W53-1T17:22.5-19:07.1234567'"}
+{"text": "2026-11-23 0808+05:02:01", "want": "2026-11-23T08:08:00+05:02:01"}
+{"text": "20251112 2411.-170622.123456", "error": "ValueError: Invalid isoformat string: '20251112 2411.-170622.123456'"}
+{"text": "2024-W53-1524.11Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1524.11Z'"}
+{"text": "2024-W53-1-23:07.1234567", "error": "ValueError: Invalid isoformat string: '2024-W53-1-23:07.1234567'"}
+{"text": "2025W08T15:21,123", "error": "ValueError: Invalid isoformat string: '2025W08T15:21,123'"}
+{"text": "20230802-19,123Z", "error": "ValueError: Invalid isoformat string: '20230802-19,123Z'"}
+{"text": "2027-02-13\u00e906:17+08:11:234", "error": "ValueError: Invalid isoformat string: '2027-02-13\u00e906:17+08:11:234'"}
+{"text": "2025-1-02 1709", "error": "ValueError: Invalid isoformat string: '2025-1-02 1709'"}
+{"text": "2026-3-30\u00e917:23:21Z", "error": "ValueError: Invalid isoformat string: '2026-3-30\u00e917:23:21Z'"}
+{"text": "20240508T07.1234557-15:08:10.123456", "error": "ValueError: Invalid isoformat string: '20240508T07.1234557-15:08:10.123456'"}
+{"text": "20240210508.123456+11:14", "error": "ValueError: Invalid isoformat string: '20240210508.123456+11:14'"}
+{"text": "20240220T18:12.5", "error": "ValueError: Invalid isoformat string: '20240220T18:12.5'"}
+{"text": "2028-01-23\u00e906:224+22:19", "want": "2028-01-23T06:22:00+22:19"}
+{"text": "2025-04-20 58:14:04Z", "error": "ValueError: hour must be in 0..23, not 58"}
+{"text": "2027-04-08 16", "want": "2027-04-08T16:00:00"}
+{"text": "2027W337513-17.123456", "error": "ValueError: Invalid isoformat string: '2027W337513-17.123456'"}
+{"text": "2025-W53-1 15:23:17.5Z", "error": "ValueError: Invalid isoformat string: '2025-W53-1 15:23:17.5Z'"}
+{"text": "2028-W53-1T11:04:124", "error": "ValueError: Invalid isoformat string: '2028-W53-1T11:04:124'"}
+{"text": "2024-253-1T0912", "error": "ValueError: Invalid isoformat string: '2024-253-1T0912'"}
+{"text": "2023W36T12:20:01,123", "want": "2023-09-04T12:20:01.123000"}
+{"text": "2026-04-05\u00e953.", "error": "ValueError: Invalid isoformat string: '2026-04-05\u00e953.'"}
+{"text": "2025-07-08T1701.5Z", "error": "ValueError: Invalid isoformat string: '2025-07-08T1701.5Z'"}
+{"text": "2024-W40-3 691503.123456+08", "error": "ValueError: hour must be in 0..23, not 69"}
+{"text": "2026W28 18.1234567-23:14", "error": "ValueError: Invalid isoformat string: '2026W28 18.1234567-23:14'"}
+{"text": "2024-W33T23:11,123Z", "error": "ValueError: Invalid isoformat string: '2024-W33T23:11,123Z'"}
+{"text": "2025-05-29T10:16.123456-152416", "error": "ValueError: Invalid isoformat string: '2025-05-29T10:16.123456-152416'"}
+{"text": "2027-318521.12:15.5+14", "error": "ValueError: Invalid isoformat string: '2027-318521.12:15.5+14'"}
+{"text": "2023W416501:08:19", "want": "2023-10-14T01:08:19"}
+{"text": "2024W34\u00e91767Z", "error": "ValueError: minute must be in 0..59, not 67"}
+{"text": "2025-W53-1\u00e951:07:48.123456Z", "error": "ValueError: Invalid isoformat string: '2025-W53-1\u00e951:07:48.123456Z'"}
+{"text": "2024-01-08513:21", "want": "2024-01-08T13:21:00"}
+{"text": "2027W105162022,123+12.21.1234567", "error": "ValueError: Invalid isoformat string: '2027W105162022,123+12.21.1234567'"}
+{"text": "20240523T17.03+204", "error": "ValueError: Invalid isoformat string: '20240523T17.03+204'"}
+{"text": "2026-10-05T0810", "want": "2026-10-05T08:10:00"}
+{"text": "2028-W23-2T234Z", "want": "2028-06-06T23:00:00+00:00"}
+{"text": "2027-01-29T03:11:14.123456", "want": "2027-01-29T03:11:14.123456"}
+{"text": "2025W32 07:05:12,123+04.", "error": "ValueError: Invalid isoformat string: '2025W32 07:05:12,123+04.'"}
+{"text": "2028-W15-1 212423.1234567-20:22,123", "error": "ValueError: Invalid isoformat string: '2028-W15-1 212423.1234567-20:22,123'"}
+{"text": "2024-W18-552210.5-18:09:244", "error": "ValueError: Invalid isoformat string: '2024-W18-552210.5-18:09:244'"}
+{"text": "2025W34 15Z", "want": "2025-08-18T15:00:00+00:00"}
+{"text": "2024-03-22T09Z", "want": "2024-03-22T09:00:00+00:00"}
+{"text": "2024W18-20:044-10.12345", "error": "ValueError: Invalid isoformat string: '2024W18-20:044-10.12345'"}
+{"text": "2025-01-28522:25+11:05:22", "want": "2025-01-28T22:25:00+11:05:22"}
+{"text": "2025W29T231314.1234567+241124", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=1, seconds=684)"}
+{"text": "2026-08-24-24:0623.5", "error": "ValueError: Invalid isoformat string: '2026-08-24-24:0623.5'"}
+{"text": "227W126\u00e900Z", "error": "ValueError: Invalid isoformat string: '227W126\u00e900Z'"}
+{"text": "2027-11-17-264", "error": "ValueError: Invalid isoformat string: '2027-11-17-264'"}
+{"text": "2027-W24T01.1234567+05:224", "error": "ValueError: Invalid isoformat string: '2027-W24T01.1234567+05:224'"}
+{"text": "2024", "error": "ValueError: Invalid isoformat string: '2024'"}
+{"text": "2025-W32-5T1117+08.1234567", "error": "ValueError: Invalid isoformat string: '2025-W32-5T1117+08.1234567'"}
+{"text": "2023-10-26T17:06:24Z", "want": "2023-10-26T17:06:24+00:00"}
+{"text": "2027-W46-1 39:16:05+10004", "error": "ValueError: Invalid isoformat string: '2027-W46-1 39:16:05+10004'"}
+{"text": "2027-W53-1563:00+041005.1234567", "error": "ValueError: Invalid isoformat string: '2027-W53-1563:00+041005.1234567'"}
+{"text": "2025W167-04.1234567Z", "error": "ValueError: Invalid isoformat string: '2025W167-04.1234567Z'"}
+{"text": "2027W504\u00e912:06:21.Z", "error": "ValueError: Invalid isoformat string: '2027W504\u00e912:06:21.Z'"}
+{"text": "2026-W45T24:31:00.123456+16,16:15.123456", "error": "ValueError: Invalid isoformat string: '2026-W45T24:31:00.123456+16,16:15.123456'"}
+{"text": "20260212-09-05,123", "error": "ValueError: Invalid isoformat string: '20260212-09-05,123'"}
+{"text": "2028-04-12-0213Z", "want": "2028-04-12T02:13:00+00:00"}
+{"text": "2027-03-16510.-08", "error": "ValueError: Invalid isoformat string: '2027-03-16510.-08'"}
+{"text": "2024W31\u00e985Z", "error": "ValueError: hour must be in 0..23, not 85"}
+{"text": "2025-04-01521.1234567-1901.123456", "error": "ValueError: Invalid isoformat string: '2025-04-01521.1234567-1901.123456'"}
+{"text": "2026-W34-45022406,123+08:21.5", "error": "ValueError: Invalid isoformat string: '2026-W34-45022406,123+08:21.5'"}
+{"text": "2025-W53-1T79.21:20.123456", "error": "ValueError: Invalid isoformat string: '2025-W53-1T79.21:20.123456'"}
+{"text": "2026W424\u00e911:13.", "error": "ValueError: Invalid isoformat string: '2026W424\u00e911:13.'"}
+{"text": "2025-W53-1519.+10:08:20.1234567", "error": "ValueError: Invalid isoformat string: '2025-W53-1519.+10:08:20.1234567'"}
+{"text": "20270528\u00e908.5+18:07:11", "error": "ValueError: Invalid isoformat string: '20270528\u00e908.5+18:07:11'"}
+{"text": "2024W465 00.1234567-20,123", "error": "ValueError: Invalid isoformat string: '2024W465 00.1234567-20,123'"}
+{"text": "2026-W29-07.123456Z", "error": "ValueError: Invalid isoformat string: '2026-W29-07.123456Z'"}
+{"text": "2024-11-21-221515+14.5", "error": "ValueError: Invalid isoformat string: '2024-11-21-221515+14.5'"}
+{"text": "2824W38 23.1234567Z", "error": "ValueError: Invalid isoformat string: '2824W38 23.1234567Z'"}
+{"text": "2026-W09-6-030014Z", "want": "2026-02-28T03:00:14+00:00"}
+{"text": "2025W41-12:08:17", "want": "2025-10-06T12:08:17"}
+{"text": "2025-W53-1520.", "error": "ValueError: Invalid isoformat string: '2025-W53-1520.'"}
+{"text": "2024-W01-1\u00e90720-08,123", "error": "ValueError: Invalid isoformat string: '2024-W01-1\u00e90720-08,123'"}
+{"text": "20280130512:29:23", "want": "2028-01-30T12:29:23"}
+{"text": "2026-W43-6T17,123-24", "error": "ValueError: Invalid isoformat string: '2026-W43-6T17,123-24'"}
+{"text": "2023W297\u00e901:20.1234567Z", "error": "ValueError: Invalid isoformat string: '2023W297\u00e901:20.1234567Z'"}
+{"text": "2026W262\u00e902:04.", "error": "ValueError: Invalid isoformat string: '2026W262\u00e902:04.'"}
+{"text": "2027W34550.13456", "error": "ValueError: Invalid isoformat string: '2027W34550.13456'"}
+{"text": "2024-1028\u00e905:41:14.5Z", "error": "ValueError: Invalid isoformat string: '2024-1028\u00e905:41:14.5Z'"}
+{"text": "2028-W53-1 06:23:10Z.5+18", "error": "ValueError: Invalid isoformat string: '2028-W53-1 06:23:10Z.5+18'"}
+{"text": "2028W22819+13224", "error": "ValueError: Invalid isoformat string: '2028W22819+13224'"}
+{"text": "2027W52507Z", "want": "2027-12-27T07:00:00+00:00"}
+{"text": "2026-W53522.123456-08:07.123456", "error": "ValueError: Invalid isoformat string: '2026-W53522.123456-08:07.123456'"}
+{"text": "20240618\u00e945:17.123456-91.5", "error": "ValueError: Invalid isoformat string: '20240618\u00e945:17.123456-91.5'"}
+{"text": "2028-W18T21.123456+21", "error": "ValueError: Invalid isoformat string: '2028-W18T21.123456+21'"}
+{"text": "2028-03-06 23:11:01-16:17.", "error": "ValueError: Invalid isoformat string: '2028-03-06 23:11:01-16:17.'"}
+{"text": "2027-06-09\u00e915:07", "want": "2027-06-09T15:07:00"}
+{"text": "2024-W53-1T00:10Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1T00:10Z'"}
+{"text": "2024-W13T18:01:12+080932", "want": "2024-03-25T18:01:12+08:09:32"}
+{"text": "2024-W07-3 110207Z", "want": "2024-02-14T11:02:07+00:00"}
+{"text": "2028-05-01 03-.08.1234567", "error": "ValueError: Invalid isoformat string: '2028-05-01 03-.08.1234567'"}
+{"text": "2026-05-13 03.Z", "error": "ValueError: Invalid isoformat string: '2026-05-13 03.Z'"}
+{"text": "2023-09-15 71:10:10", "error": "ValueError: hour must be in 0..23, not 71"}
+{"text": "2027W132T13234-19", "want": "2027-03-30T13:23:00-19:00"}
+{"text": "2025-W53-1\u00e915,123", "error": "ValueError: Invalid isoformat string: '2025-W53-1\u00e915,123'"}
+{"text": "2025-W17T07:23.5-19:07:24,123", "error": "ValueError: Invalid isoformat string: '2025-W17T07:23.5-19:07:24,123'"}
+{"text": "2024-W01 06.1234567Z", "error": "ValueError: Invalid isoformat string: '2024-W01 06.1234567Z'"}
+{"text": "2024W16 13114Z", "want": "2024-04-15T13:11:00+00:00"}
+{"text": "2026-01-02T02:08.1234567Z", "error": "ValueError: Invalid isoformat string: '2026-01-02T02:08.1234567Z'"}
+{"text": "2024-W26\u00e905.17:41-09.57", "error": "ValueError: Invalid isoformat string: '2024-W26\u00e905.17:41-09.57'"}
+{"text": "2024W185 02:00", "want": "2024-05-03T02:00:00"}
+{"text": "2025-W52\u00e91616Z", "want": "2025-12-22T16:16:00+00:00"}
+{"text": "2026W512T132017Z", "want": "2026-12-15T13:20:17+00:00"}
+{"text": "20270521\u00e900:00,123Z", "error": "ValueError: Invalid isoformat string: '20270521\u00e900:00,123Z'"}
+{"text": "20250W32-6 1602+17,123", "error": "ValueError: Invalid isoformat string: '20250W32-6 1602+17,123'"}
+{"text": "20241222\u00e961.-200731", "error": "ValueError: Invalid isoformat string: '20241222\u00e961.-200731'"}
+{"text": "2024-W53-1514,123-0215", "error": "ValueError: Invalid isoformat string: '2024-W53-1514,123-0215'"}
+{"text": "2023-W29-2T18:06::06-151606.5", "error": "ValueError: Invalid isoformat string: '2023-W29-2T18:06::06-151606.5'"}
+{"text": "2026W427-19:06", "want": "2026-10-18T19:06:00"}
+{"text": "2027W40506:13Z", "want": "2027-10-04T06:13:00+00:00"}
+{"text": "2026-09-01\u00e913:15:07-004", "error": "ValueError: Invalid isoformat string: '2026-09-01\u00e913:15:07-004'"}
+{"text": "2024-07-2150", "error": "ValueError: Invalid isoformat string: '2024-07-2150'"}
+{"text": "2024-W53-1T21:10.123456Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1T21:10.123456Z'"}
+{"text": "2026-W53-1\u00e914:21.123456Z", "error": "ValueError: Invalid isoformat string: '2026-W53-1\u00e914:21.123456Z'"}
+{"text": "2024-W53-1511,123Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1511,123Z'"}
+{"text": "2025W296T23", "want": "2025-07-19T23:00:00"}
+{"text": "2027-W53-1T052016.1234567Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1T052016.1234567Z'"}
+{"text": "2026-03-08\u00e92421+0007", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2024-W53-1\u00e913:1:10.5Z", "error": "ValueError: Invalid isoformat string: '2024-W53-1\u00e913:1:10.5Z'"}
+{"text": "2025-01-14T10-12:22", "want": "2025-01-14T10:00:00-12:22"}
+{"text": "2027-W41 194+8501", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=3, seconds=46860)"}
+{"text": "20250216\u00e902214Z", "want": "2025-02-16T02:21:00+00:00"}
+{"text": "2025-05-01T17:01.+154", "error": "ValueError: Invalid isoformat string: '2025-05-01T17:01.+154'"}
+{"text": "2026-W53-1T084715:00.123456", "error": "ValueError: Invalid isoformat string: '2026-W53-1T084715:00.123456'"}
+{"text": "2026-W31T54,123", "error": "ValueError: Invalid isoformat string: '2026-W31T54,123'"}
+{"text": "2027-W53-1508,123Z", "error": "ValueError: Invalid isoformat string: '2027-W53-1508,123Z'"}
+{"text": "2027-W14 00.Z", "error": "ValueError: Invalid isoformat string: '2027-W14 00.Z'"}
+{"text": "2026W156-1819014Z", "want": "2026-04-11T18:19:01+00:00"}
+{"text": "2025-W33-3T07:20.123456", "error": "ValueError: Invalid isoformat string: '2025-W33-3T07:20.123456'"}
+{"text": "2027W48\u00e913:08", "want": "2027-11-29T13:08:00"}
+{"text": "2027-12-06T0614", "want": "2027-12-06T06:14:00"}
+{"text": "20261005\u00e913.1234567", "error": "ValueError: Invalid isoformat string: '20261005\u00e913.1234567'"}
+{"text": "2028-06-13T12Z", "want": "2028-06-13T12:00:00+00:00"}
+{"text": "2023-12-02T13,11:20-21:24:034", "error": "ValueError: Invalid isoformat string: '2023-12-02T13,11:20-21:24:034'"}
+{"text": "2023-10-03T01:45:144+20:02.5", "error": "ValueError: Invalid isoformat string: '2023-10-03T01:45:144+20:02.5'"}
+{"text": "2023W47T024Z", "want": "2023-11-20T02:00:00+00:00"}
+{"text": "2028-06-16T16:244", "error": "ValueError: Invalid isoformat string: '2028-06-16T16:244'"}
+{"text": "2024-10-04 131902+11", "want": "2024-10-04T13:19:02+11:00"}
+{"text": "2026-04-15-21:15.-0003,123", "error": "ValueError: Invalid isoformat string: '2026-04-15-21:15.-0003,123'"}
+{"text": "20", "error": "ValueError: Invalid isoformat string: '20'"}
+{"text": "2025-W40-4\u00e917-06", "want": "2025-10-02T17:00:00-06:00"}
+{"text": "2027W20-6312,123", "error": "ValueError: Invalid isoformat string: '2027W20-6312,123'"}
+{"text": "2028-03-09T18:20-024", "error": "ValueError: Invalid isoformat string: '2028-03-09T18:20-024'"}
+{"text": "208W05T16:11", "error": "ValueError: Invalid isoformat string: '208W05T16:11'"}
+{"text": "2026-", "error": "ValueError: Invalid isoformat string: '2026-'"}
+{"text": "2025-W53-1T16", "error": "ValueError: Invalid isoformat string: '2025-W53-1T16'"}
+{"text": "2025-01-30T21:37.1234567Z", "error": "ValueError: Invalid isoformat string: '2025-01-30T21:37.1234567Z'"}
+{"text": "2025-W53-1T132447.1234567Z", "error": "ValueError: Invalid isoformat string: '2025-W53-1T132447.1234567Z'"}
+{"text": "2024-W41-3T19.5", "error": "ValueError: Invalid isoformat string: '2024-W41-3T19.5'"}
+{"text": "2024W423573.10:05", "error": "ValueError: Invalid isoformat string: '2024W423573.10:05'"}
+{"text": "202", "error": "ValueError: Invalid isoformat string: '202'"}
+{"text": "2027-W53-1 12:03", "error": "ValueError: Invalid isoformat string: '2027-W53-1 12:03'"}
+{"text": "2024W235\u00e906:22:88+328811", "error": "ValueError: offset must be a timedelta strictly between -timedelta(hours=24) and timedelta(hours=24), not datetime.timedelta(days=1, seconds=34091)"}
+{"text": "2024W13T16.5-10,20", "error": "ValueError: Invalid isoformat string: '2024W13T16.5-10,20'"}
+{"text": "2027-01-29\u00e9134", "error": "ValueError: Invalid isoformat string: '2027-01-29\u00e9134'"}
+{"text": "2026-,03-23\u00e9034Z", "error": "ValueError: Invalid isoformat string: '2026-,03-23\u00e9034Z'"}
+{"text": "20270508-14:10:07.1234567+232106.", "error": "ValueError: Invalid isoformat string: '20270508-14:10:07.1234567+232106.'"}
+{"text": "20240914T20.1234567-16:15:06.", "error": "ValueError: Invalid isoformat string: '20240914T20.1234567-16:15:06.'"}
+{"text": "2023-W45-5 2224.Z", "error": "ValueError: Invalid isoformat string: '2023-W45-5 2224.Z'"}
+{"text": "2024-W43-4T01.123456-03:07", "error": "ValueError: Invalid isoformat string: '2024-W43-4T01.123456-03:07'"}
+{"text": "2025-W32 048202Z", "error": "ValueError: minute must be in 0..59, not 82"}
+{"text": "2028-04-02 01Z", "want": "2028-04-02T01:00:00+00:00"}
+{"text": "2026-W53-1-95,123-93.5", "error": "ValueError: Invalid isoformat string: '2026-W53-1-95,123-93.5'"}
+{"text": "2025-06-21-07:08.1234567-02,123", "error": "ValueError: Invalid isoformat string: '2025-06-21-07:08.1234567-02,123'"}
+{"text": "2023-10-285111717.1234567", "want": "2023-10-28T11:17:17.123456"}
+{"text": "2023W36T20:07,123", "error": "ValueError: Invalid isoformat string: '2023W36T20:07,123'"}
+{"text": "2026-W52-5\u00e915.5Z", "error": "ValueError: Invalid isoformat string: '2026-W52-5\u00e915.5Z'"}
+{"text": "2023-W53-1T09:09.123456Z", "error": "ValueError: Invalid isoformat string: '2023-W53-1T09:09.123456Z'"}
+{"text": "2025-03-31507Z", "want": "2025-03-31T07:00:00+00:00"}
+{"text": "20280226522,123+", "error": "ValueError: Invalid isoformat string: '20280226522,123+'"}
+{"text": "2028-01-30 11:00.123456-12094", "error": "ValueError: Invalid isoformat string: '2028-01-30 11:00.123456-12094'"}
+{"text": "2023W485T11.5+06.", "error": "ValueError: Invalid isoformat string: '2023W485T11.5+06.'"}
+{"text": "2027W172512.5+76:04,123", "error": "ValueError: Invalid isoformat string: '2027W172512.5+76:04,123'"}
+{"text": "20270716\u00e913.5+48:13,123", "error": "ValueError: Invalid isoformat string: '20270716\u00e913.5+48:13,123'"}
+{"text": "2025-04-12T18..5-175501,123", "error": "ValueError: Invalid isoformat string: '2025-04-12T18..5-175501,123'"}
+{"text": "2027-W53-1T17:18.123456-19:03:05", "error": "ValueError: Invalid isoformat string: '2027-W53-1T17:18.123456-19:03:05'"}
+{"text": "2026-12-23T1123+24,123", "error": "ValueError: Invalid isoformat string: '2026-12-23T1123+24,123'"}
+{"text": "2025-W06\u00e902:22:01.", "error": "ValueError: Invalid isoformat string: '2025-W06\u00e902:22:01.'"}
+{"text": "2027W315524.Z", "error": "ValueError: Invalid isoformat string: '2027W315524.Z'"}
+{"text": "2027-W49-3T11:14", "want": "2027-12-08T11:14:00"}
+{"text": "20270428T0621.123456-1000.", "error": "ValueError: Invalid isoformat string: '20270428T0621.123456-1000.'"}
+{"text": "20250609505+12:14:234", "error": "ValueError: Invalid isoformat string: '20250609505+12:14:234'"}
+{"text": "2024-12-19505:17:12.+11.00.5", "error": "ValueError: Invalid isoformat string: '2024-12-19505:17:12.+11.00.5'"}
+{"text": "2027-10-16 092218.Z", "error": "ValueError: Invalid isoformat string: '2027-10-16 092218.Z'"}
+{"text": "2027-W10-1T181009+04.123456", "error": "ValueError: Invalid isoformat string: '2027-W10-1T181009+04.123456'"}
+{"text": "2024W23512:12.5+184", "error": "ValueError: Invalid isoformat string: '2024W23512:12.5+184'"}
+{"text": "2027-W53-1536:15.1234567+16.123456", "error": "ValueError: Invalid isoformat string: '2027-W53-1536:15.1234567+16.123456'"}
+{"text": "2023-12-28-0404,123-2309", "error": "ValueError: Invalid isoformat string: '2023-12-28-0404,123-2309'"}
+{"text": "2026-W02T05:23:18.1234", "want": "2026-01-05T05:23:18.123400"}
+{"text": "2024-01-09T04:03", "want": "2024-01-09T04:03:00"}
+{"text": "2023W384-08:06,123Z", "error": "ValueError: Invalid isoformat string: '2023W384-08:06,123Z'"}
+{"text": "2026W1752.-160924", "error": "ValueError: Invalid isoformat string: '2026W1752.-160924'"}
+{"text": "2025-W53-1T01:01+15:46", "error": "ValueError: Invalid isoformat string: '2025-W53-1T01:01+15:46'"}
+{"text": "2027-10-26T01:11:00Z", "want": "2027-10-26T01:11:00+00:00"}
+{"text": "2024-06-05 21:24.", "error": "ValueError: Invalid isoformat string: '2024-06-05 21:24.'"}
+{"text": "2026-W53-112:05:21", "error": "ValueError: Invalid isoformat string: '2026-W53-112:05:21'"}
+{"text": "2026W186\u00e910:24:154-09,123", "error": "ValueError: Invalid isoformat string: '2026W186\u00e910:24:154-09,123'"}
+{"text": "2026W46 17.123456-11", "error": "ValueError: Invalid isoformat string: '2026W46 17.123456-11'"}
+{"text": "2028-W03-4 11:06:16+23:06:214", "error": "ValueError: Invalid isoformat string: '2028-W03-4 11:06:16+23:06:214'"}
+{"text": "2023W446-22.-06.", "error": "ValueError: Invalid isoformat string: '2023W446-22.-06.'"}
+{"text": "2027-03-13 11Z", "want": "2027-03-13T11:00:00+00:00"}
+{"text": "2026-06-19T02:13.5Z", "error": "ValueError: Invalid isoformat string: '2026-06-19T02:13.5Z'"}
+{"text": "2023W406", "want": "2023-10-07T00:00:00"}
+{"text": "2026-01-23\u00e9211719", "want": "2026-01-23T21:17:19"}
+{"text": "20240918T16:16.1234567-21:14:07.", "error": "ValueError: Invalid isoformat string: '20240918T16:16.1234567-21:14:07.'"}
+{"text": "2026-01-15T05:07.5-05.5", "error": "ValueError: Invalid isoformat string: '2026-01-15T05:07.5-05.5'"}
+{"text": "2024-05-05506.15:21", "error": "ValueError: Invalid isoformat string: '2024-05-05506.15:21'"}
+{"text": "20241128\u00e9211302", "want": "2024-11-28T21:13:02"}
+{"text": "2028W10T24:104", "error": "ValueError: Invalid isoformat string: '2028W10T24:104'"}
+{"text": "2026-02-17 19:00.1234567", "error": "ValueError: Invalid isoformat string: '2026-02-17 19:00.1234567'"}
+{"text": "20260319T17:23:73.5+15:13:24.1234567", "error": "ValueError: second must be in 0..59, not 73"}
+{"text": "2027W23519+0613074", "error": "ValueError: Invalid isoformat string: '2027W23519+0613074'"}
+{"text": "2025-W18T03.123456+22,123", "error": "ValueError: Invalid isoformat string: '2025-W18T03.123456+22,123'"}
+{"text": "2024W217 09:07:10Z", "want": "2024-05-26T09:07:10+00:00"}
+{"text": "2025W276\u00e911:21,123Z", "error": "ValueError: Invalid isoformat string: '2025W276\u00e911:21,123Z'"}
+{"text": "202605505504:04:19.+00.1234567", "error": "ValueError: Invalid isoformat string: '202605505504:04:19.+00.1234567'"}
+{"text": "2026W33\u00e913,01:05+14.1234567", "error": "ValueError: Invalid isoformat string: '2026W33\u00e913,01:05+14.1234567'"}
+{"text": "2028-01-15 201302+12.1234567", "error": "ValueError: Invalid isoformat string: '2028-01-15 201302+12.1234567'"}
+{"text": "20260828 072121.5", "want": "2026-08-28T07:21:21.500000"}
+{"text": "2027W365231401,123+11004", "error": "ValueError: Invalid isoformat string: '2027W365231401,123+11004'"}
+{"text": "2028-W53-1T24:06.5Z", "error": "ValueError: Invalid isoformat string: '2028-W53-1T24:06.5Z'"}
+{"text": "2027-W53-1T0207.5-86:07:034", "error": "ValueError: Invalid isoformat string: '2027-W53-1T0207.5-86:07:034'"}
+{"text": "2027W14T0800", "want": "2027-04-05T08:00:00"}
+{"text": "2026-W13-20:18.123456Z", "error": "ValueError: Invalid isoformat string: '2026-W13-20:18.123456Z'"}
+{"text": "202611245144Z", "want": "2026-11-24T14:00:00+00:00"}
+{"text": "2026-W17-1588:244+02:1", "error": "ValueError: Invalid isoformat string: '2026-W17-1588:244+02:1'"}
+{"text": "2026-W53-1514:24:75.5Z", "error": "ValueError: Invalid isoformat string: '2026-W53-1514:24:75.5Z'"}
+{"text": "2025W421T3811.123456", "error": "ValueError: Invalid isoformat string: '2025W421T3811.123456'"}
+{"text": "2024-07-07\u00e917.123456+0514,123", "error": "ValueError: Invalid isoformat string: '2024-07-07\u00e917.123456+0514,123'"}
+{"text": "20270712 13+00:01.5", "error": "ValueError: Invalid isoformat string: '20270712 13+00:01.5'"}
+{"text": "2027W22519.5+21.1234567", "error": "ValueError: Invalid isoformat string: '2027W22519.5+21.1234567'"}
+{"text": "2026W38-040607.1234567Z", "want": "2026-09-14T04:06:07.123456+00:00"}
+{"text": "2027W395T44-10:16", "error": "ValueError: hour must be in 0..23, not 44"}
+{"text": "2024-02-28T262227", "error": "ValueError: hour must be in 0..23, not 26"}
+{"text": "2027-01-02-22Z", "want": "2027-01-02T22:00:00+00:00"}
+{"text": "2026-W37519:01-19:24", "want": "2026-09-07T19:01:00-19:24"}
+{"text": "2025W13-211814-124", "error": "ValueError: Invalid isoformat string: '2025W13-211814-124'"}
+{"text": "2026-W53-1T12-17.19:20", "error": "ValueError: Invalid isoformat string: '2026-W53-1T12-17.19:20'"}
+{"text": "2023W424-11,01:08+15", "error": "ValueError: Invalid isoformat string: '2023W424-11,01:08+15'"}
+{"text": "2027-W33T08:11,123", "error": "ValueError: Invalid isoformat string: '2027-W33T08:11,123'"}
+{"text": "2025-05-24T01:15", "want": "2025-05-24T01:15:00"}
+{"text": "2028-03-07", "want": "2028-03-07T00:00:00"}
+{"text": "2023-09-08T0", "error": "ValueError: Invalid isoformat string: '2023-09-08T0'"}
+{"text": "2028W146-17:06:13-09:00.5", "error": "ValueError: Invalid isoformat string: '2028W146-17:06:13-09:00.5'"}
+{"text": "2027-01-30\u00e904:214", "error": "ValueError: Invalid isoformat string: '2027-01-30\u00e904:214'"}
+{"text": "2024-W26-7524:24:09Z", "error": "ValueError: Invalid isoformat string: '2024-W26-7524:24:09Z'"}
+{"text": "2024W08 17.5Z", "error": "ValueError: Invalid isoformat string: '2024W08 17.5Z'"}
+{"text": "2024-04-18516:19", "want": "2024-04-18T16:19:00"}
+{"text": "2023-W53-1-02:19:11.5Z", "error": "ValueError: Invalid isoformat string: '2023-W53-1-02:19:11.5Z'"}
+{"text": "2024-W53-1T", "error": "ValueError: Invalid isoformat string: '2024-W53-1T'"}
+{"text": "2026-W42-3 20-01", "want": "2026-10-14T20:00:00-01:00"}
+{"text": "2025-07-14T57:21,123Z", "error": "ValueError: Invalid isoformat string: '2025-07-14T57:21,123Z'"}
+{"text": "2024-W43-4-194-09", "want": "2024-10-24T19:00:00-09:00"}
+{"text": "2026-12-30T19:01:14", "want": "2026-12-30T19:01:14"}
+{"text": "20240406 062311.1234567-17,11:11.5", "error": "ValueError: Invalid isoformat string: '20240406 062311.1234567-17,11:11.5'"}
+{"text": "2025W193513:144", "error": "ValueError: Invalid isoformat string: '2025W193513:144'"}
+{"text": "2023-10-27-22.1234567-140616.", "error": "ValueError: Invalid isoformat string: '2023-10-27-22.1234567-140616.'"}
+{"text": "20231120T24:22:11+010505.123456", "error": "ValueError: minute, second, and microsecond must be 0 when hour is 24"}
+{"text": "2027W135501:18:02,123-21.24:17", "error": "ValueError: Invalid isoformat string: '2027W135501:18:02,123-21.24:17'"}
+{"text": "2025-W10-2T00.024Z", "error": "ValueError: Invalid isoformat string: '2025-W10-2T00.024Z'"}
+{"text": "2023W375-0101.1234567", "error": "ValueError: Invalid isoformat string: '2023W375-0101.1234567'"}
+{"text": "2026W29 02", "want": "2026-07-13T02:00:00"}
+{"text": "2024W193\u00e91604.+19:09,123", "error": "ValueError: Invalid isoformat string: '2024W193\u00e91604.+19:09,123'"}
+{"text": "2023W41 02:145:224+02:00", "error": "ValueError: Invalid isoformat string: '2023W41 02:145:224+02:00'"}
+{"text": "2027-02-2", "error": "ValueError: Invalid isoformat string: '2027-02-2'"}
+{"text": "2025-06-01-03:05:17,123-21:15:06", "want": "2025-06-01T03:05:17.123000-21:15:06"}

@@ -43,20 +43,19 @@ func (c answer) holds(got any, err error) error {
 }
 
 func written(t time.Time, aware bool) string {
-	switch _, offset := t.Zone(); {
-	case !aware:
+	if !aware {
 		return ISONaive(t)
-	case offset%60 != 0:
-		return ISONaive(t) + t.Format("-07:00:00")
 	}
 	return ISO(t)
 }
 
 func TestDaysAreReadAsPythonReadsThem(t *testing.T) {
-	reference.Each(t, "days", func(c answer) error {
-		day, err := ParseDate(c.Text)
-		return c.holds(day.String(), err)
-	})
+	for _, name := range []string{"days", "odd_days"} {
+		reference.Each(t, name, func(c answer) error {
+			day, err := ParseDate(c.Text)
+			return c.holds(day.String(), err)
+		})
+	}
 }
 
 func TestMomentsAreReadAsPythonReadsThem(t *testing.T) {
@@ -80,10 +79,12 @@ func TestMomentsAreReadAsPythonReadsThem(t *testing.T) {
 		}
 		return nil
 	})
-	reference.Each(t, "out_of_range", func(c answer) error {
-		read, aware, err := Parse(c.Text)
-		return c.holds(written(read, aware), err)
-	})
+	for _, name := range []string{"out_of_range", "odd_moments"} {
+		reference.Each(t, name, func(c answer) error {
+			read, aware, err := Parse(c.Text)
+			return c.holds(written(read, aware), err)
+		})
+	}
 }
 
 func TestMomentsAreWrittenAsPythonWritesThem(t *testing.T) {
@@ -146,10 +147,12 @@ func TestTheClocksOfACityAreReadAsPythonReadsThem(t *testing.T) {
 }
 
 func TestAFormatIsReadAsPythonReadsIt(t *testing.T) {
-	reference.Each(t, "formats", func(c answer) error {
-		read, err := Strptime(c.Text, c.Format)
-		return c.holds(ISONaive(read), err)
-	})
+	for _, name := range []string{"formats", "odd_formats"} {
+		reference.Each(t, name, func(c answer) error {
+			read, err := Strptime(c.Text, c.Format)
+			return c.holds(ISONaive(read), err)
+		})
+	}
 }
 
 func TestDaysAreCounted(t *testing.T) {

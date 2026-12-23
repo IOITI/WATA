@@ -92,7 +92,7 @@ def spoilt(draw, text: str) -> str:
 TRAILING = re.compile(r",[ \t\n\r]*[\]}]")  # Python 3.13 found words of its own for it
 
 
-@answers(JSON, "refusals", count=500)
+@answers(JSON, "refusals", count=500, image=True)  # 3.12 has other words for a text cut after \u0041
 def refusals(draw, count):
     asked = 0
     while asked < count:

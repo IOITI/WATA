@@ -110,11 +110,16 @@ func ParseDate(text string) (Date, error) {
 	if len(text) != 7 && len(text) != 8 && len(text) != 10 {
 		return Date{}, notISO(text)
 	}
-	year, month, day, ok := isoDate(text)
+	year, month, day, ok := iso(text).date(len(text))
 	if !ok {
 		return Date{}, notISO(text)
 	}
 	return checkedDate(year, month, day)
+}
+
+// daysIn is how many days a month has.
+func daysIn(year, month int) int {
+	return time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
 }
 
 // checkedDate is the day, or Python's refusal of one that does not exist.
@@ -125,8 +130,7 @@ func checkedDate(year, month, day int) (Date, error) {
 	if month < 1 || month > 12 {
 		return Date{}, fmt.Errorf("month must be in 1..12, not %d", month)
 	}
-	last := time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
-	if day < 1 || day > last {
+	if last := daysIn(year, month); day < 1 || day > last {
 		return Date{}, fmt.Errorf("day %d must be in range 1..%d for month %d in year %d", day, last, month, year)
 	}
 	return NewDate(year, time.Month(month), day), nil

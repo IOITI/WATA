@@ -1,0 +1,300 @@
+{"text": "2026-11- 50T16:41:40. 00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-11- 50T16:41:40. 00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "11/ 2/2028", "format": "%d/%m/%Y", "error": "ValueError: time data '11/ 2/2028' does not match format '%d/%m/%Y'"}
+{"text": "2027-4- 3T17:51:13.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2027-04-03T17:51:13.123456"}
+{"text": "2027- 6-23T17:39:38Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 6-23T17:39:38Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2027-10-05T050: 0:06Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027-10-05T050: 0:06Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": " 0:24", "format": "%H:%M", "want": "1900-01-01T00:24:00"}
+{"text": "2026-05-18 1:59", "format": "%Y-%m-%d %H:%M", "want": "2026-05-18T01:59:00"}
+{"text": "07: 7", "format": "%H:%M", "error": "ValueError: time data '07: 7' does not match format '%H:%M'"}
+{"text": "2026- 1-9T18:56:46Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2026- 1-9T18:56:46Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028- 7-06T16:56:6Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 7-06T16:56:6Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028- 9- 6 10:48", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 9- 6 10:48' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026-9-30T17:36:29. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-9-30T17:36:29. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "4/ 5/2026", "format": "%d/%m/%Y", "error": "ValueError: time data '4/ 5/2026' does not match format '%d/%m/%Y'"}
+{"text": "24/3/2026", "format": "%d/%m/%Y", "want": "2026-03-24T00:00:00"}
+{"text": "2026-12- 4T 4: 2:28.00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-12- 4T 4: 2:28.00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026-2- 7", "format": "%Y-%m-%d", "want": "2026-02-07T00:00:00"}
+{"text": "2026- 2-21", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 2-21' does not match format '%Y-%m-%d'"}
+{"text": "2027- 7-6T 2:10:33. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 7-6T 2:10:33. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": " 3:55", "format": "%H:%M", "want": "1900-01-01T03:55:00"}
+{"text": "16:4", "format": "%H:%M", "want": "1900-01-01T16:04:00"}
+{"text": "2026- 4- 2T11:48:45Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2026- 4- 2T11:48:45Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2026- 9-30T 2:11:21.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 9-30T 2:11:21.123456' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026-01-21T", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-01-21T' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20271028- 04045", "format": "%Y%m%d-%H%M%S", "want": "2027-10-28T00:40:45"}
+{"text": "2026-10-26 00:15", "format": "%Y-%m-%d %H:%M", "want": "2026-10-26T00:15:00"}
+{"text": "2028-4-9T 5:18:45.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2028-04-09T05:18:45.123456"}
+{"text": "14/ 4/2028", "format": "%d/%m/%Y", "error": "ValueError: time data '14/ 4/2028' does not match format '%d/%m/%Y'"}
+{"text": "2028- 9-26 28:51:25", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2028- 9-26 28:51:25' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": " 6/10/2028", "format": "%d/%m/%Y", "want": "2028-10-06T00:00:00"}
+{"text": "2027-09-23T08:29:41. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027-09-23T08:29:41. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "26/8/2027", "format": "%d/%m/%Y", "want": "2027-08-26T00:00:00"}
+{"text": "13/ 3/2028", "format": "%d/%m/%Y", "error": "ValueError: time data '13/ 3/2028' does not match format '%d/%m/%Y'"}
+{"text": " 9:22", "format": "%H:%M", "want": "1900-01-01T09:22:00"}
+{"text": "2028-8-28T14:10:0Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2028-08-28T14:10:00"}
+{"text": "2026- 9-12 17:2:17", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 9-12 17:2:17' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2027- 9-", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 9-' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "21/12/2027", "format": "%d/%m/%Y", "want": "2027-12-21T00:00:00"}
+{"text": "20260517-114455", "format": "%Y%m%d-%H%M%S", "want": "2026-05-17T11:44:55"}
+{"text": "2028- 1-15T 2: 4:16. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 1-15T 2: 4:16. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "13/2/2027", "format": "%d/%m/%Y", "want": "2027-02-13T00:00:00"}
+{"text": "2027- 5-23T19:34:24Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 5-23T19:34:24Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2027- 7-2T 7:36:03Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 7-2T 7:36:03Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2026-1-11T 3:54:4.000000", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2026-01-11T03:54:04"}
+{"text": "2028-08-28 10:24", "format": "%Y-%m-%d %H:%M", "want": "2028-08-28T10:24:00"}
+{"text": "2027- 1-10 8: 6", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 1-10 8: 6' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "14:51", "format": "%H:%M", "want": "1900-01-01T14:51:00"}
+{"text": "2028-12-06T1:23:6.999999", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2028-12-06T01:23:06.999999"}
+{"text": "2026- 4-25 19:38:25", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 4-25 19:38:25' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2026-06-17923:56", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2026-06-17923:56' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026- 3- 5T03:49:14Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2026- 3- 5T03:49:14Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "20280224-194832", "format": "%Y%m%d-%H%M%S", "want": "2028-02-24T19:48:32"}
+{"text": "2026-3-13  8:02:1", "format": "%Y-%m-%d %H:%M:%S", "want": "2026-03-13T08:02:01"}
+{"text": " 3:48", "format": "%H:%M", "want": "1900-01-01T03:48:00"}
+{"text": "2026-09-15 9:06", "format": "%Y-%m-%d %H:%M", "want": "2026-09-15T09:06:00"}
+{"text": "20260628-200055", "format": "%Y%m%d-%H%M%S", "want": "2026-06-28T20:00:55"}
+{"text": "2027- 1-25", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 1-25' does not match format '%Y-%m-%d'"}
+{"text": "2026-04-16", "format": "%Y-%m-%d", "want": "2026-04-16T00:00:00"}
+{"text": "2028- 9- 1 07:21", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 9- 1 07:21' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2027-12-15", "format": "%Y-%m-%d", "want": "2027-12-15T00:00:00"}
+{"text": "10:36", "format": "%H:%M", "want": "1900-01-01T10:36:00"}
+{"text": "2026-10-15", "format": "%Y-%m-%d", "want": "2026-10-15T00:00:00"}
+{"text": "2026- 7-269 14:45:17", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 7-269 14:45:17' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "11:47", "format": "%H:%M", "want": "1900-01-01T11:47:00"}
+{"text": "2026-10-10 10:42", "format": "%Y-%m-%d %H:%M", "want": "2026-10-10T10:42:00"}
+{"text": "20260321-14113", "format": "%Y%m%d-%H%M%S", "want": "2026-03-21T14:11:03"}
+{"text": "2027-03-11", "format": "%Y-%m-%d", "want": "2027-03-11T00:00:00"}
+{"text": "20260217-220840", "format": "%Y%m%d-%H%M%S", "want": "2026-02-17T22:08:40"}
+{"text": "16:55", "format": "%H:%M", "want": "1900-01-01T16:55:00"}
+{"text": "2026-11-08T14:35:10.500000", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2026-11-08T14:35:10.500000"}
+{"text": "20261116-151503", "format": "%Y%m%d-%H%M%S", "want": "2026-11-16T15:15:03"}
+{"text": "11:09", "format": "%H:%M", "want": "1900-01-01T11:09:00"}
+{"text": "2026- 8-1", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 8-1' does not match format '%Y-%m-%d'"}
+{"text": "2027205- 8", "format": "%Y-%m-%d", "error": "ValueError: time data '2027205- 8' does not match format '%Y-%m-%d'"}
+{"text": "12:30", "format": "%H:%M", "want": "1900-01-01T12:30:00"}
+{"text": "2047- 1-19 20:21", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2047- 1-19 20:21' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2027- 9-11 1: 3", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 9-11 1: 3' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "20280930-223209", "format": "%Y%m%d-%H%M%S", "want": "2028-09-30T22:32:09"}
+{"text": "2027- 1-24T05:17:45.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 1-24T05:17:45.123456' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027-11-28T 3:18:40.500000", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2027-11-28T03:18:40.500000"}
+{"text": "07/11/2027", "format": "%d/%m/%Y", "want": "2027-11-07T00:00:00"}
+{"text": "20271215-085220", "format": "%Y%m%d-%H%M%S", "want": "2027-12-15T08:52:20"}
+{"text": "14/06/2028", "format": "%d/%m/%Y", "want": "2028-06-14T00:00:00"}
+{"text": "2028- 5-26", "format": "%Y-%m-%d", "error": "ValueError: time data '2028- 5-26' does not match format '%Y-%m-%d'"}
+{"text": "2027- 7-20T03:0:2. 00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 7-20T03:0:2. 00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2028- 5-3 :10:59:09", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2028- 5-3 :10:59:09' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "11:15", "format": "%H:%M", "want": "1900-01-01T11:15:00"}
+{"text": "28/6/2027", "format": "%d/%m/%Y", "want": "2027-06-28T00:00:00"}
+{"text": "2026-5-24", "format": "%Y-%m-%d", "want": "2026-05-24T00:00:00"}
+{"text": "2028-01-15T00:30:52Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2028-01-15T00:30:52"}
+{"text": "2028- 2-10T 9:53:29Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 2-10T 9:53:29Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2027-05- 4T16:22:30Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-05-04T16:22:30"}
+{"text": " 4:10", "format": "%H:%M", "want": "1900-01-01T04:10:00"}
+{"text": "2028- 8-29T 7:11:54Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 8-29T 7:11:54Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "05/ 6/2026", "format": "%d/%m/%Y", "error": "ValueError: time data '05/ 6/2026' does not match format '%d/%m/%Y'"}
+{"text": "2027- 3-08T20:17:12.000000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 3-08T20:17:12.000000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027-12-23 21:15:08", "format": "%Y-%m-%d %H:%M:%S", "want": "2027-12-23T21:15:08"}
+{"text": "20261112-165915", "format": "%Y%m%d-%H%M%S", "want": "2026-11-12T16:59:15"}
+{"text": "2026-04-12T 9:27:31Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2026-04-12T09:27:31"}
+{"text": "2027- 9-29T315:45:48Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 9-29T315:45:48Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": " 5/ 3/2028", "format": "%d/%m/%Y", "error": "ValueError: time data ' 5/ 3/2028' does not match format '%d/%m/%Y'"}
+{"text": "2026-10-19T00:5:17Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2026-10-19T00:05:17"}
+{"text": "2028- 1-22 10:47", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 1-22 10:47' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2028-09-19", "format": "%Y-%m-%d", "want": "2028-09-19T00:00:00"}
+{"text": "17: 1", "format": "%H:%M", "error": "ValueError: time data '17: 1' does not match format '%H:%M'"}
+{"text": "27/10/2028", "format": "%d/%m/%Y", "want": "2028-10-27T00:00:00"}
+{"text": "28/3/2028", "format": "%d/%m/%Y", "want": "2028-03-28T00:00:00"}
+{"text": "23/3/2027", "format": "%d/%m/%Y", "want": "2027-03-23T00:00:00"}
+{"text": " 2:00", "format": "%H:%M", "want": "1900-01-01T02:00:00"}
+{"text": "2:027- 5- 4 13:34", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2:027- 5- 4 13:34' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026-10-14T20:33:14. 00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-10-14T20:33:14. 00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027- 6-14", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 6-14' does not match format '%Y-%m-%d'"}
+{"text": "2027- 7-22T2:46:18.999999", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 7-22T2:46:18.999999' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026- 8-21 13:58:1", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 8-21 13:58:1' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "20260720- 40041", "format": "%Y%m%d-%H%M%S", "want": "2026-07-20T04:00:41"}
+{"text": "2027-5-10", "format": "%Y-%m-%d", "want": "2027-05-10T00:00:00"}
+{"text": "2026- 6-14  1:56:37", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 6-14  1:56:37' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028- 9-20 13:37:37", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2028- 9-20 13:37:37' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028-08-12 00:27:46", "format": "%Y-%m-%d %H:%M:%S", "want": "2028-08-12T00:27:46"}
+{"text": "2026-11-11 16:27", "format": "%Y-%m-%d %H:%M", "want": "2026-11-11T16:27:00"}
+{"text": "19:32", "format": "%H:%M", "want": "1900-01-01T19:32:00"}
+{"text": "2026- 1-08T 430:51Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2026- 1-08T 430:51Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "10:49", "format": "%H:%M", "want": "1900-01-01T10:49:00"}
+{"text": "2027- 2-16 12:00:34", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2027- 2-16 12:00:34' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2026- 1-21T23:35:10.500000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 1-21T23:35:10.500000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026-9-18T 5:30:51Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2026-09-18T05:30:51"}
+{"text": "22:17", "format": "%H:%M", "want": "1900-01-01T22:17:00"}
+{"text": "20280315-32123", "format": "%Y%m%d-%H%M%S", "want": "2028-03-15T03:21:23"}
+{"text": " 7/ 3/2027", "format": "%d/%m/%Y", "error": "ValueError: time data ' 7/ 3/2027' does not match format '%d/%m/%Y'"}
+{"text": "2027-12-25 10: 4:52", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2027-12-25 10: 4:52' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "20280909- 45746", "format": "%Y%m%d-%H%M%S", "want": "2028-09-09T04:57:46"}
+{"text": "25/ 5/2026", "format": "%d/%m/%Y", "error": "ValueError: time data '25/ 5/2026' does not match format '%d/%m/%Y'"}
+{"text": "20280529- 73618", "format": "%Y%m%d-%H%M%S", "want": "2028-05-29T07:36:18"}
+{"text": "12/9/2026", "format": "%d/%m/%Y", "want": "2026-09-12T00:00:00"}
+{"text": "2026-0.3-26 15:23: 7", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026-0.3-26 15:23: 7' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2027-10-23 16: 6", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027-10-23 16: 6' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2027-0-16 10:55", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027-0-16 10:55' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2028-064-26T12:00:24.999999", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028-064-26T12:00:24.999999' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20/ 5/226", "format": "%d/%m/%Y", "error": "ValueError: time data '20/ 5/226' does not match format '%d/%m/%Y'"}
+{"text": "2026- 9-19", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 9-19' does not match format '%Y-%m-%d'"}
+{"text": "20280406-44432", "format": "%Y%m%d-%H%M%S", "want": "2028-04-06T04:44:32"}
+{"text": " 7:2", "format": "%H:%M", "want": "1900-01-01T07:02:00"}
+{"text": "2027- 1- 6", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 1- 6' does not match format '%Y-%m-%d'"}
+{"text": "2026-6-13T23:23:12.00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2026-06-13T23:23:12.000010"}
+{"text": "2026- 1- 5T18:26:12.500000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 1- 5T18:26:12.500000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027- 8-31", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 8-31' does not match format '%Y-%m-%d'"}
+{"text": "2026- 5-19  2:32:55", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 5-19  2:32:55' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028-11-17 3: 9:59", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2028-11-17 3: 9:59' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028-06-26", "format": "%Y-%m-%d", "want": "2028-06-26T00:00:00"}
+{"text": "2027- 2-24 10:40", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 2-24 10:40' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "13/12/2028", "format": "%d/%m/%Y", "want": "2028-12-13T00:00:00"}
+{"text": "2026- 2-4", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 2-4' does not match format '%Y-%m-%d'"}
+{"text": "13:22", "format": "%H:%M", "want": "1900-01-01T13:22:00"}
+{"text": "21:06", "format": "%H:%M", "want": "1900-01-01T21:06:00"}
+{"text": "10/08/2026", "format": "%d/%m/%Y", "want": "2026-08-10T00:00:00"}
+{"text": "2027-1231T0:53: 1Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027-1231T0:53: 1Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "20261229- 91645", "format": "%Y%m%d-%H%M%S", "want": "2026-12-29T09:16:45"}
+{"text": "2028- 8- 5T19:20:15Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 8- 5T19:20:15Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2026-12-03  5:07", "format": "%Y-%m-%d %H:%M", "want": "2026-12-03T05:07:00"}
+{"text": "15: 9", "format": "%H:%M", "error": "ValueError: time data '15: 9' does not match format '%H:%M'"}
+{"text": "20271225-143129", "format": "%Y%m%d-%H%M%S", "want": "2027-12-25T14:31:29"}
+{"text": "16:48", "format": "%H:%M", "want": "1900-01-01T16:48:00"}
+{"text": "2026-05- 5 22:12", "format": "%Y-%m-%d %H:%M", "want": "2026-05-05T22:12:00"}
+{"text": "2026- 4-18 23:39:16", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 4-18 23:39:16' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2026- 3-17 17:44", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 3-17 17:44' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2027- 8-13T6:49:10Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 8-13T6:49:10Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "20280725-215023", "format": "%Y%m%d-%H%M%S", "want": "2028-07-25T21:50:23"}
+{"text": "2027- 2-18T7:30:08Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 2-18T7:30:08Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028-03-19T15:48:24Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2028-03-19T15:48:24"}
+{"text": "11 3/2027", "format": "%d/%m/%Y", "error": "ValueError: time data '11 3/2027' does not match format '%d/%m/%Y'"}
+{"text": "2028- 8-29T11: 7:21.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 8-29T11: 7:21.123456' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20:56", "format": "%H:%M", "want": "1900-01-01T20:56:00"}
+{"text": "20280409-055837", "format": "%Y%m%d-%H%M%S", "want": "2028-04-09T05:58:37"}
+{"text": "2026- 9- 9T19:34:07.500000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 9- 9T19:34:07.500000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20270901-20913", "format": "%Y%m%d-%H%M%S", "want": "2027-09-01T20:09:13"}
+{"text": "2028-8-10", "format": "%Y-%m-%d", "want": "2028-08-10T00:00:00"}
+{"text": "2028- 4-20T21:37:18.00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 4-20T21:37:18.00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2028-11-8 12:58:58", "format": "%Y-%m-%d %H:%M:%S", "want": "2028-11-08T12:58:58"}
+{"text": " 4/ 5/2026", "format": "%d/%m/%Y", "error": "ValueError: time data ' 4/ 5/2026' does not match format '%d/%m/%Y'"}
+{"text": "2028-12-02T15:21:43.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2028-12-02T15:21:43.123456"}
+{"text": "2026-07-12", "format": "%Y-%m-%d", "want": "2026-07-12T00:00:00"}
+{"text": "2027- 7-24  2:48", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 7-24  2:48' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2028- 9-15 14:17", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 9-15 14:17' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "29/10/208", "format": "%d/%m/%Y", "error": "ValueError: time data '29/10/208' does not match format '%d/%m/%Y'"}
+{"text": "02/072026", "format": "%d/%m/%Y", "error": "ValueError: time data '02/072026' does not match format '%d/%m/%Y'"}
+{"text": "14/ 8/2026", "format": "%d/%m/%Y", "error": "ValueError: time data '14/ 8/2026' does not match format '%d/%m/%Y'"}
+{"text": "2028-02-6  9:12", "format": "%Y-%m-%d %H:%M", "want": "2028-02-06T09:12:00"}
+{"text": "22/ 5/20284", "format": "%d/%m/%Y", "error": "ValueError: time data '22/ 5/20284' does not match format '%d/%m/%Y'"}
+{"text": "7:46", "format": "%H:%M", "want": "1900-01-01T07:46:00"}
+{"text": "2026-04-15T21:29:26.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2026-04-15T21:29:26.123456"}
+{"text": "20270615- 61359", "format": "%Y%m%d-%H%M%S", "want": "2027-06-15T06:13:59"}
+{"text": "2027-05-19T13:22:22.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2027-05-19T13:22:22.123456"}
+{"text": "20260813-082152", "format": "%Y%m%d-%H%M%S", "want": "2026-08-13T08:21:52"}
+{"text": "2028-10-18T19:27:09Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2028-10-18T19:27:09"}
+{"text": "2026-02- 2T7:43:50Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2026-02-02T07:43:50"}
+{"text": "2027-02-18T02:44:41Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-02-18T02:44:41"}
+{"text": "2026-11-21T13:18:05Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2026-11-21T13:18:05"}
+{"text": "2027- 5-22  9:53", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 5-22  9:53' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2027- 3- 1", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 3- 1' does not match format '%Y-%m-%d'"}
+{"text": "2027-01-17T01: 0:38Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027-01-17T01: 0:38Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028-06-17  5:41:47", "format": "%Y-%m-%d %H:%M:%S", "want": "2028-06-17T05:41:47"}
+{"text": "2028- 9-24 06:44", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 9-24 06:44' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2028-2-20T06:45:36. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028-2-20T06:45:36. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027-1-26T 2:23:9.00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2027-01-26T02:23:09"}
+{"text": "2026- 1-17", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 1-17' does not match format '%Y-%m-%d'"}
+{"text": "2028-12-\u00e919T8:47:31Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028-12-\u00e919T8:47:31Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028- 4Z-20", "format": "%Y-%m-%d", "error": "ValueError: time data '2028- 4Z-20' does not match format '%Y-%m-%d'"}
+{"text": "2026-07-193", "format": "%Y-%m-%d", "error": "ValueError: unconverted data remains: 3"}
+{"text": "2028- 2-23", "format": "%Y-%m-%d", "error": "ValueError: time data '2028- 2-23' does not match format '%Y-%m-%d'"}
+{"text": "02/3/2028", "format": "%d/%m/%Y", "want": "2028-03-02T00:00:00"}
+{"text": "2028-04-13  3:27:54", "format": "%Y-%m-%d %H:%M:%S", "want": "2028-04-13T03:27:54"}
+{"text": "2028- 5-31", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 5-31' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028-12-03", "format": "%Y-%m-%d", "want": "2028-12-03T00:00:00"}
+{"text": "2026- 2-19", "format": "%Y-%m-%d", "error": "ValueError: time data '2026- 2-19' does not match format '%Y-%m-%d'"}
+{"text": "2027- 1- 2T15:20:13. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 1- 2T15:20:13. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027- 7- 1T13:2: 1Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 7- 1T13:2: 1Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "15:42", "format": "%H:%M", "want": "1900-01-01T15:42:00"}
+{"text": "2028-11- 3T 5:39:44Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2028-11-03T05:39:44"}
+{"text": "2027- 3-13", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 3-13' does not match format '%Y-%m-%d'"}
+{"text": "2027- 1-30 19:6", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2027- 1-30 19:6' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "21270213- 54831", "format": "%Y%m%d-%H%M%S", "want": "2127-02-13T05:48:31"}
+{"text": " 3:20", "format": "%H:%M", "want": "1900-01-01T03:20:00"}
+{"text": "2027- 1-10T19:47:54Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 1-10T19:47:54Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2028-11-16", "format": "%Y-%m-%d", "want": "2028-11-16T00:00:00"}
+{"text": "207-7-01 16:16", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '207-7-01 16:16' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026- 5-16 17:21: 3", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 5-16 17:21: 3' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2027-10- 5T07:24:49Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-10-05T07:24:49"}
+{"text": "2026-03-11T21:11:56. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026-03-11T21:11:56. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "25/12/2026", "format": "%d/%m/%Y", "want": "2026-12-25T00:00:00"}
+{"text": "2027-11-2 15: 1:18", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2027-11-2 15: 1:18' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "21/3/2726", "format": "%d/%m/%Y", "want": "2726-03-21T00:00:00"}
+{"text": "2028-1-24T11:54: 7.999999", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028-1-24T11:54: 7.999999' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "14:20", "format": "%H:%M", "want": "1900-01-01T14:20:00"}
+{"text": "19:57", "format": "%H:%M", "want": "1900-01-01T19:57:00"}
+{"text": "2026-12-23T20:52:21.999999", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2026-12-23T20:52:21.999999"}
+{"text": "2028- 4- 1", "format": "%Y-%m-%d", "error": "ValueError: time data '2028- 4- 1' does not match format '%Y-%m-%d'"}
+{"text": "2028-10-23 13:33:02", "format": "%Y-%m-%d %H:%M:%S", "want": "2028-10-23T13:33:02"}
+{"text": "07/8/2028", "format": "%d/%m/%Y", "want": "2028-08-07T00:00:00"}
+{"text": " 2:16", "format": "%H:%M", "want": "1900-01-01T02:16:00"}
+{"text": " 1:00", "format": "%H:%M", "want": "1900-01-01T01:00:00"}
+{"text": "20260630-135039", "format": "%Y%m%d-%H%M%S", "want": "2026-06-30T13:50:39"}
+{"text": "20271019-213659", "format": "%Y%m%d-%H%M%S", "want": "2027-10-19T21:36:59"}
+{"text": "2027- 8-6T05:27:1Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 8-6T05:27:1Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2027-7-12", "format": "%Y-%m-%d", "want": "2027-07-12T00:00:00"}
+{"text": "20280712-144250", "format": "%Y%m%d-%H%M%S", "want": "2028-07-12T14:42:50"}
+{"text": "25/7/2027", "format": "%d/%m/%Y", "want": "2027-07-25T00:00:00"}
+{"text": "2028-12-22T14:24:27.00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "want": "2028-12-22T14:24:27"}
+{"text": "20271203-143117", "format": "%Y%m%d-%H%M%S", "want": "2027-12-03T14:31:17"}
+{"text": "2028-11-24 20:35", "format": "%Y-%m-%d %H:%M", "want": "2028-11-24T20:35:00"}
+{"text": "22:17", "format": "%H:%M", "want": "1900-01-01T22:17:00"}
+{"text": "21/11/2027", "format": "%d/%m/%Y", "want": "2027-11-21T00:00:00"}
+{"text": "2027- 7-25T 5:45:01.123456", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 7-25T 5:45:01.123456' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "202805062-215722", "format": "%Y%m%d-%H%M%S", "error": "ValueError: time data '202805062-215722' does not match format '%Y%m%d-%H%M%S'"}
+{"text": "6:11", "format": "%H:%M", "want": "1900-01-01T06:11:00"}
+{"text": "2028- 3-04 19: 1", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 3-04 19: 1' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026- 9-20 13:46:59", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 9-20 13:46:59' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2026-6-05  6:19", "format": "%Y-%m-%d %H:%M", "want": "2026-06-05T06:19:00"}
+{"text": "23/02/2026", "format": "%d/%m/%Y", "want": "2026-02-23T00:00:00"}
+{"text": "2027-4-23T21:54:43Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-04-23T21:54:43"}
+{"text": "2028- 8- 5T 2:2:35.00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 8- 5T 2:2:35.00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20270102-235058", "format": "%Y%m%d-%H%M%S", "want": "2027-01-02T23:50:58"}
+{"text": "2026- 8-2 06:50:35", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 8-2 06:50:35' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028-12-7", "format": "%Y-%m-%d", "want": "2028-12-07T00:00:00"}
+{"text": "2028-07-22 20:13", "format": "%Y-%m-%d %H:%M", "want": "2028-07-22T20:13:00"}
+{"text": "2027-5-25  7:33:24", "format": "%Y-%m-%d %H:%M:%S", "want": "2027-05-25T07:33:24"}
+{"text": "2027-11-27", "format": "%Y-%m-%d", "want": "2027-11-27T00:00:00"}
+{"text": "2027-1-17 19:51", "format": "%Y-%m-%d %H:%M", "want": "2027-01-17T19:51:00"}
+{"text": "2028- 4-23T19:40:48.00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 4-23T19:40:48.00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027-03-19T18:37:21Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-03-19T18:37:21"}
+{"text": "2028- 1-22 06:42", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028- 1-22 06:42' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2028- 3-21T 3:50:49Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2028- 3-21T 3:50:49Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2027-11-10", "format": "%Y-%m-%d", "want": "2027-11-10T00:00:00"}
+{"text": "23:55", "format": "%H:%M", "want": "1900-01-01T23:55:00"}
+{"text": "2027- 3-30T20: 6:30Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2027- 3-30T20: 6:30Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "20267 3-25 1:51:53", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '20267 3-25 1:51:53' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2028-5-15 23", "format": "%Y-%m-%d %H:%M", "error": "ValueError: time data '2028-5-15 23' does not match format '%Y-%m-%d %H:%M'"}
+{"text": "2026- 9-15T19: 7:39. 00001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 9-15T19: 7:39. 00001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026-11-27", "format": "%Y-%m-%d", "want": "2026-11-27T00:00:00"}
+{"text": "2026- 6-06  7: 5:58", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 6-06  7: 5:58' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2026- 9- 5T5:26:48Z", "format": "%Y-%m-%dT%H:%M:%SZ", "error": "ValueError: time data '2026- 9- 5T5:26:48Z' does not match format '%Y-%m-%dT%H:%M:%SZ'"}
+{"text": "2026- 9-3T21:53: 1. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 9-3T21:53: 1. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "15: 4", "format": "%H:%M", "error": "ValueError: time data '15: 4' does not match format '%H:%M'"}
+{"text": "23/9/24027", "format": "%d/%m/%Y", "error": "ValueError: unconverted data remains: 7"}
+{"text": "2T027- 7-26", "format": "%Y-%m-%d", "error": "ValueError: time data '2T027- 7-26' does not match format '%Y-%m-%d'"}
+{"text": "2027- 8-12", "format": "%Y-%m-%d", "error": "ValueError: time data '2027- 8-12' does not match format '%Y-%m-%d'"}
+{"text": "2028-08-30  3:40", "format": "%Y-%m-%d %H:%M", "want": "2028-08-30T03:40:00"}
+{"text": "20280502-103202", "format": "%Y%m%d-%H%M%S", "want": "2028-05-02T10:32:02"}
+{"text": " 6:49", "format": "%H:%M", "want": "1900-01-01T06:49:00"}
+{"text": "19/11/2027", "format": "%d/%m/%Y", "want": "2027-11-19T00:00:00"}
+{"text": "2028- 2-02", "format": "%Y-%m-%d", "error": "ValueError: time data '2028- 2-02' does not match format '%Y-%m-%d'"}
+{"text": " 1:13", "format": "%H:%M", "want": "1900-01-01T01:13:00"}
+{"text": "2028-08- 6T 9: 1:20. 00000", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028-08- 6T 9: 1:20. 00000' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2027-10-21T 6:32:58Z", "format": "%Y-%m-%dT%H:%M:%SZ", "want": "2027-10-21T06:32:58"}
+{"text": "2028- 8-15T19:38:30.999999:", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2028- 8-15T19:38:30.999999:' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "2026- 7-17  8:29:55", "format": "%Y-%m-%d %H:%M:%S", "error": "ValueError: time data '2026- 7-17  8:29:55' does not match format '%Y-%m-%d %H:%M:%S'"}
+{"text": "2027- 7-14T20:11:", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2027- 7-14T20:11:' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20280504-022004", "format": "%Y%m%d-%H%M%S", "want": "2028-05-04T02:20:04"}
+{"text": "2026- 6-14T14:37:56.000001", "format": "%Y-%m-%dT%H:%M:%S.%f", "error": "ValueError: time data '2026- 6-14T14:37:56.000001' does not match format '%Y-%m-%dT%H:%M:%S.%f'"}
+{"text": "20270204-153352", "format": "%Y%m%d-%H%M%S", "want": "2027-02-04T15:33:52"}
+{"text": "2028-02-01", "format": "%Y-%m-%d", "want": "2028-02-01T00:00:00"}

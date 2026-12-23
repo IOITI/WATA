@@ -72,7 +72,8 @@ its Python version, ordering nothing. `watadeploy runtime <container> go` switch
 - A log whose files cannot turn goes on in the one there is, past its size, and says why on stderr; Python loses the line.
 - After a loss, RabbitMQ is tried again after 1, 2, then 5 s, instead of 5 s each time.
 - The web server writes each line of its log once; its Python entry loads itself a second time and writes it twice.
-- JSON is read as UTF-8 alone, and dates in the forms WATA writes: Python also guesses UTF-16 and takes rarer ISO forms.
+- JSON is read as UTF-8 alone, where Python also guesses UTF-16; a date read by a format, with the figures 0 to 9 alone,
+  where Python takes those of every script; and an offset from UTC, to the second, where Python keeps its millionths.
 
 ## Known limits, copied as they are
 

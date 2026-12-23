@@ -16,7 +16,7 @@ var directives = map[byte]string{
 	'Y': `\d\d\d\d`,
 	'm': `1[0-2]|0[1-9]|[1-9]`,
 	'd': `3[0-1]|[1-2]\d|0[1-9]|[1-9]| [1-9]`,
-	'H': `2[0-3]|[0-1]\d|\d`,
+	'H': `2[0-3]|[0-1]\d|\d| \d`, // 3.12 took no space there
 	'M': `[0-5]\d|\d`,
 	'S': `6[0-1]|[0-5]\d|\d`,
 	'f': `[0-9]{1,6}`,
@@ -82,6 +82,5 @@ func Strptime(text, layout string) (time.Time, error) {
 		}
 		parts[letter], _ = strconv.Atoi(read) // the pattern lets digits through and nothing else
 	}
-	t, _, err := moment(parts['Y'], parts['m'], parts['d'], parts['H'], parts['M'], parts['S'], parts['f'], 0, false)
-	return t, err
+	return moment(parts['Y'], parts['m'], parts['d'], clock{parts['H'], parts['M'], parts['S'], parts['f']}, time.UTC)
 }

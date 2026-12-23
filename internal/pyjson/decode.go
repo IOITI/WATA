@@ -301,9 +301,9 @@ func (d *decoder) string(begin int) (string, int, error) {
 	}
 }
 
-// room says whether four characters and one more follow at: CPython reads an escape only then.
+// room says whether the four figures of an escape fit between at and the end.
 func (d *decoder) room(at int) bool {
-	for range 5 {
+	for range 4 {
 		if at >= len(d.text) {
 			return false
 		}
