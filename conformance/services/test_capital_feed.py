@@ -8,6 +8,7 @@ the code the Python records with, and what the service wrote must be the same.
 
 import collections
 import contextlib
+import errno
 import gzip
 import json
 import os
@@ -30,6 +31,7 @@ from conformance.harness import ROOT, free_port, until
 from conformance.queues import Queues
 
 ROLE = "capital_feed"
+REFUSED = f"[Errno {errno.ECONNREFUSED}] Connection refused"
 LOGIN = {"api_key": "made-up-key-0123456789", "identifier": "someone@demo.example", "password": "made-up-password"}
 TOKEN, CHAT = "123456789:made-up-for-the-tests-0123456789ab", 4242
 SECTION = "trade.config.capital_feed"
@@ -286,14 +288,13 @@ def test_what_breaks_for_a_while_loses_no_bar_and_is_said(server, capital, teleg
     assert len(kept) in (10, 11) and kept[-1][1] < datetime.now(timezone.utc) - timedelta(minutes=1)
 
     alert, again = telegram.sent
-    refusal = "ConnectionRefusedError: [Errno 61] Connection refused" if sys.platform == "darwin" else "ConnectionRefusedError: [Errno 111] Connection refused"
+    refusal = f"ConnectionRefusedError: {REFUSED}"
     waiting = re.search(r"(\d) bucket", alert)[1]
     assert alert == (f"WATA Capital.com feed: nothing recorded for 0 min while the market is open, the database does not take the bars ({refusal});"
                      f" {waiting} bucket(s) are waiting. These prices cannot be fetched later.")
     assert again == "WATA Capital.com feed: recording again."
     said = [line for line in feed.lines() if not line.startswith("INFO aio_pika.")]
-    away = f"AMQPConnectionError: {refusal.partition(': ')[2]}"
-    aside = f"WARNING src.capital_feed.live Live prices cannot be sent to RabbitMQ ({away}): the chart is not live meanwhile."
+    aside = f"WARNING src.capital_feed.live Live prices cannot be sent to RabbitMQ (AMQPConnectionError: {REFUSED}): the chart is not live meanwhile."
     assert said.count(aside) == 1
     one, other, *then = [line for line in said if line != aside][3:-1]
     assert {one, other} == {  # asked at once: the first to answer is said first
@@ -356,6 +357,14 @@ def test_a_feed_with_nothing_to_do_says_why_and_stays(runtime, server, capital, 
     finally:
         server.sql("DROP TABLE credential")
         server.sql("ALTER TABLE credential_aside RENAME TO credential")
+
+
+def test_without_a_database_it_ends_to_be_started_again(capital, start):
+    feed = start(**{"postgresql.dsn": f"postgresql://wata:made-up@127.0.0.1:{free_port()}/wata"})
+    assert feed.service.process.wait(20) == 1 and capital.asked == []
+    starting, *then = feed.lines()
+    assert starting.startswith("INFO __main__ --- Starting WATA Capital.com Feed v")
+    assert then == [f"CRITICAL __main__ Unhandled startup error: {REFUSED}", "INFO __main__ --- Shutting down WATA Capital.com Feed ---"]
 
 
 # ── the probe, run by hand ──
