@@ -3,6 +3,7 @@ package login
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,10 +160,13 @@ func TestTheLockOfAnotherServiceIsWaitedFor(t *testing.T) {
 			t.Errorf("one that waits no longer is given %q, %v after %v", token, err, time.Since(began))
 		}
 		rows.renewed = []written{{At: int64(rows.now()) + 5, Tokens: "the other's"}}
-		time.AfterFunc(10*time.Second, func() { _ = syscall.Flock(int(other.Fd()), syscall.LOCK_UN) })
+		time.AfterFunc(7*time.Second, func() { _ = syscall.Flock(int(other.Fd()), syscall.LOCK_UN) })
 		token, err := l.Token(t.Context())
-		if waited := time.Since(began); token != "the other's" || err != nil || rows.row.generation != 5 || waited < 15*time.Second || waited > 16*time.Second {
-			t.Errorf("it is given %q, %v after %v, of the generation %d", token, err, waited, rows.row.generation)
+		if waited := time.Since(began); token != "the other's" || err != nil || waited < 12*time.Second || waited > 12*time.Second+lockLookedFor {
+			t.Errorf("it is given %q, %v after %v", token, err, waited)
+		}
+		if asked := fmt.Sprint(rows.done); asked != "[[read] [read] [read]]" {
+			t.Errorf("the database was asked %s", asked) // a login that is being renewed has not lapsed
 		}
 	})
 }
