@@ -1,0 +1,15 @@
+{"coverage": "28200 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": ""}
+{"coverage": "28200 35990 1;36300 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791792000.0 1791792300.0 300 down"}
+{"coverage": "28200 39590 1;39600 39650 0;39660 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791795600.0 1791795660.0 60 silent"}
+{"coverage": "28200 39590 1;39600 39710 0;40200 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791795600.0 1791795720.0 120 silent;1791795720.0 1791796200.0 480 down"}
+{"coverage": "-14400 28790 0;28800 79190 1;79200 86390 0", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": ""}
+{"coverage": "0 26990 1;30600 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791784800.0 1791786600.0 1800 down"}
+{"coverage": "28200 78290 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791834300.0 1791835200.0 900 down"}
+{"coverage": "", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791784800.0 1791835200.0 50400 down"}
+{"coverage": "", "start": "0x1.ab258f8000000p+30", "end": "0x1.ab301b8000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": ""}
+{"coverage": "", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab3aa78000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791784800.0 1791835200.0 50400 down;1791871200.0 1791921600.0 50400 down"}
+{"coverage": "28200 43190 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab32bebc00000p+30", "hours": ["Europe/Paris", 8, 22], "want": ""}
+{"coverage": "28200 43190 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab32daa000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791799200.0 1791800980.0 1780 down"}
+{"coverage": "", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab31a54000000p+30", "hours": ["Europe/Paris", 8, 22], "want": ""}
+{"coverage": "28200 50390 1;50410 79790 1", "start": "0x1.ab301b8000000p+30", "end": "0x1.ab35618000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791806400.0 1791806410.0 10 down"}
+{"coverage": "300 3590 1", "start": "0x1.ab32be8000000p+30", "end": "0x1.ab32f6c000000p+30", "now": "0x1.ab5abc0000000p+30", "hours": ["Europe/Paris", 8, 22], "want": "1791799200.0 1791799500.0 300 down"}
