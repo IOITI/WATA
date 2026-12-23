@@ -6,7 +6,7 @@ What the Python cannot be told by its configuration is arranged around it here, 
 API is (WATA_TELEGRAM_API), where the control service finds Docker and writes its log (WATA_CONTROL_DOCKER_SOCKET and
 WATA_CONTROL_LOG_FILE), all of which the Go reads itself; where Saxo is (WATA_TEST_SAXO, which the Go reads when it is
 built with the tag conformance); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and
-the moment it is.
+the moment it is. Whatever it asks beyond this machine is refused.
 """
 
 import os
@@ -17,6 +17,7 @@ import sys
 import uvicorn
 
 from conformance.fakes import clock
+from conformance.here import stay_here
 
 TELEGRAM = "https://api.telegram.org"
 
@@ -89,6 +90,7 @@ def lead_to_docker(socket: str, log: str) -> None:
 
 def main() -> None:
     entry, port = sys.argv[1], int(sys.argv[2])
+    stay_here()
     if os.environ.get(clock.VARIABLE):
         clock.lead(os.environ[clock.VARIABLE])
     serve = uvicorn.run
