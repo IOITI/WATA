@@ -8,6 +8,7 @@ or its digest when it is long (a model holds some thousands of figures).
 import hashlib
 import json
 from datetime import date, datetime, timedelta, timezone
+from statistics import fmean
 
 from conformance.reference import answers
 
@@ -175,6 +176,43 @@ def near_thresholds(draw, count):
         tracks = [judged(ew, model, draw, reference, draw.choice((None, ["x"]))) for _ in range(14)]
         asked = {"days": reference["days"], "trades": reference["trades"], "baseline": reference["baseline"],
                  "run_id": "near", "options": options, "tracks": [track[0] for track in tracks], "none": []}
+        yield {"in": text(asked), "blocks": digest(blocks), "model": digest(model), "usable": model["usable"],
+               "tracks": [text(track[1]) for track in tracks]}
+
+
+@answers(EDGE, "edges", count=4)
+def edges(draw, count):
+    """References that are too even, too poor or too odd to be drawn from as the others, and tracks past their cones."""
+    from src.admin import edge_watch as ew
+
+    days = [{"day": (date(2026, 10, 12) + timedelta(days=n)).isoformat(), "status": "tested"} for n in range(20)]
+    kinds = (
+        # Every trade the same: nothing to draw from.
+        (lambda n: 1.25, {"totals": [5.0], "trades": [20]}, {}),
+        # No random entries to set the edge against.
+        (lambda n: (-1) ** n * 2.0 + 0.5, None, {"paths": 40, "h1_paths": 20}),
+        # A threshold of nothing: every path a loser, the test never above zero.
+        (lambda n: 3.0 + (n % 3), {"totals": [-30.0, -20.0], "trades": [40, 40]}, {"paths": 7, "h1_paths": 5, "alpha": 1.0}),
+        # Losses mostly, and random entries that do worse still.
+        (lambda n: 1.0 if n % 5 == 0 else -2.0, {"totals": [-90.0], "trades": [40]}, {"paths": 100, "h1_paths": 30}),
+    )
+    for number in range(count):
+        result, baseline, options = kinds[number % len(kinds)]
+        trades = [{"day": days[n // 2]["day"], "performance_percent": result(n), "exit": {"filled_at": f"{n:03d}"}}
+                  for n in range(40)]
+        blocks = ew.day_blocks(days, trades)
+        model = ew.build_model(blocks, baseline, run_id=f"edge-{number}", **options)
+        reference = {"mean": fmean(t["performance_percent"] for t in trades), "spread": 2.0}
+        tracks = [judged(ew, model, draw, reference, None) for _ in range(8)]
+        for results in ([50.0] * 70, [-9.0] * 70, [0.0] * 420, [result(n) for n in range(500)], [-0.0, 2.0] * 6):
+            judgement = ew.judge(model, results)
+            refusal = ew.guard_refusal(judgement)
+            tracks.append(({"results": results, "tested": None, "differ": None},
+                           {"judgement": digest(judgement), "verdict": judgement["verdict"], "reasons": judgement["reasons"],
+                            "summary": digest(ew.summary(judgement)), "guard": refusal or "",
+                            "unmet": ew.readiness_unmet(judgement), "said": ew.said("the live trades", judgement)}))
+        asked = {"days": days, "trades": trades, "baseline": baseline, "run_id": f"edge-{number}", "options": options,
+                 "tracks": [track[0] for track in tracks], "none": []}
         yield {"in": text(asked), "blocks": digest(blocks), "model": digest(model), "usable": model["usable"],
                "tracks": [text(track[1]) for track in tracks]}
 

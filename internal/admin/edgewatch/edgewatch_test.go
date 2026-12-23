@@ -115,6 +115,7 @@ func checkModel(t *testing.T, c modelCase) error {
 func TestModelsAndVerdictsArePythons(t *testing.T) {
 	reference.Each(t, "models", func(c modelCase) error { return checkModel(t, c) })
 	reference.Each(t, "cusum", func(c modelCase) error { return checkModel(t, c) })
+	reference.Each(t, "edges", func(c modelCase) error { return checkModel(t, c) })
 }
 
 func TestTheSettingsThatDifferArePythons(t *testing.T) {
