@@ -38,6 +38,24 @@ type Refusal struct {
 // Refuse is a refusal said in a sentence.
 func Refuse(status int, detail string) *Refusal { return &Refusal{Status: status, Detail: detail} }
 
+// With adds a key beside the detail.
+func (r *Refusal) With(key string, value any) *Refusal {
+	if r.More == nil {
+		r.More = &pyjson.Object{}
+	}
+	r.More.Set(key, value)
+	return r
+}
+
+// Saying adds a header.
+func (r *Refusal) Saying(header, value string) *Refusal {
+	if r.Headers == nil {
+		r.Headers = map[string]string{}
+	}
+	r.Headers[header] = value
+	return r
+}
+
 func (r *Refusal) Error() string {
 	if said, is := r.Detail.(string); is {
 		return said
