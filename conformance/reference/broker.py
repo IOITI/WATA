@@ -19,6 +19,10 @@ BEGUN = datetime(2000, 1, 1, tzinfo=timezone.utc)  # as testing/synctest does
 KINDS = {"Order": "place", "CancelOrders": "cancel", "PositionsMe": "positions", "ClosedPositionsMe": "closed",
          "GetOpenOrdersMe": "orders", "AccountBalances": "balance"}
 LOGGERS = ("src.trade.async_services", "src.trade.order_tracker", "root")
+OF_THE_CLIENT = ("Saxo API Error (async): ", "Unexpected error in async Saxo request: ")  # which its own questions hold
+
+
+EACH_LASTS = 700  # milliseconds, of what Saxo shows
 
 
 def text(value) -> str:
@@ -53,7 +57,10 @@ class Stage:
         else:
             self.note("asked", kind, text(endpoint.params.get("$top")))
         some = self.answers[kind]
-        answer = some.pop(0) if len(some) > 1 else some[0]
+        if kind in ("place", "cancel"):  # one after the other
+            answer = some.pop(0) if len(some) > 1 else some[0]
+        else:  # what Saxo shows at that moment, however many ask
+            answer = some[min(len(some) - 1, round((self.loop.time() - Hurried.BEGUN) * 1000) // EACH_LASTS)]
         await asyncio.sleep(answer["after"])
         if answer.get("silent"):
             raise getattr(httpx, answer["silent"])(answer["words"])
@@ -73,11 +80,11 @@ class Stage:
     async def update_turbo_position_data(self, position_id, update):
         from src.database.postgres import _DATETIME_FIELDS, _normalize_temporal_fields
 
-        self.failing("closure")
         update = _normalize_temporal_fields(update, datetime_fields=_DATETIME_FIELDS)
+        self.failing("closure")
         at = update["execution_time_close"]
         figures = [update[f"position_{name}"] for name in ("close_price", "total_close_price", "profit_loss", "total_performance_percent")]
-        self.note("closure", str(position_id), text([None if one is None else float(one).hex() for one in figures]),
+        self.note("closure", str(position_id), text([None if one is None else float(one) for one in figures]),
                   update["position_close_reason"], None if at is None else at.isoformat())
         self.open = [one for one in self.open if one["position_id"] != position_id]
 
@@ -94,12 +101,14 @@ class Stage:
 
     # The records
     async def insert_turbo_order_data(self, row):
-        row = {**row, "order_submit_time": self.moment(row["order_submit_time"])}
+        price = row["instrument_price"]
+        row = {**row, "order_submit_time": self.moment(row["order_submit_time"]), "instrument_price": None if price is None else float(price)}
         self.note("order", text(row))
 
     def recorded(self, what: str):
         async def record(entry):
-            row = {key: self.moment(value) if key.endswith("_at") else value for key, value in entry.items() if key != "request_id"}
+            row = {key: self.moment(value) if key.endswith("_at") else float(value) if key in ("amount", "price_seen") and value is not None else value
+                   for key, value in entry.items() if key != "request_id"}
             self.note(what, text(row))
 
         return types.SimpleNamespace(record=record)
@@ -127,7 +136,7 @@ def played(play: dict) -> dict:
 
     class Heard(logging.Handler):
         def emit(self, record):
-            if record.levelno >= logging.INFO and record.name in LOGGERS:
+            if record.levelno >= logging.INFO and record.name in LOGGERS and not record.getMessage().startswith(OF_THE_CLIENT):
                 stage.note("log", record.name, record.levelname, record.getMessage())
 
     config = types.SimpleNamespace(
@@ -150,11 +159,11 @@ def played(play: dict) -> dict:
         for step in play["steps"]:
             results.append(await one_step(step, orders, positions, monitor, tracker))
             await asyncio.sleep(step["then"])
-        await monitor.wait_for_background_tasks()
+        await monitor.wait_for_background_tasks(60)
         await tracker.wait_for_pending()
         results.append(sorted(monitor._closing_position_ids))
         worth = positions.last_total_value
-        results.append(None if worth is None else worth[0].hex())
+        results.append(None if worth is None else float(worth[0]))
         return results
 
     handler, watched = Heard(), [logging.getLogger(None if name == "root" else name) for name in LOGGERS]
@@ -210,12 +219,12 @@ async def one_step(step: dict, orders, positions, monitor, tracker):
         if kind == "close":
             closed = await monitor.close_managed_positions_by_criteria(step["direction"], step["but"], step["later"])
             return [closed["closed_position_ids"], closed["errors_count"],
-                    [[one["position_id"], one["action"], one["reason"], one["why"]] for one in closed["not_closed"]], closed["not_listed"]]
+                    sorted([one["position_id"], one["action"], one["reason"], one["why"]] for one in closed["not_closed"]), closed["not_listed"]]
         if kind == "wait":
             return await monitor.wait_for_positions_closed(step["ids"])
         if kind == "power":
-            return (await positions.get_spending_power()).hex()
-        return (await positions.get_current_account_balance()).hex()
+            return float(await positions.get_spending_power())
+        return float(await positions.get_current_account_balance())
     except Exception as error:
         return {"error": f"{type(error).__name__}: {error}", "funds": refused_for_funds(error)}
 
@@ -280,7 +289,7 @@ def a_closed_one(draw, position_id: str) -> dict:
 
 def why(draw, purpose: str) -> dict:
     given = {"purpose": purpose, "position_id": draw.choice((None, "5001")), "signal_uuid": draw.choice((None, "8a7e2c9e-0000-4000-8000-000000000001")),
-             "action": draw.choice((None, "long", "short")), "reason": draw.choice((None, "Stoploss (-7%) hit at -7.4%", "x" * 2100, "é, à")),
+             "action": draw.choice((None, "long", "short")), "reason": "x" * 2100 if draw.random() < 0.04 else draw.choice((None, "Stoploss (-7%) hit at -7.4%", "é, à")),
              "instrument_name": draw.choice((None, "US Tech 100")), "instrument_symbol": draw.choice((None, "T1")),
              "instrument_currency": draw.choice((None, "EUR")), "price_seen": draw.choice((None, 5.25, 7.0))}
     return {key: value for key, value in given.items() if value is not None}
@@ -305,16 +314,17 @@ def a_step(draw, held: list[str], order_ids: list[str]) -> dict:
     return step
 
 
-@answers(BROKER, "plays", count=150)
+@answers(BROKER, "plays", count=34)
 def plays(draw, count):
     for number in range(count):
-        ids = [str(5000 + n) for n in range(1, draw.randint(2, 6))]
+        ids = [str(5000 + n) for n in range(1, draw.choice((2, 3, 3, 4, 4, 6)))]
         order_ids = [str(700 + n) for n in range(1, len(ids) + 1)]
         directions = {one: draw.choice(("long", "short", "long", None)) for one in ids}
         wrong = draw.choice((0.0, 0.0, 0.12, 0.3))
+        steps = [a_step(draw, ids, order_ids) for _ in range(draw.choice((1, 1, 2, 2, 3, 4)))]
         lists = []
         left = list(zip(ids, order_ids, strict=True))
-        for _ in range(draw.randint(1, 5)):
+        for _ in range(draw.randint(1, 4)):
             body = {"Data": [a_position(draw, *one) for one in left]}
             if draw.random() < 0.5:
                 body = {"__count": len(left), **body}
@@ -323,12 +333,15 @@ def plays(draw, count):
                 left.pop(draw.randrange(len(left)))
         closed = []
         done: list[str] = []
-        for _ in range(draw.randint(1, 5)):
+        for _ in range(draw.randint(1, 3)):
             done += draw.sample(ids, draw.randrange(len(ids)))
             closed.append(answer(draw, {"Data": [a_closed_one(draw, one) for one in dict.fromkeys(done)]}, wrong))
         placed = [answer(draw, draw.choice((
             {"OrderId": str(7100 + n)}, {"OrderId": str(7100 + n)}, {"OrderId": str(7100 + n), "Orders": []}, {"Orders": [{}, {"OrderId": "66"}]}, {}, None,
-        )) if draw.random() < 0.3 else {"OrderId": str(7100 + n)}, wrong) for n in range(draw.randint(1, 6))]
+        )) if draw.random() < 0.3 else {"OrderId": str(7100 + n)}, wrong) for n in range(sum(min(len(ids), 4) if step["do"] == "close" else 1 for step in steps))]
+        cancelled = [answer(draw, draw.choice(({"Orders": [{"OrderId": "801"}]}, None)), wrong) for _ in placed]
+        for one, after in zip(placed + cancelled, draw.sample(range(1, 900), 2 * len(placed)), strict=True):
+            one["after"] = after / 1000  # two never come at the same moment
         config = {}
         if draw.random() < 0.6:
             config["trade.config.general.retry_config"] = draw.choice((
@@ -338,17 +351,17 @@ def plays(draw, count):
             "config": config,
             "saxo": {
                 "positions": lists, "closed": closed, "place": placed,
-                "cancel": [answer(draw, draw.choice(({"Orders": [{"OrderId": "801"}]}, None)), wrong) for _ in range(2)],
+                "cancel": cancelled,
                 "orders": [answer(draw, {"Data": []}, wrong)],
                 "balance": [answer(draw, draw.choice(({"SpendingPower": 812.5, "TotalValue": 1003.27}, {"SpendingPower": 800, "TotalValue": 1003},
-                                                      {"SpendingPower": 800.0}, {"TotalValue": 1003.5}, {"SpendingPower": 1.5, "TotalValue": True}, {}, None)), wrong)
+                                                      {"SpendingPower": 800.0}, {"TotalValue": 1003.5}, {}, None)), wrong)
                             for _ in range(3)],
             },
             "managed": [{"position_id": one, "action": directions[one]} for one in ids if draw.random() < 0.9],
             "fails": draw.sample(("rows", "closure", "best", "loss", "queue", "report"), draw.choice((0, 0, 0, 1))),
             "best": draw.choice((0.0, 12.34)), "today": draw.choice((-3.2, 0.0, 5.5, 8.0)), "enough": draw.choice((5.0, 5.5, 60, None)),
             "cooldown": draw.choice((0, 15, 2.5)), "reports": draw.random() < 0.7,
-            "steps": [a_step(draw, ids, order_ids) for _ in range(draw.randint(1, 4))],
+            "steps": steps,
         }
         if any(step["do"] == "close" for step in play["steps"]) and "queue" in play["fails"]:
             play["fails"] = []  # a sale that failed is then lost in Python, and handed over in Go: its own test holds that

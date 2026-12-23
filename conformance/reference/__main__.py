@@ -2,7 +2,8 @@ import argparse
 import os
 import sys
 
-from conformance.reference import SEED, difference, is_the_reference, lines_of, load, stay_here, write
+from conformance.here import stay_here
+from conformance.reference import SEED, difference, is_the_reference, lines_of, load, write
 
 
 def main(argv: list[str] | None = None) -> int:

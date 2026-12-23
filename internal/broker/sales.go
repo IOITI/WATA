@@ -283,7 +283,7 @@ type Which struct {
 	But       string // the position to keep: the one just opened
 }
 
-// Closing is what came of selling the positions held.
+// Closing is what came of selling the positions held, in the order it was known.
 type Closing struct {
 	Sold      []string // those whose order Saxo took
 	Failed    int      // the sales that went wrong
@@ -313,59 +313,62 @@ func (s *Sales) Close(ctx context.Context, which Which, later bool) (*Closing, e
 	for _, one := range at {
 		held[one.ID] = one
 	}
-	outcomes := make([]func(*Closing), len(managed))
-	program.InTurn(managed, AtOnce, func(i int, one postgres.OpenPosition, onItsWay func()) {
-		outcomes[i] = s.closeOne(ctx, one, which, reason, later, held, onItsWay)
-	})
-	all := &Closing{}
-	for _, note := range outcomes {
-		if note != nil {
-			note(all)
-		}
+	all, noting := &Closing{}, sync.Mutex{}
+	note := func(what func(c *Closing)) {
+		noting.Lock()
+		defer noting.Unlock()
+		what(all)
 	}
+	program.InTurn(managed, AtOnce, func(_ int, one postgres.OpenPosition, onItsWay func()) {
+		if which.Direction != "" && one.Direction != which.Direction || which.But != "" && one.ID == which.But {
+			return
+		}
+		position, there := held[one.ID]
+		if !there {
+			note(func(c *Closing) { c.NotListed = append(c.NotListed, one.ID) })
+			return
+		}
+		s.closeOne(ctx, position, Unsold{PositionID: one.ID, Direction: one.Direction, Reason: reason}, later, onItsWay, note)
+	})
 	s.log().Info(fmt.Sprintf("Closure done. Initiated=%d, Errors=%d, Not closed=%d, Not listed=%d", len(all.Sold), all.Failed, len(all.Unsold), len(all.NotListed)))
 	return all, nil
 }
 
-// closeOne sells one of the positions managed, and gives what is to be noted of it, nil for nothing.
-func (s *Sales) closeOne(ctx context.Context, one postgres.OpenPosition, which Which, reason string, later bool, held map[string]saxo.Position, onItsWay func()) func(*Closing) {
-	if which.Direction != "" && one.Direction != which.Direction || which.But != "" && one.ID == which.But {
-		return nil
+// closeOne sells a position that WATA manages and Saxo holds, and notes what came of it.
+func (s *Sales) closeOne(ctx context.Context, held saxo.Position, one Unsold, later bool, onItsWay func(), note func(func(c *Closing))) {
+	if s.UnderWay(one.PositionID) {
+		return
 	}
-	position, there := held[one.ID]
-	if !there {
-		return func(c *Closing) { c.NotListed = append(c.NotListed, one.ID) }
+	if !held.CanBeClosed {
+		one.Why = "Saxo says it cannot be closed now"
+		note(func(c *Closing) { c.Unsold = append(c.Unsold, one) })
+		return
 	}
-	unsold := func(why string) Unsold { return Unsold{one.ID, one.Direction, reason, why} }
-	if s.UnderWay(one.ID) {
-		return nil
+	if !s.Claim(one.PositionID) {
+		return
 	}
-	if !position.CanBeClosed {
-		return func(c *Closing) { c.Unsold = append(c.Unsold, unsold("Saxo says it cannot be closed now")) }
-	}
-	if !s.Claim(one.ID) {
-		return nil
-	}
+	trace, err := s.Sell(saxo.WhenInLine(ctx, onItsWay), held, one.PositionID, one.Direction, one.Reason)
 	onItsWay()
-	trace, err := s.Sell(ctx, position, one.ID, one.Direction, reason)
 	if err != nil {
-		s.Release(one.ID)
-		s.log().Error(fmt.Sprintf("Failed closing %s: %s", one.ID, err))
-		if told := s.Say(ctx, fmt.Sprintf("ERROR closing %s: %s", one.ID, err)); told != nil {
-			// The position is handed over all the same: what could not be said must not be lost for it.
-			s.log().Error(fmt.Sprintf("Could not say that %s is not sold: %s", one.ID, told))
+		s.Release(one.PositionID)
+		s.log().Error(fmt.Sprintf("Failed closing %s: %s", one.PositionID, err))
+		if told := s.Say(ctx, fmt.Sprintf("ERROR closing %s: %s", one.PositionID, err)); told != nil {
+			// The position is handed over all the same: what could not be said must not lose it.
+			s.log().Error(fmt.Sprintf("Could not say that %s is not sold: %s", one.PositionID, told))
 		}
-		return func(c *Closing) {
+		one.Why = Words(err)
+		note(func(c *Closing) {
 			c.Failed++
-			c.Unsold = append(c.Unsold, unsold(Words(err)))
-		}
+			c.Unsold = append(c.Unsold, one)
+		})
+		return
 	}
+	note(func(c *Closing) { c.Sold = append(c.Sold, one.PositionID) })
 	if later {
-		s.BookLater(one.ID, reason, trace)
+		s.BookLater(one.PositionID, one.Reason, trace)
 	} else {
-		s.Book(ctx, one.ID, reason, trace)
+		s.Book(ctx, one.PositionID, one.Reason, trace)
 	}
-	return func(c *Closing) { c.Sold = append(c.Sold, one.ID) }
 }
 
 func sorted(ids map[string]bool) []any {

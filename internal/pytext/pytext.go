@@ -6,6 +6,7 @@ package pytext
 
 import (
 	"encoding/hex"
+	"fmt"
 	"math/big"
 	"strconv"
 	"strings"
@@ -117,6 +118,19 @@ func Unquote(text string) string {
 		data = append(data, text[i])
 	}
 	return Decode(data)
+}
+
+// Quote is urllib's quote(text): all but letters, digits and _.-~/ is escaped, byte by byte.
+func Quote(text string) string {
+	var quoted strings.Builder
+	for _, c := range []byte(text) {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("_.-~/", c) >= 0 {
+			quoted.WriteByte(c)
+		} else {
+			fmt.Fprintf(&quoted, "%%%02X", c)
+		}
+	}
+	return quoted.String()
 }
 
 // SplitLines is text.splitlines(). Python ends a line at a form feed, at U+2028 and at seven others too.

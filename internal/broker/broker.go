@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"sync"
 	"time"
 
@@ -90,7 +91,7 @@ func gaps(total float64) []time.Duration {
 	var all []time.Duration
 	for gap, left := 0.1, total; left > 1e-9; gap = min(gap*2, 1) {
 		step := min(gap, left)
-		all = append(all, time.Duration(step*float64(time.Second)))
+		all = append(all, time.Duration(math.Round(step*float64(time.Second))))
 		left -= step
 	}
 	return all
@@ -142,6 +143,9 @@ func (b *Broker) place(ctx context.Context, body, order *pyjson.Object, why Why,
 			return "", err
 		}
 		return "", saxo.OrderRefused(body, err)
+	}
+	if answer == nil && why.Purpose == ToProtect {
+		answer = &pyjson.Object{} // as an empty answer to a stop is written down
 	}
 	id := idIn(answer)
 	if id == "" {
