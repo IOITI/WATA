@@ -142,8 +142,7 @@ func (r *Runs) keepOfReport(owner, key string, day pytime.Date) error {
 type report struct {
 	run     folder
 	request *pyjson.Object
-	status  *pyjson.Object
-	place   int
+	standing
 }
 
 func (p *report) state() State { return State(p.status.Text("state")) }
@@ -155,8 +154,7 @@ func (r *Runs) reportsOf(owner string) (found []*report) {
 		if err != nil {
 			continue
 		}
-		status, place := r.standing(run)
-		found = append(found, &report{run, run.request(), status, place})
+		found = append(found, &report{run, run.request(), r.standing(run)})
 	}
 	return found
 }

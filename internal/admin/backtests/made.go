@@ -2,9 +2,9 @@ package backtests
 
 import (
 	"cmp"
-	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -49,10 +49,13 @@ func derived(request *pyjson.Object, more ...string) *pyjson.Object {
 	return kept
 }
 
-// queue writes the folder of a run and puts it in the line. changing is held.
+// queue writes the folder of a run and puts it in the line: the run as it stands there, whatever becomes of it at once.
+// changing is held.
 func (r *Runs) queue(run *draft) (*pyjson.Object, error) {
 	var random [3]byte
-	_, _ = rand.Read(random[:]) // it never fails
+	if _, err := io.ReadFull(r.Random, random[:]); err != nil {
+		return nil, err
+	}
 	id := r.Now().UTC().Format("20060102-150405") + "-" + hex.EncodeToString(random[:])
 	made := folder(filepath.Join(r.runsRoot(), id))
 	if err := r.write(made, run); err != nil {
@@ -61,9 +64,10 @@ func (r *Runs) queue(run *draft) (*pyjson.Object, error) {
 	}
 	r.line.mu.Lock()
 	r.line.waiting = append(r.line.waiting, place{id, run.request.Text("made_by")})
+	stands := r.line.standing(made)
 	r.line.mu.Unlock()
 	r.line.wake()
-	return r.Get(id)
+	return r.whole(made, stands), nil
 }
 
 func (r *Runs) write(made folder, run *draft) error {

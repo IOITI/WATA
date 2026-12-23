@@ -99,7 +99,7 @@ func (r *Runs) Judging(run *pyjson.Object) []*pyjson.Object {
 		}
 		request := other.request()
 		if request.Get("stress_of") == id || run.Get("turbos") == modelled && pyjson.Truthy(request.Get("model_check_of")) {
-			judges = append(judges, r.described(other))
+			judges = append(judges, r.described(other, r.standing(other)))
 		}
 	}
 	return judges

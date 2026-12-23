@@ -13,7 +13,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/regimes"
 	"github.com/IOITI/wata/internal/jsonfile"
-	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -336,14 +335,17 @@ func (r *Runs) end(one *making, ended ending) (ending, error) {
 	return ended, err
 }
 
-// leaveUnread takes out of the line a run whose request is there and holds nothing to be read.
+// leaveUnread takes out of the line a run whose request holds nothing to be read, or was removed meanwhile.
 func (r *Runs) leaveUnread(one *making) {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
+	defer r.line.done(one)
+	if !one.run.there() {
+		return
+	}
 	if err := one.run.setStatus("state", string(Failed), "error", "What was asked cannot be read"); err != nil {
 		r.Log.Error(fmt.Sprintf("Backtest %s failed outside the command itself: %v", one.run.id(), err))
 	}
-	r.line.done(one)
 }
 
 // execute runs a run's program until it ends.
@@ -352,8 +354,7 @@ func (r *Runs) execute(ctx context.Context, one *making, request *pyjson.Object)
 		return ending{}, err
 	}
 	r.handKinds(ctx, one.run, request)
-	var kernel process.Kernel
-	before, counted := kernel.Kills()
+	before, counted := r.Kernel.Kills()
 	program, err := r.Start(runProgram, r.arguments(one.run, request.Text("turbos")), one.run.file(outputFile))
 	if err != nil {
 		return ending{state: Failed, why: "The backtest could not be started: " + err.Error()}, nil
@@ -377,8 +378,8 @@ func (r *Runs) execute(ctx context.Context, one *making, request *pyjson.Object)
 	}
 	// It ended badly by itself: what is known of where it was, and of the memory then.
 	then := seen{counted: counted}
-	then.memory, then.inContainer = kernel.ContainerMemory()
-	if after, is := kernel.Kills(); is {
+	then.memory, then.inContainer = r.Kernel.ContainerMemory()
+	if after, is := r.Kernel.Kills(); is {
 		then.kills = after - before
 	} else {
 		then.counted = false

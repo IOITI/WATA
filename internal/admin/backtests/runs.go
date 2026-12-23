@@ -9,7 +9,9 @@ package backtests
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
 	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -22,6 +24,7 @@ import (
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/sweep"
 	"github.com/IOITI/wata/internal/pine"
+	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -76,9 +79,12 @@ type Options struct {
 	Log *slog.Logger
 	// Publish tells the pages what happened. It may be nil.
 	Publish func(kind string, data *pyjson.Object)
-	// Start starts one of WATA's programs, and Now is the time: both are the machine's own unless given.
-	Start Start
-	Now   func() time.Time
+	// Start starts one of WATA's programs, Now is the time, Random what the runs are named with, and Kernel tells of the
+	// memory: the machine's own unless given.
+	Start  Start
+	Now    func() time.Time
+	Random io.Reader
+	Kernel process.Kernel
 }
 
 // Kinds gives the session types of the days of a period, as the Market days page has them; nil when it has none.
@@ -119,6 +125,9 @@ func New(options Options) *Runs {
 	}
 	if options.Now == nil {
 		options.Now = time.Now
+	}
+	if options.Random == nil {
+		options.Random = rand.Reader
 	}
 	return &Runs{
 		Options: options, Configurations: configurations.NewStore(options.Folder),

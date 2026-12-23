@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/backtest/regimes"
-	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/trades"
@@ -50,7 +49,7 @@ func (r *Runs) Breakdowns(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	zone, err := pytime.Zone(cmp.Or(made.Text("timezone"), settings.TradingTimezone))
+	zone, err := pytime.Zone(cmp.Or(made.Text("timezone"), "Europe/Paris")) // for settings that cannot be read any more
 	if err != nil {
 		return nil, err
 	}

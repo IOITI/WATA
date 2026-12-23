@@ -194,7 +194,7 @@ func (r *Runs) check(body *pyjson.Object, given *Given) (*draft, error) {
 		return nil, err
 	}
 	what := "run"
-	if trials != nil {
+	if pyjson.Truthy(trials) {
 		what = "sweep"
 	}
 	run := replayed.draft
@@ -546,15 +546,16 @@ func checkChanges(asked any, live settings.Settings, source string) (settings.Se
 	return trading, kept, nil
 }
 
-// checkTrials reads the settings and the inputs a sweep tries, or the entries at random a run is set beside: each is null
-// where the other is asked for.
+// checkTrials reads the settings and the inputs a sweep tries, or the entries at random a run is set beside, null for a
+// sweep. A sweep that asks for nothing is a run, and stays in its request as it was given.
 func checkTrials(body *pyjson.Object, trading *settings.Settings, source string) (trials, entries any, err error) {
-	if tried := body.Get("sweep"); pyjson.Truthy(tried) {
+	tried := body.Get("sweep")
+	if pyjson.Truthy(tried) {
 		trials, err = checkSweep(tried, trading, source)
 		return trials, nil, err
 	}
 	entries, err = checkEntries(body.Get("baseline"))
-	return nil, entries, err
+	return tried, entries, err
 }
 
 func checkSweep(given any, trading *settings.Settings, source string) (*pyjson.Object, error) {

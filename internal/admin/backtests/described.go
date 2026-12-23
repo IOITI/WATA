@@ -38,10 +38,14 @@ func (r *Runs) Get(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	of := r.described(run)
+	return r.whole(run, r.standing(run)), nil
+}
+
+func (r *Runs) whole(run folder, stands standing) *pyjson.Object {
+	of := r.described(run, stands)
 	var progress, summary any
 	lines := []string{}
-	switch State(of.In("status").Text("state")) {
+	switch State(stands.status.Text("state")) {
 	case Running:
 		progress, lines = read(run.file(progressFile)), tail(run.file(outputFile), linesShown)
 	case Failed:
@@ -51,7 +55,7 @@ func (r *Runs) Get(id string) (*pyjson.Object, error) {
 	}
 	return of.Set("request", orElse(read(run.file(requestFile)), &pyjson.Object{})).
 		Set("settings", orElse(read(run.file(settingsFile)), &pyjson.Object{})).
-		Set("summary", summary).Set("progress", progress).Set("lines", lines), nil
+		Set("summary", summary).Set("progress", progress).Set("lines", lines)
 }
 
 // Listed is a run as the list describes it: what was asked of it, where it stands, and the figures at its head.
@@ -60,7 +64,7 @@ func (r *Runs) Listed(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return r.described(run), nil
+	return r.described(run, r.standing(run)), nil
 }
 
 // Filter chooses runs: by who asked for them, by the experiment they are of, by the script they ran, whichever version.
@@ -98,16 +102,26 @@ func (r *Runs) List(chosen Filter, from, most int) []*pyjson.Object {
 	return runs
 }
 
-// standing is a run's status as it is now, and its place in the line, 0 when it does not wait. One that is said to be
-// made and is not in the line was cut. Both are read at once, for a run that ends meanwhile.
-func (r *Runs) standing(run folder) (status *pyjson.Object, place int) {
+// standing is where a run is: its status, and its place in the line, 0 when it does not wait.
+type standing struct {
+	status *pyjson.Object
+	place  int
+}
+
+// standing reads both at once, for a run that starts or ends meanwhile.
+func (r *Runs) standing(run folder) standing {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
-	status = run.status()
-	if status.Get("state") == string(Running) && r.line.beingMade(run.id()) == nil {
+	return r.line.standing(run)
+}
+
+// standing is a run's in the line. One that is said to be made and is not there was cut. The lock is held.
+func (l *line) standing(run folder) standing {
+	status := run.status()
+	if status.Get("state") == string(Running) && l.beingMade(run.id()) == nil {
 		status = status.Clone().Set("state", string(Interrupted))
 	}
-	return status, slices.Index(r.line.inTurn(), run.id()) + 1
+	return standing{status, slices.Index(l.inTurn(), run.id()) + 1}
 }
 
 func placeOrNull(place int) any {
@@ -124,13 +138,14 @@ func (r *Runs) StateOf(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	status, place := r.standing(run)
+	stands := r.standing(run)
+	status := stands.status
 	var progress any
 	if status.Get("state") == string(Running) {
 		progress = read(run.file(progressFile))
 	}
 	return pyjson.Obj(
-		"id", id, "state", status.Get("state"), "error", status.Get("error"), "position", placeOrNull(place), "progress", progress,
+		"id", id, "state", status.Get("state"), "error", status.Get("error"), "position", placeOrNull(stands.place), "progress", progress,
 	), nil
 }
 
@@ -150,9 +165,8 @@ func orNothing(object *pyjson.Object) any {
 	return object
 }
 
-func (r *Runs) described(run folder) *pyjson.Object {
-	id, request := run.id(), run.request()
-	status, place := r.standing(run)
+func (r *Runs) described(run folder, stands standing) *pyjson.Object {
+	id, request, status := run.id(), run.request(), stands.status
 	var summary *pyjson.Object
 	if status.Get("state") == string(Done) {
 		summary = run.object(summaryFile)
@@ -206,7 +220,7 @@ func (r *Runs) described(run folder) *pyjson.Object {
 		"nightly", nightly,
 		"status", status,
 		"headline", headline(summary, grid),
-		"position", placeOrNull(place),
+		"position", placeOrNull(stands.place),
 	)
 	if summary == nil {
 		return of
