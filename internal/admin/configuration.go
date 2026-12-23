@@ -8,6 +8,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/jsonfile"
@@ -19,6 +20,7 @@ import (
 func (c *console) configuration() {
 	c.editor = &editor.Editor{Path: c.ConfigPath, Log: c.as("config_editor"), Checks: []func(*config.Config) error{
 		func(candidate *config.Config) error { _, err := history.RecorderFrom(candidate); return err },
+		func(candidate *config.Config) error { _, err := capital.ReadSettings(candidate); return err },
 		func(candidate *config.Config) error { _, err := pine.ReadEngineSettings(candidate); return err },
 		func(candidate *config.Config) error { _, err := SettingsFrom(candidate); return err },
 	}}

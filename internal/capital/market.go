@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -160,7 +161,7 @@ func partOf(said *pyjson.Object, name string) (*pyjson.Object, error) {
 	}
 	part, is := value.(*pyjson.Object)
 	if !is {
-		return nil, errors.New("'" + pyjson.TypeName(value) + "' object has no attribute 'get'")
+		return nil, &config.Crash{Kind: "AttributeError", Said: "'" + pyjson.TypeName(value) + "' object has no attribute 'get'"}
 	}
 	return part, nil
 }

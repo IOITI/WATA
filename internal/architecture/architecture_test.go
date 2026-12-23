@@ -29,6 +29,7 @@ var (
 	services = []string{
 		"webserver", "trader", "monitor", "watchlist", "scheduler", "notifier", "recorder", "feed", "engine", "control",
 		"admin", "release",
+		"disk/sampling", // the host's own: under disk by its subject, a program's by what it does
 	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{"reference", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "architecture", "tools/programs"}
@@ -113,7 +114,7 @@ func TestEachPackageKnowsOnlyWhatStandsUnderIt(t *testing.T) {
 				t.Errorf("%s imports internal/%s, which is for tests alone", one.ImportPath, known)
 			case of(name, python) && !of(known, python):
 				t.Errorf("internal/%s imports internal/%s: it knows nothing of WATA", name, known)
-			case of(name, domain) && !of(known, slices.Concat(python, domain)):
+			case of(name, domain) && !of(name, services) && !of(known, slices.Concat(python, domain)):
 				t.Errorf("internal/%s imports internal/%s: it computes from what it is given", name, known)
 			case of(name, ground) && of(known, work):
 				t.Errorf("internal/%s imports internal/%s, which stands on it", name, known)
@@ -121,7 +122,7 @@ func TestEachPackageKnowsOnlyWhatStandsUnderIt(t *testing.T) {
 				t.Errorf("%s imports internal/%s: a service is known by its program alone", one.ImportPath, known)
 			}
 		}
-		if of(name, slices.Concat(python, domain)) {
+		if of(name, slices.Concat(python, domain)) && !of(name, services) {
 			for _, imported := range one.Imports {
 				if slices.Contains(impure, imported) {
 					t.Errorf("internal/%s imports %s: it computes from what it is given", name, imported)

@@ -63,6 +63,9 @@ func Open(dsn string, o Options, log *slog.Logger) (*DB, error) {
 	}
 	settings.MinConns, settings.MaxConns = int32(o.Min), int32(max(o.Max, 1))
 	settings.MaxConnIdleTime = idleTimeout
+	// A connection that the server closed is found out before it is used, whenever that was: a signal that comes just after a
+	// restart of the database is then traded. It costs one exchange with the server, as giving a connection back does in Python.
+	settings.ShouldPing = func(context.Context, pgxpool.ShouldPingParams) bool { return true }
 	connection := settings.ConnConfig
 	connection.ConnectTimeout = connectTimeout
 	for name, value := range o.Settings {
