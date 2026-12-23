@@ -23,24 +23,26 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"nothing is named {' or '.join(arguments.names)}")
     different = left = 0
     refused = stay_here()
-    for subject in subjects:
-        if arguments.action == "list":
-            print(f"{subject.path}{'  (the image only)' if subject.image else ''}")
-            continue
-        if subject.image and not is_the_reference():
-            left += 1
-            continue
-        lines = lines_of(subject, seed=arguments.seed, scale=arguments.scale)
-        if arguments.action == "write":
-            write(subject.under(arguments.to), lines)
-        elif subject.image and not os.path.exists(subject.under(arguments.to)):
-            print(f"{subject.path}: no answer is kept yet, {len(lines)} are given now, to commit")
-        elif said := difference(subject.path, subject.under(arguments.to), lines):
+    try:
+        for subject in subjects:
+            if arguments.action == "list":
+                print(f"{subject.path}{'  (the image only)' if subject.image else ''}")
+                continue
+            if subject.image and not is_the_reference():
+                left += 1
+                continue
+            lines = lines_of(subject, seed=arguments.seed, scale=arguments.scale)
+            if arguments.action == "write":
+                write(subject.under(arguments.to), lines)
+            elif subject.image and not os.path.exists(subject.under(arguments.to)):
+                print(f"{subject.path}: no answer is kept yet, {len(lines)} are given now, to commit")
+            elif said := difference(subject.path, subject.under(arguments.to), lines):
+                different += 1
+                print(said)
+    finally:  # one that failed may have tried as well
+        if refused:
             different += 1
-            print(said)
-    if refused:
-        different += 1
-        print(f"A question tried to reach {', '.join(sorted(set(refused)))}: none leaves this machine")
+            print(f"A question tried to reach {', '.join(sorted(set(refused)))}: none leaves this machine")
     if left:
         print(f"{left} left alone: this is not the image's Python, which they come from")
     if arguments.action == "check" and not different:

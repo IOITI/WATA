@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"testing"
@@ -287,6 +288,39 @@ func TestAnOddListIsNeverAnEmptyOne(t *testing.T) {
 			ids := each(found, func(row *pyjson.Object) string { return identifier(row.Get("PositionId")) })
 			if named(err) != list.err || !slices.Equal(ids, list.want) {
 				return reference.Different(list.name+" in "+q.Body, fmt.Sprint(ids, named(err)), fmt.Sprint(list.want, list.err))
+			}
+		}
+		return nil
+	})
+}
+
+// Saxo refuses an order whose id it had within fifteen seconds: two orders never share one.
+func TestEachRequestHasAnIDOfItsOwn(t *testing.T) {
+	uuid4, given := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`), map[string]bool{}
+	for range 5000 {
+		id := RequestID()
+		if !uuid4.MatchString(id) || given[id] {
+			t.Fatalf("%q, given before: %v", id, given[id])
+		}
+		given[id] = true
+	}
+}
+
+func TestTheAccountIsReadAsPythonReadsIt(t *testing.T) {
+	type question struct {
+		Body    string    `json:"body"`
+		Account [4]string `json:"account"`
+		Error   string    `json:"error"`
+	}
+	reference.Each(t, "accounts", func(q question) error {
+		answered := read(t, q.Body)
+		a, err := firstAccount(answered)
+		if got := [4]string{a.ClientID, a.ClientKey, a.ID, a.Key}; got != q.Account || named(err) != q.Error {
+			return reference.Different(q.Body, fmt.Sprint(got, named(err)), fmt.Sprint(q.Account, q.Error))
+		}
+		if answer, is := answered.(*pyjson.Object); is && err == nil {
+			if all, err := rows(answer); err != nil || accountOf(all[0]) != a {
+				return reference.Different(q.Body, "the first of all", a)
 			}
 		}
 		return nil

@@ -34,7 +34,7 @@ type Prices struct {
 // followed is a subscription Saxo has, with what it told of it.
 type followed struct {
 	Subscription
-	prices told
+	prices told // under the stream's mu once it is one of those that are there
 }
 
 // Follow says which prices are wanted from now on, instead of those that were. They are asked for at once when the stream is
@@ -147,15 +147,11 @@ func (s *Stream) askPrice(ctx context.Context, of Subscription) error {
 	}
 	some := len(one.prices.keys) > 0
 	s.mu.Lock()
-	s.active.put(of.Reference, one) // now, whatever ends the wait below: it is there to be ended
+	s.active.put(of.Reference, one) // now, whatever ends the wait to tell them: it is there to be ended
 	s.mu.Unlock()
 	if !some {
 		return nil
 	}
-	if err := s.telling.take(ctx); err != nil {
-		return err
-	}
-	defer s.telling.give()
 	return s.tellPrices(ctx, one)
 }
 
@@ -199,24 +195,28 @@ func (s *Stream) following(reference string) *followed {
 	return of
 }
 
-// changePrices takes what changed of a subscription's prices, and tells them.
+// changePrices takes what changed of a subscription's prices, and tells them. What changes nothing waits for nobody: the
+// messages after it are read at once, however long the service takes with prices it is being told.
 func (s *Stream) changePrices(ctx context.Context, of *followed, payload any) error {
-	if err := s.telling.take(ctx); err != nil {
-		return err
-	}
-	defer s.telling.give()
-	if s.following(of.Reference) != of {
-		return nil // it was ended while others were told
-	}
 	changes, unexpected := changesIn(payload)
 	if unexpected != "" {
 		s.log.Warn("Unexpected info price payload type: " + unexpected)
 		return nil
 	}
-	changed := false
+	s.mu.Lock()
+	changed, err := of.change(changes)
+	s.mu.Unlock()
+	if err != nil || !changed {
+		return err
+	}
+	return s.tellPrices(ctx, of)
+}
+
+// change puts changes in the prices of a subscription, up to one that is no change, and says whether any was put.
+func (f *followed) change(changes any) (changed bool, err error) {
 	for change, err := range objectsIn(changes) {
 		if err != nil {
-			return err
+			return changed, err
 		}
 		uic := change.Get("Uic")
 		if uic == nil {
@@ -224,27 +224,35 @@ func (s *Stream) changePrices(ctx context.Context, of *followed, payload any) er
 		}
 		key, err := keyOf(uic)
 		if err != nil {
-			return err
+			return changed, err
 		}
-		if row, is := of.prices.get(key); is {
+		if row, is := f.prices.get(key); is {
 			change = Merged(row, change)
 		}
-		of.prices.put(key, change)
+		f.prices.put(key, change)
 		changed = true
 	}
-	if changed {
-		return s.tellPrices(ctx, of)
-	}
-	return nil
+	return changed, nil
 }
 
-// tellPrices tells the service the prices of a subscription. Its turn to is held. Its error is that of a context that ended
-// meanwhile: the service's own is said.
+// tellPrices tells the service the prices of a subscription as they are once its turn comes, one telling at a time. Its error
+// is that of a context that ended meanwhile: the service's own is said.
 func (s *Stream) tellPrices(ctx context.Context, of *followed) error {
 	if s.Prices == nil {
 		return nil
 	}
-	err := s.Prices(ctx, Prices{of.Subscription, s.contextID, of.prices.values()})
+	if err := s.telling.take(ctx); err != nil {
+		return err
+	}
+	defer s.telling.give()
+	s.mu.Lock()
+	there, _ := s.active.get(of.Reference)
+	rows := of.prices.values()
+	s.mu.Unlock()
+	if there != of {
+		return nil // it was ended while others were told
+	}
+	err := s.Prices(ctx, Prices{of.Subscription, s.contextID, rows})
 	if ctx.Err() == nil && err != nil {
 		s.log.Error(fmt.Sprintf("Error in info-price subscription callback: %v", err))
 	}

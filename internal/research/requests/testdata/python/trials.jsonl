@@ -1,0 +1,40 @@
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\"}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": []}]}}", "want": 0}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": []}]}}", "want": 0}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": null}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": []}}", "want": 1}
+{"body": "{\"name\": \"x\"}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": null}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\"}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": [8, 11, 7]}, {\"name\": \"in_1\", \"values\": []}]}}", "want": 0}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\"}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": [16, 11]}]}}", "want": 2}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": [0, 18]}]}}", "want": 2}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": [2, 12, 4]}, {\"name\": \"in_1\", \"values\": [4, 2, 5, 17, 19]}, {\"name\": \"in_2\", \"values\": [18, 15]}]}}", "want": 30}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\"}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": null}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": null}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": [{\"name\": \"in_0\", \"values\": [1, 10, 15]}, {\"name\": \"in_1\", \"values\": [10, 2, 8, 0, 17]}]}}", "want": 15}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"other\": 1}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {}}", "want": 1}
+{"body": "{\"name\": \"x\", \"sweep\": {\"axes\": []}}", "want": 1}
