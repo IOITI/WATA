@@ -51,7 +51,7 @@ type PriceBar struct {
 //
 // They are read by their time alone: a day of one instrument is spread over as many pages as a day of them all.
 func (db *DB) EachPriceBar(ctx context.Context, from, until time.Time, take func(*PriceBar)) error {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
 	rows, err := db.pool.Query(ctx, `
             SELECT instrument_id, ts, bid_open, bid_high, bid_low, bid_close,
@@ -60,7 +60,7 @@ func (db *DB) EachPriceBar(ctx context.Context, from, until time.Time, take func
             WHERE ts >= $1 AND ts < $2
             `, from, until)
 	if err != nil {
-		return inWords(err)
+		return inWords(ctx, err)
 	}
 	var bar PriceBar
 	var at time.Time
@@ -71,7 +71,7 @@ func (db *DB) EachPriceBar(ctx context.Context, from, until time.Time, take func
 		take(&bar)
 		return nil
 	})
-	return inWords(err)
+	return inWords(ctx, err)
 }
 
 // Listened are the ten seconds the recorder lived through from one moment until another, and whether quotes were coming.
@@ -214,7 +214,7 @@ func (db *DB) EachRecordedBar(ctx context.Context, from, until time.Time, index 
 func (db *DB) eachOfPage(
 	ctx context.Context, from, until time.Time, index string, after time.Time, instrument int64, page int, take func(*RecordedBar) error,
 ) (read int, err error) {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
 	rows, err := db.pool.Query(ctx, `
             SELECT b.ts, b.instrument_id, i.uic, i.asset_type, i.symbol, i.description, i.role, i.indice,
@@ -230,7 +230,7 @@ func (db *DB) eachOfPage(
             LIMIT $6
             `, from, until, orNull(index), after, instrument, page)
 	if err != nil {
-		return 0, inWords(err)
+		return 0, inWords(ctx, err)
 	}
 	var one RecordedBar
 	var start time.Time
@@ -244,5 +244,5 @@ func (db *DB) eachOfPage(
 		i.ID, bar.Start = bar.Key, start.Unix()
 		return take(&one)
 	})
-	return read, inWords(err)
+	return read, inWords(ctx, err)
 }

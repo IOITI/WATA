@@ -149,7 +149,7 @@ func (db *DB) CapitalAsset(ctx context.Context, epic string) (asset CapitalAsset
 
 // CapitalBars are an instrument's bars from one moment until another, oldest first.
 func (db *DB) CapitalBars(ctx context.Context, instrument int64, from, until time.Time) (bars.Rows, error) {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, db.within)
 	defer cancel()
 	rows, err := db.pool.Query(ctx, `
             SELECT ts, bid_open, bid_high, bid_low, bid_close, ask_open, ask_high, ask_low, ask_close, updates
@@ -158,7 +158,7 @@ func (db *DB) CapitalBars(ctx context.Context, instrument int64, from, until tim
             ORDER BY ts
             `, instrument, from, until)
 	if err != nil {
-		return bars.Rows{}, inWords(err)
+		return bars.Rows{}, inWords(ctx, err)
 	}
 	var found bars.Rows
 	var start time.Time
@@ -168,7 +168,7 @@ func (db *DB) CapitalBars(ctx context.Context, instrument int64, from, until tim
 		found.Add(start.Unix(), bid, ask, updates)
 		return nil
 	})
-	return found, inWords(err)
+	return found, inWords(ctx, err)
 }
 
 // FirstCapitalBar is when an instrument's first bar begins, if it has one.
