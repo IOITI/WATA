@@ -24,7 +24,7 @@ import (
 // Go beside Python: the same calls, drawn from a seed, made to the managers of src/database/postgres.py on one schema and
 // to this package on another. Everything they give is compared, then every row of every table.
 //
-//	go test ./internal/postgres/ -run Beside -args -draws 50 -calls 800      many more of them, for one run
+//	go test ./internal/postgres/ -run Beside -args -draws 20 -calls 600      many more of them, for one run
 var (
 	draws = flag.Int("draws", 2, "how many sequences of calls each group of tables is given")
 	calls = flag.Int("calls", 400, "how many calls a sequence holds")
