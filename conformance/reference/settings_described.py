@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import logging
 import os
 import re
 
@@ -317,10 +318,14 @@ def read_whole(file: dict):
 
     from src.configuration import ConfigurationManager
 
-    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as written:
-        json.dump(file, written)
-        written.flush()
-        return ConfigurationManager(written.name)
+    logging.disable(logging.CRITICAL)  # it writes what it refuses as well as it raises it
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as written:
+            json.dump(file, written)
+            written.flush()
+            return ConfigurationManager(written.name)
+    finally:
+        logging.disable(logging.NOTSET)
 
 
 def one_of(draw, param):

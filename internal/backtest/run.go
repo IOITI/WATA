@@ -4,22 +4,17 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/backtest/edge"
-	"github.com/IOITI/wata/internal/backtest/modelled"
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/backtest/regimes"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/simulated"
 	"github.com/IOITI/wata/internal/backtest/sweep"
-	"github.com/IOITI/wata/internal/bars"
-	"github.com/IOITI/wata/internal/config"
-	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/jsonfile"
-	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -27,14 +22,8 @@ import (
 // under), the sources of its script under sources/ and, for a replay of signals, journal.json or ta_signals.json. What it
 // finds is written beside them, each file whole or not at all, summary.json last: its presence says the run is done.
 type Asked struct {
-	Folder string
-	// Data is where the turbos are: "database", the configuration's, "files:<folder>", or "model:<calibration.json>" for
-	// turbos made up from an index.
-	Data string
-	// Files is the folder of recorded days a model's index is read from, rather than from the database.
-	Files string
-	// Prices is the folder of WATA's price history: the configuration's when empty.
-	Prices      string
+	Folder      string
+	Prices      Prices
 	Node        string   // by its name or its path
 	Runner      string   // the path of the program Node runs the scripts with
 	Command     []string // in the place of both, when there is one
@@ -43,10 +32,8 @@ type Asked struct {
 	// from one of today.
 	Code    string
 	Version string
-	// Config reads WATA's configuration, nil where there is none.
-	Config func() (*config.Config, error)
-	Out    io.Writer
-	Log    *slog.Logger
+	Out     io.Writer
+	Log     *slog.Logger
 }
 
 // NotARun is why a folder does not hold a run.
@@ -56,11 +43,6 @@ func (e *NotARun) Error() string { return e.Why }
 
 // format is that of the files a run writes.
 const format = 1
-
-// turbos gives the days of an index's turbos: those the recorder kept, in the database or in files, or made-up ones.
-type turbos interface {
-	Day(ctx context.Context, indice string, date pytime.Date, start, end int64) (*recorded.Day, error)
-}
 
 type run struct {
 	asked    Asked
@@ -76,9 +58,7 @@ type run struct {
 	indice     string
 	axes       []sweep.Axis
 
-	turbos turbos
-	model  *modelled.Calibration // of made-up turbos, nil on the recorded ones
-	assets *history.Assets
+	*prices
 
 	engine    *pyjson.Object // what ran the script, nil without one
 	bars      map[string]int // the script ran on, by day
@@ -113,11 +93,10 @@ func Run(ctx context.Context, asked Asked) error {
 	if err != nil {
 		return err
 	}
-	closing, err := r.open(ctx)
-	if err != nil {
+	if r.prices, err = asked.Prices.open(ctx, r.zone, asked.Log); err != nil {
 		return err
 	}
-	defer closing()
+	defer r.close()
 	if err := r.progress.now("signals", 0, 1); err != nil {
 		return err
 	}
@@ -142,7 +121,7 @@ func read(asked Asked) (*run, error) {
 	for name, into := range map[string]**pyjson.Object{"request.json": &r.request, "settings.json": &resolved} {
 		object, err := jsonfile.Object(r.folder.path(name))
 		if err != nil {
-			return nil, &NotARun{"The run's folder cannot be read: " + err.Error()}
+			return nil, &NotARun{"The run's folder cannot be read: " + pytext.OSError(err)}
 		}
 		*into = object
 	}
@@ -184,67 +163,4 @@ func (r *run) scripts() bool { return r.source.Get("kind") == "pine" }
 func (r *run) chart() *pyjson.Object {
 	chart, _ := r.request.Get("chart").(*pyjson.Object)
 	return chart
-}
-
-// open finds the turbos and the assets' bars, and says what closes them.
-func (r *run) open(ctx context.Context) (closing func(), err error) {
-	configured, err := r.asked.Config()
-	if err != nil {
-		return nil, err
-	}
-	prices := r.asked.Prices
-	if prices == "" {
-		prices = history.Folder
-		if configured != nil {
-			prices = configured.Text("admin.persistant.price_history_path", prices)
-		}
-	}
-	dukascopy := history.NewDukascopy(prices)
-	fromFiles := func(root string) {
-		r.assets = history.NewAssets(dukascopy, nil, history.NewFiles(root))
-	}
-	data := r.asked.Data
-	if path, is := strings.CutPrefix(data, "model:"); is {
-		if r.model, err = modelled.Read(path); err != nil {
-			return nil, &NotARun{err.Error()}
-		}
-		if data = "database"; r.asked.Files != "" {
-			fromFiles(r.asked.Files)
-			r.turbos = modelled.NewData(r.model, r.rows, r.zone)
-			return func() {}, nil
-		}
-	}
-	if root, is := strings.CutPrefix(data, "files:"); is {
-		fromFiles(root)
-		r.turbos = recorded.NewFiles(root)
-		return func() {}, nil
-	}
-	if data != "database" {
-		return nil, &NotARun{"--data is database, files:<folder> or model:<calibration.json>"}
-	}
-	if configured == nil || !pyjson.Truthy(configured.Value("postgresql.dsn")) {
-		return nil, &NotARun{"No database to read the recorded turbos from (WATA_CONFIG_PATH)"}
-	}
-	// One connection, which cannot write: a backtest reads what the recorder kept and nothing else.
-	db, err := postgres.ForLooking(configured, 1, r.asked.Log)
-	if err != nil {
-		return nil, err
-	}
-	if err := db.Ping(ctx); err != nil {
-		db.Close()
-		return nil, err
-	}
-	r.assets = history.NewAssets(dukascopy, db, nil)
-	if r.model != nil {
-		r.turbos = modelled.NewData(r.model, r.rows, r.zone)
-	} else {
-		r.turbos = recorded.NewDatabase(db)
-	}
-	return db.Close, nil
-}
-
-// rows are the ten-second bars of an asset.
-func (r *run) rows(ctx context.Context, provider, key string, start, end int64) (bars.Rows, error) {
-	found, err := r.assets.Bars(ctx, provider, key, start, end)
-	return found.Rows, err
 }

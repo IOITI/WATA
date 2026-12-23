@@ -121,7 +121,7 @@ func TestTheConfigurationIsEditedAsPythonEditsIt(t *testing.T) {
 		Saved   string   `json:"saved"`
 		Written string   `json:"written"`
 	}) error {
-		if len(c.Refused) == 2 && (strings.Contains(c.Refused[1], "trade.config.capital_feed") || strings.Contains(c.Refused[1], "trade.config.ta_engine")) {
+		if len(c.Refused) == 2 && strings.Contains(c.Refused[1], "trade.config.capital_feed") {
 			return nil // their own checks are not here yet
 		}
 		different := func(what, got, wanted string) error {
