@@ -6,8 +6,12 @@ No download is ever started here: the Python's console would start the real down
 
 import datetime
 import gzip
+import json
 import os
 
+import pika
+
+from conformance.admin.trades import Trades
 from conformance.admin.world import NOW
 from src.price_recorder.export import COLUMNS
 
@@ -76,6 +80,17 @@ def made(place) -> None:
         with open(path, "w", encoding="utf-8") as file:
             file.write(name)
 
+    # A few of the made-up positions and signals, moved onto the turbos and the day drawn.
+    Trades().put(place)
+    place.sql("""UPDATE turbo_data_position p SET instrument_uic = 201 + (n % 2), execution_time_open = $1::timestamptz + n * interval '20 minutes',
+                 execution_time_close = CASE WHEN n < 5 THEN $1::timestamptz + n * interval '20 minutes' + interval '90 seconds' END
+                 FROM (SELECT position_id, row_number() OVER (ORDER BY position_id) AS n FROM turbo_data_position) m
+                 WHERE p.position_id = m.position_id AND m.n <= 6""", moment(DAY, 8))
+    place.sql("""UPDATE signal_journal j SET indice = CASE n % 4 WHEN 0 THEN 'n/a' WHEN 1 THEN 'dax' ELSE 'us100' END,
+                 decided_at = $1::timestamptz + (12 - n) * interval '7 minutes'
+                 FROM (SELECT signal_uuid, row_number() OVER (ORDER BY signal_uuid) AS n FROM signal_journal) m
+                 WHERE j.signal_uuid = m.signal_uuid AND m.n <= 12""", moment(DAY, 8))
+
     for label, days in (("us100", (BEFORE, DAY)), ("empty", ())):
         folder = os.path.join(place.folder, "var", "lib", "price_history", "dukascopy", "bars", label)
         os.makedirs(folder, exist_ok=True)
@@ -96,8 +111,9 @@ def made(place) -> None:
                 if n % 211 == 0:
                     row.update(ask_open="", ask_high="", ask_low="", ask_close="")
                 lines.append(",".join(str(row.get(name, "")) for name in COLUMNS))
-            with gzip.open(os.path.join(folder, f"{day.isoformat()}.csv.gz"), "wt", newline="", encoding="utf-8") as file:
-                file.write("\n".join(lines) + "\n")
+            # No time in the header: the two sides' files are compared byte for byte.
+            with open(os.path.join(folder, f"{day.isoformat()}.csv.gz"), "wb") as file:
+                file.write(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
 
 
 PERIOD = f"from={BEFORE}&to={DAY}"
@@ -177,7 +193,12 @@ def test_the_instruments_offered(bench):
     bench.ask("POST", "/api/data/providers/dukascopy/instruments", json={"symbol": 1})
     bench.get("/api/data/providers/dukascopy/instruments")
     for label in ("us500", "us100", "none", "No"):
-        bench.ask("DELETE", f"/api/data/providers/dukascopy/instruments/{label}")
+        # A removal answers nothing under the type of JSON, which the bench would read as an answer.
+        path = f"/api/data/providers/dukascopy/instruments/{label}"
+        python, go = (side.browser.delete(path) for side in bench.sides)
+        assert (python.status_code, python.headers.get("content-type")) == (go.status_code, go.headers.get("content-type")), path
+        if python.content:
+            assert python.json() == go.json(), path
     bench.same_files("/app/var/lib/price_history")
 
 
@@ -227,3 +248,52 @@ def test_the_feed_saved(bench):
         bench.ask("PUT", "/api/data/providers/capital/config", own=("backup", "revision"),
                   each=lambda side, section=section: {"json": {"section": section, "revision": revision(side)}})
     bench.get("/api/data/providers/capital", near=("detail", "seconds"))
+
+
+def test_what_is_drawn_is_not_empty(bench):
+    drawn = bench.get(f"/api/data/assets/saxo/2/context?{PERIOD}", near=("seconds",)).json()
+    assert drawn["trades"] and drawn["signals"] and drawn["gaps"] and drawn["volume"]
+    assert bench.get(f"/api/data/assets/capital/US100/context?{PERIOD}", near=("seconds",)).json()["trades"]
+    assert bench.get(f"/api/data/providers/saxo/availability?{PERIOD}", near=("seconds",)).json()["items"]
+    assert bench.get(f"/api/data/assets/saxo/2/range-bars?{PERIOD}&under=1&ticks=5").json()["bars"]
+
+
+def test_the_live_stream(bench):
+    def publish(side, body: bytes) -> None:
+        with side.queues._channel() as channel:
+            channel.exchange_declare("wata.prices", exchange_type="topic", durable=False)
+            channel.basic_publish("wata.prices", "capital.quote.US100", body, pika.BasicProperties())
+
+    def events(lines):
+        kind = None
+        for line in lines:
+            if line.startswith("event: "):
+                kind = line[7:]
+            elif line.startswith("data: "):
+                said = json.loads(line[6:])
+                said.pop("sx", None)
+                said.pop("server_ms", None)
+                yield kind, list(said.items())
+
+    sent = [
+        {"type": "quote", "ref": "capital/US100", "t": 1, "bid": 20000.5, "ask": 20002.0, "note": "é"},
+        {"type": "quote", "ref": "capital/DE40", "t": 2, "bid": 1.0},
+        {"type": "other", "ref": "capital/US100"},
+        {"type": "bar", "ref": "capital/US100", "t": 3, "bar": [10, 1.0, 2.0, None]},
+        {"type": "state", "ref": "capital/US100", "market": "CLOSED"},
+    ]
+    seen, heads = [], []
+    for side in bench.sides:
+        with side.browser.stream("GET", "/api/data/assets/capital/US100/live") as answer:
+            heads.append((answer.status_code, answer.headers["content-type"], answer.headers.get("x-accel-buffering")))
+            lines = answer.iter_lines()
+            assert next(lines) == "retry: 2000"
+            stream = events(lines)
+            got = [next(stream), next(stream)]  # the snapshot, then "live" once the queue is read
+            publish(side, b"not json")
+            for message in sent:
+                publish(side, json.dumps(message).encode())
+            got += [next(stream) for _ in range(3)]
+        seen.append(got)
+    assert heads[0] == heads[1], heads
+    assert seen[0] == seen[1], seen
