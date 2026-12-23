@@ -29,9 +29,9 @@ import (
 )
 
 const (
-	// digestVersion is part of every digest: changed, every configuration is keyed again (each entry keeps the run it was
+	// DigestVersion is part of every digest: changed, every configuration is keyed again (each entry keeps the run it was
 	// first keyed from).
-	digestVersion = 1
+	DigestVersion = 1
 	// NightlyMostDays is what a nightly run covers at most, then its first day moves on.
 	NightlyMostDays = 365
 	// The longest name a run takes: "Run again with changes" cuts there.
@@ -167,7 +167,7 @@ func resolved(written any) *pyjson.Object {
 
 // StrategyID is what runs of one strategy share, whatever their settings: "same strategy, other settings".
 func StrategyID(request *pyjson.Object) string {
-	return digest(pyjson.Obj("version", digestVersion, "strategy", strategyParts(request)))
+	return digest(pyjson.Obj("version", DigestVersion, "strategy", strategyParts(request)))
 }
 
 // ID is a run's configuration: its strategy and its settings, from its request.json and its settings.json; false when
@@ -184,7 +184,7 @@ func ID(request *pyjson.Object, settingsFile any) (string, bool) {
 			set.Set(name, value)
 		}
 	}
-	return digest(pyjson.Obj("version", digestVersion, "strategy", strategyParts(request), "settings", set)), true
+	return digest(pyjson.Obj("version", DigestVersion, "strategy", strategyParts(request), "settings", set)), true
 }
 
 // BaseOf is the run a stress, a fill-noise one, a model check, a forward or a calibrated run was made from; "" for any
