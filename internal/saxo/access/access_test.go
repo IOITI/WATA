@@ -28,7 +28,17 @@ import (
 // Nothing of these tests leaves the machine: what would be asked of Saxo itself, over HTTPS, goes to a proxy that is not there.
 func TestMain(m *testing.M) {
 	_ = os.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	_ = os.Unsetenv("NO_PROXY")
+	_ = os.Unsetenv("no_proxy")
 	os.Exit(m.Run())
+}
+
+func TestNothingLeavesTheMachine(t *testing.T) {
+	_, o, _, _ := service(t, http.StatusOK, "")
+	_, err := open(t.Context(), saxo.Environment{Name: saxo.Live, API: "https://saxo.invalid/"}, o)
+	if stopped := (*net.OpError)(nil); !errors.As(err, &stopped) || stopped.Op != "proxyconnect" {
+		t.Fatalf("a request to another machine gave %v", err)
+	}
 }
 
 // row holds the login's tokens, and is asked for nothing else.
