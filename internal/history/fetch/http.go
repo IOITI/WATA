@@ -61,6 +61,10 @@ func fetchOver(client *http.Client, most int, silence time.Duration) Fetch {
 				return nil, false, fmt.Errorf("an answer of more than %d MB", most>>20)
 			}
 			if errors.Is(err, io.EOF) {
+				// A server given up on may end its answer as it sees the connection go: what came is not whole.
+				if ctx.Err() != nil {
+					return nil, false, ctx.Err()
+				}
 				return body, true, nil
 			}
 			if err != nil {
