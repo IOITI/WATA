@@ -1,5 +1,6 @@
 """How a request is read, refused and answered: FastAPI, pydantic and Starlette, as the services use them."""
 
+import asyncio
 import json
 import re
 import urllib.parse
@@ -243,6 +244,81 @@ def requests(draw, count):
             continue  # a whole number past what a machine counts in, which no page of WATA sends
         yield {**asked, "status": answer.status_code, "said": {name: answer.headers[name] for name in ("content-type", "allow", "location", "retry-after", "content-length") if name in answer.headers},
                "answer": answer.text}
+
+
+async def as_it_comes(app, method: str, target: str, *, headers: tuple[tuple[bytes, bytes], ...] = (), body: bytes = b"", client: str = "127.0.0.1") -> tuple[int, dict[str, str], str]:
+    """
+    A request handed over as uvicorn hands one, no client having put its address or its headers in order: its status, its
+    headers and its text. What the application raises was answered first, as uvicorn's caller reads it.
+    """
+    path, _, query = target.partition("?")
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method, "scheme": "http", "path": urllib.parse.unquote(path), "raw_path": path.encode(), "root_path": "",
+             "query_string": query.encode(), "headers": list(headers), "client": (client, 40000), "server": ("127.0.0.1", 80), "state": {}}
+    bodies, answered = [{"type": "http.request", "body": body, "more_body": False}], []
+
+    async def receive():
+        if bodies:
+            return bodies.pop()
+        await asyncio.Event().wait()  # whoever asks stays there
+
+    async def send(message):
+        answered.append(message)
+
+    try:
+        await app(scope, receive, send)
+    except Exception:
+        if not answered:
+            raise
+    start = next(message for message in answered if message["type"] == "http.response.start")
+    return start["status"], {name.decode(): value.decode("latin-1") for name, value in start["headers"]}, b"".join(message.get("body", b"") for message in answered).decode()
+
+
+@answers(WEB, "queries", count=150)
+def queries(draw, count):
+    """A query as an address has it, put in order by nobody."""
+    names = ("needed", "needed", "needed", "short", "from", "n%65eded", "nee+ded", "", "needed%", "\u00e9")
+    values = ("a", "", "a%20b", "a+b", "%", "a%", "%4", "%zz", "%C3%A9", "%c3%a9", "%E9", "\u00e9", "\u00e9%A9", "%C3\u00e9", "a;b", ";", "a=b", "=", "%26", "%2", "%00", "%25", "\u65e5")
+
+    async def ask():
+        for _ in range(count):
+            parts = [name + (draw.choice(("=", "=", "=", "=", "")) and "=" + draw.choice(values)) for name in (draw.choice(names) for _ in range(draw.randint(0, 3)))]
+            query = draw.choice(("&", "&", "&", "&&", ";")).join(parts)
+            status, _, answer = await as_it_comes(app, "GET", "/texts?" + query)
+            yield {"query": query, "status": status, "answer": answer}
+
+    app = the_app()
+    yield from _all(ask())
+
+
+def _all(asked) -> list:
+    async def gathered():
+        return [one async for one in asked]
+    return asyncio.run(gathered())
+
+
+@answers(WEB, "unwritable", count=1)
+def unwritable(draw, count):
+    """What an answer cannot hold: a number JSON has not, half a pair of UTF-16."""
+    from fastapi import FastAPI
+    from fastapi.responses import JSONResponse
+
+    app = FastAPI()
+
+    @app.put("/given")
+    async def given(body: Any = _body()):
+        return JSONResponse(content=body)
+
+    async def ask():
+        for body in ('{"a": 1.5}', "NaN", '{"a": [Infinity]}', '"\\ud800"', '{"\\udfff": 1}', '["a\\ud83d\\ude00"]', '"\u00e9"', "-Infinity"):
+            status, headers, answer = await as_it_comes(app, "PUT", "/given", headers=((b"content-type", b"application/json"),), body=body.encode())
+            yield {"body": body, "status": status, "kind": headers["content-type"], "answer": answer}
+
+    yield from _all(ask())
+
+
+def _body():
+    from fastapi import Body
+    return Body()
 
 
 def described(app, only=lambda path: True) -> list[dict]:

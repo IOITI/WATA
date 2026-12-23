@@ -251,6 +251,63 @@ func TestARequestIsAnsweredAsFastAPIAnswersIt(t *testing.T) {
 	})
 }
 
+func TestAQueryIsReadAsItComes(t *testing.T) {
+	app := theApp(t)
+	reference.Each(t, "queries", func(c struct {
+		Query  string `json:"query"`
+		Status int    `json:"status"`
+		Answer string `json:"answer"`
+	}) error {
+		r := httptest.NewRequest(http.MethodGet, "/texts", nil)
+		r.URL.RawQuery = c.Query
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		if w.Code != c.Status || w.Body.String() != c.Answer {
+			return reference.Different(c.Query, fmt.Sprint(w.Code, " ", w.Body), fmt.Sprint(c.Status, " ", c.Answer))
+		}
+		return nil
+	})
+}
+
+func TestWhatNoTextHoldsIsNotAnswered(t *testing.T) {
+	s := NewServer(slog.New(slog.DiscardHandler), nil)
+	given := func(r *http.Request) any {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		value, err := pyjson.Unmarshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	s.Put("/given", func(r *http.Request, _ *nothing) (any, error) { return given(r), nil })
+	s.Put("/told", func(r *http.Request, _ *nothing) (any, error) { return JSON(http.StatusOK, given(r), nil) })
+	s.Put("/refused", func(r *http.Request, _ *nothing) (any, error) {
+		return nil, &Refusal{Status: http.StatusConflict, Detail: given(r)}
+	})
+	reference.Each(t, "unwritable", func(c struct {
+		Body   string `json:"body"`
+		Status int    `json:"status"`
+		Kind   string `json:"kind"`
+		Answer string `json:"answer"`
+	}) error {
+		for _, path := range []string{"/given", "/told", "/refused"} {
+			status, answer := c.Status, c.Answer
+			if path == "/refused" && status == http.StatusOK {
+				status, answer = http.StatusConflict, `{"detail":`+answer+`}`
+			}
+			w := httptest.NewRecorder()
+			s.ServeHTTP(w, httptest.NewRequest(http.MethodPut, path, strings.NewReader(c.Body)))
+			if got := w.Header().Get("Content-Type"); w.Code != status || w.Body.String() != answer || got != c.Kind {
+				return reference.Different(path+" "+c.Body, fmt.Sprint(w.Code, " ", got, " ", w.Body), fmt.Sprint(status, " ", c.Kind, " ", answer))
+			}
+		}
+		return nil
+	})
+}
+
 func TestTheRoutesSayWhatTheyTakeAsFastAPIDoes(t *testing.T) {
 	described := map[string]string{}
 	for _, route := range theApp(t).Described() {
