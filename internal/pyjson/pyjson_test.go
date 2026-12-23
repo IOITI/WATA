@@ -49,6 +49,28 @@ func TestDocumentsAreReadAndWrittenAsPythonDoes(t *testing.T) {
 	})
 }
 
+func TestTwoValuesAreEqualAsPythonFindsThem(t *testing.T) {
+	reference.Each(t, "equal", func(c struct {
+		A, B string
+		Want bool
+	}) error {
+		a, errA := UnmarshalString(c.A)
+		b, errB := UnmarshalString(c.B)
+		if got := Equal(a, b); errA != nil || errB != nil || got != c.Want || Equal(b, a) != c.Want {
+			return reference.Different(c.A+" and "+c.B, got, c.Want)
+		}
+		return nil
+	})
+	made := Obj("a", []int{1, 2}, "b", []string{"x"}, "c", []*Object{Obj("d", 1)}, "e", (*Object)(nil), "f", []float64{0.5}, "g", []int64{7}, "h", 3)
+	read, err := UnmarshalString(`{"h":3,"g":[7],"f":[0.5],"e":null,"c":[{"d":1}],"b":["x"],"a":[1,2]}`)
+	if err != nil || !Equal(made, read) || !Equal(read, made) {
+		t.Errorf("what Go gives is not what is read of it: %v", err)
+	}
+	if Equal(made, made.Clone().Set("a", []int{1, 3})) || Equal(Obj("h", nil), Obj("i", nil)) {
+		t.Error("two objects that differ are equal")
+	}
+}
+
 func TestADocumentIsRefusedInPythonsWords(t *testing.T) {
 	type document struct {
 		Text  string  `json:"text"`
