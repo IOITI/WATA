@@ -231,7 +231,7 @@ func figuresOf(results []*pyjson.Object) *pyjson.Object {
 		if len(values) == 0 {
 			return nil
 		}
-		return pynum.Round(slices.Min(values), 2)
+		return pynum.Round(smallest(values), 2)
 	}
 	var reached any
 	if len(toCap) > 0 {
@@ -244,8 +244,8 @@ func figuresOf(results []*pyjson.Object) *pyjson.Object {
 		reached = n
 	}
 	return pyjson.Obj("n", len(percents), "mean", pynum.Round(pynum.FMean(percents), 3),
-		"median", pynum.Round(pynum.Median(percents), 3), "up", up, "best", pynum.Round(slices.Max(percents), 2),
-		"worst", pynum.Round(slices.Min(percents), 2), "lowest", least(lowest), "drawdown", least(drawdowns),
+		"median", pynum.Round(pynum.Median(percents), 3), "up", up, "best", pynum.Round(largest(percents), 2),
+		"worst", pynum.Round(smallest(percents), 2), "lowest", least(lowest), "drawdown", least(drawdowns),
 		"cap_reached", reached, "one_trade", oneTrade)
 }
 

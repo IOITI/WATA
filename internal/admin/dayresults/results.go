@@ -212,16 +212,16 @@ func addRisk(found *pyjson.Object, results []float64, held []any, most *float64)
 	value, lowest, within, best := 1.0, 0.0, 0.0, 0
 	for i, x := range results {
 		if worst, is := pyjson.Real(held[i]); is {
-			within = min(within, float64((float64(value*(1+worst/100))-1)*100))
+			within = lesser(within, float64((float64(value*(1+worst/100))-1)*100))
 		}
 		value *= 1 + x/100
-		lowest = min(lowest, float64((value-1)*100))
+		lowest = lesser(lowest, float64((value-1)*100))
 		if x > results[best] {
 			best = i
 		}
 	}
 	without := rules.Compounded(slices.Delete(slices.Clone(results), best, best+1))
-	found.Set("lowest", pynum.Round(lowest, 2)).Set("lowest_within", pynum.Round(min(within, lowest), 2)).
+	found.Set("lowest", pynum.Round(lowest, 2)).Set("lowest_within", pynum.Round(lesser(within, lowest), 2)).
 		Set("drawdown", figures.WorstDrawdown(results)).Set("losing_streak", figures.LongestLosingStreak(results)).
 		Set("best_trade", pynum.Round(results[best], 2)).Set("without_best", without).
 		Set("one_trade", len(results) >= 2 && rules.Compounded(results) > 0 && without < 0)
@@ -234,4 +234,31 @@ func addRisk(found *pyjson.Object, results []float64, held []any, most *float64)
 func Finite(value any) (float64, bool) {
 	x, is := pyjson.Number(value)
 	return x, is && !math.IsNaN(x) && !math.IsInf(x, 0)
+}
+
+// lesser and greater are Python's min and max: of two that are equal, 0.0 and -0.0 say, the first.
+func lesser(a, b float64) float64 {
+	if b < a {
+		return b
+	}
+	return a
+}
+
+func greater(a, b float64) float64 {
+	if b > a {
+		return b
+	}
+	return a
+}
+
+func smallest(values []float64) float64 { return fold(values, lesser) }
+
+func largest(values []float64) float64 { return fold(values, greater) }
+
+func fold(values []float64, two func(a, b float64) float64) float64 {
+	found := values[0]
+	for _, x := range values[1:] {
+		found = two(found, x)
+	}
+	return found
 }
