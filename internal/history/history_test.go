@@ -352,3 +352,17 @@ func TestAFileThatIsNoneOfOursIsSaid(t *testing.T) {
 		t.Error("a file that is not packed is read")
 	}
 }
+
+func TestTheDaysFetchedOfALabel(t *testing.T) {
+	prices := packed(t, map[string]string{
+		"dukascopy/bars/us100/2026-10-13.csv.gz": "", "dukascopy/bars/us100/20261012.csv.gz": "", "dukascopy/bars/us100/2026-10-14.csv.gz.part": "",
+		"dukascopy/bars/us100/export.csv.gz": "", "dukascopy/bars/us100/notes.txt": "",
+	})
+	days := NewDukascopy(prices).Days("us100")
+	if said := fmt.Sprint(days); said != "[2026-10-12 2026-10-13]" {
+		t.Errorf("the days fetched are %s", said)
+	}
+	if days := NewDukascopy(prices).Days("us500"); len(days) > 0 {
+		t.Errorf("days of a label never fetched: %v", days)
+	}
+}

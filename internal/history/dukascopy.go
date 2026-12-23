@@ -57,6 +57,23 @@ func (d *Dukascopy) Bars(label string, start, end int64) (bars.Rows, error) {
 	return found, nil
 }
 
+// Days are those of UTC that were fetched of a label, the oldest first; none of one that was never fetched.
+func (d *Dukascopy) Days(label string) []pytime.Date {
+	var days []pytime.Date
+	listed, _ := os.ReadDir(filepath.Join(d.prices, "dukascopy", "bars", label)) // without a folder, nothing was fetched
+	for _, one := range listed {
+		name, is := strings.CutSuffix(one.Name(), suffix)
+		if !is {
+			continue
+		}
+		if day, err := pytime.ParseDate(name); err == nil {
+			days = append(days, day)
+		}
+	}
+	slices.SortFunc(days, pytime.Date.Compare)
+	return days
+}
+
 // day reads a file, or finds it among the last ones read.
 func (d *Dukascopy) day(label, path string) (bars.Rows, error) {
 	named, err := pytime.ParseDate(strings.TrimSuffix(filepath.Base(path), suffix))
