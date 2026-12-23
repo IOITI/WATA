@@ -10,7 +10,7 @@ import (
 // that refuses is refused here, in the same words.
 var (
 	errFormat = errors.New("Input format not supported by decoder") //nolint:staticcheck // Python's words
-	errData   = errors.New("Corrupt input data")                   //nolint:staticcheck // Python's words
+	errData   = errors.New("Corrupt input data")                    //nolint:staticcheck // Python's words
 	errEnded  = errors.New("Compressed data ended before the end-of-stream marker was reached")
 )
 
@@ -110,13 +110,13 @@ func (l *lengths) read(r *rangeDecoder, state int) int {
 }
 
 type model struct {
-	isMatch, isRep0Long      [12 << 4]prob
-	isRep, isG0, isG1, isG2  [12]prob
-	slot                     [4][64]prob
-	special                  [115]prob
-	align                    [16]prob
-	length, repeated         lengths
-	literal                  []prob
+	isMatch, isRep0Long     [12 << 4]prob
+	isRep, isG0, isG1, isG2 [12]prob
+	slot                    [4][64]prob
+	special                 [115]prob
+	align                   [16]prob
+	length, repeated        lengths
+	literal                 []prob
 }
 
 func newModel(lc, lp int) *model {
