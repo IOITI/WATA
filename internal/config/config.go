@@ -22,6 +22,8 @@ const DefaultLogFormat = "%(asctime)s - %(levelname)s - %(name)s - %(message)s"
 // it. What it gives is not to be changed.
 type Config struct {
 	data atomic.Pointer[pyjson.Object]
+	// Path is where it was read, "" for one that was given.
+	Path string
 	// Warnings are what the checks found worth saying, and no reason to refuse.
 	Warnings []string
 }
@@ -35,7 +37,12 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Parse(content)
+	c, err := Parse(content)
+	if err != nil {
+		return nil, err
+	}
+	c.Path = path
+	return c, nil
 }
 
 // Parse reads and checks the content of a configuration file.

@@ -4,6 +4,7 @@ service is run as a process, in Python or in Go, and looked at from outside.
 """
 
 import asyncio
+import contextlib
 import copy
 import dataclasses
 import json
@@ -13,7 +14,10 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.parse
 import uuid
+
+from conformance.fakes.relay import Relay
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The entry of each role in each language: what src/start_python_script.sh starts.
@@ -194,6 +198,26 @@ class Place:
             await writer.put(connection, name, value, by="the tests", keys_dir=self.keys)
 
         self._on_a_connection(put)
+
+    @contextlib.contextmanager
+    def a_way_to_the_database(self):
+        """A way that a test may cut, and the database's address by it: ``postgresql.dsn`` for a service that loses it."""
+        at = urllib.parse.urlsplit(self._postgres)
+        settings = dict(urllib.parse.parse_qsl(at.query))
+        host, port = settings.pop("host", None) or at.hostname or "127.0.0.1", int(settings.pop("port", None) or at.port or 5432)
+        query = urllib.parse.urlencode({**settings, "search_path": self.schema})
+        with Relay(host, port) as way:
+            yield way, f"postgresql://{at.netloc.rpartition('@')[0]}@127.0.0.1:{way.port}{at.path}?{query}"
+
+    def tables(self) -> None:
+        """Every table of WATA's, as the services make theirs when they start."""
+        from src.database import postgres
+
+        async def make(connection):
+            for statements in (postgres.SCHEMA_SQL, postgres.PRICE_HISTORY_SCHEMA_SQL, postgres.CAPITAL_SCHEMA_SQL, postgres.TA_SCHEMA_SQL):
+                await connection.execute(statements)
+
+        self._on_a_connection(make)
 
     def sql(self, statement: str, *arguments) -> list[dict]:
         async def ask(connection):

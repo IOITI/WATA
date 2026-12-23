@@ -1,0 +1,102 @@
+"""
+An HTTP server of this machine in the place of one of the world's: it notes what it is asked, in order, and answers as
+the test says.
+"""
+
+import collections
+import dataclasses
+import http.server
+import json
+import socket
+import threading
+import time
+
+
+@dataclasses.dataclass(frozen=True)
+class Asked:
+    """A request, as it came."""
+
+    method: str
+    path: str
+    headers: dict[str, str]  # their names in lower case
+    body: bytes
+    at: float  # time.monotonic()
+
+    @property
+    def json(self):
+        return json.loads(self.body)
+
+
+@dataclasses.dataclass(frozen=True)
+class Answer:
+    status: int = 200
+    body: object = ""  # written as JSON, but for a text
+    after: float = 0.0  # seconds
+
+
+CUT = "the connection closed without a word"
+
+
+class Scripted:
+    """The server, from ``with Scripted(...) as server`` on. ``usual(request)`` answers what the test has no answer for."""
+
+    def __init__(self, usual=lambda request: Answer()):
+        self.asked: list[Asked] = []
+        self.closing = threading.Event()
+        self._usual, self._next = usual, collections.defaultdict(collections.deque)
+        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self.address = f"http://127.0.0.1:{self._server.server_port}"
+
+    def __enter__(self):
+        threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
+        return self
+
+    def __exit__(self, *_):
+        self.closing.set()
+        self._server.shutdown()
+        self._server.server_close()
+
+    def answers(self, name: str, *answers) -> None:
+        """What the next requests are answered whose path ends with ``name``: each an Answer, or CUT."""
+        self._next[name].extend(answers)
+
+    def of(self, name: str) -> list[Asked]:
+        """The requests whose path ends with ``name``."""
+        return [request for request in self.asked if request.path.rsplit("/", 1)[1] == name]
+
+    def _answer(self, request: Asked):
+        waiting = self._next[request.path.rsplit("/", 1)[1]]
+        self.asked.append(request)
+        return waiting.popleft() if waiting else self._usual(request)
+
+    def _handler(self):
+        scripted = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                headers = {name.lower(): value for name, value in self.headers.items()}
+                answer = scripted._answer(Asked(self.command, self.path, headers, body, time.monotonic()))
+                if answer is CUT:
+                    self.close_connection = True
+                    self.connection.shutdown(socket.SHUT_RDWR)
+                    return
+                scripted.closing.wait(answer.after)
+                written = (answer.body if isinstance(answer.body, str) else json.dumps(answer.body)).encode()
+                try:
+                    self.send_response(answer.status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(written)))
+                    self.end_headers()
+                    self.wfile.write(written)
+                except OSError:  # whoever asked is gone
+                    self.close_connection = True
+
+            do_GET = do_POST
+
+            def log_message(self, *_):
+                pass
+
+        return Handler

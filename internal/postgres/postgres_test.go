@@ -1,6 +1,7 @@
 package postgres_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -22,6 +23,7 @@ import (
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -203,6 +205,21 @@ func TestACommandGivenUpIsCancelledAtTheServer(t *testing.T) {
 	}
 	if left := texts(t, c, "SELECT query FROM pg_stat_activity WHERE application_name = 'given-up' AND state = 'active'"); len(left) != 0 {
 		t.Errorf("still running at the server: %v", left)
+	}
+}
+
+func TestABalanceThatCannotBeKeptIsSaidAndStopsNothing(t *testing.T) {
+	var lines bytes.Buffer
+	db, err := postgres.Open("postgresql://wata:wata@127.0.0.1:9/wata", postgres.Options{Max: 1}, slog.New(slog.NewTextHandler(&lines, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.RecordBalance(t.Context(), pytime.NewDate(2026, 11, 3), 1000)
+	for _, want := range []string{"level=ERROR", `msg="Failed to record the account balance: `, "connection refused", "src.database.postgres"} {
+		if !strings.Contains(lines.String(), want) {
+			t.Errorf("no %s in: %s", want, &lines)
+		}
 	}
 }
 
