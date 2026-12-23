@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -88,6 +89,19 @@ func (g *gateway) dial(context.Context, string, string) (net.Conn, error) {
 	g.mu.Unlock()
 	go g.serve(theirs)
 	return ours, nil
+}
+
+// told is what it heard so far, and on how many connections.
+func (g *gateway) told() (requests []heard, connections int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return slices.Clone(g.heard), len(g.open)
+}
+
+func (g *gateway) answers(script ...scripted) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.script = script
 }
 
 func (g *gateway) close() {
@@ -176,6 +190,11 @@ func (l *login) Token(context.Context) (string, error) {
 	}
 	return given, nil
 }
+
+// always is a login whose token never changes.
+type always string
+
+func (a always) Token(context.Context) (string, error) { return string(a), nil }
 
 var (
 	ours   = Account{ID: "1/2EUR", Key: "AbC|dE==", ClientID: "12", ClientKey: "cL+k/=="}
@@ -345,9 +364,7 @@ func TestAServiceAsksSaxoAsPythonDoes(t *testing.T) {
 		alone, orders := true, 0
 		for i, step := range q.Steps {
 			time.Sleep(time.Duration(step.After) * time.Millisecond)
-			saxo.mu.Lock()
-			saxo.script = step.Answers
-			saxo.mu.Unlock()
+			saxo.answers(step.Answers...)
 			results := make([][2]string, step.Times)
 			var asking sync.WaitGroup
 			for n := range step.Times {
@@ -378,14 +395,15 @@ func TestAServiceAsksSaxoAsPythonDoes(t *testing.T) {
 		for i, line := range log2 {
 			log2[i] = strings.Replace(line, " http:", " https:", 1)
 		}
+		heard, _ := saxo.told()
 		if !alone { // those that ask at once come in any order
 			slices.Sort(log2)
 			slices.Sort(q.Said)
-			ignoringIDs(saxo.heard)
+			ignoringIDs(heard)
 			ignoringIDs(q.Heard)
 		}
-		if !slices.Equal(saxo.heard, q.Heard) {
-			return reference.Different("what left", saxo.heard, q.Heard)
+		if !slices.Equal(heard, q.Heard) {
+			return reference.Different("what left", heard, q.Heard)
 		}
 		if !slices.Equal(tokens.asked, q.Asked) {
 			return reference.Different("when the token was asked for", tokens.asked, q.Asked)
@@ -415,4 +433,195 @@ func ignoringIDs(all []heard) {
 	slices.SortFunc(all, func(a, b heard) int {
 		return strings.Compare(fmt.Sprintf("%09d %s %s", a.At, a.Request, a.ID), fmt.Sprintf("%09d %s %s", b.At, b.Request, b.ID))
 	})
+}
+
+// quiet are answers that say all is well, one a request.
+func quiet(bodies ...string) []scripted {
+	answers := make([]scripted, len(bodies))
+	for i, body := range bodies {
+		answers[i] = scripted{Status: http.StatusOK, Body: body}
+	}
+	return answers
+}
+
+const oneAccount = `{"Data": [{"AccountId": "1", "AccountKey": "k", "ClientId": "2", "ClientKey": "c"}]}`
+
+func TestAConnectionIsKeptAMinuteWithoutARequest(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &gateway{begun: time.Now(), script: quiet(oneAccount, oneAccount, oneAccount)}
+		defer saxo.close()
+		log, _ := newLines()
+		c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: always("t"), Log: log})
+		for i, wait := range []time.Duration{0, keptFor, keptFor + time.Second} {
+			time.Sleep(wait)
+			if _, err := c.Accounts(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if _, connections := saxo.told(); connections != []int{1, 1, 2}[i] {
+				t.Errorf("after %v without a request, %d connections were opened", wait, connections)
+			}
+		}
+	})
+}
+
+func TestARequestEndsWithItsContext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &gateway{begun: time.Now(), script: append([]scripted{{Body: "silent"}}, quiet(oneAccount)...)}
+		defer saxo.close()
+		log, said := newLines()
+		c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: always("t"), Log: log})
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		_, err := c.Place(ctx, "id", pyjson.Obj("Amount", 1))
+		if !errors.Is(err, context.DeadlineExceeded) || Kind(err) != "Exception" || time.Since(saxo.begun) != time.Second {
+			t.Errorf("ended after %v by %s: %v", time.Since(saxo.begun), Kind(err), err)
+		}
+		if lines := strings.Join(said(), "\n"); strings.Contains(lines, "ERROR") {
+			t.Errorf("a request nobody waits for is no error: %s", lines)
+		}
+		if accounts, err := c.Accounts(t.Context()); err != nil || accounts[0] != (Account{"1", "k", "2", "c"}) {
+			t.Errorf("the next one gave %v, %v", accounts, err)
+		}
+	})
+}
+
+// Every wait gives way to its context: the order before, the limit's reset, the login.
+func TestAWaitEndsWithItsContext(t *testing.T) {
+	full := scripted{Status: http.StatusTooManyRequests, Headers: map[string]string{"X-RateLimit-Session-Remaining": "0", "X-RateLimit-Session-Reset": "40"}}
+	order := func(ctx context.Context, c *Client) error {
+		_, err := c.Place(ctx, "id", pyjson.Obj("Amount", 1))
+		return err
+	}
+	for name, script := range map[string][]scripted{"a second order": quiet("{}"), "a limit's reset": {full}, "the few requests left": {
+		{Status: http.StatusOK, Headers: map[string]string{"X-RateLimit-Session-Remaining": "1", "X-RateLimit-Session-Reset": "40"}, Body: "{}"},
+	}} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				saxo := &gateway{begun: time.Now(), script: script}
+				defer saxo.close()
+				log, _ := newLines()
+				c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: always("t"), Log: log})
+				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+				defer cancel()
+				err := order(ctx, c)
+				if err == nil {
+					err = order(ctx, c)
+				}
+				if !errors.Is(err, context.DeadlineExceeded) || time.Since(saxo.begun) != time.Second {
+					t.Errorf("ended after %v by %v", time.Since(saxo.begun), err)
+				}
+				if heard, _ := saxo.told(); len(heard) != 1 {
+					t.Errorf("Saxo heard %v", heard)
+				}
+			})
+		})
+	}
+}
+
+func TestAClientThatMayNotOrder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &gateway{begun: time.Now(), script: quiet(`{"TradeLevel": "OrdersOnly"}`, `{}`, `{}`)}
+		defer saxo.close()
+		refused := errors.New("never an order")
+		log, _ := newLines()
+		tokens := &login{gateway: saxo, tokens: []token{{"t", 0}}}
+		c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: tokens, Log: log, Allowed: func(method, path string) error {
+			if method != http.MethodGet || path != sessionPath {
+				return refused
+			}
+			return nil
+		}})
+		if _, err := c.Place(t.Context(), "id", pyjson.Obj("Amount", 1)); err != refused || len(tokens.asked) != 0 {
+			t.Errorf("an order gave %v, and the login was asked %d times", err, len(tokens.asked))
+		}
+		if session, err := c.Session(t.Context()); err != nil || session.TradeLevel != "OrdersOnly" {
+			t.Errorf("what is allowed gave %v, %v", session, err)
+		}
+		if heard, _ := saxo.told(); len(heard) != 1 || !strings.HasPrefix(heard[0].Request, "GET ") {
+			t.Errorf("Saxo heard %v", heard)
+		}
+	})
+}
+
+// The stream is authorised with the login's token too, and asks for it between two requests: the requests take the newer
+// one at once.
+func TestTheStreamsTokenGoesWithTheRequests(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &gateway{begun: time.Now(), script: quiet(oneAccount, oneAccount)}
+		defer saxo.close()
+		log, said := newLines()
+		c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Log: log,
+			Tokens: &login{gateway: saxo, tokens: []token{{"first", 0}, {"second", 2000}}}})
+		ask := func() {
+			if _, err := c.Accounts(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, step := range []struct {
+			after   time.Duration
+			token   string
+			renewed bool
+		}{{0, "first", false}, {time.Second, "first", false}, {time.Second, "second", true}, {0, "second", false}} {
+			time.Sleep(step.after)
+			if token, renewed, err := c.Token(t.Context()); token != step.token || renewed != step.renewed || err != nil {
+				t.Errorf("at %d ms: %s, %t, %v", saxo.now(), token, renewed, err)
+			}
+			if saxo.now() == 0 {
+				ask()
+			}
+		}
+		ask()
+		if heard, _ := saxo.told(); !strings.HasSuffix(heard[1].Request, "Bearer second") {
+			t.Errorf("the next request was %s", heard[1].Request)
+		}
+		time.Sleep(tokenCheckedEvery)
+		saxo.answers(quiet(oneAccount)...)
+		ask()
+		if lines := strings.Join(said(), "\n"); strings.Count(lines, "access token refreshed") != 1 {
+			t.Error(lines) // the client's own look, five seconds after its first, finds the token new
+		}
+	})
+}
+
+func TestALoginThatFailsIsSaidAsItIs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxo := &gateway{begun: time.Now()}
+		log, said := newLines()
+		c := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: &login{gateway: saxo, tokens: []token{{"!Failed to renew token", 0}}}, Log: log})
+		if _, err := c.Accounts(t.Context()); err == nil || named(err) != "Exception: Failed to renew token" {
+			t.Errorf("gave %v", err)
+		}
+		if _, _, err := c.Token(t.Context()); err == nil || c.Ready(t.Context()) == nil {
+			t.Errorf("gave %v", err)
+		}
+		if _, connections := saxo.told(); len(said()) != 0 || connections != 0 {
+			t.Errorf("it said %v, and opened %d connections", said(), connections)
+		}
+	})
+}
+
+func TestTripsAreMadeOnAConnectionOfTheirOwn(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = io.WriteString(w, r.Method+r.URL.Path)
+	}))
+	defer server.Close()
+	log, said := newLines()
+	c := NewClient(Options{Environment: Environment{API: server.URL + "/"}, Tokens: always("t"), Log: log})
+	trips, err := c.Trips(t.Context(), 3)
+	if err != nil || len(trips) != 3 || c.wire.open != nil {
+		t.Fatalf("gave %v, %v", trips, err)
+	}
+	for _, trip := range trips {
+		if trip.Took <= 0 || trip.Version != "HTTP/1.1" || trip.Status != http.StatusAccepted {
+			t.Errorf("a trip was %v", trip)
+		}
+	}
+	if len(said()) != 1 { // that it has a token
+		t.Errorf("it said %v", said())
+	}
+	server.Close()
+	if trips, err := c.Trips(t.Context(), 3); err == nil || len(trips) != 0 || err.Error() != "All connection attempts failed" {
+		t.Errorf("without Saxo, %v, %v", trips, err)
+	}
 }

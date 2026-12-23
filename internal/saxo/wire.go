@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -174,6 +175,7 @@ type line struct {
 	http     *http.ClientConn
 	shared   bool // it speaks HTTP/2, and carries several requests at once
 	patience time.Duration
+	sent     atomic.Int64 // requests
 
 	mu     sync.Mutex
 	due    int       // answers due
@@ -257,9 +259,10 @@ func (l *line) old() bool {
 // carry sends a request the line expects the answer of, and gives this answer as it came.
 func (l *line) carry(request *http.Request) (*answer, error) {
 	defer l.had()
+	first := l.sent.Add(1) == 1
 	response, err := l.http.RoundTrip(request)
 	if err != nil {
-		return nil, l.lost(request.Context(), err)
+		return nil, l.lost(request.Context(), err, first)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(response.Body)

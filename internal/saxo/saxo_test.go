@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/reference"
@@ -335,6 +337,41 @@ func TestAQuoteIsReadAsTheTraderReadsIt(t *testing.T) {
 		if spread := prices.HasBid && prices.HasAsk && prices.Ask > 0; spread != (q.Spread != nil) ||
 			spread && !q.Spread.Is((prices.Ask-prices.Bid)/prices.Ask*100) {
 			return reference.Different(q.Row, prices, q.Spread)
+		}
+		return nil
+	})
+}
+
+func TestTheEnvironmentTheConfigurationNames(t *testing.T) {
+	type question struct {
+		Configuration string `json:"configuration"`
+		Error         string `json:"error"`
+		Name          string `json:"name"`
+		API           string `json:"api"`
+		Authorize     string `json:"authorize"`
+		Token         string `json:"token"`
+	}
+	content, err := os.ReadFile("../../tests/test_config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := readObject(t, string(content))
+	reference.Each(t, "environments", func(q question) error {
+		whole.Delete("saxo_auth")
+		for name, value := range readObject(t, q.Configuration).All() {
+			whole.Set(name, value)
+		}
+		c, err := config.New(whole)
+		if err != nil {
+			return err
+		}
+		e, err := EnvironmentOf(c)
+		got := question{Configuration: q.Configuration, Name: e.Name, API: e.API, Authorize: e.Authorize, Token: e.Token}
+		if err != nil {
+			got.Error = err.Error()
+		}
+		if got != q {
+			return reference.Different(q.Configuration, got, q)
 		}
 		return nil
 	})

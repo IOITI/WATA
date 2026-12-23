@@ -43,11 +43,10 @@ var environments = map[string]Environment{
 
 // EnvironmentOf is the one the configuration names (saxo_auth.env), the live one when it names none.
 func EnvironmentOf(c *config.Config) (Environment, error) {
-	named := c.Value("saxo_auth.env")
-	if named == nil {
-		named = Live
+	name := Live
+	if section := c.Section("saxo_auth"); section.Has("env") {
+		name, _ = section.Get("env").(string) // null is not taken for the real accounts
 	}
-	name, _ := named.(string)
 	environment, known := environments[name]
 	if !known {
 		return Environment{}, errors.New("saxo_auth.env must be one of live, simulation")

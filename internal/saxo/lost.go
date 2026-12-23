@@ -2,6 +2,7 @@ package saxo
 
 import (
 	"bytes"
+	"cmp"
 	"compress/flate"
 	"compress/gzip"
 	"compress/zlib"
@@ -24,15 +25,15 @@ import (
 // errNotTaken is that of a request its connection did not take, whose other end said goodbye: another one may.
 var errNotTaken = errors.New("the connection takes no more requests")
 
-// lost is what became of a request whose answer did not begin.
-func (l *line) lost(ctx context.Context, err error) error {
+// lost is what became of a request whose answer did not begin. first says that it was the line's first.
+func (l *line) lost(ctx context.Context, err error, first bool) error {
 	if stopped := ctx.Err(); stopped != nil {
 		return stopped // whoever asked no longer waits
 	}
 	switch {
 	case l.givenUp():
 		return &Unanswered{"ReadTimeout", "", err}
-	case notTaken.MatchString(err.Error()):
+	case notTaken.MatchString(err.Error()) && !first:
 		return errNotTaken
 	case isReset(err):
 		return &Unanswered{"ReadError", "", err}
@@ -45,11 +46,6 @@ func (l *line) lost(ctx context.Context, err error) error {
 			return &Unanswered{"RemoteProtocolError", "Server disconnected", err}
 		}
 		return &Unanswered{"RemoteProtocolError", "Server disconnected without sending a response.", err}
-	}
-	if line := noHTTP.FindStringSubmatch(err.Error()); line != nil {
-		if text, err := strconv.Unquote(line[1]); err == nil {
-			return &Unanswered{"RemoteProtocolError", "illegal status line: bytearray(b" + pytext.Repr(text) + ")", err}
-		}
 	}
 	return &Unanswered{"RemoteProtocolError", err.Error(), err}
 }
@@ -73,6 +69,7 @@ func (l *line) cut(ctx context.Context, err error, response *http.Response, rece
 	case l.shared && l.http.Err() != nil:
 		words = "Server disconnected"
 	case l.shared:
+		_ = l.http.Close() // a server that does not keep to HTTP/2 is left, as httpx did
 		words = fmt.Sprintf("InvalidBodyLengthError: Expected %d bytes, received %d", response.ContentLength, received)
 		return &Unanswered{"LocalProtocolError", words, err}
 	case response.ContentLength >= 0:
@@ -121,10 +118,10 @@ func isOver(err error) bool {
 
 // What the library says without a name of its own.
 var (
-	noHTTP   = regexp.MustCompile(`malformed HTTP response (".*")$`)
-	closed   = regexp.MustCompile(`server closed idle connection|client conn could not be established`)
+	closed   = regexp.MustCompile(`server closed idle connection|client conn could not be established|malformed MIME header`) // half a head
 	notTaken = regexp.MustCompile(`client conn not usable$|received Server's graceful shutdown GOAWAY$`)
 	goodbye  = regexp.MustCompile(`LastStreamID=(\d+), ErrCode=(\w+), debug=(".*")$`)
+	welcome  = regexp.MustCompile(`received (?:GOAWAY from server ErrCode:(\w+)|Server's graceful shutdown GOAWAY)$`)
 )
 
 // streamReset is a stream of an HTTP/2 connection that the server ended. The library's own error is not exported; it fills
@@ -150,16 +147,27 @@ func onStream(err error) string {
 	if reset := (streamReset{}); errors.As(err, &reset) {
 		return reset.Error()
 	}
-	said := goodbye.FindStringSubmatch(err.Error())
-	if said == nil {
-		return ""
+	if said := goodbye.FindStringSubmatch(err.Error()); said != nil {
+		why, _ := strconv.Unquote(said[3])
+		return terminated(said[2], said[1], why)
 	}
-	why, more := "None", ""
-	if more, err = strconv.Unquote(said[3]); err == nil && more != "" {
-		why = "b" + pytext.Repr(more[:min(len(more), 20)])
+	if said := welcome.FindStringSubmatch(err.Error()); said != nil { // it took none
+		return terminated(cmp.Or(said[1], "NO_ERROR"), "0", "")
 	}
-	return fmt.Sprintf("<ConnectionTerminated error_code:%d, last_stream_id:%s, additional_data:%s>", slices.Index(http2Errors, said[2]), said[1], why)
+	return ""
 }
+
+// terminated is a server's goodbye: with an error, the last stream it took, and maybe why.
+func terminated(code, last, why string) string {
+	data := "None"
+	if why != "" {
+		data = fmt.Sprintf("%x", why[:min(len(why), 20)])
+	}
+	return fmt.Sprintf("<ConnectionTerminated error_code:%d, last_stream_id:%s, additional_data:%s>", slices.Index(http2Errors, code), last, data)
+}
+
+// gzipMark begins what gzip wrote.
+const gzipMark = "\x1f\x8b"
 
 // decoded takes the encodings away from a body: gzip and deflate, the two WATA asks for. One it does not know is left.
 func decoded(headers http.Header, body []byte) ([]byte, error) {
@@ -173,7 +181,9 @@ func decoded(headers http.Header, body []byte) ([]byte, error) {
 		switch strings.ToLower(strings.TrimSpace(encoding)) {
 		case "gzip":
 			unzipped := (*gzip.Reader)(nil)
-			if unzipped, err = gzip.NewReader(bytes.NewReader(body)); err == nil {
+			if !strings.HasPrefix(gzipMark, string(body[:min(len(body), len(gzipMark))])) {
+				err = gzip.ErrHeader // which it looks for in ten bytes alone
+			} else if unzipped, err = gzip.NewReader(bytes.NewReader(body)); err == nil {
 				unzipped.Multistream(false)
 				plain = unzipped
 			}

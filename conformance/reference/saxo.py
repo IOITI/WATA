@@ -408,6 +408,25 @@ def quotes(draw, count):
         }
 
 
+@answers(SAXO, "environments", count=1)
+def environments(draw, count):
+    """Where each of Saxo's environments is, as the configuration names it."""
+    from src.configuration import ConfigurationManager
+    from src.saxo_authen import endpoints
+    from src.saxo_openapi import async_client
+
+    for configuration in ({}, {"saxo_auth": {}}, *({"saxo_auth": {"env": named}} for named in ("live", "simulation", None, "", "LIVE", "demo", 1, ["live"]))):
+        settings = object.__new__(ConfigurationManager)  # none of what else a configuration must hold
+        settings.config_data = configuration
+        said = {"error": "", "name": "", "api": "", "authorize": "", "token": ""}
+        try:
+            name = endpoints.environment_of(settings)
+            said |= {"name": name, "api": async_client._mk_endpoint("", name, "api"), **endpoints.ENDPOINTS[name]}
+        except ValueError as error:
+            said["error"] = str(error)
+        yield {"configuration": json.dumps(configuration), **said}
+
+
 # ── A service's requests, one after the other ─────────────────────
 
 
@@ -541,6 +560,17 @@ def an_answer(draw, call, status, takes, refused=False):
     return {"status": status, "headers": headers, "body": body, "takes": takes}
 
 
+def services_with(token, environment="live"):
+    """The services that ask Saxo, on one client whose login gives ``token()``."""
+    import types
+
+    from src.trade import async_services
+
+    client = async_services.AsyncSaxoApiClient(Settings(environment), types.SimpleNamespace(get_token=token))
+    orders = async_services.AsyncOrderService(client, ACCOUNT, CLIENT)
+    return {"client": client, "orders": orders, "positions": async_services.AsyncPositionService(client, orders, Settings(), ACCOUNT, CLIENT)}
+
+
 TAKES = (13, 170, 410, 770, 2900)
 
 
@@ -558,11 +588,12 @@ def exchanges(draw, count):
     from src.trade import async_services, order_tracker
 
     calls = the_calls()
+    first = draw.sample(sorted(calls), len(calls))  # each once before any twice
 
     for _ in range(count):
-        steps, at = [], 0.0
+        steps = []
         for _ in range(draw.randint(1, 5)):
-            call = draw.choice(sorted(calls)) if draw.random() < 0.6 else draw.choice(ORDERS)
+            call = draw.choice(ORDERS) if draw.random() < 0.4 else first.pop() if first else draw.choice(sorted(calls))
             times = draw.choice((1, 1, 1, 2, 3, 4))
             steps.append({"after": draw.choice((0, 0, 300, 1200, 4400, 6000, 61000)), "call": call, "times": times, "answers": [
                 an_answer(draw, call, calls[call][0], TAKES[i % len(TAKES)] + i, draw.random() < 0.1) for i in range(2 * times)]})
@@ -621,9 +652,7 @@ def exchanges(draw, count):
             return results
 
         stand_in = types.SimpleNamespace(AsyncClient=client_of, Timeout=httpx.Timeout, Limits=httpx.Limits, RequestError=httpx.RequestError)
-        client = async_services.AsyncSaxoApiClient(Settings(environment), types.SimpleNamespace(get_token=token))
-        orders = async_services.AsyncOrderService(client, ACCOUNT, CLIENT)
-        services = {"client": client, "orders": orders, "positions": async_services.AsyncPositionService(client, orders, Settings(), ACCOUNT, CLIENT)}
+        services = services_with(token, environment)
         with lines_of(FACADE, WIRE) as said, replaced(
             (async_client, "httpx", stand_in), (async_client.OrderPacer, "__init__", paced), (async_services, "time", types.SimpleNamespace(monotonic=loop.time)),
             (asyncio, "to_thread", at_once), (order_tracker, "uuid", types.SimpleNamespace(uuid4=lambda: next(ids))),
@@ -637,3 +666,325 @@ def exchanges(draw, count):
             "results": [[list(result) for result in step] for step in results],
             "said": [text for text in said if f" {WIRE} " in text or any(of in text for of in OF_THE_FACADE)],
         }
+
+
+# ── What a connection does to a request ───────────────────────────
+
+
+OK = "HTTP/1.1 200 OK\r\n"
+
+
+def sized(body, head=OK, headers="", size=None):
+    """An answer that says its length, or another one."""
+    return f"{head}{headers}Content-Length: {len(body) if size is None else size}\r\n\r\n{body}"
+
+
+def zipped(body, times=1):
+    import gzip
+
+    return zipped(gzip.compress(body.encode("latin-1"), mtime=0).decode("latin-1"), times - 1) if times else body
+
+
+def deflated(body, raw=False):
+    import zlib
+
+    flow = zlib.compressobj(wbits=-15 if raw else 15)
+    return (flow.compress(body.encode("latin-1")) + flow.flush()).decode("latin-1")
+
+
+# What a server sends for each request of a connection ("" for nothing), a byte a character, and what it does to the
+# connection after the last: it closes or resets it, or says no more and waits.
+CUTS = {
+    "closed without a word": [([""], "closes")],
+    "no answer in time": [([""], "waits")],
+    "reset": [([""], "resets")],
+    "half a status": [(["HTTP/1.1 200 O"], "closes")],
+    "half a head": [([OK + "Content-Le"], "closes")],
+    "half a head, then nothing": [([OK + "Content-Le"], "waits")],
+    "half a body": [([sized('{"a"', size=10)], "closes")],
+    "half a body, then reset": [([sized('{"a"', size=10)], "resets")],
+    "half a body, then nothing": [([sized('{"a"', size=10)], "waits")],
+    "no body yet": [([sized("", size=10)], "closes")],
+    "half the chunks": [([OK + 'Transfer-Encoding: chunked\r\n\r\n5\r\n{"a":\r\n'], "closes")],
+    "half a chunk": [([OK + 'Transfer-Encoding: chunked\r\n\r\n5\r\n{"a'], "closes")],
+    "half the chunks, then nothing": [([OK + 'Transfer-Encoding: chunked\r\n\r\n5\r\n{"a":\r\n'], "waits")],
+    "in chunks": [([OK + 'Transfer-Encoding: chunked\r\n\r\n5\r\n{"a":\r\n3\r\n 1}\r\n0\r\n\r\n'], "waits")],
+    "a body to the end": [([OK + '\r\n{"a": 1}'], "closes")],
+    "a body to the end, then reset": [([OK + '\r\n{"a": 1}'], "resets")],
+    "gzip": [([sized(zipped('{"a": 1}'), headers="Content-Encoding: gzip\r\n")], "waits")],
+    "gzip twice": [([sized(zipped('{"a": 1}', 2), headers="Content-Encoding: gzip, gzip\r\n")], "waits")],
+    "GZIP": [([sized(zipped('{"a": 1}'), headers="Content-Encoding:  GZIP \r\n")], "waits")],
+    "gzip cut short": [([sized(zipped('{"a": 1}')[:-6], headers="Content-Encoding: gzip\r\n")], "waits")],
+    "gzip cut in its data": [([sized(zipped('{"a": 1}')[:-12], headers="Content-Encoding: gzip\r\n")], "waits")],
+    "gzip and nothing": [([sized("", headers="Content-Encoding: gzip\r\n")], "waits")],
+    "gzip and more": [([sized(zipped('{"a": 1}') + "more", headers="Content-Encoding: gzip\r\n")], "waits")],
+    "not gzip": [([sized("hello", headers="Content-Encoding: gzip\r\n")], "waits")],
+    "not quite gzip": [([sized("\x1f", headers="Content-Encoding: gzip\r\n")], "waits")],
+    "not gzip in its second byte": [([sized("\x1f\x8c", headers="Content-Encoding: gzip\r\n")], "waits")],
+    "gzip of something else": [([sized(zipped('{"a": 1}')[:-8] + "\0" * 8, headers="Content-Encoding: gzip\r\n")], "waits")],
+    "deflate": [([sized(deflated('{"a": 1}'), headers="Content-Encoding: deflate\r\n")], "waits")],
+    "deflate without its head": [([sized(deflated('{"a": 1}', raw=True), headers="Content-Encoding: deflate\r\n")], "waits")],
+    "an encoding not asked for": [([sized('{"a": 1}', headers="Content-Encoding: br\r\n")], "waits")],
+    "none said": [([sized('{"a": 1}', headers="Content-Encoding: identity\r\n")], "waits")],
+    "nothing": [([sized("")], "waits")],
+    "blanks": [([sized("  ")], "waits")],
+    "no JSON": [([sized("hello")], "waits")],
+    "half a JSON": [([sized('{"a": [1,')], "waits")],
+    "a mark first": [([sized('\xef\xbb\xbf{"a": 1}')], "waits")],
+    "no UTF-8": [([sized('{"a":"\xe9"}')], "waits")],
+    "Latin-1": [([sized('{"a":"\xe9"}', headers="Content-Type: application/json; charset=latin-1\r\n")], "waits")],
+    "204": [(["HTTP/1.1 204 No Content\r\n\r\n"], "waits")],
+    "201": [([sized("{}", "HTTP/1.1 201 Created\r\n")], "waits")],
+    "202": [([sized("", "HTTP/1.1 202 Accepted\r\n")], "waits")],
+    "elsewhere": [([sized("", "HTTP/1.1 302 Found\r\n", "Location: /elsewhere\r\n")], "waits")],
+    "a status alone": [([sized("", "HTTP/1.1 404\r\n")], "waits")],
+    "a status and a blank": [([sized("", "HTTP/1.1 404 \r\n")], "waits")],
+    "words of its own": [([sized("non", "HTTP/1.1 404 Nothing  Here\r\n")], "waits")],
+    "words with an accent": [([sized("non", "HTTP/1.1 404 Pas trouv\xe9\r\n")], "waits")],
+    "a status of its own": [([sized("non", "HTTP/1.1 599 \r\n")], "waits")],
+    "a refusal in Latin-1": [([sized("\xe9t\xe9", "HTTP/1.1 500 Oops\r\n", "Content-Type: text/plain; charset=ISO-8859-1\r\n")], "waits")],
+    "a refusal in what it does not say": [([sized("\xe9t\xe9", "HTTP/1.1 500 Oops\r\n", "Content-Type: text/plain\r\n")], "waits")],
+    "a refusal in what nobody knows": [([sized("\xe9t\xe9", "HTTP/1.1 500 Oops\r\n", "Content-Type: text/plain; charset=klingon\r\n")], "waits")],
+    "a refusal in UTF-8": [([sized("\xc3\xa9t\xc3\xa9", "HTTP/1.1 500 Oops\r\n", 'Content-Type: text/plain; charset="utf-8"\r\n')], "waits")],
+    "a refusal zipped": [([sized(zipped('{"Message": "No."}'), "HTTP/1.1 400 Bad Request\r\n", "Content-Encoding: gzip\r\n")], "waits")],
+    "go on, then": [(["HTTP/1.1 100 Continue\r\n\r\n" + sized("{}")], "waits")],
+    "hints, then": [(["HTTP/1.1 103 Early Hints\r\nLink: x\r\n\r\n" + sized("{}")], "waits")],
+    "HTTP/1.0": [([sized("{}", "HTTP/1.0 200 OK\r\n")], "waits"), ([sized("[]", "HTTP/1.0 200 OK\r\n")], "waits")],
+    "one then another": [([sized("{}"), sized('{"a": 1}')], "waits")],
+    "said to be the last": [([sized("{}", headers="Connection: close\r\n")], "waits"), ([sized('{"a": 1}')], "waits")],
+    "gone, then another": [([sized("{}")], "closes"), ([sized('{"a": 1}')], "waits")],
+    "lost on the second": [([sized("{}"), ""], "closes"), ([sized('{"a": 1}')], "waits")],
+    "reset on the second": [([sized("{}"), ""], "resets"), ([sized('{"a": 1}')], "waits")],
+}
+
+
+def frames(*said):
+    """What a server of HTTP/2 sends for each request of a connection: what ``said`` does to its side of it."""
+    import h2.config
+    import h2.connection
+
+    server = h2.connection.H2Connection(config=h2.config.H2Configuration(client_side=False, validate_outbound_headers=False))
+    client = h2.connection.H2Connection()
+    server.initiate_connection()
+    client.initiate_connection()
+    sent = []
+    for stream, say in zip(range(1, 100, 2), said):
+        client.send_headers(stream, [(":method", "GET"), (":scheme", "https"), (":authority", "saxo"), (":path", "/")], end_stream=True)
+        server.receive_data(client.data_to_send())
+        say(server, stream)
+        sent.append(server.data_to_send().decode("latin-1"))
+    return sent
+
+
+def cuts_of_http2():
+    """The same of an HTTP/2 server, which carries every request on one connection."""
+    def fine(body='{"a": 1}', status=200, size=None, over=True, headers=()):
+        def say(server, stream):
+            from hyperframe.frame import DataFrame
+
+            data = body.encode("latin-1")
+            server.send_headers(stream, [(":status", str(status)), ("content-length", str(len(data) if size is None else size)), *headers])
+            # The library refuses to send another length than the one it said.
+            server._data_to_send += DataFrame(stream, data, flags=["END_STREAM"] if over else []).serialize()
+        return say
+
+    def nothing(server, stream):
+        pass
+
+    def reset(code, first=nothing):
+        def say(server, stream):
+            first(server, stream)
+            server.reset_stream(stream, code)
+        return say
+
+    def goodbye(code=0, last=None, why=None):
+        return lambda server, stream: server.close_connection(code, why, stream if last is None else last)
+
+    def goodbye_and(say):
+        def do(server, stream):
+            from hyperframe.frame import GoAwayFrame
+
+            server._data_to_send += GoAwayFrame(last_stream_id=stream).serialize()
+            say(server, stream)
+        return do
+
+    half = fine('{"a"', size=10, over=False)
+    after = (frames(fine()), "waits")
+    return {
+        "HTTP/2": [(frames(fine("{}"), fine()), "waits")],
+        "400": [(frames(fine("no", 400)), "waits")],
+        "414": [(frames(fine("no", 414)), "waits")],
+        "599": [(frames(fine("no", 599)), "waits")],
+        "zipped": [(frames(fine(zipped('{"a": 1}'), headers=(("content-encoding", "gzip"),))), "waits")],
+        "a stream reset": [(frames(reset(8), fine()), "waits")],
+        "a stream refused": [(frames(reset(7), fine()), "waits")],
+        "a stream its protocol ends": [(frames(reset(1)), "waits")],
+        "half a body, then its stream reset": [(frames(reset(2, half), fine()), "waits")],
+        "closed": [(frames(nothing), "closes"), after],
+        "cut": [(frames(nothing), "resets"), after],
+        "half a body": [(frames(half), "closes"), after],
+        "half a body, then cut": [(frames(half), "resets"), after],
+        "a body too short": [(frames(fine('{"a"', size=10)), "waits"), after],
+        "no answer in time": [(frames(nothing), "waits"), after],
+        "half a body, then nothing": [(frames(half), "waits"), after],
+        "goodbye": [(frames(goodbye()), "closes"), after],
+        "goodbye, with a reason": [(frames(goodbye(11, None, b"too many of them, and more")), "closes"), after],
+        "goodbye, and the answer": [(frames(goodbye_and(fine())), "closes"), after],
+        "goodbye to the first": [(frames(goodbye(last=0)), "closes"), after],
+        "goodbye to the first, with a reason": [(frames(goodbye(2, last=0)), "closes"), after],
+        "goodbye before the second": [(frames(fine("{}"), goodbye(last=1)), "closes"), after],
+        "goodbye before the second, with a reason": [(frames(fine("{}"), goodbye(2, last=1)), "closes"), after],
+        "gone, then another": [(frames(fine("{}")), "closes"), after],
+    }
+
+
+@contextlib.contextmanager
+def certified():
+    """A certificate for this machine, which Python's clients trust meanwhile: a server's side of TLS with it."""
+    import datetime
+    import ipaddress
+    import os
+    import ssl
+    import tempfile
+    from unittest import mock
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key, name = ec.generate_private_key(ec.SECP256R1()), x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Saxo's stand-in")])
+    now, day = datetime.datetime.now(datetime.UTC), datetime.timedelta(days=1)
+    certificate = (
+        x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(x509.random_serial_number())
+        .not_valid_before(now - day).not_valid_after(now + day).add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False).sign(key, hashes.SHA256())
+    )
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "saxo.pem")
+        with open(path, "wb") as file:
+            file.write(certificate.public_bytes(serialization.Encoding.PEM))
+            file.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(path)
+        context.set_alpn_protocols(["h2"])
+        with mock.patch.dict(os.environ, SSL_CERT_FILE=path):
+            yield context
+
+
+@answers(SAXO, "cuts", count=1)
+def cuts(draw, count):
+    """Requests on connections that end in every way, on real ones: what becomes of each, and of the next."""
+    import socket
+    import struct
+
+    from src.saxo_openapi import async_client
+    from src.saxo_openapi.endpoints.portfolio import accounts
+
+    async def hear(reader, secure):
+        """A request, up to the end of its headers: those of these questions have no body."""
+        if not secure:
+            await reader.readuntil(b"\r\n\r\n")
+            return
+        kind = 0
+        while kind != 1:
+            head = await reader.readexactly(9)
+            await reader.readexactly(int.from_bytes(head[:3]))
+            kind = head[3]
+
+    async def tried(secure, connections, times, context):
+        opened, over = [], asyncio.Event()
+
+        async def serve(reader, writer):
+            sent, then = connections[len(opened)]
+            opened.append(writer)
+            try:
+                if secure:
+                    await reader.readexactly(24)
+                for answer in sent:
+                    await hear(reader, secure)
+                    writer.write(answer.encode("latin-1"))
+                    await writer.drain()
+                if then == "waits":
+                    await over.wait()
+                if then == "resets":
+                    await asyncio.sleep(0.05)  # what was sent is read first
+                    writer.get_extra_info("socket").setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                    writer.transport.abort()
+            except (asyncio.IncompleteReadError, ConnectionError):
+                pass
+            finally:
+                writer.close()
+
+        server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context if secure else None)
+        place = f"{'https' if secure else 'http'}://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        results = []
+        with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": place}})):
+            api = async_client.AsyncAPI("t", timeout=0.4)
+            for _ in range(times):
+                try:
+                    results.append(["", json.dumps(await api.request(accounts.AccountsMe()))])
+                except Exception as error:
+                    results.append([failure(error), ""])
+                await asyncio.sleep(0.05)  # a connection's end is heard
+            await api.close()
+        over.set()
+        server.close()
+        return results, len(opened)
+
+    with certified() as context, lines_of(WIRE):
+        for secure, those in ((False, CUTS), (True, cuts_of_http2())):
+            for name, connections in those.items():
+                times = sum(len(sent) for sent, _ in connections) - ("before" in name)  # one sent once more by itself
+                results, opened = asyncio.run(tried(secure, connections, times, context))
+                yield {
+                    "name": name, "secure": secure, "connections": [{"sent": sent, "then": then} for sent, then in connections],
+                    "results": results, "opened": opened,
+                }
+
+
+@answers(SAXO, "headers", count=1)
+def headers(draw, count):
+    """What goes with each kind of request, in both versions of HTTP: names and values, in the order of the names."""
+    import h2.config
+    import h2.connection
+    import h2.events
+    from src.saxo_openapi import async_client
+
+    calls = the_calls()
+
+    async def in_the_open(reader, writer, heard):
+        head = (await reader.readuntil(b"\r\n\r\n")).decode().split("\r\n")
+        heard.append([line.split(": ", 1) for line in head[1:-2]])
+        writer.write(sized("{}").encode())
+
+    async def in_http2(reader, writer, heard):
+        server = h2.connection.H2Connection(config=h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
+        server.initiate_connection()
+        while not heard:
+            for event in server.receive_data(await reader.read(65536)):
+                if isinstance(event, h2.events.RequestReceived):
+                    heard.append([list(pair) for pair in event.headers if not pair[0].startswith(":")])
+                    server.send_headers(event.stream_id, [(":status", "200")], end_stream=True)
+            writer.write(server.data_to_send())
+
+    async def left(call, secure, context):
+        heard = []
+
+        async def serve(reader, writer):
+            await (in_http2 if secure else in_the_open)(reader, writer, heard)
+            await writer.drain()
+            writer.close()
+
+        server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context if secure else None)
+        place = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        services = services_with(lambda: "a.token")
+        with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": f"{'https' if secure else 'http'}://{place}"}})), contextlib.suppress(Exception):
+            await calls[call][1](services)
+        await services["client"].close()
+        server.close()
+        return sorted([name.lower(), "an id" if name.lower() == "x-request-id" else value.replace(place, "SAXO")] for name, value in heard[0])
+
+    with certified() as context, lines_of(FACADE, WIRE):
+        for call in ("positions", "session", "full", "market", "cancel", "watch quotes", "leave quote"):
+            for secure in (False, True):
+                yield {"call": call, "secure": secure, "headers": asyncio.run(left(call, secure, context))}
