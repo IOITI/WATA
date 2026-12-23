@@ -122,7 +122,7 @@ func TestEachDayIsClosedWhenPythonClosesIt(t *testing.T) {
 			}
 			days = append(days, day)
 		}
-		events, err := closes(days, &kept, pytime.MustZone(kept.MarketZone()), 7)
+		events, err := closes(days, &kept, 7)
 		if err != nil {
 			return err
 		}
