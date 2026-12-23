@@ -667,6 +667,7 @@ LISTED = (
     {"epic": "US 100", "label": "us100"}, {"epic": "A" * 65, "label": "a"}, {"epic": "FR40", "label": "FR40"}, {"epic": "FR40", "label": "f" * 33}, {"epic": "FR40"},
     {"label": "us100"}, {"epic": 7, "label": "x"}, {"epic": "FR40", "label": None}, "US100", None, {}, {"epic": "UK100\n", "label": "uk100\n"},
 )
+TWICE = ([LISTED[0], LISTED[1], LISTED[5]], [LISTED[0], LISTED[6]])  # an epic, then a label
 
 
 @answers(CAPITAL, "settings", count=250)
@@ -675,7 +676,7 @@ def settings(draw, count):
     from src.capital_feed.settings import CapitalSettings
     from src.configuration import ConfigurationManager
 
-    for _ in range(count):
+    for number in range(count):
         section, admin = {}, draw.choice((None, {}, {"persistant": None}, {"persistant": {}}, {"persistant": {"price_history_path": "/elsewhere/prices"}},
                                           {"persistant": {"price_history_path": ""}}, {"persistant": {"price_history_path": 7}}, {"persistant": []}))
         for name in draw.sample(sorted(SETTING), draw.choice((0, 1, 1, 2, 9))):
@@ -689,6 +690,8 @@ def settings(draw, count):
             section = draw.choice((None, [], [1], "on", 7, False, 0, ""))
         if draw.random() < 0.03:
             admin = {"persistant": draw.choice(("/elsewhere", 7, [1], True))}
+        if number < len(TWICE):
+            section = {"instruments": TWICE[number]}
         manager = ConfigurationManager.__new__(ConfigurationManager)
         manager.config_data = {"trade": {"config": {"capital_feed": section}}, **({} if admin is None else {"admin": admin})}
         asked = {"section": json.dumps(section), "admin": json.dumps(admin)}
