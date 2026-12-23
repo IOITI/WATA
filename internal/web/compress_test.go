@@ -73,7 +73,7 @@ func TestAStreamIsSentAsItComesUntilItMayNotGoOn(t *testing.T) {
 	allowed <- true
 	may := true
 	server := httptest.NewServer(Compressed(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		(&Events{Retry: 5 * time.Second, First: Event{"connected", []byte("{}")}, Next: next, Done: func() { close(ended) }, May: func() bool {
+		(&Events[Event]{Retry: 5 * time.Second, First: Event{"connected", []byte("{}")}, Next: next, Said: func(e Event) Event { return e }, Done: func() { close(ended) }, May: func() bool {
 			select {
 			case may = <-allowed:
 			default:
