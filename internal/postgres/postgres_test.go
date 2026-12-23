@@ -290,8 +290,8 @@ func TestThePoolIsTheConfigurations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := db.Ping(t.Context()); err == nil || strings.Contains(err.Error(), "\n") || !strings.Contains(err.Error(), "127.0.0.1:9") {
-		t.Errorf("a server that is not there answers, or it is said on several lines: %v", err)
+	if err := db.Ping(t.Context()); err == nil || !strings.HasPrefix(err.Error(), "[Errno ") || !strings.HasSuffix(err.Error(), "] Connection refused") {
+		t.Errorf("a server that is not there answers, or it is not said as Python does: %v", err)
 	}
 	if _, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot}); err == nil || err.Error() != "ConnectionRefusedError" || !errors.Is(err, syscall.ECONNREFUSED) {
 		t.Errorf("the credentials of a server that is not there: %v", err)
