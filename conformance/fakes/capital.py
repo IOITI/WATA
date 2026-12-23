@@ -164,6 +164,7 @@ class Capital(Scripted):
         """Every connection of the stream lost, without a word."""
         with self._lock:
             listening = list(self._listening)
+            self._listening.clear()
         for connection in listening:
             try:
                 connection.socket.shutdown(socket.SHUT_RDWR)

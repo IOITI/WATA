@@ -373,14 +373,15 @@ func dayOf(name string) (pytime.Date, error) {
 
 // addTo adds lines to a file, once what a failed write may have left there is taken off.
 func (q *quoteFiles) addTo(file string, lines []byte) error {
-	err := error(nil)
-	if _, there := os.Stat(file); q.suspect[file] && there == nil {
+	var err error
+	if _, missing := os.Stat(file); q.suspect[file] && missing == nil {
 		_, err = repair(file)
 	}
 	if err == nil {
 		err = addMember(file, lines)
 	}
-	if delete(q.suspect, file); err != nil {
+	delete(q.suspect, file)
+	if err != nil {
 		q.suspect[file] = true
 	}
 	return err

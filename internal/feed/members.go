@@ -104,10 +104,13 @@ func addMember(path string, lines []byte) error {
 	return appendTo(file, before.Size(), lines)
 }
 
-func appendTo(file interface {
+// appended is a file that is only added to, and cut back.
+type appended interface {
 	io.Writer
 	Truncate(size int64) error
-}, size int64, lines []byte) error {
+}
+
+func appendTo(file appended, size int64, lines []byte) error {
 	var member bytes.Buffer
 	to, err := gzip.NewWriterLevel(&member, packed)
 	if err != nil {

@@ -102,7 +102,7 @@ func askedOf(arguments []string, wrong io.Writer) (question, error) {
 	if err := flags.Parse(arguments); err != nil {
 		return q, err
 	}
-	err := error(nil)
+	var err error
 	switch {
 	case flags.NArg() > 0:
 		err = fmt.Errorf("unrecognized arguments: %s", strings.Join(flags.Args(), " "))
