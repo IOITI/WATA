@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.115.0 - The ground for Go, and six faults fixed
+
+**Release date:** not released yet
+
+WATA's backend moves from Python to Go, one service at a time, for its speed, with nothing new and nothing lost (`docs/go-port/README.md`). This release moves none: every container still runs Python. It brings what the move stands on, the way to switch one service and bring it back, and fixes for six faults found while reading the Python for it.
+
+- **Each container runs in the language its pin names**, Python without one. `watadeploy runtime` says each one's. `watadeploy runtime trader1 go` switches that container alone, on the newest release, with an apply's guards and dump, and puts it back by itself when it does not stay up, is not seen at work or is stopped by hand; `python` brings it back. `rollback` still undoes the last release, whatever was switched since. The Release panel and Telegram say a switch for what it is.
+- **One image holds both languages.** The Go programs are built with the release (`go_build.sh`, on the machine that packages it: Go 1.27.5; the server compiles nothing), and what each is made of is compared apart: a change of the Go alone never recreates a container that runs Python. A release is refused at its install when a container in Go has no program in it, or when the Go does not take the server's `config.json` as Python does.
+- **The Go is held to the Python's own answers** (`conformance/`): numbers, texts and dates to the last bit, the configuration and its refusals word for word, the logs and what they mask, the sealed credentials, the database, the queue, the account guard, the day's breakers and the calendars. `docs/go-port/ledger.csv` has a line for each Python file, and CI refuses one changed since it was ported until the Go has the change too.
+- **A deploy cut short no longer blocks the next one.** Killed, or the server restarted under it, it stayed "under way" and the System page refused every request until somebody ran `watadeploy` on the server. The next command closes it, the admin takes it for over after an hour and says so once on Telegram, and `rollback` undoes it. A connection to the server that drops no longer ends one half-way.
+- **A rollback held back is said so**: "not rolled back" on Telegram and the System page, and a refusal for whoever ran it, where all three said it done. Asked twice, it restarts nothing a second time.
+- **Fixed: an alert mapped on a running signal rule** raised nothing until the engine loaded the rule again, at the latest at its daily restart, since v0.104.0. The engine now loads it again at its next tick, as it does for any other change of what a rule runs.
+- **Fixed: a line of an AI conversation, or of the memory's history, that held a rare line separator** (U+2028, which web pages and PDFs carry) was dropped when it was read back.
+- **Fixed: a forward check you stop** says its end on Telegram.
+- **Fixed: a configuration whose `day_trading` rule came before `market_closed_dates`** stopped every service at its start.
+- `internal/`, `cmd/watactl`, `conformance/`, `src/release/` (`runtime`, `_move_one` and `_settled` in `host.py`), `outcome_said` and `SILENT_SECONDS` in `src/admin/release.py`, `src/start_python_script.sh`; `_reads_more` in `src/ta_engine/engine.py`, `_read_lines` in `src/admin/agent/store.py`, `_tell` in `src/admin/forward_checks.py`.
+
+**On the live path:** each service's start script reads its language, so a deploy recreates the eleven containers once, the trading path and the recorders after the close. The trader and the position monitor change in nothing else but the check of their configuration. No run turns "Older code".
+
+**Verification status:** the whole Python suite with Node 24, 5,374 passed, and the 22 live tests apart, on a PostgreSQL 16 and the stand-in for RabbitMQ of `conformance/fakes`; the interface's types, lint, build and 1,801 tests, and the Release panel looked at on the development admin with a switch done, undone, held back, under way and cut short; the Go's 15 packages under the race detector; 53 tests of the web server from outside, on the Python. Two independent reviews of the code gave nineteen findings: eighteen are fixed, each with its tests, some of them on a real `watadeploy` killed half-way; the last, whether the versions CI names for its linter and its Go exist, is CI's to show. A clean copy packaged gives `watactl` byte for byte as the working tree does. The release manifest names the eleven containers, and the backtests' code digest is unchanged.
+
+**Not verified:** left to CI, for want of Docker, RabbitMQ and Python 3.14 on this Mac: the image built with its Go, the queue's tests on a real RabbitMQ, the linter's settings, and the answers only the image's Python gives (`log`, `exp`, `pow`, `erfc` to the last bit, dates and JSON as 3.14 reads them). Not seen: the server with this version, nor any service run in Go, there being none yet.
+
 ## v0.114.2 - No more alerts for services that are up
 
 **Release date:** 2026-12-22
