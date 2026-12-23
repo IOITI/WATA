@@ -39,6 +39,15 @@ func (b Bars) Object() *pyjson.Object {
 	return pyjson.Obj("type", b.Kind, "ticks", b.Ticks)
 }
 
+// Series makes these bars of one side of an asset, a tick of a range being one unit of the last of its prices' decimals.
+func (b Bars) Series(side bars.Side, decimals int) (bars.Series, error) {
+	if b.Kind == TimeBars {
+		seconds, _ := TimeframeSeconds(b.Timeframe)
+		return bars.NewTimeBars(seconds, side)
+	}
+	return bars.NewRangeBars(int64(b.Ticks), decimals, side)
+}
+
 var timeframePattern = regexp.MustCompile(`^([1-9][0-9]{0,5})([Ss]?)$`)
 
 // TimeframeSeconds is the length of a timeframe: "5" is 300 seconds, "45S" is 45. It is false of a text that is none, or
