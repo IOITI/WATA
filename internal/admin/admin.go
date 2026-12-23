@@ -21,6 +21,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
@@ -68,6 +69,7 @@ type console struct {
 	operator       *session
 	research       *export.Export
 	studies        *studies.Service // the Pine studies, one at a time for the whole console
+	cleanups       *storage.Cleanups
 
 	parts []routed
 	work  []func(context.Context)

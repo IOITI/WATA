@@ -37,6 +37,7 @@ func (c *console) technicalAnalysis() {
 		MemoryMB:    c.Endpoint.StudyMemory, Timeout: time.Duration(c.Endpoint.StudySeconds) * time.Second, PerHour: c.Endpoint.StudyMinutes,
 	})
 	c.atEnd(c.studies.Close)
+	c.cleanups.Studies = c.studies
 
 	// Claude's research lock box, beside the backtests: a run test asked without its days leaves those out.
 	research := experiments.Server(c.Backtests)

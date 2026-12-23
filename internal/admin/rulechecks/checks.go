@@ -11,6 +11,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
+	"github.com/IOITI/wata/internal/pine/runner"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -224,6 +225,10 @@ func (c *Checks) static(ctx context.Context, of source) (*pyjson.Object, error) 
 		return nil, &refuse.Error{Kind: refuse.NotPossible, Said: err.Error(), Cause: err}
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
+	case errors.As(err, new(*runner.Down)):
+		// It ended, or took too long: a failure, not a check there is none of. Going live reads this, and must not pass
+		// over a script that brings the checker down.
+		return nil, err
 	case err != nil:
 		return nil, refuse.NotPossiblef("The checker did not answer: %s", err)
 	}
