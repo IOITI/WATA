@@ -213,21 +213,31 @@ def searches(draw, count):
         yield {"settings": json.dumps(settings), "steps": steps, **lived}
 
 
+def a_market(draw, mood, numbers):
+    """Turbos as a search lists them, by their Identifier, and as Saxo tells their prices."""
+    from src.trade.async_services import annotate_parsed_turbos
+
+    listed = [a_listed(draw, number, False) for number in numbers]
+    known = {row["Identifier"]: row for row in annotate_parsed_turbos(listed) if draw.random() < 0.8}
+    return known, [a_row(draw, mood, row) for row in listed]
+
+
+def a_row(draw, mood, listed):
+    """What Saxo tells of a turbo that is followed."""
+    row = {"AssetType": listed["AssetType"], "Identifier": listed["Identifier"], "Quote": a_quote(draw, mood), "Uic": listed["Identifier"] + 50000}
+    if draw.random() < 0.1:
+        del row["Quote"]
+    return row | {key: value for key, value in some_terms(draw, row, False).items() if key not in row}
+
+
 @answers(FINDER, "choices", count=84)
 def choices(draw, count):
     """The turbo to buy among those followed on the stream, as the watchlist manager chooses it at each quote."""
-    from src.trade.async_services import annotate_parsed_turbos
-
     for _ in range(count):
         odd, mood = draw.random() < 0.3, draw.choice(("open",) * 6 + ("closed", "late", "dear", "cheap", "bare", "half"))
-        listed = [a_listed(draw, number, False) for number in range(1, draw.choice((1, 2, 3, 4, 7)))]
-        known = {row["Identifier"]: row for row in annotate_parsed_turbos(listed) if draw.random() < 0.8}
-        rows = []
-        for row in listed:
-            one = {"AssetType": row["AssetType"], "Identifier": row["Identifier"], "Quote": a_quote(draw, mood), "Uic": row["Identifier"] + 50000}
-            if draw.random() < 0.1:
-                del one["Quote"]
-            one |= {key: value for key, value in some_terms(draw, one, False).items() if key not in one}
+        numbers = range(1, draw.choice((1, 2, 3, 4, 7)))
+        known, rows = a_market(draw, mood, numbers)
+        for one in rows:
             if odd and draw.random() < 0.5:
                 kind = draw.randrange(5)
                 if kind < 3:
@@ -236,8 +246,7 @@ def choices(draw, count):
                     one["DisplayAndFormat"] = draw.choice((None, {"Description": None}, {"Description": 7, "Symbol": None}, {"Symbol": None, "OrderDecimals": None}))
                 else:
                     one["Commissions"] = None
-            rows.append(one)
-        references = draw.choice((None, {}, {row["Identifier"] + 50000: draw.choice(("wl-us100-l-0123456789", "wl-us100-l-abcdef0123", "")) for row in listed}))
+        references = draw.choice((None, {}, {number + 50000: draw.choice(("wl-us100-l-0123456789", "wl-us100-l-abcdef0123", "")) for number in numbers}))
         settings = some_settings(draw)
         price = settings["trade.config.turbo_preference.price_range"]
         yield chosen(
