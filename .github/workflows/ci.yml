@@ -449,7 +449,22 @@ jobs:
       with:
         go-version-file: go.mod
 
-    # The same on the Go's side, then each service looked at from outside, in Python then in Go (conformance/).
+    - name: Set up Node.js
+      if: matrix.python-version == '3.14'
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: admin_ui/.nvmrc
+        cache: npm
+        cache-dependency-path: admin_ui/package-lock.json
+
+    # What the backtests and the studies run the Pine scripts with, whichever language they are in.
+    - name: Build the Pine runner and the checker
+      if: matrix.python-version == '3.14'
+      working-directory: admin_ui
+      run: npm ci && npm run build:runner && npm run build:checker
+
+    # The same on the Go's side, then each service looked at from outside, in Python then in Go (conformance/services), and
+    # what is compared side by side: the console, the programs it starts.
     - name: The Go on them, and each service in either language
       if: matrix.python-version == '3.14'
       env:
@@ -457,9 +472,10 @@ jobs:
         WATA_TEST_RABBITMQ: wata:wata@localhost
         WATA_TEST_REQUIRE_LIVE: '1'
       run: |
-        go test -count=1 ./internal/postgres/... ./internal/rabbit/...
-        PYTHONPATH=./:src/ pytest conformance/ --runtime python
-        PYTHONPATH=./:src/ pytest conformance/ --runtime go
+        go test -count=1 ./internal/...
+        PYTHONPATH=./:src/ pytest conformance/services --runtime python
+        PYTHONPATH=./:src/ pytest conformance/services --runtime go
+        PYTHONPATH=./:src/ pytest conformance/admin conformance/programs
 
   admin-ui:
     runs-on: ubuntu-latest
