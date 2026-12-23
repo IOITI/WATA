@@ -2,8 +2,10 @@ package pytext
 
 import (
 	"encoding/hex"
+	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -103,6 +105,42 @@ func TestCapitalsAreMadeSmallAsPythonDoes(t *testing.T) {
 		}
 		if got := Fold(c.Text); got != c.Fold {
 			return reference.Different("casefold of "+strconv.QuoteToASCII(c.Text), strconv.QuoteToASCII(got), strconv.QuoteToASCII(c.Fold))
+		}
+		return nil
+	})
+}
+
+func TestHowMuchTwoTextsAreAlike(t *testing.T) {
+	reference.Each(t, "alike", func(c struct {
+		Text    string
+		Names   []string
+		Least   reference.Float
+		Ratios  []reference.Float
+		Closest *string
+	}) error {
+		for i, name := range c.Names {
+			if ratio := Alike(c.Text, name); ratio != float64(c.Ratios[i]) {
+				return reference.Different(c.Text+" and "+name, ratio, c.Ratios[i])
+			}
+		}
+		closest := ""
+		if c.Closest != nil {
+			closest = *c.Closest
+		}
+		if got := Closest(c.Text, c.Names, float64(c.Least)); got != closest {
+			return reference.Different(fmt.Sprintf("%q among %q", c.Text, c.Names), got, closest)
+		}
+		return nil
+	})
+}
+
+func TestWhatChangedBetweenTwoVersions(t *testing.T) {
+	reference.Each(t, "diffs", func(c struct {
+		Before, After, Diff []string
+		Around              int
+	}) error {
+		if got := Diff(c.Before, c.After, "version 1", "the draft", c.Around); !slices.Equal(got, c.Diff) {
+			return reference.Different(fmt.Sprintf("%q to %q", c.Before, c.After), strings.Join(got, "\n"), strings.Join(c.Diff, "\n"))
 		}
 		return nil
 	})

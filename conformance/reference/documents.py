@@ -167,3 +167,43 @@ def cased(draw, count):
         else:
             text = "".join(draw.choice(AROUND_SIGMA) for _ in range(draw.randint(1, 9)))
         yield {"text": text, "lower": text.lower(), "casefold": text.casefold()}
+
+
+@answers(TEXT, "alike", count=220)
+def alike(draw, count):
+    """How much two texts are alike, and which of a few names one looks like."""
+    import difflib
+
+    for _ in range(count):
+        letters = draw.choice(("ab", "abcdé", "abcdefghijk._[]"))
+        base = "".join(draw.choice(letters) for _ in range(draw.choice((0, 3, 12, 60) if draw.random() < 0.97 else (260,))))
+        texts = []
+        for _ in range(draw.randint(1, 6)):
+            one = list(base)
+            for _ in range(draw.choice((0, 1, 2, 9))):
+                if one and draw.random() < 0.6:
+                    one.pop(draw.randrange(len(one)))
+                else:
+                    one.insert(draw.randint(0, len(one)), draw.choice(letters))
+            texts.append("".join(one))
+        least = draw.choice((0.6, 0.8, 0.0, 1.0))
+        nearest = difflib.get_close_matches(base, texts, n=1, cutoff=least)
+        yield {"text": base, "names": texts, "least": least, "ratios": [difflib.SequenceMatcher(None, base, one).ratio() for one in texts], "closest": nearest[0] if nearest else None}
+
+
+@answers(TEXT, "diffs", count=90)
+def diffs(draw, count):
+    """What changed between two versions of some lines."""
+    import difflib
+
+    for _ in range(count):
+        lines = [draw.choice(("", "", "a = 1", "plot(a)", "if b", "    c", "é")) if draw.random() < 0.6 else f"line {draw.randint(0, 40)}" for _ in range(draw.choice((0, 1, 5, 30, 30, 230) if draw.random() < 0.5 else (4, 12)))]
+        after = list(lines)
+        for _ in range(draw.choice((0, 1, 2, 6))):
+            at = draw.randint(0, len(after))
+            if draw.random() < 0.5:
+                del after[at:at + draw.choice((1, 3))]
+            else:
+                after[at:at] = [draw.choice(("", "new", "plot(a)", "line 3"))] * draw.choice((1, 2))
+        around = draw.choice((0, 1, 3, 3))
+        yield {"before": lines, "after": after, "around": around, "diff": list(difflib.unified_diff(lines, after, "version 1", "the draft", n=around, lineterm=""))}
