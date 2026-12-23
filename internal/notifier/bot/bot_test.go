@@ -371,7 +371,7 @@ func TestTheUpdatesAreReadAndAnsweredAsPythonDoes(t *testing.T) {
 					q.Script = q.Script[1:]
 					time.Sleep(time.Duration(float64(one.After) * float64(time.Second)))
 					if one.Status == 0 {
-						return telegram.Answer{}, &telegram.Unreachable{Requests: "ConnectionError"}
+						return telegram.Answer{}, &telegram.Unreachable{Kind: "ConnectionError"}
 					}
 					answer := telegram.Answer{Status: one.Status}
 					if body, err := pyjson.UnmarshalString(one.Text); err == nil {

@@ -18,7 +18,6 @@ import (
 	"net/url"
 	"os"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
@@ -85,19 +84,28 @@ func (a Answer) Description() string {
 	return pytext.Head(pytext.Str(said), 200)
 }
 
-// Unreachable is a request that had no answer. It has the failure's name in the two libraries of the Python, which the
-// lines of the logs say: requests for the telegram service, httpx for a service that writes to Telegram itself.
-type Unreachable struct{ Requests, HTTPX string }
+// Unreachable is a request that had no answer.
+type Unreachable struct{ Kind string }
 
-func (e *Unreachable) Error() string { return "Telegram could not be reached: " + e.Requests }
+func (e *Unreachable) Error() string { return "Telegram could not be reached: " + e.Kind }
+
+func (b Bot) address(method string) string {
+	return cmp.Or(b.API, API) + "/bot" + b.Token + "/" + method
+}
+
+func (b Bot) message(text any) *pyjson.Object { return pyjson.Obj("chat_id", b.Chat, "text", text) }
 
 // Write sends a text to the bot's chat.
 func (b Bot) Write(ctx context.Context, text any, within time.Duration) (Answer, error) {
-	return b.Ask(ctx, "sendMessage", pyjson.Obj("chat_id", b.Chat, "text", text), within)
+	return b.Ask(ctx, "sendMessage", b.message(text), within)
 }
 
-// Ask calls a method of the Bot API. within is how long it may take to connect, then how long Telegram may take to
-// answer. The error is an Unreachable, or ctx's own once ctx has ended.
+// Ask calls a method of the Bot API, for the telegram service. within is how long it may take to connect, then how long
+// Telegram may take to answer. The error is an Unreachable, or ctx's own once ctx has ended.
+//
+// It does not go through package ask, which has the names of httpx for what kept an answer from coming: this service's
+// Python asked with requests, whose names are others, and the lines of its log and what the console says of the bot
+// have shown those since the beginning.
 func (b Bot) Ask(ctx context.Context, method string, arguments *pyjson.Object, within time.Duration) (Answer, error) {
 	body, err := pyjson.Marshal(arguments, pyjson.Style{})
 	if err != nil {
@@ -108,9 +116,9 @@ func (b Bot) Ask(ctx context.Context, method string, arguments *pyjson.Object, w
 		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
 	}))
 	defer cancel()
-	request, err := http.NewRequestWithContext(asking, http.MethodPost, cmp.Or(b.API, API)+"/bot"+b.Token+"/"+method, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(asking, http.MethodPost, b.address(method), bytes.NewReader(body))
 	if err != nil {
-		return Answer{}, &Unreachable{"InvalidURL", "InvalidURL"}
+		return Answer{}, &Unreachable{"InvalidURL"}
 	}
 	request.Header.Set("Content-Type", "application/json")
 	// A connection for each request: one kept open may be closed by Telegram just as a message leaves on it, and nobody
@@ -151,30 +159,23 @@ func unreachable(err error, connected bool) *Unreachable {
 	late := timedOut(err)
 	switch step := errors.As(err, &dialling) && dialling.Op == "dial"; {
 	case step && late:
-		return &Unreachable{"ConnectTimeout", "ConnectTimeout"}
+		return &Unreachable{"ConnectTimeout"}
 	case step:
-		return &Unreachable{"ConnectionError", "ConnectError"}
-	case !connected && late:
-		return &Unreachable{"ReadTimeout", "ConnectTimeout"}
-	case !connected:
-		return &Unreachable{"SSLError", "ConnectError"}
+		return &Unreachable{"ConnectionError"}
 	case late:
-		return &Unreachable{"ReadTimeout", "ReadTimeout"}
-	case errors.Is(err, syscall.ECONNRESET):
-		return &Unreachable{"ConnectionError", "ReadError"}
+		return &Unreachable{"ReadTimeout"}
+	case !connected:
+		return &Unreachable{"SSLError"}
 	}
-	return &Unreachable{"ConnectionError", "RemoteProtocolError"}
+	return &Unreachable{"ConnectionError"}
 }
 
 // cutShort names what kept the rest of an answer from coming.
 func cutShort(err error) *Unreachable {
-	switch {
-	case timedOut(err):
-		return &Unreachable{"ConnectionError", "ReadTimeout"}
-	case errors.Is(err, syscall.ECONNRESET):
-		return &Unreachable{"ChunkedEncodingError", "ReadError"}
+	if timedOut(err) {
+		return &Unreachable{"ConnectionError"}
 	}
-	return &Unreachable{"ChunkedEncodingError", "RemoteProtocolError"}
+	return &Unreachable{"ChunkedEncodingError"}
 }
 
 func timedOut(err error) bool {

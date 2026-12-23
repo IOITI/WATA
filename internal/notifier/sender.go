@@ -46,8 +46,8 @@ func (s *sender) handle(ctx context.Context, item []byte) error {
 	defer cancel()
 	answer, err := s.write(sending, message, sendWithin)
 	if silent := (*telegram.Unreachable)(nil); errors.As(err, &silent) {
-		s.log.Error("Telegram could not be reached: " + silent.Requests)
-		return s.later(ctx, silent.Requests)
+		s.log.Error("Telegram could not be reached: " + silent.Kind)
+		return s.later(ctx, silent.Kind)
 	}
 	if err != nil {
 		return err // stopped, and Telegram did not answer in the time left

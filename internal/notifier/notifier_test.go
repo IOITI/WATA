@@ -54,7 +54,7 @@ func TestEachMessageOfTheQueueIsHandledAsPythonDoes(t *testing.T) {
 				}
 				posted = append(posted, string(pyjson.MustMarshal(pyjson.Obj("chat_id", 4242, "text", text), pyjson.Style{})))
 				if q.Failure != "" {
-					return telegram.Answer{}, &telegram.Unreachable{Requests: q.Failure}
+					return telegram.Answer{}, &telegram.Unreachable{Kind: q.Failure}
 				}
 				answer := telegram.Answer{Status: q.Status}
 				if body, err := pyjson.UnmarshalString(q.Answer); err == nil {

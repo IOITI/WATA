@@ -157,8 +157,11 @@ func TestAFailureIsNamedAsPythonNamesItAndSaysNothingOfTheToken(t *testing.T) {
 	reference.Each(t, "failures", func(q question) error {
 		bot := Bot{Token: token, Chat: "4242", API: at[q.Case]}
 		answer, err := bot.Write(t.Context(), "hello", 300*time.Millisecond)
-		if want := (&Unreachable{q.Requests, q.HTTPX}); !reflect.DeepEqual(err, error(want)) || answer.Status != 0 {
+		if want := (&Unreachable{q.Requests}); !reflect.DeepEqual(err, error(want)) || answer.Status != 0 {
 			return reference.Different(q.Case, fmt.Sprintf("%+v %#v", answer, err), want)
+		}
+		if failure := bot.writeDirectly(t.Context(), "hello", 300*time.Millisecond); failure != q.HTTPX {
+			return reference.Different(q.Case+", for another service", failure, q.HTTPX)
 		}
 		for _, said := range []string{err.Error(), fmt.Sprintf("%+v %#v", err, err), fmt.Sprint(bot), fmt.Sprintf("%+v", &bot)} {
 			if strings.Contains(said, "made-up") || strings.Contains(said, "127.0.0.1") {
@@ -167,14 +170,18 @@ func TestAFailureIsNamedAsPythonNamesItAndSaysNothingOfTheToken(t *testing.T) {
 		}
 		return nil
 	})
-	if _, err := (Bot{Token: "a\x7fmade-up", API: "http://127.0.0.1:1"}).Write(t.Context(), "hello", time.Second); err == nil || strings.Contains(err.Error(), "made-up") {
+	impossible := Bot{Token: "a\x7fmade-up", API: "http://127.0.0.1:1"}
+	if _, err := impossible.Write(t.Context(), "hello", time.Second); err == nil || strings.Contains(err.Error(), "made-up") {
 		t.Errorf("a token no address can hold: %v", err)
+	}
+	if failure := impossible.writeDirectly(t.Context(), "hello", time.Second); failure != "InvalidURL" {
+		t.Errorf("a token no address can hold, for another service: %s", failure)
 	}
 }
 
 func TestAConnectionThatIsNotMadeInTimeIsNamedSo(t *testing.T) {
 	late := &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
-	if got := *unreachable(late, false); got != (Unreachable{"ConnectTimeout", "ConnectTimeout"}) {
+	if got := *unreachable(late, false); got != (Unreachable{"ConnectTimeout"}) {
 		t.Errorf("%+v", got)
 	}
 }
