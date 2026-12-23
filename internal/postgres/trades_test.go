@@ -26,7 +26,7 @@ func TestTheTradesTablesBesidePython(t *testing.T) {
 			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
 			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
-			b.recordLoss, b.pause, b.pause, b.resume, b.readRisk,
+			b.recordLoss, b.pause, b.pause, b.pause, b.halfPaused, b.resume, b.readRisk,
 			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.recordRequest, b.readRequests,
 			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld,
 		)()
@@ -34,14 +34,11 @@ func TestTheTradesTablesBesidePython(t *testing.T) {
 }
 
 // grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be; and, once in a
-// while, takes off half of a pause, or leaves a position that has ended with another status than its end's.
+// while, leaves a position that has ended with another status than its end's.
 func (b *beside) grownOld() {
 	b.both("UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE account_balance_history SET recorded_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE trade_risk_state SET value_time = '2026-01-05T10:00:00Z' WHERE key = 'entries_resumed_at'")
-	if b.IntN(3) == 0 {
-		b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
-	}
 	if b.IntN(3) == 0 {
 		b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id LIKE '%7'")
 	}
@@ -211,6 +208,11 @@ func (b *beside) pause() {
 		b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
 	}
 	b.readRisk()
+}
+
+// halfPaused leaves who paused without the pause.
+func (b *beside) halfPaused() {
+	b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
 }
 
 func (b *beside) resume() {
