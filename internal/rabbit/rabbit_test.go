@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,16 +14,24 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	amqp "github.com/rabbitmq/amqp091-go"
 
 	"github.com/IOITI/wata/internal/config"
 )
 
-// line is the way to RabbitMQ, which a test can cut.
+// line is the way to RabbitMQ, which a test can cut or stop.
 type line struct {
 	server Server
 	said   *bytes.Buffer
+	// silentAfter is how many frames of RabbitMQ's reach a connection made from now on, all of them when negative: a
+	// server that hangs after so many answers.
+	silentAfter atomic.Int64
+	// deaf is a server that reads no more, as RabbitMQ does with those who publish when it is short of memory.
+	deaf atomic.Bool
 
 	mutex sync.Mutex
 	open  []net.Conn
@@ -47,6 +57,7 @@ func newLine(t *testing.T) *line {
 		t.Fatal(err)
 	}
 	l := &line{said: &bytes.Buffer{}}
+	l.silentAfter.Store(-1)
 	l.server = Server{Host: listener.Addr().String(), User: user, Password: password, Log: slog.New(slog.NewTextHandler(l, nil))}
 	t.Cleanup(func() {
 		_ = listener.Close()
@@ -66,15 +77,50 @@ func newLine(t *testing.T) *line {
 			l.mutex.Lock()
 			l.open = append(l.open, client, server)
 			l.mutex.Unlock()
-			for _, way := range [][2]net.Conn{{client, server}, {server, client}} {
-				go func() {
-					_, _ = io.Copy(way[0], way[1])
-					_ = way[0].Close()
-				}()
-			}
+			go l.ask(server, client)
+			go answer(client, server, l.silentAfter.Load())
 		}
 	}()
 	return l
+}
+
+func (l *line) ask(server, client net.Conn) {
+	defer server.Close()
+	for buffer := make([]byte, 1<<16); ; {
+		n, err := client.Read(buffer)
+		if err != nil {
+			return
+		}
+		for l.deaf.Load() {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if _, err := server.Write(buffer[:n]); err != nil {
+			return
+		}
+	}
+}
+
+// answer passes on the first frames of the server's, all of them when negative.
+func answer(client, server net.Conn, frames int64) {
+	defer client.Close()
+	for ; ; frames-- {
+		// A frame is its kind, its channel and its size, then so many bytes and one more.
+		head := make([]byte, 7)
+		if _, err := io.ReadFull(server, head); err != nil {
+			return
+		}
+		rest := make([]byte, binary.BigEndian.Uint32(head[3:])+1)
+		if _, err := io.ReadFull(server, rest); err != nil {
+			return
+		}
+		if frames == 0 {
+			_, _ = io.Copy(io.Discard, server)
+			return
+		}
+		if _, err := client.Write(append(head, rest...)); err != nil {
+			return
+		}
+	}
 }
 
 func (l *line) Write(text []byte) (int, error) {
@@ -102,34 +148,30 @@ func (l *line) log() string {
 func (l *line) queue(t *testing.T, durable bool) Queue {
 	t.Helper()
 	queue := Queue{Name: "wata-test-" + rand.Text(), Durable: durable}
-	t.Cleanup(func() {
-		c, err := l.server.dial(context.Background())
-		if err != nil {
-			return
-		}
-		defer hangUp(c)
-		if ch, err := c.Channel(); err == nil {
-			_, _ = ch.QueueDelete(queue.Name, false, false, false)
-		}
-	})
+	t.Cleanup(func() { _ = l.remove(context.Background(), queue) })
 	return queue
+}
+
+func (l *line) remove(ctx context.Context, queue Queue) error {
+	c, err := l.server.connect(ctx, func(ch *amqp.Channel) error {
+		_, err := ch.QueueDelete(queue.Name, false, false, false)
+		return err
+	})
+	c.hangUp()
+	return err
 }
 
 func (l *line) waiting(t *testing.T, queue Queue) int {
 	t.Helper()
-	c, err := l.server.dial(t.Context())
+	var state amqp.Queue
+	c, err := l.server.connect(t.Context(), func(ch *amqp.Channel) (err error) {
+		state, err = ch.QueueDeclarePassive(queue.Name, queue.Durable, false, false, false, nil)
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer hangUp(c)
-	ch, err := c.Channel()
-	if err != nil {
-		t.Fatal(err)
-	}
-	state, err := ch.QueueDeclarePassive(queue.Name, queue.Durable, false, false, false, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	c.hangUp()
 	return state.Messages
 }
 
@@ -173,9 +215,10 @@ func TestMessagesAreTakenInTheirOrderOneAtATime(t *testing.T) {
 	started, goOn, over := make(chan string), make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(over)
-		l.server.Consume(ctx, queue, func(message []byte) {
+		l.server.Consume(ctx, queue, func(message []byte) error {
 			started <- string(message)
 			<-goOn
+			return nil
 		})
 	}()
 	for i := range 3 {
@@ -217,13 +260,14 @@ func TestAConsumerComesBackAndIsGivenAgainWhatWasCutOff(t *testing.T) {
 	defer publisher.Close()
 	messages := make(chan string)
 	first := true
-	go l.server.Consume(t.Context(), queue, func(message []byte) {
+	go l.server.Consume(t.Context(), queue, func(message []byte) error {
 		if first { // lost while it is being handled: its acknowledgement never arrives
 			first = false
 			l.cut()
 			time.Sleep(50 * time.Millisecond)
 		}
 		messages <- string(message)
+		return nil
 	})
 	for _, message := range []string{"a", "b"} {
 		if err := publisher.Publish(within(t, 10*time.Second), []byte(message)); err != nil {
@@ -235,6 +279,66 @@ func TestAConsumerComesBackAndIsGivenAgainWhatWasCutOff(t *testing.T) {
 	}
 	if log := l.log(); strings.Count(log, "cannot be read") != 1 || strings.Count(log, "is read again") != 1 {
 		t.Errorf("said:\n%s", log)
+	}
+}
+
+// Telegram takes no message for now: the ones behind it wait, and none is lost.
+func TestAMessageThatCouldNotBeHandledIsGivenAgainFirst(t *testing.T) {
+	l := newLine(t)
+	queue := l.queue(t, false)
+	publisher := l.server.Publisher(queue)
+	defer publisher.Close()
+	for _, message := range []string{"a", "b"} {
+		if err := publisher.Publish(within(t, 5*time.Second), []byte(message)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	messages, over := make(chan string), make(chan struct{})
+	go func() {
+		defer close(over)
+		refusals := 2
+		l.server.Consume(ctx, queue, func(message []byte) error {
+			messages <- string(message)
+			if refusals--; refusals >= 0 {
+				return errors.New("too many requests")
+			}
+			return nil
+		})
+	}()
+	if got := next(t, messages, 4); !slices.Equal(got, []string{"a", "a", "a", "b"}) {
+		t.Errorf("handed over: %q", got)
+	}
+	stop()
+	<-over
+	if n := l.waiting(t, queue); n != 0 {
+		t.Errorf("%d messages wait in the queue once both are handled", n)
+	}
+	if log := l.log(); log != "" {
+		t.Errorf("a message given back is no connection lost, and it was said:\n%s", log)
+	}
+}
+
+func TestAQueueDeletedUnderItsReaderIsMadeAgain(t *testing.T) {
+	l := newLine(t)
+	queue := l.queue(t, true)
+	messages := make(chan string)
+	go l.server.Consume(t.Context(), queue, func(message []byte) error {
+		messages <- string(message)
+		return nil
+	})
+	for i := range 2 {
+		publisher := l.server.Publisher(queue)
+		if err := publisher.Publish(within(t, 5*time.Second), fmt.Append(nil, i)); err != nil {
+			t.Fatal(err)
+		}
+		publisher.Close()
+		if got := next(t, messages, 1)[0]; got != fmt.Sprint(i) {
+			t.Errorf("handed over: %q", got)
+		}
+		if err := l.remove(within(t, 5*time.Second), queue); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -303,6 +407,101 @@ func TestWhatCannotBeSentIsSaidInTime(t *testing.T) {
 			t.Errorf("%s: said after %v", name, took)
 		}
 	}
+}
+
+// soon fails when what was given 300 ms took much longer.
+func soon(t *testing.T, what string, do func()) {
+	t.Helper()
+	began := time.Now()
+	do()
+	if took := time.Since(began); took > 2*time.Second {
+		t.Errorf("%s: over after %v", what, took)
+	}
+}
+
+// RabbitMQ hangs after none of its answers, after one, and so on to the last of them: the message taken, or the first one
+// handed over.
+func TestNothingWaitsLongerThanItMayWhereverRabbitMQHangs(t *testing.T) {
+	for answers := range 7 {
+		t.Run(fmt.Sprintf("after %d answers", answers), func(t *testing.T) {
+			t.Parallel()
+			l := newLine(t)
+			queue := l.queue(t, true)
+			l.silentAfter.Store(int64(answers))
+			defer l.silentAfter.Store(-1)
+			publisher, sender := l.server.Publisher(queue), l.server.Broadcaster()
+			soon(t, "a message", func() {
+				if err := publisher.Publish(within(t, 300*time.Millisecond), []byte("{}")); !errors.Is(err, context.DeadlineExceeded) {
+					t.Errorf("a message: %v", err)
+				}
+			})
+			soon(t, "closing after a message", publisher.Close)
+			if answers < 5 { // a price waits for no answer of its own
+				soon(t, "a price", func() {
+					if err := sender.Send(within(t, 300*time.Millisecond), "quote.US100", []byte("{}"), time.Second); !errors.Is(err, context.DeadlineExceeded) {
+						t.Errorf("a price: %v", err)
+					}
+				})
+			}
+			soon(t, "closing after a price", sender.Close)
+			// Stopped, and not out of time: Docker's stop.
+			for what, read := range map[string]func(context.Context){
+				"a queue's reader":   func(ctx context.Context) { l.server.Consume(ctx, queue, func([]byte) error { return nil }) },
+				"the prices' reader": func(ctx context.Context) { l.server.Listen(ctx, "#", 50, func([]byte) {}) },
+			} {
+				ctx, stop := context.WithCancel(t.Context())
+				time.AfterFunc(300*time.Millisecond, stop)
+				soon(t, what, func() { read(ctx) })
+			}
+		})
+	}
+}
+
+func TestAServerThatReadsNoMoreHoldsNobody(t *testing.T) {
+	l := newLine(t)
+	sender := l.server.Broadcaster()
+	defer sender.Close()
+	price := bytes.Repeat([]byte("9"), 1<<20)
+	if err := sender.Send(within(t, 5*time.Second), "quote.US100", price, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	l.deaf.Store(true)
+	soon(t, "prices to a server that reads none", func() {
+		ctx := within(t, 300*time.Millisecond)
+		for range 100 { // what the system holds of them is soon full
+			if err := sender.Send(ctx, "quote.US100", price, time.Second); err != nil {
+				if !errors.Is(err, context.DeadlineExceeded) {
+					t.Error(err)
+				}
+				return
+			}
+		}
+		t.Error("a hundred prices of 1 MB were sent to nobody")
+	})
+	l.deaf.Store(false)
+	if err := sender.Send(within(t, 5*time.Second), "quote.US100", []byte("1"), time.Second); err != nil {
+		t.Errorf("once it reads again: %v", err)
+	}
+}
+
+func TestAnOpeningThatHangsIsBegunAgain(t *testing.T) {
+	l := newLine(t)
+	queue := l.queue(t, true)
+	publisher := l.server.Publisher(queue)
+	defer publisher.Close()
+	if err := publisher.Publish(within(t, 5*time.Second), []byte("a")); err != nil {
+		t.Fatal(err)
+	}
+	l.server.openWithin = 500 * time.Millisecond
+	l.silentAfter.Store(4)
+	messages := make(chan string)
+	go l.server.Consume(t.Context(), queue, func(message []byte) error {
+		messages <- string(message)
+		return nil
+	})
+	time.Sleep(100 * time.Millisecond) // it hangs meanwhile
+	l.silentAfter.Store(-1)
+	next(t, messages, 1)
 }
 
 func TestALoginRefusedIsSaid(t *testing.T) {

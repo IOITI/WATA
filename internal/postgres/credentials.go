@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,7 +13,9 @@ import (
 // The credentials: a sealed envelope for each, and what each service last saw when it used one. No query gives a value,
 // which only a reader's key opens (package vault).
 
-// SealedCredentials are the envelopes of the names asked that have a row, by name: none while the table is not made.
+// SealedCredentials are the envelopes of the names asked that have a row, by name: none while the table is not made. A row
+// that holds something else gives an empty envelope, which opens for nobody and holds back none of the others. An error
+// says its Kind alone.
 func (db *DB) SealedCredentials(ctx context.Context, names []string) (map[string]*pyjson.Object, error) {
 	type sealed struct{ name, envelope string }
 	rows, err := all(ctx, db, func(row pgx.CollectableRow) (one sealed, err error) {
@@ -25,17 +26,14 @@ func (db *DB) SealedCredentials(ctx context.Context, names []string) (map[string
 		return nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, &said{Kind(err), err}
 	}
 	found := make(map[string]*pyjson.Object, len(rows))
 	for _, one := range rows {
-		value, err := pyjson.UnmarshalString(one.envelope)
-		if err != nil {
-			return nil, err
-		}
+		value, _ := pyjson.UnmarshalString(one.envelope)
 		envelope, is := value.(*pyjson.Object)
 		if !is {
-			return nil, fmt.Errorf("the row of %s holds no envelope", one.name)
+			envelope = &pyjson.Object{}
 		}
 		found[one.name] = envelope
 	}

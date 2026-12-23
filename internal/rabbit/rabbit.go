@@ -6,6 +6,7 @@
 package rabbit
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -38,8 +39,8 @@ const prices = "wata.prices"
 
 const (
 	defaultPort = "5672"
-	// handshakeTimeout is how long RabbitMQ has to take a connection.
-	handshakeTimeout = 10 * time.Second
+	// openTimeout is how long RabbitMQ has to take a connection and to make what is asked on it.
+	openTimeout = 10 * time.Second
 	// A connection is known to be lost after two of these without a word.
 	heartbeat    = 10 * time.Second
 	closeTimeout = 2 * time.Second
@@ -50,6 +51,8 @@ type Server struct {
 	Host           string // its name, with its port unless it is the usual one
 	User, Password string
 	Log            *slog.Logger
+
+	openWithin time.Duration // openTimeout when 0; a test has less time
 }
 
 // FromConfig is the one the configuration names.
@@ -62,33 +65,74 @@ func FromConfig(c *config.Config, log *slog.Logger) Server {
 	}
 }
 
-func (s Server) dial(ctx context.Context) (*amqp.Connection, error) {
+// link is an open connection to RabbitMQ, with its one channel.
+//
+// The library knows no context: it waits for RabbitMQ's answer as long as the connection lives. So the wire under it is
+// kept here, to be cut when an answer has waited long enough.
+type link struct {
+	connection *amqp.Connection
+	channel    *amqp.Channel
+	wire       net.Conn
+}
+
+// connect opens a link, on whose channel ready makes what is needed: all of it before ctx ends, and within openTimeout.
+func (s Server) connect(ctx context.Context, ready func(*amqp.Channel) error) (*link, error) {
+	ctx, cancel := context.WithTimeout(ctx, cmp.Or(s.openWithin, openTimeout))
+	defer cancel()
 	host, port, err := net.SplitHostPort(s.Host)
 	if err != nil {
 		host, port = s.Host, defaultPort
 	}
-	return amqp.DialConfig("amqp://"+net.JoinHostPort(host, port)+"/", amqp.Config{
-		SASL:      []amqp.Authentication{&amqp.PlainAuth{Username: s.User, Password: s.Password}},
-		Vhost:     "/",
-		Heartbeat: heartbeat,
-		Dial: func(network, address string) (net.Conn, error) {
-			ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
-			defer cancel()
-			c, err := (&net.Dialer{}).DialContext(ctx, network, address)
-			if err != nil {
-				return nil, err
-			}
-			// Of the handshake that follows; the library takes it away once it is over.
-			deadline, _ := ctx.Deadline()
-			return c, c.SetDeadline(deadline)
-		},
+	address := net.JoinHostPort(host, port)
+	wire, err := (&net.Dialer{}).DialContext(ctx, "tcp", address)
+	if err != nil {
+		return nil, err
+	}
+	l := &link{wire: wire}
+	err = l.during(ctx, func() (err error) {
+		l.connection, err = amqp.DialConfig("amqp://"+address+"/", amqp.Config{
+			SASL:      []amqp.Authentication{&amqp.PlainAuth{Username: s.User, Password: s.Password}},
+			Vhost:     "/",
+			Heartbeat: heartbeat,
+			Dial:      func(string, string) (net.Conn, error) { return wire, nil },
+		})
+		if err != nil {
+			return err
+		}
+		if l.channel, err = l.connection.Channel(); err != nil {
+			return err
+		}
+		return ready(l.channel)
 	})
+	if err != nil {
+		go l.hangUp() // which nothing has to wait for
+		return nil, err
+	}
+	return l, nil
 }
 
-func hangUp(c *amqp.Connection) {
-	if c != nil {
-		_ = c.CloseDeadline(time.Now().Add(closeTimeout))
+// during runs do, which waits for RabbitMQ, until ctx ends: the link is cut then, and do fails.
+func (l *link) during(ctx context.Context, do func() error) error {
+	over := context.AfterFunc(ctx, l.cut)
+	err := do()
+	if !over() && err != nil {
+		return ctx.Err()
 	}
+	return err
+}
+
+func (l *link) cut() { _ = l.wire.Close() }
+
+// hangUp closes a link as RabbitMQ expects it, and cuts it if that takes longer than closeTimeout.
+func (l *link) hangUp() {
+	if l == nil {
+		return
+	}
+	defer time.AfterFunc(closeTimeout, l.cut).Stop()
+	if l.connection != nil {
+		_ = l.connection.Close()
+	}
+	l.cut()
 }
 
 func declare(ch *amqp.Channel, queue Queue) error {
@@ -100,10 +144,8 @@ func declare(ch *amqp.Channel, queue Queue) error {
 type Publisher struct {
 	server Server
 	queue  Queue
-	turn   chan struct{} // held by the one that publishes, with what follows
-
-	connection *amqp.Connection
-	channel    *amqp.Channel
+	turn   chan struct{} // held by the one that publishes, with the link
+	link   *link
 }
 
 // Publisher makes one. It connects at its first message.
@@ -120,7 +162,7 @@ func (p *Publisher) Publish(ctx context.Context, message []byte) error {
 	}
 	defer func() { <-p.turn }()
 
-	before := p.channel != nil
+	before := p.link != nil
 	err := p.publish(ctx, message)
 	if err != nil && before && ctx.Err() == nil {
 		// Most likely the connection was lost since the message before this one: once more, on a new one.
@@ -134,99 +176,76 @@ func (p *Publisher) Publish(ctx context.Context, message []byte) error {
 	return nil
 }
 
-func (p *Publisher) publish(ctx context.Context, message []byte) error {
-	if p.channel == nil {
-		if err := p.open(ctx); err != nil {
+func (p *Publisher) publish(ctx context.Context, message []byte) (err error) {
+	if p.link == nil {
+		p.link, err = p.server.connect(ctx, func(ch *amqp.Channel) error {
+			if err := ch.Confirm(false); err != nil {
+				return err
+			}
+			return declare(ch, p.queue)
+		})
+		if err != nil {
 			return err
 		}
 	}
-	confirmation, err := p.channel.PublishWithDeferredConfirm("", p.queue.Name, false, false, amqp.Publishing{Body: message})
-	if err != nil {
+	return p.link.during(ctx, func() error {
+		confirmation, err := p.link.channel.PublishWithDeferredConfirm("", p.queue.Name, false, false, amqp.Publishing{Body: message})
+		if err != nil {
+			return err
+		}
+		taken, err := confirmation.WaitContext(ctx)
+		if err == nil && !taken {
+			err = errors.New("the message was not taken")
+		}
 		return err
-	}
-	taken, err := confirmation.WaitContext(ctx)
-	if err == nil && !taken {
-		err = errors.New("the message was not taken")
-	}
-	return err
-}
-
-func (p *Publisher) open(ctx context.Context) (err error) {
-	if p.connection, err = p.server.dial(ctx); err != nil {
-		return err
-	}
-	ch, err := p.connection.Channel()
-	if err != nil {
-		return err
-	}
-	if err := ch.Confirm(false); err != nil {
-		return err
-	}
-	if err := declare(ch, p.queue); err != nil {
-		return err
-	}
-	p.channel = ch
-	return nil
+	})
 }
 
 func (p *Publisher) drop() {
-	go hangUp(p.connection) // which nothing has to wait for
-	p.connection, p.channel = nil, nil
+	go p.link.hangUp() // which nothing has to wait for
+	p.link = nil
 }
 
-// Close closes the connection, once the message being published has its answer.
+// Close closes the connection, once the message being published has its answer or has waited for it long enough.
 func (p *Publisher) Close() {
 	p.turn <- struct{}{}
 	defer func() { <-p.turn }()
-	hangUp(p.connection)
-	p.connection, p.channel = nil, nil
+	p.link.hangUp()
+	p.link = nil
 }
 
 // Broadcaster sends live prices to whoever follows them: none is confirmed, and one that nobody follows is dropped. It
 // is one goroutine's.
 type Broadcaster struct {
-	server     Server
-	connection *amqp.Connection
-	channel    *amqp.Channel
+	server Server
+	link   *link
 }
 
 // Broadcaster makes one. It connects at its first price.
 func (s Server) Broadcaster() *Broadcaster { return &Broadcaster{server: s} }
 
-// Send sends a price under its key, which RabbitMQ keeps for lasts at most. After a failure, the next one connects
-// again: when to try is the caller's.
-func (b *Broadcaster) Send(ctx context.Context, key string, message []byte, lasts time.Duration) error {
-	if b.channel == nil {
-		if err := b.open(ctx); err != nil {
-			b.Close()
+// Send sends a price under its key, which RabbitMQ keeps for lasts at most. ctx says how long that may take: a server
+// that reads no more stops whoever writes to it. After a failure, the next one connects again: when to try is the
+// caller's.
+func (b *Broadcaster) Send(ctx context.Context, key string, message []byte, lasts time.Duration) (err error) {
+	if b.link == nil {
+		if b.link, err = b.server.connect(ctx, declarePrices); err != nil {
 			return err
 		}
 	}
-	err := b.channel.PublishWithContext(ctx, prices, key, false, false, amqp.Publishing{
-		ContentType:  "application/json",
-		DeliveryMode: amqp.Transient,
-		Expiration:   fmt.Sprint(lasts.Milliseconds()),
-		Body:         message,
+	err = b.link.during(ctx, func() error {
+		return b.link.channel.Publish(prices, key, false, false, amqp.Publishing{
+			ContentType:  "application/json",
+			DeliveryMode: amqp.Transient,
+			Expiration:   fmt.Sprint(lasts.Milliseconds()),
+			Body:         message,
+		})
 	})
 	if err != nil {
-		b.Close()
+		go b.link.hangUp()
+		b.link = nil
 	}
 	return err
-}
-
-func (b *Broadcaster) open(ctx context.Context) (err error) {
-	if b.connection, err = b.server.dial(ctx); err != nil {
-		return err
-	}
-	ch, err := b.connection.Channel()
-	if err != nil {
-		return err
-	}
-	if err := declarePrices(ch); err != nil {
-		return err
-	}
-	b.channel = ch
-	return nil
 }
 
 func declarePrices(ch *amqp.Channel) error {
@@ -235,6 +254,6 @@ func declarePrices(ch *amqp.Channel) error {
 
 // Close closes the connection.
 func (b *Broadcaster) Close() {
-	hangUp(b.connection)
-	b.connection, b.channel = nil, nil
+	b.link.hangUp()
+	b.link = nil
 }

@@ -3,6 +3,7 @@ package logging
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -98,6 +99,96 @@ func TestTheFilesTurnAsPythonsDo(t *testing.T) {
 	})
 }
 
+func TestALineIsWrittenEvenWhenTheFilesCannotTurn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.log")
+	out, err := openFile(path, 40, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	content := func(name string) string {
+		read, err := os.ReadFile(path + name)
+		if err != nil {
+			return ""
+		}
+		return string(read)
+	}
+	for i, older := range []string{"the one before\n", "the one before that\n"} {
+		if err := os.WriteFile(fmt.Sprintf("%s.%d", path, i+1), []byte(older), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Nothing can take the name of a folder that holds something.
+	if err := os.MkdirAll(path+".3/held", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	failures := 0
+	for i := range 6 {
+		line := fmt.Sprintf("line %d of nineteen\n", i)
+		n, err := out.Write([]byte(line))
+		if n != len(line) {
+			t.Fatalf("line %d: %d bytes written (%v)", i, n, err)
+		}
+		if err != nil {
+			failures++
+		}
+	}
+	if got := strings.Count(content(""), "\n"); got != 6 {
+		t.Errorf("%d lines of 6 are in the file", got)
+	}
+	if failures != 2 {
+		t.Errorf("tried and said %d times, and not once each time the file grew by its size", failures)
+	}
+	if content(".1") != "the one before\n" || content(".2") != "the one before that\n" {
+		t.Errorf("the files kept moved: %q, %q", content(".1"), content(".2"))
+	}
+
+	if err := os.RemoveAll(path + ".3"); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 2 {
+		if _, err := out.Write([]byte(fmt.Sprintf("line %d, afterwards\n", i))); err != nil {
+			t.Error(err)
+		}
+	}
+	if content(".2") != "the one before\n" || content(".3") != "the one before that\n" || strings.Count(content(".1")+content(""), "\n") != 8 {
+		t.Errorf("once they can turn again: %q, %q, %q, %q", content(""), content(".1"), content(".2"), content(".3"))
+	}
+}
+
+func TestAFileThatCannotBeOpenedIsTriedAgainAtTheNextLine(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "log")
+	out, err := openFile(filepath.Join(folder, "a.log"), 20, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	write := func(line string) error {
+		_, err := out.Write([]byte(line))
+		return err
+	}
+	if err := write("0123456789\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(folder, folder+"-away"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := write("0123456789\n"); err == nil {
+			t.Error("a line is written in a folder that is not there")
+		}
+	}
+	if err := os.Rename(folder+"-away", folder); err != nil {
+		t.Fatal(err)
+	}
+	if err := write("written again\n"); err != nil {
+		t.Error(err)
+	}
+	if content, err := os.ReadFile(filepath.Join(folder, "a.log")); err != nil || !strings.HasSuffix(string(content), "written again\n") {
+		t.Errorf("the file holds %q (%v)", content, err)
+	}
+}
+
 func TestAFileFoundIsGoneOnWith(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.log")
 	for range 2 {
@@ -186,7 +277,69 @@ func TestTheFormatOfALineIsTheConfigurations(t *testing.T) {
 	if got, want := out.String(), "DEBUG % [root] a line (2026-12-23 10:11:12,345)\n"; got != want {
 		t.Errorf("%q, and not %q", got, want)
 	}
-	if _, err := newHandler(&out, &Secrets{}, "%(process)d %(thread)s", slog.LevelDebug); err == nil {
-		t.Error("a field WATA does not write is taken")
+	for format, named := range map[string]string{
+		"%(message)s %(thread)s": "%(thread)s", "%(levelname)-8s %(message)s": "%(levelname)-8s", "%(lineno)d": "%(lineno)d", "100% %(message)s": "%",
+		"%(asctime)s %(message)": "%(message)",
+	} {
+		c := settings(t, t.TempDir())
+		c.Lay("logging.format", format)
+		if err := Check(c); err == nil || !strings.HasSuffix(err.Error(), "and not "+named) {
+			t.Errorf("%s: %v", format, err)
+		}
+		if _, err := Open(c, "wata-trader"); err == nil {
+			t.Errorf("%s: a log is opened, whose lines would show it", format)
+		}
+	}
+	if err := Check(settings(t, t.TempDir())); err != nil {
+		t.Errorf("WATA's own format: %v", err)
+	}
+}
+
+func TestThePasswordOfTheDatabaseIsKeptOutWhateverItHolds(t *testing.T) {
+	for written, meant := range map[string]string{
+		"Made^up|1234": "Made^up|1234", "100%sure-1234": "100%sure-1234", "motdepassé-1234": "motdepassé-1234", "a{b}c d-1234": "a{b}c d-1234",
+		"Made%2Dup%5E1234": "Made-up^1234", "p@ss-word-1234": "p@ss-word-1234", "a:b:c-1234": "a:b:c-1234",
+	} {
+		c := settings(t, t.TempDir())
+		c.Lay("postgresql.dsn", "postgresql://wata:"+written+"@postgres:5432/wata?application_name=a@b")
+		l, err := Open(c, "wata-trader")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range []string{written, meant} {
+			if got := l.Secrets.Redact("said: " + text + "."); got != "said: ***." {
+				t.Errorf("the password written %s: %s", written, got)
+			}
+		}
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	}
+	for _, none := range []string{"", "postgresql://postgres:5432/wata", "postgresql://wata@postgres/wata", "postgresql://h/wata?user=a:b@c", "nothing"} {
+		if got := passwordIn(none); got != "" {
+			t.Errorf("%s holds the password %q", none, got)
+		}
+	}
+}
+
+func TestWhatCannotBeWrittenIsSaidWhereDockerKeepsIt(t *testing.T) {
+	said := filepath.Join(t.TempDir(), "stderr")
+	stderr, err := os.Create(said)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func(was *os.File) { os.Stderr = was }(os.Stderr)
+	os.Stderr = stderr
+	l, err := Open(settings(t, t.TempDir()), "wata-trader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	l.Info("sold, with token=abcdefgh")
+	content, err := os.ReadFile(said)
+	if text := string(content); err != nil || !strings.Contains(text, "already closed") || !strings.HasSuffix(text, "INFO - root - sold, with token=***\n") {
+		t.Errorf("said %q (%v)", text, err)
 	}
 }

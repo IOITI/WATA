@@ -3,15 +3,20 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/postgres"
@@ -100,12 +105,23 @@ func TestTheCredentialsAreReadSealedAndTheirChecksWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := c.Exec(t.Context(), `INSERT INTO credential (name, sealed, readers, set_at) VALUES
-		($1, '{"format": 1, "readers": {}}', '{trader}', now()), ($2, '{"format": 2}', '{admin}', now())`, vault.TelegramBot, vault.WebhookToken); err != nil {
+		($1, '{"format": 1, "readers": {}}', '{trader}', now()), ($2, '{"format": 2}', '{admin}', now()),
+		($3, 'null', '{trader}', now()), ($4, '["no envelope"]', '{trader}', now())`,
+		vault.TelegramBot, vault.WebhookToken, vault.InternalToken, vault.HeartbeatURL); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot, vault.CapitalLogin})
-	if err != nil || len(rows) != 1 || rows[vault.TelegramBot].Get("format") != int64(1) {
+	rows, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot, vault.CapitalLogin, vault.InternalToken, vault.HeartbeatURL})
+	if err != nil || len(rows) != 3 || rows[vault.TelegramBot].Get("format") != int64(1) {
 		t.Errorf("the rows asked: %v, %v", rows, err)
+	}
+	// What is no envelope holds back none of the others, and is refused alone, in Python's words.
+	for _, name := range []string{vault.InternalToken, vault.HeartbeatURL} {
+		if rows[name] == nil {
+			t.Fatalf("the row of %s is taken for none: the credential would be read at its old place", name)
+		}
+		if _, err := vault.Open(name, rows[name], "trader", nil); err == nil || err.Error() != name+" is not sealed as this version of WATA seals" {
+			t.Errorf("the row of %s: %v", name, err)
+		}
 	}
 
 	for _, seen := range []struct {
@@ -209,10 +225,65 @@ func TestThePoolIsTheConfigurations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := db.Ping(t.Context()); err == nil {
-		t.Error("a server that is not there answers")
+	if err := db.Ping(t.Context()); err == nil || strings.Contains(err.Error(), "\n") || !strings.Contains(err.Error(), "127.0.0.1:9") {
+		t.Errorf("a server that is not there answers, or it is said on several lines: %v", err)
 	}
-	if _, err := postgres.FromConfig(c("postgresql://wata:a-secret-pass@[/wata"), log); err == nil || strings.Contains(err.Error(), "a-secret-pass") {
-		t.Errorf("an address that cannot be read: %v", err)
+	if _, err := db.SealedCredentials(t.Context(), []string{vault.TelegramBot}); err == nil || err.Error() != "ConnectionRefusedError" || !errors.Is(err, syscall.ECONNREFUSED) {
+		t.Errorf("the credentials of a server that is not there: %v", err)
+	}
+	for _, dsn := range []string{
+		"postgresql://wata:a-secret/pass@postgres:5432/wata", "postgresql://wata:a-secret#pass/word@postgres/wata", "postgresql://wata:a-secret-pass@[/wata",
+		"postgresql://wata:a-secret-pass@postgres/wata?sslmode=sometimes", "http://wata:a-secret-pass@postgres/wata",
+	} {
+		_, err := postgres.FromConfig(c(dsn), log)
+		if err == nil || !strings.HasPrefix(err.Error(), "postgresql.dsn: ") {
+			t.Errorf("%s: %v", dsn, err)
+		} else if strings.Contains(err.Error(), "secret") {
+			t.Errorf("a password is said: %v", err)
+		}
+		if checked := postgres.Check(c(dsn)); checked == nil || checked.Error() != err.Error() {
+			t.Errorf("%s: refused, and the check says %v", dsn, checked)
+		}
+	}
+	if err := postgres.Check(c("postgresql://wata:100%sure a^b@postgres:5432/wata")); err != nil {
+		t.Errorf("a password Python takes: %v", err)
+	}
+}
+
+func TestWhatWentWrongIsNamedAsPythonNamesIt(t *testing.T) {
+	server := os.Getenv("WATA_TEST_POSTGRES_DSN")
+	for name, one := range map[string]struct {
+		err  error
+		want string
+	}{
+		"a wrong password":   {&pgconn.PgError{Code: "28P01", Message: "password authentication failed"}, "InvalidPasswordError"},
+		"starting":           {fmt.Errorf("asked: %w", &pgconn.PgError{Code: "57P03"}), "CannotConnectNowError"},
+		"another refusal":    {&pgconn.PgError{Code: "22012", Message: "division by zero"}, "division by zero"},
+		"no such name":       {&net.DNSError{Name: "postgres", IsNotFound: true}, "gaierror"},
+		"a name in no time":  {&net.DNSError{Name: "postgres", IsTimeout: true}, "gaierror"},
+		"cut":                {&net.OpError{Op: "read", Err: os.NewSyscallError("read", syscall.ECONNRESET)}, "ConnectionResetError"},
+		"too long":           {fmt.Errorf("asked: %w", context.DeadlineExceeded), "TimeoutError"},
+		"an answer too long": {&net.OpError{Op: "read", Err: os.ErrDeadlineExceeded}, "TimeoutError"},
+		"anything else":      {errors.New("on two\n\tlines"), "on two lines"},
+	} {
+		if got := postgres.Kind(one.err); got != one.want {
+			t.Errorf("%s: %s, and not %s", name, got, one.want)
+		}
+	}
+	if server == "" {
+		return
+	}
+	at, err := url.Parse(server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at.Path = "/no_such_database"
+	db, err := postgres.Open(at.String(), postgres.Options{Max: 1}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if got := postgres.Kind(db.Ping(t.Context())); got != "InvalidCatalogNameError" {
+		t.Errorf("a database that is not there: %s", got)
 	}
 }

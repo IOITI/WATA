@@ -23,7 +23,7 @@ type file struct {
 	path    string
 	largest int64
 	kept    int
-	open    *os.File
+	open    *os.File // nil until the next line opens it
 	size    int64
 }
 
@@ -32,39 +32,50 @@ func openFile(path string, largest int64, kept int) (*file, error) {
 		return nil, err
 	}
 	f := &file{path: path, largest: largest, kept: kept}
-	return f, f.reopen()
+	return f, f.begin()
 }
 
-func (f *file) reopen() (err error) {
-	if f.open, err = os.OpenFile(f.path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644); err != nil {
-		return err
-	}
-	about, err := f.open.Stat()
+// begin opens the file to write at its end.
+func (f *file) begin() error {
+	out, err := os.OpenFile(f.path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}
-	f.size = about.Size()
+	about, err := out.Stat()
+	if err != nil {
+		_ = out.Close()
+		return err
+	}
+	f.open, f.size = out, about.Size()
 	return nil
 }
 
-// Write adds one line, its newline included.
+// Write adds one line, its newline included. When the files cannot turn, the line is added to the one there is, past
+// its size, and the error says why they cannot.
 func (f *file) Write(line []byte) (int, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	if f.size > 0 && f.size+int64(utf8.RuneCount(line)) >= f.largest {
-		if err := f.rotate(); err != nil {
-			return 0, err
+	var stuck error
+	if f.open != nil && f.size > 0 && f.size+int64(utf8.RuneCount(line)) >= f.largest {
+		stuck = f.turn()
+	}
+	if f.open == nil {
+		if err := f.begin(); err != nil {
+			return 0, errors.Join(stuck, err)
+		}
+		if stuck != nil {
+			f.size = 0 // tried again after as much, and not at each line: every try moves the files kept
 		}
 	}
 	n, err := f.open.Write(line)
 	f.size += int64(n)
-	return n, err
+	return n, errors.Join(stuck, err)
 }
 
-func (f *file) rotate() error {
-	if err := f.open.Close(); err != nil {
-		return err
-	}
+// turn closes the file and gives each one the name after its own, the first being free then.
+func (f *file) turn() error {
+	err := f.open.Close()
+	f.open = nil
 	name := func(i int) string {
 		if i == 0 {
 			return f.path
@@ -72,16 +83,19 @@ func (f *file) rotate() error {
 		return fmt.Sprintf("%s.%d", f.path, i)
 	}
 	for i := f.kept - 1; i >= 0; i-- {
-		if err := os.Rename(name(i), name(i+1)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
+		if moved := os.Rename(name(i), name(i+1)); moved != nil && !errors.Is(moved, fs.ErrNotExist) {
+			return errors.Join(err, moved)
 		}
 	}
-	return f.reopen()
+	return err
 }
 
 // Close closes the file: nothing more is written.
 func (f *file) Close() error {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	if f.open == nil {
+		return nil
+	}
 	return f.open.Close()
 }

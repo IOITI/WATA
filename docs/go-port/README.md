@@ -67,6 +67,9 @@ its Python version, ordering nothing. `watadeploy runtime <container> go` switch
 - The scheduler does its daily jobs once on the Saturday before the autumn clock change; Python's library does them
   twice, an hour apart.
 - A secret stuck to an accented letter is masked in the logs; Python takes the letter for a part of the word.
+- `logging.format` holds the four fields WATA's lines are read by, written whole (`%(levelname)s`), and no other: a
+  configuration with another is refused before a switch, by `watactl check-config`.
+- A log whose files cannot turn goes on in the one there is, past its size, and says why on stderr; Python loses the line.
 - After a loss, RabbitMQ is tried again after 1, 2, then 5 s, instead of 5 s each time.
 - The web server writes each line of its log once; its Python entry loads itself a second time and writes it twice.
 - JSON is read as UTF-8 alone, and dates in the forms WATA writes: Python also guesses UTF-16 and takes rarer ISO forms.

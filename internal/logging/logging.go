@@ -13,13 +13,14 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net/url"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -62,10 +63,9 @@ func Open(c *config.Config, application string) (*Log, error) {
 	for _, path := range configSecrets {
 		secrets.Register(path, c.Text(path, ""))
 	}
-	if dsn, err := url.Parse(c.Text("postgresql.dsn", "")); err == nil && dsn.User != nil {
-		password, _ := dsn.User.Password()
-		secrets.Register("postgresql.password", password)
-	}
+	password := passwordIn(c.Text("postgresql.dsn", ""))
+	secrets.Register("postgresql.password", password)
+	secrets.Register("postgresql.password, its escapes taken away", pytext.Unquote(password))
 	handler, err := newHandler(out, secrets, c.Text("logging.format", config.DefaultLogFormat), level(c.Text("logging.level", "INFO")))
 	if err != nil {
 		return nil, err
@@ -73,6 +73,23 @@ func Open(c *config.Config, application string) (*Log, error) {
 	l := &Log{Logger: slog.New(handler), Secrets: secrets, file: out}
 	l.Info(fmt.Sprintf("-------------------------------- Started %s application", application))
 	return l, nil
+}
+
+// Check says why Open would refuse a configuration that passed its own checks.
+func Check(c *config.Config) error {
+	_, err := partsOf(c.Text("logging.format", config.DefaultLogFormat))
+	return err
+}
+
+// passwordIn is the password of an address, as it is written there. It is cut out as Python's urlsplit does it: Go's
+// url.Parse refuses the whole address for a ^ in it, or a % that escapes nothing.
+func passwordIn(address string) string {
+	_, authority, _ := strings.Cut(address, "://")
+	if end := strings.IndexAny(authority, "/?#"); end >= 0 {
+		authority = authority[:end]
+	}
+	_, password, _ := strings.Cut(authority[:max(strings.LastIndex(authority, "@"), 0)], ":")
+	return password
 }
 
 func level(name string) slog.Level {
@@ -120,28 +137,34 @@ type part struct {
 	text  string
 }
 
-var fields = regexp.MustCompile(`%\((\w+)\)s|%%`)
+var fields = regexp.MustCompile(`%\((asctime|levelname|name|message)\)s|%%`)
 
-// newHandler reads Python's format of a line, of which it knows the four fields WATA's holds.
-func newHandler(out io.Writer, secrets *Secrets, format string, least slog.Level) (*handler, error) {
-	h := &handler{out: out, secrets: secrets, least: least, name: "root"}
+// partsOf reads Python's format of a line. It knows the four fields that WATA's lines are read by, written whole, and
+// refuses any other: %(lineno)d, %(levelname)-8s.
+func partsOf(format string) ([]part, error) {
+	var parts []part
 	end := 0
-	for _, at := range fields.FindAllStringSubmatchIndex(format, -1) {
-		h.line = append(h.line, part{text: format[end:at[0]]})
-		end = at[1]
-		if at[2] < 0 {
-			h.line = append(h.line, part{text: "%"})
-			continue
+	for _, at := range append(fields.FindAllStringSubmatchIndex(format, -1), []int{len(format), len(format), -1, -1}) {
+		between := format[end:at[0]]
+		if i := strings.Index(between, "%"); i >= 0 {
+			return nil, fmt.Errorf("logging.format: WATA in Go writes %%(asctime)s, %%(levelname)s, %%(name)s and %%(message)s alone, and not %s",
+				pytext.Head(strings.TrimSpace(between[i:]), 20))
 		}
-		switch field := format[at[2]:at[3]]; field {
-		case "asctime", "levelname", "name", "message":
-			h.line = append(h.line, part{field: field})
-		default:
-			return nil, fmt.Errorf("logging.format: %%(%s)s is not a field WATA writes (asctime, levelname, name, message)", field)
+		parts = append(parts, part{text: between})
+		end = at[1]
+		switch {
+		case at[2] >= 0:
+			parts = append(parts, part{field: format[at[2]:at[3]]})
+		case at[0] < at[1]:
+			parts = append(parts, part{text: "%"})
 		}
 	}
-	h.line = append(h.line, part{text: format[end:]})
-	return h, nil
+	return parts, nil
+}
+
+func newHandler(out io.Writer, secrets *Secrets, format string, least slog.Level) (*handler, error) {
+	parts, err := partsOf(format)
+	return &handler{out: out, secrets: secrets, least: least, name: "root", line: parts}, err
 }
 
 func (h *handler) Enabled(_ context.Context, of slog.Level) bool { return of >= h.least }
@@ -189,6 +212,10 @@ func (h *handler) Handle(_ context.Context, record slog.Record) error {
 		}
 	}
 	_, err := h.out.Write(append(line, '\n'))
+	if err != nil {
+		// Where Python says it too, and Docker keeps it: slog drops what is returned here.
+		fmt.Fprintf(os.Stderr, "The log could not be written as it should (%s): %s\n", strings.ReplaceAll(err.Error(), "\n", "; "), line)
+	}
 	return err
 }
 

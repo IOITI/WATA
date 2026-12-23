@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -133,8 +134,8 @@ func field(of *pyjson.Object, key string) ([]byte, error) {
 	if !is {
 		return nil, unreadable("a field of the envelope is not text")
 	}
-	raw, err := base64.StdEncoding.Strict().DecodeString(text)
-	if err != nil {
+	raw, err := base64.StdEncoding.DecodeString(text)
+	if err != nil || strings.ContainsAny(text, "\r\n") { // the ends of a line, which Go passes over and Python refuses
 		return nil, unreadable("a field of the envelope is not base64")
 	}
 	return raw, nil

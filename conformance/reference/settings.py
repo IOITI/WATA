@@ -1,10 +1,12 @@
 """What ``internal/config`` must refuse, and in which words: config.json changed one or two values at a time."""
 
 import copy
+import inspect
 import json
 import logging
 import os
 import tempfile
+from unittest import mock
 
 from conformance.reference import ROOT, answers
 
@@ -146,6 +148,24 @@ def at_random(draw, config: dict):
         value = draw.choice(usual) if usual and draw.random() < 0.5 else draw.choice(ANYTHING)
         changes.append([path, value, not path[-1].isdigit() and draw.random() < 0.15])
     return changes
+
+
+@answers("internal/postgres", "addresses", count=200)
+def addresses(draw, count):
+    """What asyncpg reads of postgresql.dsn, whose password is written there as it is, or escaped."""
+    from asyncpg import connect_utils
+
+    letters = ("a", "B", "7", "%", "%4", "%41", "%zz", "%40", "%2F", "%C3%A9", "%E2%82", " ", "^", "|", "{", "}", "+", "$", "&", "=", ";", ",", "!", "'", '"', "\\", ":", "é", "~")
+    for _ in range(count):
+        user, password = ("".join(draw.choice(letters) for _ in range(draw.randint(0, most))) for most in (3, 9))
+        login = draw.choice((f"wata:{password}@", f"wata:{password}@", f"{user.replace(':', '')}:{password}@", "wata@", "wata:@", ""))
+        dsn = f"postgres{draw.choice(('', 'ql'))}://{login}{draw.choice(('postgres', '10.0.0.7'))}{draw.choice(('', ':5432', ':6432'))}{draw.choice(('/wata', '/w%20ata', '/'))}"
+        dsn += draw.choice(("", "", "?sslmode=disable", "?application_name=a@b"))
+        asked = dict.fromkeys(inspect.signature(connect_utils._parse_connect_dsn_and_args).parameters)
+        with mock.patch.dict(os.environ, {"PGUSER": "of-the-system", "PGPASSFILE": "/no/such/file"}):
+            found, params = connect_utils._parse_connect_dsn_and_args(**{**asked, "dsn": dsn})
+        (host, port), = found
+        yield {"dsn": dsn, "host": host, "port": port, "user": params.user, "password": params.password or "", "database": params.database}
 
 
 @answers(PACKAGE, "refusals", count=300)

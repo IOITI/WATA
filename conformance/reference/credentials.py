@@ -76,6 +76,23 @@ def sealed(draw, count):
             yield {**case, "error": str(e)}
 
 
+@answers(PACKAGE, "encoded", count=80)
+def encoded(draw, count):
+    """The base64 of an envelope's fields, as it is or spoilt: the bytes read, or none when it is refused."""
+    for _ in range(count):
+        text = base64.b64encode(drawn(draw, draw.randint(0, 9))).decode()
+        at = draw.randint(0, len(text))
+        text = draw.choice((
+            text, text, f"{text[:at]}{draw.choice((chr(10), chr(13), ' ', '-', '=', 'é'))}{text[at:]}", text.rstrip("="), text[:-1],
+            # Its last bits, which no byte takes: written as 0, and read whatever they are.
+            f"{text[:-3]}{draw.choice('BCDfgh')}==" if text.endswith("==") else text,
+        ))
+        try:
+            yield {"text": text, "hex": base64.b64decode(text, validate=True).hex()}
+        except ValueError:
+            yield {"text": text, "hex": None}
+
+
 @answers(PACKAGE, "checked", count=400)
 def checked(draw, count):
     from src.vault import credentials

@@ -7,8 +7,11 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +22,7 @@ import (
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pytext"
 )
 
 const (
@@ -49,9 +53,9 @@ type DB struct {
 
 // Open makes a pool. It does not wait for the server, which may start later: Ping does.
 func Open(dsn string, o Options, log *slog.Logger) (*DB, error) {
-	settings, err := pgxpool.ParseConfig(dsn)
+	settings, err := settingsOf(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("postgresql.dsn: %w", err)
+		return nil, err
 	}
 	settings.MinConns, settings.MaxConns = int32(o.Min), int32(max(o.Max, 1))
 	settings.MaxConnIdleTime = idleTimeout
@@ -74,6 +78,31 @@ func Open(dsn string, o Options, log *slog.Logger) (*DB, error) {
 	return &DB{pool: pool, log: logging.Named(log, "src.database.postgres")}, nil
 }
 
+// settingsOf reads an address as asyncpg does, for the login: a password may stand there as it is, with a space in it or
+// a % that escapes nothing, which pgx refuses.
+func settingsOf(dsn string) (*pgxpool.Config, error) {
+	scheme, address, _ := strings.Cut(dsn, "://")
+	end := strings.IndexAny(address, "@/?#")
+	hasLogin := end >= 0 && address[end] == '@'
+	if hasLogin {
+		user, password, _ := strings.Cut(address[:end], ":")
+		login := url.User(pytext.Unquote(user))
+		if password != "" {
+			login = url.UserPassword(pytext.Unquote(user), pytext.Unquote(password))
+		}
+		dsn = scheme + "://" + login.String() + address[end:]
+	}
+	settings, err := pgxpool.ParseConfig(dsn)
+	if err != nil && !hasLogin && strings.Contains(address, "@") {
+		// Read as an address without a login, whose parts are then the password's: pgx's words would quote them.
+		return nil, errors.New("postgresql.dsn: the address cannot be read: in a password, / ? # and @ are written %2F %3F %23 and %40")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("postgresql.dsn: %w", err)
+	}
+	return settings, nil
+}
+
 // readInUTC gives every moment read in UTC, and not in the zone of the machine.
 func readInUTC(types *pgtype.Map) {
 	moment := &pgtype.Type{Name: "timestamptz", OID: pgtype.TimestamptzOID, Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC}}
@@ -81,10 +110,20 @@ func readInUTC(types *pgtype.Map) {
 	types.RegisterType(&pgtype.Type{Name: "_timestamptz", OID: pgtype.TimestamptzArrayOID, Codec: &pgtype.ArrayCodec{ElementType: moment}})
 }
 
+func dsnOf(c *config.Config) string {
+	return c.Text("postgresql.dsn", "postgresql://wata:wata@localhost:5432/wata")
+}
+
+// Check says why FromConfig would refuse a configuration that passed its own checks.
+func Check(c *config.Config) error {
+	_, err := settingsOf(dsnOf(c))
+	return err
+}
+
 // FromConfig makes the pool the configuration describes.
 func FromConfig(c *config.Config, log *slog.Logger) (*DB, error) {
 	return Open(
-		c.Text("postgresql.dsn", "postgresql://wata:wata@localhost:5432/wata"),
+		dsnOf(c),
 		Options{Min: c.Whole("postgresql.pool_min_size", 2), Max: c.Whole("postgresql.pool_max_size", 10)},
 		log,
 	)
@@ -97,7 +136,7 @@ func (db *DB) Close() { db.pool.Close() }
 func (db *DB) Ping(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
-	return db.pool.Ping(ctx)
+	return onALine(db.pool.Ping(ctx))
 }
 
 // exec runs a command, and says how many rows it changed.
@@ -105,7 +144,7 @@ func (db *DB) exec(ctx context.Context, sql string, arguments ...any) (int64, er
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
 	done, err := db.pool.Exec(ctx, sql, arguments...)
-	return done.RowsAffected(), err
+	return done.RowsAffected(), onALine(err)
 }
 
 // all runs a query and reads each of its rows with read.
@@ -114,7 +153,8 @@ func all[T any](ctx context.Context, db *DB, read pgx.RowToFunc[T], sql string, 
 	defer cancel()
 	rows, err := db.pool.Query(ctx, sql, arguments...)
 	if err != nil {
-		return nil, err
+		return nil, onALine(err)
 	}
-	return pgx.CollectRows(rows, read)
+	found, err := pgx.CollectRows(rows, read)
+	return found, onALine(err)
 }

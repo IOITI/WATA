@@ -626,7 +626,7 @@ func checkDirections(at string, given any) error {
 }
 
 func (c *Config) checkTelegram() error {
-	value := c.data.Get("telegram")
+	value := c.Value("telegram")
 	if _, is := value.(*pyjson.Object); value != nil && !is {
 		return errors.New("Config field 'telegram' must be an object")
 	}

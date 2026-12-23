@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -144,6 +145,43 @@ func TestAFileIsReadAndItsValuesFound(t *testing.T) {
 	config.Lay("telegram.chat_id", "4242")
 	if config.Text("telegram.bot_token", "") != "from the database" || config.Text("telegram.chat_id", "") != "4242" {
 		t.Error("a credential laid over the file")
+	}
+}
+
+// The admin lays a credential it reads again while its pages read the configuration: run with -race.
+func TestAValueIsLaidUnderItsReaders(t *testing.T) {
+	config, err := Load(repository + "etc/config_example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := config.Section("telegram")
+	before := section.Get("bot_token")
+	var all sync.WaitGroup
+	for i := range 4 {
+		all.Go(func() {
+			for n := range 200 {
+				config.Lay("telegram.bot_token", fmt.Sprintf("token-%d-%d", i, n))
+				config.Lay(fmt.Sprintf("telegram.made_up_%d.at_%d", i, n), n)
+			}
+		})
+		all.Go(func() {
+			for range 200 {
+				if config.Text("telegram.bot_token", "") == "" || config.Text("trade.config.general.timezone", "") != "Europe/Paris" {
+					t.Error("a value is not there while another is laid")
+				}
+				for range section.All() {
+				}
+			}
+		})
+	}
+	all.Wait()
+	for i := range 4 {
+		if n := config.Section(fmt.Sprintf("telegram.made_up_%d", i)).Len(); n != 200 {
+			t.Errorf("%d values of 200 are there: two laid at once, and one lost", n)
+		}
+	}
+	if section.Get("bot_token") != before {
+		t.Error("what was read before changed since")
 	}
 }
 

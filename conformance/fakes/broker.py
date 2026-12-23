@@ -232,6 +232,9 @@ class Connection:
                 channel.send(amqp.Queue.PurgeOk(count))
             case amqp.Queue.Delete():
                 queue = queues.pop(frame.queue, None)
+                for consumer in queue.consumers if queue else ():
+                    del consumer.channel.consumers[consumer.tag]
+                    consumer.channel.send(amqp.Basic.Cancel(consumer.tag, True))
                 channel.send(amqp.Queue.DeleteOk(len(queue.messages) if queue else 0))
             case amqp.Basic.Qos():
                 channel.prefetch = frame.prefetch_count

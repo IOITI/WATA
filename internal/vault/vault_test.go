@@ -4,12 +4,14 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -113,6 +115,23 @@ func TestWhatPythonSealedOpens(t *testing.T) {
 		}
 		if got := said(t, value, pyjson.Style{SortKeys: true}); got != c.Value {
 			return reference.Different(c.Name+" for the "+c.Role, got, c.Value)
+		}
+		return nil
+	})
+}
+
+func TestAFieldOfAnEnvelopeIsReadAsPythonReadsIt(t *testing.T) {
+	type question struct {
+		Text string  `json:"text"`
+		Hex  *string `json:"hex"`
+	}
+	reference.Each(t, "encoded", func(c question) error {
+		raw, err := field(pyjson.Obj("key", c.Text), "key")
+		if (err == nil) != (c.Hex != nil) || err != nil && err.Error() != "a field of the envelope is not base64" {
+			return reference.Different(strconv.Quote(c.Text), err, c.Hex)
+		}
+		if err == nil && hex.EncodeToString(raw) != *c.Hex {
+			return reference.Different(strconv.Quote(c.Text), hex.EncodeToString(raw), *c.Hex)
 		}
 		return nil
 	})

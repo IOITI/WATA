@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"sync/atomic"
 
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -17,9 +18,10 @@ import (
 // DefaultLogFormat is the format of a log line when logging.format gives none.
 const DefaultLogFormat = "%(asctime)s - %(levelname)s - %(name)s - %(message)s"
 
-// Config is a configuration that passed every check.
+// Config is a configuration that passed every check. It may be read by several goroutines while another lays a value in
+// it. What it gives is not to be changed.
 type Config struct {
-	data *pyjson.Object
+	data atomic.Pointer[pyjson.Object]
 	// Warnings are what the checks found worth saying, and no reason to refuse.
 	Warnings []string
 }
@@ -52,7 +54,8 @@ func Parse(content []byte) (*Config, error) {
 // New checks a configuration already read. It fills in the defaults the services count on (logging.format, the trading
 // timezone), in data itself.
 func New(data *pyjson.Object) (*Config, error) {
-	c := &Config{data: data}
+	c := &Config{}
+	c.data.Store(data)
 	if err := c.check(); err != nil {
 		return nil, err
 	}
@@ -67,7 +70,7 @@ func noAttribute(value any, name string) error {
 
 // lookup gives what is at a dotted path, nil when there is nothing, or fails on a step that is no object.
 func (c *Config) lookup(path string) (any, error) {
-	var value any = c.data
+	var value any = c.data.Load()
 	for key := range strings.SplitSeq(path, ".") {
 		object, is := value.(*pyjson.Object)
 		if !is {
@@ -140,18 +143,21 @@ func (c *Config) Rule(kind string) *pyjson.Object {
 }
 
 // Lay puts a value at a path, in memory only: a credential read from PostgreSQL over the place it had in the file, so
-// that what reads it there reads it as before.
+// that what reads it there reads it as before. Whoever was reading goes on with what it had.
 func (c *Config) Lay(path string, value any) {
-	object := c.data
-	parents := strings.Split(path, ".")
-	last := parents[len(parents)-1]
-	for _, key := range parents[:len(parents)-1] {
-		child, is := object.Get(key).(*pyjson.Object)
-		if !is {
-			child = &pyjson.Object{}
-			object.Set(key, child)
+	for {
+		before := c.data.Load()
+		if c.data.CompareAndSwap(before, laid(before, strings.Split(path, "."), value)) {
+			return
 		}
-		object = child
 	}
-	object.Set(last, value)
+}
+
+// laid is a copy of an object with a value at a path, each object on the way there a copy too.
+func laid(object *pyjson.Object, path []string, value any) *pyjson.Object {
+	if len(path) > 1 {
+		child, _ := object.Get(path[0]).(*pyjson.Object)
+		value = laid(child, path[1:], value)
+	}
+	return object.Clone().Set(path[0], value)
 }

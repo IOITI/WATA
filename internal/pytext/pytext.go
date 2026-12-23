@@ -5,6 +5,7 @@
 package pytext
 
 import (
+	"encoding/hex"
 	"math/big"
 	"strconv"
 	"strings"
@@ -50,6 +51,45 @@ func Strip(text string) string { return strings.TrimFunc(text, IsSpace) }
 
 // Fields is text.split(): what lies between the blanks.
 func Fields(text string) []string { return strings.FieldsFunc(text, IsSpace) }
+
+// Decode is data.decode("utf-8", "replace"): what is no UTF-8 is read as U+FFFD, one for a character that breaks off
+// after a few bytes, where Go counts one for each byte.
+func Decode(data []byte) string {
+	if utf8.Valid(data) {
+		return string(data)
+	}
+	var text strings.Builder
+	for len(data) > 0 {
+		r, size := utf8.DecodeRune(data)
+		if r == utf8.RuneError && size == 1 {
+			for size < len(data) && !utf8.FullRune(data[:size+1]) {
+				size++
+			}
+		}
+		text.WriteRune(r)
+		data = data[size:]
+	}
+	return text.String()
+}
+
+// Unquote is urllib's unquote(text): %41 is A, and a % that escapes nothing stays as it is.
+func Unquote(text string) string {
+	if !strings.Contains(text, "%") {
+		return text
+	}
+	data := make([]byte, 0, len(text))
+	for i := 0; i < len(text); i++ {
+		if text[i] == '%' && i+2 < len(text) {
+			if value, err := hex.DecodeString(text[i+1 : i+3]); err == nil {
+				data = append(data, value[0])
+				i += 2
+				continue
+			}
+		}
+		data = append(data, text[i])
+	}
+	return Decode(data)
+}
 
 // SplitLines is text.splitlines(). Python ends a line at a form feed, at U+2028 and at seven others too.
 func SplitLines(text string) []string {

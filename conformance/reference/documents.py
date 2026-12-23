@@ -128,6 +128,22 @@ def texts(draw, count):
         }
 
 
+@answers(TEXT, "bytes", count=300)
+def read(draw, count):
+    """Bytes read as UTF-8 whatever they are, and a text whose escapes are taken away."""
+    from urllib.parse import unquote
+
+    pieces = [text.encode() for text in LETTERS] + [bytes([byte]) for byte in (0x80, 0xBF, 0xC0, 0xC3, 0xE0, 0xE2, 0xED, 0xF0, 0xF4, 0xF5, 0xFF)]
+    pieces += [b"\xe2\x82", b"\xf0\x9f\x98", b"\xf0\x9f", b"\xed\xa0\x80", b"\xf4\x90\x80\x80", b"\xe0\x80", b"\xef\xbf\xbd", b"%"]
+    for _ in range(count):
+        data = b"".join(draw.choice(pieces) for _ in range(draw.randint(0, 8)))
+        quoted = "".join(
+            draw.choice((f"%{byte:02X}", f"%{byte:02x}", chr(byte) if byte < 0x80 else f"%{byte:02X}", "%", f"%{byte:X}", "é%", "%%", "%zz"))
+            if draw.random() < 0.8 else draw.choice(LETTERS) for byte in data
+        )
+        yield {"hex": data.hex(), "read": data.decode("utf-8", "replace"), "quoted": quoted, "unquoted": unquote(quoted)}
+
+
 @answers(TEXT, "values", count=200)
 def values(draw, count):
     for _ in range(count):

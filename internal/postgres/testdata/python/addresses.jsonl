@@ -1,0 +1,200 @@
+{"dsn": "postgresql://wata:%2F %C3%A9@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "/ \u00e9", "database": "wata"}
+{"dsn": "postgresql://wata:\"%41a=@postgres:5432/", "host": "postgres", "port": 5432, "user": "wata", "password": "\"Aa=", "database": ""}
+{"dsn": "postgresql://wata@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://postgres:5432/w%20ata?sslmode=disable", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:& %41\"{\\;'@postgres:6432/wata", "host": "postgres", "port": 6432, "user": "wata", "password": "& A\"{\\;'", "database": "wata"}
+{"dsn": "postgresql://=\u00e9:%40%41\" ^a%a~@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "=\u00e9", "password": "@A\" ^a%a~", "database": "w ata"}
+{"dsn": "postgresql://wata:%2F7^!:!@postgres:5432/", "host": "postgres", "port": 5432, "user": "wata", "password": "/7^!:!", "database": ""}
+{"dsn": "postgresql://wata:{%C3%A9\u00e9@10.0.0.7:5432/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "{\u00e9\u00e9", "database": ""}
+{"dsn": "postgresql://wata:\"\"B@10.0.0.7/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "\"\"B", "database": "w ata"}
+{"dsn": "postgresql://wata@postgres:6432/w%20ata?sslmode=disable", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:!@10.0.0.7/wata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "!", "database": "wata"}
+{"dsn": "postgres://wata@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata@postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:@postgres/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:\u00e9':\\%C3%A9%41@postgres:6432/w%20ata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "\u00e9':\\\u00e9A", "database": "w ata"}
+{"dsn": "postgres://wata@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://wata:}|%C3%A9%41\u00e9%@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "}|\u00e9A\u00e9%", "database": ""}
+{"dsn": "postgresql://postgres:6432/?application_name=a@b", "host": "postgres", "port": 6432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgres://10.0.0.7:5432/wata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgresql://:@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://:,;!\\@10.0.0.7:6432/w%20ata", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": ",;!\\", "database": "w ata"}
+{"dsn": "postgres://wata@postgres:5432/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:{%40\\;%40%2F$@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "{@\\;@/$", "database": "wata"}
+{"dsn": "postgres://wata@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:%41@postgres:6432/w%20ata", "host": "postgres", "port": 6432, "user": "wata", "password": "A", "database": "w ata"}
+{"dsn": "postgres://10.0.0.7:6432/wata?sslmode=disable", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:%zz@10.0.0.7/wata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "%zz", "database": "wata"}
+{"dsn": "postgres://postgres/?application_name=a@b", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgres://10.0.0.7:5432/", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgres://wata:@postgres:5432/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@10.0.0.7:5432/w%20ata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata@10.0.0.7:6432/wata", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:%40\"!~%zz&@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "@\"!~%zz&", "database": "wata"}
+{"dsn": "postgresql://postgres:5432/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres:// :%40\";,a$='|@postgres:6432/w%20ata?sslmode=disable", "host": "postgres", "port": 6432, "user": " ", "password": "@\";,a$='|", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:!@postgres/", "host": "postgres", "port": 5432, "user": "wata", "password": "!", "database": ""}
+{"dsn": "postgresql://10.0.0.7:5432/wata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://10.0.0.7/?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgres://wata:7%40%4%4a|@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "7@%4J|", "database": ""}
+{"dsn": "postgresql://wata:%C3%A9}%zz^\"@10.0.0.7:5432/wata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "\u00e9}%zz^\"", "database": "wata"}
+{"dsn": "postgresql://wata@10.0.0.7/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata@10.0.0.7:5432/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://$&:%zz%C3%A9%40 !=%41@10.0.0.7:5432/wata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "$&", "password": "%zz\u00e9@ !=A", "database": "wata"}
+{"dsn": "postgres://%41:!%4;a&:\"@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "A", "password": "!%4;a&:\"", "database": ""}
+{"dsn": "postgresql://10.0.0.7/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgres://wata:@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:%40\";=@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "@\";=", "database": ""}
+{"dsn": "postgres://wata:@10.0.0.7:5432/", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata:%40'7'|%4''@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "@'7'|%4''", "database": "wata"}
+{"dsn": "postgresql://wata@postgres/", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://10.0.0.7:5432/?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://wata:'}\"%41\\{{B@10.0.0.7/?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "'}\"A\\{{B", "database": ""}
+{"dsn": "postgres://wata:@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:a@10.0.0.7/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "a", "database": "w ata"}
+{"dsn": "postgres://%C3%A9:=~\u00e9B%41%E2%82%41@postgres:6432/?application_name=a@b", "host": "postgres", "port": 6432, "user": "\u00e9", "password": "=~\u00e9BA\ufffdA", "database": ""}
+{"dsn": "postgres://wata:a^$%B@10.0.0.7:5432/wata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "a^$%B", "database": "wata"}
+{"dsn": "postgres://wata:@10.0.0.7:6432/?sslmode=disable", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata:^%40%E2%82:!\\@postgres/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "^@\ufffd:!\\", "database": "w ata"}
+{"dsn": "postgres://wata:};:@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "};:", "database": "wata"}
+{"dsn": "postgres://wata:@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata@postgres:6432/w%20ata", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:\\%E2%82a=%~^~@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "\\\ufffda=%~^~", "database": "wata"}
+{"dsn": "postgresql://{:7@postgres:6432/wata", "host": "postgres", "port": 6432, "user": "{", "password": "7", "database": "wata"}
+{"dsn": "postgres://10.0.0.7:6432/wata", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://10.0.0.7:6432/?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://wata@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://:{%zz\u00e9|@10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "{%zz\u00e9|", "database": ""}
+{"dsn": "postgres://wata:@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://postgres/w%20ata?sslmode=disable", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://postgres:6432/?sslmode=disable", "host": "postgres", "port": 6432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://postgres:6432/wata?sslmode=disable", "host": "postgres", "port": 6432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgresql:// :&@10.0.0.7:5432/wata", "host": "10.0.0.7", "port": 5432, "user": " ", "password": "&", "database": "wata"}
+{"dsn": "postgres://wata:|\u00e9+@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "|\u00e9+", "database": "wata"}
+{"dsn": "postgres://postgres:5432/", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://%E2%82:;,}:B!@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "\ufffd", "password": ";,}:B!", "database": "w ata"}
+{"dsn": "postgresql://wata:'%2F!%40%2F}}@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "'/!@/}}", "database": ""}
+{"dsn": "postgres://%C3%A9%E2%82:%zz$,%@10.0.0.7:6432/?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "\u00e9\ufffd", "password": "%zz$,%", "database": ""}
+{"dsn": "postgres://wata:\u00e9!@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "\u00e9!", "database": "w ata"}
+{"dsn": "postgresql://wata:'BB%B;@10.0.0.7/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "'BB%B;", "database": ""}
+{"dsn": "postgresql://wata:@postgres:5432/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres:5432/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata@postgres/w%20ata?sslmode=disable", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://%zz:{,%E2%82%2F\\@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "%zz", "password": "{,\ufffd/\\", "database": "wata"}
+{"dsn": "postgresql://%4+:,{Ba%@postgres:5432/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": "%4+", "password": ",{Ba%", "database": "wata"}
+{"dsn": "postgresql://wata:%4\"%E2%82=+\\!@10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "%4\"\ufffd=+\\!", "database": "w ata"}
+{"dsn": "postgres://wata@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata@postgres:6432/", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://wata:}\u00e9%C3%A9%E2%82}%zz@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "}\u00e9\u00e9\ufffd}%zz", "database": ""}
+{"dsn": "postgresql://wata:%E2%82@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "\ufffd", "database": "w ata"}
+{"dsn": "postgresql://wata:@10.0.0.7:5432/wata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:@postgres/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://postgres:5432/?application_name=a@b", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://%zz%C3%A9{:%40;%C3%A9:}B@10.0.0.7:6432/w%20ata", "host": "10.0.0.7", "port": 6432, "user": "%zz\u00e9{", "password": "@;\u00e9:}B", "database": "w ata"}
+{"dsn": "postgresql://,$%40:'7\u00e9@postgres:5432/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": ",$@", "password": "'7\u00e9", "database": "wata"}
+{"dsn": "postgres://%2F:\"%C3%A9%{%^%C3%A9~%E2%82@10.0.0.7:6432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "/", "password": "\"\u00e9%{%^\u00e9~\ufffd", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://10.0.0.7:5432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:@10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://postgres:5432/wata", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://7{':: :}a|};@10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "7{'", "password": ": :}a|};", "database": "w ata"}
+{"dsn": "postgresql://%407%40:%2F@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "@7@", "password": "/", "database": "wata"}
+{"dsn": "postgres://wata:+{,%E2%82 |77\"@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "+{,\ufffd |77\"", "database": "w ata"}
+{"dsn": "postgres://wata:%40&&::@10.0.0.7/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "@&&::", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7:5432/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://10.0.0.7:5432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@10.0.0.7:5432/w%20ata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:'7$&%@postgres/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "'7$&%", "database": "w ata"}
+{"dsn": "postgresql://wata@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://wata:@postgres/", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata: +^:|,@postgres/", "host": "postgres", "port": 5432, "user": "wata", "password": " +^:|,", "database": ""}
+{"dsn": "postgresql://postgres/wata", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@10.0.0.7:6432/w%20ata", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:%2F|%C3%A9% @10.0.0.7/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "/|\u00e9% ", "database": "w ata"}
+{"dsn": "postgresql://wata@10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata:@postgres/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@10.0.0.7:6432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres:5432/wata?sslmode=disable", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata@10.0.0.7/wata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:;:B=+},@10.0.0.7:6432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": ";:B=+},", "database": "w ata"}
+{"dsn": "postgresql://postgres:6432/wata?sslmode=disable", "host": "postgres", "port": 6432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://wata@10.0.0.7:6432/?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://&:77%C3%A9,$ =\u00e9@postgres:5432/", "host": "postgres", "port": 5432, "user": "&", "password": "77\u00e9,$ =\u00e9", "database": ""}
+{"dsn": "postgres://wata@postgres:6432/wata?sslmode=disable", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://{a7:%4%zz},%E2%82 :\"7@postgres:5432/?application_name=a@b", "host": "postgres", "port": 5432, "user": "{a7", "password": "%4%zz},\ufffd :\"7", "database": ""}
+{"dsn": "postgres://wata:}%40\u00e9{a^!%C3%A9@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "}@\u00e9{a^!\u00e9", "database": "wata"}
+{"dsn": "postgresql://:@10.0.0.7:5432/", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres/?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://10.0.0.7:6432/w%20ata", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:a%4@postgres:5432/?sslmode=disable", "host": "postgres", "port": 5432, "user": "wata", "password": "a%4", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7:6432/?sslmode=disable", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://%41%41:=Ba,%E2%82{%4B@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "AA", "password": "=Ba,\ufffd{K", "database": "w ata"}
+{"dsn": "postgresql://postgres:5432/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://,%4a:%4'@10.0.0.7:6432/wata", "host": "10.0.0.7", "port": 6432, "user": ",J", "password": "%4'", "database": "wata"}
+{"dsn": "postgres://%E2%82%:%41:@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "\ufffd%", "password": "A:", "database": "wata"}
+{"dsn": "postgres://10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgresql://%C3%A9:!~B@postgres:5432/?application_name=a@b", "host": "postgres", "port": 5432, "user": "\u00e9", "password": "!~B", "database": ""}
+{"dsn": "postgres://wata:%C3%A9%E2%82:B+%40&:@10.0.0.7:5432/?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "\u00e9\ufffd:B+@&:", "database": ""}
+{"dsn": "postgres://%%zz:a~^%%@postgres:6432/w%20ata", "host": "postgres", "port": 6432, "user": "%%zz", "password": "a~^%%", "database": "w ata"}
+{"dsn": "postgres://wata:^%zz%2F7};%C3%A9}@postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "^%zz/7};\u00e9}", "database": "w ata"}
+{"dsn": "postgresql://wata@10.0.0.7:5432/wata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:@postgres/?sslmode=disable", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata@postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:&@10.0.0.7:5432/?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "&", "database": ""}
+{"dsn": "postgresql://wata:@10.0.0.7:6432/wata", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:%40!%2F$^!%2Fa%@10.0.0.7:6432/w%20ata", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "@!/$^!/a%", "database": "w ata"}
+{"dsn": "postgres://wata:@10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://wata@10.0.0.7/w%20ata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:%4B@postgres/w%20ata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "K", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:\\@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "\\", "database": "w ata"}
+{"dsn": "postgres://%C3%A9:|@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "\u00e9", "password": "|", "database": "w ata"}
+{"dsn": "postgres://%40{%zz:7^%E2%82$ ;%zz}@postgres:6432/wata", "host": "postgres", "port": 6432, "user": "@{%zz", "password": "7^\ufffd$ ;%zz}", "database": "wata"}
+{"dsn": "postgres://^:},$\u00e9%2F~@postgres:5432/", "host": "postgres", "port": 5432, "user": "^", "password": "},$\u00e9/~", "database": ""}
+{"dsn": "postgresql://&:aa %7=%4;@postgres:6432/", "host": "postgres", "port": 6432, "user": "&", "password": "aa %7=%4;", "database": ""}
+{"dsn": "postgresql://wata:,~\" %C3%A9a@10.0.0.7:6432/wata?sslmode=disable", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": ",~\" \u00e9a", "database": "wata"}
+{"dsn": "postgres://wata:%2F,%41%+%E2%82@postgres:5432/", "host": "postgres", "port": 5432, "user": "wata", "password": "/,A%+\ufffd", "database": ""}
+{"dsn": "postgresql://:$%'%C3%A9$@10.0.0.7/wata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "$%'\u00e9$", "database": "wata"}
+{"dsn": "postgres://wata:$=%zz%\"%2F %@10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "$=%zz%\"/ %", "database": "w ata"}
+{"dsn": "postgres://wata:%2F%41&,%40@postgres:6432/wata", "host": "postgres", "port": 6432, "user": "wata", "password": "/A&,@", "database": "wata"}
+{"dsn": "postgres://,7:'%2F&B+%40;@10.0.0.7/?application_name=a@b", "host": "10.0.0.7", "port": 5432, "user": ",7", "password": "'/&B+@;", "database": ""}
+{"dsn": "postgresql://wata:{%C3%A9^@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "{\u00e9^", "database": "wata"}
+{"dsn": "postgres://wata@postgres:6432/wata?application_name=a@b", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata@10.0.0.7:6432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata@postgres:6432/wata", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:@10.0.0.7:5432/", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://wata:;%4 @postgres/wata", "host": "postgres", "port": 5432, "user": "wata", "password": ";%4 ", "database": "wata"}
+{"dsn": "postgres://wata@postgres:6432/?sslmode=disable", "host": "postgres", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": ""}
+{"dsn": "postgresql://wata@postgres/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://10.0.0.7:5432/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:@10.0.0.7/w%20ata", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres:5432/wata?application_name=a@b", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata:@10.0.0.7:6432/", "host": "10.0.0.7", "port": 6432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgres://7\":;!^@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "7\"", "password": ";!^", "database": "wata"}
+{"dsn": "postgres://postgres:5432/w%20ata", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata:=\"%41@10.0.0.7:5432/w%20ata?sslmode=disable", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "=\"A", "database": "w ata"}
+{"dsn": "postgresql://postgres:5432/wata?sslmode=disable", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "wata"}
+{"dsn": "postgres://wata:%2F+}%zz@postgres/w%20ata", "host": "postgres", "port": 5432, "user": "wata", "password": "/+}%zz", "database": "w ata"}
+{"dsn": "postgresql://wata:@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://wata@10.0.0.7/", "host": "10.0.0.7", "port": 5432, "user": "wata", "password": "", "database": ""}
+{"dsn": "postgresql://:\\:%4:{%40%47&@10.0.0.7:6432/w%20ata?application_name=a@b", "host": "10.0.0.7", "port": 6432, "user": "of-the-system", "password": "\\:%4:{@G&", "database": "w ata"}
+{"dsn": "postgres://:@postgres/w%20ata?sslmode=disable", "host": "postgres", "port": 5432, "user": "of-the-system", "password": "", "database": "w ata"}
+{"dsn": "postgres://wata@postgres:5432/wata", "host": "postgres", "port": 5432, "user": "wata", "password": "", "database": "wata"}
+{"dsn": "postgresql://$:B$%2F+@postgres/?sslmode=disable", "host": "postgres", "port": 5432, "user": "$", "password": "B$/+", "database": ""}
+{"dsn": "postgresql://wata:%4%40%41\"'}B|@postgres:5432/wata?sslmode=disable", "host": "postgres", "port": 5432, "user": "wata", "password": "%4@A\"'}B|", "database": "wata"}

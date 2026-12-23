@@ -1,6 +1,7 @@
 package pytext
 
 import (
+	"encoding/hex"
 	"slices"
 	"strconv"
 	"testing"
@@ -39,6 +40,28 @@ func TestATextIsCutAndQuotedAsPythonDoes(t *testing.T) {
 		}
 		if got := SplitLines(c.Text); !slices.Equal(got, c.Lines) {
 			return reference.Different("splitlines of "+asked, got, c.Lines)
+		}
+		return nil
+	})
+}
+
+func TestBytesAndEscapesAreReadAsPythonReadsThem(t *testing.T) {
+	type question struct {
+		Hex      string `json:"hex"`
+		Read     string `json:"read"`
+		Quoted   string `json:"quoted"`
+		Unquoted string `json:"unquoted"`
+	}
+	reference.Each(t, "bytes", func(c question) error {
+		data, err := hex.DecodeString(c.Hex)
+		if err != nil {
+			return err
+		}
+		if got := Decode(data); got != c.Read {
+			return reference.Different("the bytes "+c.Hex, strconv.QuoteToASCII(got), strconv.QuoteToASCII(c.Read))
+		}
+		if got := Unquote(c.Quoted); got != c.Unquoted {
+			return reference.Different(strconv.QuoteToASCII(c.Quoted), strconv.QuoteToASCII(got), strconv.QuoteToASCII(c.Unquoted))
 		}
 		return nil
 	})
