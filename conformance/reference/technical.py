@@ -152,11 +152,23 @@ def lines(draw) -> list:
         after = runs(draw)
         line = {"rule_id": draw.choice((RULE, RULE, RULE, "000000000000")), "at": at.isoformat(timespec="seconds"),
                 "before": before, "after": after, "before_since": draw.choice((None, (at - timedelta(days=1)).isoformat()))}
-        if draw.random() < 0.05:
+        if draw.random() < 0.15:
             line = {"rule_id": RULE, "at": at.isoformat(timespec="seconds"), "deleted": True}
         found.append(line)
         before = after
     return found
+
+
+def changed_fields(draw, history: list) -> tuple:
+    """The fields one of the lines changed, as its audit entry names them, and its moment."""
+    from src.admin.rule_history import RUN_FIELDS
+
+    made = [line for line in history if line.get("before") is not None and line.get("after") is not None]
+    if not made:
+        return None, ""
+    line = draw.choice(made)
+    fields = [name for name in RUN_FIELDS if line["before"].get(name) != line["after"].get(name)]
+    return line["at"], ",".join(fields + draw.choice(([], ["name"])))
 
 
 def audit(draw, history: list) -> list:
@@ -176,13 +188,21 @@ def audit(draw, history: list) -> list:
             detail += draw.choice(("", " changed=inputs", " changed=name,bars", " changed=name", " changed=script,libraries,history_days",
                                    " changed="))
         if draw.random() < 0.2:
-            detail += " Proposed by the AI agent: 'go é'"
+            detail += " Proposed by the AI agent: " + draw.choice((
+                "'go é'", "'go é'", "\'it\\'s a title\'", '"it\'s (rule) é"', "go (unquoted", "7", "'a\\tb\\u00e9'", "", "'x' 'y'"))
         entry = {"at": at.isoformat(), "action": action, "detail": detail, "ip": "127.0.0.1"}
+        if draw.random() < 0.3:
+            moved, fields = changed_fields(draw, history)
+            if moved:
+                entry = {**entry, "at": moved, "action": "live signal rule changed",
+                         "detail": f"rule 'é' ({RULE}): indice=us100 changed={fields}"}
+        if draw.random() < 0.1:
+            entry["at"] = draw.choice(("never", True, None))
         if draw.random() < 0.03:
             entry = {key: value for key, value in entry.items() if key != draw.choice(("at", "detail", "action"))}
         found.append(entry)
     # Newest first, as the trail is read.
-    return sorted(found, key=lambda entry: entry.get("at") or "", reverse=True)
+    return sorted(found, key=lambda entry: str(entry.get("at") or ""), reverse=True)
 
 
 @answers(HISTORY, "timeline", count=50)
@@ -323,9 +343,9 @@ def recent_of(draw) -> dict:
 
     ticks = draw.choice(({}, None, {
         "ticks": draw.choice((0, 1, 90)), "tick_p50_ms": ms(draw), "tick_max_ms": maybe(draw, draw.randrange(40000)),
-        "steady_tick_max_ms": maybe(draw, draw.randrange(20000)), "slow_ticks": draw.choice((None, 0, 1, 2, 3, 9)),
+        "steady_tick_max_ms": maybe(draw, draw.randrange(20000)), "slow_ticks": draw.choice((None, 0, 0, 1, 2, 3, 9)),
         "feed_lag_max_ms": ms(draw), "memory_used_max_mb": maybe(draw, draw.choice((12.5, 900, 1306.5, 1400.25, 1535.5))),
-        "memory_limit_mb": draw.choice((None, 0, 1536, 2048.5)), "oom_kills": draw.choice((None, 0, 0, 1, 2)),
+        "memory_limit_mb": draw.choice((None, 0, 1536, 1536, 1536, 2048.5)), "oom_kills": draw.choice((None, 0, 0, 1, 2)),
         "deferred": draw.choice((None, 0, 5)),
     }))
     return {
