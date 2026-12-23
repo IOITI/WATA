@@ -456,3 +456,70 @@ async def a_scene(draw) -> dict:
             launched.clear()
             steps.append(step)
         return {"config": config, "now": clock[0] - sum(step["seconds"] for step in steps), "files": files, "legacy": former, "steps": steps}
+
+
+LIVE = "internal/admin/liveprices"
+
+
+@answers(LIVE, "watched", count=60)
+def watched(draw, count):
+    """A console's charts coming and going while the feed speaks: what each queue holds."""
+    from src.admin.live_prices import LivePrices
+
+    for _ in range(count):
+        live = LivePrices(None)
+        queues: list = []
+        ops: list = []
+        said_back: list = []
+
+        def message():
+            kind = draw.choice(["quote", "quote", "bar", "state", "live", "other"])
+            made = {"type": kind, "ref": draw.choice(["capital/A", "capital/B", "capital/C", 5, None]), "n": len(ops)}
+            if draw.random() < 0.05:
+                del made[draw.choice(["type", "ref"])]
+            return made
+
+        for _ in range(draw.randint(5, 40)):
+            op = draw.choice(["subscribe", "unsubscribe", "dispatch", "dispatch", "dispatch", "dispatch", "flood", "drain", "snapshot", "tell"])
+            ref = draw.choice(["capital/A", "capital/B"])
+            if op == "subscribe":
+                queues.append((ref, live.subscribe(ref)))
+                ops.append([op, ref])
+            elif op == "unsubscribe" and queues:
+                i = draw.randrange(len(queues))
+                live.unsubscribe(*queues[i])
+                ops.append([op, i])
+            elif op == "dispatch":
+                sent = message()
+                ops.append([op, sent])
+                live.dispatch(sent)
+            elif op == "flood":
+                sent = {"type": draw.choice(["quote", "bar", "state"]), "ref": ref}
+                times = draw.choice([255, 256, 257, 300])
+                ops.append([op, sent, times])
+                for _ in range(times):
+                    live.dispatch(sent)
+            elif op == "drain" and queues:
+                i = draw.randrange(len(queues))
+                held = []
+                while not queues[i][1].empty():
+                    held.append(queues[i][1].get_nowait())
+                # A flood's messages are all alike: each run of one is said once, with how long it is.
+                runs: list = []
+                for one in held:
+                    if runs and runs[-1][0] == one:
+                        runs[-1][1] += 1
+                    else:
+                        runs.append([one, 1])
+                ops.append([op, i])
+                said_back.append(runs)
+            elif op == "snapshot":
+                ops.append([op, ref])
+                said_back.append(live.snapshot(ref))
+            elif op == "tell":
+                on = draw.random() < 0.5
+                detail = None if on else "no broker"
+                ops.append([op, on, detail])
+                live.connected, live.last_error = on, detail
+                live._tell_everyone(on, detail)
+        yield {"ops": json.dumps(ops), "said": json.dumps(said_back)}
