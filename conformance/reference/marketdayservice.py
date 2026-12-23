@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 
@@ -19,7 +20,8 @@ FULL = bool(os.environ.get("SAID_FULL"))
 
 
 def said(value) -> str:
-    text = json.dumps(value)
+    # A note's id is random and its moment the real clock's.
+    text = re.sub(r'"id": "n[0-9a-f]{8}", "at": "[^"]*"', '"id": "n", "at": "t"', json.dumps(value))
     return text if FULL or len(text) <= 1500 else "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -277,12 +279,11 @@ async def ask(service, call: dict, clock: list):
     if op == "kinds_between":
         return await service.kinds_between(**days("first", "last"))
     if op == "add_note":
-        found = await service.add_note(by="claude:mac", day=date.fromisoformat(call["day"]), window=call["window"],
-                                       causes=call["causes"], text=call["text"], asset=call["asset"])
-        return {**found, "id": "n"}
+        return await service.add_note(by="claude:mac", day=date.fromisoformat(call["day"]), window=call["window"],
+                                      causes=call["causes"], text=call["text"], asset=call["asset"])
     if op == "notes":
         found = await service.day_notes()
-        return json.loads(json.dumps(found).replace('"id": "n', '"was": "n'))["total"]
+        return found["total"]
     if op == "catch_up":
         return await service.catch_up(call["most"])
     if op == "recompute":

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -25,8 +26,11 @@ import (
 	"github.com/IOITI/wata/internal/research/experiments"
 )
 
+// A note's id is random and its moment the real clock's.
+var noted = regexp.MustCompile(`"id": "n[0-9a-f]{8}", "at": "[^"]*"`)
+
 func said(value any) string {
-	text := string(pyjson.MustMarshal(value, pyjson.Style{}))
+	text := noted.ReplaceAllString(string(pyjson.MustMarshal(value, pyjson.Style{})), `"id": "n", "at": "t"`)
 	if os.Getenv("SAID_FULL") != "" || len(text) <= 1500 {
 		return text
 	}
@@ -193,7 +197,7 @@ func ask(t *testing.T, s *marketdays.Service, call *pyjson.Object, clock *time.T
 		if err != nil {
 			return nil, err
 		}
-		return found.Set("id", "n"), nil
+		return found, nil
 	case "notes":
 		found, err := s.DayNotes(daynotes.Query{Limit: 100})
 		return found.Get("total"), err
