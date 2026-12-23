@@ -25,7 +25,7 @@ func TestTheTradesTablesBesidePython(t *testing.T) {
 	}, func(b *beside) {
 		oneOf(b,
 			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
-			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
+			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closedTogether,
 			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
 			b.recordLoss, b.pause, b.pause, b.pause, b.halfPaused, b.resume, b.readRisk,
 			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.triedAgain, b.triedAgain, b.readRequests,
@@ -49,7 +49,7 @@ func (b *beside) endedOtherwise() {
 	b.readDays()
 	b.both("DELETE FROM trade_performance")
 	b.keepToday()
-	b.shows(time.Now().AddDate(-9, 0, 0), time.Now().AddDate(0, 0, 3))
+	b.showsAll()
 }
 
 // laid makes the positions lie the same on both sides, in an order that no statement asks for. What a statement does not
@@ -88,8 +88,24 @@ func (b *beside) recordPosition() {
 	b.same("a position's row", b.done(err), python)
 }
 
-func (b *beside) closePosition() {
-	id, closed := b.id("position"), b.written(b.recently())
+func (b *beside) closePosition() { b.closePositionAt(b.id("position"), b.written(b.recently())) }
+
+// closedTogether closes some of the positions there are at one moment of today, then reads all that has an order of theirs.
+func (b *beside) closedTogether() {
+	held := texts(b.t, b.rows[0], "SELECT position_id FROM turbo_data_position ORDER BY 1")
+	if len(held) == 0 {
+		return
+	}
+	at := new(pytime.ISO(pytime.DateOf(time.Now().UTC()).At(13, b.IntN(60), 0, time.UTC)))
+	for range 4 {
+		b.closePositionAt(oneOf(b, held...), at)
+	}
+	b.readDay()
+	b.readDays()
+	b.showsAll()
+}
+
+func (b *beside) closePositionAt(id string, closed *string) {
 	c := postgres.Closure{
 		Price: orNone(b, 12, b.price()), Total: orNone(b, 12, b.price()*31), Profit: orNone(b, 12, b.percent()*3),
 		Percent: orNone(b, 8, b.percent()), Reason: oneOf(b, "Stop-loss hit at -8.47 %", "SaxoAPI", "", strings.Repeat("é", 128)),
