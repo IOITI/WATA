@@ -39,6 +39,14 @@ SECTION = "trade.config.capital_feed"
 SECRETS = [*LOGIN.values(), "of-the-session", TOKEN]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def built_for_the_tests(runtime):
+    """A Go program built without the tag conformance knows of no stand-in: it would ask the real Capital.com."""
+    if runtime.name == "go":
+        with open(os.path.join(runtime.programs, "wata-capital-feed"), "rb") as program:
+            assert b"-tags=conformance" in program.read(), "wata-capital-feed was not built with the tag conformance"
+
+
 @pytest.fixture(scope="module")
 def server(place):
     place.seal("capital.login", LOGIN)
@@ -392,7 +400,7 @@ def probe(runtime, capital, *arguments: str, login: dict = LOGIN, **around: str)
     if runtime.name == "python":
         program = [sys.executable, "-W", "ignore", "-m", "conformance.run_python", "src/capital_feed/probe.py", "1"]
     variables = {"CAPITAL_API_KEY": "api_key", "CAPITAL_IDENTIFIER": "identifier", "CAPITAL_PASSWORD": "password"}
-    around |= {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", **capital.environment}
+    around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", **capital.environment, **around}
     around |= {variable: login[name] for variable, name in variables.items() if name in login}
     return subprocess.Popen([*program, *arguments], cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
@@ -478,3 +486,8 @@ def test_the_probe_searches_and_says_what_is_wrong(runtime, capital):
     missing = "No login: set the Capital.com login in the admin's Credentials (read in the feed's container), or CAPITAL_IDENTIFIER, CAPITAL_PASSWORD in the environment.\n"
     assert probed("--epic", "US100", login={"api_key": LOGIN["api_key"]}) == (2, "", missing)
     assert (probed()[0], probed("--epic", "US100", "--search", "a")[0], capital.asked) == (2, 2, [])
+
+
+def test_without_a_stand_in_the_real_one_is_not_asked(runtime, capital):
+    code, said, wrong = ended(probe(runtime, capital, "--search", "tech", WATA_CAPITAL_API=""))
+    assert (code, said, capital.asked) == (1, "", []) and "Capital.com did not answer (ConnectError)" in wrong
