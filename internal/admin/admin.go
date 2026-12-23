@@ -128,6 +128,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.configuration()
+	one.data()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
