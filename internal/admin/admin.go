@@ -11,13 +11,18 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
+	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/health"
+	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/operator"
+	"github.com/IOITI/wata/internal/admin/paper"
 	"github.com/IOITI/wata/internal/admin/proposed"
+	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/services"
 	"github.com/IOITI/wata/internal/config"
@@ -64,6 +69,12 @@ type console struct {
 	watcher        *events.Watcher
 	health         *health.Health
 	operator       *session
+	prices         *providers.History // Dukascopy's days
+	assets         *datapages.Pages
+	runs           *backtests.Runs
+	requests       *backtests.Requests // what is read of the database for a run
+	paper          *paper.Trading
+	evenings       *nightly.Backtests
 
 	parts []routed
 	work  []func(context.Context)
@@ -130,6 +141,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.acting()
 	one.configuration()
 	one.data()
+	one.backtests()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)

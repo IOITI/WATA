@@ -26,7 +26,7 @@ func (c *console) configuration() {
 	}}
 	c.add(&editor.Pages{
 		Editor: c.editor, Desk: c.desk,
-		Live:    func() []string { return slices.Compact(slices.Sorted(slices.Values(c.liveIndices()))) },
+		Live:    c.indicesLive,
 		Restart: func(ctx context.Context) bool { return c.operator.restartRequired(ctx, "") },
 	})
 	c.add(&credentials.Pages{
@@ -43,6 +43,14 @@ func setAt(path string) any {
 		return link
 	}
 	return nil
+}
+
+// written is config.json as it is now: it may have been saved since the console started.
+func (c *console) written() (*pyjson.Object, error) { return jsonfile.Object(c.ConfigPath) }
+
+// indicesLive are the indices that a signal rule is live on, each once.
+func (c *console) indicesLive() []string {
+	return slices.Compact(slices.Sorted(slices.Values(c.liveIndices())))
 }
 
 // liveIndices are those of the signal rules that are live, in their order.
