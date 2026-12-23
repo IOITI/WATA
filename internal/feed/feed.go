@@ -43,7 +43,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	defer ending()
 	err := run(ctx, c, log, own, version, ending)
 	if ctx.Err() != nil {
-		return nil // asked to stop, whatever that cut short
+		return nil //nolint:nilerr // asked to stop, whatever that cut short
 	}
 	if err != nil {
 		own.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+words(err))

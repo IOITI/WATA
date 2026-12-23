@@ -218,7 +218,7 @@ func (s *Stream) read(ctx, over context.Context, conn *websocket.Conn, session *
 			return closing(err, gone.Load())
 		}
 		if over.Err() != nil {
-			return nil
+			return nil //nolint:nilerr // it was asked to end
 		}
 		s.mu.Lock()
 		s.heard = time.Now()
