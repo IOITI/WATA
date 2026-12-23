@@ -69,13 +69,14 @@ REASONS = ("Bad Request", "Unauthorized", "", "Too Many Requests", "Service Unav
 
 
 @contextlib.contextmanager
-def lines_of(*names):
-    """What these loggers say, whatever their level, as "LEVEL name message"."""
+def lines_of(*names, at=None):
+    """What these loggers say, whatever their level, as "LEVEL name message"; with when, as ``at()`` says it, when given."""
     said = []
 
     class Handler(logging.Handler):
         def emit(self, record):
-            said.append(f"{record.levelname} {record.name} {record.getMessage()}")
+            text = f"{record.levelname} {record.name} {record.getMessage()}"
+            said.append([at(), text] if at else text)
 
     handler, before = Handler(), logging.root.manager.disable
     logging.disable(logging.NOTSET)
@@ -444,7 +445,7 @@ class Hurried(asyncio.SelectorEventLoop):
 
     def _run_once(self):
         waiting = [timer for timer in self._scheduled if not timer.cancelled()]
-        if waiting and not self._ready:
+        if waiting and not self._ready and not self._selector.select(0):
             self.now = max(self.now, min(timer.when() for timer in waiting))
         super()._run_once()
 
