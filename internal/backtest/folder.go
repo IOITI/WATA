@@ -1,11 +1,10 @@
 package backtest
 
 import (
-	"fmt"
-	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -14,54 +13,10 @@ import (
 // not at all.
 type folder string
 
-func (f folder) read(name string) (any, error) {
-	data, err := os.ReadFile(filepath.Join(string(f), name))
-	if err != nil {
-		return nil, err
-	}
-	return pyjson.Unmarshal(data)
-}
-
-func (f folder) object(name string) (*pyjson.Object, error) {
-	content, err := f.read(name)
-	if err != nil {
-		return nil, err
-	}
-	object, is := content.(*pyjson.Object)
-	if !is {
-		return nil, fmt.Errorf("%s holds no object", name)
-	}
-	return object, nil
-}
-
-func (f folder) list(name string) ([]any, error) {
-	content, err := f.read(name)
-	if err != nil {
-		return nil, err
-	}
-	list, is := content.([]any)
-	if !is {
-		return nil, fmt.Errorf("%s holds no list", name)
-	}
-	return list, nil
-}
-
-func (f folder) has(name string) bool {
-	_, err := os.Stat(filepath.Join(string(f), name))
-	return err == nil
-}
+func (f folder) path(name string) string { return filepath.Join(string(f), name) }
 
 func (f folder) write(name string, content any) error {
-	text, err := pyjson.Marshal(content, pyjson.Style{Compact: true})
-	if err != nil {
-		return fmt.Errorf("%s: %w", name, err)
-	}
-	path := filepath.Join(string(f), name)
-	partial := path + ".part"
-	if err := os.WriteFile(partial, text, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(partial, path)
+	return jsonfile.Write(f.path(name), content, pyjson.Style{Compact: true})
 }
 
 // saidEvery is how often a run says where it is.

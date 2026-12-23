@@ -1,6 +1,7 @@
 package postgres_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -14,24 +15,33 @@ import (
 
 func TestTheTradesTablesBesidePython(t *testing.T) {
 	setBeside(t, postgrestest.New, (*postgres.DB).CreateTables, func(b *beside) {
+		b.readPositions()
+		b.readDay()
+		b.readDays()
+		b.readRisk()
+		b.readRequests()
+		b.readBalances()
+		b.shown()
+	}, func(b *beside) {
 		oneOf(b,
-			b.recordPosition, b.recordPosition, b.recordPosition, b.closePosition, b.closePosition, b.closePosition,
-			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
-			b.recordLoss, b.pause, b.resume, b.readRisk, b.readRisk,
+			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
+			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closePosition,
+			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
+			b.recordLoss, b.pause, b.pause, b.pause, b.halfPaused, b.resume, b.readRisk,
 			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.recordRequest, b.readRequests,
-			b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.grownOld,
+			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld,
 		)()
 	})
 }
 
 // grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be; and, once in a
-// while, takes off half of a pause.
+// while, leaves a position that has ended with another status than its end's.
 func (b *beside) grownOld() {
 	b.both("UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE account_balance_history SET recorded_at = '2026-01-05T10:00:00Z'")
 	b.both("UPDATE trade_risk_state SET value_time = '2026-01-05T10:00:00Z' WHERE key = 'entries_resumed_at'")
 	if b.IntN(3) == 0 {
-		b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
+		b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id LIKE '%7'")
 	}
 }
 
@@ -198,10 +208,17 @@ func (b *beside) pause() {
 		paused, err := b.db.PauseByEdgeGuard(ctx, at, judged)
 		b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
 	}
+	b.readRisk()
+}
+
+// halfPaused leaves who paused without the pause.
+func (b *beside) halfPaused() {
+	b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
 }
 
 func (b *beside) resume() {
 	b.same("a resume", b.done(b.db.ResumeEntries(b.t.Context())), b.asked(risk+"resume_entries"))
+	b.readRisk()
 }
 
 func (b *beside) readRisk() {
@@ -265,7 +282,7 @@ func (b *beside) recordExecution() {
 
 func (b *beside) recordRequest() {
 	r := postgres.OrderRequest{
-		ID: b.id("request ") + b.id(""), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
+		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
 		Purpose: oneOf(b, "open", "close", "close", "stop", ""), PositionID: oneOf(b, "position 1", "position 2", b.id("position"), ""), SignalUUID: oneOf(b, b.id("signal"), ""),
 		Direction: oneOf(b, "long", "short", ""), Reason: oneOf(b, "", "Take-profit hit", "Explicit Close (All)", "é"), Instrument: b.instrument(),
 		AssetType: oneOf(b, "MiniFuture", ""), Side: oneOf(b, "Buy", "Sell", ""), Amount: orNone(b, 5, float64(b.IntN(300))), OrderType: oneOf(b, "Market", ""),
@@ -285,7 +302,15 @@ func (b *beside) recordRequest() {
 	b.same("a request to Saxo", b.done(b.db.RecordRequest(b.t.Context(), r)), python)
 }
 
+// ids are several of them, or all there are.
 func (b *beside) ids(kind string) []string {
+	if b.IntN(2) == 0 {
+		ids := make([]string, pool(kind))
+		for i := range ids {
+			ids[i] = fmt.Sprintf("%s %d", kind, i)
+		}
+		return ids
+	}
 	ids := make([]string, b.IntN(12))
 	for i := range ids {
 		ids[i] = b.id(kind)
@@ -306,7 +331,7 @@ func (b *beside) readRequests() {
 func (b *beside) recordDecision() {
 	d := postgres.Decision{
 		SignalUUID: b.id("signal"), Action: oneOf(b, "long", "short", "close-position", ""), Index: oneOf(b, "us100", ""), Confidence: orNone(b, 3, b.Float64()),
-		DecidedAt: b.recently(), Outcome: oneOf(b, "executed", "refused", "ignored"), Reason: oneOf(b, "", "Breaking trading rule: é"),
+		DecidedAt: b.perhaps(), Outcome: oneOf(b, "executed", "refused", "ignored"), Reason: oneOf(b, "", "Breaking trading rule: é"),
 		PositionID: oneOf(b, b.id("position"), ""), OrderID: oneOf(b, b.id("order"), ""),
 	}
 	signalAt, receivedAt, alertAt := b.written(b.recently()), b.written(b.recently()), b.written(b.recently())

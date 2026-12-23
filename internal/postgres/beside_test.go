@@ -24,10 +24,10 @@ import (
 // Go beside Python: the same calls, drawn from a seed, made to the managers of src/database/postgres.py on one schema and
 // to this package on another. Everything they give is compared, then every row of every table.
 //
-//	go test ./internal/postgres/ -run Beside -args -draws 50 -calls 400      many more of them, for one run
+//	go test ./internal/postgres/ -run Beside -args -draws 50 -calls 800      many more of them, for one run
 var (
 	draws = flag.Int("draws", 2, "how many sequences of calls each group of tables is given")
-	calls = flag.Int("calls", 150, "how many calls a sequence holds")
+	calls = flag.Int("calls", 400, "how many calls a sequence holds")
 )
 
 const managers = "src.database.postgres:"
@@ -37,29 +37,37 @@ type beside struct {
 	*rand.Rand
 	t      *testing.T
 	db     *postgres.DB // ours
+	theirs *postgres.DB // on the tables of the Python
 	python *postgrestest.Python
 	rows   [2]*pgx.Conn // ours, then the Python's
 	began  time.Time
 	made   []string // the calls so far, for what goes wrong
-	starts []int64  // the ten seconds drawn so far, for the recorders' bars
 	// opened gives a row with what is sealed in it opened, since nothing is sealed twice the same.
 	opened func(table, row string) string
 }
 
-// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides. made makes the place of each side.
-func setBeside(t *testing.T, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error, call func(*beside)) {
+// setBeside runs a sequence of calls for each draw: call makes one of them, on both sides. made makes the place of each
+// side. read reads all there is to read: before the first call, when nothing is there yet, and after the last.
+func setBeside(t *testing.T, made func(testing.TB) *postgrestest.Database, tables func(*postgres.DB, context.Context) error, read, call func(*beside)) {
 	for seed := range uint64(*draws) {
 		t.Run(fmt.Sprintf("draw %d", seed), func(t *testing.T) {
 			b := newBeside(t, seed, made, tables)
+			defer func() {
+				if t.Failed() {
+					t.Logf("after these calls:\n%s", strings.Join(b.made[max(0, len(b.made)-12):], "\n"))
+				}
+			}()
+			read(b)
 			for i := range *calls {
 				call(b)
 				if i%10 == 9 { // a later call may write over what this one did wrong
 					b.sameTables()
 				}
 				if t.Failed() {
-					t.Fatalf("after %d calls:\n%s", i+1, strings.Join(b.made[max(0, len(b.made)-12):], "\n"))
+					return
 				}
 			}
+			read(b)
 			b.sameRows()
 		})
 	}
@@ -73,11 +81,11 @@ func newBeside(t *testing.T, seed uint64, made func(testing.TB) *postgrestest.Da
 	}
 	ours, theirs := made(t), made(t)
 	b := &beside{
-		Rand: rand.New(rand.NewPCG(seed, 20261223)), t: t, db: ours.Open(t, nil), python: theirs.Python(t),
+		Rand: rand.New(rand.NewPCG(seed, 20261223)), t: t, db: ours.Open(t, nil), theirs: theirs.Open(t, nil), python: theirs.Python(t),
 		rows: [2]*pgx.Conn{ours.Connect(t), theirs.Connect(t)}, began: time.Now().Add(-time.Second),
 		opened: func(_, row string) string { return row },
 	}
-	for _, db := range []*postgres.DB{b.db, theirs.Open(t, nil)} {
+	for _, db := range []*postgres.DB{b.db, b.theirs} {
 		if err := tables(db, t.Context()); err != nil {
 			t.Fatal(err)
 		}
@@ -175,18 +183,19 @@ func sameKeys[V any](b *beside, what string, ours map[string]V, err error, pytho
 var aMoment = regexp.MustCompile(`\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:\d\d)?|Z)`)
 
 // timeless writes "now" for the moments of this run, and "in ten minutes" for those of ten minutes after: the clock is read
-// by each side on its own.
+// by each side on its own. What it takes for one or the other does not depend on when it is asked: a moment drawn there
+// reads the same on both sides.
 func (b *beside) timeless(text string) string {
+	const longest = 5 * time.Minute // of a sequence of calls
 	return aMoment.ReplaceAllStringFunc(text, func(moment string) string {
 		at, _, err := pytime.Parse(moment)
 		if err != nil {
 			b.t.Fatalf("%s: %v", moment, err)
 		}
-		now := time.Now().Add(time.Second)
-		switch soon := at.Add(-10 * time.Minute); {
-		case at.After(b.began) && at.Before(now):
+		switch after := at.Sub(b.began); {
+		case after > 0 && after < longest:
 			return "now"
-		case soon.After(b.began) && soon.Before(now):
+		case after > 10*time.Minute && after < 10*time.Minute+longest:
 			return "in ten minutes"
 		}
 		return moment
@@ -263,7 +272,15 @@ func orNone[T any](b *beside, in int, value T) *T {
 	return &value
 }
 
-func (b *beside) id(kind string) string { return fmt.Sprintf("%s %d", kind, b.IntN(20)) }
+func (b *beside) id(kind string) string { return fmt.Sprintf("%s %d", kind, b.IntN(pool(kind))) }
+
+// pool is how many ids there are of a kind.
+func pool(kind string) int {
+	if kind == "position" { // whose row is written once, and says the most
+		return 60
+	}
+	return 20
+}
 
 func (b *beside) price() float64 { return pynum.Round(b.Float64()*20, 2) }
 
@@ -286,6 +303,36 @@ func (b *beside) recently() time.Time {
 		return midnight.AddDate(-b.IntN(5), -b.IntN(12), 0).Add(within)
 	}
 	return midnight.Add(within)
+}
+
+// moments are those that a column of a table of ours holds, in order.
+func (b *beside) moments(table, column string) []time.Time {
+	b.t.Helper()
+	rows, err := b.rows[0].Query(b.t.Context(), fmt.Sprintf("SELECT %s FROM %s WHERE %[1]s IS NOT NULL ORDER BY 1", column, table))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	moments, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return moments
+}
+
+// between is a stretch of time, either end of which is one of those moments half of the time.
+func (b *beside) between(table, column string) (from, until time.Time) {
+	b.t.Helper()
+	moments := b.moments(table, column)
+	end := func() time.Time {
+		if len(moments) > 0 && b.IntN(2) == 0 {
+			return moments[b.IntN(len(moments))].UTC()
+		}
+		return b.recently()
+	}
+	if from, until = end(), end(); until.Before(from) {
+		return until, from
+	}
+	return from, until
 }
 
 // written is a moment as Saxo writes it, or a signal, or WATA itself; or a text that is none.

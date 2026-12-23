@@ -23,12 +23,19 @@ func TestTheRecordersTablesBesidePython(t *testing.T) {
 		return errors.Join(db.CreatePriceTables(ctx), db.CreateCapitalTables(ctx))
 	}
 	setBeside(t, postgrestest.NewApart, tables, func(b *beside) {
+		b.capitalAsset()
+		b.capitalWrittenUntil()
+		b.firstCapitalBar()
+		b.capitalBars()
+		b.recordedSince()
+		b.recordedBars()
+	}, func(b *beside) {
 		oneOf(b,
 			b.makeMonths, b.makeMonths, b.makeMonths, b.dropMonths, b.aPartitionOfAnotherName,
 			b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket, b.writeBucket,
 			b.keepRecorderInstrument, b.keepRecorderInstrument, b.keepVolumes, b.recordedSince, b.recordedBars, b.recordedBars,
 			b.keepCapitalInstrument, b.keepCapitalInstrument, b.keepCapitalMinutes, b.keepCapitalMinutes, b.writeFeedState,
-			b.readCapital, b.capitalBars, b.capitalBars, b.capitalBars,
+			b.capitalAsset, b.capitalWrittenUntil, b.firstCapitalBar, b.capitalBars, b.capitalBars, b.capitalBars,
 		)()
 	})
 }
@@ -36,6 +43,7 @@ func TestTheRecordersTablesBesidePython(t *testing.T) {
 // The two recorders, as the calls name them on each side.
 type recorder struct {
 	manager string
+	bars    string // the table of them
 	write   func(context.Context, bars.Bucket[int64]) error
 	make    func(context.Context, pytime.Date) error
 	drop    func(context.Context, pytime.Date, int) ([]string, error)
@@ -49,8 +57,8 @@ const (
 
 func (b *beside) recorder() recorder {
 	return oneOf(b,
-		recorder{history, b.db.WriteRecorderBucket, b.db.MakeRecorderMonths, b.db.DropRecorderMonths},
-		recorder{capital, b.db.WriteCapitalBucket, b.db.MakeCapitalMonths, b.db.DropCapitalMonths},
+		recorder{history, "price_bar_10s", b.db.WriteRecorderBucket, b.db.MakeRecorderMonths, b.db.DropRecorderMonths},
+		recorder{capital, "capital_bar_10s", b.db.WriteCapitalBucket, b.db.MakeCapitalMonths, b.db.DropCapitalMonths},
 	)
 }
 
@@ -60,10 +68,10 @@ func (b *beside) aDay(months int) pytime.Date {
 	return pytime.NewDate(year, month-time.Month(b.IntN(months)), 1).Add(oneOf(b, 0, 27, b.IntN(28)))
 }
 
-// tenSeconds begin on one of those days, at the edges of its month, or where some were written already.
-func (b *beside) tenSeconds() int64 {
-	if len(b.starts) > 0 && b.IntN(3) == 0 {
-		return b.starts[b.IntN(len(b.starts))]
+// tenSeconds begin on one of those days, at the edges of its month, or where a row of a table does.
+func (b *beside) tenSeconds(table string) int64 {
+	if rows := b.starts(table); len(rows) > 0 && b.IntN(3) == 0 {
+		return rows[b.IntN(len(rows))]
 	}
 	day := b.aDay(6)
 	at := day.At(0, 0, 0, time.UTC).Unix()
@@ -75,16 +83,30 @@ func (b *beside) tenSeconds() int64 {
 	default:
 		at += 10 * b.Int64N(8640)
 	}
-	b.starts = append(b.starts, at)
 	return at
 }
 
-// until is the end of what is read from some ten seconds: that of others now and then, up to six months later otherwise.
-func (b *beside) until(from int64) int64 {
-	if b.IntN(2) == 0 {
-		return max(from, b.tenSeconds())
+// starts are the seconds at which the rows of a table begin.
+func (b *beside) starts(table string) []int64 {
+	b.t.Helper()
+	moments := b.moments(table, "ts")
+	starts := make([]int64, len(moments))
+	for i, at := range moments {
+		starts[i] = at.Unix()
 	}
-	return from + int64(b.IntN(170*24))*3600
+	return starts
+}
+
+// window is what is read of a table of bars. An edge of it is the start of one of them half of the time.
+func (b *beside) window(table string) (from, until int64) {
+	edge := func() int64 {
+		if starts := b.starts(table); len(starts) > 0 && b.IntN(2) == 0 {
+			return starts[b.IntN(len(starts))]
+		}
+		return b.tenSeconds(table)
+	}
+	from, until = edge(), edge()
+	return min(from, until), max(from, until)
 }
 
 func (b *beside) makeMonths() {
@@ -175,7 +197,8 @@ func orNil(price float64) any {
 }
 
 func (b *beside) writeBucket() {
-	r, start := b.recorder(), b.tenSeconds()
+	r := b.recorder()
+	start := b.tenSeconds(r.bars)
 	bucket := bars.Bucket[int64]{Start: start, FeedOK: b.IntN(5) > 0, Instruments: b.IntN(500)}
 	rows := []any{}
 	for id := range int64(b.IntN(5)) {
@@ -226,7 +249,7 @@ func (b *beside) keepRecorderInstrument() {
 }
 
 func (b *beside) recordedSince() {
-	since := time.Unix(b.tenSeconds(), 0).UTC()
+	since := time.Unix(b.tenSeconds("price_bar_10s"), 0).UTC()
 	if b.IntN(2) == 0 { // the last bar of one of them
 		var last *time.Time
 		if err := b.rows[0].QueryRow(b.t.Context(), "SELECT max(ts) FROM price_bar_10s WHERE instrument_id = $1", 1+b.IntN(4)).Scan(&last); err != nil {
@@ -251,7 +274,7 @@ func (b *beside) recordedSince() {
 
 func (b *beside) keepVolumes() {
 	var volumes []postgres.DayVolume
-	rows, start := []any{}, b.tenSeconds()
+	rows, start := []any{}, b.tenSeconds("price_volume")
 	for id := range int64(b.IntN(4)) {
 		v := postgres.DayVolume{Instrument: 1 + id, At: start - 10*int64(b.IntN(2)), Total: oneOf(b, 0, 100, b.price()*1000)}
 		volumes, rows = append(volumes, v), append(rows, []any{v.Instrument, time.Unix(v.At, 0).UTC(), v.Total})
@@ -260,8 +283,8 @@ func (b *beside) keepVolumes() {
 }
 
 func (b *beside) recordedBars() {
-	start, index := b.tenSeconds(), oneOf(b, "", "us100", "de40", "nothing")
-	from, until := time.Unix(start, 0).UTC(), time.Unix(b.until(start), 0).UTC()
+	begins, ends := b.window("price_bar_10s")
+	from, until, index := time.Unix(begins, 0).UTC(), time.Unix(ends, 0).UTC(), oneOf(b, "", "us100", "de40", "nothing")
 	python := b.asked(history+"bars_page", from, until, postgrestest.By{Object: pyjson.Obj("indice", null(index))})
 	all := []any{}
 	err := b.db.EachRecordedBar(b.t.Context(), from, until, index, func(one *postgres.RecordedBar) error {
@@ -300,7 +323,7 @@ func (b *beside) keepCapitalInstrument() {
 
 func (b *beside) keepCapitalMinutes() {
 	var minutes []postgres.CapitalMinute
-	rows, start := []any{}, b.tenSeconds()/60*60
+	rows, start := []any{}, b.tenSeconds("capital_minute")/60*60
 	for later := range int64(b.IntN(4)) {
 		m := postgres.CapitalMinute{Instrument: int64(1 + b.IntN(2)), Start: start + 60*later, Bid: b.prices(true), Ask: b.prices(true), Volume: oneOf(b, bars.Missing(), 0, float64(b.IntN(9000)))}
 		minutes = append(minutes, m)
@@ -328,37 +351,41 @@ func (b *beside) writeFeedState() {
 	b.same("the feed's state", b.done(b.db.WriteFeedState(b.t.Context(), s)), python)
 }
 
-func (b *beside) readCapital() {
-	switch ctx := b.t.Context(); b.IntN(3) {
-	case 0:
-		epic := oneOf(b, "US100", "DE40", "GOLD")
-		python := b.asked(engines+"instrument", epic)
-		asset, there, err := b.db.CapitalAsset(ctx, epic)
-		var ours any
-		if there {
-			ours = pyjson.Obj("id", asset.ID, "decimals", asset.Decimals)
-		}
-		b.same("what the engine needs of an instrument", b.gave(ours, err), python)
-	case 1:
-		python := b.asked(engines + "covered_until")
-		until, there, err := b.db.CapitalWrittenUntil(ctx)
-		var ours any
-		if there {
-			ours = until
-		}
-		b.same("until when it is written", b.gave(ours, err), python)
-	default:
-		id := int64(1 + b.IntN(5))
-		python := b.asked(capital+"first_bar_at", id)
-		at, _, err := b.db.FirstCapitalBar(ctx, id)
-		b.same("the first bar", b.gave(at, err), python)
+func (b *beside) capitalAsset() {
+	epic := oneOf(b, "US100", "DE40", "GOLD")
+	python := b.asked(engines+"instrument", epic)
+	asset, there, err := b.db.CapitalAsset(b.t.Context(), epic)
+	var ours any
+	if there {
+		ours = pyjson.Obj("id", asset.ID, "decimals", asset.Decimals)
 	}
+	b.same("what the engine needs of an instrument", b.gave(ours, err), python)
+}
+
+func (b *beside) capitalWrittenUntil() {
+	python := b.asked(engines + "covered_until")
+	until, there, err := b.db.CapitalWrittenUntil(b.t.Context())
+	var ours any
+	if there {
+		ours = until
+	}
+	b.same("until when it is written", b.gave(ours, err), python)
+}
+
+func (b *beside) firstCapitalBar() {
+	id := int64(1 + b.IntN(5))
+	python := b.asked(capital+"first_bar_at", id)
+	at, there, err := b.db.FirstCapitalBar(b.t.Context(), id)
+	if there == at.IsZero() {
+		b.t.Errorf("the first bar is said to be there (%v), at %v", there, at)
+	}
+	b.same("the first bar", b.gave(at, err), python)
 }
 
 // capitalBars reads those of an instrument as the engine does, then as the day files do: ours are the same call.
 func (b *beside) capitalBars() {
-	id, from := int64(1+b.IntN(3)), b.tenSeconds()
-	until := b.until(from)
+	id := int64(1 + b.IntN(3))
+	from, until := b.window("capital_bar_10s")
 	found, err := b.db.CapitalBars(b.t.Context(), id, time.Unix(from, 0), time.Unix(until, 0))
 	engine, dayFile := []any{}, []any{}
 	for i, start := range found.Start {
@@ -368,4 +395,44 @@ func (b *beside) capitalBars() {
 	}
 	b.same("the engine's bars", b.gave(engine, err), b.asked(engines+"rows", id, from, until))
 	b.same("the bars of a day file", b.gave(dayFile, err), b.asked(capital+"bars_between", id, time.Unix(from, 0).UTC(), time.Unix(until, 0).UTC()))
+}
+
+// More bars than a page holds, and a page that ends between two instruments of the same ten seconds.
+func TestEveryRecordedBarIsReadOnce(t *testing.T) {
+	made := postgrestest.New(t)
+	db, c := made.Open(t, nil), made.Connect(t)
+	from := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	if err := errors.Join(db.CreatePriceTables(t.Context()), db.MakeRecorderMonths(t.Context(), pytime.DateOf(from))); err != nil {
+		t.Fatal(err)
+	}
+	for uic := range int64(4) {
+		index := []string{"us100", "us100", "us100", "de40"}[uic]
+		if _, err := db.KeepRecorderInstrument(t.Context(), postgres.RecorderInstrument{UIC: uic, AssetType: "MiniFuture", Role: "turbo", Index: index}, from); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const each = 7000
+	if _, err := c.Exec(t.Context(), `INSERT INTO price_bar_10s (ts, instrument_id, bid_open, bid_high, bid_low, bid_close, updates)
+		SELECT $1::timestamptz + 10 * n * interval '1 second', i, n, n, n, n, n % 7 FROM generate_series(0, $2::int - 1) n, generate_series(1, 4) i`, from, each); err != nil {
+		t.Fatal(err)
+	}
+	read, last := 0, bars.Bar[int64]{}
+	err := db.EachRecordedBar(t.Context(), from, from.AddDate(0, 0, 7), "us100", func(one *postgres.RecordedBar) error {
+		if want := from.Unix() + 10*int64(read/3); one.Bar.Start != want || one.Bar.Key != int64(1+read%3) || one.Bar.Bid.Close != float64(read/3) {
+			t.Fatalf("bar %d is %+v, after %+v", read, one.Bar, last)
+		}
+		read, last = read+1, one.Bar
+		return nil
+	})
+	if err != nil || read != 3*each {
+		t.Errorf("%d bars, %v", read, err)
+	}
+
+	full, read := errors.New("no room left"), 0
+	if err := db.EachRecordedBar(t.Context(), from, from.AddDate(0, 0, 7), "", func(*postgres.RecordedBar) error {
+		read++
+		return full
+	}); !errors.Is(err, full) || read != 1 {
+		t.Errorf("after %d bars: %v", read, err)
+	}
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/IOITI/wata/internal/pyjson"
 )
 
 const (
@@ -14,24 +16,24 @@ const (
 	keepAlive = 15 * time.Second
 )
 
-// Event is one of a stream: what it is, and its data as JSON.
+// Event is one of a stream: what it is, and what it says, sent as JSON.
 type Event struct {
 	Kind string
-	Data []byte
+	Data any
 }
 
 // Events is an answer that goes on: what happens is sent as it does (server-sent events), until the browser leaves, the
-// sender is done, or it may no longer be told.
-type Events struct {
+// sender is done, or the browser may no longer be told.
+type Events[T any] struct {
 	Retry time.Duration // what the browser waits before it asks again
 	First Event         // sent at once, so that the browser knows the stream is open
-	Next  <-chan Event  // ends the stream when it is closed
-	// May says whether the browser may still be told; asked each second. Nil for always.
-	May  func() bool
-	Done func() // once the stream has ended
+	Next  <-chan T      // ends the stream when it is closed
+	Said  func(T) Event
+	May   func() bool // whether the browser may still be told, asked each second; nil for always
+	Done  func()      // once the stream has ended
 }
 
-func (e *Events) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (e *Events[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if e.Done != nil {
 		defer e.Done()
 	}
@@ -48,7 +50,7 @@ func (e *Events) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	e.follow(r.Context(), w, send)
 }
 
-func (e *Events) follow(ctx context.Context, w http.ResponseWriter, send *http.ResponseController) {
+func (e *Events[T]) follow(ctx context.Context, w http.ResponseWriter, send *http.ResponseController) {
 	look := time.NewTicker(lookEvery)
 	defer look.Stop()
 	quiet := time.Now()
@@ -56,11 +58,11 @@ func (e *Events) follow(ctx context.Context, w http.ResponseWriter, send *http.R
 		select {
 		case <-ctx.Done():
 			return
-		case event, more := <-e.Next:
+		case happened, more := <-e.Next:
 			if !more {
 				return
 			}
-			event.write(w)
+			e.Said(happened).write(w)
 		case <-look.C:
 			if time.Since(quiet) < keepAlive {
 				continue
@@ -74,6 +76,9 @@ func (e *Events) follow(ctx context.Context, w http.ResponseWriter, send *http.R
 	}
 }
 
+// write leaves out one that cannot be said: the browser reads what it shows again on a timer anyway.
 func (e Event) write(w http.ResponseWriter) {
-	_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Kind, e.Data)
+	if data, err := pyjson.Marshal(e.Data, answered); err == nil {
+		_, _ = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Kind, data)
+	}
 }

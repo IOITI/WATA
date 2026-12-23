@@ -1,0 +1,50 @@
+{"snapshot": "{\"ready\": null, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": 0, \"warm_entries\": 1, \"configured_targets\": 4, \"stale_entries\": 2, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, 1/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 8, \"stale_entries\": true, \"last_refresh_errors\": []}", "status": "warning", "detail": "1/8 turbos cached, True stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": null, \"warm_entries\": 4, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, 4/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": 0, \"configured_targets\": 4, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, 0/4 turbos cached"}
+{"snapshot": "{\"ready\": 0, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\"]}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"configured_targets\": 4, \"last_refresh_errors\": []}", "status": "ok", "detail": "0/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "None/4 turbos cached, 0 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 4, \"configured_targets\": 4, \"last_refresh_errors\": null}", "status": "ok", "detail": "4/4 turbos cached"}
+{"snapshot": "{\"ready\": null, \"configured_targets\": 4}", "status": "warning", "detail": "Warming up, 0/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"configured_targets\": 8, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "0/8 turbos cached, 0 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 2, \"last_refresh_errors\": null}", "status": "warning", "detail": "None/4 turbos cached, 2 stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "ok", "detail": "None/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "1/4 turbos cached, None stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": true, \"configured_targets\": 8, \"stale_entries\": true, \"last_refresh_errors\": []}", "status": "warning", "detail": "0/8 turbos cached, True stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "0/0 turbos cached, 0 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": 4, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "Warming up, 4/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 8, \"stale_entries\": true, \"last_refresh_errors\": []}", "status": "warning", "detail": "1/8 turbos cached, True stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 4, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "ok", "detail": "4/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"configured_targets\": 4, \"stale_entries\": true, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, 0/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "ok", "detail": "0/0 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"stale_entries\": 2, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "None/0 turbos cached, 2 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": null}", "status": "ok", "detail": "None/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 4, \"configured_targets\": 8, \"stale_entries\": null, \"last_refresh_errors\": []}", "status": "ok", "detail": "4/8 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"configured_targets\": 8, \"stale_entries\": 2}", "status": "warning", "detail": "None/8 turbos cached, 2 stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": true, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": null}", "status": "ok", "detail": "0/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"stale_entries\": 2}", "status": "warning", "detail": "0/0 turbos cached, 2 stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": 0, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 2, \"last_refresh_errors\": null}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": null, \"configured_targets\": 8, \"stale_entries\": 2, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, None/8 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 4, \"configured_targets\": 4, \"stale_entries\": 2}", "status": "warning", "detail": "4/4 turbos cached, 2 stale, 0 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": [\"one\"]}", "status": "warning", "detail": "1/4 turbos cached, None stale, 1 refresh error"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"stale_entries\": null, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "None/0 turbos cached, None stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 8, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "1/8 turbos cached, 0 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 4, \"configured_targets\": 8, \"last_refresh_errors\": []}", "status": "ok", "detail": "4/8 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 4, \"configured_targets\": 4, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "4/4 turbos cached, 0 stale, 2 refresh errors"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 0, \"configured_targets\": 4, \"stale_entries\": 0, \"last_refresh_errors\": null}", "status": "ok", "detail": "0/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": 1, \"configured_targets\": 8, \"stale_entries\": 0}", "status": "warning", "detail": "Warming up, 1/8 turbos cached"}
+{"snapshot": "{\"ready\": true, \"configured_targets\": 8, \"stale_entries\": 0, \"last_refresh_errors\": [\"one\"]}", "status": "warning", "detail": "0/8 turbos cached, 0 stale, 1 refresh error"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": 1, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": []}", "status": "ok", "detail": "1/4 turbos cached"}
+{"snapshot": "{\"ready\": true, \"warm_entries\": null, \"stale_entries\": true, \"last_refresh_errors\": [\"one\"]}", "status": "warning", "detail": "None/0 turbos cached, True stale, 1 refresh error"}
+{"snapshot": "{\"ready\": null, \"warm_entries\": null, \"stale_entries\": 0, \"last_refresh_errors\": null}", "status": "warning", "detail": "Warming up, None/0 turbos cached"}
+{"snapshot": "{\"ready\": null, \"warm_entries\": null, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": [\"one\", {\"two\": 2}]}", "status": "warning", "detail": "Warming up, None/4 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 1, \"configured_targets\": 8, \"stale_entries\": 0, \"last_refresh_errors\": []}", "status": "ok", "detail": "1/8 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 0, \"configured_targets\": 8, \"stale_entries\": null, \"last_refresh_errors\": [\"one\"]}", "status": "warning", "detail": "0/8 turbos cached, None stale, 1 refresh error"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 0, \"configured_targets\": 4, \"stale_entries\": null, \"last_refresh_errors\": null}", "status": "ok", "detail": "0/4 turbos cached"}
+{"snapshot": "{\"ready\": false, \"warm_entries\": 0, \"configured_targets\": 8, \"stale_entries\": true, \"last_refresh_errors\": []}", "status": "warning", "detail": "Warming up, 0/8 turbos cached"}
+{"snapshot": "{\"ready\": 1, \"warm_entries\": 0, \"stale_entries\": 0, \"last_refresh_errors\": null}", "status": "ok", "detail": "0/0 turbos cached"}

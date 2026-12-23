@@ -1,0 +1,60 @@
+{"signals": 1, "webhook": "{\"sources\": {\"us100\": \"engine\"}, \"ignored\": null}", "live": ["dax", "dax"], "status": "warning", "detail": "us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "null", "live": ["us100"], "status": "ok", "detail": "0 signals in store"}
+{"signals": 7, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "null", "live": ["us100"], "status": "ok", "detail": "2 signals in store"}
+{"signals": 7, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": null}", "live": [], "status": "warning", "detail": "dax, us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 1, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "1 signal in store"}
+{"signals": 1, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}}", "live": [], "status": "warning", "detail": "dax, us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": {}}", "live": ["dax", "dax"], "status": "warning", "detail": "us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}}", "live": ["dax", "dax"], "status": "warning", "detail": "us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 2, "webhook": "null", "live": ["dax", "dax"], "status": "ok", "detail": "2 signals in store"}
+{"signals": 7, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "7 signals in store"}
+{"signals": 2, "webhook": "{}", "live": ["us100"], "status": "warning", "detail": "A rule is live on us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "{\"sources\": {\"us100\": \"other\", \"dax\": \"engine\"}, \"ignored\": null}", "live": ["us100"], "status": "warning", "detail": "dax takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "null", "live": ["us100"], "status": "ok", "detail": "0 signals in store"}
+{"signals": 2, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "2 signals in store"}
+{"signals": 0, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": {\"us100\": {}, \"cac\": {\"count\": null}}}", "live": [], "status": "warning", "detail": "dax, us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 7, "webhook": "{}", "live": ["us100"], "status": "warning", "detail": "A rule is live on us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "{\"sources\": []}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "null", "live": [], "status": "ok", "detail": "1 signal in store"}
+{"signals": 1, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "null", "live": ["dax", "dax"], "status": "ok", "detail": "7 signals in store"}
+{"signals": 0, "webhook": "{\"sources\": {\"us100\": \"tradingview\"}, \"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{}", "live": ["us100"], "status": "warning", "detail": "A rule is live on us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 0, "webhook": "{\"ignored\": null}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "1 signal in store"}
+{"signals": 0, "webhook": "{\"sources\": {\"us100\": \"other\", \"dax\": \"engine\"}, \"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "{}", "live": ["us100"], "status": "warning", "detail": "A rule is live on us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "null", "live": ["dax", "dax"], "status": "ok", "detail": "7 signals in store"}
+{"signals": 7, "webhook": "{\"sources\": {\"us100\": \"tradingview\"}}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 7, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "{}", "live": [], "status": "ok", "detail": "1 signal in store"}
+{"signals": 0, "webhook": "null", "live": ["dax", "dax"], "status": "ok", "detail": "0 signals in store"}
+{"signals": 7, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": {\"us100\": {}, \"cac\": {\"count\": null}}}", "live": ["us100", "dax"], "status": "ok", "detail": "7 signals in store; TradingView's alerts ignored since its start: cac None, us100 0"}
+{"signals": 0, "webhook": "null", "live": ["us100"], "status": "ok", "detail": "0 signals in store"}
+{"signals": 7, "webhook": "{\"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}
+{"signals": 0, "webhook": "{}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 1, "webhook": "null", "live": [], "status": "ok", "detail": "1 signal in store"}
+{"signals": 7, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "7 signals in store"}
+{"signals": 2, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": ["us100"], "status": "warning", "detail": "dax takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 2, "webhook": "{}", "live": [], "status": "ok", "detail": "2 signals in store"}
+{"signals": 7, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}, \"ignored\": {\"us100\": {}, \"cac\": {\"count\": null}}}", "live": [], "status": "warning", "detail": "dax, us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 2, "webhook": "null", "live": [], "status": "ok", "detail": "2 signals in store"}
+{"signals": 0, "webhook": "{\"sources\": null, \"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": [], "status": "ok", "detail": "0 signals in store; TradingView's alerts ignored since its start: dax 12, us100 3"}
+{"signals": 1, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}}", "live": ["dax", "dax"], "status": "warning", "detail": "us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "null", "live": [], "status": "ok", "detail": "0 signals in store"}
+{"signals": 2, "webhook": "null", "live": ["us100"], "status": "ok", "detail": "2 signals in store"}
+{"signals": 0, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "0 signals in store"}
+{"signals": 2, "webhook": "{\"sources\": null, \"ignored\": {\"us100\": {\"count\": 3}, \"dax\": {\"count\": 12}}}", "live": ["us100", "dax"], "status": "warning", "detail": "A rule is live on dax, us100, which takes TradingView's signals: the engine sends it none"}
+{"signals": 2, "webhook": "{\"sources\": {\"us100\": \"engine\", \"dax\": \"engine\"}}", "live": ["dax", "dax"], "status": "warning", "detail": "us100 takes the TA engine's signals and no rule is live on it: nothing trades it"}
+{"signals": 0, "webhook": "{\"sources\": null, \"ignored\": {\"us100\": {}, \"cac\": {\"count\": null}}}", "live": [], "status": "ok", "detail": "0 signals in store; TradingView's alerts ignored since its start: cac None, us100 0"}
+{"signals": 2, "webhook": "null", "live": ["us100", "dax"], "status": "ok", "detail": "2 signals in store"}
+{"signals": 0, "webhook": "{\"sources\": {\"us100\": \"tradingview\"}}", "live": ["dax", "dax"], "status": "warning", "detail": "A rule is live on dax, which takes TradingView's signals: the engine sends it none"}

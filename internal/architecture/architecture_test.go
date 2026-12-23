@@ -22,7 +22,9 @@ var (
 	// WATA's own knowledge: computed from what it is given, with no network, no database, no process.
 	domain = []string{"market", "rules", "disk", "bars", "turbo", "trades", "message"}
 	// How a program is set up, and the outside it talks to.
-	ground = []string{"config", "logging", "vault", "postgres", "rabbit", "schema", "process", "saxo", "capital", "telegram", "web", "program"}
+	ground = []string{
+		"config", "logging", "vault", "postgres", "rabbit", "schema", "process", "saxo", "capital", "telegram", "web", "ask", "jsonfile", "program",
+	}
 	// What several programs do with both: a Pine script run, an order sent and followed, a backtest.
 	work = []string{"history", "pine", "broker", "backtest", "research"}
 	// One per container, and what the admin alone is made of. None knows another, and nothing but a program knows one.

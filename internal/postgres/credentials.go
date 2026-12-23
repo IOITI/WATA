@@ -28,7 +28,7 @@ func (db *DB) SealedCredentials(ctx context.Context, names []string) (map[string
 		return nil, nil
 	}
 	if err != nil {
-		return nil, &said{Kind(err), err}
+		return nil, &failure{Kind(err), err}
 	}
 	found := make(map[string]*pyjson.Object, len(rows))
 	for _, one := range rows {

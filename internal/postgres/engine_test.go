@@ -11,7 +11,8 @@ import (
 )
 
 func TestTheEnginesTablesBesidePython(t *testing.T) {
-	setBeside(t, postgrestest.New, (*postgres.DB).CreateEngineTables, func(b *beside) {
+	nothing := func(*beside) {} // of what the engine writes: the admin alone reads it
+	setBeside(t, postgrestest.New, (*postgres.DB).CreateEngineTables, nothing, func(b *beside) {
 		if len(b.made) == 0 {
 			b.countRemovals("ta_rule_run", "ta_engine_tick")
 		}

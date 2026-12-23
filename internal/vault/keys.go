@@ -18,8 +18,9 @@ var Roles = []string{
 	"price_recorder", "capital_feed", "ta_engine",
 }
 
-// KeysFolder is where a container finds the keys: its own under own/, everyone's public ones under public/. They are
-// made on the server by the install, one pair per service, and are in no database, no dump and no export.
+// KeysFolder is where a container finds the keys, unless WATA_KEYS_DIR names another folder: its own under own/,
+// everyone's public ones under public/. They are made on the server by the install, one pair per service, and are in no
+// database, no dump and no export.
 const KeysFolder = "/app/keys"
 
 // Keys are the key pairs under a folder laid out as KeysFolder.

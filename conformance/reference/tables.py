@@ -1,14 +1,14 @@
 """
-What the rows of the database rest on: the moments, the days' results (``internal/postgres``), the keys and the web server's
-tokens (``internal/vault``). The rows themselves are held by the tests that run both languages on one database
-(``conformance/tables.py``).
+What the rows of the database rest on: the moments, the days' results and the months of the bars (``internal/postgres``),
+the keys and the web server's tokens (``internal/vault``). The rows themselves are held by the tests that run both
+languages on one database (``conformance/tables.py``).
 """
 
 import base64
 import json
 import os
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from conformance.reference import answers, raised
 from conformance.reference.credentials import a_key, drawn, pem
@@ -45,13 +45,30 @@ def stood(draw, count):
     """A day's results: the highest they stood at, and where they ended."""
     from src.database.postgres import AsyncDbPositionManager as Positions
 
-    for _ in range(count):
-        results = [
+    drawn = [
+        [
             draw.choice((round(draw.gauss(0, 6), 2), round(draw.gauss(0, 6), 2), draw.gauss(0, 6), 0.0, None, -100.0, 0.5, 1e-9))
             for _ in range(draw.choice((0, 1, 1, 2, 3, 5, 9, 40)))
         ]
+        for _ in range(count)
+    ]
+    none = float("nan")  # which a column may hold, though nothing writes one
+    for results in drawn + [[none], [none, 5.0], [5.0, none], [-3.0, none, 7.0], [float("inf"), 1.0], [1.0, float("-inf")]]:
         rows = [(result,) for result in results]
         yield {"results": results, "highest": Positions._calculate_best_percentage(rows), "end": Positions._calculate_final_percentage(rows)}
+
+
+@answers(POSTGRES, "months", count=200)
+def months(draw, count):
+    """The partition of the month so many months from a day's, and its bounds."""
+    from src.database.postgres import _month_start, month_partition
+
+    for _ in range(count):
+        day = date(2026, 1, 1) + timedelta(days=draw.randrange(4000))
+        day = draw.choice((day, day.replace(day=1), day.replace(month=12, day=31), day.replace(month=1)))
+        later = draw.choice((0, 1, -1, -draw.randrange(40), draw.randrange(40)))
+        name, first, following = month_partition("price_bar_10s", _month_start(day, later))
+        yield {"day": day.isoformat(), "later": later, "name": name, "first": first.isoformat(), "next": following.isoformat()}
 
 
 @answers(VAULT, "keyfiles", count=20)
