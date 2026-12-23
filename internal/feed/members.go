@@ -83,8 +83,8 @@ func repair(path string) (cut int64, err error) {
 	return is.Size() - whole, err
 }
 
-// addMember writes lines at the end of a file, as one member, after the names of their columns when it is the first. What
-// could not be written whole is taken off again.
+// addMember writes lines at the end of a file, as one member, after the names of their columns when it is the first. When
+// it cannot be written whole, on a full disk, what was is taken off again.
 func addMember(path string, lines []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // read by the services beside
 		return err
@@ -101,6 +101,13 @@ func addMember(path string, lines []byte) error {
 	if before.Size() == 0 {
 		lines = append([]byte(quoteColumns), lines...)
 	}
+	return appendTo(file, before.Size(), lines)
+}
+
+func appendTo(file interface {
+	io.Writer
+	Truncate(size int64) error
+}, size int64, lines []byte) error {
 	var member bytes.Buffer
 	to, err := gzip.NewWriterLevel(&member, packed)
 	if err != nil {
@@ -109,7 +116,7 @@ func addMember(path string, lines []byte) error {
 	_, _ = to.Write(lines) // nothing fails in memory
 	_ = to.Close()
 	if _, err = file.Write(member.Bytes()); err != nil {
-		if stays := file.Truncate(before.Size()); stays != nil {
+		if stays := file.Truncate(size); stays != nil {
 			return stays
 		}
 	}

@@ -507,3 +507,131 @@ def recordings(draw, count):
         if did := recorded(script):
             number += 1
             yield {"script": shortly(script), "did": did}
+
+
+# ── a piece of it at a time ──
+
+
+@answers(FEED, "forming", count=60)
+def bars_in_progress(draw, count):
+    """The bar of the ten seconds in progress after each quote, on a clock that may be set back."""
+    from src.capital_feed.live import LiveBar, bar_row
+    from src.price_recorder.bars import Quote, bucket_start
+
+    for _ in range(count):
+        live, at, bid, taken = LiveBar("US100"), float(BASE), 100.0, []
+        for _ in range(draw.randrange(1, 20)):
+            at += draw.choice((0, 0.3, 2.5, 2.5, 9.9, 31.0, -4.2, -11.0))
+            if draw.random() < 0.15:
+                live.update(None, at)
+                taken.append([bucket_start(at), None, None])
+                continue
+            bid += draw.choice((0, 0, 0.5, -0.5, 1 / 3))
+            quote = Quote(bid=bid, ask=bid + draw.choice((1.0, 1.0, 1.5)))
+            row = bar_row(live.update(quote, at))
+            taken.append([bucket_start(at), [quote.bid, quote.ask], row[:1] + [float(price) for price in row[1:9]] + row[9:]])
+        yield {"taken": shortly(taken)}
+
+
+@answers(FEED, "members", count=160)
+def whole_ones(draw, count):
+    """How many bytes of a file are whole gzip members, whatever follows them."""
+    from src.capital_feed.quote_files import whole_members
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "some.gz")
+        for _ in range(count):
+            pieces = [draw.choice((
+                lambda: member("".join(f"{draw.randrange(10**6)},,,\n" for _ in range(draw.choice((1, 3, 40))))), lambda: member(""), lambda: bytes(draw.choice((1, 9, 700))),
+                lambda: member("a named one")[:3] + b"\x08" + member("a named one")[4:10] + b"its name\0" + member("a named one")[10:], lambda: b"\x1f\x8b", lambda: draw.randbytes(12),
+            ), )() if draw.random() < 0.3 else member(f"{draw.random()}\n") for _ in range(draw.randrange(5))]
+            content = b"".join(pieces)
+            if content and draw.random() < 0.4:
+                content = content[:draw.randrange(len(content))]
+            if content and draw.random() < 0.2:
+                spoilt = draw.randrange(len(content))
+                if content[max(spoilt - 3, 0):spoilt] != b"\x1f\x8b\x08":  # the flags of a header, some of which only Python refuses
+                    content = content[:spoilt] + bytes([content[spoilt] ^ 1 << draw.randrange(8)]) + content[spoilt + 1:]
+            with open(path, "wb") as file:
+                file.write(content)
+            yield {"content": base64.b64encode(content).decode(), "whole": whole_members(path)}
+
+
+NAMES = ("US Tech 100", "Été \"100\"", "", None, 0, 7.5, ["a list"])
+
+
+def some_of(draw, what: dict) -> dict:
+    """A description, without some of its parts at times."""
+    return {name: value for name, value in what.items() if draw.random() < 0.85}
+
+
+def a_description(draw) -> dict:
+    hours = draw.choice((A_WEEK, A_WEEK, {**A_WEEK, "sun": ["closed all day"]}, {"zone": "Mars/Olympus", "mon": ["00:00 - 21:59"]}, {}, None, "", "always", [1]))
+    instrument = some_of(draw, {
+        "epic": draw.choice(("US100", "US100", "DE40")), "name": draw.choice(NAMES), "type": draw.choice(("INDICES", None, 3)), "currency": draw.choice(("USD", None)),
+        "openingHours": hours, "streamingPricesAvailable": draw.choice((True, False, None)),
+    })
+    snapshot = some_of(draw, {
+        "marketStatus": draw.choice(("TRADEABLE", "CLOSED", None, 5)), "decimalPlacesFactor": draw.choice((1, 0, 2.0, None)), "delayTime": draw.choice((0, 15, None)),
+    })
+    return some_of(draw, {"instrument": instrument, "snapshot": snapshot, **({"epic": "FR40", "marketStatus": "EDITS_ONLY"} if draw.random() < 0.2 else {})})
+
+
+@answers(FEED, "reported", count=50)
+def probed(draw, count):
+    """What the probe says of an instrument it listened to."""
+    from src.capital_feed.client import MinuteCandle, market_epic, market_status
+    from src.capital_feed.probe import ProbeQuote, minutes_of, report
+
+    for number in range(count):
+        details = a_description(draw)
+        began = 1_700_000_000 + draw.randrange(10**6)
+        bid, at, quotes, moments = 21000.5, began * 10**9, [], []
+        every = draw.choice((3, 20, 20, 45))
+        for _ in range(draw.choice((0, 1, 2, 5, 12, 25))):
+            at += int(draw.uniform(0, every) * 1e9)
+            bid += draw.choice((0, 0, 0.25, -0.1, 1 / 3))
+            received = at / 1e9
+            moments.append(at)
+            late = draw.choice((None, 40, 40, 61, -7, 1500, 70_000))
+            quotes.append(ProbeQuote(received, None if late is None else int(received * 1000) - late, bid, bid + draw.choice((1.0, 1.8))))
+        counted, candles = minutes_of(quotes), []
+        says = draw.choice(("quotes", "changes", "neither", "some"))
+        for minute in counted:
+            if draw.random() < 0.15:
+                continue
+            volume = {"quotes": minute.messages, "changes": minute.changes, "neither": minute.messages * 3 + 1, "some": draw.choice((None, minute.messages, 1234567, 0.5))}[says]
+            prices = [None if draw.random() < 0.05 else bid + number / 8 for number in range(8)]
+            candles.append(MinuteCandle(minute.minute, *prices, None if volume is None else float(volume)))
+        took = draw.choice((0.0, 0.4, 60.0, 180.3, float(every * max(len(quotes), 1))))
+        yield {
+            "epic": market_epic(details), "status": market_status(details), "details": json.dumps(details), "took": took,
+            "quotes": [f"{at} {quote.quoted_ms or '-'} {quote.bid!r} {quote.ask!r}" for at, quote in zip(moments, quotes)],
+            "candles": [" ".join([str(int(one.ts.timestamp()))] + [repr(value) for value in (
+                one.bid_open, one.bid_high, one.bid_low, one.bid_close, one.ask_open, one.ask_high, one.ask_low, one.ask_close, one.volume)]) for one in candles],
+            "report": report(details, "wss://api-streaming-capital.example/connect", quotes, took, candles),
+        }
+
+
+@answers(FEED, "found", count=40)
+def searched(draw, count):
+    """What the probe says of the markets a term finds."""
+    from src.capital_feed.client import market_epic, market_status
+    from src.capital_feed.probe import _search
+
+    for _ in range(count):
+        term = draw.choice(("US Tech 100", "it's", "é\n", ""))
+        found = []
+        for _ in range(draw.choice((0, 1, 1, 3))):
+            entry = a_description(draw) | some_of(draw, {"instrumentName": draw.choice(NAMES), "instrumentType": draw.choice(("INDICES", "", None))})
+            found.append({"epic": draw.choice(("US100", "A.VERY.LONG.EPIC.INDEED")), **entry})
+
+        class Rest:
+            async def search(self, said):
+                assert said == term
+                return found
+
+        yield {
+            "term": term, "found": [{"epic": market_epic(entry), "status": market_status(entry), "said": json.dumps(entry)} for entry in found],
+            "says": asyncio.run(_search(Rest(), term)),
+        }

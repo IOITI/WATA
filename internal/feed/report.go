@@ -126,7 +126,11 @@ func report(m capital.Market, stream string, quotes []heard, took float64, candl
 		fmt.Sprintf("  market: %s, decimals: %s, delayed by: %s min, streamed: %s",
 			statusOf(m), said(snapshot, "decimalPlacesFactor"), said(snapshot, "delayTime"), said(instrument, "streamingPricesAvailable")),
 	}
-	if hours, is := instrument.Get("openingHours").(*pyjson.Object); is || !pyjson.Truthy(instrument.Get("openingHours")) {
+	hours, are := instrument.Get("openingHours").(*pyjson.Object)
+	if !are && !pyjson.Truthy(instrument.Get("openingHours")) {
+		hours, are = pyjson.Obj(), true // it says none: every day is closed
+	}
+	if are {
 		lines = append(lines, openingHours(hours)...)
 	}
 	aSecond := 0.0

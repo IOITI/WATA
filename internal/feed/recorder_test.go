@@ -140,3 +140,60 @@ func theSame(whom string, got, want []string) error {
 	}
 	return nil
 }
+
+// A disk that does not answer costs no bar and delays none: they are in the database, the last ones too, before the feed
+// gives up on its quotes.
+func TestAWriteOfQuotesThatHangsDelaysNoBar(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(script{
+			Environment: capital.Demo, Instruments: [][2]string{{"US100", "us100"}}, QuoteFiles: true, AlertAfter: 300,
+			Quotes: []string{"1 US100 100.0 101.0 -", "22 US100 102.0 103.0 -"}, Statuses: map[string][]string{"US100": {"-1 TRADEABLE"}},
+		}, t.TempDir())
+		r := w.plays(t)
+		r.quotes.turn <- struct{}{} // a write is under way, and never ends
+		ctx, stop := context.WithTimeout(t.Context(), 25*time.Second)
+		defer stop()
+		r.run(ctx)
+		over := w.now()
+
+		var bars []string
+		for _, one := range w.notes["store"] {
+			if strings.HasPrefix(one.what, `["bars"`) {
+				bars = append(bars, fmt.Sprint(one.at.Milliseconds(), " ", one.what))
+			}
+		}
+		want := []string{
+			`10010 ["bars", 0, true, 1, [[1, 100.0, 100.0, 100.0, 100.0, 101.0, 101.0, 101.0, 101.0, 1, 0]]]`,
+			`20010 ["bars", 10, true, 1, [[1, 100.0, 100.0, 100.0, 100.0, 101.0, 101.0, 101.0, 101.0, 0, 0]]]`,
+			`25000 ["bars", 20, true, 1, [[1, 100.0, 102.0, 100.0, 102.0, 101.0, 103.0, 101.0, 103.0, 1, 0]]]`,
+		}
+		if !slices.Equal(bars, want) {
+			t.Errorf("bars written:\n%s", strings.Join(bars, "\n"))
+		}
+		said := w.told("log", "whole")
+		if last := said[len(said)-1]; !strings.HasSuffix(last, `"At the stop, 2 quote line(s) could not be written (a write was still under way)."]`) || over < 26*time.Second || over > 26*time.Second+10*time.Millisecond {
+			t.Errorf("after %s: %s", over, last)
+		}
+		<-r.quotes.turn
+		r.close()
+	})
+}
+
+// As the feed stops, the database has eight seconds to take the last bars, and no more.
+func TestADatabaseThatHangsAtTheStopIsNotWaitedForLong(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(script{
+			Environment: capital.Demo, Instruments: [][2]string{{"US100", "us100"}}, AlertAfter: 300, Quotes: []string{"1 US100 100.0 101.0 -"},
+			Faults: []fault{{Whom: "store", From: 5, Until: 1000, Takes: 1000}}, Statuses: map[string][]string{"US100": {"-1 TRADEABLE"}},
+		}, t.TempDir())
+		r := w.plays(t)
+		ctx, stop := context.WithTimeout(t.Context(), 7*time.Second)
+		defer stop()
+		r.run(ctx)
+		r.close()
+		said := w.told("log", "whole")
+		if last := said[len(said)-1]; w.now() != 7*time.Second+databaseWithin || !strings.HasSuffix(last, `"The last bars could not be written: "]`) {
+			t.Errorf("after %s: %s", w.now(), last)
+		}
+	})
+}
