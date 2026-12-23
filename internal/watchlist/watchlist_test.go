@@ -179,6 +179,8 @@ type live struct {
 func (l *live) Run(ctx context.Context) {
 	l.note("run")
 	<-l.ended
+	time.Sleep(40 * time.Millisecond)
+	l.note("ended")
 }
 
 func (l *live) Stop(ctx context.Context) {

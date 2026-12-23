@@ -79,6 +79,7 @@ class Followed:
 
     def __init__(self, script, now):
         self.script, self.now, self.wanted, self.active_subscription_count = script, now, [], 0
+        self.ever = {}  # what was wanted at some time, by its reference
         self.done, self.stopped = [], asyncio.Event()
 
     @property
@@ -87,6 +88,7 @@ class Followed:
 
     async def set_subscriptions(self, wanted):
         self.wanted = wanted
+        self.ever |= {one["reference_id"]: one for one in wanted}
         self.done.append([self.now(), "follow " + json.dumps([[one["reference_id"], one["asset_type"], one["uics"], one["field_groups"]] for one in wanted])])
         told = self.script.pop(0)
         await asyncio.sleep(told["takes"] / 1000)
@@ -99,6 +101,8 @@ class Followed:
     async def start(self):
         self.done.append([self.now(), "run"])
         await self.stopped.wait()
+        await asyncio.sleep(0.04)
+        self.done.append([self.now(), "ended"])
 
     async def stop(self):
         self.done.append([self.now(), "stop"])
@@ -131,7 +135,9 @@ def lives(draw, count):
             follows[0] = {"takes": 0, "tells": 0, "kind": "", "text": ""}  # the stream is not open yet: it only notes what is wanted
         # What happens on the way, never at the moment of something else: at 3 ms past ten.
         lasts = draw.choice((every * 1.6, every * 2.4, every * 3.7))
-        moments = sorted({draw.randrange(0, round(lasts * 100)) * 10 + 3 for _ in range(draw.choice((2, 4, 6)))})
+        moments = {draw.randrange(0, round(lasts * 100)) * 10 + 3 for _ in range(draw.choice((2, 4, 6)))}
+        old = settings["trade.config.watchlist_manager"].get("stale_after_seconds", 330) * 1000
+        moments = sorted(moments | {moment + old for moment in moments if draw.random() < 0.4 and moment + old < lasts * 1000})  # as old as it may be
 
         async def lived():
             loop = asyncio.get_running_loop()
@@ -157,7 +163,8 @@ def lives(draw, count):
                     for moment in moments:
                         await asyncio.sleep(moment / 1000 - (loop.time() - Hurried.BEGUN))
                         if stream.wanted and draw.random() < 0.6:
-                            one = draw.choice(stream.wanted) if draw.random() < 0.95 else {"reference_id": "wl-nobody-l-0", "indice": "nobody", "direction": "long"}
+                            one = draw.choice(stream.wanted) if draw.random() < 0.8 else draw.choice(  # Saxo still tells of one that is no longer wanted
+                                [*stream.ever.values(), {"reference_id": "wl-nobody-l-0", "indice": "nobody", "direction": "long"}])
                             rows = [a_row(draw, draw.choice(("open", mood)), {"AssetType": one.get("asset_type"), "Identifier": uic - 50000})
                                     for uic in one.get("uics", (50001,)) if draw.random() < 0.9]
                             if draw.random() < 0.05 and rows:
