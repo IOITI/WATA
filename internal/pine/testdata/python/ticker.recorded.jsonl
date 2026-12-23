@@ -1,0 +1,12 @@
+{"text": "CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "CAPITAL:capital_us100.ask", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": "CAPITAL_US100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": "DUKASCOPY_US100.R60.ASK", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
+{"text": "DUKASCOPY_US100.ASK.R60", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
+{"text": "SAXO_12.R5", "want": ["saxo/12", "bid", 5, "SAXO_12.R5"]}
+{"text": "CAPITAL_US100.R0", "want": null}
+{"text": "SKILLING:US100", "want": null}
+{"text": "SAXO_0", "want": null}
+{"text": "CAPITAL_US100.ASK.R40", "want": ["capital/US100", "ask", 40, "CAPITAL_US100.ASK.R40"]}
+{"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "CAPITAL_DE40", "want": ["capital/DE40", "bid", 0, "CAPITAL_DE40"]}

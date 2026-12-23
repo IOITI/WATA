@@ -30,8 +30,12 @@ type Style struct {
 	Default func(value any) (any, error)
 }
 
-// Marshal writes a value as json.dumps does. Besides what Unmarshal gives, it takes an int, a pynum.Number, and slices of
-// strings, of floats, of whole numbers and of objects. A nil slice is [], a nil *Object is null.
+// Raw is a value whose text is written already, in the style of the document it goes in: a list of many bars, say, that no
+// []any needs to be made for.
+type Raw []byte
+
+// Marshal writes a value as json.dumps does. Besides what Unmarshal gives, it takes an int, a pynum.Number, a Raw, and slices
+// of strings, of floats, of whole numbers and of objects. A nil slice is [], a nil *Object is null.
 func Marshal(value any, style Style) ([]byte, error) { return Append(nil, value, style) }
 
 // MustMarshal is Marshal of a value the code made itself, which cannot fail but by a mistake of the code: it panics.
@@ -82,6 +86,8 @@ func (e *encoder) value(value any, depth int) error {
 			return nil
 		}
 		return e.float(v.Float())
+	case Raw:
+		e.out = append(e.out, v...)
 	case *Object:
 		return e.object(v, depth)
 	case []any:
