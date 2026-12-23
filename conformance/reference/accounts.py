@@ -29,7 +29,7 @@ def trading_settings(draw):
         wait_for_fresh_quote=draw.random() < 0.6, index_between_quotes=draw.random() < 0.6, index_epic=draw.choice(("US100", "US100", "")),
         close_on_refused_entry=draw.random() < 0.6, turbo_min_price=draw.choice((0, 0, 1, 4)), turbo_max_price=draw.choice((9, 15.0, 30)),
         max_spread_percent=draw.choice((0.0, 0.0, 1, 0.35)), funds_retry_percent=draw.choice((0.0, 4, 1.5)), funds_retries=draw.choice((0, 2, 3)),
-        capital=draw.choice((21.82, 60.0, 100, 1000.0, 25_000.0)), execution=draw.choice(("fixed", "fixed", "measured")),
+        capital=draw.choice((9.5, 21.82, 60.0, 100, 1000.0, 25_000.0)), execution=draw.choice(("fixed", "fixed", "measured")),
         signal_delay_seconds=draw.choice((0.0, 0.3, 3)), order_seconds=draw.choice((0.0, 0.3, 1, 12.5)), close_wait_seconds=draw.choice((0, 0.5, 7.0)),
         stop_fill=draw.choice(("worst", "level")), fill_price=draw.choice(("standing", "next", "next")), slippage=draw.choice((0.0, 0.0, 0.01, 0.024)),
         exit_slippage_percent=draw.choice((0.0, 0.1, 1)), fill_noise_percent=draw.choice((0.0, 0.0, 0.0, 0.5)), fill_noise_seed=draw.randint(1, 4),
@@ -55,9 +55,11 @@ def some_events(draw, day, settings, first_id, held):
     from src.backtest.simulator import SignalEvent
 
     moments = [row[0] for row in day.index]
+    # While an order is on its way, or the moment it is over.
+    near = (0.0, draw.uniform(0, 4), settings.order_seconds, settings.order_seconds + settings.close_wait_seconds, 2 * settings.order_seconds)
     events, at = [], 0.0
     for number in range(draw.choice((1, 2, 3) if held else (0, 2, 8, 20)) if moments else 0):
-        at = at + draw.uniform(0, 4) if at and draw.random() < 0.3 else draw.choice(moments) + draw.choice((0.0, draw.uniform(0, 10)))
+        at = at + draw.choice(near) if at and draw.random() < 0.3 else draw.choice(moments) + draw.choice((0.0, draw.uniform(0, 10)))
         action = draw.choice(("long", "short", "long", "short", "long", "short", "close-position", "close-long", "close-short"))
         if held:
             action, at = action if action in ("long", "short") else "long", draw.choice(moments[:len(moments) // 2 + 1])
@@ -112,7 +114,7 @@ def traded(draw, settings, days, samples, seed, held):
     account = Simulator(settings, TradingClock(settings.timezone), fills=fills_for(settings, samples, seed))
     asked, first_id = [], 1
     for day in days:
-        with_index, with_asset = draw.random() < (0.7 if held else 0.85), draw.random() < 0.8
+        with_index, with_asset = draw.random() < (0.6 if held else 0.85), draw.random() < 0.8
         recorded = recorded_day(day, with_index, with_asset)
         events = some_events(draw, day, settings, first_id, held)
         first_id += len(events)
@@ -138,13 +140,18 @@ def account(draw, count):
             first, hour = date(2026, 12, 10), {"Europe/Paris": 14, "America/New_York": 8, "UTC": 13}[settings.timezone]
             settings = dataclasses.replace(settings, news_window=True, news_cpi=True, news_flatten_minutes_before=draw.choice((0, 5, 12, 25)),
                                            news_minutes_before=draw.choice((2, 5)), day_profit_target=90, stoploss_percent=-15)
-        held = draw.random() < 0.5
+        # Every third one sees its turbos knocked out, or the recorder stop, with or without the index to tell.
+        lost = number % 3 == 2
+        held = lost or draw.random() < 0.5
         if held:
-            settings = dataclasses.replace(settings, stoploss_percent=draw.choice((-7.5, -30, -90, -99)), max_profit_percent=60, max_spread_percent=0.0,
+            settings = dataclasses.replace(settings, stoploss_percent=draw.choice((-7.5, -30, -99, -99.9)), max_profit_percent=60, max_spread_percent=0.0,
                                            day_profit_target=draw.choice((8, 90)), turbo_min_price=0, min_confidence=0.0, closed_dates=())
+        if lost:
+            settings = dataclasses.replace(settings, stoploss_percent=-99.9, day_profit_target=90, capital=1000.0, news_window=False, index_epic=draw.choice(("", "US100")))
         days = markets.some_days(
             draw, first, settings.timezone, draw.choice((1, 2, 3)), hour=hour, minutes=draw.choice((10, 25, 60) if count < 10 else (15, 60, 120)),
-            level=level, turbos=draw.choice((0, 2, 6, 6, 9, 9, 24)), troubles=markets.TROUBLES if held else (markets.USUAL, *markets.TROUBLES),
+            level=level, turbos=6 if lost else draw.choice((0, 2, 6, 6, 9, 9, 24)),
+            troubles=(markets.FALLS, markets.LOST) if lost else markets.TROUBLES if held else (markets.USUAL, *markets.TROUBLES),
         )
         samples = some_samples(draw) if settings.execution == "measured" else None
         seed = f"{draw.randint(1, 5)}:run"
@@ -157,6 +164,61 @@ def account(draw, count):
         yield {"settings": differing(settings), "samples": measured, "seed": seed, "days": asked,
                "signals": [json.dumps(one) for one in kept.signals], "trades": [json.dumps(one) for one in kept.trades],
                "kept": [json.dumps(one) for one in kept.days]}
+
+
+@answers(SIMULATED, "store", count=60)
+def store(draw, count):
+    """What a busy trader reads of the signals that came meanwhile."""
+    from src.backtest.simulator import SignalEvent, stored
+
+    for _ in range(count):
+        events, moment = [], 1_797_000_000.0
+        for number in range(draw.choice((1, 2, 3, 5, 9))):
+            moment += draw.choice((0.0, 0.0, 0.4, 3.0))
+            events.append(SignalEvent(
+                id=number + 1, source="journal", arrived_at=moment, alert_at=float(draw.choice((1_796_999_940, 1_796_999_940, 1_796_999_880, 1_797_000_000))),
+                action=draw.choice(("long", "short", "close-position", "close-position", "close-long")), indice=draw.choice(("us100", "us100", "us100", "dax")),
+                confidence=None, detail={},
+            ))
+        yield {"events": [{"id": one.id, "action": one.action, "arrived": one.arrived_at, "alert": one.alert_at, "indice": one.indice} for one in events],
+               "kept": [one.id for one in stored(events)]}
+
+
+@answers(SIMULATED, "choice", count=36)
+def choice(draw, count):
+    """The turbo an entry buys among more than the trader looks at, some without a quote, an ask or a market."""
+    from src.backtest.selection import select_turbo
+
+    day = date(2026, 12, 9)
+    boundary = markets.day_bounds(day, "Europe/Paris")[0] + 15 * 3600
+    for _ in range(count):
+        level, late = 25_000.0, draw.choice((0.0, 0.0, 0.2, 1.0))
+        turbos = []
+        for number in range(draw.choice((0, 1, 3, 20, 45))):
+            direction = draw.choice(("long", "long", "long", "short"))
+            away = draw.choice((60, 150, 400, 700, 700.5, 1500))
+            one = markets.a_turbo(draw, number + 1, direction, level - away if direction == "long" else level + away)
+            first = round(away * markets.EUROS_A_POINT + draw.choice((0, 0, 0.01)), 2)
+            for at in range(boundary - 20, boundary + 20, 10):
+                bid = draw.choice((first, first, first, 0, 0.0)) if draw.random() < 0.1 else first
+                ask = draw.choice((None, 0.0, 0)) if draw.random() < 0.1 else round(bid + draw.choice((0.01, 0.02, 0.3)), 3)
+                if draw.random() < 0.9:
+                    one.bars.append((at, bid, bid, bid, bid, ask, ask, 15 if draw.random() < late else 0))
+            if one.bars:
+                turbos.append(one)
+        listened = draw.choice((None, {boundary}, {boundary}, {boundary}, set()))
+        made = markets.Day(day, *markets.day_bounds(day, "Europe/Paris"), [], turbos, listened)
+        (low, high), spread = draw.choice(((0, 30), (4, 15.0), (5.5, 6.5), (4.0, 7))), draw.choice((None, 0.0, 1.5, 0.05))
+        wanted = draw.choice(("long", "long", "short"))
+        found = select_turbo(recorded_day(made, False, False), wanted, boundary, low, high, spread)
+        asked = {"day": {"day": day.isoformat(), "start": made.start, "end": made.end, "index": "[]", "with_index": False, "with_asset": False,
+                         "listened": None if listened is None else short(sorted(listened)), "turbos": turbos_asked(made)},
+                 "direction": wanted, "boundary": boundary, "range": json.dumps([low, high]), "spread": None if spread is None else float(spread)}
+        if hasattr(found, "series"):
+            answer = {"chosen": found.series.ref.instrument_id, "bid": float(found.bid), "ask": float(found.ask), "failed": None}
+        else:
+            answer = {"chosen": None, "bid": 0.0, "ask": 0.0, "failed": [found.fate, found.rule, found.reason]}
+        yield {**asked, **answer, "candidates": json.dumps(found.candidates)}
 
 
 @answers(SIMULATED, "fills", count=60)
