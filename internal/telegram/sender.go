@@ -5,11 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sync/atomic"
 	"time"
 
-	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -89,30 +87,18 @@ func (s *Sender) sendDirectly(ctx context.Context, text string) bool {
 	if !is {
 		return false
 	}
-	failure := bot.writeDirectly(ctx, text, directly)
-	if failure != "" && ctx.Err() == nil { // and not because whoever asked waits no more
-		s.log.Error("Telegram did not take the message sent directly either: " + failure)
+	answer, err := bot.WriteDirectly(ctx, text, directly)
+	if err == nil && answer.Taken() {
+		return true
 	}
-	return failure == ""
-}
-
-// writeDirectly sends a text to the bot's chat as every service but telegram's does, and names what kept Telegram from
-// taking it: "" when it took it. The name is all that is given of a failure, whose words have the token in them, and it
-// says nothing once ctx has ended.
-func (b Bot) writeDirectly(ctx context.Context, text string, within time.Duration) (failure string) {
-	client := ask.New(within, 0)
-	defer client.Close()
-	answer, err := client.Do(ctx, ask.Request{Method: http.MethodPost, URL: b.address("sendMessage"), JSON: b.message(text)})
-	lost := (*ask.Unanswered)(nil)
-	switch {
-	case errors.As(err, &lost):
-		return lost.Kind
-	case err != nil: // nothing was asked: a token that no address can hold
-		return "InvalidURL"
-	case answer.Refused() != nil:
-		return "HTTPStatusError"
+	if ctx.Err() == nil { // and not because whoever asked waits no more
+		why := "HTTPStatusError"
+		if nobody := (*Unreachable)(nil); errors.As(err, &nobody) {
+			why = nobody.Kind
+		}
+		s.log.Error("Telegram did not take the message sent directly either: " + why)
 	}
-	return ""
+	return false
 }
 
 // Close closes the connection to RabbitMQ.

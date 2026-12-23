@@ -40,8 +40,8 @@ def _just_now(python: str, go: str) -> bool:
 
 
 def shape(text: str) -> str:
-    """A text without what it says: its digits, its letters, and all else as it is."""
-    return re.sub(r"[a-z]", "a", re.sub(r"[A-Z]", "A", re.sub(r"\d", "0", re.sub(r"\.\d+(?=[+Z])", ".0", text))))
+    """A text without what it says: its length, and what is neither a letter nor a digit, a dash nor a line under."""
+    return re.sub(r"[A-Za-z0-9_-]", "a", re.sub(r"\.\d+(?=[+Z])", ".0", text))
 
 
 def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:

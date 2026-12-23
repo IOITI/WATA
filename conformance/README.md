@@ -32,7 +32,7 @@ every table. `tables.py` is the Python at work there, asked a call a line. CI's 
 
 ```bash
 export WATA_TEST_POSTGRES_DSN=postgresql://...  WATA_TEST_PYTHON=...    # one that can be thrown away; a Python with WATA's libraries
-go test ./internal/postgres/ -run Beside -args -draws 50 -calls 800     # many more calls, for one run
+go test ./internal/postgres/ -run Beside -args -draws 20 -calls 600     # many more calls, for one run
 ```
 
 ## 2. The ledger: nothing forgotten

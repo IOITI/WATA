@@ -20,6 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -46,11 +47,16 @@ func FromConfig(c *config.Config) (Bot, bool) {
 	if !pyjson.Truthy(token) || !pyjson.Truthy(chat) {
 		return Bot{}, false
 	}
-	bot := Bot{Token: pytext.Str(token), Chat: chat}
+	return BotOf(pytext.Str(token), chat), true
+}
+
+// BotOf is a bot by its token, and the chat it writes to.
+func BotOf(token string, chat any) Bot {
+	bot := Bot{Token: token, Chat: chat}
 	if given := os.Getenv(StandIn); here(given) {
 		bot.API = given
 	}
-	return bot, true
+	return bot
 }
 
 // here says whether an address is one of this machine.
@@ -95,7 +101,7 @@ func (b Bot) address(method string) string {
 
 func (b Bot) message(text any) *pyjson.Object { return pyjson.Obj("chat_id", b.Chat, "text", text) }
 
-// Write sends a text to the bot's chat.
+// Write sends a text to the bot's chat, for the telegram service.
 func (b Bot) Write(ctx context.Context, text any, within time.Duration) (Answer, error) {
 	return b.Ask(ctx, "sendMessage", b.message(text), within)
 }
@@ -103,9 +109,9 @@ func (b Bot) Write(ctx context.Context, text any, within time.Duration) (Answer,
 // Ask calls a method of the Bot API, for the telegram service. within is how long it may take to connect, then how long
 // Telegram may take to answer. The error is an Unreachable, or ctx's own once ctx has ended.
 //
-// It does not go through package ask, which has the names of httpx for what kept an answer from coming: this service's
-// Python asked with requests, whose names are others, and the lines of its log and what the console says of the bot
-// have shown those since the beginning.
+// It does not go through package ask, as WriteDirectly does, which has the names of httpx for what kept an answer from
+// coming: this service's Python asked with requests, whose names are others, and the lines of its log and what the
+// console says of the bot have shown those since the beginning.
 func (b Bot) Ask(ctx context.Context, method string, arguments *pyjson.Object, within time.Duration) (Answer, error) {
 	body, err := pyjson.Marshal(arguments, pyjson.Style{})
 	if err != nil {
@@ -146,11 +152,28 @@ func (b Bot) Ask(ctx context.Context, method string, arguments *pyjson.Object, w
 	if err != nil {
 		return Answer{}, cmp.Or(ctx.Err(), error(cutShort(err)))
 	}
-	answer := Answer{Status: response.StatusCode}
-	if value, err := pyjson.Unmarshal(text); err == nil {
-		answer.Body, _ = value.(*pyjson.Object)
+	return answered(response.StatusCode, text), nil
+}
+
+// WriteDirectly sends a text to the bot's chat, for any service but telegram's. It fails as Ask does, a failure having
+// the name that httpx gives it.
+func (b Bot) WriteDirectly(ctx context.Context, text string, within time.Duration) (Answer, error) {
+	client := ask.New(within, 0)
+	defer client.Close()
+	answer, err := client.Do(ctx, ask.Request{Method: http.MethodPost, URL: b.address("sendMessage"), JSON: b.message(text)})
+	if lost := (*ask.Unanswered)(nil); errors.As(err, &lost) {
+		return Answer{}, &Unreachable{lost.Kind}
 	}
-	return answer, nil
+	if err != nil { // nothing was asked: a token that no address can hold
+		return Answer{}, cmp.Or(ctx.Err(), error(&Unreachable{"InvalidURL"}))
+	}
+	return answered(answer.Status, answer.Body), nil
+}
+
+func answered(status int, text []byte) Answer {
+	value, _ := pyjson.Unmarshal(text)
+	body, _ := value.(*pyjson.Object)
+	return Answer{Status: status, Body: body}
 }
 
 // unreachable names what kept an answer from coming. What fails between the dialling and the connection is TLS.

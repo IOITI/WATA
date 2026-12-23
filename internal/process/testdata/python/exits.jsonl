@@ -1,0 +1,42 @@
+{"code": null, "said": "it had not ended"}
+{"code": -31, "said": "stopped by signal 31"}
+{"code": -30, "said": "stopped by signal 30"}
+{"code": -29, "said": "stopped by signal 29"}
+{"code": -28, "said": "stopped by signal 28"}
+{"code": -27, "said": "stopped by signal 27"}
+{"code": -26, "said": "stopped by signal 26"}
+{"code": -25, "said": "stopped by signal 25"}
+{"code": -24, "said": "stopped by signal 24"}
+{"code": -23, "said": "stopped by signal 23"}
+{"code": -22, "said": "stopped by signal 22"}
+{"code": -21, "said": "stopped by signal 21"}
+{"code": -20, "said": "stopped by signal 20"}
+{"code": -19, "said": "stopped by signal 19"}
+{"code": -18, "said": "stopped by signal 18"}
+{"code": -17, "said": "stopped by signal 17"}
+{"code": -16, "said": "stopped by signal 16"}
+{"code": -15, "said": "stopped (SIGTERM): cancelled, or the admin stopping"}
+{"code": -14, "said": "stopped by signal 14"}
+{"code": -13, "said": "stopped by signal 13"}
+{"code": -12, "said": "stopped by signal 12"}
+{"code": -11, "said": "stopped by signal 11"}
+{"code": -10, "said": "stopped by signal 10"}
+{"code": -9, "said": "stopped by the kernel (SIGKILL), most likely for memory: the admin's children are the first it stops"}
+{"code": -8, "said": "stopped by signal 8"}
+{"code": -7, "said": "stopped by signal 7"}
+{"code": -6, "said": "aborted (SIGABRT): Node does so when its heap is full"}
+{"code": -5, "said": "stopped by signal 5"}
+{"code": -4, "said": "stopped by signal 4"}
+{"code": -3, "said": "stopped by signal 3"}
+{"code": -2, "said": "stopped by signal 2"}
+{"code": -1, "said": "stopped by signal 1"}
+{"code": 0, "said": "ended with code 0"}
+{"code": 1, "said": "ended with code 1"}
+{"code": 2, "said": "ended with code 2"}
+{"code": 3, "said": "ended with code 3"}
+{"code": 15, "said": "ended with code 15"}
+{"code": 127, "said": "ended with code 127"}
+{"code": 128, "said": "ended with code 128"}
+{"code": 137, "said": "ended with code 137"}
+{"code": 143, "said": "ended with code 143"}
+{"code": 255, "said": "ended with code 255"}

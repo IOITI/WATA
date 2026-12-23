@@ -50,6 +50,28 @@ func TestDocumentsAreReadAndWrittenAsPythonDoes(t *testing.T) {
 	})
 }
 
+func TestTwoValuesAreEqualAsPythonFindsThem(t *testing.T) {
+	reference.Each(t, "equal", func(c struct {
+		A, B string
+		Want bool
+	}) error {
+		a, errA := UnmarshalString(c.A)
+		b, errB := UnmarshalString(c.B)
+		if got := Equal(a, b); errA != nil || errB != nil || got != c.Want || Equal(b, a) != c.Want {
+			return reference.Different(c.A+" and "+c.B, got, c.Want)
+		}
+		return nil
+	})
+	made := Obj("a", []int{1, 2}, "b", []string{"x"}, "c", []*Object{Obj("d", 1)}, "e", (*Object)(nil), "f", []float64{0.5}, "g", []int64{7}, "h", 3)
+	read, err := UnmarshalString(`{"h":3,"g":[7],"f":[0.5],"e":null,"c":[{"d":1}],"b":["x"],"a":[1,2]}`)
+	if err != nil || !Equal(made, read) || !Equal(read, made) {
+		t.Errorf("what Go gives is not what is read of it: %v", err)
+	}
+	if Equal(made, made.Clone().Set("a", []int{1, 3})) || Equal(Obj("h", nil), Obj("i", nil)) {
+		t.Error("two objects that differ are equal")
+	}
+}
+
 func TestADocumentIsRefusedInPythonsWords(t *testing.T) {
 	type document struct {
 		Text  string  `json:"text"`
@@ -107,9 +129,9 @@ func TestAnObjectKeepsItsOrder(t *testing.T) {
 func TestWhatGoGives(t *testing.T) {
 	value := Obj("ints", []int{1, 2}, "none", []string(nil), "floats", []float64{1, 0.5}, "wide", []int64{1 << 40},
 		"big", new(big.Int).Lsh(big.NewInt(1), 70), "null", (*Object)(nil), "objects", []*Object{Obj("a", 1.0)}, "text", "é",
-		"kept", []any{pynum.Whole(-15), pynum.Real(-15)}, "there", OrNull(new(2.5)), "not there", OrNull[float64](nil))
+		"kept", []any{pynum.Whole(-15), pynum.Real(-15)}, "raw", Raw("[1, 2.50]"), "there", OrNull(new(2.5)), "not there", OrNull[float64](nil))
 	want := `{"ints":[1,2],"none":[],"floats":[1.0,0.5],"wide":[1099511627776],"big":1180591620717411303424,"null":null,` +
-		`"objects":[{"a":1.0}],"text":"é","kept":[-15,-15.0],"there":2.5,"not there":null}`
+		`"objects":[{"a":1.0}],"text":"é","kept":[-15,-15.0],"raw":[1, 2.50],"there":2.5,"not there":null}`
 	if got := string(MustMarshal(value, Style{Compact: true, Unicode: true})); got != want {
 		t.Errorf("%s, not %s", got, want)
 	}

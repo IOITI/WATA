@@ -30,6 +30,9 @@ func (b *beside) shown() {
 	b.shows(b.between("turbo_data_position", oneOf(b, "execution_time_close", "execution_time_open")))
 }
 
+// showsAll shows a day that holds every moment there is.
+func (b *beside) showsAll() { b.shows(time.Now().AddDate(-9, 0, 0), time.Now().AddDate(0, 0, 3)) }
+
 // shows reads what each command of the bot does, its day being that stretch of time.
 func (b *beside) shows(from, until time.Time) {
 	ctx := b.t.Context()
