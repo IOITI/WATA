@@ -7,6 +7,7 @@ as Capital.com's does.
 """
 
 import collections
+import contextlib
 import itertools
 import json
 import socket
@@ -159,7 +160,8 @@ class Capital(Scripted):
         with self._lock:
             listening = [connection for connection, epics in self._listening.items() if epic in epics]
         for connection in listening:
-            connection.send(message)
+            with contextlib.suppress(ConnectionClosed, OSError):  # one that left just now
+                connection.send(message)
 
     def cut(self) -> None:
         """Every connection of the stream lost, without a word."""

@@ -26,11 +26,7 @@ func NewLogin(key, identifier, password string) *Login {
 
 // LoginOf is the login that the credential capital.login holds (internal/vault); nil when it has none.
 func LoginOf(credential *pyjson.Object) *Login {
-	part := func(name string) string {
-		text, _ := credential.Get(name).(string)
-		return text
-	}
-	return NewLogin(part("api_key"), part("identifier"), part("password"))
+	return NewLogin(credential.Text("api_key"), credential.Text("identifier"), credential.Text("password"))
 }
 
 // LoginOfEnvironment is the login that the three variables hold; nil without it, with those that are missing.

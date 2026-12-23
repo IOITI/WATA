@@ -128,7 +128,7 @@ func describe(said *pyjson.Object) (Market, error) {
 	}
 	m.Epic, _ = epicOf(said) // their one fault would be that of a part, which was read
 	m.Status, _ = statusOf(said)
-	m.OpeningHours, _ = instrument.Get("openingHours").(*pyjson.Object)
+	m.OpeningHours = instrument.In("openingHours")
 	if decimals, is := snapshot.Get("decimalPlacesFactor").(int64); is && decimals >= 0 && decimals <= 10 {
 		m.Decimals = new(int(decimals))
 	}
@@ -227,8 +227,7 @@ func readCandle(item *pyjson.Object) (Candle, bool) {
 		return Candle{}, false
 	}
 	price := func(name, side string) float64 {
-		both, _ := item.Get(name).(*pyjson.Object)
-		return numberOr(both.Get(side), bars.Missing())
+		return numberOr(item.In(name).Get(side), bars.Missing())
 	}
 	side := func(name string) bars.OHLC {
 		return bars.OHLC{

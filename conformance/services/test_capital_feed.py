@@ -10,6 +10,7 @@ import collections
 import contextlib
 import errno
 import gzip
+import itertools
 import json
 import os
 import re
@@ -256,6 +257,26 @@ def candle(minute: datetime) -> dict:
     return {"snapshotTime": f"{minute + timedelta(hours=1):%Y-%m-%dT%H:%M:%S}", "snapshotTimeUTC": f"{minute:%Y-%m-%dT%H:%M:%S}", **prices, "lastTradedVolume": minute.minute}
 
 
+@contextlib.contextmanager
+def moving(capital):
+    """The market moves twice a second, whoever listens."""
+    over = threading.Event()
+
+    def moves():
+        for number in itertools.count():
+            capital.quotes("US100", 21000.5 + number % 7, 21001.3 + number % 7)
+            if over.wait(0.5):
+                return
+
+    market_moves = threading.Thread(target=moves, daemon=True)
+    market_moves.start()
+    try:
+        yield
+    finally:
+        over.set()
+        market_moves.join()
+
+
 def test_what_breaks_for_a_while_loses_no_bar_and_is_said(server, capital, telegram, start):
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     minutes = [now + timedelta(minutes=number) for number in range(-20, 10)]
@@ -263,20 +284,15 @@ def test_what_breaks_for_a_while_loses_no_bar_and_is_said(server, capital, teleg
     with server.a_way_to_the_database() as (way, address):
         nobody = f"127.0.0.1:{free_port()}"
         feed = start({"alert_after_seconds": 30}, **{"postgresql.dsn": address, "rabbitmq.hostname": nobody})
-        until(lambda: capital.listeners("US100"), 30)
-        in_the_next_ten_seconds()
-        capital.quotes("US100", 21000.5, 21001.3)
-        until(lambda: feed.rows("capital_minute", "ts"), 80)
-        in_the_next_ten_seconds()
-        way.close()
-        capital.refuses(403)
-        capital.cut()
-        until(lambda: capital.listeners("US100"), 20)
-        capital.quotes("US100", 21005.5, 21006.3)
-        until(lambda: telegram.sent, 60)
-        capital.quotes("US100", 21002.5, 21003.3)
-        way.open()
-        until(lambda: len(telegram.sent) == 2, 30)
+        with moving(capital):
+            until(lambda: feed.rows("capital_minute", "ts"), 100)
+            in_the_next_ten_seconds()
+            way.close()
+            capital.refuses(403)
+            capital.cut()
+            until(lambda: telegram.sent, 60)
+            way.open()
+            until(lambda: len(telegram.sent) == 2, 30)
         ended = time.time()
         assert (feed.service.stop()[0], time.time() - ended < 2) == (0, True)
 

@@ -82,7 +82,7 @@ func ReadSettings(c *config.Config) (Settings, error) {
 	}
 	persistant, err := partOf(c.Section("admin"), "persistant")
 	r.wrong = cmp.Or(r.wrong, err)
-	folder, _ := persistant.Get("price_history_path").(string)
+	folder := persistant.Text("price_history_path")
 
 	// In the order they are checked in.
 	const years = 1_000_000_000 // of seconds: what a duration can hold
@@ -169,7 +169,7 @@ func (r *reader) instruments() []Instrument {
 	if !r.section.Has(key) {
 		return []Instrument{{Epic: "US100", Label: "us100"}}
 	}
-	entries, _ := r.section.Get(key).([]any)
+	entries := r.section.List(key)
 	if len(entries) == 0 {
 		r.refuse(key, "must be a list of at least one instrument")
 	}
@@ -194,8 +194,7 @@ func instrumentOf(entry any, before []Instrument) (one Instrument, why string) {
 	if !is {
 		return one, " must be an object with epic and label"
 	}
-	one.Epic, _ = named.Get("epic").(string)
-	one.Label, _ = named.Get("label").(string)
+	one.Epic, one.Label = named.Text("epic"), named.Text("label")
 	switch {
 	case !IsEpic(one.Epic):
 		return one, " needs an 'epic', Capital.com's name of the instrument (e.g. US100)"

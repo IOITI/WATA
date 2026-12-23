@@ -96,7 +96,7 @@ func foundFor(term string, found []capital.Market) string {
 		either := func(name, within string) string {
 			value := one.Said.Get(name)
 			if !pyjson.Truthy(value) {
-				value = partOf(one.Said, "instrument").Get(within)
+				value = one.Said.In("instrument").Get(within)
 			}
 			return pytext.Str(value)
 		}
@@ -112,14 +112,9 @@ func statusOf(m capital.Market) string {
 	return *m.Status
 }
 
-func partOf(said *pyjson.Object, name string) *pyjson.Object {
-	part, _ := said.Get(name).(*pyjson.Object)
-	return part
-}
-
 // report is what was found of an instrument: its description, its stream, and its minutes.
 func report(m capital.Market, stream string, quotes []heard, took float64, candles []capital.Candle) string {
-	instrument, snapshot := partOf(m.Said, "instrument"), partOf(m.Said, "snapshot")
+	instrument, snapshot := m.Said.In("instrument"), m.Said.In("snapshot")
 	said := func(part *pyjson.Object, name string) string { return pytext.Str(part.Get(name)) }
 	lines := []string{
 		fmt.Sprintf("%s: %s (%s, %s)", cmp.Or(m.Epic, "?"), said(instrument, "name"), said(instrument, "type"), said(instrument, "currency")),
@@ -163,7 +158,7 @@ func report(m capital.Market, stream string, quotes []heard, took float64, candl
 func openingHours(said *pyjson.Object) []string {
 	lines := []string{"  opening hours (" + pytext.Str(said.Get("zone")) + "):"}
 	for _, day := range []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"} {
-		spans, _ := said.Get(day).([]any)
+		spans := said.List(day)
 		texts := make([]string, len(spans))
 		for i, span := range spans {
 			texts[i] = pytext.Str(span)
