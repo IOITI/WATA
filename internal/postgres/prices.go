@@ -74,6 +74,11 @@ func (db *DB) EachPriceBar(ctx context.Context, from, until time.Time, take func
 	return inWords(err)
 }
 
+// RecorderBars are the bars of one instrument from one moment until another, oldest first.
+func (db *DB) RecorderBars(ctx context.Context, instrument int64, from, until time.Time) (bars.Rows, error) {
+	return db.barsOf(ctx, saxoPrices, instrument, from, until)
+}
+
 // Listened are the ten seconds the recorder lived through from one moment until another, and whether quotes were coming.
 type Listened struct {
 	At     int64

@@ -65,6 +65,30 @@ func (db *DB) writeBucket(ctx context.Context, r recorder, bucket bars.Bucket[in
 	return err
 }
 
+// barsOf reads an instrument's bars from one moment until another, oldest first.
+func (db *DB) barsOf(ctx context.Context, r recorder, instrument int64, from, until time.Time) (bars.Rows, error) {
+	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	defer cancel()
+	rows, err := db.pool.Query(ctx, `
+            SELECT ts, bid_open, bid_high, bid_low, bid_close, ask_open, ask_high, ask_low, ask_close, updates
+            FROM `+r.bars+`
+            WHERE instrument_id = $1 AND ts >= $2 AND ts < $3
+            ORDER BY ts
+            `, instrument, from, until)
+	if err != nil {
+		return bars.Rows{}, inWords(err)
+	}
+	var found bars.Rows
+	var start time.Time
+	var bid, ask bars.OHLC
+	var updates int64
+	_, err = pgx.ForEachRow(rows, append(append([]any{&start}, into(&bid, &ask)...), &updates), func() error {
+		found.Add(start.Unix(), bid, ask, updates)
+		return nil
+	})
+	return found, inWords(err)
+}
+
 // firstOfMonth is the first day of the month so many months after that of a day, or before it.
 func firstOfMonth(day pytime.Date, later int) pytime.Date {
 	year, month, _ := day.Parts()
