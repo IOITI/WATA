@@ -15,6 +15,7 @@ import tempfile
 import zoneinfo
 
 from conformance.admin import world
+from conformance.fakes.scripted import Answer
 from conformance.harness import ROOT, until
 
 RULE_ID = "a1b2c3d4e5f6"
@@ -308,6 +309,25 @@ def test_protections(bench):
         bench.get(f"/api/ta/rules/{rule}/protections", own=("read_at",))
     bench.get("/api/ta/rules/ffffffffffff/protections", status=404)
     bench.get("/api/ta/rules/nothing/protections", status=404)
+
+
+def test_a_protection_whose_facts_cannot_be_read_says_so(bench):
+    path = f"/api/ta/rules/{RULE_ID}/protections"
+    for side in (bench.python, bench.go):
+        side.web_server.answers("webhook", Answer(500, {"detail": "broken"}))
+    bench.get(path, own=("read_at",))
+    tables = ("trade_risk_state", "account_balance_history")
+    for table in tables:
+        for side in bench.sides:
+            side.place.sql(f"ALTER TABLE {table} RENAME TO gone_{table}")
+    try:
+        said = bench.get(path, own=("read_at",)).json()
+    finally:
+        for table in tables:
+            for side in bench.sides:
+                side.place.sql(f"ALTER TABLE gone_{table} RENAME TO {table}")
+    unread = [check["id"] for check in said["checks"] if check["detail"].startswith("Not read: ")]
+    assert "paused" in unread, said
 
 
 def test_the_live_check(bench):

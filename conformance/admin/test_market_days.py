@@ -4,6 +4,7 @@ behind them, a lock box and what each side keeps of the sessions. Backtests are 
 over its runs.
 """
 
+import contextlib
 import datetime
 import gzip
 import json
@@ -206,6 +207,34 @@ def test_what_is_refused(bench):
     bench.get(f"{ROOT}/notes?limit=0", status=422)
     bench.get(f"{ROOT}/notes?offset=-1", status=422)
     bench.get(f"{ROOT}/notes?cause=A", status=422)
+    for query in ("cause=a%20b", "cause=luck", "cause=release&to=2026-01-01"):
+        bench.get(f"{ROOT}/notes?{query}", status=(200, 422))
+    bench.ask("POST", f"{ROOT}/notes", json={}, status=405)
+    for query in ("window=Day%20One", "asset=../etc", "configurations=nobody", "real=perhaps"):
+        bench.get(f"{ROOT}/days/{HISTORY_DAYS[2]}/alike?{query}", status=422)
+    bench.get(f"{ROOT}/today?asset=../etc", status=422)
+
+
+def test_a_settings_file_that_cannot_be_read(bench):
+    """Said to every page that reads it, and left as it is."""
+    computed(bench)
+    kept = []
+    for side in bench.sides:
+        path = os.path.join(side.place.folder, FILES.removeprefix("/app/"), "settings.json")
+        with open(path, "rb") if os.path.exists(path) else contextlib.nullcontext() as found:
+            kept.append((path, found.read() if found else None))
+        with open(path, "w", encoding="utf-8") as written:
+            written.write("{ not json")
+    try:
+        for path in ("", "/settings", "/calibration", f"/days/{HISTORY_DAYS[2]}", f"/days/{HISTORY_DAYS[2]}/alike", "/today"):
+            bench.get(f"{ROOT}{path}", status=503)
+    finally:
+        for path, content in kept:
+            if content is None:
+                os.remove(path)
+            else:
+                with open(path, "wb") as written:
+                    written.write(content)
 
 
 def test_settings_and_recompute(bench):

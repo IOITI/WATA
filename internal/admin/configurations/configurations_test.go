@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -175,4 +176,22 @@ func TestTheNightlyHistoryIsBounded(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// The routes, the nightly task and a run's end change the index at once: no change takes another's place.
+func TestChangesMadeAtOnceAreAllKept(t *testing.T) {
+	store := NewStore(t.TempDir())
+	var all sync.WaitGroup
+	for number := range 24 {
+		all.Go(func() {
+			_, err := store.Update(fmt.Sprintf("%012x", number), func(entry *pyjson.Object) { entry.Set("name", "n") })
+			if err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if kept := store.Index().Len(); kept != 24 {
+		t.Fatal(kept)
+	}
 }
