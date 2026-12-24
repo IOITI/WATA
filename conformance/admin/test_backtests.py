@@ -16,6 +16,7 @@ from conformance.admin import runs
 from conformance.admin.runs import PAGES, RUNS
 from conformance.admin.test_endpoint import call, tokens  # noqa: F401 (the fixture)
 from conformance.admin.world import NOW
+from conformance.harness import until
 from conformance.reference.console_runs import OTHER_RULE, RULE
 
 SETTINGS = {
@@ -386,6 +387,9 @@ def test_what_claude_reads_of_the_runs(bench, told, really):
         call(bench, "chart_view", {"run_id": "<signals>", **more})
         if runs.runs_scripts():
             call(bench, "chart_view", {"run_id": "<scripted>", **more})
+    for side in bench.sides:  # each judges by its own clock, up to 30 s after a change of config.json
+        changed = os.path.getmtime(side.service.config)
+        until(lambda: datetime.datetime.fromisoformat(side.ask("GET", "/api/edge-watch").json()["judged_at"]).timestamp() > changed, 60)
     call(bench, "rule_list", {})
     for owner in ({}, {"owner": "live"}, {"owner": RULE}, {"owner": "nothing"}):
         call(bench, "edge_watch", owner)
@@ -425,6 +429,12 @@ def test_what_is_made_again(bench, told, really):
         runs.same_run(bench, f"{name} again")
         bench.get(f"{RUNS}/{told[name]}", own=TIMES)
         bench.get(f"{RUNS}/<{name} again>", own=TIMES)
+
+
+def test_what_was_to_be_made_again_is_let_go(bench, told, really):
+    bench.get(f"{RUNS}/remake", own=TIMES)
+    bench.ask("DELETE", f"{RUNS}/remake", status=200, own=TIMES)
+    bench.get(f"{RUNS}/remake", own=TIMES)
 
 
 # A run that takes its time.

@@ -92,7 +92,9 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   (`bench.get("/api/positions?status=open")`), and what each answers, writes, sends and says must be the same. A route is
   held there, a rule of what it computes among the reference answers. Every page that names nothing is asked besides in each
   world that the tests make (`everywhere.py`), which fails the module as it ends: what was written, and tested alone, but
-  never put in the console shows there. A module whose world takes time to be made says when with `ready(bench)`.
+  never put in the console shows there. A module whose world takes time to be made says when with `ready(bench)`, and names
+  in `NOT_ASKED` the pages whose answer there is each console's own. `test_whole.py`, the last, fails when one of the
+  console's routes was asked by none of them, or only refused.
 - `shadow/` holds the services that run beside the live ones (`cmd/wata-shadow`): the Python lives, the shadow follows it, and
   neither an order nor a row of the live tables is ever its own (`pytest conformance/shadow --runtime python`).
 - `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up

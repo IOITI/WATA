@@ -19,7 +19,7 @@ MODEL = {"type": "model", "id": "claude-sonnet-5-5", "display_name": "Claude Son
 class Anthropic(Scripted):
     """
     The API, from ``with Anthropic() as api`` on. ``says`` gives the answers of the messages to come, each
-    ``{"status": 200, "body": <the stream's text>}``, the last one said again once the others are spent.
+    ``{"status": 200, "body": <the stream's text>}`` (``after`` some seconds), the last one said again once the others are spent.
     """
 
     def __init__(self, port: int = 0):
@@ -50,4 +50,4 @@ class Anthropic(Scripted):
         reply = self._replies.popleft() if len(self._replies) > 1 else self._replies[0]
         self.served.append(reply)
         kind = "text/event-stream" if reply["status"] == 200 else "application/json"
-        return Answer(reply["status"], reply["body"], headers={"Content-Type": kind, "x-should-retry": "false"})
+        return Answer(reply["status"], reply["body"], reply.get("after", 0.0), {"Content-Type": kind, "x-should-retry": "false"})

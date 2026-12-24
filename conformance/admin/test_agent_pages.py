@@ -81,6 +81,11 @@ def test_without_a_key(bench):
     bench.post("/api/agent/tasks", {"goal": "Find one.", "budget": {"usd": 1, "backtests": 1, "hours": 1}}, status=409)
     bench.ask("PUT", "/api/credentials/anthropic.api", json={"parts": {"key": "sk-ant-of-the-tests-0123456789"}}, status=200)
     bench.get("/api/agent", own=("at",))
+    bench.ask("POST", "/api/credentials/anthropic.api/test", status=200, near=("at", "seconds"))
+    bench.get("/api/credentials", near=("at", "set_at", "checked_at", "seconds"), own=("fingerprint",))
+    for model in ("", "?model=claude-opus-5-5", "?model=claude-haiku-5-5"):
+        bench.get(f"/api/agent/context{model}", near=NEAR)
+    bench.get("/api/agent/context?model=claude-nothing", status=422)
 
 
 def test_a_conversation(bench):
@@ -126,6 +131,10 @@ def test_a_file(bench):
     bench.get("/api/agent/conversations/<two>", near=NEAR)
     bench.get("/api/agent/conversations/<two>/files/<file>")
     bench.get("/api/agent/conversations/<two>/files/f0000000000", status=404)
+    for side in bench.sides:  # chosen, then let go
+        side.own["let go"] = side.browser.post("/api/agent/files", files={"file": ("a.txt", b"a line")}).json()["id"]
+    bench.ask("DELETE", "/api/agent/files/<let go>", status=204)
+    bench.ask("DELETE", "/api/agent/files/<let go>", status=404)
 
 
 def test_the_pause_and_the_tasks(bench):

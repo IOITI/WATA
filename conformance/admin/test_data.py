@@ -13,9 +13,17 @@ import pika
 
 from conformance.admin.trades import Trades
 from conformance.admin.world import NOW
+from conformance.harness import until
 from src.price_recorder.export import COLUMNS
 
 SETTINGS = {"trade.config.capital_feed": {"enabled": True}}
+
+
+
+def environment(side) -> dict:
+    """Nobody answers a download: the Go's is built so, and the Python's asks by this way."""
+    return {"HTTPS_PROXY": "http://127.0.0.1:9"}
+
 
 # A weekday well past, so that nothing is "now": its hours are trading hours of the example's configuration.
 DAY = datetime.date(2026, 3, 10)
@@ -214,6 +222,17 @@ def test_the_downloads_that_are_refused(bench):
     for body in ({}, {"enabled": "perhaps"}, {"enabled": False, "days": 0}, {"enabled": False, "retain_days": -1}, {"enabled": False, "retain_days": 3}):
         bench.ask("PUT", "/api/data/providers/dukascopy/keep", json=body)
     bench.ask("PUT", "/api/data/providers/dukascopy/keep", json={"enabled": False, "days": 30, "retain_days": 0})
+
+
+def test_a_download_asked_and_stopped(bench):
+    """Nothing answers the downloader here: it is stopped as it tries again."""
+    fetch = "/api/data/providers/dukascopy/fetch"
+    bench.ask("POST", fetch, json={"from": "2026-02-02", "to": "2026-02-03"}, status=202, near=("started_at", "pid"), own=("lines",))
+    bench.ask("POST", fetch, json={"from": "2026-02-02", "to": "2026-02-03"}, status=409)
+    bench.ask("POST", f"{fetch}/stop", status=200, near=("started_at",), own=("lines",))
+    for side in bench.sides:
+        until(lambda: side.ask("GET", "/api/data/providers/dukascopy").json()["fetch"]["state"] != "running")
+    bench.get("/api/data/providers/dukascopy", near=("seconds",), own=("lines",))
 
 
 def test_the_feed_page(bench):

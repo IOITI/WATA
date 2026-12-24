@@ -14,13 +14,13 @@ from conformance.harness import ROOT, go_program
 @pytest.fixture(scope="session")
 def programs(request, tmp_path_factory) -> str:
     """
-    The folder of the console's Go program, and of those it starts (a study, a backtest, the turbos' measure), built for
-    the tests: one as shipped would ask the world's real services.
+    The folder of the console's Go program, and of those it starts (a study, a backtest, the turbos' measure, a download),
+    built for the tests: one as shipped would ask the world's real services.
     """
     if given := request.config.getoption("--programs"):
         return os.path.abspath(given)
     folder = str(tmp_path_factory.mktemp("console"))
-    for name in ("admin", "study", "backtest", "turbo-model"):
+    for name in ("admin", "study", "backtest", "turbo-model", "dukascopy"):
         subprocess.run(["go", "build", "-tags", "conformance", "-buildvcs=false", "-o", os.path.join(folder, go_program(name)), f"./cmd/wata-{name}"], cwd=ROOT, check=True)
     return folder
 

@@ -103,3 +103,10 @@ def test_the_days_written_are_the_same(bench):
     said = [[line.split(" - ", 1)[1] for line in side.place.log("wata-admin").splitlines() if "src.admin.research_export" in line]
             for side in bench.sides]
     assert said[0] == said[1] and len(said[0]) >= KEPT, said
+
+
+def test_the_switch(bench):
+    research = "/api/backtests/research"
+    for body in ({"keep_days": KEPT - 1}, {"keep_days": 0}, {"keep_days": 9999}, {"enabled": "perhaps"}, {}, {"enabled": False}):
+        bench.ask("PUT", research, json=body, own=("bytes",))
+        bench.get(research, own=("bytes",))

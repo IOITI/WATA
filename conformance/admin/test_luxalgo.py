@@ -148,6 +148,11 @@ def test_signed_in_an_indicator_is_taken_and_checked(bench):
     bench.ask("GET", "/api/luxalgo/known", own=("id", "taken_at", "checked_at", "at", "script_id"))
     bench.ask("GET", "/api/ta/scripts", own=("id", "taken_at", "created_at", "updated_at", "saved_at", "picture_url"))
     assert FAKES["go"].called[-3:] == FAKES["python"].called[-3:]
+    for side in bench.sides:
+        side.own["taken"] = side.ask("GET", "/api/ta/scripts").json()["items"][0]["id"]
+    for body in ({}, {"replace": True}):
+        bench.ask("POST", "/api/ta/scripts/<taken>/from-luxalgo", json=body, status=200, own=("id", "taken_at", "created_at", "updated_at", "saved_at", "picture_url", "at", "set_at"))
+    bench.ask("GET", f"/api/luxalgo/indicators/{slug}/rule-check", status=200, own=("at", "made_at", "checked_at", "checking", "node", "seconds", "milliseconds"))
 
 
 def test_signed_out_again(bench):

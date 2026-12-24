@@ -11,10 +11,11 @@ import time
 import pytest
 
 from conformance.admin import compare, ta
+from conformance.admin.test_luxalgo import begun, closed, environment, first_slug, landed  # noqa: F401 (LuxAlgo's stand-in)
 from conformance.harness import ROOT, go_program, until
 
 SETTINGS = {
-    "admin.backtests_enabled": False,
+    "admin.backtests_enabled": False, "admin.luxalgo_enabled": True,
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
     "trade.config.ta_engine": {"enabled": True},
 }
@@ -97,3 +98,17 @@ def test_a_version_asked(bench):
     path = {side.name: f"/api/ta/scripts/{side.identity['Cross']}/versions/1/rule-check" for side in bench.sides}
     python, go = (waited(side, path[side.name]) for side in bench.sides)
     same(python, go)
+
+
+def test_an_indicator_of_luxalgos(bench):
+    """Its whole source, read once signed in, then run on what was recorded."""
+    path = f"/api/luxalgo/indicators/{first_slug(bench)}/rule-check"
+    bench.ask("POST", path, json={}, status=409)
+    assert landed(bench, begun(bench), code="made-up-code").status_code == 200
+    bench.ask("POST", path, json={"bars": "7x"})
+    for side in bench.sides:
+        asked = side.browser.post(path, json={"bars": "5"})
+        assert asked.status_code == 202, f"{side.name}: {asked.status_code} {asked.text}"
+    python, go = (waited(side, path) for side in bench.sides)
+    same(python, go)
+    assert python["report"]["tested"], python["report"]

@@ -60,9 +60,13 @@ class Side:
         except BaseException:
             self.close()
             raise
-        hooks = {"response": [lambda answer: ASKED.add((answer.request.method, answer.request.url.path, answer.status_code))]}
+        self.browse()
+
+    def browse(self) -> None:
+        """A browser of the operator's on the console as it runs now; what the Python answers it is noted."""
+        noted = {"response": [lambda answer: ASKED.add((answer.request.method, answer.request.url.path, answer.status_code))]}
         self.browser = httpx.Client(base_url=self.service.url, headers={"Origin": self.service.url}, timeout=30,
-                                    event_hooks=hooks if self.name == "python" else {})
+                                    event_hooks=noted if self.name == "python" else {})
 
     def sign_in(self) -> None:
         answer = self.browser.post("/api/session", json={"password": world.PASSWORD})
@@ -173,7 +177,8 @@ class Bench:
 
     @staticmethod
     def _attributes(cookie: str) -> set[str]:
-        return {part.strip().lower() for part in cookie.split(";") if not part.strip().lower().startswith("expires")}
+        """What a browser reads of it: a value of nothing is written "" by Python, and a time to end beside the seconds left."""
+        return {part.strip().lower().removesuffix('""') for part in cookie.split(";") if not part.strip().lower().startswith("expires")}
 
     @staticmethod
     def _here(side: Side, text: str) -> str:

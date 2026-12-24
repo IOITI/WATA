@@ -343,7 +343,7 @@ def started_again(bench, settings: dict, before=None) -> None:
         if before:
             before(side.place)
         side.service = side.place.start("admin", changes={**world.settings(side), **settings}, environment=side.telegram.environment).listening()
-        side.browser = httpx.Client(base_url=side.service.url, headers={"Origin": side.service.url}, timeout=30)
+        side.browse()
         side.sign_in()
 
 

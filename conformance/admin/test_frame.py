@@ -43,6 +43,13 @@ def test_another_page_changes_nothing(bench):
     bench.post("/api/client-errors", {"message": "x", "path": "/"}, headers={"Origin": "https://elsewhere.example"}, status=403)
 
 
+def test_signing_out(bench):
+    bench.ask("DELETE", "/api/session", status=204)
+    bench.get("/api/session", status=401)
+    bench.sign_in()
+    bench.get("/api/session", near=("version",))
+
+
 def test_a_wrong_password_and_what_the_trail_keeps_of_it(bench):
     for side in bench.sides:  # from an address of their own, not to lock the tests out
         with httpx.Client(base_url=side.service.url, headers={"Origin": side.service.url, "X-Forwarded-For": "192.0.2.7"}) as stranger:

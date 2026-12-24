@@ -282,6 +282,18 @@ def test_claude_works_a_task_of_its_own(bench):
     bench.get("/api/agent/queue", near=NEAR, own=("revision", "id"))
 
 
+def test_a_task_of_claudes_is_handed_to_the_agent(bench):
+    call(bench, "task_new", {"goal": "Find a better hour.", "backtests": 1, "hours": 1}, takes="handed", key="id", refused=False)
+    call(bench, "task_note", {"task_id": "<handed>", "text": "The first hour loses."})
+    bench.ask("POST", "/api/agent/conversations/<handed>/task/agent", json={"usd": 0})
+    scripted(bench, (("task_done", {"conclusion": "No better hour.", "next_hypotheses": []}),), ("Concluded.",))
+    bench.ask("POST", "/api/agent/conversations/<handed>/task/agent", json={"usd": 1, "effort": "low"}, status=200, near=NEAR, own=("id", "deadline"))
+    for side in bench.sides:
+        until(lambda: side.ask("GET", "/api/agent/conversations/<handed>").json()["task"]["state"] != "working", 90)
+    over(bench, "handed")
+    shown(bench, "handed")
+
+
 def test_the_stream_told_the_same(bench):
     # What the watcher says of services goes by each side's own clock, and the paper days each console starts by itself
     # may be over before the stream is open.

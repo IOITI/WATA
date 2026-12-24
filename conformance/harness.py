@@ -170,7 +170,8 @@ class Place:
             os.makedirs(os.path.join(self.folder, path))
         with open(os.path.join(ROOT, "etc", "config_example.json"), encoding="utf-8") as example:
             self.config = self._here(json.load(example))
-        self.config["postgresql"]["dsn"] = f"{postgres}{'&' if '?' in postgres else '?'}search_path={self.schema}"
+        # A statement asked a sixth time may be planned otherwise, and rows asked in no order then come in another.
+        self.config["postgresql"]["dsn"] = f"{postgres}{'&' if '?' in postgres else '?'}search_path={self.schema}&plan_cache_mode=force_custom_plan"
         if rabbitmq:
             login, _, host = rabbitmq.rpartition("@")
             user, _, password = login.partition(":")
