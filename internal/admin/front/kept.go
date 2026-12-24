@@ -31,10 +31,10 @@ type difference struct {
 	times                               int64
 }
 
-// counts are a read's.
+// counts are a read's. Those that wait parted a moment ago, and are to be compared again.
 type counts struct {
-	asked, same, different, dropped int64
-	python, golang                  []float64 // the last times taken, in milliseconds
+	asked, same, different, dropped, waiting int64
+	python, golang                           []float64 // the last times taken, in milliseconds
 }
 
 // findings are what the comparisons found, kept in a folder of their own.
@@ -67,6 +67,14 @@ func (f *findings) dropped(read string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.of(read).dropped++
+	f.changed = true
+}
+
+// wait counts one more to compare again, or one less.
+func (f *findings) wait(read string, more int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.of(read).waiting += more
 	f.changed = true
 }
 
@@ -131,7 +139,7 @@ func (f *findings) write() {
 	reads := &pyjson.Object{}
 	for _, name := range sorted(f.reads) {
 		of := f.reads[name]
-		reads.Set(name, pyjson.Obj("asked", of.asked, "same", of.same, "different", of.different, "dropped", of.dropped,
+		reads.Set(name, pyjson.Obj("asked", of.asked, "same", of.same, "different", of.different, "dropped", of.dropped, "waiting", of.waiting,
 			"python_ms", numbers(of.python), "go_ms", numbers(of.golang)))
 	}
 	err := os.MkdirAll(f.folder, 0o755) //nolint:gosec // read on the server

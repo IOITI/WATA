@@ -84,9 +84,15 @@ class Side:
         What the front's own comparison found, once it is stopped and has written it down: a line a place. Everything found is
         also left under WATA_BENCH_FOUND.
         """
-        time.sleep(2)  # for what still waits to be compared
-        self.service.stop()
         folder = os.path.join(self.place.folder, "var", "lib", "admin", "compared")
+
+        def looked_again() -> bool:
+            path = os.path.join(folder, "reads.json")
+            return not os.path.exists(path) or not any(one["waiting"] for one in json.loads(open(path, encoding="utf-8").read()).values())
+
+        time.sleep(2)  # for what still waits to be compared, and a minute more for what parted
+        until(looked_again, 120, 1)
+        self.service.stop()
         read = {}
         for name in ("reads.json", "compared.jsonl"):
             path = os.path.join(folder, name)

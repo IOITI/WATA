@@ -28,6 +28,8 @@ SETTINGS = {
     "trade.rules.risk_management.pause_when_edge_broken": True,
 }
 
+# The edge guard's line and the sign-in's come there in either order.
+NOT_ASKED = ("/api/audit",)
 TODAY = world.NOW.date()
 _MADE: dict = {}
 

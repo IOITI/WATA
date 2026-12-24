@@ -29,9 +29,9 @@ PAGES = (
 )
 
 
-def parted(bench) -> list[str]:
-    """The pages that differ, and how, once what may settle has."""
-    end, left = time.monotonic() + SETTLES, dict.fromkeys(PAGES, "")
+def parted(bench, without=()) -> list[str]:
+    """The pages that differ, and how, once what may settle has; ``without`` are those a world does not ask."""
+    end, left = time.monotonic() + SETTLES, dict.fromkeys((page for page in PAGES if page not in without), "")
     while left and time.monotonic() < end:
         for page in tuple(left):
             try:

@@ -26,6 +26,8 @@ const (
 	patience = 30 * time.Second
 	// writeEvery is how often what was found is written down.
 	writeEvery = 10 * time.Second
+	// oneRead is how long a console may go on answering what it read once, and a little more: each read it at its own moment.
+	oneRead = 65 * time.Second
 )
 
 // looker is the console that only looks.
@@ -45,6 +47,8 @@ type asked struct {
 	header http.Header
 	body   []byte
 	took   time.Duration
+	// due is when it is compared again, for one that parted; the zero time until then.
+	due time.Time
 }
 
 // comparing is the console that compares, the line of what it has to, and what it found.
@@ -52,6 +56,7 @@ type comparing struct {
 	address string // where the front listens
 	look    looker // nil when it could not be made: everything is then passed on, nothing compared
 	queue   chan asked
+	late    []asked // those that parted, to compare again: the worker's own
 	found   *findings
 	log     *slog.Logger
 }
@@ -110,8 +115,18 @@ func (c *comparing) inTurn(ctx context.Context, python string) {
 	for {
 		select {
 		case <-ctx.Done():
+			for _, one := range c.late {
+				c.found.wait(one.read.path, -1)
+				c.found.dropped(one.read.path)
+			}
 			return
 		case <-written.C:
+			for len(c.late) > 0 && !time.Now().Before(c.late[0].due) {
+				one := c.late[0]
+				c.late = c.late[1:]
+				c.found.wait(one.read.path, -1)
+				fault.Guard(c.log, "GET "+one.read.path+" could not be compared again", func() { c.atLast(ctx, python, one) })
+			}
 			c.found.write()
 		case one := <-c.queue:
 			fault.Guard(c.log, "GET "+one.read.path+" could not be compared", func() { c.compare(ctx, python, one) })
@@ -154,25 +169,44 @@ func (c *comparing) line(chosen read, r *http.Request, given *answer) {
 	}
 }
 
-// compare asks the Go console what the Python was asked. Where they part, both are asked once more before it is said:
-// what changes by the moment would else be a difference.
+// compare asks the Go console what the Python was asked. Where they part, both are asked once more, and again once neither
+// holds what it had read, before it is said: what changes by the moment would else be a difference.
 func (c *comparing) compare(ctx context.Context, python string, one asked) {
 	theirs, ok := unfold(one.body, one.header)
 	if !ok {
 		return
 	}
 	found, parts, took := c.against(ctx, one, theirs)
-	certain := true
 	if parts {
-		found, parts, took, certain = c.again(ctx, python, one)
+		_, parts, took, ok = c.again(ctx, python, one)
 	}
-	if ctx.Err() != nil {
-		return
-	}
-	if !certain {
+	switch {
+	case ctx.Err() != nil:
+	case !ok || parts && len(c.late) == waiting:
 		c.found.dropped(one.read.path)
-		return
+	case parts:
+		one.due = time.Now().Add(oneRead)
+		c.late = append(c.late, one)
+		c.found.wait(one.read.path, 1)
+		c.found.write()
+	default:
+		c.note(one, found, false, took)
 	}
+}
+
+// atLast compares again one that parted, and says it when it still does.
+func (c *comparing) atLast(ctx context.Context, python string, one asked) {
+	found, parts, took, certain := c.again(ctx, python, one)
+	switch {
+	case ctx.Err() != nil:
+	case !certain:
+		c.found.dropped(one.read.path)
+	default:
+		c.note(one, found, parts, took)
+	}
+}
+
+func (c *comparing) note(one asked, found parting, parts bool, took time.Duration) {
 	path, _, _ := strings.Cut(one.target, "?")
 	if first := c.found.note(one.read.path, path, found, parts, one.took, took); first {
 		c.log.Warn("Compared: GET " + one.read.path + " differs (wata-admin --compared says where)")

@@ -52,7 +52,8 @@ The admin itself may run in both too: `watadeploy runtime admin1 both`, and `pyt
 front of the Python one in `admin1` and hands it every request as it came: the Python answers everything, and it alone writes,
 trades and speaks. Each answer it gives to a read is then asked of a Go console that can act on nothing (its connections to
 the database refuse to write, it has no way to any other service, none of its work goes on), and compared, one at a time. What
-differs twice is written down by its place, never its value, in `var/lib/admin/compared/`. What was found, on the server:
+differs is asked of both again, then once more a minute later, when neither holds what it had read; what still differs is
+written down by its place, never its value, in `var/lib/admin/compared/`. What was found, on the server:
 
 ```bash
 docker exec admin1 /app/bin/wata-admin --compared

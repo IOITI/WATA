@@ -39,10 +39,16 @@ func untilNow(gaps string) []field {
 	return []field{{path: gaps + ".*.end", why: why, near: true}, {path: gaps + ".*.seconds", why: why, near: true}}
 }
 
-// inLine is the place in the line of a run that waits, which the console that makes the runs holds in memory.
-func inLine(status string) []field {
-	return []field{{path: status + ".position", why: "the place in the line, held in memory by the console that makes the runs"}}
+// inLine is the place in the line of the runs that wait, which the console that makes the runs holds in memory.
+func inLine(runs ...string) (places []field) {
+	for _, run := range runs {
+		places = append(places, field{path: run + "position", why: "the place in the line, held in memory by the console that makes the runs"})
+	}
+	return places
 }
+
+// toRestart is whether config.json was saved since the services started, which the control service says.
+var toRestart = field{path: "restart_required", why: "asks the control service, which the console that only looks may not"}
 
 // judged is when Edge Watch last judged: the Python's at its watcher's last turn, the console that only looks at the read.
 var judged = []field{{path: "judged_at", why: "when the console that judges last did; one that only looks judges as it is read"}}
@@ -51,15 +57,18 @@ var judged = []field{{path: "judged_at", why: "when the console that judges last
 // asked of the Go console at all, and a test holds this list to the console's routes.
 var reads = []read{
 	{path: "/api/healthz"},
-	{path: "/api/backtests", out: inLine("items.*.status")},
-	{path: "/api/backtests/paper"},
-	{path: "/api/backtests/paper/live"},
+	{path: "/api/backtests", out: inLine("items.*.")},
+	{path: "/api/backtests/paper", out: inLine("rules.*.next_report.", "live.next_report.")},
+	{path: "/api/backtests/paper/live", out: inLine("next_report.")},
 	{path: "/api/backtests/options"},
 	{path: "/api/backtests/coverage"},
 	{path: "/api/backtests/execution"},
-	{path: "/api/backtests/research"},
+	{path: "/api/backtests/research", out: []field{
+		{path: "state", why: "a day being written is known by the console that writes it"},
+		{path: "exporting", why: "as the state"},
+	}},
 	{path: "/api/backtests/remake"},
-	{path: "/api/backtests/{run_id}", out: inLine("status")},
+	{path: "/api/backtests/{run_id}", out: inLine("")},
 	{path: "/api/backtests/{run_id}/days"},
 	{path: "/api/backtests/{run_id}/signals"},
 	{path: "/api/backtests/{run_id}/trades"},
@@ -75,10 +84,13 @@ var reads = []read{
 	{path: "/api/backtests/{run_id}/projection"},
 	{path: "/api/backtests/{run_id}/to-live"},
 	{path: "/api/backtests/configurations"},
-	{path: "/api/backtests/configurations/{config_id}"},
+	{path: "/api/backtests/configurations/{config_id}", out: inLine("runs.*.")},
 	{path: "/api/system/release"},
 	{path: "/api/system/disk"},
-	{path: "/api/system/disk/cleanups"},
+	{path: "/api/system/disk/cleanups", out: []field{
+		{path: "items.*.why_not", why: "the runs and the studies under way are known by the console that makes them"},
+		{path: "items.*.available", why: "as why not"},
+	}},
 	{path: "/api/system/saxo"},
 	{path: "/api/agent/memory"},
 	{path: "/api/agent/memory/history"},
@@ -89,7 +101,7 @@ var reads = []read{
 	{path: "/api/agent/routines"},
 	{path: "/api/agent/routines/templates"},
 	{path: "/api/agent/queue"},
-	{path: "/api/market-days"},
+	{path: "/api/market-days", out: []field{{path: "assets.*.pending", why: "the sessions left to work out are counted by the console that does it"}}},
 	{path: "/api/market-days/today"},
 	{path: "/api/market-days/settings"},
 	{path: "/api/market-days/calibration"},
@@ -122,7 +134,7 @@ var reads = []read{
 	{path: "/api/execution-timing"},
 	{path: "/api/audit"},
 	{path: "/api/data/providers"},
-	{path: "/api/data/providers/{provider}", out: untilNow("gaps_today")},
+	{path: "/api/data/providers/{provider}", out: append(untilNow("gaps_today"), toRestart)},
 	{path: "/api/data/providers/saxo/config"},
 	{path: "/api/data/providers/capital/config"},
 	{path: "/api/data/providers/saxo/availability"},
@@ -139,7 +151,7 @@ var reads = []read{
 	{path: "/api/research/forward"},
 	{path: "/api/research/forward/{check_id}"},
 	{path: "/api/luxalgo/known"},
-	{path: "/api/config"},
+	{path: "/api/config", out: []field{toRestart}},
 	{path: "/api/config/catalog"},
 	{path: "/api/config/history"},
 	{path: "/api/config/backups"},

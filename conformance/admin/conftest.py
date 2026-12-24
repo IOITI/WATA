@@ -30,14 +30,15 @@ def bench(request, programs, tmp_path_factory):
     """
     Both admins for the module's tests, signed in. SETTINGS there are what its configuration has of its own, by dotted
     path; made(place) there is what it puts in the made-up WATA besides; ready(bench), if it has one, waits for what no page
-    may be read before. Every page is asked of that world first, and what differs is said once the module's own tests are done.
+    may be read before. Every page is asked of that world first, but those NOT_ASKED names, and what differs is said once
+    the module's own tests are done.
     """
     one = Bench(str(tmp_path_factory.mktemp("bench")), needed("WATA_TEST_POSTGRES_DSN"), programs, request.module)
     try:
         one.sign_in()
         if ready := getattr(request.module, "ready", None):
             ready(one)
-        parted = everywhere.parted(one)
+        parted = everywhere.parted(one, without=getattr(request.module, "NOT_ASKED", ()))
         yield one
     finally:
         one.close()

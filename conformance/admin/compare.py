@@ -41,6 +41,15 @@ def _just_now(python: str, go: str) -> bool:
     return abs((one - other).total_seconds()) <= MADE_APART and abs((now - one).total_seconds()) < 120
 
 
+def _without_now(python: str, go: str) -> tuple[str, str]:
+    """Two texts without the moments they hold, each like the other's."""
+    moment = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?")
+    theirs, ours = moment.findall(python), moment.findall(go)
+    if len(theirs) != len(ours) or not all(one == other or _just_now(one, other) for one, other in zip(theirs, ours)):
+        return python, go
+    return moment.sub("now", python), moment.sub("now", go)
+
+
 def shape(text: str) -> str:
     """A text without what it says: its length, and what is neither a letter nor a digit, a dash nor a line under."""
     return re.sub(r"[A-Za-z0-9_-]", "a", re.sub(r"\.\d+(?=[+Z])", ".0", text))
@@ -69,6 +78,7 @@ def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
         if name in own and shape(python) == shape(go) or _just_now(python, go):
             return []
         if name in near:
+            python, go = _without_now(python, go)
             words, others = re.split(r"(\d+(?:\.\d+)?)", python), re.split(r"(\d+(?:\.\d+)?)", go)
             if words[::2] == others[::2] and all(abs(float(a) - float(b)) <= CLOSE for a, b in zip(words[1::2], others[1::2])):
                 return []

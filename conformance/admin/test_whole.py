@@ -30,5 +30,6 @@ def test_every_route_was_asked_and_answered(request):
     for method, path, status in ASKED:
         if status < 400:
             answered.add(next((route for route, paths in known.items() if paths.fullmatch(f"{method} {path}")), None))
-    assert [route for route in known if route not in answered and route not in LEFT] == []
+    never = [route for route in known if route not in answered and route not in LEFT]
+    assert not never, "asked by no test, or only refused:\n" + "\n".join(never)
     assert not set(LEFT) & answered, "answered now"
