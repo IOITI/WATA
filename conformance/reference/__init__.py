@@ -20,10 +20,12 @@ Nothing WATA recorded is ever asked: the repository is public. The questions are
 this machine: the command refuses it, and fails (``stay_here``).
 """
 
+import contextlib
 import dataclasses
 import datetime
 import importlib
 import json
+import logging
 import os
 import pkgutil
 import platform
@@ -117,10 +119,30 @@ def line(case: dict) -> str:
     return json.dumps(plain(case), ensure_ascii=True)
 
 
+@contextlib.contextmanager
+def logging_put_back():
+    """
+    A subject that changes Python's logging (a logger made to say nothing) leaves it as it found it: every subject is
+    asked in one process, and one that reads what WATA writes would otherwise find nothing written.
+    """
+    def loggers():
+        return [logging.root, *(logger for logger in logging.root.manager.loggerDict.values() if isinstance(logger, logging.Logger))]
+    off, before = logging.root.manager.disable, {logger.name: (logger.level, logger.propagate, logger.disabled) for logger in loggers()}
+    try:
+        yield
+    finally:
+        logging.disable(off)
+        for logger in loggers():
+            if logger.name in before or logger.name.startswith("src."):  # another library's sets its own as it is imported
+                level, logger.propagate, logger.disabled = before.get(logger.name, (logging.NOTSET, True, False))
+                logger.setLevel(level)
+
+
 def lines_of(subject: Subject, *, seed: int = SEED, scale: float = 1.0) -> list[str]:
     draw = random.Random(f"{subject.package}/{subject.name}:{seed}")
     count = max(1, int(subject.count * scale))
-    return [line(case) for case in subject.ask(draw, count)]
+    with logging_put_back():
+        return [line(case) for case in subject.ask(draw, count)]
 
 
 def write(path: str, lines: list[str]) -> None:
