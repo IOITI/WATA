@@ -22,7 +22,7 @@ import (
 
 const (
 	// What a tool answers into Claude's context, at most, and what an export (CSV) does: Claude Code saves that to a file.
-	contextChars = 32_000
+	ContextChars = 32_000
 	exportChars  = 2_000_000
 	// Claude Code ends an HTTP call after 60 s: every tool answers before.
 	toolTime = 50 * time.Second
@@ -94,7 +94,7 @@ func held(ctx context.Context, tool Tool, arguments *pyjson.Object) (result answ
 		}
 		text = string(written)
 	}
-	limit := contextChars
+	limit := ContextChars
 	if tool.Export {
 		limit = exportChars
 		if tool.Chars > 0 {

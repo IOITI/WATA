@@ -2,13 +2,18 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"math"
 	"math/big"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/backtests"
+	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/endpoint/pydantic"
+	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -26,6 +31,19 @@ type Research struct {
 	Coverage    Coverer // nil while backtests are switched off
 	Execution   Executed
 	TradeLedger Ledger
+
+	// The Pine tools.
+	Scripts    *pine.Scripts
+	Rules      *pine.Rules // nil without signal rules
+	Details    Details     // nil when there are none
+	Origins    Origins
+	RuleChecks RuleChecks // nil when there is none
+	Studies    Studies    // nil when there are none
+	Others     Others
+	Config     func() (*pyjson.Object, error) // config.json as it is now
+	Runs       RunDays                        // nil while backtests are switched off
+	Drawn      dayindicator.Source
+	Limits     endpoint.Limits
 }
 
 // Server runs the tools: what /mcp calls, and the AI agent in this process.
@@ -38,7 +56,7 @@ type Server struct {
 // NewServer gives the tools what they reach.
 func NewServer(research Research, runner *endpoint.Runner) *Server {
 	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
-	for _, family := range [][]endpoint.Tool{s.research.data()} {
+	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools()} {
 		for _, tool := range family {
 			s.tools[tool.Name] = tool
 		}
@@ -102,3 +120,13 @@ func day(arguments *pyjson.Object, name string) *pytime.Date {
 	}
 	return &date
 }
+
+// unknownRun names the run that is not there, as the Python's tools do.
+func unknownRun(err error, id string) error {
+	if errors.Is(err, backtests.ErrUnknown) {
+		return refuse.NotFoundf("No such backtest: %s", id)
+	}
+	return err
+}
+
+func asRefused(err error) (*refuse.Error, bool) { return errors.AsType[*refuse.Error](err) }
