@@ -3,6 +3,7 @@ What Claude's endpoint offers, how it reads a tool's arguments and how it answer
 (src/admin/mcp_server, on the SDK mcp 2.3.0 and pydantic): asked of the server itself, with nothing behind its tools.
 """
 
+import datetime
 import hashlib
 import json
 import logging
@@ -243,3 +244,104 @@ def spoken(draw: random.Random, count: int):
         for _ in range(count):
             body, headers = asked(draw)
             yield {"body": body, "headers": headers, **shortened(post(http, body.encode("utf-8"), headers))}
+
+
+def made_value(draw: random.Random, depth: int = 0):
+    """A value an answer may hold: numbers of every size, texts that a CSV must quote, lists and objects."""
+    kinds = ["float", "float", "float", "int", "text", "none", "bool"] + (["list", "object"] if depth < 2 else [])
+    kind = draw.choice(kinds)
+    if kind == "float":
+        number = draw.choice([draw.random(), draw.uniform(-2, 2) * 10 ** draw.randint(-9, 9), 29143.5435, 999.9999999, -1000.00049,
+                              1000.0005, 0.0, -0.0, 1e16, 1.5e-7, float("nan"), float("inf")])
+        return number
+    if kind == "int":
+        return draw.choice([0, -1, 12, 10 ** draw.randint(3, 18)])
+    if kind == "text":
+        return draw.choice(["", "a", "a,b", 'say "x"', "line\nnext", "cr\r", "é☃", " spaced ", ";"])
+    if kind == "none":
+        return None
+    if kind == "bool":
+        return draw.random() < 0.5
+    if kind == "list":
+        return [made_value(draw, depth + 1) for _ in range(draw.randint(0, 3))]
+    return {f"k{index}": made_value(draw, depth + 1) for index in range(draw.randint(0, 3))}
+
+
+def said_of(work):
+    """What a call answers, or what it refuses with."""
+    from src.admin.mcp_server.budget import Refused
+
+    try:
+        return {"gave": work()}
+    except Refused as refusal:
+        return {"refused": str(refusal)}
+
+
+@answers(TOOLS, "shape", count=500)
+def shaped(draw: random.Random, count: int):
+    from src.admin.mcp_server import shape
+
+    start = datetime.date(2026, 10, 1)
+    for _ in range(count):
+        items = [made_value(draw, 2) for _ in range(draw.choice([0, 1, 3, 7]))]
+        offset, limit = draw.choice([-1, 0, 1, 3, 7, 9]), draw.choice([0, 1, 2, 7, 499, 500, 501])
+        columns = [f"c{index}" for index in range(draw.randint(1, 3))]
+        rows = [[made_value(draw, 2) for _ in columns] for _ in range(draw.randint(0, 3))]
+        first = start + datetime.timedelta(days=draw.randint(0, 9))
+        last = draw.choice([None, first + datetime.timedelta(days=draw.choice([-1, 0, 1, 4, 5, 6, 40]))])
+        longest = draw.choice([1, 5, 40])
+        given = {"value": made_value(draw), "items": items, "offset": offset, "limit": limit, "columns": columns, "rows": rows,
+                 "first": first.isoformat(), "last": last and last.isoformat(), "longest": longest}
+        said = {
+            "compacted": shape.compacted(given["value"]),
+            "page": said_of(lambda: shape.page(items, offset, limit)),
+            "csv": shape.csv_text(columns, rows),
+            "period": said_of(lambda: [day.isoformat() for day in shape.period(first, last, longest)]),
+        }
+        yield {"given": json.dumps(given), "said": json.dumps(said)}
+
+
+class Room:
+    """What check_room asks of Claude's research, made up."""
+
+    def __init__(self, given: dict):
+        self.limits = unittest.mock.Mock(max_waiting_runs=given["most_waiting"], runs_per_day=given["a_day"],
+                                         max_day_simulations=given["most_days"], min_free_disk_gb=given["disk_kept"])
+        self.clock = lambda: given["now"]
+        self.free_disk_gb = lambda: given["free"]
+        self.given = given
+
+    def service(self):
+        return unittest.mock.Mock(waiting_of=lambda _: self.given["waiting"], run_ids=lambda made_by: self.given["ids"],
+                                  live_settings=lambda: unittest.mock.Mock(closed_dates=self.given["closed"]))
+
+
+@answers(TOOLS, "guards", count=500)
+def guarded(draw: random.Random, count: int):
+    from src.admin.mcp_server import guards
+
+    for _ in range(count):
+        now = datetime.datetime(2026, 10, 20, draw.randint(0, 23), 30, tzinfo=datetime.timezone.utc).timestamp()
+        first = datetime.date(2025, 12, 15) + datetime.timedelta(days=draw.randint(0, 40))
+        last = first + datetime.timedelta(days=draw.randint(-3, 30))
+        body = draw.choice([
+            {}, {"baseline": {"repetitions": draw.choice([0, 1, 100, 500, -5, "7", 2.5, True, None])}}, {"baseline": 3},
+            {"sweep": {"axes": [{"values": [1] * draw.randint(0, 4)} for _ in range(draw.randint(0, 3))]}},
+            {"sweep": {"axes": [3, {}]}}, {"sweep": [1]}, {"sweep": {}}, {"sweep": {"axes": None}},
+        ])
+        given = {
+            "first": first.isoformat(), "last": last.isoformat(), "body": body,
+            "closed": draw.sample(["25/12/2025", "01/01/2026", "26/12/2025", "19/01/2026", "2025-12-24"], draw.randint(0, 3)),
+            "most_waiting": draw.randint(1, 4), "waiting": draw.randint(0, 5), "a_day": draw.randint(1, 4),
+            "ids": [draw.choice(["20261020-a", "20261019-b", "20261021-c", "20261020-d"]) for _ in range(draw.randint(0, 5))],
+            "most_days": draw.choice([1, 100, 1000, 10000, 1234567]), "disk_kept": draw.choice([1, 5]),
+            "free": draw.choice([None, 0.0, 0.96, 1.0, 4.949, 5.0, 120.0]), "now": now,
+        }
+        room = Room(given)
+        days = guards.trading_days(room, first, last)
+        cost = draw.choice([guards.cost_of(body, days), given["most_days"], given["most_days"] + 1])
+        given["cost"] = cost
+        said = {
+            "days": days, "cost": guards.cost_of(body, days), "room": said_of(lambda: guards.check_room(room, cost)),
+        }
+        yield {"given": json.dumps(given), "said": json.dumps(said)}

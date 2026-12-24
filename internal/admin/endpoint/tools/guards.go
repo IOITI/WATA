@@ -54,17 +54,20 @@ func (r *Research) tradingDays(first, last pytime.Date) (int64, error) {
 	}
 	days := int64(0)
 	for day := first; !day.After(last); day = day.Add(1) {
-		if !day.Weekend() && !slices.Contains(live.ClosedDates, day.Format("%d/%m/%Y")) {
+		if !day.Weekend() && !slices.Contains(live.ClosedDates, day.Format("02/01/2006")) {
 			days++
 		}
 	}
 	return max(1, days), nil
 }
 
-// times is a product held within an int64.
+// times is a product of a count of days or cells (never under zero) by another number, held within an int64.
 func times(a, b int64) int64 {
-	if b != 0 && a > math.MaxInt64/b {
+	switch {
+	case a != 0 && b > math.MaxInt64/a:
 		return math.MaxInt64
+	case a != 0 && b < math.MinInt64/a:
+		return math.MinInt64
 	}
 	return a * b
 }
@@ -90,7 +93,8 @@ func costOf(body *pyjson.Object, days int64) int64 {
 			repetitions = n
 		}
 	}
-	return times(days, max(0, min(repetitions, math.MaxInt64-1))+1)
+	// A request that asks for less than none costs under nothing here; the backtests' own check refuses it.
+	return times(days, min(repetitions, math.MaxInt64-1)+1)
 }
 
 // runsToday are Claude's runs asked for today (UTC): a run's id begins with the day it was asked.
