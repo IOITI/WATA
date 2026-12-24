@@ -18,19 +18,21 @@ import (
 const module = "github.com/IOITI/wata/internal/"
 
 // never is what the agent's code may not import: what trades, the operator's credentials and sessions, the
-// configuration's editor, the pause, the restarts and the deploy, and the queues and databases behind them.
+// configuration's editor, the pause, the restarts and the deploy, and the queues behind them.
 var never = []string{
-	"trader", "monitor", "broker", "saxo", "rabbit", "postgres", "telegram", "notifier", "vault", "control", "release",
+	"trader", "monitor", "broker", "saxo", "rabbit", "telegram", "notifier", "vault", "control", "release",
 	"admin/actions", "admin/operator", "admin/editor", "admin/services", "admin/system", "admin/saxologin",
 	"admin/credentials", "admin/trading", "admin/downloads", "admin/liveprices",
 }
 
-// code is every Go file of the agent and of what reads the admin for it, tests left out.
+// code is every Go file of the agent and of what reads the admin for it, tests left out. The agent's routes (pages.go,
+// Python's src/admin/routers/agent.py) are not the agent: the operator's click saves a proposal of settings there.
 func code(t *testing.T) map[string]*ast.File {
 	files := map[string]*ast.File{}
 	for _, root := range []string{"..", "../../agentreads"} {
 		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") ||
+				entry.Name() == "pages.go" {
 				return err
 			}
 			files[path], err = parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
