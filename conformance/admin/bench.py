@@ -35,7 +35,8 @@ class Side:
     """One of the two: its WATA, what stands for the other services around it, and the operator's browser."""
 
     def __init__(self, runtime: Runtime, folder: str, postgres: str, tests):
-        self.name = runtime.name
+        # The front stands in the Go's place, and is called by its name by the tests that have something of each side's own.
+        self.name, self.front = "go" if runtime.name == "front" else runtime.name, runtime.name == "front"
         self.own: dict[str, str] = {}  # what it drew by itself, the id of a run say, by the name the tests ask for it: <first>
         self.broker = subprocess.Popen([sys.executable, "-m", "conformance.fakes.broker"], cwd=ROOT, stdout=subprocess.PIPE, text=True)
         self.place = None
@@ -53,8 +54,6 @@ class Side:
             changes = {**world.settings(self), **getattr(tests, "SETTINGS", {})}
             around = getattr(tests, "environment", None)  # a part's own settings that its environment says
             environment = {**self.telegram.environment, **(around(self) if around else {})}
-            if runtime.name == "front":
-                environment["WATA_TEST_ADMIN_PYTHON"] = "\n".join(Runtime("python").command("admin", "{port}"))
             self.service = self.place.start("admin", changes=changes, environment=environment).listening()
         except BaseException:
             self.close()
@@ -130,7 +129,7 @@ class Bench:
         return self
 
     def close(self) -> None:
-        found = [side.compared() for side in self.sides if side.name == "front"]
+        found = [side.compared() for side in self.sides if side.front]
         for side in self.sides:
             side.close()
         self.management.__exit__()
