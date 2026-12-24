@@ -3,6 +3,8 @@ package uploads
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -54,5 +56,33 @@ func TestTenFilesWaitAtMostAndOneTakenNoLongerWaits(t *testing.T) {
 	}
 	if _, err := u.Stage("a.txt", []byte("x")); err != nil {
 		t.Error("in the place of the one taken:", err)
+	}
+}
+
+// A file's id is never a path: what lies beside the folder is not read through it.
+func TestAFilesIdIsNeverAPath(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "other.json"), []byte(`{"staged_at": 1e12}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if said, err := New(filepath.Join(root, "uploads"), func() float64 { return 0 }, same).Describe("../other"); err == nil {
+		t.Error(said)
+	}
+}
+
+func TestAStagedFileWaitsAnHour(t *testing.T) {
+	now := 1000.0
+	staged := New(t.TempDir(), func() float64 { return now }, same)
+	said, err := staged.Stage("a.txt", []byte("words"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now += StagedSeconds
+	if _, err := staged.Describe(said.Text("id")); err != nil {
+		t.Error("within its hour:", err)
+	}
+	now++
+	if _, err := staged.Describe(said.Text("id")); !errors.Is(err, ErrUnknown) {
+		t.Error("past it:", err)
 	}
 }
