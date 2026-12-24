@@ -196,7 +196,15 @@ func (h *host) sayLanguages(ctx context.Context) error {
 		}
 		h.say(line)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	pinned, err := readPins(h.at.pins())
+	if err != nil {
+		return err
+	}
+	h.say(backtestsName + ": " + pinned.language(backtestsName))
+	return nil
 }
 
 func (h *host) sayConfig(ctx context.Context) (int, error) {

@@ -43,6 +43,17 @@ func (p pins) language(container string) string {
 	return deploy.Python
 }
 
+// speak pins a container to a language, "" to leave it the one it has.
+func (p pins) speak(container, language string) {
+	switch variable := languageVariable(container); language {
+	case "":
+	case deploy.Python:
+		p.Delete(variable) // the compose file's own
+	default:
+		p.Set(variable, language)
+	}
+}
+
 // readPins reads them, in the order of the file. There are none where there is no file.
 func readPins(path string) (pins, error) {
 	found := pins{&pyjson.Object{}}

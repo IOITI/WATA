@@ -47,7 +47,7 @@ func TestTheFirstPinsAreTheImagesThatRunSoThatNothingIsMadeAgain(t *testing.T) {
 
 func TestTheFirstDeployMovesTheBackupsWhoseImageNamesNoRelease(t *testing.T) {
 	m := aServer(t)
-	m.must(m.pin(backups, backupsOurs+":before-"+strings.Repeat("a", 12), ""))
+	m.must(m.pin(backups, backupsOurs+":before-"+strings.Repeat("a", 12), "", ""))
 	if step := m.plan()[backups]; step.Change != deploy.Changed || step.Reasons.Unknown == "" {
 		t.Error("they are", step.Change, step.Reasons)
 	}
@@ -250,7 +250,7 @@ func TestAnImageIsCheckedForTheContainersThatRunItsGo(t *testing.T) {
 		t.Errorf("it ends with %d, says %q, and asks %s", code, printed, last())
 	}
 	m.switches(engine, deploy.Go)
-	m.must(m.pin("trader1", onOld, deploy.Go)) // pinned to Go, and not made again yet
+	m.must(m.pin("trader1", onOld, deploy.Go, "")) // pinned to Go, and not made again yet
 	m.refuses[onNew+" python"] = "Error: a service does not load"
 	if code, printed := m.types("check-image", newRelease); code != refused || !strings.Contains(printed, "Error: a service does not load\n") || last() != want+" --go-used trader1 "+engine {
 		t.Errorf("it ends with %d, says %q, and asks %s", code, printed, last())

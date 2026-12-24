@@ -403,6 +403,88 @@ func TestAFixMadeInBothLanguagesMovesTheContainersOfBothTogether(t *testing.T) {
 	}
 }
 
+func TestTheBacktestsHaveALanguageOfTheirOwnWhichTheConsoleReadsAsItStarts(t *testing.T) {
+	m := aServer(t)
+	m.now = marketClosed
+	if said := m.refused("runtime", "backtests", "both"); said != onOld+" holds no Go program to make backtests with" {
+		t.Errorf("on an image without the program: %q", said)
+	}
+	m.makesBacktests(oldRelease, newRelease)
+	want := m.pins().Clone().Set("WATA_RUNTIME_BACKTESTS", "both")
+	record := m.switches("backtests", "both")
+	// The console alone, on the image and in the language it had: what waits for the newest release still waits.
+	step := m.step(record)
+	if record.Text("kind") != "runtime" || step.Text("container") != console || step.Text("state") != string(ready) ||
+		step.Text("before") != onOld || step.Text("after") != onOld || step.Text("backtests_before") != deploy.Python ||
+		step.Text("backtests_after") != "both" || step.Has("runtime_after") {
+		t.Error("it is written down as", string(pyjson.MustMarshal(record, pyjson.Style{})))
+	}
+	if !slices.Equal(m.remade(), []string{console}) || m.containers[console].language != deploy.Python || !pyjson.Equal(m.pins().Object, want) {
+		t.Error("made again:", m.remade(), "in", m.containers[console].language, "and the pins say", string(pyjson.MustMarshal(m.pins().Object, pyjson.Style{})))
+	}
+	if !slices.Contains(m.lines, "admin1: its backtests python → both, on "+onOld) {
+		t.Error("it said", m.lines)
+	}
+	if code, said := m.types("runtime"); code != done || !strings.HasSuffix(said, "backtests: both\n") {
+		t.Errorf("it ends with %d, and says %s", code, said)
+	}
+	if len(moved(m.switches("backtests", "both"))) != 0 || !slices.Contains(m.lines, "The backtests are made in both already") || len(m.remade()) != 1 {
+		t.Error("asked again, it moves something, or says nothing")
+	}
+	// An apply leaves it, and so does a rollback.
+	if state := m.step(m.apply(console)).Text("state"); state != string(ready) || m.pins().language("backtests") != "both" {
+		t.Error("after an apply, which is", state, "they are made in", m.pins().language("backtests"))
+	}
+	if said := m.refused("rollback"); said != "" || m.pins().image(console) != onOld || m.pins().language("backtests") != "both" {
+		t.Errorf("after a rollback (%q), they are made in %s", said, m.pins().language("backtests"))
+	}
+	if code, said := m.types("runtime", "backtests", "python"); code != done || m.pins().Has("WATA_RUNTIME_BACKTESTS") {
+		t.Errorf("back in Python it ends with %d, and says %s", code, said)
+	}
+	if code, said := m.types("runtime", "backtests"); code != refused || said != "watadeploy: Which language for backtests: python or go?\n" {
+		t.Errorf("without a language it ends with %d, and says %q", code, said)
+	}
+}
+
+func TestTheBacktestsChangeOfLanguageIsHeldBackAndUndoneAsTheOthersAre(t *testing.T) {
+	m := aServer(t)
+	m.makesBacktests(oldRelease)
+	m.now = marketClosed
+	alone := m.top[console]
+	m.top[console] = alone + "\n/app/bin/wata-turbo-model calibrate --from 2027-01-04"
+	if said := m.refused("runtime", "backtests", "go"); said != "admin1 is held back: 1 backtest running" || len(m.remade()) > 0 || len(m.past()) > 0 {
+		t.Errorf("with one running: %q, and made again: %v", said, m.remade())
+	}
+	if said := m.refused("runtime", "backtests", "go", "--force"); said != "" || m.past()[0].Get("force") != true {
+		t.Errorf("forced: %q", said)
+	}
+	m.top[console] = alone + "\npython -u -m src.backtest.run --run /app/var/lib/backtests/_go/work/python"
+	m.switches("backtests", deploy.Python)
+	pinned, _ := os.ReadFile(m.at.pins())
+
+	// Running without being seen at work, it stays, as after any apply: its service is in the language it was in.
+	m.mute[console] = true
+	if state := m.step(m.switches("backtests", deploy.Go)).Text("state"); state != string(notReady) || m.pins().language("backtests") != deploy.Go {
+		t.Error("not seen at work, the console is", state, "and its backtests made in", m.pins().language("backtests"))
+	}
+	delete(m.mute, console)
+	m.switches("backtests", deploy.Python)
+	m.crash[console+" "+deploy.Python] = true
+	step := m.step(m.switches("backtests", deploy.Go))
+	if left, _ := os.ReadFile(m.at.pins()); step.Text("state") != string(rolledBack) || string(left) != string(pinned) {
+		t.Errorf("a console that does not stay up is %s, and the pins are left so:\n%s", step.Text("state"), left)
+	}
+	if said := m.refused("runtime", "backtests", "both"); said != "admin1, which makes the backtests, does not run here" {
+		t.Errorf("one that does not run: %q", said)
+	}
+	if said := m.refused("runtime", "trader1", "both"); said != "Not a language of WATA's: both (python or go)" {
+		t.Errorf("a service in both: %q", said)
+	}
+	if _, err := m.switchTo(t.Context(), "rust", "backtests", errand{}); err == nil || err.Error() != "Not a language of the backtests: rust (python, go or both)" {
+		t.Error("in rust:", err)
+	}
+}
+
 func TestWatadeployRuntimeSaysTheLanguagesAndChangesOne(t *testing.T) {
 	m := withGo(t, engine)
 	if code, said := m.types("runtime"); code != done || !strings.Contains(said, engine+": python\n") || !strings.Contains(said, "trader1: python\n") {

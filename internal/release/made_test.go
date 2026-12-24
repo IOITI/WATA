@@ -235,6 +235,16 @@ func (m *made) inGo(container string, versions ...string) {
 	}
 }
 
+// makesBacktests gives the console of some releases the Go program that makes backtests.
+func (m *made) makesBacktests(versions ...string) {
+	m.t.Helper()
+	const program = "cmd/wata-backtest/main.go"
+	for _, version := range versions {
+		one := m.of(version)
+		one.runs[console+" "+deploy.Python], one.files[program] = append(one.runs[console+" "+deploy.Python], program), "1"
+	}
+}
+
 // installs a newer release, whose content is that of the newest until now, without a Go program.
 func (m *made) installs(version string) {
 	m.t.Helper()
@@ -253,7 +263,7 @@ func (m *made) installs(version string) {
 func (m *made) runs(name, version, language string) {
 	m.t.Helper()
 	m.containers[name] = m.box(name, ours+":"+version, language, version)
-	m.must(m.pin(name, ours+":"+version, language))
+	m.must(m.pin(name, ours+":"+version, language, ""))
 }
 
 func (m *made) pins() pins {

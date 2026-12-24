@@ -229,6 +229,10 @@ var (
 	dumps     = []string{"pg_dump", "pg_restore"}
 )
 
+// onlyCompared is in the command line of one that is made again to be compared, by the folder it works in. It is nobody's,
+// and holds nothing back.
+const onlyCompared = "/backtests/_go/"
+
 // naming counts the lines that name one of those.
 func naming(lines, names []string) int {
 	count := 0
@@ -258,6 +262,7 @@ func (h *host) situation(ctx context.Context, now time.Time, running *pyjson.Obj
 		if !known {
 			holds[console] = "its backtests and studies cannot be read"
 		}
+		lines = slices.DeleteFunc(lines, func(line string) bool { return strings.Contains(line, onlyCompared) })
 		found.BacktestsRunning, found.StudyRunning = naming(lines, backtests), naming(lines, studies) > 0
 	}
 	if running.Has(backups) {

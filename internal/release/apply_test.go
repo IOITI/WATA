@@ -109,6 +109,10 @@ func TestWhatHoldsTheConsoleBack(t *testing.T) {
 		{"/app/bin/wata-admin\n/app/bin/wata-turbo-model calibrate", "1 backtest running"},
 		{"/app/bin/wata-admin\n/app/bin/wata-study", "one of Claude's studies is running"},
 		{"/app/bin/wata-admin\n/app/bin/watactl", ""},
+		// One made again to be compared is nobody's, and may be made again later.
+		{running + "\npython -u -m src.backtest.run --run /app/var/lib/backtests/_go/work/python", ""},
+		{running + "\n/app/bin/wata-study view --request /app/var/lib/backtests/_go/waiting/study-1-1/request.json", ""},
+		{running + "\n/app/bin/wata-backtest --run /app/var/lib/backtests/_go/work/go\n/app/bin/wata-backtest --run /app/var/lib/backtests/runs/x", "1 backtest running"},
 		{"", ""},
 	} {
 		m := aServer(t)
@@ -128,6 +132,21 @@ func TestWhatHoldsTheConsoleBack(t *testing.T) {
 	}
 	if held := m.plan()[console].Held; held != "the AI agent is working on 3 requests" {
 		t.Errorf("with the agent at work, the console is held by %q", held)
+	}
+}
+
+// The names it looks for are those of programs that a release has.
+func TestTheConsolesChildrenAreProgramsOfARelease(t *testing.T) {
+	for _, child := range slices.Concat(backtests, studies) {
+		name, inGo := strings.CutPrefix(child, "/bin/")
+		if !inGo {
+			name = strings.ReplaceAll(strings.TrimPrefix(child, "-m "), ".", "/") + ".py"
+		} else {
+			name = "cmd/" + name + "/main.go"
+		}
+		if _, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name))); err != nil {
+			t.Error(child, "is no program:", err)
+		}
 	}
 }
 

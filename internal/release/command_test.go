@@ -40,7 +40,7 @@ func TestACommandLineIsReadOrRefusedInArgparsesWords(t *testing.T) {
 		{"plan --services", "watadeploy plan: error: argument --services: expected one argument"},
 		{"plan --services --force", "watadeploy plan: error: argument --services: expected one argument"},
 		{"apply --force=yes", "watadeploy apply: error: argument --force: ignored explicit argument 'yes'"},
-		{"runtime trader1 rust", "watadeploy runtime: error: argument language: invalid choice: 'rust' (choose from python, go)"},
+		{"runtime trader1 rust", "watadeploy runtime: error: argument language: invalid choice: 'rust' (choose from python, go, both)"},
 		{"runtime trader1 go more", "watadeploy: error: unrecognized arguments: more"},
 		{"check-image", "watadeploy check-image: error: the following arguments are required: version"},
 		{"prune --keep x", "watadeploy prune: error: argument --keep: invalid int value: 'x'"},

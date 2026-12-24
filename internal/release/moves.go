@@ -35,9 +35,12 @@ type move struct {
 	container, role string
 	before, after   string // images; before is "" when nothing says which
 	from, to        string // languages, both "" for one that keeps its own
-	state           state
-	detail          string
-	started         time.Time
+	// The same of what the console makes its backtests and studies in.
+	backtestsFrom, backtestsTo string
+
+	state   state
+	detail  string
+	started time.Time
 }
 
 func (m *move) object() *pyjson.Object {
@@ -48,6 +51,9 @@ func (m *move) object() *pyjson.Object {
 	}
 	if m.to != "" {
 		said.Set("runtime_before", m.from).Set("runtime_after", m.to)
+	}
+	if m.backtestsTo != "" {
+		said.Set("backtests_before", m.backtestsFrom).Set("backtests_after", m.backtestsTo)
 	}
 	return said
 }
@@ -70,12 +76,14 @@ func objects(moves []*move) []*pyjson.Object {
 // String is what moves, for a person.
 func (m *move) String() string {
 	switch {
-	case m.to == "":
-		return orDash(m.before) + " → " + m.after
-	case m.before != m.after:
+	case m.to != "" && m.before != m.after:
 		return fmt.Sprintf("%s → %s (%s → %s)", m.from, m.to, pytext.Str(orNull(m.before)), m.after)
+	case m.to != "":
+		return fmt.Sprintf("%s → %s on %s", m.from, m.to, m.after)
+	case m.backtestsTo != "":
+		return fmt.Sprintf("its backtests %s → %s, on %s", m.backtestsFrom, m.backtestsTo, m.after)
 	}
-	return fmt.Sprintf("%s → %s on %s", m.from, m.to, m.after)
+	return orDash(m.before) + " → " + m.after
 }
 
 // inOrder sorts moves as they are made: the backups first, then what the others call, the console last.
@@ -305,20 +313,16 @@ func (h *host) withoutGo(ctx context.Context, m *move) (string, error) {
 	return missing, nil
 }
 
-// pin says what a container runs from its next start on: an image, and a language when one is given.
-func (h *host) pin(container, image, language string) error {
+// pin says what a container runs from its next start on: an image, and the languages that are given, its service's and its
+// backtests'.
+func (h *host) pin(container, image, language, ofBacktests string) error {
 	pinned, err := readPins(h.at.pins())
 	if err != nil {
 		return err
 	}
 	pinned.Set(imageVariable(container), image)
-	switch language {
-	case "":
-	case deploy.Python:
-		pinned.Delete(languageVariable(container)) // the compose file's own
-	default:
-		pinned.Set(languageVariable(container), language)
-	}
+	pinned.speak(container, language)
+	pinned.speak(backtestsName, ofBacktests)
 	return pinned.write(h.at.pins())
 }
 
@@ -363,7 +367,7 @@ func (h *host) moveOne(ctx context.Context, m *move, version string, tell func()
 	trial := m
 	if m.to == "" {
 		trial = nil
-		if err := h.pin(m.container, m.after, ""); err != nil {
+		if err := h.pin(m.container, m.after, "", m.backtestsTo); err != nil {
 			return false, err
 		}
 	}
@@ -399,7 +403,7 @@ func (h *host) moveOne(ctx context.Context, m *move, version string, tell func()
 		return false, h.putBack(ctx, m, version)
 	}
 	if m.to != "" {
-		if err := h.pin(m.container, m.after, m.to); err != nil {
+		if err := h.pin(m.container, m.after, m.to, ""); err != nil {
 			return false, err
 		}
 	}
@@ -429,7 +433,7 @@ func (h *host) putBack(ctx context.Context, m *move, version string) error {
 	defer stop()
 	before := m.before
 	if m.to == "" {
-		if err := h.pin(m.container, m.before, ""); err != nil {
+		if err := h.pin(m.container, m.before, "", m.backtestsFrom); err != nil {
 			return err
 		}
 	} else {

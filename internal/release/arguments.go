@@ -166,7 +166,7 @@ var commands = []form{
 	}},
 	{of: "rollback", options: map[string]bool{"--force": false}, places: []place{{name: "containers", many: true}}},
 	{of: "runtime", options: map[string]bool{"--force": false, "--no-dump": false}, places: []place{
-		{name: "container"}, {name: "language", choices: []string{deploy.Python, deploy.Go}},
+		{name: "container"}, {name: "language", choices: []string{deploy.Python, deploy.Go, both}},
 	}},
 	{of: "full", options: map[string]bool{"--force": false}},
 	{of: "check-config"},
