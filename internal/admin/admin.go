@@ -11,13 +11,17 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/agent/claude"
+	"github.com/IOITI/wata/internal/admin/agent/conversations"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
+	"github.com/IOITI/wata/internal/admin/forward"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/admin/luxalgo"
@@ -33,6 +37,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
+	"github.com/IOITI/wata/internal/admin/trading"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -90,7 +95,14 @@ type console struct {
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
 	guards         *restarts.Guards  // what holds a restart back, and a deploy
 	releases       *releases.Releases
+	releasePages   *releases.Pages
+	plans          *restarts.Plans
+	agent          *conversations.Agent // nil while it is off
 	library        *luxalgo.Pages
+	dashboard      *trading.Pages
+	monitor        *enginemonitor.Pages
+	claude         *claude.Provider // the Claude API, made at its first use
+	forward        *forward.Checks
 
 	parts []routed
 	work  []func(context.Context)
@@ -166,7 +178,9 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.backtests()
 	one.evenings()
 	one.marketDays()
-	one.agentPages()
+	if err = one.agentPages(); err != nil {
+		return nil, err
+	}
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
