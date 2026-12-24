@@ -363,12 +363,12 @@ func TestNothingIsWaitedForBetweenTwoQuotes(t *testing.T) {
 		time.Sleep(2 * time.Second)
 		price(23880)
 		d.locked(func() {
+			began := time.Now()
 			d.m.sales.Claim("5001")
 			if d.m.judgeBetween(t.Context(), d.m.latest, now()); d.m.intents.of("5001") != nil {
 				t.Error("a position that is being sold is decided on again")
 			}
 			d.m.sales.Release("5001")
-			began := time.Now()
 			d.m.judgeBetween(t.Context(), d.m.latest, now())
 			if decided := d.m.intents.of("5001"); decided == nil || !strings.Contains(decided.reason, "US100 between quotes") || time.Since(began) != 0 {
 				t.Errorf("after %s, its sale is %+v", time.Since(began), decided)
