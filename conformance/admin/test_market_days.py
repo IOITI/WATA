@@ -127,11 +127,7 @@ def test_the_pages(bench):
     days = [s["day"] for s in overview["sessions"]]
     for day in (days[0], days[1], days[len(days) // 2], CAPITAL_DAYS[6].isoformat(), CAPITAL_DAYS[9].isoformat(),
                 LOCKED.isoformat(), days[-1]):
-        try:
-            bench.ask("GET", f"{ROOT}/days/{day}")
-        except AssertionError:
-            print(bench.go.place.log("wata-admin")[-3000:]); print(bench.go.service.output()[-3000:])
-            raise
+        bench.ask("GET", f"{ROOT}/days/{day}")
         bench.ask("GET", f"{ROOT}/days/{day}?every=true&asset={assets[-1]}&real=false")
         for window in windows:
             bench.ask("GET", f"{ROOT}/days/{day}/alike?window={window}")
