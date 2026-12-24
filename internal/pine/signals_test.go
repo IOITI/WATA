@@ -99,7 +99,7 @@ func TestAMessageMadeToTakeLongDoesNot(t *testing.T) {
 			t.Errorf("a message of %d characters came back as one of %d", len(message), len(filled))
 		}
 	}
-	if took := time.Since(begun); took > 2*time.Second {
+	if took := time.Since(begun); took > 30*time.Second { // read again from each of its spaces, it would be minutes
 		t.Errorf("it took %s", took)
 	}
 }

@@ -123,10 +123,9 @@ func (l *Login) keep(ctx context.Context, given *pyjson.Object, over int64) (str
 	l.hold(renewed)
 	if err := l.save(ctx, renewed, l.role); err != nil {
 		l.storeLog.Error(fmt.Sprintf("The renewed Saxo tokens could be written nowhere (%v): this service alone has them, and tries again", err))
-		if !l.isUnwritten() {
+		if first := l.setUnwritten(renewed); first {
 			go l.writeLater()
 		}
-		l.setUnwritten(renewed)
 	}
 	if !given.Has("access_token") {
 		return "", &failure{kind: "KeyError", words: "'access_token'"}
@@ -170,10 +169,12 @@ func (l *Login) isUnwritten() bool {
 	return l.unwritten != nil
 }
 
-func (l *Login) setUnwritten(t *tokens) {
+// setUnwritten keeps the tokens that nothing took, nil once something did, and says whether there were none before.
+func (l *Login) setUnwritten(t *tokens) (first bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.unwritten = t
+	first, l.unwritten = l.unwritten == nil, t
+	return first
 }
 
 // writeLater writes the tokens that nothing took once something does.
