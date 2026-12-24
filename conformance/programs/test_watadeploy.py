@@ -14,14 +14,15 @@ import subprocess
 import pytest
 
 from conformance import deployed
-from conformance.deployed import (BACKUPS, BASE, CLOSED, HOLIDAY, IN_GO, NEW, NEXT, OLD, OLDER, OPEN, REQUESTS, RULES, SERVICES, WITH_THE_RULES,
-                                  Made, Servers, Watadeploy, config, image_id, pin)
+from conformance.deployed import (BACKUPS, BASE, CHILD, CLOSED, HOLIDAY, IN_GO, NEW, NEXT, OLD, OLDER, OPEN, REQUESTS, RULES, SERVICES,
+                                  WITH_THE_RULES, Made, Servers, Watadeploy, config, image_id, pin)
 from conformance.harness import ROOT
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 DRAWS = int(os.environ.get("WATA_BENCH_DRAWS") or 1)  # how many times as many draws as CI makes
 
 ON_NEW, ON_OLD = f"wata-base:{NEW}", f"wata-base:{OLD}"
+BACKTESTS = pin("backtests", "RUNTIME")  # the console's, which it makes in a language of their own
 RULE_FILE, CONVERSATIONS = f"{BASE}/var/lib/admin/ta/rules.json", f"{BASE}/var/lib/admin/agent/conversations"
 
 
@@ -128,7 +129,7 @@ def test_the_console_waits_for_its_children_in_both_languages_and_for_the_agent(
     both = servers(changing("src/admin/__init__.py"))
     python, console = "python3 -W ignore", ["python -u /app/src/admin/__init__.py"]
     for child in (f"{python} -m src.backtest.run --run r", f"{python} -m src.backtest.turbo_model calibrate", f"{python} -m src.research.study",
-                  "/app/bin/wata-backtest -run r", "/app/bin/wata-study", "nice -n 19 /app/bin/wata-backtest"):
+                  "/app/bin/wata-backtest -run r", "/app/bin/wata-study", "nice -n 19 /app/bin/wata-backtest", "/app/bin/wata-turbo-model calibrate"):
         both.docker(top={"admin1": [*console, child, child], BACKUPS: []})
         assert both.run("apply", at=CLOSED).made_again == []
     both.docker(top={BACKUPS: []})
@@ -142,6 +143,16 @@ def test_the_console_waits_for_its_children_in_both_languages_and_for_the_agent(
     both.write(f"{CONVERSATIONS}/a-file", "{}")
     both.run("plan")
     assert "the AI agent is working on 3 requests" in both.planned("admin1")["held"]
+
+
+def test_the_console_does_not_wait_for_what_it_only_compares(servers):
+    both, beside = servers(changing("src/admin/__init__.py")), "/app/var/lib/backtests/_go"
+    compared = ["python -u /app/src/admin/__init__.py", f"python3 -W ignore -m src.backtest.run --run {beside}/work/python", f"/app/bin/wata-backtest --run {beside}/work/go",
+                f"/app/bin/wata-study view --request {beside}/waiting/study-1-1/request.json", "python3 -m src.research.study check --request /app/var/lib/backtests/_go"]
+    both.docker(top={"admin1": [*compared, "/app/bin/wata-backtest --run /app/var/lib/backtests/runs/x/backtests/_go"], BACKUPS: []})
+    assert both.run("apply", at=CLOSED).made_again == [] and "2 " not in both.planned("admin1")["held"]
+    both.docker(top={"admin1": compared[:-1], BACKUPS: []})
+    assert both.run("apply").made_again == ["admin1"]
 
 
 def test_the_backups_wait_for_a_dump_being_written(servers):
@@ -436,6 +447,115 @@ def test_a_fix_made_in_both_languages_moves_the_containers_of_both_together(serv
     assert both.run("apply", at=CLOSED).code == 0 and len(both.history[-1]["steps"]) == len(WITH_THE_RULES)
 
 
+# The language that the console makes its backtests in.
+
+def test_the_backtests_have_a_language_of_their_own(servers):
+    both = servers(changing("src/admin/__init__.py", "src/telegram/__init__.py"))
+    assert both.run("runtime", "backtests", "python", at=CLOSED).out == "The backtests are made in python already\n"
+    done = both.run("runtime", "backtests", "both")
+    assert done.made_again == ["admin1"] and both.pins[BACKTESTS] == "both" and both.pins[pin("admin1")] == ON_OLD
+    assert any(call["words"][-3:] == ["sh", "/pg_backup.sh", "now"] for call in done.calls)
+    assert both.step("admin1") | {"detail": "", "started_at": ""} == {
+        "container": "admin1", "role": "admin", "before": ON_OLD, "after": ON_OLD, "state": "ready", "detail": "", "started_at": "",
+        "backtests_before": "python", "backtests_after": "both"}
+    for side in both.sides:
+        assert "WATA_RUNTIME_BACKTESTS=both" in side.docker.container("admin1")["Config"]["Env"]
+    assert both.run("runtime", calls=False).out.endswith("\nbacktests: both\n")
+    assert both.run("runtime", "backtests", "both").made_again == []
+    assert both.run("runtime", "backtests").wrong == "watadeploy: Which language for backtests: python or go?\n"
+    # What moves the console otherwise leaves it: an apply, a rollback, its own language, everything stopped and started again.
+    both.run("apply")
+    both.run("rollback")
+    both.run("apply", "--services", "admin1")
+    both.run("runtime", "admin1", "go")
+    assert both.run("runtime", "backtests", "go", "--no-dump").code == 0 and both.pins[pin("admin1", "RUNTIME")] == "go"
+    both.run("full")
+    assert both.pins[BACKTESTS] == "go" and both.pins[pin("admin1")] == ON_NEW
+    assert both.run("runtime", "backtests", "python").code == 0 and BACKTESTS not in both.pins
+    both.run("status")
+
+
+def test_the_backtests_are_made_in_go_only_by_an_image_that_can(servers):
+    made = changing("src/telegram/__init__.py")
+    made.image(OLD)["containers"]["admin1"]["files"].remove(CHILD)
+    both = servers(made)
+    for language in ("go", "both"):
+        assert both.run("runtime", "backtests", language, "--force", at=CLOSED).wrong == f"watadeploy: {ON_OLD} holds no Go program to make backtests with\n"
+    assert both.history == [] and both.run("apply", "--force", "--services", "admin1").code == 0
+    assert both.run("runtime", "backtests", "go").code == (0 if both.pins[pin("admin1")] == ON_NEW else 1)
+
+
+@pytest.mark.parametrize("state", ["gone", "exited", "of no image", "restarting"])
+def test_the_backtests_of_a_console_that_does_not_run(servers, state):
+    made = Made()
+    match state:
+        case "gone":
+            made.gone("admin1")
+        case "exited":
+            made.container("admin1")["State"].update(Running=False, Status="exited", ExitCode=1)
+        case "restarting":
+            made.container("admin1")["State"].update(Restarting=True, Status="restarting")
+        case _:
+            made.container("admin1")["Config"]["Image"] = ""
+    both = servers(made)
+    for language in ("both", "python"):
+        both.run("runtime", "backtests", language, at=CLOSED)
+    both.run("runtime", "backtests", "go", "--force")
+
+
+def test_the_backtests_change_of_language_is_held_back_as_an_apply_is(servers):
+    both = servers()
+    both.docker(top={"admin1": ["/app/bin/wata-admin", "/app/bin/wata-turbo-model calibrate"], BACKUPS: []})
+    assert both.run("runtime", "backtests", "go", at=OPEN).wrong == "watadeploy: admin1 is held back: 1 backtest running\n" and both.history == []
+    both.comes("pg_backup.sh now", then=lambda docker: docker.known["top"].update(admin1=["/app/bin/wata-study"]))
+    both.docker(top={"admin1": [], BACKUPS: []}, positions="3")
+    assert both.run("runtime", "backtests", "go").code == 1 and both.step("admin1")["state"] == "held" and BACKTESTS not in both.pins
+    assert both.run("runtime", "backtests", "go", "--force").code == 0 and both.history[-1]["force"] is True
+    both.docker(top={"admin1": ["python3 -m src.backtest.run --run r"], BACKUPS: []})
+    assert both.run("runtime", "backtests", "python").code == 1 and both.pins[BACKTESTS] == "go"
+
+
+def crashes_once(both: Servers) -> None:
+    """The next console made again exits at once, and the one after it stays up."""
+    both.comes("up -d", then=lambda docker: docker.known.update(crash=["admin1 python"]))
+    both.comes("up -d", then=lambda docker: docker.known.update(crash=[]))
+
+
+def test_a_console_that_does_not_stay_up_goes_back_to_what_made_its_backtests(servers):
+    both = servers()
+    both.run("runtime", "backtests", "both", at=CLOSED)
+    pins = dict(both.pins)
+    crashes_once(both)
+    done = both.run("runtime", "backtests", "go")
+    assert done.code == 3 and done.made_again == ["admin1", "admin1"] and both.step("admin1")["state"] == "rolled_back" and both.pins == pins
+    both.comes("up -d", answer=(1, "", "Error response from daemon: no space left on device\n"))
+    assert both.run("runtime", "backtests", "python").code == 3 and both.pins == pins
+    # One that runs without being seen at work stays: its service is in the language that it was in.
+    both.docker(mute=["admin1"])
+    assert both.run("runtime", "backtests", "python").code == 3
+    assert both.step("admin1")["state"] == "not_ready" and BACKTESTS not in both.pins
+    # Nor does the one that it goes back to stay up: the pins are those of before all the same, and it is asked in vain.
+    both.docker(mute=[], crash=["admin1 python"])
+    assert both.run("runtime", "backtests", "go").code == 3 and BACKTESTS not in both.pins
+    assert both.run("runtime", "backtests", "go", "--force").wrong == "watadeploy: admin1, which makes the backtests, does not run here\n"
+    both.run("rollback")
+
+
+@pytest.mark.parametrize("written", ["", "go", "both", "Go", "rust", "python", " go "])
+def test_the_backtests_language_that_somebody_wrote_by_hand(servers, written):
+    made = Made()
+    made.pins[BACKTESTS] = written
+    both = servers(made)
+    both.run("runtime", calls=False, at=CLOSED)
+    crashes_once(both)
+    both.run("runtime", "backtests", "both")
+    both.docker_is_well()
+    both.docker(crash=[])
+    both.run("runtime", "backtests", "go", "--force")
+    both.run("runtime", "backtests", "python", "--force")
+    both.run("runtime", calls=False)
+
+
 # Commands that are cut short, and beside one another.
 
 def test_one_apply_at_a_time_and_the_status_read_beside_it(servers):
@@ -446,7 +566,7 @@ def test_one_apply_at_a_time_and_the_status_read_beside_it(servers):
     held = [open(side.path(f"{BASE}/release/.lock"), "w") for side in both.sides]
     for lock in held:
         fcntl.flock(lock, fcntl.LOCK_EX)
-    for words in (("apply",), ("rollback",), ("runtime", "admin1", "go"), ("full",), ("prune",)):
+    for words in (("apply",), ("rollback",), ("runtime", "admin1", "go"), ("runtime", "backtests", "both"), ("full",), ("prune",)):
         assert both.run(*words).wrong == "watadeploy: Another apply is under way: one at a time\n"
     both.run("status")
     both.request()
@@ -463,7 +583,7 @@ def test_one_apply_at_a_time_and_the_status_read_beside_it(servers):
     ("apply", "pg_backup.sh now", 0, True), ("full", "pg_backup.sh now", 0, True), ("apply", "up -d", 0, True), ("runtime telegram1 go", "up -d", 0, True),
     ("rollback", "up -d", 0, True), ("full", "up -d", 0, True), ("apply", "up -d", 0, False), ("runtime telegram1 go", "up -d", 0, False),
     ("apply", "inspect telegram1$", 3, False), ("runtime telegram1 go", "inspect telegram1$", 3, False), ("full", "down", 0, False),
-    ("runtime telegram1 go", "up -d", 1, True), ("apply", "up -d", 1, True),
+    ("runtime telegram1 go", "up -d", 1, True), ("apply", "up -d", 1, True), ("runtime backtests go", "up -d", 0, True), ("runtime backtests both", "8082", 0, True),
 ])
 def test_a_command_stopped_by_hand_says_what_it_left(servers, words, match, skip, undone):
     words = tuple(words.split())
@@ -491,6 +611,7 @@ def test_a_command_in_the_background_of_a_script_hears_nothing_of_it(servers):
     ("runtime telegram1 go", "rabbitmqctl", 0, "runtime telegram1 go"), ("runtime telegram1 go", "rabbitmqctl", 0, "runtime telegram1 python"),
     ("runtime telegram1 go", "inspect telegram1$", 4, "rollback"), ("runtime telegram1 go", "ps -a", 3, "runtime telegram1 go"),
     ("apply", "up -d", 0, "status"), ("apply", "up -d", 0, "rollback"), ("apply", "8082", 0, "rollback"), ("apply", "8082", 0, "apply"), ("apply", "ps -a", 3, "apply"),
+    ("runtime backtests go", "up -d", 0, "runtime backtests go"), ("runtime backtests go", "8082", 0, "runtime backtests python"), ("runtime backtests both", "8082", 0, "apply"),
 ])
 def test_a_command_that_was_killed_is_seen_and_the_next_puts_right_what_it_left(servers, words, match, skip, then):
     both = servers(changing("src/admin/__init__.py"))
@@ -798,7 +919,8 @@ def test_a_server_whose_newest_release_is_not_clear(servers, named):
     made = changing("src/admin/__init__.py")
     made.newest = named
     both = servers(made)
-    for words in (("status",), ("apply",), ("rollback",), ("runtime", "admin1", "go"), ("full",), ("check-config",), ("bootstrap",), ("prune",), ("serve-requests",)):
+    for words in (("status",), ("apply",), ("rollback",), ("runtime", "admin1", "go"), ("runtime", "backtests", "go"), ("full",), ("check-config",), ("bootstrap",), ("prune",),
+                  ("serve-requests",)):
         both.run(*words, at=CLOSED)
 
 
@@ -831,7 +953,7 @@ def test_a_manifest_kept_is_read_and_one_that_is_spoilt_is_made_again(servers):
 def test_every_command_says_how_it_is_used(servers):
     both, commands = servers(), ("status", "plan", "apply", "rollback", "runtime", "full", "check-config", "check-image", "serve-requests", "bootstrap", "prune")
     for words in ([], ["-h"], ["--help"], ["nothing"], ["--json"], ["--nothing", "status"], ["status", "--json"], ["plan", "--services"], ["plan", "--json"], ["apply", "--by"], ["rollback", "--no-dump"],
-                  ["runtime", "admin1", "rust"], ["runtime", "admin1", "go", "more"], ["full", "x"], ["check-image"], ["check-image", "1", "2"], ["prune", "--keep", "x"], ["prune", "--keep"], ["prune", "3"], ["--js"], ["stat"]):
+                  ["runtime", "admin1", "rust"], ["runtime", "backtests", "rust"], ["runtime", "admin1", "go", "more"], ["full", "x"], ["check-image"], ["check-image", "1", "2"], ["prune", "--keep", "x"], ["prune", "--keep"], ["prune", "3"], ["--js"], ["stat"]):
         assert both.run(*words).code in (0, 2)
     for command in commands:
         assert both.run(command, "--help").out.startswith(f"usage: watadeploy {command}")
@@ -876,6 +998,10 @@ def drawn(rng: random.Random) -> Made:
             made.docker["definitions"][made.newest][name][rng.choice(("command", "environment", "image", "volumes"))] = "changed"
         if rng.random() < 0.05:
             made.pins[pin(name, "RUNTIME")] = rng.choice(("go", "python"))
+    if rng.random() < 0.3:
+        made.pins[BACKTESTS] = rng.choice(("go", "both", "both", "python"))
+    if rng.random() < 0.15:
+        made.image(rng.choice((OLD, NEW)))["containers"]["admin1"]["files"].remove(CHILD)
     if rng.random() < 0.2:
         made.files[RULE_FILE] = json.dumps({"rules": [{"mode": rng.choice(("live", "shadow"))}]})
     if rng.random() < 0.2:
@@ -886,7 +1012,8 @@ def drawn(rng: random.Random) -> Made:
     known["crash"] = rng.sample([*(f"{name} {language}" for name in everyone for language in ("go", "python")), image_id(NEW), image_id(OLD)], rng.choice((0, 0, 0, 1, 3)))
     known["mute"] = rng.sample([*everyone, *(f"{name} go" for name in SERVICES)], rng.choice((0, 0, 1, 3)))
     known["positions"] = rng.choice(("0", "0", "0", "2", ""))
-    known["top"]["admin1"] += rng.choice(([], [], ["/app/bin/wata-backtest"], ["-m src.research.study"]))
+    known["top"]["admin1"] += rng.choice(([], [], [], ["/app/bin/wata-backtest"], ["-m src.research.study"], ["/app/bin/wata-turbo-model calibrate"],
+                                          ["-m src.backtest.run --run /app/var/lib/backtests/_go/work/python"], ["/app/bin/wata-study check /backtests/_go/x", "/app/bin/wata-backtest"]))
     return made
 
 
@@ -900,8 +1027,10 @@ def commands(rng: random.Random, both: Servers):
             return [kind, *force, *(["--services", ",".join(some)] if rng.random() < 0.3 else []), *(["--platform"] if rng.random() < 0.2 else []), *(["--no-dump"] if rng.random() < 0.3 else [])]
         case "rollback":
             return [kind, *force, *(some if rng.random() < 0.3 else [])]
+        case "runtime" if rng.random() < 0.35:
+            return [kind, "backtests", rng.choice(("go", "both", "both", "python")), *force]
         case "runtime":
-            return [kind, rng.choice([*SERVICES]), rng.choice(("go", "go", "python")), *force]
+            return [kind, rng.choice([*SERVICES]), rng.choice(("go", "go", "go", "python", "python", "both")), *force]
         case "full":
             return [kind, *force]
         case "serve-requests":

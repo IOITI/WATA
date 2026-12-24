@@ -33,6 +33,7 @@ SERVICES = {
 }
 BACKUPS = "pg_backup1"
 RULES, IN_GO = "src/trade/rules.py", "internal/rules/rules.go"
+CHILD = "cmd/wata-backtest/main.go"  # a program that the console starts, and is made of too, in either language
 WITH_THE_RULES = ("trader1", "position_monitor1", "admin1", "price_recorder1", "ta_engine1")
 # Friday 2026-01-16, 03:00 in New York, then 17:00, and Thanksgiving 2026 at 08:00.
 OPEN, CLOSED, HOLIDAY = 1768550400, 1768600800, 1795698000
@@ -46,16 +47,16 @@ def image_id(version: str) -> str:
 
 def manifest(version: str, **changed) -> dict:
     """What an image runs: each service a file of its own, and those that trade the rules, which they share, in both languages."""
-    files, containers = {"src/start_python_script.sh": "s1", RULES: "r1", IN_GO: "gr1"}, {}
+    files, containers = {"src/start_python_script.sh": "s1", RULES: "r1", IN_GO: "gr1", CHILD: "gc1"}, {}
     for name, role in SERVICES.items():
         own, in_go = f"src/{role}/__init__.py", f"cmd/wata-{role}/main.go"
         files.setdefault(own, "1")
         files.setdefault(in_go, "1")
-        shares = name in WITH_THE_RULES
+        shares, child = name in WITH_THE_RULES, [CHILD] if name == "admin1" else []
         containers[name] = {
-            "role": role, "files": sorted([own, "src/start_python_script.sh", *([RULES] if shares else [])]), "libraries": "l",
+            "role": role, "files": sorted([own, "src/start_python_script.sh", *([RULES] if shares else []), *child]), "libraries": "l",
             "distributions": {"fastapi": "1.0", "uvicorn": "0.30"}, "imports": [],
-            "go": {"files": sorted([in_go, *([IN_GO] if shares else [])]), "libraries": "gl", "distributions": {"golang.org/x/sys": "v0.30.0"}}}
+            "go": {"files": sorted([in_go, *([IN_GO] if shares else []), *child]), "libraries": "gl", "distributions": {"golang.org/x/sys": "v0.30.0"}}}
     files.update(changed)
     for entry in containers.values():
         for one in (entry, entry["go"]):

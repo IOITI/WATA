@@ -28,12 +28,15 @@ STARTS = 1768554000
 INFRASTRUCTURE = {"traefik": "traefik:v3", "postgres1": "postgres:16-alpine", "rabbitmq1": "rabbitmq:4"}
 
 
-def container(name: str, image_id: str, reference: str, language: str, files: str, started: str) -> dict:
-    """A container of the compose project, as ``docker inspect`` says it, less what nobody reads."""
+def container(name: str, image_id: str, reference: str, language: str, files: str, started: str, backtests: str = "python") -> dict:
+    """
+    A container of the compose project, as ``docker inspect`` says it, less what nobody reads. The console's has a second
+    language, the one of the backtests it makes.
+    """
     return {
         "Id": hashlib.sha256(name.encode()).hexdigest(), "Image": image_id,
         "Name": "/" + {"postgres1": "postgres", "rabbitmq1": "rabbitmq"}.get(name, name),
-        "Config": {"Image": reference, "Env": ["PATH=/usr/bin", f"WATA_RUNTIME={language}"], "Labels": {
+        "Config": {"Image": reference, "Env": ["PATH=/usr/bin", f"WATA_RUNTIME={language}", *([f"WATA_RUNTIME_BACKTESTS={backtests}"] if name == "admin1" else [])], "Labels": {
             "com.docker.compose.project": "deploy", "com.docker.compose.service": name, "com.docker.compose.oneoff": "False",
             "com.docker.compose.project.config_files": files}},
         "State": {"Status": "running", "Running": True, "Restarting": False, "ExitCode": 0, "StartedAt": started},
@@ -154,13 +157,13 @@ class Docker:
         second = STARTS + 60 * int(started[1]) + int(started[2]) if started else STARTS - 7200
         return f"{second - 3600 if self.mute(name) else second + 1}.500000"
 
-    def _make(self, name: str, reference: str, language: str, files: str) -> None:
+    def _make(self, name: str, reference: str, language: str, files: str, backtests: str) -> None:
         image = self.image(reference)
         if image is None:
             raise Refused(f"Error response from daemon: No such image: {reference}")
         self.known["starts"] += 1
         minute, second = divmod(self.known["starts"], 60)
-        made = container(name, image["Id"], reference, language, files, f"2026-01-16T09:{minute:02d}:{second:02d}.000123456Z")
+        made = container(name, image["Id"], reference, language, files, f"2026-01-16T09:{minute:02d}:{second:02d}.000123456Z", backtests)
         if image["Id"] in self.known["crash"] or f"{name} {language}" in self.known["crash"]:
             made["State"].update(Running=False, Status="exited", ExitCode=1)
         containers = self.known["containers"]
@@ -248,7 +251,8 @@ class Docker:
             reference = INFRASTRUCTURE.get(name) or own.get(image) or given.get(image)
             if reference is None:
                 raise Refused(f"error while interpolating services.{name}.image: required variable {image} is missing a value")
-            self._make(name, reference, own.get(language) or given.get(language) or "python", os.path.join(call["from"], "docker-compose.yml"))
+            self._make(name, reference, own.get(language) or given.get(language) or "python", os.path.join(call["from"], "docker-compose.yml"),
+                       own.get("WATA_RUNTIME_BACKTESTS") or given.get("WATA_RUNTIME_BACKTESTS") or "python")
         return ""
 
     def _execute(self, name: str, words: list[str]) -> str:
