@@ -19,5 +19,6 @@ func (c *console) storage() {
 	}
 	c.health.Disk = watch.Health
 	c.behind(watch.Keep)
-	c.add(&storage.Pages{Desk: c.desk, Cleanups: &storage.Cleanups{Watch: watch}, ActionsOn: c.ActionsOn})
+	c.cleanups = &storage.Cleanups{Watch: watch}
+	c.add(&storage.Pages{Desk: c.desk, Cleanups: c.cleanups, ActionsOn: c.ActionsOn})
 }

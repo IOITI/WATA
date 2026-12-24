@@ -84,7 +84,21 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
   itself; a message that could not be sent is tried first; a redirect is not followed; a message nested too deep is dropped
   and said.
 - **Orders.** A sale that failed is handed over to the position monitor even when Telegram's queue refuses to say so: Python
-  loses it, and what else that closing had left to sell.
+  loses it, and what else that closing had left to sell. An order that an error left alone, and whose cancellation Saxo does
+  not answer, is written down as unanswered; Python writes the first error there, as Saxo's answer.
+- **Trader.** Told to stop while it starts, it ends well. A connection to the database is checked before each use.
+- **Asking over HTTP.** An answer that did not come in time is said by its kind (`ReadTimeout`), where Python's lines say
+  nothing.
+- **Saxo.** A connection that Saxo closed while it was kept is replaced, where Python fails the request; a stream told to stop
+  ends at once (Python may wait 30 s); a failure of TLS, of the compression or of a login's code is said in Go's words; the
+  tokens read from the database are masked in the logs too.
+- **Capital.com's feed.** A failure of TLS or of the WebSocket's opening is said in Go's words; told to stop while it has
+  nothing to do, it ends well; a failed start is not said a second time on Telegram. An answer lost on a kept connection may
+  be asked for twice (reads alone).
+- **Dukascopy.** A day's file in another compression than Dukascopy's own is refused; the files written hold the same bytes
+  once read, compressed otherwise.
+- **Disk page and research export.** The export's files hold the same rows, compressed otherwise. A number of days to keep
+  written `true` by hand is read as the usual one.
 - **Pine.** A request given up stops the runner; what the system or a broken day file refuses is said in Go's words; a range
   in digits of another script is refused.
 - **Studies.** The words on a picture are in another typeface, so its boxes may be a few pixels off.
@@ -114,4 +128,18 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
   script counts one warning several times; a study's days begin at the engine's default hour, not at the configured one;
 - a script kept with Windows line ends never matches its fingerprint (`src/admin/ta_scripts.py`);
 - some names are taken with a line end after them (patterns that end with `$`);
-- a backtest of the journal whose trades pair only with positions without a result fails at its end.
+- a backtest of the journal whose trades pair only with positions without a result fails at its end;
+- **the account's key can leave the server**: when Saxo's search gives no turbo, the refusal holds what was asked, the key with
+  it, and the trader writes it in the journal and says it on Telegram (`src/trade/async_services.py:741-750, 837-850`,
+  `src/trader/__init__.py:476-480`);
+- an order that Saxo took is said to have failed when its answer has another status than 200, or a limit's header that cannot
+  be read (`src/saxo_openapi/async_client.py:132-139`); an order's row then never exists;
+- a login's renewal that got no answer is asked again with the same refresh token, which Saxo takes once
+  (`src/saxo_authen/__init__.py:389-397`); new tokens are lost when Saxo's answer is no JSON or cannot be written anywhere;
+- in Saxo's stream (`src/saxo_streaming/client.py`), a connection that ends cuts the sale that its last message began, a
+  position subscription refused after a reset is not asked for again until the next connection, and an empty new list of
+  positions is told to nobody;
+- the Capital.com feed takes any address Capital.com gives for its stream, breaks its stream on a moment that is no number, and
+  cuts one that was silent for 90 s at the market's opening (`src/capital_feed/client.py`);
+- the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
+  that are not UTF-8 stop its page (`src/disk/files.py`).
