@@ -142,6 +142,7 @@ def viewed(draw: random.Random, count: int):
             composition=composition, last=last, thinking_written=written, unread=["a"], clearing={"at": 1},
             files=2)
         yield {"lines": dumped(lines), "messages": dumped(messages), "composition": dumped(composition),
+               "made": dumped(transcript.composition(messages)),
                "without_files": dumped(transcript.without_files(messages)),
                "without_thinking": dumped(transcript.without_thinking(messages)),
                "ending": dumped(transcript.ending_with_operator(messages, {"type": "text", "text": "é"})),

@@ -52,11 +52,11 @@ func TestAConversationIsShownToThePagesAsPythonShowsIt(t *testing.T) {
 
 func TestTheContextWindowIsViewedAsPythonViewsIt(t *testing.T) {
 	type question struct {
-		Lines, Messages, Composition, Ending, Last, Size, Usage, Counted, Base, View, Model string
-		WithoutFiles                                                                        string `json:"without_files"`
-		WithoutThinking                                                                     string `json:"without_thinking"`
-		Writers                                                                             []string
-		Written                                                                             int64
+		Lines, Messages, Composition, Made, Ending, Last, Size, Usage, Counted, Base, View, Model string
+		WithoutFiles                                                                              string `json:"without_files"`
+		WithoutThinking                                                                           string `json:"without_thinking"`
+		Writers                                                                                   []string
+		Written                                                                                   int64
 	}
 	reference.Each(t, "view", func(q question) error {
 		lines := objects(t, q.Lines)
@@ -84,6 +84,7 @@ func TestTheContextWindowIsViewedAsPythonViewsIt(t *testing.T) {
 			{"without files", dumped(WithoutFiles(messages)), q.WithoutFiles},
 			{"without thinking", dumped(WithoutThinking(messages)), q.WithoutThinking},
 			{"ending", dumped(EndingWithOperator(messages, block)), q.Ending},
+			{"composition", dumped(Composition(messages)), q.Made},
 			{"writers", dumped(append([]string{}, writers...)), dumped(append([]string{}, q.Writers...))},
 			{"written", dumped(ThinkingWritten(lines, reads)), dumped(q.Written)},
 			{"last", dumped(said), q.Last},
