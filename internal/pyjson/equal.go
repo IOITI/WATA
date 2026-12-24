@@ -3,6 +3,8 @@ package pyjson
 import (
 	"math"
 	"math/big"
+
+	"github.com/IOITI/wata/internal/pynum"
 )
 
 // Equal is a == b of two values read from JSON, or made of what Marshal takes: 7 is 7.0 and 1 is true, and an object is
@@ -51,7 +53,7 @@ func isNull(value any) bool {
 }
 
 func isNaN(value any) bool {
-	x, is := value.(float64)
+	x, is := Number(value)
 	return is && math.IsNaN(x)
 }
 
@@ -70,6 +72,8 @@ func exact(value any) (*big.Float, bool) {
 		return big.NewFloat(v), true
 	case *big.Int:
 		return new(big.Float).SetInt(v), true
+	case pynum.Number:
+		return exact(v.Float())
 	}
 	whole, is := Whole(value)
 	return new(big.Float).SetInt64(whole), is

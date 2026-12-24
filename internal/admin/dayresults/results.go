@@ -9,8 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IOITI/wata/internal/backtest/figures"
-	"github.com/IOITI/wata/internal/backtest/settings"
+	"github.com/IOITI/wata/internal/admin/dayrisk"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -128,7 +127,11 @@ func window(bought []*pyjson.Object, span Span, after []int, most *float64) *pyj
 	if span.Name != capWindow {
 		most = nil
 	}
-	addRisk(found, results, held, most)
+	if risk := dayrisk.Of(results, held, most); risk != nil {
+		for key, value := range risk.Object().All() {
+			found.Set(key, value)
+		}
+	}
 	if len(after) > 0 {
 		said := &pyjson.Object{}
 		for _, minutes := range after {
@@ -188,46 +191,6 @@ func Results(days, trades []*pyjson.Object, sessions []Session, after []int, mos
 		}
 	}
 	return pyjson.Obj("sessions", found, "outside", outside)
-}
-
-// DayCap is the day's loss cap that a run's settings hold a day to, the default when they name none; nil when it cannot
-// be read.
-func DayCap(made *pyjson.Object) *float64 {
-	if !made.Has("max_day_loss") {
-		usual := settings.Default()
-		return new(usual.MaxDayLoss.Float())
-	}
-	if most, is := pyjson.Real(made.Get("max_day_loss")); is {
-		return &most
-	}
-	return nil
-}
-
-// addRisk adds what the trades of a window risked on their way, nothing for none: results in the order they closed,
-// held the worst each reached while it was held.
-func addRisk(found *pyjson.Object, results []float64, held []any, most *float64) {
-	if len(results) == 0 {
-		return
-	}
-	value, lowest, within, best := 1.0, 0.0, 0.0, 0
-	for i, x := range results {
-		if worst, is := pyjson.Real(held[i]); is {
-			within = lesser(within, float64((float64(value*(1+worst/100))-1)*100))
-		}
-		value *= 1 + x/100
-		lowest = lesser(lowest, float64((value-1)*100))
-		if x > results[best] {
-			best = i
-		}
-	}
-	without := rules.Compounded(slices.Delete(slices.Clone(results), best, best+1))
-	found.Set("lowest", pynum.Round(lowest, 2)).Set("lowest_within", pynum.Round(lesser(within, lowest), 2)).
-		Set("drawdown", figures.WorstDrawdown(results)).Set("losing_streak", figures.LongestLosingStreak(results)).
-		Set("best_trade", pynum.Round(results[best], 2)).Set("without_best", without).
-		Set("one_trade", len(results) >= 2 && rules.Compounded(results) > 0 && without < 0)
-	if most != nil {
-		found.Set("to_cap", pynum.Round(lowest-*most, 2))
-	}
 }
 
 // Finite is a number that is one, false for true and false.

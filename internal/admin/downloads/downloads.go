@@ -588,48 +588,6 @@ func (d *Downloads) marketOpen(now float64) bool {
 	return MarketOpen(config, time.UnixMicro(int64(now*1e6)))
 }
 
-// MarketOpen says whether a moment is in WATA's hours (the market_hours rule, in its timezone, else the trading one) on a
-// weekday. What cannot be read counts as open: the downloads, the research export and the paper days wait for it to be
-// closed.
-func MarketOpen(config *pyjson.Object, now time.Time) bool {
-	trade, _ := config.Get("trade").(*pyjson.Object)
-	if trade == nil {
-		return true
-	}
-	rules, _ := trade.Get("rules").([]any)
-	for _, one := range rules {
-		rule, is := one.(*pyjson.Object)
-		if !is || rule.Get("rule_type") != "market_hours" {
-			continue
-		}
-		hours, _ := rule.Get("rule_config").(*pyjson.Object)
-		if hours == nil {
-			return true
-		}
-		name := hours.Get("timezone")
-		if !pyjson.Truthy(name) {
-			name = "Europe/Paris"
-			if general := trade.In("config").In("general"); general != nil && general.Has("timezone") {
-				name = general.Get("timezone")
-			}
-		}
-		start, errStart := whole(hours.Get("trading_start_hour"))
-		end, errEnd := whole(hours.Get("trading_end_hour"))
-		text, isText := name.(string)
-		if errStart != nil || errEnd != nil || !isText || text == "" {
-			return true
-		}
-		zone, err := pytime.Zone(text)
-		if err != nil {
-			return true
-		}
-		local := now.In(zone)
-		weekday := local.Weekday() != time.Saturday && local.Weekday() != time.Sunday
-		return weekday && start <= local.Hour() && local.Hour() < end
-	}
-	return true
-}
-
 // missing are the days of the last so many that are not whole yet, oldest first. Today is left to tomorrow.
 func (d *Downloads) missing(now float64, days int) ([]pytime.Date, error) {
 	end := today(now)
