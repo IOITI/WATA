@@ -200,13 +200,14 @@ func (c *Checks) ask(ctx context.Context, ruleID string) (string, error) {
 	case errors.Is(err, backtests.ErrLineFull):
 		return "", err
 	case refuse.Is(err, refuse.Invalid) || refuse.Is(err, refuse.NotPossible) || errors.Is(err, backtests.ErrUnknown):
-		if kept := c.keep(ruleID, found, "", err.Error()); kept != nil {
+		why := backtests.Why(err, found.template)
+		if kept := c.keep(ruleID, found, "", why); kept != nil {
 			return "", kept
 		}
-		if kept := c.addHistory(ruleID, line.Set("run", nil).Set("error", err.Error())); kept != nil {
+		if kept := c.addHistory(ruleID, line.Set("run", nil).Set("error", why)); kept != nil {
 			return "", kept
 		}
-		c.Log.Info("The calibrated run of rule " + ruleID + " is not asked: " + err.Error())
+		c.Log.Info("The calibrated run of rule " + ruleID + " is not asked: " + why)
 		return "", nil
 	case err != nil:
 		return "", err

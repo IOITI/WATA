@@ -23,8 +23,9 @@ SETTINGS = {
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
 }
 CONVERSATIONS = "/api/agent/conversations"
-# What a tool's answer dates by each side's own clock, or measures of its own machine.
-DRAWN = ("id", "at", "revision", "made_at", "asked_at", "started_at", "finished_at", "checked_at", "seconds", "milliseconds", "age_seconds")
+# What a tool's answer dates by each side's own clock, or measures of its own machine; and a day's picture, which each draws
+# with a library of its own.
+DRAWN = ("file", "size", "id", "at", "revision", "made_at", "asked_at", "started_at", "finished_at", "checked_at", "seconds", "milliseconds", "age_seconds")
 
 
 @pytest.fixture(scope="module", autouse=True)

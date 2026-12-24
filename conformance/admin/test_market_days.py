@@ -97,7 +97,7 @@ def kept_whole(side) -> bool:
     return kept >= {day.isoformat() for day in HISTORY_DAYS + CAPITAL_DAYS}
 
 
-def computed(bench) -> None:
+def ready(bench) -> None:
     """
     Both have computed every session there is to compute: each does so behind its pages, a few at a time. No page is read before
     their files say so: the session under way is kept a minute as it was first read, measured against the last one computed then.
@@ -118,7 +118,7 @@ def computed(bench) -> None:
 
 
 def test_the_pages(bench):
-    computed(bench)
+    ready(bench)
     kept = bench.same_files(FILES)
     assert len(kept) == 2, kept
     overview = bench.get(ROOT).json()
@@ -155,7 +155,7 @@ def test_the_pages(bench):
 
 def test_what_claude_reads_of_them(bench):
     """The same sessions through the two tools of the MCP endpoint. Its lock box is not known here: the journal goes with the backtests."""
-    computed(bench)
+    ready(bench)
     overview = bench.get(ROOT).json()
     days = [CAPITAL_DAYS[0], CAPITAL_DAYS[6], CAPITAL_DAYS[9], CAPITAL_DAYS[14], LOCKED, CAPITAL_DAYS[-1]]
     days = [day.isoformat() for day in days] + [HISTORY_DAYS[2].isoformat()]
@@ -191,7 +191,7 @@ def test_what_claude_reads_of_them(bench):
 
 
 def test_what_is_refused(bench):
-    computed(bench)
+    ready(bench)
     for query, status in (
         ("by=day", 422), ("releases=some", 422), ("window=A", 422), ("asset=saxo", 422), ("asset=saxo/1", 404),
         ("from=2026-02-02&to=2026-01-01", 422), ("from=yesterday", 422), ("shapes=A", 422), ("kinds=fomc", 422),
@@ -217,7 +217,7 @@ def test_what_is_refused(bench):
 
 def test_a_settings_file_that_cannot_be_read(bench):
     """Said to every page that reads it, and left as it is."""
-    computed(bench)
+    ready(bench)
     kept = []
     for side in bench.sides:
         path = os.path.join(side.place.folder, FILES.removeprefix("/app/"), "settings.json")
@@ -238,7 +238,7 @@ def test_a_settings_file_that_cannot_be_read(bench):
 
 
 def test_settings_and_recompute(bench):
-    computed(bench)
+    ready(bench)
     before = bench.get(f"{ROOT}/settings").json()
     for body in (
         [], "no", {"revision": 1}, {"revision": 0, "minimum_days": 1}, {"revision": 0, "minimum_days": True},
@@ -254,9 +254,9 @@ def test_settings_and_recompute(bench):
     bench.ask("PUT", f"{ROOT}/settings", json=body, status=200)
     bench.ask("PUT", f"{ROOT}/settings", json=body, status=409)
     bench.get(f"{ROOT}/settings")
-    computed(bench)
+    ready(bench)
     time.sleep(1.5)
-    computed(bench)
+    ready(bench)
     bench.same_files(FILES)
     bench.get(f"{ROOT}?window=early&by=size")
 
@@ -265,14 +265,14 @@ def test_settings_and_recompute(bench):
     asset = bench.get(ROOT).json()["assets"][0]["ref"]
     bench.ask("POST", f"{ROOT}/recompute", json={"asset": asset, "from": CAPITAL_DAYS[8].isoformat(), "to": CAPITAL_DAYS[10].isoformat()},
               status=202)
-    computed(bench)  # all of them asked for behind these few, nothing is said to be pending once the few are made
+    ready(bench)  # all of them asked for behind these few, nothing is said to be pending once the few are made
     bench.ask("POST", f"{ROOT}/recompute", status=202)
-    computed(bench)
+    ready(bench)
     bench.same_files(FILES)
 
 
 def test_what_claude_notes_of_a_day(bench):
-    computed(bench)
+    ready(bench)
     first, day = CAPITAL_DAYS[0].isoformat(), CAPITAL_DAYS[14].isoformat()
     for number, note in enumerate(({"day": first, "text": "It went back and forth."},
                                    {"day": day, "text": "Its first half hour gave it all.", "window": "us"},
@@ -289,7 +289,7 @@ def test_what_claude_notes_of_a_day(bench):
 
 
 def test_files_that_cannot_be_read(bench):
-    computed(bench)
+    ready(bench)
     for side in bench.sides:
         features = side.place.folder + FILES.removeprefix("/app") + "/features"
         for name in os.listdir(features):

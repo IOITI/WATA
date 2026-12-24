@@ -105,25 +105,25 @@ func (s *Session) chart(arguments *pyjson.Object) (*loop.Answer, error) {
 func (s *Session) judged(ctx context.Context, about string) (why string, err error) {
 	config := s.tools.config
 	kind, thing, _ := strings.Cut(about, ":")
-	gone := func(err error, missing bool) (string, error) {
-		if missing {
-			return "Nothing to judge: " + err.Error(), nil
-		}
-		return "", err
-	}
 	switch kind {
 	case "run":
 		if config.Runs == nil {
 			return "Backtests are switched off: there is no run to judge", nil
 		}
 		_, err := config.Runs.Get(thing)
-		return gone(err, refuse.Is(err, refuse.NotFound))
+		if refuse.Is(err, refuse.NotFound) {
+			return "Nothing to judge: " + thing, nil
+		}
+		return "", err
 	case "rule":
 		if config.Rules == nil {
 			return "There is no signal rule here", nil
 		}
 		_, err := config.Rules.Rule(thing)
-		return gone(err, errors.Is(err, pine.ErrNotFound))
+		if errors.Is(err, pine.ErrNotFound) {
+			return "Nothing to judge: " + err.Error(), nil
+		}
+		return "", err
 	case "day":
 		if _, err := pytime.Strptime(thing, "%Y-%m-%d"); err != nil {
 			return "A day is day:YYYY-MM-DD", nil //nolint:nilerr // the refusal is the answer

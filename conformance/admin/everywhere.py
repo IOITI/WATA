@@ -5,10 +5,11 @@ rule or a run is then held wherever there is one, and not only where a test thou
 
 import time
 
-# What the consoles do behind their pages as they start, the kinds of the days say, is given this long to be done.
-SETTLES = 20
+# What the consoles do behind their pages as they start is given this long to be done: the session under way is kept a
+# minute as it was first read, whatever was computed since.
+SETTLES = 75
 # What each side has by itself, and what counts up to now, whatever the page.
-OWN = ("revision",)
+OWN = ("revision", "run_id", "paper_run_id", "bytes")
 NEAR = ("version", "detail", "seconds", "age_hours", "days_to_critical", "uptime_seconds")
 
 # Left out: the events, a stream; what asks something of LuxAlgo or of the Claude API; the two addresses a sign-in comes back to.

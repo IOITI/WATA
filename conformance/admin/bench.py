@@ -169,7 +169,7 @@ class Bench:
     def _here(side: Side, text: str) -> str:
         """An answer that names what is its side's own, a folder, an address or what it drew, names the same as the other's."""
         for its, everyones in (
-            (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.rabbitmq, "rabbitmq:5672"), (side.web_server.address, "http://web_server"),
+            (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.rabbitmq.rpartition("@")[2], "rabbitmq:5672"), (side.web_server.address, "http://web_server"),
             (side.watchlist.address, "http://watchlist"), *((drawn, f"<{name}>") for name, drawn in side.own.items()),
         ):
             text = text.replace(its, everyones)

@@ -160,10 +160,11 @@ func (c *Checks) ask(ctx context.Context, entry *pyjson.Object, now time.Time) (
 	case errors.Is(err, backtests.ErrLineFull):
 		return "", err
 	case refused(err):
-		if kept := c.keepLast(id, last, nil, err.Error()); kept != nil {
+		why := backtests.Why(err, candidate)
+		if kept := c.keepLast(id, last, nil, why); kept != nil {
 			return "", kept
 		}
-		c.Log.Info("Forward check " + id + " is not asked for " + last.String() + ": " + err.Error())
+		c.Log.Info("Forward check " + id + " is not asked for " + last.String() + ": " + why)
 		return "", nil
 	case err != nil:
 		return "", err

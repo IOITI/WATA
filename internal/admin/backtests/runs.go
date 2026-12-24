@@ -39,6 +39,14 @@ var (
 	ErrLineFull = errors.New("the line is full")
 )
 
+// Why says why a run made again was refused, for what is kept of it: a run that is gone is named by its id alone.
+func Why(err error, run string) string {
+	if errors.Is(err, ErrUnknown) {
+		return run
+	}
+	return err.Error()
+}
+
 // The limits of what is asked for.
 const (
 	LongestPeriod = 365 // days, on the recorded turbos: a configuration's nightly run grows to it
