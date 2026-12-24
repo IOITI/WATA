@@ -32,13 +32,12 @@ func (noAgent) CreateTask(context.Context, routines.Task) (string, error) {
 // memory and the queue are kept whether the agent is on or not.
 func (c *console) agentPages() {
 	now := time.Now
-	kept := memory.New(c.Agent, now, c.log.Secrets.Redact, c.as("agent_memory"))
 	waiting := queue.New(c.Agent, now)
 	around := &routines.Routines{
 		Store: routines.NewStore(c.Agent, now), Agent: noAgent{}, Config: c.ConfigPath, Now: now,
 		Log: c.as("agent_routines"), Queue: waiting, Experiments: c.experimentObjects, Tired: c.tired,
 	}
-	c.add(&memory.Pages{Store: kept, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk})
+	c.add(&memory.Pages{Store: c.memory, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk})
 	queuePages := &queue.Pages{Queue: waiting, Agent: c.AI.On, Tired: c.tired}
 	routinePages := &routines.Pages{Settings: c.AI, LuxAlgo: c.LuxAlgoOn, Desk: c.desk}
 	if c.AI.On {

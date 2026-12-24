@@ -41,6 +41,7 @@ func (c *console) marketDays() {
 		options.Configurations = func(context.Context) (*pyjson.Object, error) { return c.nightly.Configurations(true) }
 	}
 	service := marketdays.New(options)
+	c.market = service
 	if c.BacktestsOn {
 		c.runs.OnFinished(func(string, backtests.State, *pyjson.Object) error {
 			service.RunFinished()

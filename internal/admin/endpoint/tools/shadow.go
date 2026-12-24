@@ -23,6 +23,7 @@ import (
 	"unicode"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -441,7 +442,7 @@ func (r *Research) ruleShadowSave(ctx context.Context, a *pyjson.Object) (any, e
 		measured = found
 	}
 	var rule pine.Rule
-	err := r.Rules.Write(func(w *pine.Writer) error {
+	err := r.Rules.Recorded(func(w rulehistory.Writer) error {
 		loaded, err := w.Load()
 		if err != nil {
 			return err
@@ -502,7 +503,7 @@ func (r *Research) ruleShadowRemove(_ context.Context, a *pyjson.Object) (any, e
 	}
 	id := a.Text("rule_id")
 	var removed pine.Rule
-	err := r.Rules.Write(func(w *pine.Writer) error {
+	err := r.Rules.Recorded(func(w rulehistory.Writer) error {
 		loaded, err := w.Load()
 		if err != nil {
 			return err

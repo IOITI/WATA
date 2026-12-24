@@ -16,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/endpoint/pydantic"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -38,8 +39,8 @@ type Research struct {
 
 	// The Pine tools.
 	Scripts    *pine.Scripts
-	Rules      *pine.Rules // nil without signal rules
-	Details    Details     // nil when there are none
+	Rules      *rulehistory.Store // nil without signal rules
+	Details    Details            // nil when there are none
 	Origins    Origins
 	RuleChecks RuleChecks                     // nil when there is none
 	Studies    Studies                        // nil when there are none

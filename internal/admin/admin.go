@@ -5,6 +5,16 @@ package admin
 import (
 	"context"
 	"fmt"
+	agenttools "github.com/IOITI/wata/internal/admin/agent/tools"
+	"github.com/IOITI/wata/internal/admin/edgeguard"
+	"github.com/IOITI/wata/internal/admin/endpoint"
+	"github.com/IOITI/wata/internal/admin/endpoint/tools"
+	"github.com/IOITI/wata/internal/admin/forward"
+	"github.com/IOITI/wata/internal/admin/livechecks"
+	"github.com/IOITI/wata/internal/admin/marketdays"
+	"github.com/IOITI/wata/internal/admin/mcptokens"
+	"github.com/IOITI/wata/internal/admin/memory"
+	"github.com/IOITI/wata/internal/admin/rulechecks"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -88,6 +98,19 @@ type console struct {
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
 	library        *luxalgo.Pages
 
+	memory *memory.Store       // the AI agent's, which Claude reads and writes too
+	market *marketdays.Service // the Market days
+	checks *rulechecks.Checks  // the rule checks
+	watch  *edgeguard.Watch    // Edge Watch
+	live   *livechecks.Checks  // the live check
+	ahead  *forward.Checks     // the forward checks
+	tokens *mcptokens.Store    // what opens /mcp
+	pause  *endpoint.Pause     // the operator's switch of /mcp
+	calls  *endpoint.Calls     // what was asked of /mcp
+	// What Claude's tools reach, and the same tools as the AI agent calls them in this process.
+	claudesResearch *tools.Research
+	agentResearch   agenttools.Research
+
 	parts []routed
 	work  []func(context.Context)
 	ends  []func() // what is closed at the end, the last first
@@ -160,6 +183,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.backtests()
 	one.evenings()
 	one.marketDays()
+	one.claudes()
 	one.agentPages()
 
 	one.behind(one.watcher.Run)

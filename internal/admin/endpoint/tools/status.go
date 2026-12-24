@@ -175,7 +175,7 @@ func (r *Research) status(ctx context.Context, _ *pyjson.Object) (any, error) {
 		free = gigabytes
 	}
 	if known {
-		token = pyjson.Obj("name", caller.Name, "expires_at", orNone(caller.EndsAt))
+		token = pyjson.Obj("name", caller.Name, "expires_at", caller.EndsAt)
 	}
 	return compacted(pyjson.Obj(
 		"server", pyjson.Obj("version", r.Version, "time", r.Now().UTC().Format(utcSecond), "timezone", r.Zone.String(), "release", r.release()),

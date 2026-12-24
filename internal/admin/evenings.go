@@ -38,6 +38,7 @@ func (c *console) evenings() {
 		Notify: c.telegram.Send, Publish: c.hub.Publish, NightlyDue: nightly, Log: c.as("forward_checks"),
 	}
 
+	c.watch, c.live, c.ahead = watch, live, ahead
 	c.add(&edgeguard.Pages{Watch: watch, On: c.BacktestsOn})
 	c.add(&livechecks.Pages{Checks: live, On: c.BacktestsOn})
 	c.add(c.protections(runs, rules, watch, live))

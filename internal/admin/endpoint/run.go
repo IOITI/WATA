@@ -261,3 +261,20 @@ func (r *Runner) JobWait(ctx context.Context, id string, seconds float64) (any, 
 	}
 	return found.result, found.err
 }
+
+// Wait is JobWait for a caller in this process, which calls no tool for it: the answer as the call of the tool would have
+// given it, a refusal said as the tool's (without the tool's name before it), and running while the work goes on.
+func (r *Runner) Wait(ctx context.Context, tool, id string, seconds float64) (answer protocol.Answer, running bool, err error) {
+	given, err := r.JobWait(ctx, id, seconds)
+	switch {
+	case ctx.Err() != nil:
+		return protocol.Answer{}, false, ctx.Err()
+	case err != nil:
+		_, _, told := r.said(tool, err, nil)
+		return protocol.Refusal(told), false, nil
+	}
+	if done, is := given.(answered); is {
+		return done.blocks(), false, nil
+	}
+	return protocol.Answer{}, true, nil
+}
