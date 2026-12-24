@@ -1,0 +1,131 @@
+package protections
+
+import (
+	"testing"
+	"time"
+
+	"github.com/IOITI/wata/internal/backtest/settings"
+	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/reference"
+)
+
+func read(t *testing.T, text string) any {
+	t.Helper()
+	value, err := pyjson.UnmarshalString(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
+}
+
+func written(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
+
+// same is Go's answer set beside Python's, both as json.dumps writes them.
+func same(t *testing.T, asked string, got any, python string) error {
+	t.Helper()
+	if found, want := written(got), written(read(t, python)); found != want {
+		return reference.Different(asked, found, want)
+	}
+	return nil
+}
+
+func amount(value any) *float64 {
+	if found, is := pyjson.Real(value); is {
+		return &found
+	}
+	return nil
+}
+
+func TestPythonSaysTheSameProtections(t *testing.T) {
+	reference.Each(t, "checks", func(c struct{ Which, Given, Said string }) error {
+		given := read(t, c.Given).(*pyjson.Object)
+		object := func(key string) *pyjson.Object { found, _ := given.Get(key).(*pyjson.Object); return found }
+		flag := func(key string) bool { return given.Get(key) == true }
+		var said *pyjson.Object
+		switch c.Which {
+		case "signal_source":
+			said = signalSource(object("rule"), object("webhook"))
+		case "saxo":
+			said = saxoCheck(object("status"), object("session"), flag("full"))
+		case "paused":
+			var since time.Time
+			if text, is := given.Get("since").(string); is {
+				found, err := time.Parse(time.RFC3339, text)
+				if err != nil {
+					return err
+				}
+				since = found
+			}
+			zone, err := pytime.Zone(given.Text("zone"))
+			if err != nil {
+				return err
+			}
+			said = pausedCheck(since, flag("account"), flag("edge"), zone)
+		case "day_limits":
+			said = dayLimits(object("config"))
+		case "breakers":
+			said = breakersCheck(object("config"))
+		case "account_guard":
+			said = accountGuard(object("config"), amount(given.Get("value")))
+		case "edge_guard":
+			least, _ := pyjson.Real(given.Get("least_trades"))
+			said = edgeGuard(object("rule"), guardFacts{
+				enabled: flag("enabled"), on: flag("guard_on"), liveReference: flag("live_reference"),
+				riskRule: flag("risk_rule"), entry: object("entry"), leastTrades: int(least),
+			})
+		case "release_window":
+			today, err := pytime.ParseDate(given.Text("today"))
+			if err != nil {
+				return err
+			}
+			said = releaseWindow(object("config"), market.News(), today)
+		case "telegram":
+			set, known := given.Get("set").(bool)
+			said = telegram(set, known)
+		}
+		return same(t, c.Which+" "+c.Given, said, c.Said)
+	})
+}
+
+func objects(value any) []*pyjson.Object {
+	found := []*pyjson.Object{}
+	for _, one := range value.([]any) {
+		found = append(found, one.(*pyjson.Object))
+	}
+	return found
+}
+
+func TestPythonBuysTheSame(t *testing.T) {
+	reference.Each(t, "funds", func(c struct {
+		Trades, Signals, Settings, Value, Source, Entries, Check string
+		WhatIf                                                   string `json:"what_if"`
+	}) error {
+		asked := c.Trades + " " + c.Signals + " " + c.Settings + " " + c.Value
+		entries := EntriesOf(objects(read(t, c.Trades)), objects(read(t, c.Signals)))
+		made := []any{}
+		for _, entry := range entries {
+			var sure any
+			if entry.Confidence != nil {
+				sure = *entry.Confidence
+			}
+			made = append(made, pyjson.Obj("at", entry.At, "ask", entry.Ask, "confidence", sure))
+		}
+		if err := same(t, "entries "+asked, made, c.Entries); err != nil {
+			return err
+		}
+		live, err := settings.Read(read(t, c.Settings).(*pyjson.Object))
+		if err != nil {
+			return err
+		}
+		whatIf, err := FundsWhatIf(&live, amount(read(t, c.Value)), entries, read(t, c.Source))
+		if err != nil {
+			return err
+		}
+		if err := same(t, "what_if "+asked, whatIf, c.WhatIf); err != nil {
+			return err
+		}
+		return same(t, "check "+asked, fundsCheck(whatIf), c.Check)
+	})
+}
