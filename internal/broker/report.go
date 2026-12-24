@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/message"
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -29,6 +31,18 @@ type DailyReport struct {
 	Milestones []pynum.Number // the balances to reach, the usual ones for none
 	Say        func(ctx context.Context, text string) error
 	Log        *slog.Logger
+}
+
+// MilestonesOf gives the balances the operator wants to reach (reporting.milestones_eur); none for the usual ones.
+func MilestonesOf(c *config.Config) []pynum.Number {
+	list, _ := c.Value("reporting.milestones_eur").([]any)
+	var all []pynum.Number
+	for _, one := range list {
+		if value, is := pyjson.Kept(one); is {
+			all = append(all, value)
+		}
+	}
+	return all
 }
 
 // Send makes the report of today and sends it, and keeps the day's figures.
