@@ -12,5 +12,6 @@ func (c *console) releasing() {
 	c.behind(c.releases.Keep)
 	c.operator.release = c.releases.Summary
 	c.cleanups.Releases = c.releases
-	c.add(&releases.Pages{Releases: c.releases, Desk: c.desk, Situation: c.guards.Situation, ActionsOn: c.ActionsOn})
+	c.releasePages = &releases.Pages{Releases: c.releases, Desk: c.desk, Situation: c.guards.Situation, ActionsOn: c.ActionsOn}
+	c.add(c.releasePages)
 }

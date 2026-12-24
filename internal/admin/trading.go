@@ -22,10 +22,11 @@ func (c *console) trading() {
 		state, err := c.reader.RiskState(ctx)
 		return !state.PausedSince.IsZero(), err
 	}
-	c.add(&trading.Pages{
+	c.dashboard = &trading.Pages{
 		Book: c.book, Config: c.config, Zone: c.Zone, Beats: health.Database{DB: c.reader}.Beats,
 		SetAt: setAt,
-	})
+	}
+	c.add(c.dashboard)
 }
 
 // position is one by its id, nil when there is none.

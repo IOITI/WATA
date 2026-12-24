@@ -132,6 +132,10 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
   asked may already say that it runs; a remake that could not be settled keeps its state; the paper days made with older code
   are made again one look later.
 - **AI agent.** The text of an answer of Anthropic that is no JSON is Go's own in the log.
+- **Deploy tool** (`watadeploy`). A terminal that is closed no longer cuts an apply short, from its first lock to its end; every
+  error is one line, `watadeploy: …`, where Python sometimes shows a traceback; the console asks the control service for its list
+  once more when a kept connection was cut, never for a restart. What reads an image from within
+  (`src/release/manifest.py`, `check.py`) stays Python while the images hold it.
 - **Commands** (`watactl web-token`, `saxo-login`, `admin`, `vault`): their usage is said in Go's words; one line of the web
   server's log that Python's command wrote by mistake is not written.
 - **Schemas.** What a schema asks that WATA's do not use, some regular expressions among them, is refused aloud.
@@ -202,4 +206,12 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
 - `watawebtoken` needs `WATA_CONFIG_PATH` even for its help, and writes that the web server is running in its log
   (`src/web_server/cli.py:14, 48`); the removal of the credentials' former places never asks whether Capital.com's is there
   (`src/vault/migrate.py:283`), and a salt made again is readable by all (`:202`); a name of a Claude token may end with a line
-  break (`src/admin/mcp_server/tokens.py:31`).
+  break (`src/admin/mcp_server/tokens.py:31`);
+- **signal rules whose file cannot be read count as none live**, for a deploy (`src/release/host.py:786`) as for a restart from the
+  console (`src/admin/service_restart.py:348`): the TA engine is no longer held back by its live rules;
+- an odd configuration (`general` null, a close at `25:00`) ends a deploy with a traceback and the console's restart with a 500
+  (`src/release/guards.py:125`); a moment written with a fraction and another offset than UTC loses its offset (`:107`);
+- with an empty pin of the backtests' language, a console put back keeps the new one (`src/release/host.py:961`); a request of the
+  console swapped for a pipe while it is looked at would hold the server's command (`:1375`);
+- two restarts asked at one moment: the second is a failure, not a refusal (`src/admin/service_restart.py:158`); a word about a
+  release counts as said before Telegram took it (`src/admin/release.py:238`).

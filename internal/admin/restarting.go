@@ -24,15 +24,22 @@ func (c *console) restarting() {
 		},
 		Beats:     beats,
 		LiveRules: func() int { return len(c.liveIndices()) },
-		// Both are made after this. The AI agent will give its requests under way the same.
+		// All three are made after this.
 		Backtests: func() int { return c.runs.UnderWay() },
 		Study:     func() bool { return c.studies.Busy() },
+		Requests: func() int {
+			if c.agent == nil {
+				return 0
+			}
+			return c.agent.UnderWay()
+		},
 	}
 	plans := &restarts.Plans{
 		Control: control, Situation: c.guards.Situation, Publish: c.hub.Publish, Notify: c.telegram.Send, Log: c.as("service_restart"),
 		Work: &restarts.Work{Database: c.reader, Services: c.services, WatchlistOn: c.services.WatchlistOn, Logs: logs.Folder(c.Logs)},
 	}
 	c.atEnd(plans.Close)
+	c.plans = plans
 	pages := &restarts.Pages{
 		Desk: c.desk, Proposed: c.proposed, Control: control, Plans: plans, Situation: c.guards.Situation,
 		Saves:     func() restarts.Saves { return restarts.SavesOf(c.editor) },
