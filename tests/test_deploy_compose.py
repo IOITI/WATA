@@ -1,3 +1,4 @@
+import glob
 import json
 import os
 import re
@@ -363,10 +364,23 @@ def test_ci_holds_the_go_to_the_answers_of_the_images_own_python(dockerfile, ci_
     assert job["container"] == f"python:{_image_python(dockerfile)}"
     assert "conformance.ledger check" in runs and "conformance.reference check" in runs and "conformance.recording check" in runs
     assert "go vet ./..." in runs and "go test -race ./..." in runs and "WATA_REFERENCE=" in runs
-    # The services from outside, one language after the other, on the live database and queue.
-    live = next(step for step in ci_jobs["infrastructure"]["steps"] if "--runtime go" in step.get("run", ""))
-    assert live["run"].index("--runtime python") < live["run"].index("--runtime go")
-    assert live["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
+
+
+def test_ci_looks_at_both_languages_from_outside(dockerfile, ci_jobs):
+    job = ci_jobs["side-by-side"]
+    parts = job["strategy"]["matrix"]["part"]
+    run = next(step for step in job["steps"] if "pytest" in step.get("run", ""))
+    python = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/setup-python@"))
+
+    assert python["with"]["python-version"] == _image_python(dockerfile)
+    assert run["run"] == "PYTHONPATH=./:src/ pytest ${{ matrix.part }}" and run["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
+    assert {f"conformance/services --runtime {language}" for language in ("python", "go")} <= set(parts)
+    # A folder of tests that no part names would never run.
+    named = {word for part in parts for word in part.split()}
+    held = {os.path.dirname(path) if os.path.dirname(path) != "conformance" else path
+            for path in glob.glob("conformance/**/test_*.py", recursive=True)}
+    assert held <= named, held - named
+    assert job["services"] == ci_jobs["infrastructure"]["services"]
 
 
 def test_ci_sees_a_service_stop_at_once_and_cleanly(ci_jobs):
