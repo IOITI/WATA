@@ -61,6 +61,37 @@ def test_a_script_is_studied_and_kept(bench):
                                "picture": False})
 
 
+def test_what_the_operator_keeps_beside_a_script(bench):
+    """Its family and How it works, a library, a script of the operator's: as Claude's tools say and refuse them."""
+    bench.ask("PUT", "/api/ta/scripts/<script>/family", json={"family": "Trend Été"}, status=200, own=("updated_at",))
+    bench.ask("PUT", "/api/ta/scripts/<script>/how-it-works", json={"text": "It crosses. é " * 1200, "revision": 0}, status=200, own=("at",))
+    for family in ("trend été", "TREND ÉTÉ", "other"):
+        call(bench, "pine_list", {"family": family})
+    call(bench, "pine_get", {"script_id": "<script>"})
+    for side in bench.sides:
+        for takes, source in (("theirs", SCRIPT), ("library", '//@version=6\nlibrary("Maths")\nexport one() =>\n    1\n')):
+            made_one = side.ask("POST", "/api/ta/scripts", json={"name": takes, "source": source})
+            assert made_one.status_code == 201, made_one.text
+            side.own[takes] = made_one.json()["id"]
+    for script in ("<theirs>", "<library>"):
+        call(bench, "pine_get", {"script_id": script})
+        call(bench, "pine_delete", {"script_id": script}, refused=True)
+        call(bench, "pine_save", {"source": SCRIPT + "// mine\n", "script_id": script}, refused=True)
+    call(bench, "pine_rule_check", {"script_id": "<library>"})
+    call(bench, "pine_rule_check", {}, refused=True)
+    call(bench, "pine_check", {"source": SCRIPT, "script_id": "<theirs>"}, refused=True)
+    call(bench, "pine_list", {"kind": "library"})
+    call(bench, "pine_save", {"source": "//@version=6\nindicator(\"Broken\")\nplot(nothing(\n", "name": "Broken"})
+    call(bench, "pine_save", {"source": SCRIPT}, refused=True)
+    call(bench, "pine_save", {"source": SCRIPT, "name": "Described", "description": "What it does"}, takes="described", refused=False)
+    call(bench, "pine_save", {"source": SCRIPT, "script_id": "<described>", "description": "What it does now"}, refused=False)
+    on = {"asset": "capital/US100", "start_day": DAY, "script_id": "<theirs>"}
+    call(bench, "pine_signals", {**on, "alerts": ALERTS, "alert_calls": "all"}, refused=True)
+    call(bench, "chart_view", {"day": DAY, "asset": "capital/US100", "plots": ["a"] * 9}, refused=True)
+    call(bench, "chart_view", {"day": DAY, "asset": "capital/US100", "source": SCRIPT, "script_id": "<theirs>"}, refused=True)
+    call(bench, "pine_delete", {"script_id": "<described>"}, refused=False)
+
+
 def test_what_was_recorded_is_read(bench):
     call(bench, "status", {})
     call(bench, "data_assets", {})
@@ -108,6 +139,9 @@ def test_a_shadow_rule(bench):
     call(bench, "rule_shadow_save", {**rule, "asset": "saxo/2"}, refused=True)
     call(bench, "rule_shadow_save", {**rule, "mode": "live"}, refused=True)
     call(bench, "rule_shadow_save", rule, takes="rule", refused=False)
+    call(bench, "rule_shadow_save", {**rule, "name": " "}, refused=True)
+    call(bench, "rule_shadow_save", {**rule, "name": "Ranged", "bars": "R60", "history_days": 0}, takes="ranged")
+    call(bench, "rule_set_reference", {"run_id": "20200101-000000-abcdef"}, refused=True)
     call(bench, "rule_list", {})
     call(bench, "rule_compare", {"rule_id": "<rule>", "day": YESTERDAY})
     call(bench, "edge_watch", {"owner": "<rule>"})
