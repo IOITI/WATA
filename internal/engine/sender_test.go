@@ -91,7 +91,7 @@ func TestASignalIsPostedWithTheTokenAndItsKey(t *testing.T) {
 // Without an answer nobody knows whether the signal was taken. Its key settles it: it is the same each time.
 func TestASignalWithoutAnAnswerIsSentAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		server := &webServer{answers: []any{noServer, noServer, brokenOff, taken}, tokens: []string{"secret"}}
+		server := &webServer{answers: []any{noServer, &ask.Unanswered{Kind: "ReadError"}, brokenOff, taken}, tokens: []string{"secret"}}
 		became := handedTo(server).send(t.Context(), pyjson.Obj(), "rule:7", time.Minute)
 		if !became.taken || became.attempts != 4 {
 			t.Errorf("%+v", became)
