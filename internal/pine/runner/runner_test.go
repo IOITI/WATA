@@ -456,6 +456,25 @@ func TestRequestsAreMadeOneAtATime(t *testing.T) {
 	}
 }
 
+// Under memory pressure the kernel is to take the shadow rules' runner before the live rules'.
+func TestOnlyARunnerToBeStoppedFirstAsksForIt(t *testing.T) {
+	for _, first := range []bool{true, false} {
+		r, _ := playing(t, "["+hello+", []]", Options{FirstStopped: first})
+		var asked []int
+		r.stopFirst = func(pid int) { asked = append(asked, pid) }
+		if _, err := r.Start(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		var want []int
+		if first {
+			want = []int{r.child.cmd.Process.Pid}
+		}
+		if !slices.Equal(asked, want) {
+			t.Errorf("first %v: asked of %v, want %v", first, asked, want)
+		}
+	}
+}
+
 func TestTheCommandConfinesNode(t *testing.T) {
 	want := []string{"/usr/bin/node", "--max-old-space-size=512", "--permission", "--allow-fs-read=/app/src/ta_engine/runner", "/app/src/ta_engine/runner/runner.mjs"}
 	if got := Command("/usr/bin/node", "/app/src/ta_engine/runner/runner.mjs", 512); !slices.Equal(got, want) {
