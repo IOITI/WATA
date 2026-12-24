@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/daykind"
 	"github.com/IOITI/wata/internal/admin/daynotes"
 	"github.com/IOITI/wata/internal/admin/dayresults"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -125,7 +126,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 	}
 	ranking := map[string][]*pyjson.Object{}
 	untested := []*pyjson.Object{}
-	spans, err := s.spans(q.Day, q.Day, found.windows, tradingTimezone(config))
+	spans, err := s.spans(q.Day, q.Day, found.windows, hours.Timezone(config))
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +141,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 		if len(ofRules) > 0 {
 			paper = s.paperDays()
 		}
-		t := trading{found.windows, found.digest(), tradingTimezone(config)}
+		t := trading{found.windows, found.digest(), hours.Timezone(config)}
 		for _, candidate := range append(slices.Clone(ofRules), taken...) {
 			results, err := s.resultsOf(ctx, candidate, t, q.Mapped)
 			if err != nil {
@@ -241,7 +242,7 @@ func (s *Service) Day(ctx context.Context, q DayAsked) (*pyjson.Object, error) {
 	}
 	return pyjson.Obj("day", name, "weekday", daykind.Weekday(q.Day), "asset", asset.Ref(), "us", anyRow.Get("us"),
 		"us_name", anyRow.Get("us_name"), "previous", anyRow.Get("previous"),
-		"market_timezone", found.windows[0].Timezone, "trading_timezone", tradingTimezone(config), "windows", windows,
+		"market_timezone", found.windows[0].Timezone, "trading_timezone", hours.Timezone(config), "windows", windows,
 		"us_open", daykind.UTCISO(daykind.USOpen(q.Day)), "bars", drawn, "releases", s.releases(name), "lockbox", locked,
 		"ranking", ranked, "untested", untested, "every", q.Every, "real", !q.WithoutRules, "earlier", earlier,
 		"later", later, "thresholds", found.thresholds), nil
@@ -298,7 +299,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 	if q.Mapped {
 		kept = append(kept, "lowest", "drawdown")
 	}
-	t := trading{found.windows, found.digest(), tradingTimezone(config)}
+	t := trading{found.windows, found.digest(), hours.Timezone(config)}
 	results, err := s.resultsBy(ctx, compared, t, q.Mapped)
 	if err != nil {
 		return nil, err
@@ -505,7 +506,7 @@ func (s *Service) ByKind(ctx context.Context, q KindAsked) (*pyjson.Object, erro
 	if err != nil {
 		return nil, err
 	}
-	t := trading{found.windows, found.digest(), tradingTimezone(config)}
+	t := trading{found.windows, found.digest(), hours.Timezone(config)}
 	listed := []dayresults.KindRow{}
 	for _, candidate := range candidates {
 		results, err := s.resultsOf(ctx, candidate, t, true)

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -63,7 +63,7 @@ func (s *Skeptic) CatchUp(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if downloads.MarketOpen(config, now) {
+	if hours.MarketOpen(config, now) {
 		return "", nil
 	}
 	asked := s.file.read()

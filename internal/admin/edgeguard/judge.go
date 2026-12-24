@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/downloads"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
@@ -330,7 +330,7 @@ func (w *Watch) judge(ctx context.Context) (*Judgements, error) {
 		return nil, err
 	}
 	with := judging{live: &pyjson.Object{}}
-	if with.zone, err = downloads.TradingZone(config); err != nil {
+	if with.zone, err = hours.Zone(config); err != nil {
 		return nil, err
 	}
 	if live, err := w.Runs.Live(nil); err != nil {

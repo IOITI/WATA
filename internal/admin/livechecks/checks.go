@@ -17,7 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/compared"
 	"github.com/IOITI/wata/internal/admin/configurations"
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/ledger"
 	"github.com/IOITI/wata/internal/admin/livecheck"
 	"github.com/IOITI/wata/internal/admin/refuse"
@@ -351,15 +351,15 @@ func (c *Checks) lastDay() (pytime.Date, *time.Location, error) {
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	hours, err := downloads.TradingHours(config)
+	trading, err := hours.Of(config)
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	zone, err := downloads.TradingZone(config)
+	zone, err := hours.Zone(config)
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	return hours.DayOver(c.now()), zone, nil
+	return trading.DayOver(c.now()), zone, nil
 }
 
 func (c *Checks) period(rule *pine.Rule, first, last *pytime.Date) (from, to pytime.Date, err error) {

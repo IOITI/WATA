@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -55,13 +55,13 @@ func (r *Research) config() *pyjson.Object {
 
 // market says whether WATA may be trading now by its live rules (market_hours on a weekday); unknown counts as open.
 func (r *Research) market(now time.Time) *pyjson.Object {
-	hours, err := downloads.TradingHours(r.config())
+	trading, err := hours.Of(r.config())
 	if err != nil {
 		return pyjson.Obj("open", true, "detail", "The trading hours could not be read: taken as open")
 	}
-	local := now.In(hours.Zone).Truncate(time.Second)
-	return pyjson.Obj("open", hours.Hold(local), "timezone", hours.Zone.String(), "local_time", local.Format("2006-01-02T15:04:05-07:00"),
-		"trading_hours", fmt.Sprintf("%02d:00-%02d:00 on weekdays", hours.Start, hours.End))
+	local := now.In(trading.Zone).Truncate(time.Second)
+	return pyjson.Obj("open", trading.Hold(local), "timezone", trading.Zone.String(), "local_time", local.Format("2006-01-02T15:04:05-07:00"),
+		"trading_hours", fmt.Sprintf("%02d:00-%02d:00 on weekdays", trading.Start, trading.End))
 }
 
 // allowedIndices are those the trader takes, in the order of their names.

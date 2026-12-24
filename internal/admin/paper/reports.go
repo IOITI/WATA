@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pytext"
@@ -69,7 +69,7 @@ func (t *Trading) reports(ctx context.Context, today pytime.Date, zone *time.Loc
 // reportsDue are the reports to make again: those whose newest does not go to the last finished day yet, and is neither
 // waiting nor being made. One that failed for that day is not asked for again before the next.
 func (t *Trading) reportsDue(today pytime.Date, zone *time.Location) ([]*report, error) {
-	last := downloads.WeekdayBefore(today)
+	last := hours.WeekdayBefore(today)
 	var all, due []*report
 	if since := t.receivedSince(); since != "" {
 		day, err := pytime.ParseDate(since)
@@ -208,7 +208,7 @@ func (t *Trading) AskReport(ctx context.Context, owner string) error {
 	if err != nil {
 		return err
 	}
-	one := &report{last: downloads.WeekdayBefore(today)}
+	one := &report{last: hours.WeekdayBefore(today)}
 	var began *pytime.Date
 	if owner == backtests.LivePaper {
 		since := t.receivedSince()

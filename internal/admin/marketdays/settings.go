@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/daykind"
 	"github.com/IOITI/wata/internal/admin/dayresults"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -36,34 +36,6 @@ func ruleConfig(config *pyjson.Object, kind string) (*pyjson.Object, bool) {
 		}
 	}
 	return nil, false
-}
-
-func tradingTimezone(config *pyjson.Object) string {
-	general := config.In("trade").In("config").In("general")
-	if general.Has("timezone") {
-		return general.Text("timezone")
-	}
-	return "Europe/Paris"
-}
-
-// tradingHours are those of the market_hours rule, in its zone or the trading one.
-func tradingHours(config *pyjson.Object) (zone string, start, end int, err error) {
-	hours, there := ruleConfig(config, "market_hours")
-	if !there {
-		return "", 0, 0, errors.New("'market_hours'")
-	}
-	zone = tradingTimezone(config)
-	if pyjson.Truthy(hours.Get("timezone")) {
-		zone = pytext.Str(hours.Get("timezone"))
-	}
-	for key, into := range map[string]*int{"trading_start_hour": &start, "trading_end_hour": &end} {
-		number, is := pyjson.Real(hours.Get(key))
-		if !is {
-			return "", 0, 0, fmt.Errorf("'%s'", key)
-		}
-		*into = int(number)
-	}
-	return zone, start, end, nil
 }
 
 // Tracked are the indices whose sessions are kept: the one the first index traded is drawn on, and its Dukascopy
@@ -162,11 +134,11 @@ func (s *Service) readSettings(config *pyjson.Object) (*settings, error) {
 		}
 	}
 	if found.windows == nil {
-		zone, start, end, err := tradingHours(config)
+		trading, err := hours.Of(config)
 		if err != nil {
 			return nil, err
 		}
-		found.windows = daykind.DefaultWindows(zone, start, end)
+		found.windows = daykind.DefaultWindows(trading.Zone.String(), trading.Start, trading.End)
 		// A zone or an hour the configuration cannot mean fails here, not at each session.
 		for _, w := range found.windows {
 			if _, _, _, err := w.Bounds(pytime.NewDate(2026, time.January, 7), 0); err != nil {

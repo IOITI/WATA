@@ -199,7 +199,7 @@ func (t *Triage) worth(ctx context.Context, found *alert, now time.Time) (bool, 
 			return false, err
 		}
 		trading, err := hours.Of(config)
-		if err != nil || !trading.Within(now) {
+		if err != nil || !trading.Hold(now) {
 			return false, err
 		}
 	}

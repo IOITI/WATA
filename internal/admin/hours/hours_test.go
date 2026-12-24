@@ -1,4 +1,4 @@
-package downloads
+package hours
 
 import (
 	"fmt"
@@ -32,7 +32,7 @@ func TestTheHoursAreThoseOfPython(t *testing.T) {
 		}
 		config := read.(*pyjson.Object)
 
-		hours, err := TradingHours(config)
+		hours, err := Of(config)
 		known := err == nil
 		if c.Hours == nil && known {
 			return reference.Different("the hours of "+c.Config, hours, "none")
@@ -42,7 +42,7 @@ func TestTheHoursAreThoseOfPython(t *testing.T) {
 				return reference.Different("the hours of "+c.Config, found, *want)
 			}
 		}
-		if zone, err := TradingZone(config); err == nil && zone.String() != c.Zone {
+		if zone, err := Zone(config); err == nil && zone.String() != c.Zone {
 			return reference.Different("the zone of "+c.Config, zone, c.Zone)
 		}
 		for _, at := range c.Moments {

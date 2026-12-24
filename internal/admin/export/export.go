@@ -20,18 +20,17 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -207,58 +206,14 @@ func (e *Export) clock() (name string, zone *time.Location, err error) {
 	if err != nil {
 		return "", nil, err
 	}
-	name = tradingZone(config)
-	zone, err = pytime.Zone(name)
-	return name, zone, err
+	zone, err = hours.Zone(config)
+	return hours.Timezone(config), zone, err
 }
 
-func tradingZone(config *pyjson.Object) string {
-	general := config.In("trade").In("config").In("general")
-	if !general.Has("timezone") {
-		return "Europe/Paris"
-	}
-	return general.Text("timezone")
-}
-
-// marketOpen says whether WATA may be trading: its hours (market_hours, in their timezone) on a weekday. Unknown counts as
-// open.
+// marketOpen says whether WATA may be trading: its hours on a weekday. Unknown counts as open.
 func (e *Export) marketOpen(now time.Time) bool {
 	config, err := jsonfile.Object(e.ConfigPath)
-	if err != nil {
-		return true
-	}
-	rules := config.In("trade").List("rules")
-	for _, one := range rules {
-		rule, is := one.(*pyjson.Object)
-		if !is || rule.Get("rule_type") != "market_hours" {
-			continue
-		}
-		hours := rule.In("rule_config")
-		name := tradingZone(config)
-		if pyjson.Truthy(hours.Get("timezone")) {
-			name = hours.Text("timezone")
-		}
-		zone, err := pytime.Zone(name)
-		start, startRead := hour(hours.Get("trading_start_hour"))
-		end, endRead := hour(hours.Get("trading_end_hour"))
-		if err != nil || !startRead || !endRead {
-			return true
-		}
-		local := now.In(zone)
-		weekday := local.Weekday() != time.Saturday && local.Weekday() != time.Sunday
-		return weekday && start <= int64(local.Hour()) && int64(local.Hour()) < end
-	}
-	return true
-}
-
-// hour reads a whole number as Python's int() does: a text that is one, and a number cut at its point.
-func hour(value any) (int64, bool) {
-	if text, is := value.(string); is {
-		n, err := strconv.ParseInt(pytext.Strip(text), 10, 64)
-		return n, err == nil
-	}
-	n, is := pyjson.Real(value)
-	return int64(n), is
+	return err != nil || hours.MarketOpen(config, now)
 }
 
 // due are the finished days of the last kept days not written yet, oldest first. Today is left to tomorrow.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/queue"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/teller"
@@ -119,7 +119,7 @@ func (r *Routines) CatchUp(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if downloads.MarketOpen(config, now) {
+	if hours.MarketOpen(config, now) {
 		return "", nil
 	}
 	for _, one := range r.Store.read() {

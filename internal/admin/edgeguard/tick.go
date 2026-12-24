@@ -12,8 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/downloads"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -167,7 +167,7 @@ func (w *Watch) Keep(ctx context.Context) {
 			w.Log.Warn("Edge Watch could not judge: " + err.Error())
 		}
 		every := closedEvery
-		if config, err := w.config(); err == nil && downloads.MarketOpen(config, w.now()) {
+		if config, err := w.config(); err == nil && hours.MarketOpen(config, w.now()) {
 			every = openEvery
 		}
 		select {

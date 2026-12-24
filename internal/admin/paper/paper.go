@@ -21,7 +21,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/simulated"
@@ -84,7 +84,7 @@ func (t *Trading) Keep(ctx context.Context) {
 // again. It says how many runs were asked for.
 func (t *Trading) CatchUp(ctx context.Context) (asked int, err error) {
 	config, err := t.Config()
-	if err != nil || downloads.MarketOpen(config, t.Runs.Now()) {
+	if err != nil || hours.MarketOpen(config, t.Runs.Now()) {
 		return 0, err
 	}
 	today, zone, err := t.today()
@@ -111,7 +111,7 @@ func (t *Trading) today() (pytime.Date, *time.Location, error) {
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	zone, err := downloads.TradingZone(config)
+	zone, err := hours.Zone(config)
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
