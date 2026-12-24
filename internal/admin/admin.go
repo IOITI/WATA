@@ -21,6 +21,8 @@ import (
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/releases"
+	"github.com/IOITI/wata/internal/admin/restarts"
 	"github.com/IOITI/wata/internal/admin/services"
 	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
@@ -72,6 +74,8 @@ type console struct {
 	studies        *studies.Service // the Pine studies, one at a time for the whole console
 	cleanups       *storage.Cleanups
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	guards         *restarts.Guards  // what holds a restart back, and a deploy
+	releases       *releases.Releases
 
 	parts []routed
 	work  []func(context.Context)
@@ -136,6 +140,8 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.storage()
+	one.restarting()
+	one.releasing()
 	one.researchFiles()
 	one.acting()
 	one.configuration()

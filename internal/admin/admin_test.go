@@ -22,8 +22,7 @@ import (
 
 // notYet are the routes that are still Python's alone, by how they begin.
 var notYet = []string{
-	"/api/agent", "/api/backtests", "/api/edge-watch", "/api/mcp",
-	"/api/research", "/api/system/",
+	"/api/agent", "/api/backtests", "/api/edge-watch", "/api/mcp", "/api/research",
 	"/api/ta/rules/{rule_id}/live-check", "/api/ta/rules/{rule_id}/protections",
 }
 
