@@ -103,6 +103,11 @@ func (m *madeAgent) Create(_ context.Context, ask Ask) (string, error) {
 	return id, nil
 }
 
+func hashed(content []byte) string {
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])[:16]
+}
+
 type heard struct{ lines *[][2]string }
 
 func (h heard) Write(line []byte) (int, error) {
@@ -123,8 +128,7 @@ func filesOf(folder string, whole bool) map[string]string {
 			continue
 		}
 		if !whole {
-			sum := sha256.Sum256(content)
-			content = []byte(hex.EncodeToString(sum[:])[:16])
+			content = []byte(hashed(content))
 		}
 		found[name] = string(content)
 	}
@@ -147,8 +151,13 @@ func given(o *pyjson.Object) agent.Settings {
 	}
 }
 
-func TestTheLivesOfWhatStartsItselfArePythons(t *testing.T) {
-	reference.Each(t, "lives", func(c struct {
+func TestTheLivesOfWhatStartsItselfArePythons(t *testing.T) { livesAre(t, "lives") }
+
+func TestTheBusyDaysOfWhatStartsItselfArePythons(t *testing.T) { livesAre(t, "days") }
+
+func livesAre(t *testing.T, question string) {
+	t.Helper()
+	reference.Each(t, question, func(c struct {
 		Config, Settings json.RawMessage
 		Steps            []struct {
 			At            int64
@@ -203,7 +212,7 @@ func TestTheLivesOfWhatStartsItselfArePythons(t *testing.T) {
 			}, log)
 		prompted := func(parts ...any) string { return string(pyjson.MustMarshal(parts, pyjson.Style{Unicode: true})) }
 		skeptic := NewSkeptic(jobs, journal, func(e *pyjson.Object) string {
-			return "skeptic " + string(pyjson.MustMarshal(e, pyjson.Style{Unicode: true}))
+			return "skeptic " + hashed(pyjson.MustMarshal(e, pyjson.Style{Unicode: true}))
 		}, log)
 		triage := &Triage{Jobs: jobs, Log: log,
 			Prompt: func(what string, facts *pyjson.Object, seen int) string {
@@ -304,7 +313,7 @@ func TestTheLivesOfWhatStartsItselfArePythons(t *testing.T) {
 			}
 			if step.Journal != nil && asked.Text("step") == "skeptic" {
 				written, _ := os.ReadFile(journalPath)
-				if string(written) != *step.Journal {
+				if hashed(written) != *step.Journal {
 					return reference.Different(what+" journal", string(written), *step.Journal)
 				}
 			}

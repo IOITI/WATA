@@ -5,6 +5,7 @@ made-up clock, agent, queries, rules, journal and teller.
 """
 
 import asyncio
+import hashlib
 import json
 import os
 import tempfile
@@ -20,6 +21,10 @@ FILES = ("debriefs.json", "briefings.json", "triage.json", "dossiers.json", "ske
 # The days the US market is closed or closes early, and days it does not: a moment of each morning.
 HOLIDAYS = tuple(int(datetime(*at, tzinfo=timezone.utc).timestamp()) for at in (
     (2026, 11, 26, 8), (2026, 11, 27, 8), (2026, 12, 25, 8), (2027, 1, 1, 8), (2027, 1, 18, 8), (2027, 4, 2, 8)))
+
+
+def hashed(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 class Agent:
@@ -121,8 +126,18 @@ def an_event(draw):
     return event
 
 
-@answers(INITIATIVE, "lives", count=5)
+@answers(INITIATIVE, "lives", count=4)
 def lives(draw, count):
+    yield from played(draw, count, weekday=False)
+
+
+@answers(INITIATIVE, "days", count=2)
+def days(draw, count):
+    """Lives in the trading hours of one week, with much to do at once: what waits, what is left out, the day's counts."""
+    yield from played(draw, count, weekday=True)
+
+
+def played(draw, count, weekday):
     from src.admin import agent_briefing, agent_debrief, agent_dossier, agent_skeptic, agent_triage
     from src.research import experiments as journals
 
@@ -132,11 +147,19 @@ def lives(draw, count):
             if draw.random() < 0.5:
                 closed = [datetime.fromtimestamp(draw.choice(EDGES + HOLIDAYS), timezone.utc).strftime("%d/%m/%Y") for _ in range(4)]
                 config["trade"]["rules"].append({"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": closed}})
+            if weekday:
+                config["trade"]["config"]["general"] = {"timezone": "UTC"}
+                config["trade"]["rules"][1]["rule_config"] = {"trading_start_hour": 1, "trading_end_hour": draw.choice((12, 23))}
             path = os.path.join(folder, "config.json")
             with open(path, "w") as out:
                 json.dump(config, out)
             clock = [draw.choice(EDGES + HOLIDAYS) - 2 * 86400]
             given = settings(draw)
+            if weekday:
+                # A Monday's morning, the market open, for the triage; a Saturday's, closed, for what waits for that.
+                closed_market = life % 2 == 1
+                clock[0] = int(datetime(2026, 3, 7 if closed_market else 2, 0 if closed_market else 10, tzinfo=timezone.utc).timestamp())
+                given.update({key: True for key, value in given.items() if value is False}, triage_max_per_day=draw.choice((2, 6)))
             agent, told, queries = Agent(SimpleNamespace(**given)), [], Queries()
             teller = SimpleNamespace(add=lambda conversation, kind, **more: told.append([conversation, kind, more.get("label", ""), more.get("text", ""), more.get("request")]))
             journal = journals.server_journal(os.path.join(folder, "backtests"))
@@ -170,7 +193,7 @@ def lives(draw, count):
 
             kept = agent_dossier.unmet_readiness, agent_skeptic.skeptic_prompt, agent_triage.triage_prompt, journals.secrets
             agent_dossier.unmet_readiness = lambda rule, *given, **more: rule["unmet"]
-            agent_skeptic.skeptic_prompt = lambda experiment: "skeptic " + json.dumps(experiment, ensure_ascii=False)
+            agent_skeptic.skeptic_prompt = lambda experiment: "skeptic " + hashed(json.dumps(experiment, ensure_ascii=False))
             agent_triage.triage_prompt = lambda what, facts, seen: "triage " + json.dumps([what, facts, seen], ensure_ascii=False)
             made = [0]
 
@@ -183,12 +206,20 @@ def lives(draw, count):
             focus = draw.choice((None, "debrief", "briefing", "triage", "dossier", "skeptic"))
             try:
                 steps = []
-                for _ in range(70):
-                    clock[0] += draw.choice((0, 30, 60, 60, 600, 900, 1800, 3600, 3601, 3 * 3600, 8 * 3600, 86400))
+                for index in range((90 if life % 2 else 60) if weekday else 60):
+                    clock[0] += draw.choice((0, 30, 30, 60, 600, 900, 3601) if weekday else
+                                            (0, 30, 60, 60, 600, 900, 1800, 3600, 3601, 3 * 3600, 8 * 3600, 86400))
                     kinds = ("debrief",) * 4 + ("briefing",) * 6 + ("triage",) * 10 + ("dossier",) * 3 + ("skeptic",) * 4
-                    if focus:
+                    if weekday:
+                        kinds += (("skeptic",) * 4 + ("journal", "dossier", "end", "world") * 3 + ("skeptic",) * 8 if closed_market else
+                                  ("triage",) * 30)
+                    elif focus:
                         kinds += (focus,) * 20
                     step = draw.choice(kinds + ("end",) * 5 + ("journal",) * 3 + ("refuse",) * 2 + ("world",) * 3)
+                    if index == 0:
+                        step = "world"
+                    elif weekday and life % 2 and index <= 12:
+                        step = "journal"  # several conclusions kept, to be reviewed on one day
                     asked = {"step": step}
                     do = lambda: None  # noqa: E731
                     if step == "debrief":
@@ -213,6 +244,9 @@ def lives(draw, count):
                         if not agent.conversations:
                             continue
                         identity = draw.choice(list(agent.conversations)[-3:])
+                        reviewing = [entry["conversation"] for entry in skeptic.asked().values() if entry.get("conversation") in agent.conversations]
+                        if reviewing and draw.random() < 0.6:
+                            identity = draw.choice(reviewing[-2:])
                         status = draw.choice((None, "done", "done", "failed", "running", "waiting"))
                         if status is None:
                             del agent.conversations[identity]
@@ -237,9 +271,9 @@ def lives(draw, count):
                         agent.refusing = draw.choice((None, None, None, "paused", "invalid", "gone"))
                         asked["refusing"] = agent.refusing
                     else:
-                        rules[:] = [a_rule(draw, number) for number in range(draw.randint(0, 3))]
-                        busy[0], live[0], paused[0] = draw.random() < 0.15, draw.random() < 0.4, draw.random() < 0.7
-                        agent.ready = draw.random() < 0.93
+                        rules[:] = [a_rule(draw, number) for number in range(draw.randint(0 if index else 2, 3))]
+                        busy[0], live[0], paused[0] = draw.random() < (0.05 if weekday else 0.15), draw.random() < 0.5, draw.random() < 0.7
+                        agent.ready = weekday or draw.random() < 0.93
                         asked.update(rules=rules[:], busy=busy[0], live=live[0], paused=paused[0], ready=agent.ready)
                     agent.asked.clear()
                     told.clear()
@@ -251,9 +285,10 @@ def lives(draw, count):
                     if step in ("journal", "skeptic"):
                         try:
                             with open(journal.journal_path, encoding="utf-8") as written:
-                                record["journal"] = written.read()
+                                content = written.read()
                         except OSError:
-                            record["journal"] = ""
+                            content = ""
+                        record["journal"] = content if step == "journal" else hashed(content)
                     steps.append(record)
                 yield {"config": config, "settings": given, "steps": steps, "files": files_of(folder, FILES, False)}
             finally:
