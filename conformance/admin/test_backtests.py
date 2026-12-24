@@ -316,6 +316,10 @@ def test_what_other_pages_read_of_the_runs(bench, really):
     runs.kinds_known(bench)
     for page in ("", "?by=gap", "?by=before", f"/days/{WEEK}", f"/days/{WEEK}?every=true", f"/days/{LAST}?every=true&real=false", "/calibration", "/today"):
         runs.page_of_its_own(bench, f"{MARKET_DAYS}{page}")
+    made = [f"configurations={one['id']}" for one in bench.python.ask("GET", f"{RUNS}/configurations").json()["items"][:3]]
+    for query in ("window=us&by=before", f"{made[0]}&real=false", "&".join(made)):
+        for page in ("?", f"/days/{WEEK}?", f"/days/{LAST}/alike?", f"/days/{WEEK}/alike?every=true&"):
+            runs.page_of_its_own(bench, f"{MARKET_DAYS}{page}{query}")
     shown = bench.python.ask("GET", f"{MARKET_DAYS}/days/{WEEK}?every=true").text
     assert any(run in shown for run in bench.python.own.values()), shown[:2000]
 
