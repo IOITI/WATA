@@ -5,10 +5,9 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/turbo"
 )
 
 // The balance read between two signals sizes an order only when nothing can have moved cash since.
@@ -48,28 +47,39 @@ func TestARehearsalEndsAsSoonAsASignalIsThere(t *testing.T) {
 	}
 }
 
+// interrupting is a watchlist that names no turbo, and something that happens as it is asked.
+type interrupting struct {
+	asked int
+	does  func()
+}
+
+func (i *interrupting) best(context.Context, any, turbo.Direction, *slog.Logger) (*pyjson.Object, error) {
+	i.asked++
+	i.does()
+	return nil, nil
+}
+
+func TestASignalInHandEndsTheRehearsalUnderWay(t *testing.T) {
+	list := &interrupting{does: func() {}}
+	play := pyjson.Obj("login", []any{[]any{0, nil, 2400000}}, "rules", pyjson.Obj("allowed_indices", pyjson.Obj("indice_ids", pyjson.Obj("us100", "1909050")),
+		"day_trading", pyjson.Obj("percent_profit_wanted_per_days", 1.7, "max_day_loss_percent", -25.0,
+			"dont_enter_trade_if_day_profit_is_more_than", 1.25, "close_position_time", "21:55")))
+	trader, _ := over(t, newFloor(t, play, &pyjson.Object{}), list, t.TempDir())
+	if trader.readyOnce(t.Context()); list.asked != 2 {
+		t.Fatalf("a rehearsal asks the watchlist %d times, for two directions", list.asked)
+	}
+	list.does = func() { trader.inHand.Store(true) } // as the first is asked for
+	if trader.readyOnce(t.Context()); list.asked != 3 {
+		t.Errorf("it asked %d times, though a signal was there after the first", list.asked-2)
+	}
+}
+
 func TestASaleThatCannotBeHandedOverIsSaid(t *testing.T) {
 	var said strings.Builder
 	log := slog.New(slog.NewTextHandler(&said, nil))
 	silent := toMonitor(func(context.Context, []byte) error { return context.DeadlineExceeded }, log)
 	if silent(t.Context(), "5001", "Explicit Close (All)") || !strings.Contains(said.String(), "Could not hand the sale of position 5001 to the position monitor: TimeoutError()") {
 		t.Errorf("it is said to be handed over, or this is said of it: %s", said.String())
-	}
-}
-
-func TestSilenceIsNoFaultOutsideTheHours(t *testing.T) {
-	hours := &rules.Hours{Zone: time.UTC, Start: 8, End: 22, Closed: []string{"25/12/2026"}}
-	for moment, open := range map[string]bool{
-		"2026-12-23T08:00": true, "2026-12-23T21:59": true, "2026-12-23T07:59": false, "2026-12-23T22:00": false,
-		"2026-12-25T12:00": false, "2026-12-26T12:00": false, "2026-12-27T12:00": false,
-	} {
-		at, err := time.Parse("2006-01-02T15:04", moment)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if inHours(hours, at) != open {
-			t.Errorf("at %s the market is said to be open: %t", moment, !open)
-		}
 	}
 }
 

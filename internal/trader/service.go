@@ -13,8 +13,6 @@ import (
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
-	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/rabbit"
 	"github.com/IOITI/wata/internal/rules"
 	"github.com/IOITI/wata/internal/saxo"
@@ -167,7 +165,7 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 	if err != nil {
 		return nil, err
 	}
-	report := &broker.DailyReport{Broker: orders, Days: o.rows, Milestones: milestonesOf(c), Say: o.say, Log: logging.Named(log, mainLog)}
+	report := &broker.DailyReport{Broker: orders, Days: o.rows, Milestones: broker.MilestonesOf(c), Say: o.say, Log: logging.Named(log, mainLog)}
 	enough := settings.entry.Limits.NoEntryAbove.Float()
 	t := &trader{
 		base: log, log: logging.Named(log, mainLog), settings: settings, broker: orders, say: o.say, hand: o.hand, report: report.Send,
@@ -178,8 +176,7 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 		balance: &balance{read: orders.SpendingPower, lasts: c.Number("trade.config.buying_power.balance_cache_max_age_seconds", 0)},
 		journal: newJournal(o.rows.RecordDecision, log), reported: map[string]bool{},
 	}
-	hours := &settings.entry.Hours
-	t.watch = newWatch(c, settings.entry.Trading, func(now time.Time) bool { return inHours(hours, now) }, logging.Named(log, "src.trade.trader_watch"))
+	t.watch = newWatch(c, settings.entry.Trading, settings.entry.Hours.Open, logging.Named(log, "src.trade.trader_watch"))
 	t.watch.say, t.watch.login, t.watch.session = o.say, o.login, o.saxo
 	t.checks = &checks{
 		rules: &settings.entry, indices: settings.indices, rows: o.rows, worth: t.worth, login: t.watch.refusesEntries,
@@ -190,17 +187,6 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 		turbos: o.turbos, watchlist: o.watchlist, balance: t.balance, rows: o.rows, timings: c.Text("logging.persistant.log_path", "."),
 	}
 	return t, nil
-}
-
-func milestonesOf(c *config.Config) []pynum.Number {
-	list, _ := c.Value("reporting.milestones_eur").([]any)
-	var all []pynum.Number
-	for _, one := range list {
-		if value, is := pyjson.Kept(one); is {
-			all = append(all, value)
-		}
-	}
-	return all
 }
 
 // worth is what the account is worth for the account guard: as it was last read with the balance, every 30 s, or read again
