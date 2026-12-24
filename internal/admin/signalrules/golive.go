@@ -95,6 +95,11 @@ func (p *Pages) unmet(ctx context.Context, rule *pine.Rule) ([]string, error) {
 	return Unmet(rule.Kept, states.In(rule.ID), edge, p.now(), p.Zone, check)
 }
 
+// Unmet is the same for another of the console's parts: the AI agent's dossiers.
+func (p *Pages) Unmet(ctx context.Context, rule *pine.Rule) ([]string, error) {
+	return p.unmet(ctx, rule)
+}
+
 // licenceToCheck is the licence the operator says they checked before a rule goes live, "" when its script asks for none.
 func (p *Pages) licenceToCheck(rule *pine.Rule) string {
 	if p.Origins == nil {

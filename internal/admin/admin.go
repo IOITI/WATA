@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/agent/claude"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
@@ -18,6 +19,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
+	"github.com/IOITI/wata/internal/admin/forward"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/admin/luxalgo"
@@ -87,6 +89,8 @@ type console struct {
 	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
 	library        *luxalgo.Pages
+	claude         *claude.Provider // the Claude API, made at its first use
+	forward        *forward.Checks
 
 	parts []routed
 	work  []func(context.Context)
@@ -160,7 +164,9 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.backtests()
 	one.evenings()
 	one.marketDays()
-	one.agentPages()
+	if err = one.agentPages(); err != nil {
+		return nil, err
+	}
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
