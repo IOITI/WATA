@@ -433,8 +433,10 @@ def test_the_probe_says_what_an_instrument_gives(runtime, capital, minutes, cut_
     assert (code, wrong) == (0, "")
     about, _, by_minute = said.partition("\nminute (UTC)  quotes  changes  Capital.com volume   bid O/H/L/C here  |  Capital.com\n")
     about = re.sub(r"\b(?:[4-9]\d|\d{3}) ms", "some ms", re.sub(r"127\.0\.0\.1:\d+", "HERE", about))
-    if cut_short:
-        about = re.sub(r"in 1 s \([789]\.\d a second", "in 3 s (3.3 a second", about)
+    # So many quotes in so many seconds are so many a second: how long a machine at work takes between two is its own.
+    pace = re.search(r"in (\d+) s \((\d+\.\d) a second\)", about)
+    assert pace and abs(quotes / float(pace[2]) - int(pace[1])) < 0.7 and (cut_short or int(pace[1]) >= 3), about
+    about = about.replace(pace[0], "in 3 s (3.3 a second)")
     assert about == f"""Logged in to the demo account.
 Listening to US100 for {minutes} min (Ctrl-C ends it sooner)...
 US100: US Tech 100 (INDICES, USD)
