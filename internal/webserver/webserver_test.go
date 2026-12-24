@@ -395,14 +395,9 @@ func TestNoPollMissesASignal(t *testing.T) {
 
 // The trader is told nothing by a poll cut off: an empty answer before its time would have it ask slowly from then on.
 func TestAPollCutOffIsNotAnswered(t *testing.T) {
-	desk := aDesk(t)
 	asking, cutOff := context.WithCancel(t.Context())
-	r := httptest.NewRequest(http.MethodGet, pollPath+"?after=0&wait_ms=20000", nil).WithContext(asking)
-	r.Header.Set("Authorization", "Bearer inside")
 	time.AfterFunc(10*time.Millisecond, cutOff)
-	w := httptest.NewRecorder()
-	desk.handler(slog.New(slog.DiscardHandler)).ServeHTTP(w, r)
-	if w.Body.Len() > 0 || len(w.Header()) > 0 {
-		t.Errorf("answered: %v %s", w.Header(), w.Body)
+	if found, err := newStore().newer(asking, 0, 20*time.Second); err == nil {
+		t.Errorf("answered: %v", found)
 	}
 }
