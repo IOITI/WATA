@@ -21,6 +21,9 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
 - A function marked `@heard(...)` turns a call made by WATA's own tests into one of the same questions
   (`recording.py`), in a file beside.
 - Make the questions reach every line of the Python they ask about, refusals included: `coverage` says which are not.
+- The trader and the position monitor are asked whole hours of trading, each with its clock, its Saxo and its database made up
+  (`plays`). The few that are kept are chosen by the seed of their draw (`CHOSEN`) for the ways they go; a run draws as
+  many others as it wants (`--scale`).
 - The reference is the image's Python (3.14, Linux, x86-64). What differs elsewhere (the C library's last digit, words
   changed since 3.12) is marked `image=True`: CI makes it, says which answers are new or differ from those kept, and
   gives them all as the artifact `reference-answers` of its job `go`, to commit once the difference is understood.
