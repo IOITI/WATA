@@ -389,7 +389,7 @@ def normalized(played: dict) -> dict:
     return played
 
 
-@answers("internal/admin/agent/loop", "conversations", count=6)
+@answers("internal/admin/agent/loop", "conversations", count=4)
 def conversations(draw: random.Random, count: int):
     import logging
 
