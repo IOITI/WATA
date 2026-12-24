@@ -135,8 +135,9 @@ func orNull(text string) any {
 	return text
 }
 
-func objects[T interface{ Object() *pyjson.Object }](of []T) []*pyjson.Object {
-	all := make([]*pyjson.Object, len(of))
+func objects[T interface{ Object() *pyjson.Object }](of []T) []any {
+	// A list as a file read has it: a rule just saved is read, compared and listed as one read back.
+	all := make([]any, len(of))
 	for i, one := range of {
 		all[i] = one.Object()
 	}

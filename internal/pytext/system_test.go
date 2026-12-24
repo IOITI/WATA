@@ -30,8 +30,11 @@ func TestAnErrorOfTheSystemIsSaidAsPythonSaysIt(t *testing.T) {
 	reference.Each(t, "system", func(c question) error {
 		number := numbers[c.Name]
 		want := strings.Replace(c.Text, "[Errno N]", fmt.Sprintf("[Errno %d]", int(number)), 1)
-		// As the system gives it, and as an operation on a file already open does, whose name Python does not know.
-		for _, err := range []error{number, os.NewSyscallError("connect", number), &fs.PathError{Op: "write", Path: "/x", Err: number}} {
+		errs := []error{number, os.NewSyscallError("connect", number)}
+		if number != syscall.EISDIR { // of which Python knows as it opens a file, and never later
+			errs = append(errs, &fs.PathError{Op: "write", Path: "/x", Err: number}) // whose name Python does not know
+		}
+		for _, err := range errs {
 			if kind, text := OSErrorKind(fmt.Errorf("wrapped: %w", err)); kind != c.Kind || text != want {
 				return reference.Different(c.Name, kind+": "+text, c.Kind+": "+want)
 			}
@@ -51,7 +54,7 @@ func TestAnErrorOnAFileNamesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	does := map[string]func(path, other string) error{
-		"open": func(path, _ string) error { _, err := os.Open(path); return err },
+		"open": func(path, _ string) error { _, err := os.ReadFile(path); return err },
 		"write": func(path, _ string) error {
 			_, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
 			return err

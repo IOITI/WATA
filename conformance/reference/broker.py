@@ -5,6 +5,7 @@ and logged, each at its moment.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import types
@@ -366,3 +367,27 @@ def plays(draw, count):
         if any(step["do"] == "close" for step in play["steps"]) and "queue" in play["fails"]:
             play["fails"] = []  # a sale that failed is then lost in Python, and handed over in Go: its own test holds that
         yield {"in": text(play), "want": text(played(play))}
+
+
+@answers(BROKER, "looks", count=30)
+def looks(draw, count):
+    """The waits, in nanoseconds, before each look for an order's position, by the tries that are configured."""
+    from src.trade import async_services
+
+    for tries in [None, *range(-9, 10), *(draw.randint(10, 10**6) for _ in range(count - 20))]:
+        waited = []
+        position = object.__new__(async_services.AsyncPositionService)
+        position.max_retries = 5 if tries is None else tries
+        position.get_open_positions = mock.AsyncMock(side_effect=lambda: waited.append(None) or {"Data": []})
+        position.order_service = mock.Mock(cancel_order_with_reason=mock.AsyncMock(return_value=(True, None)))
+        with mock.patch.object(async_services.asyncio, "sleep", mock.AsyncMock(side_effect=waited.append)), \
+                mock.patch.object(async_services, "logger"), contextlib.suppress(async_services.PositionNotFoundException):
+            asyncio.run(position.find_position_by_order_id_with_retry("made-up"))
+        waits, last = [], 0.0
+        for one in waited:  # a wait, then a look; the first look waits for nothing
+            if one is None:
+                waits.append(round(last * 1e9))
+                last = 0.0
+            else:
+                last = one
+        yield {"tries": tries, "waits": waits}

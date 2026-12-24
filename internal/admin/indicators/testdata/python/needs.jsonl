@@ -1,0 +1,100 @@
+{"origin": {"provider": "luxalgo", "licence": "CC BY-NC-SA 4.0"}, "want": true}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "see LuxAlgo's NOTICE"}, "want": true}
+{"origin": {"provider": "other", "licence": "Mozilla Public License 2.0"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": null}, "want": true}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "BYNC"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "CC BY-NC-SA 4.0"}, "want": true}
+{"origin": null, "want": false}
+{"origin": {"provider": null, "licence": "NonCommercial"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": "CC BY-NC-SA 4.0"}, "want": false}
+{"origin": {"provider": "other", "licence": "NC"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": null, "licence": "NonCommercial"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "Once upon"}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "BYNC"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": "Mozilla Public License 2.0"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "other", "licence": "cc by-nc 4.0"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "NC"}, "want": true}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "cc by-nc 4.0"}, "want": true}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": "CC BY-NC-SA 4.0"}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": null}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "Once upon"}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "Mozilla Public License 2.0"}, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": "see LuxAlgo's NOTICE"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "NC"}, "want": true}
+{"origin": {"provider": "luxalgo", "licence": "see LuxAlgo's NOTICE"}, "want": true}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "other", "licence": "Once upon"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "CC-BY-SA"}, "want": false}
+{"origin": {"provider": "other", "licence": "cc by-nc 4.0"}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "NC"}, "want": true}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": "luxalgo", "licence": "BYNC"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": null, "licence": "cc by-nc 4.0"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": {"provider": null, "licence": "cc by-nc 4.0"}, "want": false}
+{"origin": {"provider": null, "licence": "Mozilla Public License 2.0"}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": null, "licence": "NC"}, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": {}, "want": false}
+{"origin": {}, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "luxalgo", "licence": ""}, "want": true}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": null, "want": false}
+{"origin": {"provider": "other", "licence": "Mozilla Public License 2.0"}, "want": false}
+{"origin": null, "want": false}
