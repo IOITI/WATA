@@ -1,7 +1,7 @@
 // Command wata-shadow runs a Go service beside its live Python one, on the same server, touching nothing: no order, no
 // write in a live table, queue or folder, no word to the operator. It then says where the two differ.
 //
-//	wata-shadow run <trader|position_monitor|ta_engine|web_server>
+//	wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager>
 //	wata-shadow report [--day 2027-01-14] [--role trader]
 //	wata-shadow setup --print-sql
 package main
@@ -22,13 +22,14 @@ var roles = map[string]struct {
 	run   func(context.Context, *shadow.Beside) error
 	reads []string // the folders of the live services it reads beside the configuration's
 }{
-	"trader":           {role: shadow.Trader, run: runTrader},
-	"position_monitor": {role: shadow.Monitor, run: runMonitor},
-	"ta_engine":        {role: shadow.Engine, run: runEngine, reads: []string{rulesFolder()}},
-	"web_server":       {role: shadow.Web, run: runWeb},
+	"trader":            {role: shadow.Trader, run: runTrader},
+	"position_monitor":  {role: shadow.Monitor, run: runMonitor},
+	"ta_engine":         {role: shadow.Engine, run: runEngine, reads: []string{rulesFolder()}},
+	"web_server":        {role: shadow.Web, run: runWeb},
+	"watchlist_manager": {role: shadow.Watchlist, run: runWatchlist},
 }
 
-const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server> | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
+const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager> | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)

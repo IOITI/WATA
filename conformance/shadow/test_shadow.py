@@ -119,7 +119,8 @@ class Shadow:
 
     def start(self, role: str, config: dict, saxo, led, environment: dict | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
-        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api"}[role]
+        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api",
+                       "watchlist_manager": "wata-watchlist-manager"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
         with open(output, "wb") as written:
@@ -447,3 +448,49 @@ def test_a_difference_in_the_web_server_is_found(tmp_path, programs, queues):
     report = the_web_servers(tmp_path, programs, queues, planted=True)
     print(report)
     assert differences(report) == 3 and "shadow: {" in report, report
+
+
+def the_watchlist_managers(tmp_path, program, queues, planted: dict | None = None):
+    """Both keep turbos ready from one made-up market, and are asked which they would buy."""
+    turbos = [Turbo(211, "Long", 23000, 5.00, 5.02, underlying=INDEX), Turbo(213, "Long", 22900, 6.10, 6.13, underlying=INDEX),
+              Turbo(212, "Short", 24000, 4.50, 4.52, "WarrantOpenEndKnockOut", INDEX)]
+    with world(tmp_path, turbos, queues) as (place, saxo, running):
+        place.seal("saxo.live.app", {"app_key": KEY, "app_secret": SECRET})
+        login = Login(place)
+        login.forget()
+        login.put(saxo.login())
+        led = clock.Clock(place.folder, NOW)
+        live = place.start("watchlist_manager", runtime=Runtime("python"), environment={**saxo.environment, **led.environment}).listening()
+        running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+        until(lambda: len(saxo.references("infoprices")) == 2, 30)
+        with open(live.config, encoding="utf-8") as written:
+            config = json.load(written)
+        config["trade"]["config"]["watchlist_manager"]["service_url"] = live.url
+        config = changed_by(place, config, planted)
+        shadow = Shadow(place, program, str(tmp_path), running)
+        listen = f"127.0.0.1:{free_port()}"
+        def rows() -> list:
+            try:
+                return place.sql("SELECT what, same, live, shadow, not_why FROM shadow.compared ORDER BY what")
+            except Exception:  # the shadow has not made its table yet
+                return []
+
+        beside = shadow.start("watchlist_manager", config, saxo, led, {"WATA_SHADOW_LISTEN": listen})
+        until(lambda: beside.process.poll() is None and len(rows()) >= 2 or beside.process.poll() is not None, 60)
+        assert beside.stop()[0] == 0, beside.output()[-3000:] + beside.log[-3000:]
+        live.stop()
+        print(rows())
+        return shadow.report("watchlist_manager"), asked_to_change(saxo)
+
+
+def test_the_shadow_watchlist_manager_would_buy_the_same_turbos(tmp_path, programs, queues):
+    report, changed = the_watchlist_managers(tmp_path, programs, queues)
+    print(report)
+    assert differences(report) == 0 and "compared 2, the same 2" in report, report
+    assert changed and all("/infoprices/subscriptions" in one for one in changed), changed  # no order, session nor login
+
+
+def test_a_difference_in_the_watchlist_managers_is_found(tmp_path, programs, queues):
+    report = the_watchlist_managers(tmp_path, programs, queues, planted={"trade.config.turbo_preference.price_range.min": 6})[0]
+    print(report)
+    assert differences(report) >= 1 and "turbo 213" in report, report

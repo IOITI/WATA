@@ -5,7 +5,6 @@ package access
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
@@ -82,15 +81,7 @@ func (a *Access) account(ctx context.Context, secrets *logging.Secrets) (saxo.Ac
 // Streamed is how a service follows Saxo's stream as the configuration has it: it adds what it wants to be told, and how often
 // Saxo is to tell it.
 func (a *Access) Streamed(c *config.Config, log *slog.Logger) stream.Options {
-	seconds := func(name string, otherwise float64) time.Duration {
-		return time.Duration(c.Number("trade.config.general.streaming."+name, otherwise) * float64(time.Second))
-	}
-	return stream.Options{
-		Client: a.Client, Environment: a.Environment(), Account: a.Account, Log: log,
-		AuthoriseEvery: seconds("reauth_interval_seconds", 900),
-		RetryAfter:     seconds("reconnect_delay_seconds", 1),
-		RetryAtMost:    seconds("max_reconnect_delay_seconds", 30),
-	}
+	return stream.Configured(c, a.Client, a.Environment(), a.Account, log)
 }
 
 // Close ends the connections to Saxo, once a renewal of the login under way is written.

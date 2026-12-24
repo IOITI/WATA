@@ -37,8 +37,9 @@ var (
 	Trader = Role{Name: "trader", Log: "wata-trader-async", Tables: []string{
 		"signal_journal", "signal_alert_time", "order_request", "order_execution", "turbo_data_order", "service_heartbeat",
 	}}
-	Web    = Role{Name: "web_server", Log: "wata-api", live: true}
-	Engine = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{
+	Web       = Role{Name: "web_server", Log: "wata-api", live: true}
+	Watchlist = Role{Name: "watchlist_manager", Log: "wata-watchlist-manager", live: true}
+	Engine    = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{
 		"ta_signal", "ta_engine_state", "ta_rule_state", "ta_engine_tick", "ta_rule_run", "service_heartbeat",
 	}}
 	Monitor = Role{Name: "position_monitor", Log: "wata-position-monitor", Tables: []string{

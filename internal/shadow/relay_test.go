@@ -42,7 +42,7 @@ func TestTheRelayOnlyReadsTheLiveWebServer(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	verdicts := make(chan bool, 1)
 	r := &Relay{Live: live.URL, Shadow: shadow.Listener.Addr().String(), Token: func() (string, error) { return "t", nil },
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Compared: func(_ context.Context, _ string, same bool, _, _, _ string) { verdicts <- same }}
 	done := make(chan error)
 	go func() { done <- r.Run(ctx) }()

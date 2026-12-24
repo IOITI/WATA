@@ -45,6 +45,22 @@ func Loopback(address string) error {
 	return nil
 }
 
+// local is a client that reaches this machine's shadow, whatever the request says.
+func local(address string) http.Client {
+	return http.Client{Timeout: askedAt, Transport: &http.Transport{
+		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, address)
+		},
+	}}
+}
+
+// outward is a client to read a live service with: it is never sent elsewhere.
+func outward(within time.Duration) http.Client {
+	return http.Client{Timeout: within, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return errors.New("the live service sends nowhere else")
+	}}
+}
+
 const (
 	polledFor = 20 * time.Second
 	askedAt   = 10 * time.Second // beyond the poll's own wait
@@ -55,15 +71,7 @@ func (r *Relay) Run(ctx context.Context) error {
 	if err := Loopback(r.Shadow); err != nil {
 		return err
 	}
-	address := r.Shadow
-	r.toShadow = http.Client{Timeout: askedAt, Transport: &http.Transport{
-		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, network, address)
-		},
-	}}
-	r.toLive = http.Client{Timeout: polledFor + askedAt, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return errors.New("the live web server sends nowhere else")
-	}}
+	r.toShadow, r.toLive = local(r.Shadow), outward(polledFor+askedAt)
 	after, failing := int64(0), false
 	for ctx.Err() == nil {
 		found, err := r.live(ctx, "?after="+strconv.FormatInt(after, 10)+"&wait_ms="+strconv.FormatInt(polledFor.Milliseconds(), 10))
