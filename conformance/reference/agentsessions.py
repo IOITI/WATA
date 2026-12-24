@@ -471,7 +471,9 @@ def one_thing(rng, theme: str, definitions, index: int):
     """A call of a story about one thing: its bounds are only reached by asking it again and again."""
     named = {one["name"]: one for one in definitions}
     wanted = {"pictures": ["chart_view", "luxalgo_view"], "waits": ["backtest_wait", "pine_run"],
-              "charts": ["show_chart"], "reads": ["ops_logs", "luxalgo_tools", "luxalgo_call"]}[theme]
+              "charts": ["show_chart"], "reads": ["ops_logs", "luxalgo_tools", "luxalgo_call"],
+              "writes": ["describe_script", "set_verdict", "luxalgo_save_script", "propose_action",
+                         "propose_settings_change"]}[theme]
     offered = [name for name in wanted if name in named]
     if not offered:
         return None
@@ -480,6 +482,20 @@ def one_thing(rng, theme: str, definitions, index: int):
         return name, {"title": f"Chart {index}", "kind": "bar", "source": "made up",
                       "series": [{"key": "a", "label": "A"}], "categories": [{"label": "Mon", "a": index}]}
     arguments = fitting(rng, named[name]["input_schema"])
+    if name == "set_verdict":
+        arguments["about"] = rng.choice(["rule:0123456789ab", "day:2026-02-30", "position:42", "run:r1",
+                                         "luxalgo:squeeze-momentum"])
+    if name == "describe_script":
+        arguments = {"script_id": "0123456789ab", "how_it_works": "It buys.", "revision": 0}
+        if rng.random() < 0.6:
+            arguments["family"] = "Trend"
+            if rng.random() < 0.4:
+                del arguments["how_it_works"], arguments["revision"]
+        if rng.random() < 0.2 and "how_it_works" in arguments:
+            arguments["how_it_works"] = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789"
+    if name == "chart_view" and "luxalgo_view" in offered:
+        name = rng.choice(["chart_view", "chart_view", "chart_view", "luxalgo_view"])
+        arguments = fitting(rng, named[name]["input_schema"])
     if name in ("chart_view", "luxalgo_view") and "picture" in named[name]["input_schema"]["properties"]:
         arguments["picture"] = rng.choice([True, True, False])
         if rng.random() < 0.4:
@@ -504,6 +520,17 @@ def themed(rng, theme: str, name: str, replies: dict) -> dict:
         else:
             replies["mcp"] = [{"text": dumps({"state": "running", "job": "j1"})}]
             replies["job"] = [{"running": True}, job_reply(rng), {"answer": "done"}]
+    if theme == "writes":
+        refused = {"refuse": [rng.choice(["NotFound", "Invalid", "NotPossible"]), "é is refused"]}
+        replies["script"] = [{"name": "Trend é"}]
+        replies["family"] = [rng.choice([{"family": "Trend"}, {"family": "Trend"}, refused])]
+        replies["how"] = [rng.choice([{"revision": 1}, refused])]
+        replies["source"] = [{"value": {"slug": "squeeze-momentum", "name": "Squeeze", "source": "//@version=6",
+                                        "licence": "CC BY-NC-SA 4.0", "owner": "LuxAlgo"}}]
+        replies["keep"] = [rng.choice([{"value": {"provider": "luxalgo"}}, {"raise": "no"}])]
+        replies["mcp"] = [rng.choice([{"text": dumps({"saved": True, "id": "e1", "name": "n", "version": 1})},
+                                      {"text": dumps({"saved": False})}, {"text": "taken", "error": True}])]
+        replies["indicator"] = [rng.choice([{"value": {"slug": "a"}}, {"value": None}, {"raise": "no answer"}])]
     if theme == "reads":
         if name == "ops_logs":
             entries = [{"timestamp": f"2026-10-12 09:29:{n % 60:02d},000", "level": "INFO", "message": "é" + "x" * 900}
@@ -605,8 +632,8 @@ def checked_hypotheses(arguments) -> list:
 
 @answers(PACKAGE, "sessions", count=6, image=True)
 def sessions(rng, count):
-    themes = ["", "pictures", "waits", "charts", "reads", ""]
+    themes = ["", "pictures", "waits", "charts", "reads", "writes"]
     for number in range(count):
         theme = themes[number % len(themes)]
         state = {flag: bool(theme) or rng.random() < 0.85 for flag in (*FLAGS, "backtests", "rules")}
-        yield play(rng, state, 12, theme)
+        yield play(rng, state, 14 if theme == "pictures" else 12, theme)

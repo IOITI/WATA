@@ -181,7 +181,7 @@ def error_kind(e) -> str:
 
 
 NAMES = ["Kernel", "Breakout", "Été VWAP", "straße", "STRASSE", "  spaced   out ", "x" * 81, "x" * 80, "", " "]
-BARS = ["1", "5", "45S", "90S", "R60", "r6", "R0", "R²", "R", "1440", "2000", " 5 ", 5, "", None, "R99999999999999"]
+BARS = ["1", "5", "45S", "90S", "R60", "r6", "R0", "R²", "R₁", "R⁰", "R", "1440", "2000", " 5 ", 5, "", None, "R99999999999999"]
 ASSETS = ["capital/US100", "capital/GOLD", "saxo/1", "capital/", "US100", "capital/a b", None]
 ALERTS = [{"Long": "long", "Short": "short"}, {"Long": "ignore"}, {"Exit": "close-position"}, {}, {"Long": "nope"},
           {"": "long"}, {"Long": "long", "Short": "message"}]
@@ -247,7 +247,7 @@ def a_step(rng, ids, made: list):
     some = lambda: rng.choice(proposals) if proposals else "p00000000"  # noqa: E731
     any_script = lambda right: maybe(rng, right, *scripts, "000000000000", "bad")  # noqa: E731
     of = lambda kind: [f"$P{n + 1}" for n, one in enumerate(made) if one == kind]  # noqa: E731
-    runs = lambda: maybe(rng, rng.choice([["run1"], ["run1", "run2", "run1"]]), [], ["none"], ["queued"], ["bare"])  # noqa: E731
+    runs = lambda: maybe(rng, rng.choice([["run1"], ["run1", "run2", "run1"], ["run1", "run1", "run2"]]), [], ["none"], ["queued"], ["bare"])  # noqa: E731
     kind = rng.choice(["script_change", "rule_change", "settings", "new_script", "new_rule", "action",
                        "apply", "apply", "apply", "dismiss", "into_editor", "pending_settings", "pending_action",
                        "settings_saved", "action_applied", "config", "save", "mode", "wait", "carried", "testable"])
@@ -369,10 +369,16 @@ RUNS = {
 }
 
 
-@answers(PACKAGE, "stories", count=8)
+@answers(PACKAGE, "stories", count=7)
 def stories(rng, count):
-    for _ in range(count):
+    for number in range(count):
         steps, ids = world(rng)
+        if number == 0:
+            # Every way of writing bars, one after the other.
+            steps += [("new_rule", {"name": f"Bars {index}", "asset": "capital/US100", "indice": "us100",
+                                    "script_id": ids["kernel"], "bars": bars, "alerts": {"Long": "long"},
+                                    "title": "t", "rationale": "r", "runs": ["run1"]})
+                      for index, bars in enumerate(BARS)]
         config = None if rng.random() < 0.05 else configuration(rng)
         backtests = rng.random() > 0.08
         with tempfile.TemporaryDirectory() as folder:
