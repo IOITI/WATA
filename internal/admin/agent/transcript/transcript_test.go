@@ -54,3 +54,39 @@ func TestTheThinkingWrittenIsThatOfTheModelsRead(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// A study that waits says how far it is and the request waits with it; a call still running when the request ends was cut
+// short, and is never shown running.
+func TestAWaitingStepAndACallCutShortAreSaidSo(t *testing.T) {
+	activity := []*pyjson.Object{
+		pyjson.Obj("request", int64(0), "event", "started", "at", "2026-10-13T07:00:00Z"),
+		pyjson.Obj("request", int64(0), "event", "tool", "id", "t1", "tool", "pine_run", "at", "2026-10-13T07:00:01Z"),
+		pyjson.Obj("request", int64(0), "event", "waiting", "id", "t1", "detail", "day 2 of 3"),
+	}
+	shown := func() (status any, step *pyjson.Object) {
+		asked := Project(pyjson.Obj("id", "c"), activity, &pyjson.Object{}, nil).Objects("requests")[0]
+		return asked.Get("status"), asked.Objects("steps")[0]
+	}
+	if status, step := shown(); status != "waiting" || step.Get("progress") != "day 2 of 3" || step.Get("state") != "running" {
+		t.Error(status, step)
+	}
+	activity = append(activity, pyjson.Obj("request", int64(0), "event", "ended", "status", "stopped", "at", "2026-10-13T07:00:09Z"))
+	if status, step := shown(); status != "stopped" || step.Get("state") != "cancelled" {
+		t.Error(status, step)
+	}
+}
+
+// Files count apart from what was asked and what the tools answered, and what was not counted is an empty list.
+func TestTheContextViewCountsTheFilesApart(t *testing.T) {
+	found := ContextView(View{Model: "m", Counted: pyjson.Obj("conversation", int64(1000), "thinking", int64(100), "files", int64(300)),
+		Base: pyjson.Obj("system", int64(10), "tools", int64(20)), Composition: pyjson.Obj("asked", int64(1), "results", int64(1)), Files: 2})
+	for _, part := range found.Objects("parts") {
+		if part.Get("id") == "files" {
+			if part.Get("tokens") != int64(300) || part.Get("count") != 2 {
+				t.Error(part)
+			}
+			return
+		}
+	}
+	t.Error("no files", string(pyjson.MustMarshal(found, pyjson.Style{})))
+}
