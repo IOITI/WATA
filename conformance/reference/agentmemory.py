@@ -205,6 +205,7 @@ def lives(draw, count):
                 if asked["step"] == "cut" and not os.path.isdir(root):
                     continue
                 at = clock[0]
+                heard.taken()  # what reading the store to draw the step warned
                 said = outcome(lambda: play(store, asked))
                 steps.append({"at": at, "asked": asked, **said, "warned": heard.taken(), "files": files_of(root, FILES, False)})
             yield {"steps": steps, "files": files_of(root, FILES, True)}
