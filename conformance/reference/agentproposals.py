@@ -274,6 +274,14 @@ def a_step(rng, ids, made: list):
                     ("nothing", 1), ("cooldown_minutes", 0), ("stoploss_percent", "x"), ("stoploss_percent", -900)]
         changes = [{"setting": name, "value": value}
                    for name, value in rng.sample(settings, rng.choice([1, 1, 2, 3, 0]))]
+        if rng.random() < 0.4:
+            # The ends of what a run takes, which config.json may not; and what the live value may be.
+            from src.backtest.settings import FIELDS
+
+            changes = [{"setting": field.name, "value": rng.choice([field.least, field.most, 1, 8, 21, True, False])}
+                       for field in rng.sample([field for field in FIELDS if field.source], rng.choice([1, 2]))]
+        if rng.random() < 0.1:
+            changes = [{"setting": "trading_start_hour", "value": 8}] * rng.choice([1, 2])
         return kind, words(rng, {"changes": changes, "runs": runs()})
     if kind == "new_script":
         arguments = {"from_script_id": any_script(ids["mine"]), "from_version": maybe(rng, 1, 2, "1", 0),

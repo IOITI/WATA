@@ -141,14 +141,24 @@ type Config struct {
 	Actions bool
 	// Runs, Rules and Scripts are what a verdict or a How it works is about; Details writes the latter.
 	Runs    Runs
-	Rules   *pine.Rules
-	Scripts *pine.Scripts
+	Rules   Rules
+	Scripts Scripts
 	Details Details
 	// Hypothesis checks a hypothesis a task leaves, as the research queue checks one.
 	Hypothesis func(fields *pyjson.Object, today pytime.Date) (*pyjson.Object, error)
 	// Redact is the admin's cleaning of secrets.
 	Redact func(string) string
 	Now    func() time.Time
+}
+
+// Rules are the signal rules as a verdict asks for one (pine.Rules).
+type Rules interface {
+	Rule(id string) (pine.Rule, error)
+}
+
+// Scripts are the Pine scripts as a How it works asks for one (pine.Scripts).
+type Scripts interface {
+	Script(id string) (pine.Script, error)
 }
 
 // Details writes what the Indicators pages say of a script beside its code.
