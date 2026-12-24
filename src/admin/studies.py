@@ -18,6 +18,7 @@ import json
 import os
 import secrets
 import time
+from typing import Callable
 
 from src.admin.errors import NotPossible
 from src.admin.processes import launch, tail
@@ -56,6 +57,11 @@ class StudyService:
         # When each study of the last hour ended, and how long it took.
         self._spent: collections.deque = collections.deque()
         self._process = None
+        # Told of each study that was answered, its files still there: (its command, the seconds it took).
+        self._answered: list[Callable[[list[str], float], None]] = []
+
+    def on_answered(self, hook: Callable[[list[str], float], None]) -> None:
+        self._answered.append(hook)
 
     def _ending(self, kills_before: int | None) -> str:
         """How the study's child ended, and the memory then: why a study gave no answer."""
@@ -119,12 +125,13 @@ class StudyService:
         started = self._clock()
         kills_before = self._kills()
         try:
-            self._process = await self._launcher([
+            command = [
                 "src.research.study", mode, "--request", request_path, "--out", out_path,
                 "--memory-mb", str(self.memory_mb), "--timeout", str(self.timeout_seconds), "--node", self._node,
                 "--root", self._ta_root, "--prices", self._prices_root, "--signal-cache", self._signal_cache,
                 "--data", self._data,
-            ], log_path)
+            ]
+            self._process = await self._launcher(command, log_path)
             try:
                 await asyncio.wait_for(self._process.wait(), self.timeout_seconds + GRACE_SECONDS)
             except TimeoutError:
@@ -136,10 +143,13 @@ class StudyService:
                 raise
             try:
                 with open(out_path, encoding="utf-8") as out_file:
-                    return json.load(out_file)
+                    answer = json.load(out_file)
             except (OSError, ValueError):
                 said = " | ".join(tail(log_path, 3)) or "nothing"
                 raise NotPossible(f"The study gave no answer: {self._ending(kills_before)} ({said})") from None
+            for hook in self._answered:
+                hook(command, self._clock() - started)
+            return answer
         finally:
             self._process = None
             self._spent.append((self._clock(), self._clock() - started))

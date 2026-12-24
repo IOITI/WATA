@@ -102,8 +102,8 @@ DATA = {
 EVERY_CONTAINER = ("src/start_python_script.sh",)
 # The Go programs of a release and what each is made of, built beside src/ (internal/tools/programs).
 GO_MANIFEST = "bin/manifest.json"
-# The Go programs a service starts itself, by role: the admin's backtests and studies.
-CHILDREN = {"admin": ("wata-backtest", "wata-study")}
+# The Go programs a service starts itself, by role: the admin's backtests, their made-up turbos, its studies and downloads.
+CHILDREN = {"admin": ("wata-backtest", "wata-dukascopy", "wata-study", "wata-turbo-model")}
 # Kept under src/ and read by nothing.
 UNREAD = ("src/saxo_authen/README.md", "src/saxo_authen/img.png")
 

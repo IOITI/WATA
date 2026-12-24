@@ -86,12 +86,17 @@ def recreated(docker) -> list[str]:
     return [call[2][-1] for call in docker.calls if call[0] == "compose" and call[2][:1] == ("up",)]
 
 
+def read_again(host, image: str) -> None:
+    """As another image: what one is made of is read once."""
+    for kept in pathlib.Path(host.layout.manifests).glob(image.removeprefix("sha256:")[:12] + "*"):
+        kept.unlink()
+
+
 def in_go(host, container: str, *images, **files) -> None:
     """The images given one more thing: a Go program of the container's service, made of these files."""
     docker, files = host.docker, files or {"cmd/wata/main.go": "g1"}
     for image in images:
-        for kept in pathlib.Path(host.layout.manifests).glob(image.removeprefix("sha256:")[:12] + "*"):
-            kept.unlink()  # as another image: what one is made of is read once
+        read_again(host, image)
         found = docker.manifests[image]
         found["files"].update(files)
         found["platform"].update(go="go1.27.5", go_digest="gp")
@@ -987,8 +992,9 @@ def test_a_fix_made_in_both_languages_moves_the_containers_of_both_together(serv
 
 def test_the_admin_waits_for_its_children_in_go_too(server):
     host, docker, clock, _ = server
-    # The programs its manifest gives it are the ones its guards look for.
-    assert {f"/bin/{name}" for name in manifests.CHILDREN["admin"]} == {name for name in BACKTESTS + STUDIES if "/bin/" in name}
+    # The programs its manifest gives it are the ones its guards look for; a download goes on where it was cut.
+    children = {f"/bin/{name}" for name in manifests.CHILDREN["admin"]}
+    assert children - {"/bin/wata-dukascopy"} == {name for name in BACKTESTS + STUDIES if "/bin/" in name}
     market(clock, False)
     docker.top["admin1"] = ["/app/bin/wata-admin", "/app/bin/wata-backtest --run x"]
     assert "backtest" in {step.container: step for step in host.plan()[1]}["admin1"].held
@@ -1003,6 +1009,64 @@ def test_five_changes_of_language_do_not_take_the_place_of_the_applies_a_rollbac
     for language in ("go", "python") * 3:
         assert host.runtime("ta_engine1", language, dump=False)["steps"][0]["state"] == READY
     assert "rollback" in host.kept_releases(keep=0)[OLD]["why"]
+
+
+def with_backtests(host, *images) -> None:
+    """Images whose admin holds the Go program of the backtests."""
+    for image in images:
+        read_again(host, image)
+        host.docker.manifests[image]["containers"]["admin1"]["files"].append("cmd/wata-backtest/main.go")
+
+
+def test_the_backtests_have_a_language_of_their_own_which_the_admin_reads_as_it_starts(server):
+    host, docker, clock, out = server
+    market(clock, False)
+    with pytest.raises(DeployError, match="holds no Go program to make backtests with"):
+        host.runtime("backtests", "both")
+    with_backtests(host, OLD_ID, NEW_ID)
+    before = read_pins(host.layout.pins)
+    step, = host.runtime("backtests", "both")["steps"]
+    # The admin alone, on the image and in the language it had: what waits for the newest release still waits.
+    assert (step["container"], step["state"], step["before"], step["after"]) == ("admin1", READY, *[f"wata-base:{OLD}"] * 2)
+    assert (step["backtests_before"], step["backtests_after"]) == ("python", "both") and "runtime_after" not in step
+    assert recreated(docker) == ["admin1"] and host.runtimes()["admin1"] == "python"
+    assert read_pins(host.layout.pins) == {**before, "WATA_RUNTIME_BACKTESTS": "both"}
+    assert outcome_said(host.history()[-1]).splitlines()[0] == (
+        f"🚀 WATA: the backtests moved from Python to Python and Go, on {OLD}, by watadeploy")
+    assert cli.main(["runtime"], host=host) == 0 and out[-1] == "backtests: both"
+
+    assert host.runtime("backtests", "both") == {"steps": []} and recreated(docker) == ["admin1"]
+    # An apply leaves it, and so does a rollback.
+    host.apply(["admin1"])
+    assert read_pins(host.layout.pins)["WATA_RUNTIME_BACKTESTS"] == "both"
+    host.rollback()
+    assert cli.main(["runtime", "backtests", "python"], host=host) == 0
+    assert "WATA_RUNTIME_BACKTESTS" not in read_pins(host.layout.pins)
+
+
+def test_the_backtests_change_of_language_is_held_back_and_undone_as_the_others_are(server):
+    host, docker, clock, _ = server
+    with_backtests(host, OLD_ID)
+    market(clock, False)
+    docker.top["admin1"].append("/app/bin/wata-turbo-model calibrate --from 2027-01-04")
+    with pytest.raises(DeployError, match="admin1 is held back: .*backtest"):
+        host.runtime("backtests", "go")
+    # One the admin only compares is nobody's: it is made again later.
+    docker.top["admin1"][-1] = "python -u -m src.backtest.run --run /app/var/lib/backtests/_go/work/python"
+    docker.top["admin1"].append("/app/bin/wata-study view --request /app/var/lib/backtests/_go/waiting/study-1-1/request.json")
+    pins = read_pins(host.layout.pins)
+    docker.mute.add("admin1")
+    step, = host.runtime("backtests", "go")["steps"]
+    assert step["state"] == "not_ready" and read_pins(host.layout.pins)["WATA_RUNTIME_BACKTESTS"] == "go"
+    docker.mute.clear()
+    host.runtime("backtests", "python")
+    docker.crash.add(("admin1", "python"))
+    step, = host.runtime("backtests", "go")["steps"]
+    assert step["state"] == ROLLED_BACK and read_pins(host.layout.pins) == pins
+    with pytest.raises(DeployError, match="Not a language of the backtests: rust"):
+        host.runtime("backtests", "rust")
+    with pytest.raises(DeployError, match="Not a language of WATA's: both"):
+        host.runtime("trader1", "both")
 
 
 def test_watadeploy_runtime_says_the_languages_and_changes_one(server):
