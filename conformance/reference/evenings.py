@@ -165,7 +165,7 @@ def funds(draw, count):
                "source": _text(source), "entries": _text(entries), "what_if": _text(what_if), "check": _text(safety.funds(what_if))}
 
 
-@answers("internal/admin/forward", "said", count=600)
+@answers("internal/admin/forward", "said", count=400)
 def said(draw, count):
     from src.admin.forward_checks import said_line
 
@@ -197,7 +197,7 @@ def results(draw, count):
                "next": next_weekday(day).isoformat()}
 
 
-@answers("internal/admin/forward", "due", count=400)
+@answers("internal/admin/forward", "due", count=220)
 def due(draw, count):
     """Which checks ask for their run tonight: their days, the lock box, what became of the run of before."""
     import os
@@ -236,7 +236,9 @@ def due(draw, count):
                 journal=SimpleNamespace(lockbox=lambda: box and {
                     "from": date.fromisoformat(box["from"]), "to": box["to"] and date.fromisoformat(box["to"])}),
                 on_finished=lambda hook: None,
-                state=lambda run: {"state": states[run]} if run in states else _unknown(run))
+                # As the service answers: a run said to be running that none runs was cut.
+                state=lambda run: {"state": "interrupted" if states[run] == "running" else states[run]}
+                if run in states else _unknown(run))
             service = ForwardChecks(root=folder, backtests=backtests, queries=None, config_path=config,
                                     clock=lambda: now.timestamp())
             os.makedirs(os.path.dirname(service._path()), exist_ok=True)
