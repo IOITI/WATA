@@ -110,6 +110,7 @@ class Front:
 
     def close(self) -> None:
         self.writable(True)
+        self.service.stop()  # killed, it would leave its stand-in behind
         self.place.close()
         if self.role:
             self.place.sql(f'DROP ROLE "{self.role}"')
