@@ -183,6 +183,9 @@ func New(agentPath string, now func() time.Time) *Queue {
 	}}
 }
 
+// Numbered has new hypotheses take their ids from id: for tests, where they are told apart.
+func (q *Queue) Numbered(id func() string) { q.id = id }
+
 func (q *Queue) stamp(before time.Duration) string {
 	return q.now().Add(-before).UTC().Format(pytime.Zulu)
 }

@@ -147,12 +147,13 @@ type Store struct {
 	path string
 	now  func() time.Time
 	id   func() string // a new routine's
+	keep int           // of each routine's last runs
 	mu   sync.Mutex    // held by every change
 }
 
 // NewStore is the routines of the agent's folder.
 func NewStore(agentPath string, now func() time.Time) *Store {
-	return &Store{path: filepath.Join(agentPath, file), now: now, id: func() string {
+	return &Store{path: filepath.Join(agentPath, file), now: now, keep: keptRuns, id: func() string {
 		drawn := make([]byte, 4)
 		_, _ = rand.Read(drawn) // never fails
 		return "r" + hex.EncodeToString(drawn)
@@ -281,7 +282,7 @@ func (s *Store) Ran(id string, run *pyjson.Object) error {
 			return nil, nil, err
 		}
 		runs := append([]any{run}, routine.List("runs")...)
-		routine.Set("runs", runs[:min(len(runs), keptRuns)])
+		routine.Set("runs", runs[:min(len(runs), s.keep)])
 		return routines, nil, nil
 	})
 	return err
