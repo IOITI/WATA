@@ -22,13 +22,13 @@ import (
 
 // notYet are the routes that are still Python's alone, by how they begin.
 var notYet = []string{
-	"/api/agent", "/api/backtests", "/api/edge-watch", "/api/luxalgo", "/api/market-days", "/api/mcp",
+	"/api/agent", "/api/backtests", "/api/edge-watch", "/api/market-days", "/api/mcp",
 	"/api/research", "/api/system/",
 	"/api/ta/rules/{rule_id}/live-check", "/api/ta/rules/{rule_id}/protections",
 }
 
 // unsaid are those that Python leaves out of what it says of itself.
-var unsaid = []string{"GET /api/healthz", "GET /api/saxo/callback", "GET /assets/{path:path}", "GET /{path:path}"}
+var unsaid = []string{"GET /api/healthz", "GET /api/luxalgo/callback", "GET /api/saxo/callback", "GET /assets/{path:path}", "GET /{path:path}"}
 
 // made is a console on the example's configuration, in a folder of its own, with nothing of WATA around it.
 func made(t *testing.T, change func(c *pyjson.Object)) (*console, http.Handler) {

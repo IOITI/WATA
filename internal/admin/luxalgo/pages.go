@@ -28,6 +28,14 @@ var families = []string{"trend", "momentum", "volatility", "volume-orderflow", "
 	"elliott-harmonics", "patterns", "levels", "statistics", "machine-learning", "time-seasonality", "sentiment-breadth",
 	"risk-exits", "meta-composition", "validation"}
 
+// SummariesOf is what the rule checks say, as Knowledge reads it.
+func SummariesOf(checks *rulechecks.Checks) Summaries { return summaries{checks} }
+
+type summaries struct{ checks *rulechecks.Checks }
+
+func (s summaries) Slugs() []string                    { return s.checks.Store.LuxAlgoSlugs() }
+func (s summaries) Summary(slug string) *pyjson.Object { return s.checks.LuxAlgoSummary(slug) }
+
 // Pages are the routes of the LuxAlgo Library. LuxAlgo, SignIn and Checker are nil while its tools are switched off.
 type Pages struct {
 	LuxAlgo   *Client
@@ -288,7 +296,7 @@ func (p *Pages) wholeSource(ctx context.Context, slug string) (*pyjson.Object, e
 type taking struct {
 	bySlug
 	Body struct {
-		Name *string `json:"name" max_length:"160"`
+		Name *string `json:"name" max_length:"80"`
 	} `body:"json"`
 }
 
