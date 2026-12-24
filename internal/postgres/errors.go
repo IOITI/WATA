@@ -21,10 +21,12 @@ type failure struct {
 func (e *failure) Error() string { return e.words }
 func (e *failure) Unwrap() error { return e.cause }
 
-// Failed says whether an error is the database's, and no fault of who asked.
+// Failed says whether an error is the database's, and no fault of who asked. One cut because whoever asked was told to stop
+// is not: Python's CancelledError goes past every "except", and nothing is then put in the answer's place nor written down.
+// One whose time ran out is.
 func Failed(err error) bool {
 	_, is := errors.AsType[*failure](err)
-	return is
+	return is && !errors.Is(err, context.Canceled)
 }
 
 // stopped is the SQLSTATE of a command that the server was asked to stop.

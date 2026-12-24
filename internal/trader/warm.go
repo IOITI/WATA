@@ -51,7 +51,7 @@ func (t *trader) readyOnce(ctx context.Context) {
 		}
 	}
 	if t.settings.entry.Guard.On() {
-		if _, err := t.checks.guard.watch(ctx, t.lastWorth()); err != nil {
+		if _, err := t.checks.guard.watch(ctx, t.lastWorth()); err != nil && ctx.Err() == nil {
 			t.log.Error("The account guard could not be checked: " + err.Error())
 		}
 	}
