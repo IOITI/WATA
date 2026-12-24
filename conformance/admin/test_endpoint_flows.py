@@ -46,11 +46,26 @@ def test_a_script_is_studied_and_kept(bench):
     call(bench, "pine_compare", {**on, "alerts": ALERTS, "rows": 5})
     call(bench, "chart_view", {"day": DAY, "asset": "capital/US100", "script_id": "<script>"})
     call(bench, "pine_rule_check", {"script_id": "<script>"})
+    # A second version, the first still read; the list narrowed; one script or a source, never both nor neither.
+    call(bench, "pine_save", {"source": SCRIPT + "// two\n", "script_id": "<script>"}, refused=False)
+    call(bench, "pine_get", {"script_id": "<script>", "version": 1})
+    call(bench, "pine_list", {"family": "nothing"})
+    call(bench, "pine_list", {"made_by": "claude", "kind": "indicator"})
+    call(bench, "pine_list", {"kind": "study"}, refused=True)
+    call(bench, "pine_run", {**on, "source": SCRIPT}, refused=True)
+    call(bench, "pine_signals", {"asset": "capital/US100", "start_day": DAY, "alerts": ALERTS}, refused=True)
+    call(bench, "pine_signals", {**on, "alerts": ALERTS, "history_days": 0, "alert_calls": "message"})
+    call(bench, "pine_compare", {**on, "alerts": ALERTS, "rows": 2, "tolerance_seconds": 1})
+    call(bench, "pine_compare", {**on, "alerts": ALERTS, "rows": 400, "tolerance_seconds": 3601})
+    call(bench, "chart_view", {"day": DAY, "asset": "capital/US100", "source": SCRIPT, "start": "09:30", "end": "11:00",
+                               "picture": False})
 
 
 def test_what_was_recorded_is_read(bench):
     call(bench, "status", {})
     call(bench, "data_assets", {})
+    for provider in ("saxo", "capital", "dukascopy", "nothing"):
+        call(bench, "data_assets", {"provider": provider})
     call(bench, "data_coverage", {"start_day": BEFORE, "end_day": DAY})
     call(bench, "data_bars", {"asset": "capital/US100", "start_day": DAY, "interval": 300})
     call(bench, "data_bars", {"asset": "capital/US100", "start_day": DAY, "interval": 300, "format": "csv"})
