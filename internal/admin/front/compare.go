@@ -196,7 +196,7 @@ func (c *comparing) against(ctx context.Context, one asked, python []byte) (part
 	case ours.over:
 		return parting{"", "the Go's answer is too long"}, true, took
 	}
-	found, parts := differ(python, ours.body.Bytes(), one.read.leftOut())
+	found, parts := differ(python, ours.body.Bytes(), one.read.out)
 	return found, parts, took
 }
 

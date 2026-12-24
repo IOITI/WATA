@@ -1,7 +1,6 @@
 package front
 
 import (
-	"slices"
 	"strings"
 )
 
@@ -14,8 +13,12 @@ type read struct {
 	out []field
 }
 
-// field is one left out: its way from the answer's top, the names apart by dots, "*" for any of them; and why.
-type field struct{ path, why string }
+// field is one left out: its way from the answer's top, the names apart by dots, "*" for any of them; and why. One that
+// is near is still compared, two moments or two numbers of seconds being alike within a minute: what counts up to now.
+type field struct {
+	path, why string
+	near      bool
+}
 
 // The reasons a read is not compared.
 const (
@@ -32,6 +35,12 @@ const (
 
 // reads are every GET of the console's API, in the one place that says what is compared. One that is not here is not
 // asked of the Go console at all, and a test holds this list to the console's routes.
+// untilNow are the last gap of a recording that is still going on, which ends at the moment it is read.
+func untilNow(gaps string) []field {
+	const why = "a gap still open ends at the moment it is read"
+	return []field{{path: gaps + ".*.end", why: why, near: true}, {path: gaps + ".*.seconds", why: why, near: true}}
+}
+
 var reads = []read{
 	{path: "/api/healthz"},
 	{path: "/api/backtests"},
@@ -105,7 +114,7 @@ var reads = []read{
 	{path: "/api/execution-timing"},
 	{path: "/api/audit"},
 	{path: "/api/data/providers"},
-	{path: "/api/data/providers/{provider}"},
+	{path: "/api/data/providers/{provider}", out: untilNow("gaps_today")},
 	{path: "/api/data/providers/saxo/config"},
 	{path: "/api/data/providers/capital/config"},
 	{path: "/api/data/providers/saxo/availability"},
@@ -115,7 +124,7 @@ var reads = []read{
 	{path: "/api/data/assets/{provider}/{key}"},
 	{path: "/api/data/assets/{provider}/{key}/bars"},
 	{path: "/api/data/assets/{provider}/{key}/range-bars"},
-	{path: "/api/data/assets/{provider}/{key}/context"},
+	{path: "/api/data/assets/{provider}/{key}/context", out: untilNow("gaps")},
 	{path: "/api/data/assets/{provider}/{key}/statistics"},
 	{path: "/api/data/assets/{provider}/{key}/volume"},
 	{path: "/api/research/experiments"},
@@ -207,13 +216,4 @@ func fits(pattern, asked []string) (named int, is bool) {
 		}
 	}
 	return named, len(pattern) == len(asked)
-}
-
-// leftOut are the fields a read leaves out.
-func (r read) leftOut() []string {
-	paths := make([]string, len(r.out))
-	for i, one := range r.out {
-		paths[i] = one.path
-	}
-	return slices.Clip(paths)
 }
