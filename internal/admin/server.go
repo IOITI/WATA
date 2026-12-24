@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -73,7 +74,7 @@ func refusalOf(err error, log *slog.Logger) *web.Refusal {
 			return web.Refuse(http.StatusBadGateway, fmt.Sprintf("Service unavailable (%s)", refused.Said))
 		}
 	}
-	if postgres.Failed(err) {
+	if postgres.Failed(err) || errors.Is(err, context.Canceled) { // the second is a reader who left
 		return web.Refuse(http.StatusServiceUnavailable, "The database is unavailable")
 	}
 	return nil
