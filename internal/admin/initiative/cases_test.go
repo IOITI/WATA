@@ -1,13 +1,17 @@
 package initiative
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/teller"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/research/experiments"
 )
 
 const paris = `{"trade": {"rules": [{"rule_type": "market_hours", "rule_config": {"trading_start_hour": 9, "trading_end_hour": 21}}]}}`
@@ -79,5 +83,45 @@ func TestABriefingIsWrittenFromItsMinutesBeforeUntilAnHourAfter(t *testing.T) {
 		if _, _, got, err := window(config.(*pyjson.Object), start.Add(c.from), 30); err != nil || got != c.want {
 			t.Errorf("%v from the start: %v, %v", c.from, got, err)
 		}
+	}
+}
+
+// The journal's own review holds another back, whatever this admin's files remember.
+func TestAReviewedConclusionIsNotAskedAgain(t *testing.T) {
+	at := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC) // a Saturday
+	jobs, asked := made(t, &at)
+	jobs.Settings.Skeptic.On = true
+	journal := experiments.Open(filepath.Join(jobs.Folder, "journal.jsonl"), filepath.Join(jobs.Folder, "lockbox.json"), jobs.Now)
+	opened, err := journal.New(experiments.Opening{Title: "A stop", Hypothesis: "Tighter is better", Family: "stops"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := opened.Text("experiment")
+	if _, err := journal.Conclude(id, "kept", "It held.", "r1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := journal.RecordReview(id, "c0", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	skeptic := NewSkeptic(jobs, journal, func(*pyjson.Object) string { return "review" }, slog.New(slog.DiscardHandler))
+
+	if got, err := skeptic.CatchUp(t.Context()); err != nil || got != "" || len(asked.asked) != 0 {
+		t.Error(got, err, asked.asked)
+	}
+}
+
+func TestADebriefIsNotToldWhileTellingItIsOff(t *testing.T) {
+	at := time.Date(2026, 12, 1, 22, 0, 0, 0, time.UTC)
+	jobs, asked := made(t, &at)
+	jobs.Settings.Debrief.On = true
+	jobs.Teller = teller.New(filepath.Join(jobs.Folder, "told"), nil, jobs.Now, func(s string) string { return s },
+		slog.New(slog.DiscardHandler))
+	debrief := NewDebrief(jobs, "debrief", func(context.Context, pytime.Date) (bool, error) { return false, nil },
+		slog.New(slog.DiscardHandler))
+
+	entry, err := debrief.CatchUp(t.Context())
+
+	if err != nil || len(asked.asked) != 1 || entry.Get("said") != true || len(jobs.Teller.Notes()) != 0 {
+		t.Error(entry, err, jobs.Teller.Notes())
 	}
 }
