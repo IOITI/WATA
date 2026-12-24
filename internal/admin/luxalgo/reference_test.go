@@ -2,7 +2,6 @@ package luxalgo
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -38,15 +37,6 @@ func object(t *testing.T, text string) *pyjson.Object {
 // written is a value as json.dumps(value, ensure_ascii=False) writes it.
 func written(value any) string {
 	return string(pyjson.MustMarshal(value, pyjson.Style{Unicode: true}))
-}
-
-// same says whether Go's answer is Python's, a value of any shape.
-func same(t *testing.T, asked string, got any, want json.RawMessage) error {
-	t.Helper()
-	if expected := written(read(t, string(want))); written(got) != expected {
-		return reference.Different(asked, written(got), expected)
-	}
-	return nil
 }
 
 // outcome is what a call gave, as the questions say it.

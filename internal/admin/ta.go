@@ -70,6 +70,7 @@ func (c *console) technicalAnalysis() {
 		DB:      c.reader, Zone: c.Zone, Log: c.as("routers.ta"),
 	}
 	c.add(c.rules)
+	c.monitor = monitor
 	c.add(monitor)
 }
 

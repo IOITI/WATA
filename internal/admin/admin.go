@@ -21,11 +21,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/agent/claude"
+	"github.com/IOITI/wata/internal/admin/agent/conversations"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/health"
@@ -37,10 +40,13 @@ import (
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/releases"
+	"github.com/IOITI/wata/internal/admin/restarts"
 	"github.com/IOITI/wata/internal/admin/services"
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
+	"github.com/IOITI/wata/internal/admin/trading"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -96,14 +102,22 @@ type console struct {
 	nightly        *nightly.Backtests
 	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	guards         *restarts.Guards  // what holds a restart back, and a deploy
+	releases       *releases.Releases
+	releasePages   *releases.Pages
+	plans          *restarts.Plans
+	agent          *conversations.Agent // nil while it is off
 	library        *luxalgo.Pages
+	dashboard      *trading.Pages
+	monitor        *enginemonitor.Pages
+	claude         *claude.Provider // the Claude API, made at its first use
+	forward        *forward.Checks
 
 	memory *memory.Store       // the AI agent's, which Claude reads and writes too
 	market *marketdays.Service // the Market days
 	checks *rulechecks.Checks  // the rule checks
 	watch  *edgeguard.Watch    // Edge Watch
 	live   *livechecks.Checks  // the live check
-	ahead  *forward.Checks     // the forward checks
 	tokens *mcptokens.Store    // what opens /mcp
 	pause  *endpoint.Pause     // the operator's switch of /mcp
 	calls  *endpoint.Calls     // what was asked of /mcp
@@ -174,6 +188,8 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.storage()
+	one.restarting()
+	one.releasing()
 	one.researchFiles()
 	one.acting()
 	one.configuration()
@@ -184,7 +200,9 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.evenings()
 	one.marketDays()
 	one.claudes()
-	one.agentPages()
+	if err = one.agentPages(); err != nil {
+		return nil, err
+	}
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
-	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -26,36 +25,13 @@ const (
 // Exported is where the research export stands.
 type Exported interface{ Status() *pyjson.Object }
 
-// release is what each container runs and what waits for the newest release, in short, as watadeploy says it: read here,
-// never applied. Nil while it says nothing.
+// release is what each container runs and what waits for the newest release, in short: read here, never applied. Nil
+// while watadeploy has said nothing.
 func (r *Research) release() any {
-	if r.ReleaseStatus == "" {
+	if r.Release == nil {
 		return nil
 	}
-	status, err := jsonfile.Object(r.ReleaseStatus)
-	if err != nil || status.Len() == 0 {
-		return nil
-	}
-	containers, waiting := &pyjson.Object{}, []string{}
-	for _, entry := range objectsOf(status.Get("containers")) {
-		name := entry.Get("container")
-		if version := entry.Get("version"); pyjson.Truthy(version) {
-			containers.Set(pytext.Str(name), version)
-		}
-		if kind := entry.Get("kind"); (kind == "change" || kind == "optional") && pyjson.Truthy(name) {
-			if said := pytext.Str(name); !slices.Contains(waiting, said) {
-				waiting = append(waiting, said)
-			}
-		}
-	}
-	slices.Sort(waiting)
-	applying := false
-	if under := status.In("applying"); under != nil && !pyjson.Truthy(under.Get("done")) {
-		at, is := status.Get("at").(string)
-		silent := is && at < r.Now().UTC().Add(-silentApply).Format("2006-01-02T15:04:05+00:00")
-		applying = !silent && under.Len() > 0
-	}
-	return pyjson.Obj("newest", status.Get("newest"), "containers", containers, "waiting", waiting, "applying", applying)
+	return pyjson.OrNull(r.Release())
 }
 
 // data is what there is to work on, in a few figures: the days recorded lately, the feeds, the long history.

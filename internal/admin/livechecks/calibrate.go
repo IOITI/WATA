@@ -135,7 +135,7 @@ func (c *Checks) due() []string {
 func (c *Checks) ask(ctx context.Context, ruleID string) (string, error) {
 	rule, err := c.rule(ruleID)
 	if err != nil {
-		return "", nil
+		return "", nil //nolint:nilerr // a rule that is gone asks for nothing
 	}
 	link := c.linkOf(ruleID)
 	if link == nil {

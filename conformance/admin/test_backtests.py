@@ -340,13 +340,14 @@ def test_what_other_pages_read_of_the_runs(bench, really):
 
 def test_what_is_made_again(bench, told, really):
     """A run made with older code, whose days nobody recorded: made again, and folded under the new one."""
-    answer = bench.post(f"{RUNS}/remake", {"runs": [told["fixed"], told["raised"]]}, status=202, own=TIMES).json()
+    names = ("fixed", "raised") if runs.runs_scripts() else ("raised",)
+    answer = bench.post(f"{RUNS}/remake", {"runs": [told[name] for name in names]}, status=202, own=TIMES).json()
     assert answer["remaking"], answer
     until = datetime.datetime.now() + datetime.timedelta(seconds=90)
     for side in bench.sides:
         while (found := side.ask("GET", RUNS).json()["remaking"]) and found.get("left", found.get("waiting")):
             assert datetime.datetime.now() < until, (side.name, found)
-    for name in ("fixed", "raised"):
+    for name in names:
         for side in bench.sides:
             while not (by := side.ask("GET", f"{RUNS}/{told[name]}").json().get("remade_by")):
                 assert datetime.datetime.now() < until, side.name
@@ -356,13 +357,36 @@ def test_what_is_made_again(bench, told, really):
         bench.get(f"{RUNS}/<{name} again>", own=TIMES)
 
 
+# A run that takes its time.
+LONG = {**PERIOD, "source": {"kind": "journal"}, "indice": "us100", "chart": CHART, "baseline": {"repetitions": 500, "seed": 1}}
+
+
+def test_one_under_way_holds_back_the_consoles_restart(bench, told, really):
+    """What a restart of the console would stop is said beside it on the System page, as long as it lasts."""
+    def refused(side) -> str | None:
+        return next(one["refusal"] for one in side.ask("GET", "/api/system/services").json()["services"] if one["id"] == "admin")
+
+    said = []
+    for side in bench.sides:
+        before = refused(side)
+        names = ("held by", "then by", "and by")  # one after the other: a quick machine makes the first between two looks
+        for name in names:
+            side.own[name] = side.ask("POST", RUNS, json=LONG).json()["id"]
+        until = datetime.datetime.now() + datetime.timedelta(seconds=30)
+        while (now := refused(side)) == before:
+            assert datetime.datetime.now() < until, side.name
+        for name in names:
+            side.ask("POST", f"{RUNS}/<{name}>/cancel")
+        said.append((before, now))
+    assert said[0] == said[1] and "1 backtest running" in said[0][1], said
+
+
 def test_one_that_waits_is_stopped(bench, told, really):
     """One stopped while another is being made: nothing of it is made."""
-    journal = {**PERIOD, "source": {"kind": "journal"}, "indice": "us100", "chart": CHART, "baseline": {"repetitions": 500, "seed": 1}}
     names = ("the first", "the second", "stopped")
     for side in bench.sides:  # at once, so that the last is stopped before its turn on a quick machine too
         for name in names:
-            side.own[name] = side.ask("POST", RUNS, json=journal).json()["id"]
+            side.own[name] = side.ask("POST", RUNS, json=LONG).json()["id"]
         assert side.ask("POST", f"{RUNS}/<stopped>/cancel").status_code == 200, side.name
     assert runs.ended(bench, "stopped") == ["cancelled"]
     bench.get(f"{RUNS}/<stopped>", own=TIMES)

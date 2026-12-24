@@ -67,11 +67,11 @@ type Research struct {
 	MarketDays MarketDays // nil when the admin has none
 
 	// What status alone reads.
-	Version       string
-	Code          string // the digest of the code a run made now is made with
-	ReleaseStatus string // watadeploy's status file, "" for none
-	Export        Exported
-	PineRunner    func() bool // whether the runner and Node are there
+	Version    string
+	Code       string                // the digest of the code a run made now is made with
+	Release    func() *pyjson.Object // what runs and what waits, in short; nil for none
+	Export     Exported
+	PineRunner func() bool // whether the runner and Node are there
 
 	mu     sync.Mutex
 	asked  map[string]string // the runs asked for under an idempotency key

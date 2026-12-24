@@ -30,9 +30,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// releaseStatus is where watadeploy says what runs.
-const releaseStatus = "/app/var/lib/release/status.json"
-
 // claudes puts together what Claude reaches of the console: its MCP endpoint on /mcp, and the same tools called in this
 // process by the AI agent, under its own name and with a log of its own. It comes after every part whose work the tools
 // read, and before the agent, which takes c.agentResearch.
@@ -66,7 +63,7 @@ func (c *console) claudes() {
 		Journal: experiments.Server(c.Backtests), Desk: c.desk,
 	}
 	if c.BacktestsOn {
-		pages.Backtests, pages.Forward = c.runs, c.ahead
+		pages.Backtests, pages.Forward = c.runs, c.forward
 	}
 	c.add(pages)
 }
@@ -90,7 +87,7 @@ func (c *console) reach() *tools.Research {
 		Limits:   c.Endpoint,
 		Requests: c.requests, Bars: minutesOf(c.assets), FreeDisk: func() (float64, bool) { return freeGigabytes(c.Backtests) },
 		Now: time.Now, Signals: enginemonitor.Records{DB: c.reader, Zone: c.Zone}, Memory: c.memory, MarketDays: c.market,
-		Version: c.version, Code: backtests.Digest(program.Root()), ReleaseStatus: releaseStatus, Export: c.research,
+		Version: c.version, Code: backtests.Digest(program.Root()), Release: c.releaseSummary, Export: c.research,
 		PineRunner: func() bool {
 			_, there := runner.FindNode("node")
 			kept, err := os.Stat(runtime)
@@ -98,10 +95,18 @@ func (c *console) reach() *tools.Research {
 		},
 	}
 	if c.BacktestsOn {
-		found.Backtests, found.Coverage, found.Forward = c.runs, c.requests, c.ahead
+		found.Backtests, found.Coverage, found.Forward = c.runs, c.requests, c.forward
 		found.EdgeWatch, found.LiveChecks = c.watch, c.live
 	}
 	return found
+}
+
+// releaseSummary is what the Release page says runs, in short: nil while watadeploy has said nothing.
+func (c *console) releaseSummary() *pyjson.Object {
+	if c.releases == nil {
+		return nil
+	}
+	return c.releases.Summary()
 }
 
 // freeGigabytes is what is left of the disk a folder is on, to those who are not root.

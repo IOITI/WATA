@@ -13,7 +13,8 @@ from conformance.admin import ta, test_data
 from conformance.admin.test_endpoint import ALERTS, SCRIPT, call, rpc, stable, tokens  # noqa: F401 (the fixture)
 from conformance.admin.world import NOW
 
-SETTINGS = {"admin.mcp_enabled": True, "admin.mcp.shadow_rules": True}
+# The disk of the machine that tests may be nearly full.
+SETTINGS = {"admin.mcp_enabled": True, "admin.mcp.shadow_rules": True, "admin.mcp.min_free_disk_gb": 1}
 
 DAY, BEFORE = test_data.DAY.isoformat(), test_data.BEFORE.isoformat()
 YESTERDAY = (NOW - datetime.timedelta(days=1)).date().isoformat()

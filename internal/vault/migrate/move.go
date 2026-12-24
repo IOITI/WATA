@@ -278,12 +278,12 @@ func (s *server) tokensOfFile(path, saltPath, secret string) (*pyjson.Object, er
 	text, err := vault.OpenFile(key, content)
 	if err != nil {
 		log.Error("Error decrypting the token file: InvalidToken")
-		return nil, nil
+		return nil, nil //nolint:nilerr // said, and nothing is moved
 	}
 	value, err := pyjson.Unmarshal([]byte(text))
 	if err != nil {
 		log.Error("Error decrypting the token file: JSONDecodeError")
-		return nil, nil
+		return nil, nil //nolint:nilerr // said, and nothing is moved
 	}
 	tokens, _ := value.(*pyjson.Object)
 	return tokens, nil

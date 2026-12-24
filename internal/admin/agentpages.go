@@ -5,17 +5,20 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/agent/conversations"
+	"github.com/IOITI/wata/internal/admin/agent/proposals"
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/queue"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/routines"
 	"github.com/IOITI/wata/internal/jsonfile"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/research/experiments"
 )
 
-// noAgent stands where the AI agent will: nothing starts, and a routine run by hand is refused.
+// noAgent stands where the AI agent is off: nothing starts, and a routine run by hand is refused.
 type noAgent struct{}
 
 func (noAgent) Ready() bool { return false }
@@ -25,19 +28,37 @@ func (noAgent) Conversation(_ context.Context, id string) (*pyjson.Object, error
 }
 
 func (noAgent) CreateTask(context.Context, routines.Task) (string, error) {
-	return "", refuse.NotPossiblef("The AI agent is not in this console yet")
+	return "", refuse.NotPossiblef("The AI agent is off: switch it on in Configuration › AI agent")
 }
 
-// agentPages are the pages of what stands around the AI agent: its memory, the research queue and the routines. The
-// memory and the queue are kept whether the agent is on or not.
-func (c *console) agentPages() {
+// agentPages are the AI agent's pages and those of what stands around it: its memory, the research queue and the
+// routines. The memory and the queue are kept whether the agent is on or not.
+func (c *console) agentPages() error {
 	now := time.Now
 	waiting := queue.New(c.Agent, now)
 	around := &routines.Routines{
 		Store: routines.NewStore(c.Agent, now), Agent: noAgent{}, Config: c.ConfigPath, Now: now,
 		Log: c.as("agent_routines"), Queue: waiting, Experiments: c.experimentObjects, Tired: c.tired,
 	}
-	c.add(&memory.Pages{Store: c.memory, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk})
+	agentPages := &conversations.Pages{
+		Model: c.AI.Model, Desk: c.desk, TelegramSet: c.vault.TelegramSet, Editor: c.editor, Live: c.indicesLive,
+		Testable: proposals.Testable, SettingsConfig: proposals.SettingsConfig,
+	}
+	memoryPages := &memory.Pages{Store: c.memory, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk}
+	if c.AI.On {
+		agent, told, err := c.aiAgent(around, c.memory)
+		if err != nil {
+			return err
+		}
+		scripts := pine.NewScripts(c.Scripts)
+		c.agent = agent
+		agentPages.Agent, agentPages.Teller = agent, told
+		agentPages.Scripts, agentPages.Rules = scripts, pine.NewRules(scripts)
+		c.claudesResearch.Tasks = claudesTasks{agent: agent, teller: told, queue: waiting}
+		memoryPages.Titles = func(context.Context) (map[string]any, error) { return agent.Titles() }
+	}
+	c.add(agentPages)
+	c.add(memoryPages)
 	queuePages := &queue.Pages{Queue: waiting, Agent: c.AI.On, Tired: c.tired}
 	routinePages := &routines.Pages{Settings: c.AI, LuxAlgo: c.LuxAlgoOn, Desk: c.desk}
 	if c.AI.On {
@@ -57,6 +78,7 @@ func (c *console) agentPages() {
 	}
 	c.add(queuePages)
 	c.add(routinePages)
+	return nil
 }
 
 func (c *console) experimentObjects() ([]*pyjson.Object, error) {

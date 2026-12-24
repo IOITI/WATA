@@ -65,7 +65,7 @@ type told struct {
 // next is asked something: it must be the next line, whose answer it gives in the line's time.
 func (s *told) next(ctx context.Context, what string, given any) (*pyjson.Object, error) {
 	if s.wrong != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // said once, at the end
 	}
 	at, whole := time.Since(s.begins), written(given)
 	if s.played == len(s.lines) {

@@ -392,9 +392,23 @@ func (s *Store) AddSpend(value *pyjson.Object) error { return s.across("spend.js
 
 // Spent is what the answers of a month (YYYY-MM, UTC) cost, as estimated when they came.
 func (s *Store) Spent(month string) (float64, error) {
+	costs, err := s.costs(month)
+	return pynum.Sum(costs), err
+}
+
+// SpentSaid is it as the pages say it: Python's sum of no cost is a whole 0.
+func (s *Store) SpentSaid(month string) (any, error) {
+	costs, err := s.costs(month)
+	if err != nil || len(costs) == 0 {
+		return 0, err
+	}
+	return pynum.Round(pynum.Sum(costs), 4), nil
+}
+
+func (s *Store) costs(month string) ([]float64, error) {
 	lines, err := s.lines(filepath.Join(s.root, "spend.jsonl"))
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	var costs []float64
 	for _, spend := range lines {
@@ -404,7 +418,7 @@ func (s *Store) Spent(month string) (float64, error) {
 		cost, _ := pyjson.Number(spend.Get("usd"))
 		costs = append(costs, cost)
 	}
-	return pynum.Sum(costs), nil
+	return costs, nil
 }
 
 // Pause is the operator's pause of new requests, since when and from where; nil when there is none.

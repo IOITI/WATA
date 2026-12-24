@@ -7,6 +7,7 @@ keeps, writes in the journal, says on Telegram, tells the pages and asks of the 
 
 import asyncio
 import hashlib
+import itertools
 import json
 import os
 import random
@@ -14,6 +15,7 @@ import re
 import shutil
 import tempfile
 from datetime import date, datetime, timedelta, timezone
+from unittest import mock
 
 from conformance.reference import answers
 from conformance.reference.edgeguard import _configs, _read, _run_files, _weekdays, _write
@@ -97,7 +99,8 @@ def _world(draw) -> dict:
     live = from_config(config).to_dict()
     count = draw.choice((1, 1, 2, 2, 3))
     files, candidates, kinds = {}, [], {}
-    with tempfile.TemporaryDirectory() as folder:
+    named = itertools.count(1)
+    with (tempfile.TemporaryDirectory() as folder, mock.patch("secrets.token_hex", lambda _: f"{next(named):06x}")):
         journal = ExperimentJournal(os.path.join(folder, "experiments.jsonl"), os.path.join(folder, "lockbox.json"),
                                     clock=lambda: datetime(2026, 11, 3, tzinfo=timezone.utc).timestamp())
         experiments = []

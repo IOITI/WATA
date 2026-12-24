@@ -31,9 +31,7 @@ func (c *console) configuration() {
 	})
 	c.add(&credentials.Pages{
 		Vault: c.vault, Desk: c.desk,
-		TryKey: func(context.Context, string) (bool, string) {
-			return false, "The Claude API is not asked from here yet"
-		},
+		TryKey: c.tryClaudeKey,
 	})
 }
 

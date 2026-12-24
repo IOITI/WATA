@@ -250,7 +250,7 @@ func (q *quoteFiles) open() (cut int64, mine bool, err error) {
 	}
 	if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
 		_ = lock.Close()
-		return 0, false, nil
+		return 0, false, nil //nolint:nilerr // another feed keeps them
 	}
 	q.lock = lock
 	for _, half := range q.files(finishing) {
