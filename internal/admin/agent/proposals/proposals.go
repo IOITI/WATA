@@ -699,6 +699,14 @@ func (e *ValueError) Error() string { return e.Said }
 // PythonName is the exception's name, as the loop says it.
 func (e *ValueError) PythonName() string { return "ValueError" }
 
+// KeyError is what Python raises on a key that is not there, which it says by this name.
+type KeyError struct{ Key string }
+
+func (e *KeyError) Error() string { return pytext.Repr(e.Key) }
+
+// PythonName is the exception's name.
+func (e *KeyError) PythonName() string { return "KeyError" }
+
 // pairs are the entries of an object of arguments as a list of {key: name, value: value}.
 func pairs(given any, key, value string) []any {
 	list := []any{}

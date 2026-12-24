@@ -362,6 +362,10 @@ func (p *Proposals) applyRule(all, one *pyjson.Object) (*pyjson.Object, error) {
 		if err != nil {
 			return nil, err
 		}
+		// A change of a script put in the editor has no version: Python fails on it, and so does this.
+		if !made.Has("version") {
+			return nil, &KeyError{"version"}
+		}
 		number = made.Get("version")
 	}
 	loaded, err := p.Rules.Load()
