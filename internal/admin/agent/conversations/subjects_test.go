@@ -58,7 +58,7 @@ func TestWhatAConversationIsAbout(t *testing.T) {
 				refuse.NotFound: "ScriptNotFound UnknownRun"}
 			var refusal *refuse.Error
 			if !errors.As(err, &refusal) || c.Refused == "" || !strings.Contains(kinds[refusal.Kind], c.Refused) || err.Error() != c.Words {
-				return fmt.Errorf("%.300s: refused %q, wanted %s %q %s", c.Given, err, c.Refused, c.Words, c.Found)
+				return fmt.Errorf("%.300s: refused %q, wanted %s %q %s", c.Given, err.Error(), c.Refused, c.Words, c.Found)
 			}
 			return nil
 		}
@@ -145,8 +145,11 @@ func TestWhatIsSharedOfASubject(t *testing.T) {
 		}
 		session := &told{offered: c.Offered, calls: c.Calls}
 		text, pictures, err := agent.shared(reader{context.Background(), session, 2}, "20261201-101010-abcdef", object(c.Subject))
-		if err = errors.Join(err, session.wrong); err != nil || len(session.calls) > 0 {
-			return fmt.Errorf("%s: %v, %d calls left", c.Subject, err, len(session.calls))
+		if err = errors.Join(err, session.wrong); err != nil {
+			return fmt.Errorf("%s: %w", c.Subject, err)
+		}
+		if len(session.calls) > 0 {
+			return fmt.Errorf("%s: %d calls left", c.Subject, len(session.calls))
 		}
 		if count := utf8.RuneCountInString(text); count > 6000 {
 			sum := sha256.Sum256([]byte(text))

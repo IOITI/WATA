@@ -26,6 +26,22 @@ func answering(text string) *pyjson.Object {
 	return pyjson.Obj("content", []any{pyjson.Obj("type", "text", "text", text)})
 }
 
+// A sign-in that cannot be read is none: LuxAlgo is asked signed out, and it is said why.
+func TestASignInThatCannotBeReadIsNone(t *testing.T) {
+	stand := newStandIn(t)
+	stand.serve(listingOf([]string{listFamilies}), answering(`{"families": []}`))
+	var lines strings.Builder
+	client := stand.client(slog.New(slog.NewTextHandler(&lines, nil)), func(context.Context) (string, error) {
+		return "", errors.New("the row cannot be opened")
+	})
+	if _, err := client.Call(t.Context(), listFamilies, pyjson.Obj(), false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(lines.String(), "LuxAlgo is asked signed out: the sign-in could not be read (the row cannot be opened)") {
+		t.Errorf("said: %s", lines.String())
+	}
+}
+
 func TestAnAnswerIsKeptAnHourForTheSameSignIn(t *testing.T) {
 	stand := newStandIn(t)
 	stand.serve(listingOf([]string{listFamilies}), answering(`{"families": []}`))

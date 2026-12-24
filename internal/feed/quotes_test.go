@@ -234,6 +234,36 @@ func TestLinesThatCannotBeWrittenWait(t *testing.T) {
 	})
 }
 
+// A day that is over while a line of it could not be written is finished once it is, and holds it.
+func TestADayIsFinishedWithTheLinesThatWaited(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in any file")
+	}
+	synctest.Test(t, func(t *testing.T) {
+		q := filesOf(t, t.TempDir(), 0)
+		q.quote(1)
+		q.write()
+		unfinished := q.day(newYear) + ".part"
+		if err := os.Chmod(unfinished, 0o400); err != nil {
+			t.Fatal(err)
+		}
+		q.quote(2)
+		time.Sleep(25 * time.Hour)
+		q.write()
+		if _, err := os.Stat(q.day(newYear)); err == nil {
+			t.Error("the day is finished without the line that waits")
+		}
+		if err := os.Chmod(unfinished, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		q.write()
+		q.close()
+		if held := q.holds(q.day(newYear)); strings.Count(held, "\n") != 3 {
+			t.Errorf("the day holds %q", held)
+		}
+	})
+}
+
 // Memory is bounded: past it the newest quotes are dropped, and so are those that could not be written.
 func TestTooManyQuotesAreDropped(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
