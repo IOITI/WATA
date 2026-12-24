@@ -19,3 +19,11 @@ type OpsReads struct {
 	Engine  func(ctx context.Context) (*pyjson.Object, error)
 	Release func(ctx context.Context) (*pyjson.Object, error)
 }
+
+// offered are the reads given, by the name of their tool.
+func (o *OpsReads) offered() map[string]bool {
+	return map[string]bool{
+		opsHealth: o.Health != nil, opsLogs: o.Logs != nil, opsTrading: o.Trading != nil, opsChanges: o.Changes != nil,
+		opsEngine: o.Engine != nil, opsRelease: o.Release != nil,
+	}
+}
