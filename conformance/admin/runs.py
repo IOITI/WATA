@@ -371,10 +371,13 @@ def ended(bench, *names: str, seconds: float = 150) -> list[str]:
     for name in names:
         found = []
         for side in bench.sides:
+            looks = 0  # the Python may say of a run that is just starting that it was interrupted
             while True:
                 answer = side.ask("GET", f"{RUNS}/<{name}>")
                 assert answer.status_code == 200, f"{side.name}: {name}: {answer.status_code} {answer.text[:300]}"
-                if (state := (status := answer.json()["status"])["state"]) not in ("queued", "running"):
+                state = (status := answer.json()["status"])["state"]
+                looks += state == "interrupted"
+                if state not in ("queued", "running", "interrupted") or looks == 20:
                     break
                 assert time.monotonic() < end, f"{side.name}: {name} is still {state}\n{side.service.output()[-3000:]}"
                 time.sleep(0.1)

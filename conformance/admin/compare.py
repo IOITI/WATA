@@ -32,20 +32,25 @@ def _moment(text) -> datetime.datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=datetime.timezone.utc)
 
 
+def _made_apart(python: str, go: str) -> datetime.datetime | None:
+    """The first of two moments, written alike, no farther apart than the two answers may be."""
+    one, other = _moment(python), _moment(go)
+    if one is None or other is None or shape(python) != shape(go) or abs((one - other).total_seconds()) > MADE_APART:
+        return None
+    return one
+
+
 def _just_now(python: str, go: str) -> bool:
     """Two moments, written alike, of a moment ago."""
-    one, other = _moment(python), _moment(go)
-    if one is None or other is None or shape(python) != shape(go):
-        return False
-    now = datetime.datetime.now(datetime.timezone.utc)
-    return abs((one - other).total_seconds()) <= MADE_APART and abs((now - one).total_seconds()) < 120
+    one = _made_apart(python, go)
+    return one is not None and abs((datetime.datetime.now(datetime.timezone.utc) - one).total_seconds()) < 120
 
 
 def _without_now(python: str, go: str) -> tuple[str, str]:
-    """Two texts without the moments they hold, each like the other's."""
+    """Two texts without the moments they hold, each like the other's: an hour that something ends at, as well as now."""
     moment = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?")
     theirs, ours = moment.findall(python), moment.findall(go)
-    if len(theirs) != len(ours) or not all(one == other or _just_now(one, other) for one, other in zip(theirs, ours)):
+    if len(theirs) != len(ours) or not all(one == other or _made_apart(one, other) for one, other in zip(theirs, ours)):
         return python, go
     return moment.sub("now", python), moment.sub("now", go)
 

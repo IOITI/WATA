@@ -21,7 +21,7 @@ from conformance.reference.agent_core import sse
 
 SETTINGS = {"admin.ai_agent.enabled": True, "admin.mcp_enabled": True, "admin.config_edit_enabled": True,
             "admin.actions_enabled": True, "admin.mcp.min_free_disk_gb": 1}
-NEAR = ("seconds", "milliseconds")
+NEAR = ("seconds", "milliseconds", "prompt")  # a task's says until when
 DAY = test_data.DAY.isoformat()
 
 
