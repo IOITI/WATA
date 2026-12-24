@@ -1,0 +1,259 @@
+{"route": "POST /api/session", "guards": []}
+{"route": "GET /api/session", "guards": ["session"]}
+{"route": "DELETE /api/session", "guards": ["session"]}
+{"route": "GET /api/saxo/callback", "guards": []}
+{"route": "GET /api/overview", "guards": ["session"]}
+{"route": "GET /api/market-calendar", "guards": ["session"]}
+{"route": "GET /api/positions", "guards": ["session"]}
+{"route": "GET /api/positions/{position_id}/chart", "guards": ["session"]}
+{"route": "GET /api/positions/{position_id}", "guards": ["session"]}
+{"route": "GET /api/signals/{ref}", "guards": ["session"]}
+{"route": "GET /api/orders", "guards": ["session"]}
+{"route": "GET /api/execution", "guards": ["session"]}
+{"route": "GET /api/journal", "guards": ["session"]}
+{"route": "GET /api/exits", "guards": ["session"]}
+{"route": "GET /api/report", "guards": ["session"]}
+{"route": "GET /api/performance", "guards": ["session"]}
+{"route": "GET /api/signals", "guards": ["session"]}
+{"route": "GET /api/system/health", "guards": ["session"]}
+{"route": "POST /api/client-errors", "guards": ["session"]}
+{"route": "GET /api/system/saxo", "guards": ["session"]}
+{"route": "GET /api/watchlist", "guards": ["session"]}
+{"route": "GET /api/execution-timing", "guards": ["session"]}
+{"route": "GET /api/audit", "guards": ["session"]}
+{"route": "GET /api/events", "guards": ["session"]}
+{"route": "GET /api/logs", "guards": ["session"]}
+{"route": "GET /api/logs/{service}", "guards": ["session"]}
+{"route": "GET /api/system/disk", "guards": ["session"]}
+{"route": "POST /api/system/disk/projection", "guards": ["session"]}
+{"route": "GET /api/system/disk/cleanups", "guards": ["session"]}
+{"route": "POST /api/system/disk/cleanups/{action}", "guards": ["acting", "session"]}
+{"route": "GET /api/system/services", "guards": ["session"]}
+{"route": "POST /api/system/services/restart", "guards": ["acting", "session"]}
+{"route": "POST /api/system/services/{service}/restart", "guards": ["acting", "session"]}
+{"route": "GET /api/system/release", "guards": ["session"]}
+{"route": "POST /api/system/release/apply", "guards": ["acting", "session"]}
+{"route": "POST /api/actions/signal", "guards": ["acting", "session"]}
+{"route": "POST /api/actions/pause-entries", "guards": ["acting", "session"]}
+{"route": "POST /api/actions/resume-entries", "guards": ["acting", "session"]}
+{"route": "POST /api/actions/close-position", "guards": ["acting", "session"]}
+{"route": "POST /api/actions/daily-stats", "guards": ["acting", "session"]}
+{"route": "POST /api/system/saxo/authorize", "guards": ["acting", "session"]}
+{"route": "POST /api/system/saxo/auth-code", "guards": ["acting", "session"]}
+{"route": "GET /api/config/catalog", "guards": ["session"]}
+{"route": "GET /api/config/history", "guards": ["session"]}
+{"route": "GET /api/config", "guards": ["session"]}
+{"route": "POST /api/config/validate", "guards": ["editing", "session"]}
+{"route": "PUT /api/config", "guards": ["editing", "session"]}
+{"route": "GET /api/config/backups", "guards": ["session"]}
+{"route": "GET /api/config/backups/{name}", "guards": ["session"]}
+{"route": "POST /api/config/backups/{name}/restore", "guards": ["editing", "session"]}
+{"route": "GET /api/credentials", "guards": ["session"]}
+{"route": "PUT /api/credentials/{name}", "guards": ["editing", "session"]}
+{"route": "POST /api/credentials/{name}/rotate", "guards": ["editing", "session"]}
+{"route": "DELETE /api/credentials/{name}", "guards": ["editing", "session"]}
+{"route": "POST /api/credentials/webhook.token/show", "guards": ["acting", "session"]}
+{"route": "POST /api/credentials/telegram.bot/test", "guards": ["acting", "session"]}
+{"route": "POST /api/credentials/anthropic.api/test", "guards": ["session"]}
+{"route": "GET /api/data/providers", "guards": ["session"]}
+{"route": "GET /api/data/providers/{provider}", "guards": ["session"]}
+{"route": "GET /api/data/providers/saxo/config", "guards": ["session"]}
+{"route": "PUT /api/data/providers/saxo/config", "guards": ["editing", "session"]}
+{"route": "GET /api/data/providers/capital/config", "guards": ["session"]}
+{"route": "PUT /api/data/providers/capital/config", "guards": ["editing", "session"]}
+{"route": "GET /api/data/providers/saxo/availability", "guards": ["session"]}
+{"route": "GET /api/data/providers/dukascopy/instruments", "guards": ["session"]}
+{"route": "POST /api/data/providers/dukascopy/instruments", "guards": ["session"]}
+{"route": "DELETE /api/data/providers/dukascopy/instruments/{label}", "guards": ["session"]}
+{"route": "GET /api/data/providers/dukascopy/coverage", "guards": ["session"]}
+{"route": "POST /api/data/providers/dukascopy/fetch", "guards": ["session"]}
+{"route": "POST /api/data/providers/dukascopy/fetch/stop", "guards": ["session"]}
+{"route": "PUT /api/data/providers/dukascopy/keep", "guards": ["session"]}
+{"route": "GET /api/data/assets", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/bars", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/range-bars", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/context", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/statistics", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/volume", "guards": ["session"]}
+{"route": "GET /api/data/assets/{provider}/{key}/live", "guards": ["session"]}
+{"route": "GET /api/backtests/options", "guards": ["session"]}
+{"route": "GET /api/backtests/coverage", "guards": ["session"]}
+{"route": "GET /api/backtests/execution", "guards": ["session"]}
+{"route": "GET /api/backtests", "guards": ["session"]}
+{"route": "POST /api/backtests", "guards": ["session"]}
+{"route": "POST /api/backtests/remove", "guards": ["session"]}
+{"route": "POST /api/backtests/favourites", "guards": ["session"]}
+{"route": "DELETE /api/backtests/former", "guards": ["session"]}
+{"route": "GET /api/backtests/research", "guards": ["session"]}
+{"route": "PUT /api/backtests/research", "guards": ["session"]}
+{"route": "GET /api/backtests/paper", "guards": ["session"]}
+{"route": "POST /api/backtests/paper/{owner}/report", "guards": ["session"]}
+{"route": "GET /api/backtests/paper/live", "guards": ["session"]}
+{"route": "GET /api/backtests/turbo-model", "guards": ["session"]}
+{"route": "POST /api/backtests/turbo-model", "guards": ["session"]}
+{"route": "GET /api/backtests/remake", "guards": ["session"]}
+{"route": "POST /api/backtests/remake", "guards": ["session"]}
+{"route": "DELETE /api/backtests/remake", "guards": ["session"]}
+{"route": "GET /api/backtests/configurations", "guards": ["session"]}
+{"route": "GET /api/backtests/configurations/{config_id}", "guards": ["session"]}
+{"route": "PATCH /api/backtests/configurations/{config_id}", "guards": ["session"]}
+{"route": "POST /api/backtests/configurations/{config_id}/extend", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}", "guards": ["session"]}
+{"route": "PATCH /api/backtests/{run_id}", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/cancel", "guards": ["session"]}
+{"route": "DELETE /api/backtests/{run_id}", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/days", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/signals", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/trades", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/days/{day}/indicator", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/breakdowns", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/edge", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/reconciliation", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/baseline", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/sweep", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/autopsy", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/caps-off", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/decomposition", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/reference", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/stress", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/propfirms", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/projection", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/propfirms", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/model-check", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/cells/{cell}/run", "guards": ["session"]}
+{"route": "GET /api/backtests/{run_id}/to-live", "guards": ["session"]}
+{"route": "POST /api/backtests/{run_id}/to-live/preview", "guards": ["editing", "session"]}
+{"route": "POST /api/backtests/{run_id}/to-live/apply", "guards": ["editing", "session"]}
+{"route": "GET /api/edge-watch", "guards": ["session"]}
+{"route": "GET /api/edge-watch/{owner}", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/live-check", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/live-check/days/{day}", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/live-check/candidates", "guards": ["session"]}
+{"route": "PUT /api/ta/rules/{rule_id}/live-check/backtest", "guards": ["session"]}
+{"route": "DELETE /api/ta/rules/{rule_id}/live-check/backtest", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/protections", "guards": ["session"]}
+{"route": "GET /api/market-days", "guards": ["session"]}
+{"route": "GET /api/market-days/today", "guards": ["session"]}
+{"route": "GET /api/market-days/settings", "guards": ["session"]}
+{"route": "PUT /api/market-days/settings", "guards": ["session"]}
+{"route": "GET /api/market-days/calibration", "guards": ["session"]}
+{"route": "POST /api/market-days/recompute", "guards": ["session"]}
+{"route": "GET /api/market-days/notes", "guards": ["session"]}
+{"route": "GET /api/market-days/days/{day}", "guards": ["session"]}
+{"route": "GET /api/market-days/days/{day}/alike", "guards": ["session"]}
+{"route": "GET /api/ta/scripts", "guards": ["session"]}
+{"route": "POST /api/ta/scripts", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}", "guards": ["session"]}
+{"route": "PUT /api/ta/scripts/{script_id}", "guards": ["session"]}
+{"route": "DELETE /api/ta/scripts/{script_id}", "guards": ["session"]}
+{"route": "POST /api/ta/scripts/{script_id}/duplicate", "guards": ["session"]}
+{"route": "POST /api/ta/scripts/favourites", "guards": ["session"]}
+{"route": "PUT /api/ta/scripts/{script_id}/family", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/how-it-works", "guards": ["session"]}
+{"route": "PUT /api/ta/scripts/{script_id}/how-it-works", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/how-it-works/history", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/picture", "guards": ["session"]}
+{"route": "PUT /api/ta/scripts/{script_id}/picture", "guards": ["session"]}
+{"route": "DELETE /api/ta/scripts/{script_id}/picture", "guards": ["session"]}
+{"route": "POST /api/ta/scripts/{script_id}/from-luxalgo", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/versions/{number}", "guards": ["session"]}
+{"route": "GET /api/ta/rule-checks", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/versions/{number}/rule-check", "guards": ["session"]}
+{"route": "POST /api/ta/scripts/{script_id}/versions/{number}/rule-check", "guards": ["session"]}
+{"route": "GET /api/ta/scripts/{script_id}/source.pine", "guards": ["session"]}
+{"route": "GET /api/ta/libraries/{name}", "guards": ["session"]}
+{"route": "GET /api/ta/workspaces/{key}", "guards": ["session"]}
+{"route": "PUT /api/ta/workspaces/{key}", "guards": ["session"]}
+{"route": "GET /api/ta/rules", "guards": ["session"]}
+{"route": "POST /api/ta/rules", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}", "guards": ["session"]}
+{"route": "PUT /api/ta/rules/{rule_id}", "guards": ["session"]}
+{"route": "DELETE /api/ta/rules/{rule_id}", "guards": ["session"]}
+{"route": "POST /api/ta/rules/{rule_id}/mode", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/comparison", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/rule-check", "guards": ["session"]}
+{"route": "POST /api/ta/rules/{rule_id}/rule-check", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/history", "guards": ["session"]}
+{"route": "GET /api/ta/rules/{rule_id}/days/{day}/indicator", "guards": ["session"]}
+{"route": "GET /api/ta/history", "guards": ["session"]}
+{"route": "GET /api/ta/signals", "guards": ["session"]}
+{"route": "GET /api/ta/engine", "guards": ["session"]}
+{"route": "GET /api/ta/monitor/now", "guards": ["session"]}
+{"route": "GET /api/ta/monitor", "guards": ["session"]}
+{"route": "GET /api/mcp", "guards": ["session"]}
+{"route": "POST /api/mcp/tokens", "guards": ["acting", "session"]}
+{"route": "POST /api/mcp/tokens/{token_id}/revoke", "guards": ["session"]}
+{"route": "PUT /api/mcp/paused", "guards": ["session"]}
+{"route": "GET /api/research/experiments", "guards": ["session"]}
+{"route": "GET /api/research/forward", "guards": ["session"]}
+{"route": "GET /api/research/forward/{check_id}", "guards": ["session"]}
+{"route": "POST /api/research/forward", "guards": ["session"]}
+{"route": "POST /api/research/forward/{check_id}/stop", "guards": ["session"]}
+{"route": "PUT /api/research/lockbox", "guards": ["session"]}
+{"route": "GET /api/agent", "guards": ["session"]}
+{"route": "POST /api/agent/pause", "guards": ["session"]}
+{"route": "POST /api/agent/resume", "guards": ["session"]}
+{"route": "GET /api/agent/conversations", "guards": ["session"]}
+{"route": "POST /api/agent/conversations", "guards": ["session"]}
+{"route": "POST /api/agent/tasks", "guards": ["session"]}
+{"route": "POST /api/agent/files", "guards": ["session"]}
+{"route": "DELETE /api/agent/files/{file_id}", "guards": ["session"]}
+{"route": "GET /api/agent/conversations/{conversation_id}/files/{file_id}", "guards": ["session"]}
+{"route": "POST /api/agent/reviews/config", "guards": ["session"]}
+{"route": "POST /api/agent/reviews/rule", "guards": ["session"]}
+{"route": "POST /api/agent/reviews/script", "guards": ["session"]}
+{"route": "GET /api/agent/routines", "guards": ["session"]}
+{"route": "GET /api/agent/routines/templates", "guards": ["session"]}
+{"route": "POST /api/agent/routines", "guards": ["session"]}
+{"route": "PUT /api/agent/routines/{routine_id}", "guards": ["session"]}
+{"route": "DELETE /api/agent/routines/{routine_id}", "guards": ["session"]}
+{"route": "POST /api/agent/routines/{routine_id}/run", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/task/answer", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/task/stop", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/task/agent", "guards": ["session"]}
+{"route": "GET /api/agent/context", "guards": ["session"]}
+{"route": "GET /api/agent/conversations/{conversation_id}/context", "guards": ["session"]}
+{"route": "GET /api/agent/conversations/{conversation_id}", "guards": ["session"]}
+{"route": "PATCH /api/agent/conversations/{conversation_id}", "guards": ["session"]}
+{"route": "DELETE /api/agent/conversations/{conversation_id}", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/requests", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/stop", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/retry", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/feedback", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/proposals/{proposal_id}/apply", "guards": ["session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/proposals/{proposal_id}/preview", "guards": ["editing", "session"]}
+{"route": "POST /api/agent/conversations/{conversation_id}/proposals/{proposal_id}/dismiss", "guards": ["session"]}
+{"route": "GET /api/agent/conversations/{conversation_id}/stream", "guards": ["session"]}
+{"route": "GET /api/agent/verdicts", "guards": ["session"]}
+{"route": "GET /api/agent/artefacts", "guards": ["session"]}
+{"route": "GET /api/agent/memory", "guards": ["session"]}
+{"route": "GET /api/agent/memory/history", "guards": ["session"]}
+{"route": "POST /api/agent/memory", "guards": ["session"]}
+{"route": "PUT /api/agent/memory/{entry}", "guards": ["session"]}
+{"route": "POST /api/agent/memory/{entry}/lock", "guards": ["session"]}
+{"route": "DELETE /api/agent/memory/{entry}", "guards": ["session"]}
+{"route": "POST /api/agent/memory/restore", "guards": ["session"]}
+{"route": "POST /api/agent/memory/pause", "guards": ["session"]}
+{"route": "POST /api/agent/memory/resume", "guards": ["session"]}
+{"route": "GET /api/agent/queue", "guards": ["session"]}
+{"route": "POST /api/agent/queue", "guards": ["session"]}
+{"route": "PATCH /api/agent/queue/{item_id}", "guards": ["session"]}
+{"route": "DELETE /api/agent/queue/{item_id}", "guards": ["session"]}
+{"route": "GET /api/luxalgo/status", "guards": ["session"]}
+{"route": "GET /api/luxalgo/families", "guards": ["session"]}
+{"route": "GET /api/luxalgo/indicators", "guards": ["session"]}
+{"route": "GET /api/luxalgo/search", "guards": ["session"]}
+{"route": "GET /api/luxalgo/known", "guards": ["session"]}
+{"route": "GET /api/luxalgo/indicators/{slug}", "guards": ["session"]}
+{"route": "GET /api/luxalgo/indicators/{slug}/source", "guards": ["session"]}
+{"route": "GET /api/luxalgo/concepts/{slug}", "guards": ["session"]}
+{"route": "POST /api/luxalgo/indicators/{slug}/import", "guards": ["session"]}
+{"route": "GET /api/luxalgo/indicators/{slug}/rule-check", "guards": ["session"]}
+{"route": "POST /api/luxalgo/indicators/{slug}/rule-check", "guards": ["session"]}
+{"route": "GET /api/luxalgo/compat", "guards": ["session"]}
+{"route": "POST /api/luxalgo/compat", "guards": ["session"]}
+{"route": "POST /api/luxalgo/sign-in", "guards": ["editing", "session"]}
+{"route": "POST /api/luxalgo/sign-in/pasted", "guards": ["editing", "session"]}
+{"route": "DELETE /api/luxalgo/sign-in", "guards": ["editing", "session"]}
+{"route": "GET /api/luxalgo/callback", "guards": []}

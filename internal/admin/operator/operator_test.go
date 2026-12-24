@@ -333,3 +333,42 @@ func TestTheOperatorSignsInAndOut(t *testing.T) {
 		t.Errorf("wait %s", locked.Header().Get("Retry-After"))
 	}
 }
+
+// The file holds no password, is the admin's alone to read, and one that cannot be read lets nobody in. A new password keeps
+// the second factor.
+func TestTheFileOfThePassword(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "admin", "credentials.json")
+	credentials := NewCredentials(path, silent)
+	if _, err := credentials.EnableSecondFactor(); err == nil || credentials.Configured() {
+		t.Errorf("a second factor before a password: %v", err)
+	}
+	const password = "a password of the tests"
+	if err := credentials.SetPassword(password); err != nil {
+		t.Fatal(err)
+	}
+	secret, err := credentials.EnableSecondFactor()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if about, err := os.Stat(path); err != nil || about.Mode().Perm() != 0o600 || strings.Contains(string(first), password) {
+		t.Errorf("the file is %v, %v and holds %s", about.Mode().Perm(), err, first)
+	}
+	if err := credentials.SetPassword(password); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := os.ReadFile(path); string(again) == string(first) || !strings.Contains(string(again), secret) || !credentials.Verify(password) {
+		t.Errorf("the same password again: %s after %s", again, first)
+	}
+	for _, broken := range []string{"", "{", "[]", `{"algorithm": "scrypt"}`, strings.Replace(string(first), `"salt": "`, `"salt": "zz`, 1)} {
+		if err := os.WriteFile(path, []byte(broken), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if credentials.Verify(password) || credentials.Verify("") {
+			t.Errorf("a password was taken by the file %q", broken)
+		}
+	}
+}
