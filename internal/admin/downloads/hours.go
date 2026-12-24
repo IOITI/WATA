@@ -1,63 +1,28 @@
 package downloads
 
 import (
-	"errors"
-	"fmt"
 	"time"
 
+	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
-// Hours are those WATA trades in on a weekday, on the clocks of a zone.
-type Hours struct {
-	Zone       *time.Location
-	Start, End int
-}
+// Hours are those WATA trades in on a weekday, on the clocks of a zone: read as what holds a deploy back reads them.
+type Hours struct{ deploy.Hours }
 
 // TradingHours are the live rules' (market_hours): on the clocks of the zone the rule names, New York's for one, or else of
 // the trading zone, which days are always counted in.
 func TradingHours(config *pyjson.Object) (Hours, error) {
-	for _, rule := range config.In("trade").Objects("rules") {
-		if rule.Get("rule_type") != "market_hours" {
-			continue
-		}
-		own := rule.In("rule_config")
-		start, errStart := whole(own.Get("trading_start_hour"))
-		end, errEnd := whole(own.Get("trading_end_hour"))
-		zone, errZone := TradingZone(config)
-		if named := own.Get("timezone"); pyjson.Truthy(named) {
-			zone, errZone = zoneNamed(named)
-		}
-		return Hours{zone, start, end}, errors.Join(errStart, errEnd, errZone)
-	}
-	return Hours{}, errors.New("the configuration has no market_hours rule")
+	hours, err := deploy.TradingHours(config)
+	return Hours{hours}, err
 }
 
 // TradingZone is the zone WATA's days are counted in (trade.config.general.timezone).
-func TradingZone(config *pyjson.Object) (*time.Location, error) {
-	name := any("Europe/Paris")
-	if general := config.In("trade").In("config").In("general"); general.Has("timezone") {
-		name = general.Get("timezone")
-	}
-	return zoneNamed(name)
-}
-
-func zoneNamed(name any) (*time.Location, error) {
-	text, _ := name.(string)
-	zone, err := pytime.Zone(text)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", err, pytext.ReprOf(name))
-	}
-	return zone, nil
-}
+func TradingZone(config *pyjson.Object) (*time.Location, error) { return deploy.TradingZone(config) }
 
 // Hold says whether a moment is within them, on a weekday.
-func (h Hours) Hold(now time.Time) bool {
-	local := now.In(h.Zone)
-	return !pytime.DateOf(local).Weekend() && h.Start <= local.Hour() && local.Hour() < h.End
-}
+func (h Hours) Hold(now time.Time) bool { return h.Hours.Hold(pytime.Timestamp(now)) }
 
 // DayOver is the newest weekday whose hours are over at a moment: the day a debrief is of, and the last one a backtest made
 // again each evening goes to.
@@ -81,6 +46,6 @@ func WeekdayBefore(day pytime.Date) pytime.Date {
 // MarketOpen says whether a moment is in WATA's hours, on a weekday. What cannot be read counts as open: the downloads, the
 // research export and the paper days wait for it to be closed.
 func MarketOpen(config *pyjson.Object, now time.Time) bool {
-	hours, err := TradingHours(config)
-	return err != nil || hours.Hold(now)
+	open, err := deploy.MarketOpen(config, pytime.Timestamp(now))
+	return err != nil || open
 }

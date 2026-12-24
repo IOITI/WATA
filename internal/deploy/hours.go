@@ -54,7 +54,7 @@ func TradingHours(config *pyjson.Object) (Hours, error) {
 	}
 	name := rule.Get("timezone")
 	if !pyjson.Truthy(name) {
-		if name, err = tradingZone(config); err != nil {
+		if name, err = nameOfTheZone(config); err != nil {
 			return Hours{}, err
 		}
 	}
@@ -191,7 +191,7 @@ type job struct {
 
 // schedulerJobs are those of the scheduler, as it schedules them itself.
 func schedulerJobs(config *pyjson.Object) ([]job, error) {
-	zone, err := tradingZone(config)
+	zone, err := nameOfTheZone(config)
 	if err != nil {
 		return nil, err
 	}
@@ -213,8 +213,17 @@ func schedulerJobs(config *pyjson.Object) ([]job, error) {
 	return jobs, nil
 }
 
-// tradingZone is the zone WATA's days are counted in (trade.config.general.timezone), as it is written.
-func tradingZone(config *pyjson.Object) (any, error) {
+// TradingZone is the zone WATA's days are counted in (trade.config.general.timezone).
+func TradingZone(config *pyjson.Object) (*time.Location, error) {
+	name, err := nameOfTheZone(config)
+	if err != nil {
+		return nil, err
+	}
+	return zoneOf(name)
+}
+
+// nameOfTheZone is the trading zone as it is written.
+func nameOfTheZone(config *pyjson.Object) (any, error) {
 	trade, err := Part(config, "trade")
 	if err != nil {
 		return nil, err
