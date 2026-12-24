@@ -79,6 +79,12 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 - `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of
   Saxo (`services/test_saxo.py`), in the place of a service (`Place.start("trader", program="saxo")`). A driver in Go
   exists for the tag `conformance` alone.
+- `deployed.py` is a server where WATA is deployed, made up and laid down twice, for `watadeploy` in both languages
+  (`programs/test_watadeploy.py`, `drivers/watadeploy.py`): the same command on each, then what it printed, what it asked
+  of Docker and every file it left are compared. Docker is made up too (`fakes/docker_command.py`: containers that start,
+  crash or say nothing, a database, queues, commands cut by a signal), and the command `docker` a program that hands it
+  what it was asked (`drivers/docker`). A `watadeploy` built with the tag `conformance` knows no other: **run none on this
+  machine that was built without it**, it would find the real Docker.
 
 ## 4. How long it takes today
 
