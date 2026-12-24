@@ -7,14 +7,31 @@ import datetime
 import json
 import os
 import random
+import time
+import zoneinfo
 
 from conformance.fakes.scripted import Answer, Asked
 
 PASSWORD = "a long password of the tests"
 TOKEN = "internal-token-of-the-tests"
 BOT, CHAT = "123456789:AAabcdefghijklmnopqrstuvwxyz0123456", -100123
-# The moment the made-up WATA is at: when the tests began, a second whole.
-NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+# WATA counts its days in Paris, and a day that ends asks both consoles for work the tests foresee by its date: what begins in
+# the last quarter of an hour of one begins on the next.
+PARIS = zoneinfo.ZoneInfo("Europe/Paris")
+LONGEST = datetime.timedelta(minutes=15)
+
+
+def _one_day_from_here() -> datetime.datetime:
+    here = datetime.datetime.now(PARIS)
+    left = datetime.datetime.combine(here.date() + datetime.timedelta(days=1), datetime.time(), PARIS) - here
+    if left < LONGEST:
+        time.sleep(left.total_seconds() + 1)
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+# The moment the made-up WATA is at: when the tests began, a second whole; and its day.
+NOW = _one_day_from_here().replace(microsecond=0)
+TODAY = NOW.astimezone(PARIS).date()
 
 
 def ago(**since) -> datetime.datetime:

@@ -12,7 +12,6 @@ import random
 import shutil
 import sys
 import tempfile
-import zoneinfo
 
 from conformance.admin import world
 from conformance.fakes.scripted import Answer
@@ -21,16 +20,18 @@ from conformance.harness import ROOT, until
 RULE_ID = "a1b2c3d4e5f6"
 OTHER_RULE = "0f1e2d3c4b5a"
 MARKET = "trade.rules.market_hours"
+# A market open an hour alone, the night's first, or one of the day for tests that begin in that one: what waits for the close is
+# done at once, on both sides alike.
+_OPENS = 0 if world.NOW.astimezone(world.PARIS).hour else 12
 SETTINGS = {
-    # A market open an hour of the night alone: what waits for the close is done at once, on both sides alike.
-    f"{MARKET}.trading_start_hour": 0, f"{MARKET}.trading_end_hour": 1,
-    f"{MARKET}.risky_trading_start_hour": 0, f"{MARKET}.risky_trading_start_minute": 59,
+    f"{MARKET}.trading_start_hour": _OPENS, f"{MARKET}.trading_end_hour": _OPENS + 1,
+    f"{MARKET}.risky_trading_start_hour": _OPENS, f"{MARKET}.risky_trading_start_minute": 59,
     "trade.rules.risk_management.pause_when_edge_broken": True,
 }
 
 # The edge guard's line and the sign-in's come there in either order.
 NOT_ASKED = ("/api/audit",)
-TODAY = world.NOW.date()
+TODAY = world.TODAY
 _MADE: dict = {}
 
 
@@ -163,9 +164,8 @@ def _made_once() -> dict:
     for name, content in {
         "index.json": {RULE_ID: {**everywhere, **{day.isoformat(): run_id for day, run_id in papers.items()}},
                        OTHER_RULE: everywhere, "live": everywhere},
-        "reports.json": {owner: {"runs": [], "nothing_to": last_finished_day(
-            datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Paris")).date()).isoformat()}
-            for owner in (RULE_ID, OTHER_RULE, "live")},
+        "reports.json": {owner: {"runs": [], "nothing_to": last_finished_day(TODAY).isoformat()}
+                         for owner in (RULE_ID, OTHER_RULE, "live")},
         "references.json": {RULE_ID: reference},
     }.items():
         with open(os.path.join(paper_folder, name), "w", encoding="utf-8") as written:

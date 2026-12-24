@@ -13,13 +13,13 @@ import pytest
 
 from conformance.admin import runs
 from conformance.admin.runs import OWN, RUNS
-from conformance.admin.world import NOW
+from conformance.admin.world import TODAY
 
 SETTINGS = {
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
     "webserver.app_secret": "one of the bench's own", "admin.backtests_max_queued": 100, **runs.CLOSED,
 }
-FIRST = NOW.date() - datetime.timedelta(days=5)
+FIRST = TODAY - datetime.timedelta(days=5)
 
 
 @pytest.fixture(scope="module", autouse=True)

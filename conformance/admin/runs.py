@@ -179,9 +179,9 @@ def scripts(place, *rules: dict) -> None:
 # ── recorded ──
 
 # The hours of a market that is closed as the bench runs, and for two hours: what is made of an evening is asked as the
-# consoles start. Those of the days recorded, too: their signals are traded.
+# consoles start. Those of the days recorded, too: their signals are traded, which none of the small hours' are.
 _HOUR = NOW.astimezone(ZoneInfo("Europe/Paris")).hour
-OPENS = _HOUR + 2 if _HOUR < 18 else 8
+OPENS = _HOUR + 2 if 6 <= _HOUR < 18 else 8
 CLOSED = {f"trade.rules.market_hours.{name}": hour for name, hour in (
     ("trading_start_hour", OPENS), ("trading_end_hour", OPENS + 4), ("risky_trading_start_hour", OPENS + 3))}
 

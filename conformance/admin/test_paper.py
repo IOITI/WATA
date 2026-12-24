@@ -15,7 +15,7 @@ import pytest
 
 from conformance.admin import runs
 from conformance.admin.runs import OWN, PAGES, RUNS
-from conformance.admin.world import NOW
+from conformance.admin.world import NOW, TODAY
 from conformance.reference.console_evenings import FOURTH_RULE, THIRD_RULE, a_rule
 from conformance.reference.console_runs import OTHER_RULE, RULE
 
@@ -23,7 +23,7 @@ SETTINGS = {
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
     "webserver.app_secret": "one of the bench's own", "admin.backtests_max_queued": 100, **runs.CLOSED,
 }
-FIRST = NOW.date() - datetime.timedelta(days=5)
+FIRST = TODAY - datetime.timedelta(days=5)
 
 
 def ago(days: int) -> str:
