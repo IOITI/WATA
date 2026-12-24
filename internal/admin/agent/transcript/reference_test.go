@@ -97,3 +97,41 @@ func TestTheContextWindowIsViewedAsPythonViewsIt(t *testing.T) {
 		return nil
 	})
 }
+
+func TestAConversationIsSentToTheAPIAsPythonSendsIt(t *testing.T) {
+	type question struct {
+		Lines, Want, Without string
+		Files                int
+	}
+	held := map[string]string{"f1": "contenu é\u2028", "f2": "xxxxxxx"}
+	files := func(id string) ([]byte, bool, error) {
+		data, there := held[id]
+		return []byte(data), there, nil
+	}
+	reference.Each(t, "sent", func(q question) error {
+		lines := objects(t, q.Lines)
+		for _, one := range []struct {
+			files Files
+			want  string
+		}{{files, q.Want}, {nil, q.Without}} {
+			got, err := APIMessages(lines, one.files)
+			if err != nil {
+				return err
+			}
+			if err := same("sent", dumped(got), one.want); err != nil {
+				return err
+			}
+		}
+		if got := FilesIn(lines); got != q.Files {
+			return reference.Different("files of "+q.Lines, got, q.Files)
+		}
+		return nil
+	})
+}
+
+func TestAnEmptyConversationUnderWayIsShown(t *testing.T) {
+	shown := Project(pyjson.Obj("id", "c", "status", "running"), nil, &pyjson.Object{}, nil)
+	if said, _ := shown.Get("requests").([]any); len(said) != 0 {
+		t.Fatal(said)
+	}
+}

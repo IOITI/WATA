@@ -305,3 +305,25 @@ def cut_short(draw: random.Random, count: int):
         except ValueError:
             want, failed = "", True
         yield {"text": text, "want": want, "failed": failed}
+
+
+def a_file(draw) -> dict:
+    return {"type": "wata_file", "file": draw.choice(["f1", "f2", "gone"]),
+            "file_type": draw.choice(["text", "pdf", "image"]), "media_type": "image/png", "name": words(draw, 2)}
+
+
+@answers("internal/admin/agent/transcript", "sent", count=25)
+def sent(draw: random.Random, count: int):
+    from src.admin.agent import transcript
+
+    held = {"f1": "contenu é\u2028".encode(), "f2": b"x" * 7}
+    for _ in range(count):
+        lines = transcript_lines(draw)
+        for line in lines:
+            if line["role"] == "user" and isinstance(line["content"], list):
+                for _ in range(draw.choice([0, 1, 2])):
+                    line["content"].insert(draw.randint(0, len(line["content"])), draw.choice([
+                        a_file(draw), a_file(draw),
+                        {"type": "tool_result", "tool_use_id": "t", "content": [{"type": "text", "text": "a"}, a_file(draw)]}]))
+        yield {"lines": dumped(lines), "want": dumped(transcript.api_messages(lines, held.get)),
+               "without": dumped(transcript.api_messages(lines, None)), "files": transcript.files_in(lines)}
