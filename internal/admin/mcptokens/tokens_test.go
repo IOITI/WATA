@@ -1,7 +1,9 @@
 package mcptokens
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -127,5 +129,33 @@ func TestTheFileOfBeforeIsMovedInOnceAndRefusedWhole(t *testing.T) {
 	store.Refresh(t.Context())
 	if _, err := os.Stat(path + ".imported"); err != nil || len(rows.tokens) != 1 || !store.Readable() {
 		t.Errorf("%v %v", err, rows.tokens)
+	}
+}
+
+func TestTheLongestATokenLasts(t *testing.T) {
+	store := New(&kept{}, "", slog.New(slog.DiscardHandler))
+	if _, _, err := store.Create(t.Context(), "a-year", MostDays); err != nil {
+		t.Error(err)
+	}
+}
+
+// Once the table holds a token, the file of before is never read, and stays where it is.
+func TestTheFileOfBeforeIsLeftOnceTheTableHoldsAToken(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mcp_tokens.json")
+	os.WriteFile(path, []byte("{"), 0o600)
+	rows := &kept{tokens: []postgres.MCPToken{{ID: "0123abcd", Name: "claude"}}}
+	var said bytes.Buffer
+	store := New(rows, path, slog.New(slog.NewTextHandler(&said, nil)))
+	store.Refresh(t.Context())
+	if _, err := os.Stat(path); err != nil || !store.Readable() || said.Len() != 0 {
+		t.Errorf("%v %q", err, said.String())
+	}
+}
+
+func TestTheTableIsMadeBeforeItIsFirstRead(t *testing.T) {
+	store := New(&kept{fails: errors.New("no database")}, "", slog.New(slog.DiscardHandler))
+	store.Refresh(t.Context())
+	if store.Readable() {
+		t.Error("read")
 	}
 }
