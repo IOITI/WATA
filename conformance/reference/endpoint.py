@@ -1,0 +1,242 @@
+"""
+What Claude's endpoint offers, how it reads a tool's arguments and how it answers the protocol
+(src/admin/mcp_server, on the SDK mcp 2.3.0 and pydantic): asked of the server itself, with nothing behind its tools.
+"""
+
+import hashlib
+import json
+import logging
+import random
+import unittest.mock
+
+from conformance.reference import answers
+from conformance.reference.agent_core import value, words
+
+TOOLS = "internal/admin/endpoint/tools"
+ARGUMENTS = "internal/admin/endpoint/pydantic"
+PROTOCOL = "internal/admin/endpoint/protocol"
+MODERN = "2026-07-28"
+
+
+def server():
+    from src.admin.mcp_server.server import build_server
+
+    research = unittest.mock.MagicMock()
+    research.version = "9.9.9"
+    logging.getLogger("mcp").setLevel(logging.CRITICAL)
+    return build_server(research)
+
+
+def app():
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    return server().streamable_http_app(
+        streamable_http_path="/mcp", json_response=True, stateless_http=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+
+
+def client():
+    from starlette.testclient import TestClient
+
+    return TestClient(app(), raise_server_exceptions=False)
+
+
+def post(http, body, headers):
+    heard = http.post("/mcp", content=body, headers=headers)
+    return {"status": heard.status_code, "type": heard.headers.get("content-type"), "answer": heard.text}
+
+
+def shortened(heard: dict) -> dict:
+    """A long answer (the instructions, the tools) by its sum: the same bytes give the same one."""
+    if len(heard["answer"]) > 1500:
+        text = heard.pop("answer").encode("utf-8")
+        heard["sum"] = f"{len(text)} {hashlib.sha256(text).hexdigest()}"
+    return heard
+
+
+def offer() -> dict:
+    """The server's list of tools, its instructions and its prompt, as a client is given them."""
+    from src.admin.mcp_server.instructions import INSTRUCTIONS, RESEARCH_PROMPT
+
+    with client() as http:
+        def ask(method):
+            # The shape that carries itself writes a schema as the server holds it; the other sorts its first keys.
+            headers = {"Accept": "application/json", "Content-Type": "application/json",
+                       "MCP-Protocol-Version": MODERN, "Mcp-Method": method}
+            return post(http, json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": {"_meta": meta()}}), headers)
+
+        listed, prompts = ask("tools/list"), ask("prompts/list")
+    prompt = json.loads(prompts["answer"])["result"]["prompts"][0]
+    return {
+        "name": "wata", "title": "WATA research", "instructions": INSTRUCTIONS,
+        "prompts": [{"name": prompt["name"], "title": prompt["title"], "description": prompt["description"],
+                     "text": RESEARCH_PROMPT}],
+        "tools": json.loads(listed["answer"])["result"]["tools"],
+    }
+
+
+@answers(TOOLS, "offer", count=1)
+def offered(draw: random.Random, count: int):
+    yield {"offer": json.dumps(offer(), ensure_ascii=False, separators=(",", ":"))}
+
+
+# What may stand where an argument of each kind is asked: what a client should send, and what it should not.
+TEXTS = ["", "x", "a b", "é☃", "1", " 12 ", "+3", "-0", "1_000", "1__0", "_1", "12.0", "12.00", "12.5", "1e3", ".5", "5.",
+         "inf", "-Infinity", "nan", "true", "True", "false", "null", "yes", "NO", "on", "off", "t", "f", "y", "n", " true",
+         "[]", "{}", '["a"]', '{"a":1}', "[1,2]", '"quoted"', "3", "2.5", "99999999999999999999", "-5", "0x10",
+         "2026-10-13", "2026-02-29", "2024-02-29", "2026-13-01", "2026-01-32", "2026-1-3", "26-01-03", "2026/01/03",
+         "2026-01-03T00:00:00", "2026-01-03T00:00:00Z", "2026-01-03 00:00", "2026-01-03T12:30", "2026-01-03T00:00:00.000",
+         "2026-01-03T00:00:00+02:00", "2026-01-03T24:00", "2026-01-03x", "2026-01-03T", "20260103", "1767398400",
+         "1767398400000", "86400", "-86400", "0", "today", "  2026-10-13", "2026-10-13 ", "x" * 80, "é" * 60]
+NUMBERS = [0, 1, 2, -1, 40, 10**20, -(10**20), 0.0, 1.0, 2.5, -0.5, 1e300, 86400, 86400.0, 1767398400, 3]
+
+
+def anything(draw):
+    pick = draw.random()
+    if pick < 0.45:
+        return draw.choice(TEXTS)
+    if pick < 0.65:
+        return draw.choice(NUMBERS)
+    if pick < 0.75:
+        return draw.choice([None, True, False])
+    if pick < 0.85:
+        return draw.choice([[], ["a"], [1, "b", None], [{}], [{"a": 1}, 2], ["x" * 70], [1.5, "2", True, "z"]])
+    return value(draw)
+
+
+def fitting(draw, schema):
+    """A value of the kind asked."""
+    if "anyOf" in schema:
+        return None if draw.random() < 0.3 else fitting(draw, schema["anyOf"][0])
+    kind = schema.get("type")
+    if kind == "string":
+        return draw.choice(["2026-10-13", "2025-01-02"]) if schema.get("format") else draw.choice(["", "x", "us100", "1"])
+    if kind == "integer":
+        return draw.choice([0, 1, 7, "3", 2.0, True])
+    if kind == "number":
+        return draw.choice([0, 1.5, 7, "3.5", True])
+    if kind == "boolean":
+        return draw.choice([True, False, 0, "yes"])
+    if kind == "array":
+        return [fitting(draw, schema["items"]) for _ in range(draw.randint(0, 3))]
+    return draw.choice([{}, {"a": 1, "b": "é"}])
+
+
+@answers(ARGUMENTS, "arguments", count=700)
+def validated(draw: random.Random, count: int):
+    from pydantic import ValidationError
+
+    tools = server()._tool_manager.list_tools()
+    tools = [tool for tool in tools if tool.parameters.get("properties")]
+    for _ in range(count):
+        tool = draw.choice(tools)
+        schema = tool.parameters
+        given = {}
+        odds = draw.choice([0.05, 0.3, 0.9])
+        for name, described in schema["properties"].items():
+            if draw.random() < (0.9 if name in schema.get("required", []) else 0.4):
+                given[name] = anything(draw) if draw.random() < odds else fitting(draw, described)
+        if draw.random() < 0.1:
+            given["unknown"] = anything(draw)
+        made = json.loads(json.dumps(given))
+        case = {"tool": tool.name, "given": json.dumps(made, ensure_ascii=False)}
+        try:
+            taken = tool.fn_metadata.validate_arguments(made)
+            case["want"] = json.dumps(taken, ensure_ascii=False, default=str)
+        except ValidationError as e:
+            case["error"] = str(e)
+        yield case
+
+
+def meta(**over):
+    held = {"io.modelcontextprotocol/protocolVersion": MODERN,
+            "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {}}
+    held.update(over)
+    return {key: item for key, item in held.items() if item is not ...}
+
+
+METHODS = ["initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get", "resources/list",
+           "resources/templates/list", "resources/read", "resources/subscribe", "completion/complete", "logging/setLevel",
+           "server/discover", "subscriptions/listen", "notifications/initialized", "nothing/here", ""]
+
+
+def parameters(draw, method):
+    good = {
+        "initialize": {"protocolVersion": draw.choice(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", MODERN, "1", 3]),
+                       "capabilities": draw.choice([{}, {}, {"roots": {}}, 1]),
+                       "clientInfo": draw.choice([{"name": "a", "version": "1"}, {"name": "a"}, {"name": 1, "version": "1"}, "x"])},
+        "tools/call": {"name": draw.choice(["nope", "data_bars", "exp_new", "", 3]),
+                       "arguments": draw.choice([{}, {"zz": 1}, {"title": 3}, None, [1], "x"])},
+        "prompts/get": {"name": draw.choice(["research", "research", "nope", 1]),
+                        "arguments": draw.choice([None, {}, {"a": "b"}, {"a": 1}, []])},
+        "resources/read": {"uri": draw.choice(["x://y", "file:///a", 1])},
+        "resources/subscribe": {"uri": "x://y"},
+        "completion/complete": draw.choice([{}, {"ref": {"type": "ref/prompt", "name": "research"},
+                                                 "argument": {"name": "a", "value": "b"}}]),
+        "logging/setLevel": {"level": draw.choice(["debug", "info", "loud"])},
+        "tools/list": draw.choice([{}, {"cursor": "x"}, {"cursor": 1}]),
+    }.get(method, draw.choice([{}, {"a": 1}]))
+    if draw.random() < 0.15:
+        good = {key: item for key, item in good.items() if draw.random() < 0.6}
+    return good
+
+
+def asked(draw):
+    """A request of either shape, mostly well made."""
+    method = draw.choice(METHODS)
+    headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+    body = {"jsonrpc": "2.0", "id": draw.choice([1, 0, "a", "é", 10**19]), "method": method}
+    alone = draw.random() < 0.5
+    params = parameters(draw, method)
+    if alone:
+        headers["MCP-Protocol-Version"] = MODERN
+        headers["Mcp-Method"] = method
+        params["_meta"] = meta()
+        named = params.get("uri" if method == "resources/read" else "name")
+        if method in ("tools/call", "prompts/get", "resources/read") and isinstance(named, str):
+            headers["Mcp-Name"] = named
+    elif draw.random() < 0.3:
+        headers["MCP-Protocol-Version"] = draw.choice(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"])
+    if params or draw.random() < 0.7:
+        body["params"] = params
+    if draw.random() < 0.08:
+        body["id"] = draw.choice([1.5, True, None, [], ...])
+    if draw.random() < 0.06:
+        body[draw.choice(["jsonrpc", "method", "params"])] = draw.choice(["1.0", 3, [], None, ...])
+    if draw.random() < 0.04:
+        body[draw.choice(["result", "error", "extra"])] = draw.choice([{}, {"code": 1, "message": "m"}, 3])
+        if draw.random() < 0.7:
+            body.pop("method", None)
+    body = {key: item for key, item in body.items() if item is not ...}
+    if alone and draw.random() < 0.2:
+        key = draw.choice(["MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"])
+        wrong = draw.choice(["other", "2027-01-01", "=?base64?cmVzZWFyY2g=?=", "=?base64?@@?=", ...])
+        if wrong is ...:
+            headers.pop(key, None)
+        else:
+            headers[key] = wrong
+    if alone and draw.random() < 0.12 and isinstance(params.get("_meta"), dict):
+        params["_meta"] = draw.choice([
+            meta(**{"io.modelcontextprotocol/protocolVersion": draw.choice(["2027-01-01", 3, ...])}),
+            meta(**{"io.modelcontextprotocol/clientCapabilities": ...}), meta(**{"io.modelcontextprotocol/clientInfo": ...}),
+            {}, 3, None])
+        headers["MCP-Protocol-Version"] = draw.choice([MODERN, "2027-01-01"])
+    if draw.random() < 0.08:
+        headers["Accept"] = draw.choice(["application/json", "text/event-stream", "*/*", "text/*", "application/*;q=1", ""])
+    if draw.random() < 0.05:
+        headers["Content-Type"] = draw.choice(["text/plain", "APPLICATION/JSON", "application/json; charset=utf-8",
+                                               "application/json,text/plain", "application/jsonx"])
+    text = json.dumps(body, ensure_ascii=draw.random() < 0.5)
+    if draw.random() < 0.03:
+        text = draw.choice(["", " ", "nul", "[]", "[1]", "3", '"x"', "null", "[" + text + "]"])
+    return text, headers
+
+
+@answers(PROTOCOL, "protocol", count=260)
+def spoken(draw: random.Random, count: int):
+    with client() as http:
+        for _ in range(count):
+            body, headers = asked(draw)
+            yield {"body": body, "headers": headers, **shortened(post(http, body.encode("utf-8"), headers))}
