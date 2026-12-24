@@ -3,6 +3,7 @@ package vault
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -141,6 +142,68 @@ func TestAServiceReadsItsCredentialsAsPythonDoes(t *testing.T) {
 }
 
 func said1(t *testing.T, value any) string { return said(t, value, pyjson.Style{SortKeys: true}) }
+
+// A token rotated is accepted a while beside the new one: neither shows in the logs, read at the start or as it is used.
+func TestATokenAndTheOneBeforeItShowInNoLog(t *testing.T) {
+	key := newKey(t)
+	now := time.Now()
+	value := Rotated(Rotated(nil, now), now)
+	envelope, err := Seal(InternalToken, value, map[string]*ecdh.PublicKey{"trader": key.PublicKey()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, read := range map[string]func(*Reader) error{
+		"at the start":  func(r *Reader) error { _, err := r.Read(t.Context(), InternalToken); return err },
+		"as it is used": func(r *Reader) error { _, err := r.Open(t.Context(), InternalToken); return err },
+	} {
+		r, _ := reader(t, "trader")
+		r.Keys = keysFolder(t, key, nil)
+		r.Rows = func(context.Context, []string) (map[string]*pyjson.Object, error) {
+			return map[string]*pyjson.Object{InternalToken: envelope}, nil
+		}
+		if err := read(r); err != nil {
+			t.Fatal(name, err)
+		}
+		for _, part := range []string{"token", "previous"} {
+			secret := value.Get(part).(string)
+			if strings.Contains(r.Secrets.Redact("was "+secret), secret) {
+				t.Errorf("read %s, its %s shows", name, part)
+			}
+		}
+	}
+}
+
+// A row that cannot be opened stands in the way of the place of before, which may hold an older value: it is an error of its
+// own, unlike a row that is not there or a database that does not answer.
+func TestACredentialIsOpenedFromItsRowAlone(t *testing.T) {
+	key := newKey(t)
+	r, _ := reader(t, "admin")
+	r.Keys = keysFolder(t, key, nil)
+	r.Config.Lay("telegram.bot_token", "111:the-one-of-before")
+	r.Config.Lay("telegram.chat_id", "7")
+	rows, down := map[string]*pyjson.Object{}, error(nil)
+	r.Rows = func(context.Context, []string) (map[string]*pyjson.Object, error) { return rows, down }
+
+	value, err := r.Open(t.Context(), TelegramBot)
+	if err != nil || value.Get("token") != "111:the-one-of-before" {
+		t.Error("without a row:", value, err)
+	}
+	another := newKey(t)
+	envelope, err := Seal(TelegramBot, pyjson.Obj("token", "222:the-new-one", "chat_id", "7"),
+		map[string]*ecdh.PublicKey{"admin": another.PublicKey()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows[TelegramBot] = envelope
+	var closed *Closed
+	if value, err := r.Open(t.Context(), TelegramBot); value != nil || !errors.As(err, &closed) || !errors.Is(err, ErrUnreadable) {
+		t.Error("a row sealed for another key:", value, err)
+	}
+	down = errors.New("the database is away")
+	if value, err := r.Open(t.Context(), TelegramBot); value != nil || !errors.Is(err, down) || errors.As(err, &closed) {
+		t.Error("without a database:", value, err)
+	}
+}
 
 func TestAServiceReadsOnlyWhatIsAskedOfIt(t *testing.T) {
 	r, _ := reader(t, "admin")
