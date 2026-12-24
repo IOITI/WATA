@@ -341,29 +341,21 @@ func accountOf(idToken any) string {
 	return somebody
 }
 
-// lenient64 reads base64 as Python reads it with padding to spare: what is no character of it is passed over, and it ends
-// at the padding of its last group.
+// lenient64 reads base64 as Python reads it with padding to spare: what is no character of it is passed over, padding
+// before the end included.
 func lenient64(text string) ([]byte, bool) {
 	var kept []byte
-	pads := 0
-read:
-	for _, c := range []byte(text + "===") {
+	for _, c := range []byte(text) {
 		switch {
 		case c == '-':
 			c = '+'
 		case c == '_':
 			c = '/'
-		case c == '=':
-			pads++
-			if at := len(kept) % 4; at >= 2 && at+pads >= 4 {
-				break read
-			}
-			continue
 		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '+', c == '/':
 		default:
 			continue
 		}
-		kept, pads = append(kept, c), 0
+		kept = append(kept, c)
 	}
 	decoded, err := base64.RawStdEncoding.DecodeString(string(kept))
 	return decoded, err == nil

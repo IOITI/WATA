@@ -514,3 +514,34 @@ func TestWhatChangedIsLookedAtOverTheHoursBeforeItsEnd(t *testing.T) {
 		t.Error(asked)
 	}
 }
+
+// What was saved keeps its origin, or says at least that it is LuxAlgo's: its header does.
+func TestAScriptTakenFromLuxAlgoSaysWhereItIsFrom(t *testing.T) {
+	flags := pyjson.Obj("luxalgo", true)
+	const derived = `{"provider": "luxalgo", "derived": true, "licence": "CC BY"}`
+	for _, c := range []struct{ saved, keep, origin string }{
+		{`{\"saved\": true, \"id\": \"e1\"}`, `{"value": {"provider": "luxalgo", "slug": "squeeze"}}`, `{"provider": "luxalgo", "slug": "squeeze"}`},
+		{`{\"saved\": true, \"id\": \"e1\"}`, `{"raise": "no disk"}`, derived},
+		{`{\"saved\": true}`, `{"value": {"provider": "luxalgo", "slug": "squeeze"}}`, derived},
+	} {
+		w := &world{replies: &pyjson.Object{}, taken: map[string]int{}}
+		made, _ := build(t, w, flags, t.TempDir())
+		session, err := made.Session(t.Context(), conversation, false, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		replies, err := pyjson.UnmarshalString(`{"source": [{"value": {"slug": "squeeze", "name": "Squeeze", "source": "//@version=6", "licence": "CC BY", "owner": null}}],
+			"mcp": [{"text": "` + c.saved + `"}], "keep": [` + c.keep + `]}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.replies = replies.(*pyjson.Object)
+		answer, err := session.Call(t.Context(), "luxalgo_save_script", pyjson.Obj("slug", "squeeze"), 0, func(string) {}, func() bool { return false })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(answer.Text, `"origin": `+c.origin+`}`) {
+			t.Errorf("%s, kept with %s: %s", c.saved, c.keep, answer.Text)
+		}
+	}
+}

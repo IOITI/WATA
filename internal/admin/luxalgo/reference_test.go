@@ -238,6 +238,20 @@ func TestWhoSignedInIsReadFromTheToken(t *testing.T) {
 	})
 }
 
+// As the image's Python reads them: that of before 3.14.11 ended there, so the questions leave them out.
+func TestPaddingBeforeTheEndOfATokenIsPassedOver(t *testing.T) {
+	for token, want := range map[string]string{
+		"head.eyJlbWF==pbCI6ICJBIE5hbWUif\nQ.sig":                                                 "A Name",
+		"head.eyJuYW1lIjogIkEgTmFtZSJ=9.sig":                                                      "A Name",
+		"head.eyJwcmVmZXJyZWR=fdX!Nlcm5hbWUiOiA1fQ==.sig":                                         "5",
+		"head.eyJlbWFpbCI6ICJvcEBleGFtcGxlLmNvbSIsICJwcmVmZX==JyZWRfdXNlcm5hbWUiOiAiQSBOYW1lIn0=": "op@example.com",
+	} {
+		if got := accountOf(token); got != want {
+			t.Errorf("%q is of %s, wanted %s", token, got, want)
+		}
+	}
+}
+
 func TestASignInIsBegunFromAPagesSiteAlone(t *testing.T) {
 	reference.Each(t, "origin", func(c struct {
 		Origin string `json:"origin"`

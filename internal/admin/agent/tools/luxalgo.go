@@ -149,10 +149,12 @@ func (s *Session) save(ctx context.Context, found, arguments *pyjson.Object) (*l
 	if answer == nil || !pyjson.Truthy(answer.Get("saved")) {
 		return saved, nil
 	}
-	origin, err := s.tools.config.LuxAlgo.Keep(ctx, pytext.Str(answer.Get("id")), found, s.caller)
-	if err != nil {
-		// Saved all the same: its header still says LuxAlgo.
-		origin = pyjson.Obj("provider", "luxalgo", "derived", true, "licence", found.Get("licence"))
+	// Saved all the same where its origin cannot be kept: its header still says LuxAlgo.
+	origin := pyjson.Obj("provider", "luxalgo", "derived", true, "licence", found.Get("licence"))
+	if answer.Has("id") {
+		if kept, err := s.tools.config.LuxAlgo.Keep(ctx, pytext.Str(answer.Get("id")), found, s.caller); err == nil {
+			origin = kept
+		}
 	}
 	saved.Text, err = dumps(answer.Clone().Set("origin", origin))
 	return saved, err

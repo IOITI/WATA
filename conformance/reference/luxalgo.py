@@ -7,6 +7,7 @@ here is made up.
 import asyncio
 import base64
 import json
+import re
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest import mock
@@ -321,6 +322,8 @@ def accounts(rng, count):
         for _ in range(rng.choice([0, 0, 0, 1, 2])):
             where = rng.randrange(len(middle) + 1)
             middle = middle[:where] + rng.choice(["!", "=", "==", " ", "+", "/", "A", "é", "\n"]) + middle[where:]
+        if re.search(r"=.*[\w+/-]", middle, re.DOTALL):
+            continue  # 3.14.11 reads on past padding that is not at the end, those before it stop there: the Go's test
         token = rng.choice(["head." + middle + ".sig", "head." + middle, middle, "a.b.c", "", None, "x.!!!.y"])
         try:
             want = _account_of(token)

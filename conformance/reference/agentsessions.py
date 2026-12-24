@@ -269,7 +269,7 @@ def research_of(world, state):
 
     def get(run):
         if world.take("run", run) is False:
-            raise UnknownRun(f"No run {run!r}")
+            raise UnknownRun(run)  # as WATA's service says it
         return {}
 
     def rule(rule_id):
