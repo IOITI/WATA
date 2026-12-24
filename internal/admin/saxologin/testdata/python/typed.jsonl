@@ -1,0 +1,1500 @@
+{"typed": "http?other=v+2", "code": "", "state": null}
+{"typed": "https:///api/saxo/callbackstate:&//abc ", "code": "", "state": null}
+{"typed": "??state==v1&other", "code": "", "state": null}
+{"typed": "??codev+2&code==v+2&statev1", "code": "=v 2", "state": null}
+{"typed": "wata.examplestate%C3%A9# \u00e9%zz", "code": "wata.examplestate%C3%A9# \u00e9%zz", "state": null}
+{"typed": "https://wata.example/c?codev1&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "http?code==\u00e9&state==", "code": "=\u00e9", "state": "="}
+{"typed": ":+%C3%A9%wata.example?wata.example# ", "code": "", "state": null}
+{"typed": " ?other\u00e9&other", "code": "", "state": null}
+{"typed": "%C3%A9#:wata.examplestate%C3%A9?+/api/saxo/callbackstate", "code": "", "state": null}
+{"typed": "+/api/saxo/callback:wata.example\t\u00e9=//", "code": "+/api/saxo/callback:wata.example\t\u00e9=//", "state": null}
+{"typed": "\n\u00e9  %zz wata.example;;;", "code": "\u00e9  %zz wata.example;;;", "state": null}
+{"typed": "?&other==v1&codev+2&code", "code": "", "state": null}
+{"typed": "wata.example\n%stateabc/api/saxo/callback=wata.example+", "code": "wata.example\n%stateabc/api/saxo/callback=wata.example+", "state": null}
+{"typed": "http&\t;%zz", "code": "", "state": null}
+{"typed": " &other=v1&other\u00e9", "code": "&other=v1&other\u00e9", "state": null}
+{"typed": "code&% &%C3%A9#%zz;/api/saxo/callback?//", "code": "", "state": null}
+{"typed": "&other\u00e9", "code": "&other\u00e9", "state": null}
+{"typed": "https://wata.example/c?code=%20x&code=v1&statev+2", "code": " x", "state": null}
+{"typed": "https://wata.example/c?code=%20x", "code": " x", "state": null}
+{"typed": " %zzcode+\u00e9%2Dcode %zz\n?;", "code": "", "state": null}
+{"typed": "abc%zz///api/saxo/callback", "code": "abc%zz///api/saxo/callback", "state": null}
+{"typed": "?&other==", "code": "", "state": null}
+{"typed": "+%2D\u00e9http%2Dstate", "code": "+%2D\u00e9http%2Dstate", "state": null}
+{"typed": "%C3%A9%C3%A9 \n;wata.examplewata.example:%C3%A9\n=\u00e9%zz", "code": "%C3%A9%C3%A9 \n;wata.examplewata.example:%C3%A9\n=\u00e9%zz", "state": null}
+{"typed": "?state==v+2", "code": "", "state": "=v 2"}
+{"typed": "&%&%zzwata.example#", "code": "&%&%zzwata.example#", "state": null}
+{"typed": "?state=&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=v+2", "code": "", "state": "v 2"}
+{"typed": "\t\t //+%C3%A9=wata.example&%2D", "code": "//+%C3%A9=wata.example&%2D", "state": null}
+{"typed": "??state==v+2&other==", "code": "", "state": null}
+{"typed": "%zzabc+http=code\t/api/saxo/callback// https://code&", "code": "%zzabc+http=code\t/api/saxo/callback// https://code&", "state": null}
+{"typed": "?state%20x&other&code=v+2", "code": "v 2", "state": null}
+{"typed": "%2Dhttps://:/api/saxo/callback;;%C3%A9wata.example;//statestate", "code": "%2Dhttps://:/api/saxo/callback;;%C3%A9wata.example;//statestate", "state": null}
+{"typed": "http?code==v1&other=&code==v1", "code": "=v1", "state": null}
+{"typed": "://codestate%2D\n//:\nwata.example%%zzstate", "code": "://codestate%2D\n//:\nwata.example%%zzstate", "state": null}
+{"typed": "&state&otherv+2&code\u00e9", "code": "&state&otherv+2&code\u00e9", "state": null}
+{"typed": ";\n+//", "code": ";\n+//", "state": null}
+{"typed": "https://wata.example/c&other=&state==v+2", "code": "", "state": null}
+{"typed": " ?code==v1&code=%20x", "code": "=v1", "state": null}
+{"typed": "+=&", "code": "+=&", "state": null}
+{"typed": "wata.example+=", "code": "wata.example+=", "state": null}
+{"typed": "http&other=\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c&state==v+2&otherv1", "code": "", "state": null}
+{"typed": "=", "code": "=", "state": null}
+{"typed": "?&", "code": "", "state": null}
+{"typed": "https://wata.example/c&state=%20x", "code": "", "state": null}
+{"typed": "?/api/saxo/callbackhttps://:https://", "code": "", "state": null}
+{"typed": "?&code%20x&other==v1&other=%20x", "code": "", "state": null}
+{"typed": "http&other==\u00e9", "code": "", "state": null}
+{"typed": "\u00e9:https://https://=%", "code": "\u00e9:https://https://=%", "state": null}
+{"typed": "?&statev1", "code": "", "state": null}
+{"typed": "#+///api/saxo/callback=", "code": "#+///api/saxo/callback=", "state": null}
+{"typed": "http?other&state=v+2", "code": "", "state": "v 2"}
+{"typed": "%\u00e9 &%C3%A9code", "code": "%\u00e9 &%C3%A9code", "state": null}
+{"typed": "%zz", "code": "%zz", "state": null}
+{"typed": "code%zz&;abc\u00e9https://;=+", "code": "code%zz&;abc\u00e9https://;=+", "state": null}
+{"typed": "+%2D", "code": "+%2D", "state": null}
+{"typed": "code", "code": "code", "state": null}
+{"typed": "?&code&code=%20x", "code": " x", "state": null}
+{"typed": "http?other=%20x&code=%20x", "code": " x", "state": null}
+{"typed": "http\u00e9%abc;\thttp\u00e9httpwata.examplestatestate\n", "code": "", "state": null}
+{"typed": "https://wata.example/c&state=%20x&code\u00e9", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": " &state=v+2", "code": "&state=v+2", "state": null}
+{"typed": "?&other=%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c&other=v1&code\u00e9", "code": "", "state": null}
+{"typed": "&%2D%C3%A9#", "code": "&%2D%C3%A9#", "state": null}
+{"typed": "https://wata.example/c&other%20x&state=v+2&other%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c&statev1&state=%20x", "code": "", "state": null}
+{"typed": "http?state==v1", "code": "", "state": "=v1"}
+{"typed": "?&state==v+2&other&state=v+2", "code": "", "state": "=v 2"}
+{"typed": "http&state==%20x&code=v1", "code": "", "state": null}
+{"typed": " &state==", "code": "&state==", "state": null}
+{"typed": "//; ", "code": "//;", "state": null}
+{"typed": "%2D=abc//;https://#%zz?%C3%A9#//", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=%20x&state==\u00e9&state==%20x", "code": "", "state": " x"}
+{"typed": "http&state=\u00e9&other%20x&other=v1", "code": "", "state": null}
+{"typed": "?&code==v1", "code": "=v1", "state": null}
+{"typed": "https://wata.example/c?state=v1&state==%20x", "code": "", "state": "v1"}
+{"typed": "abc\n%2D# %zz\u00e9\u00e9#statewata.example", "code": "abc\n%2D# %zz\u00e9\u00e9#statewata.example", "state": null}
+{"typed": "//#&abc%zz:", "code": "//#&abc%zz:", "state": null}
+{"typed": " ?state=", "code": "", "state": null}
+{"typed": "??code=v+2&other=v1&state=", "code": "", "state": null}
+{"typed": "&code==v+2&state==", "code": "&code==v+2&state==", "state": null}
+{"typed": ":http", "code": ":http", "state": null}
+{"typed": " ?state==%20x&code==&state=v1", "code": "=", "state": "= x"}
+{"typed": "&%C3%A9#http?%zz+abchttphttps://\t=", "code": "", "state": null}
+{"typed": "? state", "code": "", "state": null}
+{"typed": "?state=", "code": "", "state": null}
+{"typed": " &code=v1&code=%20x&codev1", "code": "&code=v1&code=%20x&codev1", "state": null}
+{"typed": "?&code=v+2&other=", "code": "v 2", "state": null}
+{"typed": "&state=%20x&state=&codev+2", "code": "&state=%20x&state=&codev+2", "state": null}
+{"typed": "#//?abc;&", "code": "", "state": null}
+{"typed": "http%2D%%zz?abccodestate:", "code": "", "state": null}
+{"typed": "http?state==v+2&other=v+2&state\u00e9", "code": "", "state": "=v 2"}
+{"typed": "#//https://\n\t\nabc+wata.example:", "code": "#//https://\n\t\nabc+wata.example:", "state": null}
+{"typed": "%wata.example ;https://&+; %C3%A9/api/saxo/callback?wata.example", "code": "", "state": null}
+{"typed": "??other==%20x&other==v+2", "code": "", "state": null}
+{"typed": "http?state==\u00e9&code=\u00e9", "code": "\u00e9", "state": "=\u00e9"}
+{"typed": "?&code=\u00e9&state==\u00e9", "code": "\u00e9", "state": "=\u00e9"}
+{"typed": "??state==v+2&other=\u00e9&state=v+2", "code": "", "state": "v 2"}
+{"typed": ";%2D%C3%A9httpcode", "code": ";%2D%C3%A9httpcode", "state": null}
+{"typed": "https://wata.example/c&state=\u00e9", "code": "", "state": null}
+{"typed": "&state&code=", "code": "&state&code=", "state": null}
+{"typed": "?code\u00e9", "code": "", "state": null}
+{"typed": "?&state==%20x", "code": "", "state": "= x"}
+{"typed": "codewata.examplestate;\t\n?wata.example \u00e9%zzhttp//", "code": "", "state": null}
+{"typed": " ?codeabc+http;", "code": "", "state": null}
+{"typed": "?other==%20x&other==\u00e9", "code": "", "state": null}
+{"typed": "%zz?code%zz////abc%zzcode%", "code": "", "state": null}
+{"typed": "#\u00e9//= #%zzcodehttps://http", "code": "#\u00e9//= #%zzcodehttps://http", "state": null}
+{"typed": "https://wata.example/c?state=v1&code==v+2&state=v1", "code": "=v 2", "state": "v1"}
+{"typed": "http&code=v1&otherv1", "code": "", "state": null}
+{"typed": "&state=\u00e9&code\u00e9&other==v1", "code": "&state=\u00e9&code\u00e9&other==v1", "state": null}
+{"typed": "http&code==&code==v+2&code%20x", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http?code==%20x&other=v+2", "code": "= x", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://%2Dcode%%2D", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": " &state==%20x", "code": "&state==%20x", "state": null}
+{"typed": "\u00e9+codehttps://;?&%", "code": "", "state": null}
+{"typed": "%zz&=\n\u00e9statehttps://%2D \t", "code": "%zz&=\n\u00e9statehttps://%2D", "state": null}
+{"typed": "&other&other=\u00e9&code==", "code": "&other&other=\u00e9&code==", "state": null}
+{"typed": "?&code\u00e9", "code": "", "state": null}
+{"typed": "http?code=\u00e9&code=\u00e9&code==v+2", "code": "\u00e9", "state": null}
+{"typed": "https://wata.example/c?other\u00e9&other=%20x&other%20x", "code": "", "state": null}
+{"typed": ";:+http", "code": ";:+http", "state": null}
+{"typed": "http\t%%zz#\u00e9wata.example%zzhttps://%2D?code\u00e9", "code": "", "state": null}
+{"typed": " &code=v1&code==%20x&code==%20x", "code": "&code=v1&code==%20x&code==%20x", "state": null}
+{"typed": ";#%2D%zz&http?\t", "code": "", "state": null}
+{"typed": " &code=&codev1", "code": "&code=&codev1", "state": null}
+{"typed": "http&other==v+2&state==%20x", "code": "", "state": null}
+{"typed": "??code==v1&other=%20x", "code": "", "state": null}
+{"typed": "http?code==\u00e9", "code": "=\u00e9", "state": null}
+{"typed": "https://wata.example/c&state==v1&code==v+2", "code": "", "state": null}
+{"typed": "?other=\u00e9", "code": "", "state": null}
+{"typed": "\twata.exampleabc code#\u00e9abc?+", "code": "", "state": null}
+{"typed": "&other=%20x", "code": "&other=%20x", "state": null}
+{"typed": "https://wata.example/c&statev1&state==%20x", "code": "", "state": null}
+{"typed": ";httpabc+%C3%A9+;httpabc+%2D", "code": ";httpabc+%C3%A9+;httpabc+%2D", "state": null}
+{"typed": "abc# #wata.example//http\u00e9%C3%A9%zzhttp?abc", "code": "", "state": null}
+{"typed": "abc?\n/api/saxo/callback%abc//#%zz %zz;", "code": "", "state": null}
+{"typed": "?&code==v+2", "code": "=v 2", "state": null}
+{"typed": "code#codewata.exampleabchttps://#", "code": "code#codewata.exampleabchttps://#", "state": null}
+{"typed": "%2D&+//abc", "code": "%2D&+//abc", "state": null}
+{"typed": "http&other%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c&other=&state=%20x", "code": "", "state": null}
+{"typed": "\n%\t=#%2D=", "code": "%\t=#%2D=", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "&state==&other==v+2&other=\u00e9", "code": "&state==&other==v+2&other=\u00e9", "state": null}
+{"typed": "http&code==%20x&code==\u00e9&state", "code": "", "state": null}
+{"typed": "??statev1", "code": "", "state": null}
+{"typed": "?state\u00e9&code%20x&state=v1", "code": "", "state": "v1"}
+{"typed": "+;\u00e9% ;%", "code": "+;\u00e9% ;%", "state": null}
+{"typed": "\t//\ncodecode%", "code": "//\ncodecode%", "state": null}
+{"typed": "http&code=v+2", "code": "", "state": null}
+{"typed": "http?state==v1&otherv+2", "code": "", "state": "=v1"}
+{"typed": "https://wata.example/c&code==\u00e9", "code": "", "state": null}
+{"typed": "+statehttphttp?", "code": "", "state": null}
+{"typed": "https://wata.example/c&statev1&code=v1&state", "code": "", "state": null}
+{"typed": "\twata.examplecode%C3%A9;%abc ", "code": "wata.examplecode%C3%A9;%abc", "state": null}
+{"typed": " &code=%20x&other==", "code": "&code=%20x&other==", "state": null}
+{"typed": ":%C3%A9", "code": ":%C3%A9", "state": null}
+{"typed": "https://wata.example/c&code=v1", "code": "", "state": null}
+{"typed": "\n%2D;https://abc%2D//%zz", "code": "%2D;https://abc%2D//%zz", "state": null}
+{"typed": "codehttps:////https://state%2D http&\t", "code": "codehttps:////https://state%2D http&", "state": null}
+{"typed": "?codev1&otherv1", "code": "", "state": null}
+{"typed": ";%state\n#https://\n=https://#wata.examplecode", "code": ";%state\n#https://\n=https://#wata.examplecode", "state": null}
+{"typed": ":\u00e9=?/api/saxo/callback", "code": "", "state": null}
+{"typed": "http?state=v1&state\u00e9", "code": "", "state": "v1"}
+{"typed": "??state==v1&other=%20x&state=v1", "code": "", "state": "v1"}
+{"typed": "https://wata.example/c&code=v1", "code": "", "state": null}
+{"typed": "&%zz;//abc& ;//abc;", "code": "&%zz;//abc& ;//abc;", "state": null}
+{"typed": "+state\t//abc%2D", "code": "+state\t//abc%2D", "state": null}
+{"typed": "code&//+wata.example+/api/saxo/callback =", "code": "code&//+wata.example+/api/saxo/callback =", "state": null}
+{"typed": "??code=v+2&other%20x", "code": "", "state": null}
+{"typed": "?state=v1", "code": "", "state": "v1"}
+{"typed": "?&other%20x&other==%20x&otherv1", "code": "", "state": null}
+{"typed": "https://wata.example/c&other==\u00e9&state==\u00e9&codev+2", "code": "", "state": null}
+{"typed": "#", "code": "#", "state": null}
+{"typed": "%%zz//http%/api/saxo/callback%2D%zz\t#", "code": "%%zz//http%/api/saxo/callback%2D%zz\t#", "state": null}
+{"typed": " ?state=v1&code=v+2&other==", "code": "v 2", "state": "v1"}
+{"typed": "http&state==v+2&state==v1", "code": "", "state": null}
+{"typed": " ?other", "code": "", "state": null}
+{"typed": "//+%http", "code": "//+%http", "state": null}
+{"typed": "?state=v+2", "code": "", "state": "v 2"}
+{"typed": "//%2D%zzstate+%&", "code": "//%2D%zzstate+%&", "state": null}
+{"typed": " ?code%20x&state==", "code": "", "state": "="}
+{"typed": "?//+abc%& =state\t%zz", "code": "", "state": null}
+{"typed": "?&other=v+2&other==&code", "code": "", "state": null}
+{"typed": "#;&#\t//https://wata.example&#code\tabc", "code": "#;&#\t//https://wata.example&#code\tabc", "state": null}
+{"typed": "?&code=&other==\u00e9&code==%20x", "code": "= x", "state": null}
+{"typed": "https://wata.example/c&state==\u00e9&code%20x", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "statehttps://state", "code": "statehttps://state", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http?state\u00e9", "code": "", "state": null}
+{"typed": "?&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "", "code": "", "state": null}
+{"typed": "&state==v1&code=\u00e9", "code": "&state==v1&code=\u00e9", "state": null}
+{"typed": " ?state=\u00e9&other=\u00e9", "code": "", "state": "\u00e9"}
+{"typed": "code//\t;;%\u00e9%C3%A9:\ncode", "code": "code//\t;;%\u00e9%C3%A9:\ncode", "state": null}
+{"typed": "??other==v1", "code": "", "state": null}
+{"typed": "&code==&other==\u00e9", "code": "&code==&other==\u00e9", "state": null}
+{"typed": "+code;?\thttpstate%?", "code": "", "state": null}
+{"typed": "?&code\u00e9&other=v+2", "code": "", "state": null}
+{"typed": "%2D\u00e9::%C3%A9", "code": "%2D\u00e9::%C3%A9", "state": null}
+{"typed": "http?state==v+2&code==v+2&state=", "code": "=v 2", "state": "=v 2"}
+{"typed": "?%C3%A9?\n//%zzabc?", "code": "", "state": null}
+{"typed": "%https://\tstate#", "code": "%https://\tstate#", "state": null}
+{"typed": "??code=\u00e9", "code": "", "state": null}
+{"typed": "%+\u00e9;+/api/saxo/callback/api/saxo/callback/api/saxo/callbackstate", "code": "%+\u00e9;+/api/saxo/callback/api/saxo/callback/api/saxo/callbackstate", "state": null}
+{"typed": "#https://https://wata.example", "code": "#https://https://wata.example", "state": null}
+{"typed": "\n%2D code=code=//:wata.example%2D\n", "code": "%2D code=code=//:wata.example%2D", "state": null}
+{"typed": "?&state=&other=\u00e9&other==", "code": "", "state": null}
+{"typed": "abc%zzwata.exampleabc\u00e9\u00e9=+%2D =", "code": "abc%zzwata.exampleabc\u00e9\u00e9=+%2D =", "state": null}
+{"typed": "&code=&code=&other=%20x", "code": "&code=&code=&other=%20x", "state": null}
+{"typed": "?&other", "code": "", "state": null}
+{"typed": "#wata.examplehttp ", "code": "#wata.examplehttp", "state": null}
+{"typed": "/api/saxo/callbackabc%", "code": "/api/saxo/callbackabc%", "state": null}
+{"typed": "?state=v1", "code": "", "state": "v1"}
+{"typed": "https://wata.example/c?state==v1&state\u00e9", "code": "", "state": "=v1"}
+{"typed": "https://wata.example/c&code%20x", "code": "", "state": null}
+{"typed": "??other=&other=\u00e9&state==v+2", "code": "", "state": "=v 2"}
+{"typed": "http?code==\u00e9", "code": "=\u00e9", "state": null}
+{"typed": "??other", "code": "", "state": null}
+{"typed": "http&other=v+2&state==\u00e9", "code": "", "state": null}
+{"typed": "&", "code": "&", "state": null}
+{"typed": "https://wata.example/c?code=\u00e9&state==v1", "code": "\u00e9", "state": "=v1"}
+{"typed": "&other=v+2", "code": "&other=v+2", "state": null}
+{"typed": "code#%2Dcode/api/saxo/callback%C3%A9", "code": "code#%2Dcode/api/saxo/callback%C3%A9", "state": null}
+{"typed": "https://wata.example/c?statev+2&code==\u00e9&code", "code": "=\u00e9", "state": null}
+{"typed": "https://wata.example/c&state=&code=v1&state=v1", "code": "", "state": null}
+{"typed": "?state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "https://wata.example/c&state=%20x&codev1&codev1", "code": "", "state": null}
+{"typed": "?:%zz?#;/api/saxo/callback\twata.example?%2D", "code": "", "state": null}
+{"typed": "http?codev1&state%20x", "code": "", "state": null}
+{"typed": "?\nwata.example%zz////#%#code%zz\t", "code": "", "state": null}
+{"typed": "&code\u00e9&state&state", "code": "&code\u00e9&state&state", "state": null}
+{"typed": "%zzwata.examplewata.exampleabc&https://:&http==", "code": "%zzwata.examplewata.exampleabc&https://:&http==", "state": null}
+{"typed": "#%%\t\u00e9https://%%2D+state", "code": "#%%\t\u00e9https://%%2D+state", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "//state?/api/saxo/callbackwata.example  state\u00e9code;?", "code": "", "state": null}
+{"typed": " //statewata.example&& +code/api/saxo/callback", "code": "//statewata.example&& +code/api/saxo/callback", "state": null}
+{"typed": "https://state%zz", "code": "", "state": null}
+{"typed": "http?codev1&state=v+2&state==", "code": "", "state": "v 2"}
+{"typed": " &codev+2&code=", "code": "&codev+2&code=", "state": null}
+{"typed": "?\tabc", "code": "", "state": null}
+{"typed": "state:;", "code": "state:;", "state": null}
+{"typed": "&code=v+2", "code": "&code=v+2", "state": null}
+{"typed": "?state=\u00e9&code=", "code": "", "state": "\u00e9"}
+{"typed": "%C3%A9\u00e9%zz", "code": "%C3%A9\u00e9%zz", "state": null}
+{"typed": "/api/saxo/callback/api/saxo/callback\t%  ", "code": "/api/saxo/callback/api/saxo/callback\t%", "state": null}
+{"typed": "?state=&state==\u00e9&other==v+2", "code": "", "state": "=\u00e9"}
+{"typed": "state%abc+/api/saxo/callback%2D?:%\u00e9/api/saxo/callbackwata.example", "code": "", "state": null}
+{"typed": "?&state==&other==\u00e9&statev1", "code": "", "state": "="}
+{"typed": "http&code=", "code": "", "state": null}
+{"typed": "#?state", "code": "", "state": null}
+{"typed": "#\t+%%%zz", "code": "#\t+%%%zz", "state": null}
+{"typed": " ?code%20x", "code": "", "state": null}
+{"typed": "\t%zz", "code": "%zz", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": " ?state\u00e9&state==v+2", "code": "", "state": "=v 2"}
+{"typed": "%C3%A9wata.example//wata.examplehttps://:&https://", "code": "%C3%A9wata.example//wata.examplehttps://:&https://", "state": null}
+{"typed": "http?code\u00e9", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "&state\u00e9&other\u00e9&state==%20x", "code": "&state\u00e9&other\u00e9&state==%20x", "state": null}
+{"typed": " &state==\u00e9&codev1&code==", "code": "&state==\u00e9&codev1&code==", "state": null}
+{"typed": "//state%2D:%zz/api/saxo/callback\u00e9", "code": "//state%2D:%zz/api/saxo/callback\u00e9", "state": null}
+{"typed": " ?other=v+2", "code": "", "state": null}
+{"typed": "=wata.example", "code": "=wata.example", "state": null}
+{"typed": "http&code==\u00e9&other==%20x", "code": "", "state": null}
+{"typed": "state//=://%code", "code": "state//=://%code", "state": null}
+{"typed": "https://wata.example/c&code=%20x", "code": "", "state": null}
+{"typed": "\thttps://", "code": "", "state": null}
+{"typed": "??code==%20x", "code": "", "state": null}
+{"typed": "%C3%A9;", "code": "%C3%A9;", "state": null}
+{"typed": "/api/saxo/callback /api/saxo/callbackhttps://:http#:&\u00e9http%C3%A9", "code": "/api/saxo/callback /api/saxo/callbackhttps://:http#:&\u00e9http%C3%A9", "state": null}
+{"typed": "&other=%20x&other=v+2", "code": "&other=%20x&other=v+2", "state": null}
+{"typed": " ?state=", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "++\u00e9\n?wata.examplestate\t:? :", "code": "", "state": null}
+{"typed": "wata.examplehttp//%2D;http//", "code": "wata.examplehttp//%2D;http//", "state": null}
+{"typed": "http&other%20x&statev+2", "code": "", "state": null}
+{"typed": "wata.example", "code": "wata.example", "state": null}
+{"typed": "wata.example&:\n%#state%2D#\t", "code": "wata.example&:\n%#state%2D#", "state": null}
+{"typed": " &state=\u00e9", "code": "&state=\u00e9", "state": null}
+{"typed": "http&state=", "code": "", "state": null}
+{"typed": "%C3%A9 %zzstate#", "code": "%C3%A9 %zzstate#", "state": null}
+{"typed": "%2Dstate%C3%A9", "code": "%2Dstate%C3%A9", "state": null}
+{"typed": ";\u00e9 %C3%A9", "code": ";\u00e9 %C3%A9", "state": null}
+{"typed": "#%zz codecodecode\thttphttp#&\n+", "code": "#%zz codecodecode\thttphttp#&\n+", "state": null}
+{"typed": "https://wata.example/c&state=%20x&otherv1&code\u00e9", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http&other==v+2&other\u00e9", "code": "", "state": null}
+{"typed": "%zz;=&codeabc;abc#%C3%A9+#:", "code": "%zz;=&codeabc;abc#%C3%A9+#:", "state": null}
+{"typed": "%2Dhttps:// code?%", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c&otherv+2&other==&state==v1", "code": "", "state": null}
+{"typed": "/api/saxo/callback=;+%", "code": "/api/saxo/callback=;+%", "state": null}
+{"typed": " &other==\u00e9&state==%20x", "code": "&other==\u00e9&state==%20x", "state": null}
+{"typed": "&codev+2", "code": "&codev+2", "state": null}
+{"typed": "http&state=v+2&code=\u00e9&state=v1", "code": "", "state": null}
+{"typed": "??code==\u00e9", "code": "", "state": null}
+{"typed": " &code==%20x&state=v+2&code==", "code": "&code==%20x&state=v+2&code==", "state": null}
+{"typed": "?&other%20x&other==v1&state=%20x", "code": "", "state": " x"}
+{"typed": "&&wata.example=;;\u00e9%2D\u00e9+%C3%A9?:", "code": "", "state": null}
+{"typed": " &other=%20x&other==\u00e9", "code": "&other=%20x&other==\u00e9", "state": null}
+{"typed": "%C3%A9 \t:https://https://%2D:", "code": "%C3%A9 \t:https://https://%2D:", "state": null}
+{"typed": "http\n%C3%A9wata.example\t=+//:https://wata.example;", "code": "", "state": null}
+{"typed": "?&other&other=", "code": "", "state": null}
+{"typed": "&other\u00e9&other==v+2&codev+2", "code": "&other\u00e9&other==v+2&codev+2", "state": null}
+{"typed": "\n;&%C3%A9%2D;:", "code": ";&%C3%A9%2D;:", "state": null}
+{"typed": "https://wata.example/c?state=\u00e9&other=&code\u00e9", "code": "", "state": "\u00e9"}
+{"typed": ":%zz:%2D", "code": ":%zz:%2D", "state": null}
+{"typed": "?&state", "code": "", "state": null}
+{"typed": "https://wata.example/c&other==v+2", "code": "", "state": null}
+{"typed": "http?otherv1&state=%20x", "code": "", "state": " x"}
+{"typed": "http?codev+2&other=%20x", "code": "", "state": null}
+{"typed": "?code=v1&state\u00e9&statev1", "code": "v1", "state": null}
+{"typed": " ?code=\u00e9&other==%20x&state=\u00e9", "code": "\u00e9", "state": "\u00e9"}
+{"typed": "https://wata.example/api/saxo/callback ?\nstate+code%2D#", "code": "", "state": null}
+{"typed": "http?code%20x&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": " &state==%20x", "code": "&state==%20x", "state": null}
+{"typed": "?statev+2&code==&other=v+2", "code": "=", "state": null}
+{"typed": "http&other==v+2&code\u00e9&other=\u00e9", "code": "", "state": null}
+{"typed": "abc\t#", "code": "abc\t#", "state": null}
+{"typed": "%C3%A9\u00e9;%https://#%zz\tcodehttp;\u00e9%", "code": "%C3%A9\u00e9;%https://#%zz\tcodehttp;\u00e9%", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": ":=%", "code": ":=%", "state": null}
+{"typed": "%2Dhttp\t%2D%zz+code&https://", "code": "%2Dhttp\t%2D%zz+code&https://", "state": null}
+{"typed": "?codev+2&codev1", "code": "", "state": null}
+{"typed": "+abc", "code": "+abc", "state": null}
+{"typed": "?&other==%20x&code=v1&statev1", "code": "v1", "state": null}
+{"typed": "//&abc%zz%C3%A9 ", "code": "//&abc%zz%C3%A9", "state": null}
+{"typed": "&other=\u00e9&otherv+2&codev+2", "code": "&other=\u00e9&otherv+2&codev+2", "state": null}
+{"typed": "+code", "code": "+code", "state": null}
+{"typed": "%2D%zz&/api/saxo/callback%zz %C3%A9httphttps://\u00e9", "code": "%2D%zz&/api/saxo/callback%zz %C3%A9httphttps://\u00e9", "state": null}
+{"typed": "&state=%20x", "code": "&state=%20x", "state": null}
+{"typed": "?other%20x&other=", "code": "", "state": null}
+{"typed": "###\n%2D%C3%A9;https://%C3%A9code%2D", "code": "###\n%2D%C3%A9;https://%C3%A9code%2D", "state": null}
+{"typed": "?&state==%20x&code==v1", "code": "=v1", "state": "= x"}
+{"typed": "?&other==v1&code==v+2", "code": "=v 2", "state": null}
+{"typed": "//https://abc", "code": "//https://abc", "state": null}
+{"typed": "&other=v+2&other=&code=", "code": "&other=v+2&other=&code=", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c?other==%20x&state==v1", "code": "", "state": "=v1"}
+{"typed": "/api/saxo/callback+abc ", "code": "/api/saxo/callback+abc", "state": null}
+{"typed": "http&state=v1&code=", "code": "", "state": null}
+{"typed": "&state=%20x&state==\u00e9", "code": "&state=%20x&state==\u00e9", "state": null}
+{"typed": "http&state%20x&state=%20x", "code": "", "state": null}
+{"typed": ":%wata.example\u00e9+% https://", "code": ":%wata.example\u00e9+% https://", "state": null}
+{"typed": "state%2Dcodewata.examplecode", "code": "state%2Dcodewata.examplecode", "state": null}
+{"typed": "http&other=v+2&code=&other=%20x", "code": "", "state": null}
+{"typed": "wata.example:%zzwata.example%C3%A9wata.example&;%", "code": "wata.example:%zzwata.example%C3%A9wata.example&;%", "state": null}
+{"typed": " codehttp%2Dcode\t%wata.example", "code": "codehttp%2Dcode\t%wata.example", "state": null}
+{"typed": " &codev+2&code=v+2&state=", "code": "&codev+2&code=v+2&state=", "state": null}
+{"typed": "\u00e9code%", "code": "\u00e9code%", "state": null}
+{"typed": "\n\u00e9=+#:/api/saxo/callback%C3%A9;\u00e9abchttps://\u00e9", "code": "\u00e9=+#:/api/saxo/callback%C3%A9;\u00e9abchttps://\u00e9", "state": null}
+{"typed": "\u00e9https://;=", "code": "\u00e9https://;=", "state": null}
+{"typed": "\u00e9=https://?%zz\n#wata.example%zz\u00e9\tabc?", "code": "", "state": null}
+{"typed": "?code=v1", "code": "v1", "state": null}
+{"typed": "https://wata.example/c&other=\u00e9&other\u00e9&code=\u00e9", "code": "", "state": null}
+{"typed": "?other=&state%20x", "code": "", "state": null}
+{"typed": " ?other==v1&state\u00e9&other==", "code": "", "state": null}
+{"typed": "http?state%20x", "code": "", "state": null}
+{"typed": "\nstate%/api/saxo/callback?", "code": "", "state": null}
+{"typed": "&state==&other==v+2&code\u00e9", "code": "&state==&other==v+2&code\u00e9", "state": null}
+{"typed": ";=%stateabcwata.example//\u00e9\n/api/saxo/callback%2Dhttp=", "code": ";=%stateabcwata.example//\u00e9\n/api/saxo/callback%2Dhttp=", "state": null}
+{"typed": "%zz%2Dhttp", "code": "%zz%2Dhttp", "state": null}
+{"typed": "http&code", "code": "", "state": null}
+{"typed": "http&other=%20x&code=%20x", "code": "", "state": null}
+{"typed": "##%zz%2Dhttps://;%https://#/api/saxo/callback", "code": "##%zz%2Dhttps://;%https://#/api/saxo/callback", "state": null}
+{"typed": "?code=v+2&codev1", "code": "v 2", "state": null}
+{"typed": "%C3%A9abc ", "code": "%C3%A9abc", "state": null}
+{"typed": "% ?+\tabc:&;http //?", "code": "", "state": null}
+{"typed": "?&code=%20x&state\u00e9&codev+2", "code": " x", "state": null}
+{"typed": "?&other==&state=v+2", "code": "", "state": "v 2"}
+{"typed": " ?state\u00e9&statev1", "code": "", "state": null}
+{"typed": "http&code==", "code": "", "state": null}
+{"typed": "https://wata.example/c?otherv1&otherv+2", "code": "", "state": null}
+{"typed": " ?other=v1&state=%20x", "code": "", "state": " x"}
+{"typed": "?state&other==\u00e9", "code": "", "state": null}
+{"typed": "&other==\u00e9&code==", "code": "&other==\u00e9&code==", "state": null}
+{"typed": ":=//wata.example?#%C3%A9 \twata.example=%zz%", "code": "", "state": null}
+{"typed": "//?\n//;", "code": "", "state": null}
+{"typed": "https://wata.example/c&other==%20x&code%20x&code==%20x", "code": "", "state": null}
+{"typed": "//https://", "code": "//https://", "state": null}
+{"typed": "https://%", "code": "", "state": null}
+{"typed": "??state=\u00e9&state", "code": "", "state": null}
+{"typed": " &other=", "code": "&other=", "state": null}
+{"typed": "/api/saxo/callbackhttps://https://\t:%zz+%2Dwata.examplewata.example", "code": "/api/saxo/callbackhttps://https://\t:%zz+%2Dwata.examplewata.example", "state": null}
+{"typed": "http?state==", "code": "", "state": "="}
+{"typed": ":\u00e9 \u00e9++", "code": ":\u00e9 \u00e9++", "state": null}
+{"typed": "http&other=v1&code=%20x&state=%20x", "code": "", "state": null}
+{"typed": "\n\u00e9//https://:\nhttps:////://?\t", "code": "", "state": null}
+{"typed": "%C3%A9%zz//%state", "code": "%C3%A9%zz//%state", "state": null}
+{"typed": "http&state=", "code": "", "state": null}
+{"typed": "https://wata.example/c&state==%20x&code=v1&code==\u00e9", "code": "", "state": null}
+{"typed": "http&other==%20x", "code": "", "state": null}
+{"typed": "??other==v1", "code": "", "state": null}
+{"typed": "%=/api/saxo/callbackstate\u00e9 :#=wata.example", "code": "%=/api/saxo/callbackstate\u00e9 :#=wata.example", "state": null}
+{"typed": "code%zzstate ", "code": "code%zzstate", "state": null}
+{"typed": "&wata.example", "code": "&wata.example", "state": null}
+{"typed": "//:/api/saxo/callback//abc%2D &", "code": "//:/api/saxo/callback//abc%2D &", "state": null}
+{"typed": "/api/saxo/callback\n=https://state%", "code": "/api/saxo/callback\n=https://state%", "state": null}
+{"typed": "https://wata.example/c?statev1&state=\u00e9", "code": "", "state": "\u00e9"}
+{"typed": " &code==", "code": "&code==", "state": null}
+{"typed": "http&other==", "code": "", "state": null}
+{"typed": "http?state=\u00e9&code==v+2", "code": "=v 2", "state": "\u00e9"}
+{"typed": "%C3%A9", "code": "%C3%A9", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c?code=\u00e9&code==&other%20x", "code": "\u00e9", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "#%C3%A9%2D;", "code": "#%C3%A9%2D;", "state": null}
+{"typed": "https://wata.example/c?code&codev+2&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "#;https://code%C3%A9%zz;%state&", "code": "#;https://code%C3%A9%zz;%state&", "state": null}
+{"typed": "?code==v1&code==v+2", "code": "=v1", "state": null}
+{"typed": "wata.examplehttps:///api/saxo/callback", "code": "wata.examplehttps:///api/saxo/callback", "state": null}
+{"typed": "http?code==v+2", "code": "=v 2", "state": null}
+{"typed": ":;\t%zzhttp?:%2D", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": ":\u00e9state\n\u00e9", "code": ":\u00e9state\n\u00e9", "state": null}
+{"typed": " ?code=v+2&statev+2", "code": "v 2", "state": null}
+{"typed": "https://wata.example/c?code%20x&statev+2", "code": "", "state": null}
+{"typed": "?&state\u00e9&code=%20x", "code": " x", "state": null}
+{"typed": " ?code=v1&state&code\u00e9", "code": "v1", "state": null}
+{"typed": "?\n%wata.example//", "code": "", "state": null}
+{"typed": "\t;%2D%C3%A9\n;%C3%A9=http/api/saxo/callbackhttp;http", "code": ";%2D%C3%A9\n;%C3%A9=http/api/saxo/callbackhttp;http", "state": null}
+{"typed": ";%2Dabc\u00e9 =", "code": ";%2Dabc\u00e9 =", "state": null}
+{"typed": "?other==%20x&state", "code": "", "state": null}
+{"typed": "http?state=v1&state=v+2&other", "code": "", "state": "v1"}
+{"typed": "http&state==&otherv1&code==%20x", "code": "", "state": null}
+{"typed": "?;wata.example\u00e9:\u00e9&http+=https://#", "code": "", "state": null}
+{"typed": "%%C3%A9 \u00e9??http\t&codewata.example", "code": "", "state": null}
+{"typed": "?other==v+2&other%20x", "code": "", "state": null}
+{"typed": " &state==%20x&other", "code": "&state==%20x&other", "state": null}
+{"typed": "/api/saxo/callback%C3%A9=%wata.examplehttps://%2D\tstate\t&https://", "code": "/api/saxo/callback%C3%A9=%wata.examplehttps://%2D\tstate\t&https://", "state": null}
+{"typed": " &state=v1&other=%20x", "code": "&state=v1&other=%20x", "state": null}
+{"typed": " &state=\u00e9&state==v+2&code=\u00e9", "code": "&state=\u00e9&state==v+2&code=\u00e9", "state": null}
+{"typed": "https://abchttps://#http&", "code": "", "state": null}
+{"typed": "httphttphttp", "code": "", "state": null}
+{"typed": "??other=", "code": "", "state": null}
+{"typed": "+?abc/api/saxo/callback??#\u00e9&/api/saxo/callback\twata.example", "code": "", "state": null}
+{"typed": "wata.example+%C3%A9&//state=:#+https://wata.examplestate", "code": "wata.example+%C3%A9&//state=:#+https://wata.examplestate", "state": null}
+{"typed": "abc/api/saxo/callback&=:?", "code": "", "state": null}
+{"typed": "https://wata.example/c?other\u00e9&code=", "code": "", "state": null}
+{"typed": ":;=\u00e9/api/saxo/callbackabc\u00e9code", "code": ":;=\u00e9/api/saxo/callbackabc\u00e9code", "state": null}
+{"typed": "?&code==v1", "code": "=v1", "state": null}
+{"typed": "/api/saxo/callback///api/saxo/callback=", "code": "/api/saxo/callback///api/saxo/callback=", "state": null}
+{"typed": "??state==%20x&state\u00e9&other%20x", "code": "", "state": null}
+{"typed": "http?code=", "code": "", "state": null}
+{"typed": "=//https://%zz%abc=%%2D//https://httpwata.example", "code": "=//https://%zz%abc=%%2D//https://httpwata.example", "state": null}
+{"typed": " ?otherv1&code==&other=v+2", "code": "=", "state": null}
+{"typed": "https://wata.example/c?state==", "code": "", "state": "="}
+{"typed": ":state +\u00e9//&//\u00e9wata.example/api/saxo/callback", "code": ":state +\u00e9//&//\u00e9wata.example/api/saxo/callback", "state": null}
+{"typed": "%2D%C3%A9%C3%A9:https://wata.example%zz;wata.examplehttp%zz%zz", "code": "%2D%C3%A9%C3%A9:https://wata.example%zz;wata.examplehttp%zz%zz", "state": null}
+{"typed": "&wata.examplewata.examplestatewata.example#%%C3%A9+\n%", "code": "&wata.examplewata.examplestatewata.example#%%C3%A9+\n%", "state": null}
+{"typed": "&code%20x", "code": "&code%20x", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http", "code": "", "state": null}
+{"typed": "http:", "code": "", "state": null}
+{"typed": "//%C3%A9;&//+/api/saxo/callback?http%C3%A9\u00e9/api/saxo/callback", "code": "", "state": null}
+{"typed": " &code\u00e9&other==v+2&other=%20x", "code": "&code\u00e9&other==v+2&other=%20x", "state": null}
+{"typed": "?&code\u00e9&other%20x&codev+2", "code": "", "state": null}
+{"typed": ":abccode=%C3%A9+#wata.example;+%\nwata.example", "code": ":abccode=%C3%A9+#wata.example;+%\nwata.example", "state": null}
+{"typed": "abc//wata.example// \nabchttp\tabc\u00e9", "code": "abc//wata.example// \nabchttp\tabc\u00e9", "state": null}
+{"typed": "?&code==%20x&codev+2", "code": "= x", "state": null}
+{"typed": " ?codev1&code=%20x&state==v+2", "code": " x", "state": "=v 2"}
+{"typed": "# ", "code": "#", "state": null}
+{"typed": "??state==v+2", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "code/api/saxo/callback", "code": "code/api/saxo/callback", "state": null}
+{"typed": "https://wata.example/c&code==%20x&otherv1", "code": "", "state": null}
+{"typed": " ?other\u00e9&other", "code": "", "state": null}
+{"typed": "&other==v1", "code": "&other==v1", "state": null}
+{"typed": "=&state%\u00e9%zzcode\t\u00e9&=http", "code": "=&state%\u00e9%zzcode\t\u00e9&=http", "state": null}
+{"typed": "?&state", "code": "", "state": null}
+{"typed": "\n ?%C3%A9#%zzwata.example:", "code": "", "state": null}
+{"typed": "?state\u00e9", "code": "", "state": null}
+{"typed": "&state#abc&", "code": "&state#abc&", "state": null}
+{"typed": "https://wata.example/c&other==\u00e9", "code": "", "state": null}
+{"typed": ";%2D//", "code": ";%2D//", "state": null}
+{"typed": "?&code==&code=v1&otherv+2", "code": "=", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "abc+abc\t", "code": "abc+abc", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http?other%20x", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "??state==v1&state=&otherv+2", "code": "", "state": null}
+{"typed": " ?codev1", "code": "", "state": null}
+{"typed": "http&other=&other==v+2", "code": "", "state": null}
+{"typed": "&other==\u00e9", "code": "&other==\u00e9", "state": null}
+{"typed": "?;# #", "code": "", "state": null}
+{"typed": "&other==v+2", "code": "&other==v+2", "state": null}
+{"typed": ": https://\n=&:", "code": ": https://\n=&:", "state": null}
+{"typed": " ?state==", "code": "", "state": "="}
+{"typed": "??code=&code=\u00e9&codev1", "code": "\u00e9", "state": null}
+{"typed": "\u00e9state/api/saxo/callback&&%C3%A9&", "code": "\u00e9state/api/saxo/callback&&%C3%A9&", "state": null}
+{"typed": "http&state==&other%20x&code==%20x", "code": "", "state": null}
+{"typed": "+%2D:;state %2Dcode", "code": "+%2D:;state %2Dcode", "state": null}
+{"typed": "http http//%: #", "code": "", "state": null}
+{"typed": "?&code\u00e9&code==v+2", "code": "=v 2", "state": null}
+{"typed": "http&other==\u00e9&other==v+2", "code": "", "state": null}
+{"typed": "wata.example%zzabc", "code": "wata.example%zzabc", "state": null}
+{"typed": "+code", "code": "+code", "state": null}
+{"typed": "?other\u00e9&other=", "code": "", "state": null}
+{"typed": ";%zzcode\n", "code": ";%zzcode", "state": null}
+{"typed": "https://wata.example/c?code==%20x", "code": "= x", "state": null}
+{"typed": "&code%20x&other==v1", "code": "&code%20x&other==v1", "state": null}
+{"typed": "////", "code": "////", "state": null}
+{"typed": "https://wata.example/c&code\u00e9&code&state=%20x", "code": "", "state": null}
+{"typed": "http&state==&state=\u00e9", "code": "", "state": null}
+{"typed": " abc", "code": "abc", "state": null}
+{"typed": "\t;abchttps://", "code": ";abchttps://", "state": null}
+{"typed": "%%C3%A9%zzwata.example//http//wata.examplestate+\u00e9abc#", "code": "%%C3%A9%zzwata.example//http//wata.examplestate+\u00e9abc#", "state": null}
+{"typed": "%%zzstate:\nwata.examplecode+", "code": "%%zzstate:\nwata.examplecode+", "state": null}
+{"typed": " ?state==v+2&state=v1&other\u00e9", "code": "", "state": "=v 2"}
+{"typed": "&abc\n%2D%2Dabcwata.examplewata.examplestate%", "code": "&abc\n%2D%2Dabcwata.examplewata.examplestate%", "state": null}
+{"typed": "http&code\u00e9&state==v+2", "code": "", "state": null}
+{"typed": "??state\u00e9", "code": "", "state": null}
+{"typed": "https://#", "code": "", "state": null}
+{"typed": "&%zz;", "code": "&%zz;", "state": null}
+{"typed": "https://%C3%A9https://&#%zz?\u00e9:=\n:", "code": "", "state": null}
+{"typed": "http?state=%20x&state\u00e9", "code": "", "state": " x"}
+{"typed": "?&statev+2&codev1", "code": "", "state": null}
+{"typed": "=+\t?#", "code": "", "state": null}
+{"typed": "https://wata.example/c?code==v+2&state%20x", "code": "=v 2", "state": null}
+{"typed": "&state==%20x&code=", "code": "&state==%20x&code=", "state": null}
+{"typed": "?&other==v1&code\u00e9", "code": "", "state": null}
+{"typed": " ?code=&codev1", "code": "", "state": null}
+{"typed": "https://wata.example/c&state\u00e9&other=%20x", "code": "", "state": null}
+{"typed": "\n+ \n;/api/saxo/callbackcode%2D\t%", "code": "+ \n;/api/saxo/callbackcode%2D\t%", "state": null}
+{"typed": "/api/saxo/callback%wata.example", "code": "/api/saxo/callback%wata.example", "state": null}
+{"typed": "&code==", "code": "&code==", "state": null}
+{"typed": " &statev+2&state==\u00e9&other", "code": "&statev+2&state==\u00e9&other", "state": null}
+{"typed": " ?state==v+2", "code": "", "state": "=v 2"}
+{"typed": "http?state=&state==\u00e9&other", "code": "", "state": "=\u00e9"}
+{"typed": "http?state=%20x&state=&code", "code": "", "state": " x"}
+{"typed": "&%C3%A9%zz %2D+", "code": "&%C3%A9%zz %2D+", "state": null}
+{"typed": "http?other=v+2", "code": "", "state": null}
+{"typed": "http&other=v1", "code": "", "state": null}
+{"typed": "\t%2Dhttps://%zzabc", "code": "%2Dhttps://%zzabc", "state": null}
+{"typed": " http%C3%A9", "code": "", "state": null}
+{"typed": "https://wata.example/c&state", "code": "", "state": null}
+{"typed": "&#=http", "code": "&#=http", "state": null}
+{"typed": " ?code==\u00e9&otherv+2&state%20x", "code": "=\u00e9", "state": null}
+{"typed": "?&other==%20x&code==&other\u00e9", "code": "=", "state": null}
+{"typed": " ?other=v+2&code\u00e9&codev+2", "code": "", "state": null}
+{"typed": ";&state%zz?%zz", "code": "", "state": null}
+{"typed": " code%2D;;/api/saxo/callback=%C3%A9&", "code": "code%2D;;/api/saxo/callback=%C3%A9&", "state": null}
+{"typed": "statestatehttphttp \u00e9abc//%zz\nhttp", "code": "statestatehttphttp \u00e9abc//%zz\nhttp", "state": null}
+{"typed": "??other==&state%20x&statev+2", "code": "", "state": null}
+{"typed": " ?other=v1&other==v+2&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "http&code=v1&code==\u00e9", "code": "", "state": null}
+{"typed": "abc//", "code": "abc//", "state": null}
+{"typed": ":=%?+http\u00e9\twata.example/api/saxo/callback ", "code": "", "state": null}
+{"typed": "\t\n%zz//==\t//=/api/saxo/callbackwata.example", "code": "%zz//==\t//=/api/saxo/callbackwata.example", "state": null}
+{"typed": "http&statev+2&code%20x", "code": "", "state": null}
+{"typed": "#wata.example%\u00e9?%C3%A9", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=\u00e9&state=v1", "code": "", "state": "\u00e9"}
+{"typed": "=#%2D:/api/saxo/callback%2D", "code": "=#%2D:/api/saxo/callback%2D", "state": null}
+{"typed": "&state", "code": "&state", "state": null}
+{"typed": ":", "code": ":", "state": null}
+{"typed": "&code=\u00e9", "code": "&code=\u00e9", "state": null}
+{"typed": "?state", "code": "", "state": null}
+{"typed": "?state==\u00e9&state&code==", "code": "=", "state": "=\u00e9"}
+{"typed": " &statev+2", "code": "&statev+2", "state": null}
+{"typed": " //abc\twata.example %\tstate/api/saxo/callback", "code": "//abc\twata.example %\tstate/api/saxo/callback", "state": null}
+{"typed": "%2Dwata.example%C3%A9 ", "code": "%2Dwata.example%C3%A9", "state": null}
+{"typed": "?other==%20x&other%20x&state=v+2", "code": "", "state": "v 2"}
+{"typed": "%state", "code": "%state", "state": null}
+{"typed": "??otherv+2&code", "code": "", "state": null}
+{"typed": "?&code==\u00e9&code%20x&other==", "code": "=\u00e9", "state": null}
+{"typed": "+& ?// &\n :\t:", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": " ?other==v1", "code": "", "state": null}
+{"typed": "http", "code": "", "state": null}
+{"typed": "&code==%20x", "code": "&code==%20x", "state": null}
+{"typed": "?;;%C3%A9%zzabchttps://?//%", "code": "", "state": null}
+{"typed": "code%2Dhttp?abc%zz;+", "code": "", "state": null}
+{"typed": "?state==v+2&other=v+2&code==v1", "code": "=v1", "state": "=v 2"}
+{"typed": "?code=%20x&code=%20x", "code": " x", "state": null}
+{"typed": " &code==v1&state==v1", "code": "&code==v1&state==v1", "state": null}
+{"typed": "=:https://?code?https://http/api/saxo/callback", "code": "", "state": null}
+{"typed": "&state%20x&code==\u00e9&other=v1", "code": "&state%20x&code==\u00e9&other=v1", "state": null}
+{"typed": "https://wata.example/c&other=v+2&other==v+2", "code": "", "state": null}
+{"typed": "?other=v1&other==", "code": "", "state": null}
+{"typed": "??\n//", "code": "", "state": null}
+{"typed": "https://state%C3%A9//state;//https://%C3%A9https://%zz", "code": "", "state": null}
+{"typed": "\u00e9:httphttps://##==&?%zz;", "code": "", "state": null}
+{"typed": " &state==%20x", "code": "&state==%20x", "state": null}
+{"typed": "https://wata.example/c?other==v1&state\u00e9&state=v1", "code": "", "state": "v1"}
+{"typed": "httpwata.example?%2Dwata.example==state", "code": "", "state": null}
+{"typed": "?other==v+2", "code": "", "state": null}
+{"typed": " ?otherv1&state==", "code": "", "state": "="}
+{"typed": "http&state==v+2", "code": "", "state": null}
+{"typed": "http?code==", "code": "=", "state": null}
+{"typed": "http&other=&other=%20x&codev+2", "code": "", "state": null}
+{"typed": "&other=v+2&state==v+2", "code": "&other=v+2&state==v+2", "state": null}
+{"typed": "http?code=v+2", "code": "v 2", "state": null}
+{"typed": "http?state==\u00e9&other==v+2&other=v1", "code": "", "state": "=\u00e9"}
+{"typed": "??state=\u00e9&state=v1", "code": "", "state": "v1"}
+{"typed": "%C3%A9= state//wata.examplecode/api/saxo/callback", "code": "%C3%A9= state//wata.examplecode/api/saxo/callback", "state": null}
+{"typed": "https://wata.example/c&state==v+2&code=&code=%20x", "code": "", "state": null}
+{"typed": "&code&state==", "code": "&code&state==", "state": null}
+{"typed": "wata.example", "code": "wata.example", "state": null}
+{"typed": "code=\u00e9http\n", "code": "code=\u00e9http", "state": null}
+{"typed": "https://wata.example/c&other==v1&state==v1&state", "code": "", "state": null}
+{"typed": "%C3%A9%C3%A9https://:%C3%A9\t", "code": "%C3%A9%C3%A9https://:%C3%A9", "state": null}
+{"typed": "http?state%20x&state==", "code": "", "state": "="}
+{"typed": "%zzabc%zzwata.example //wata.example ", "code": "%zzabc%zzwata.example //wata.example", "state": null}
+{"typed": "?&state=v1", "code": "", "state": "v1"}
+{"typed": "/api/saxo/callback;", "code": "/api/saxo/callback;", "state": null}
+{"typed": "=:\n", "code": "=:", "state": null}
+{"typed": "#http%C3%A9", "code": "#http%C3%A9", "state": null}
+{"typed": "&statev+2&state=%20x", "code": "&statev+2&state=%20x", "state": null}
+{"typed": "state% :state?", "code": "", "state": null}
+{"typed": "\u00e9? /api/saxo/callback%C3%A9%C3%A9&%?\nwata.example\u00e9", "code": "", "state": null}
+{"typed": "wata.example=\n#", "code": "wata.example=\n#", "state": null}
+{"typed": "http&state=v+2&code=v1&code=\u00e9", "code": "", "state": null}
+{"typed": "?&other=v1&state%20x&state==%20x", "code": "", "state": "= x"}
+{"typed": "/api/saxo/callback?&wata.exampleabc", "code": "", "state": null}
+{"typed": "?state=\u00e9&state==\u00e9", "code": "", "state": "\u00e9"}
+{"typed": "?&other=\u00e9&code=v1&otherv1", "code": "v1", "state": null}
+{"typed": " ?code==v+2", "code": "=v 2", "state": null}
+{"typed": " ?:wata.examplehttp: state", "code": "", "state": null}
+{"typed": "??other%20x&otherv1", "code": "", "state": null}
+{"typed": ";\n&/api/saxo/callbackhttps://\n", "code": ";\n&/api/saxo/callbackhttps://", "state": null}
+{"typed": "==#", "code": "==#", "state": null}
+{"typed": "http=% http %zz", "code": "", "state": null}
+{"typed": "??code==\u00e9&code", "code": "", "state": null}
+{"typed": " ?other==v1", "code": "", "state": null}
+{"typed": "&code=v+2&code=", "code": "&code=v+2&code=", "state": null}
+{"typed": "http?state\u00e9", "code": "", "state": null}
+{"typed": "%zzstate=\u00e9wata.examplecode%&", "code": "%zzstate=\u00e9wata.examplecode%&", "state": null}
+{"typed": "#abcabc\t\u00e9%2D\u00e9?https://\u00e9?wata.example", "code": "", "state": null}
+{"typed": "code\n", "code": "code", "state": null}
+{"typed": "httpcodecode?https://\n%", "code": "", "state": null}
+{"typed": " &statev1", "code": "&statev1", "state": null}
+{"typed": "+  codestatecode%zzabcstate#=abc", "code": "+  codestatecode%zzabcstate#=abc", "state": null}
+{"typed": "?&other=", "code": "", "state": null}
+{"typed": "\t", "code": "", "state": null}
+{"typed": "#%zz\u00e9%zz?", "code": "", "state": null}
+{"typed": "http", "code": "", "state": null}
+{"typed": "+\tstatecodestate\n\t#+%2Dhttps://", "code": "+\tstatecodestate\n\t#+%2Dhttps://", "state": null}
+{"typed": "%C3%A9=", "code": "%C3%A9=", "state": null}
+{"typed": "https://wata.example/c&state=v+2", "code": "", "state": null}
+{"typed": "\u00e9?wata.example%;wata.example", "code": "", "state": null}
+{"typed": "state//;state", "code": "state//;state", "state": null}
+{"typed": "https://wata.example/c?code", "code": "", "state": null}
+{"typed": "?\u00e9", "code": "", "state": null}
+{"typed": "abc", "code": "abc", "state": null}
+{"typed": "https://wata.example/c&code=v1&code=\u00e9&state==v+2", "code": "", "state": null}
+{"typed": "https://wata.example/c&other=\u00e9&code\u00e9", "code": "", "state": null}
+{"typed": "\u00e9?#", "code": "", "state": null}
+{"typed": " &code%20x&state==%20x&other==v1", "code": "&code%20x&state==%20x&other==v1", "state": null}
+{"typed": "=%2Dabc#wata.example https://code% ;?:", "code": "", "state": null}
+{"typed": "?code==\u00e9&code=v+2&state==", "code": "=\u00e9", "state": "="}
+{"typed": "https://wata.example/c?otherv+2&statev+2&code%20x", "code": "", "state": null}
+{"typed": "&code=&state==v+2&other=%20x", "code": "&code=&state==v+2&other=%20x", "state": null}
+{"typed": "https://wata.example/c&other==v1&statev1&other==v1", "code": "", "state": null}
+{"typed": "??other==", "code": "", "state": null}
+{"typed": "https://wata.example/c&state==%20x&state==v1&state=v1", "code": "", "state": null}
+{"typed": "https://wata.example/c&otherv1", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http&code=&code&other==v1", "code": "", "state": null}
+{"typed": "?&code==v1", "code": "=v1", "state": null}
+{"typed": ":https://?+ ", "code": "", "state": null}
+{"typed": "https://wata.example/c?other=\u00e9", "code": "", "state": null}
+{"typed": "/api/saxo/callback%C3%A9\n ", "code": "/api/saxo/callback%C3%A9", "state": null}
+{"typed": "http?code==v+2&other==%20x&other=", "code": "=v 2", "state": null}
+{"typed": "?other==v+2&state=&code==%20x", "code": "= x", "state": null}
+{"typed": "http?code\u00e9", "code": "", "state": null}
+{"typed": "??code==\u00e9&code\u00e9&code==v1", "code": "=v1", "state": null}
+{"typed": "//%", "code": "//%", "state": null}
+{"typed": "\t wata.examplehttp#;\t#", "code": "wata.examplehttp#;\t#", "state": null}
+{"typed": "&%zz%2Dhttps://&%zz", "code": "&%zz%2Dhttps://&%zz", "state": null}
+{"typed": "?other==\u00e9", "code": "", "state": null}
+{"typed": "&code", "code": "&code", "state": null}
+{"typed": " ?other==%20x&other==\u00e9", "code": "", "state": null}
+{"typed": "http?code%20x&code=&otherv+2", "code": "", "state": null}
+{"typed": "%zz", "code": "%zz", "state": null}
+{"typed": "?&other=\u00e9&statev+2&state%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c?otherv+2", "code": "", "state": null}
+{"typed": "http&code==\u00e9&other=v+2&code=v+2", "code": "", "state": null}
+{"typed": "&other==%20x&code&other==%20x", "code": "&other==%20x&code&other==%20x", "state": null}
+{"typed": "https://wata.example/c&state==\u00e9&code%20x", "code": "", "state": null}
+{"typed": "//\u00e9 ", "code": "//\u00e9", "state": null}
+{"typed": "??code=", "code": "", "state": null}
+{"typed": "%&", "code": "%&", "state": null}
+{"typed": "%&wata.examplecode&abc\tcode", "code": "%&wata.examplecode&abc\tcode", "state": null}
+{"typed": "?&otherv1", "code": "", "state": null}
+{"typed": "https://wata.example/c&code=v+2", "code": "", "state": null}
+{"typed": "%C3%A9%zz%zz  \u00e9%:=\n/api/saxo/callback\n", "code": "%C3%A9%zz%zz  \u00e9%:=\n/api/saxo/callback", "state": null}
+{"typed": "%2Dcode", "code": "%2Dcode", "state": null}
+{"typed": "\u00e9?statecode=state%C3%A9", "code": "", "state": null}
+{"typed": "code%&\n\n\t%zz=%\t+", "code": "code%&\n\n\t%zz=%\t+", "state": null}
+{"typed": " ?other%20x&other==", "code": "", "state": null}
+{"typed": "http;;=\n\u00e9#", "code": "", "state": null}
+{"typed": "?&state=%20x&state=&state=v1", "code": "", "state": " x"}
+{"typed": "??code%20x&other=v+2&code==%20x", "code": "= x", "state": null}
+{"typed": "\u00e9;;state :\n\n%zz\u00e9", "code": "\u00e9;;state :\n\n%zz\u00e9", "state": null}
+{"typed": "%C3%A9\n\nhttps://=:state", "code": "%C3%A9\n\nhttps://=:state", "state": null}
+{"typed": ";%zzcodehttp&state%2Dcode:", "code": ";%zzcodehttp&state%2Dcode:", "state": null}
+{"typed": "??other%20x&code=v1", "code": "v1", "state": null}
+{"typed": " &code==&other==v+2&other", "code": "&code==&other==v+2&other", "state": null}
+{"typed": "??code==\u00e9", "code": "", "state": null}
+{"typed": ";?http%C3%A9code+/api/saxo/callback&+\n", "code": "", "state": null}
+{"typed": "??other\u00e9&other%20x&statev1", "code": "", "state": null}
+{"typed": "https://wata.example/c&other==%20x&code==\u00e9&statev+2", "code": "", "state": null}
+{"typed": "??code=v+2&statev1&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "https://wata.example/c?other==v1", "code": "", "state": null}
+{"typed": "http&other==\u00e9&code", "code": "", "state": null}
+{"typed": "=#//", "code": "=#//", "state": null}
+{"typed": "\u00e9\t", "code": "\u00e9", "state": null}
+{"typed": "&otherv+2", "code": "&otherv+2", "state": null}
+{"typed": "state/api/saxo/callback+ #\t", "code": "state/api/saxo/callback+ #", "state": null}
+{"typed": "http?code=%20x", "code": " x", "state": null}
+{"typed": "?state", "code": "", "state": null}
+{"typed": "http&code%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c?other==\u00e9&statev+2", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "%2D/api/saxo/callback\u00e9\t=\t", "code": "%2D/api/saxo/callback\u00e9\t=", "state": null}
+{"typed": "http?state==&code==\u00e9&other=v+2", "code": "=\u00e9", "state": "="}
+{"typed": "/api/saxo/callback state", "code": "/api/saxo/callback state", "state": null}
+{"typed": "??otherv+2&other=", "code": "", "state": null}
+{"typed": "?otherv+2&other", "code": "", "state": null}
+{"typed": "?", "code": "", "state": null}
+{"typed": ":https://+code", "code": ":https://+code", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "??other=", "code": "", "state": null}
+{"typed": "https://   +state", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "code& %C3%A9state%2D%%", "code": "code& %C3%A9state%2D%%", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "#https://codehttps://;?http?", "code": "", "state": null}
+{"typed": "%C3%A9% abchttps://? // +\t", "code": "", "state": null}
+{"typed": "??state=v1&other=\u00e9", "code": "", "state": null}
+{"typed": "&other=%20x&other==%20x&other=%20x", "code": "&other=%20x&other==%20x&other=%20x", "state": null}
+{"typed": "http&state=v1&other=%20x", "code": "", "state": null}
+{"typed": "http?otherv+2&state=v+2", "code": "", "state": "v 2"}
+{"typed": "https://wata.example/c?code&other==\u00e9", "code": "", "state": null}
+{"typed": "httphttps://?https://=//+/api/saxo/callback=/api/saxo/callback%zz", "code": "", "state": null}
+{"typed": "#", "code": "#", "state": null}
+{"typed": "http?state=\u00e9&state=v1", "code": "", "state": "\u00e9"}
+{"typed": "&other=v1&other=v1&code%20x", "code": "&other=v1&other=v1&code%20x", "state": null}
+{"typed": "http&code=&code=", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "wata.example%C3%A9wata.example ", "code": "wata.example%C3%A9wata.example", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http&other==v1&statev+2&state\u00e9", "code": "", "state": null}
+{"typed": "\n", "code": "", "state": null}
+{"typed": "/api/saxo/callback//%zz\u00e9", "code": "/api/saxo/callback//%zz\u00e9", "state": null}
+{"typed": "http?\u00e9abc??%C3%A9", "code": "", "state": null}
+{"typed": "https://wata.example/c?codev1", "code": "", "state": null}
+{"typed": "abc%C3%A9+&wata.example%C3%A9+  %C3%A9%C3%A9", "code": "abc%C3%A9+&wata.example%C3%A9+  %C3%A9%C3%A9", "state": null}
+{"typed": "?state=v+2&code%20x", "code": "", "state": "v 2"}
+{"typed": " ?code\u00e9&other==v+2&code=v+2", "code": "v 2", "state": null}
+{"typed": "https://wata.example/c&code==%20x&code=v1&other=\u00e9", "code": "", "state": null}
+{"typed": "abc/api/saxo/callback:=abc//https://+%", "code": "abc/api/saxo/callback:=abc//https://+%", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "httpwata.example%2Dhttps://##\n;&+:%:", "code": "", "state": null}
+{"typed": "https://wata.example/c?other\u00e9&state==%20x&code", "code": "", "state": "= x"}
+{"typed": "https://wata.example/c&codev+2", "code": "", "state": null}
+{"typed": "%", "code": "%", "state": null}
+{"typed": ";%2D=?%C3%A9\n\n%C3%A9%C3%A9", "code": "", "state": null}
+{"typed": "//", "code": "//", "state": null}
+{"typed": " ?other==v+2", "code": "", "state": null}
+{"typed": " ?code", "code": "", "state": null}
+{"typed": "https://wata.example/c?code=%20x&code\u00e9", "code": " x", "state": null}
+{"typed": "??code==&code==%20x", "code": "= x", "state": null}
+{"typed": ":;https:////", "code": ":;https:////", "state": null}
+{"typed": "?&state=\u00e9&state==\u00e9&code==\u00e9", "code": "=\u00e9", "state": "\u00e9"}
+{"typed": ";%zzhttps://", "code": ";%zzhttps://", "state": null}
+{"typed": " ?statev+2&other==\u00e9", "code": "", "state": null}
+{"typed": ":%zz\t\n\ncode%%/api/saxo/callbackwata.example", "code": ":%zz\t\n\ncode%%/api/saxo/callbackwata.example", "state": null}
+{"typed": "??state==&state==", "code": "", "state": "="}
+{"typed": "??code=v+2&code=", "code": "", "state": null}
+{"typed": "https://wata.example/c?other%20x&otherv1", "code": "", "state": null}
+{"typed": "?other==&code\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c&state==%20x&other", "code": "", "state": null}
+{"typed": "%C3%A9https:///api/saxo/callback abc?http+=", "code": "", "state": null}
+{"typed": "wata.example/api/saxo/callback%C3%A9%C3%A9httphttp#%zz", "code": "wata.example/api/saxo/callback%C3%A9%C3%A9httphttp#%zz", "state": null}
+{"typed": "?&state\u00e9", "code": "", "state": null}
+{"typed": "abc//%C3%A9+/api/saxo/callbackhttps://%2D", "code": "abc//%C3%A9+/api/saxo/callbackhttps://%2D", "state": null}
+{"typed": "//?abcabc&state%2D=", "code": "", "state": null}
+{"typed": "state/api/saxo/callback%statehttps://%zz +?%= +", "code": "", "state": null}
+{"typed": " ?code==%20x&state==%20x&other=v1", "code": "= x", "state": "= x"}
+{"typed": "%C3%A9\n=%2Dcode\t/api/saxo/callbackcodehttp+;& ", "code": "%C3%A9\n=%2Dcode\t/api/saxo/callbackcodehttp+;&", "state": null}
+{"typed": "%C3%A9", "code": "%C3%A9", "state": null}
+{"typed": " ?other\u00e9", "code": "", "state": null}
+{"typed": "http&code==%20x&state==", "code": "", "state": null}
+{"typed": "%zz", "code": "%zz", "state": null}
+{"typed": "??code%20x&state=v1", "code": "", "state": "v1"}
+{"typed": " code", "code": "code", "state": null}
+{"typed": " &state%20x", "code": "&state%20x", "state": null}
+{"typed": " ?code==v1", "code": "=v1", "state": null}
+{"typed": "https://wata.example/c&other%20x&state==v1&code==%20x", "code": "", "state": null}
+{"typed": "&other==\u00e9&other==v+2&other=%20x", "code": "&other==\u00e9&other==v+2&other=%20x", "state": null}
+{"typed": " &other==v1&state", "code": "&other==v1&state", "state": null}
+{"typed": "http=", "code": "", "state": null}
+{"typed": "http&statev1&code&code%20x", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "%zz%2D//abcstate%zz+&%", "code": "%zz%2D//abcstate%zz+&%", "state": null}
+{"typed": " &codev+2", "code": "&codev+2", "state": null}
+{"typed": "https://wata.example\t&", "code": "", "state": null}
+{"typed": " &code==v+2", "code": "&code==v+2", "state": null}
+{"typed": " &code==\u00e9&code==\u00e9", "code": "&code==\u00e9&code==\u00e9", "state": null}
+{"typed": "http&code==v1&other=v1&code==v+2", "code": "", "state": null}
+{"typed": ";\t%2D# %2D\t#%\u00e9\nhttp#", "code": ";\t%2D# %2D\t#%\u00e9\nhttp#", "state": null}
+{"typed": "%zz\u00e9state", "code": "%zz\u00e9state", "state": null}
+{"typed": "https://wata.example/c&code==v1&codev+2", "code": "", "state": null}
+{"typed": "#&abc%zzstate=https://https://:%C3%A9;?:", "code": "", "state": null}
+{"typed": "%zz ", "code": "%zz", "state": null}
+{"typed": "?&state==\u00e9&code=v+2&codev1", "code": "v 2", "state": "=\u00e9"}
+{"typed": " :code\u00e9code", "code": ":code\u00e9code", "state": null}
+{"typed": "?&code=v1", "code": "v1", "state": null}
+{"typed": "&;%stateabc%%zz+:&=", "code": "&;%stateabc%%zz+:&=", "state": null}
+{"typed": "#%:state;state? code%codeabc", "code": "", "state": null}
+{"typed": "?\n=", "code": "", "state": null}
+{"typed": "code%\u00e9//+%C3%A9 wata.example%statecode", "code": "code%\u00e9//+%C3%A9 wata.example%statecode", "state": null}
+{"typed": "//http%%zz#wata.example\t %zz", "code": "//http%%zz#wata.example\t %zz", "state": null}
+{"typed": "http=state&=http\t%2D  ", "code": "", "state": null}
+{"typed": "#abc//state#%C3%A9", "code": "#abc//state#%C3%A9", "state": null}
+{"typed": "?state=&state=v+2&code==%20x", "code": "= x", "state": "v 2"}
+{"typed": " ?state&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": " &state=v1&state==v1", "code": "&state=v1&state==v1", "state": null}
+{"typed": " ?state=", "code": "", "state": null}
+{"typed": "??state==v+2", "code": "", "state": null}
+{"typed": "\t%C3%A9http%C3%A9#https://?:#&+%zz ", "code": "", "state": null}
+{"typed": "https://wata.example/c?code==\u00e9&state==%20x", "code": "=\u00e9", "state": "= x"}
+{"typed": "http%2D\n", "code": "", "state": null}
+{"typed": "%state==&;state%\u00e9\t", "code": "%state==&;state%\u00e9", "state": null}
+{"typed": "https://wata.example/c&other=", "code": "", "state": null}
+{"typed": ";////+http\u00e9", "code": ";////+http\u00e9", "state": null}
+{"typed": "%zz\n", "code": "%zz", "state": null}
+{"typed": "https://wata.example/c?other&state%20x&code\u00e9", "code": "", "state": null}
+{"typed": "??/api/saxo/callback", "code": "", "state": null}
+{"typed": "?&code==%20x&statev1&state=\u00e9", "code": "= x", "state": "\u00e9"}
+{"typed": "https://wata.example/c?code==%20x&code=&other==\u00e9", "code": "= x", "state": null}
+{"typed": "/api/saxo/callbackwata.example\t%2D\u00e9 wata.example\u00e9  http;=", "code": "/api/saxo/callbackwata.example\t%2D\u00e9 wata.example\u00e9  http;=", "state": null}
+{"typed": "%C3%A9statestatewata.example\n", "code": "%C3%A9statestatewata.example", "state": null}
+{"typed": "http?other%20x&state%20x&statev1", "code": "", "state": null}
+{"typed": "#", "code": "#", "state": null}
+{"typed": "http&code==v+2&state==", "code": "", "state": null}
+{"typed": "?&state==v1&code=v+2&code==", "code": "v 2", "state": "=v1"}
+{"typed": " &state==&other&code\u00e9", "code": "&state==&other&code\u00e9", "state": null}
+{"typed": "http%zz&//", "code": "", "state": null}
+{"typed": "?other\u00e9&state=v1", "code": "", "state": "v1"}
+{"typed": "https://wata.example/c&code=%20x", "code": "", "state": null}
+{"typed": "%C3%A9code", "code": "%C3%A9code", "state": null}
+{"typed": "http&state==\u00e9&other\u00e9&statev1", "code": "", "state": null}
+{"typed": "?statev1&state=%20x", "code": "", "state": " x"}
+{"typed": "%2D wata.example/api/saxo/callback wata.example&state:abc ", "code": "%2D wata.example/api/saxo/callback wata.example&state:abc", "state": null}
+{"typed": "?abc\n/api/saxo/callback/api/saxo/callbackhttps://\t", "code": "", "state": null}
+{"typed": "??other==&code=&other==v1", "code": "", "state": null}
+{"typed": " &state\u00e9&state=v+2&other=%20x", "code": "&state\u00e9&state=v+2&other=%20x", "state": null}
+{"typed": "?code=\u00e9&code", "code": "\u00e9", "state": null}
+{"typed": "http&code=v+2", "code": "", "state": null}
+{"typed": "%C3%A9;=\u00e9code%2Dhttps://;:", "code": "%C3%A9;=\u00e9code%2Dhttps://;:", "state": null}
+{"typed": " ?state==v+2&code=v1&state\u00e9", "code": "v1", "state": "=v 2"}
+{"typed": "%zz&\tabc?codehttps://abc/api/saxo/callback%C3%A9wata.examplehttp", "code": "", "state": null}
+{"typed": "abc? //&https://%zz", "code": "", "state": null}
+{"typed": "wata.example%zz%C3%A9; &%zz", "code": "wata.example%zz%C3%A9; &%zz", "state": null}
+{"typed": "https://wata.example/c?other\u00e9&other==%20x&state==%20x", "code": "", "state": "= x"}
+{"typed": "?&code=", "code": "", "state": null}
+{"typed": "&code==%20x&state==", "code": "&code==%20x&state==", "state": null}
+{"typed": " &other=%20x&code=v+2", "code": "&other=%20x&code=v+2", "state": null}
+{"typed": "http\t?\tstate&#code+", "code": "", "state": null}
+{"typed": " &other==v1", "code": "&other==v1", "state": null}
+{"typed": "#%C3%A9wata.examplehttp=//code%zz ", "code": "#%C3%A9wata.examplehttp=//code%zz", "state": null}
+{"typed": "?&state==v+2&state%20x", "code": "", "state": "=v 2"}
+{"typed": "?&other==v1&statev+2&other=%20x", "code": "", "state": null}
+{"typed": "https://wata.example/c?state==v1&code==", "code": "=", "state": "=v1"}
+{"typed": "//=%C3%A9", "code": "//=%C3%A9", "state": null}
+{"typed": "abcabc%abccode /api/saxo/callback%zz", "code": "abcabc%abccode /api/saxo/callback%zz", "state": null}
+{"typed": "https://wata.example/c?code&code=\u00e9&code==v1", "code": "\u00e9", "state": null}
+{"typed": "https://wata.example/c?state=%20x&code=v1", "code": "v1", "state": " x"}
+{"typed": "http&other&other==v1&state%20x", "code": "", "state": null}
+{"typed": "http?state&other==v+2&state==v1", "code": "", "state": "=v1"}
+{"typed": "&other=&other=", "code": "&other=&other=", "state": null}
+{"typed": " ?other%20x&code=v+2", "code": "v 2", "state": null}
+{"typed": "+http", "code": "+http", "state": null}
+{"typed": "/api/saxo/callback\t+%&abc= &", "code": "/api/saxo/callback\t+%&abc= &", "state": null}
+{"typed": ";state code ", "code": ";state code", "state": null}
+{"typed": "//\t", "code": "//", "state": null}
+{"typed": "statewata.examplehttps://%C3%A9\nwata.example#abcwata.example%2D?http", "code": "", "state": null}
+{"typed": "&", "code": "&", "state": null}
+{"typed": "\u00e9%zzhttps://\nstate", "code": "\u00e9%zzhttps://\nstate", "state": null}
+{"typed": "https:// +\ncode", "code": "", "state": null}
+{"typed": "\u00e9wata.example\t&%C3%A9", "code": "\u00e9wata.example\t&%C3%A9", "state": null}
+{"typed": " &other==v+2", "code": "&other==v+2", "state": null}
+{"typed": "&state=v1&other==%20x", "code": "&state=v1&other==%20x", "state": null}
+{"typed": "?&otherv+2&other==&other==", "code": "", "state": null}
+{"typed": "?code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "https://", "code": "", "state": null}
+{"typed": "https://&%zzabcwata.example //%zzhttps://", "code": "", "state": null}
+{"typed": "?&code&other\u00e9", "code": "", "state": null}
+{"typed": " ?other=%20x&state==v1", "code": "", "state": "=v1"}
+{"typed": "??code==v+2", "code": "", "state": null}
+{"typed": "#", "code": "#", "state": null}
+{"typed": "? \tabc/api/saxo/callbackhttp=/api/saxo/callbackwata.examplecode%zz\u00e9 ", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "?/api/saxo/callback//\ncodeabc//", "code": "", "state": null}
+{"typed": "??code=v1&other&other%20x", "code": "", "state": null}
+{"typed": "http&code=v+2&state=\u00e9&code=", "code": "", "state": null}
+{"typed": "http?codev1&code==%20x&statev1", "code": "= x", "state": null}
+{"typed": "\nabc%2D#%2Dwata.example//statehttp=//?\n", "code": "", "state": null}
+{"typed": "http&state==v+2&code==v1", "code": "", "state": null}
+{"typed": " ?state==%20x&other==v+2", "code": "", "state": "= x"}
+{"typed": "http?state&state=%20x", "code": "", "state": " x"}
+{"typed": "+wata.example+= ", "code": "+wata.example+=", "state": null}
+{"typed": "http?state=v1&other==%20x&code", "code": "", "state": "v1"}
+{"typed": "?&codev1&other=%20x&other==%20x", "code": "", "state": null}
+{"typed": "??state%20x&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "wata.example:;%2Dhttp", "code": "wata.example:;%2Dhttp", "state": null}
+{"typed": "http\n\n#=\u00e9%zz", "code": "", "state": null}
+{"typed": "\n%C3%A9%2D#state/api/saxo/callback////", "code": "%C3%A9%2D#state/api/saxo/callback////", "state": null}
+{"typed": "?&state=\u00e9&statev+2", "code": "", "state": "\u00e9"}
+{"typed": " &codev+2&state=%20x&statev1", "code": "&codev+2&state=%20x&statev1", "state": null}
+{"typed": "//\thttps://?=http&", "code": "", "state": null}
+{"typed": "httphttp", "code": "", "state": null}
+{"typed": ";?", "code": "", "state": null}
+{"typed": ";https://;+http", "code": ";https://;+http", "state": null}
+{"typed": " &codev1&other=v+2", "code": "&codev1&other=v+2", "state": null}
+{"typed": "%zz;;/api/saxo/callback += ", "code": "%zz;;/api/saxo/callback +=", "state": null}
+{"typed": "&state", "code": "&state", "state": null}
+{"typed": "https://wata.example/c?code=v+2", "code": "v 2", "state": null}
+{"typed": " &state==\u00e9&code=v1", "code": "&state==\u00e9&code=v1", "state": null}
+{"typed": "&", "code": "&", "state": null}
+{"typed": " ", "code": "", "state": null}
+{"typed": "%C3%A9%&wata.example", "code": "%C3%A9%&wata.example", "state": null}
+{"typed": "?&state=v1&state==v+2&other==\u00e9", "code": "", "state": "v1"}
+{"typed": ";https:// //?\n\nwata.example% codehttps://", "code": "", "state": null}
+{"typed": "%/api/saxo/callback&%abc%zz??#code%2D", "code": "", "state": null}
+{"typed": "?other==v+2&other=v+2", "code": "", "state": null}
+{"typed": "\tcode&wata.examplecodecode", "code": "code&wata.examplecodecode", "state": null}
+{"typed": "?&other", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=\u00e9&code==\u00e9", "code": "=\u00e9", "state": "\u00e9"}
+{"typed": "?codehttps://+\t%zzcode/api/saxo/callback=://%2D%", "code": "", "state": null}
+{"typed": "??other%20x", "code": "", "state": null}
+{"typed": "\u00e9/api/saxo/callback%zz&https://httpabc%zz", "code": "\u00e9/api/saxo/callback%zz&https://httpabc%zz", "state": null}
+{"typed": "http?other=%20x", "code": "", "state": null}
+{"typed": "??codev1&state=\u00e9", "code": "", "state": "\u00e9"}
+{"typed": "??other==v+2&code==v+2&code\u00e9", "code": "=v 2", "state": null}
+{"typed": "?other=\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=v1&other==\u00e9&other==v1", "code": "", "state": "v1"}
+{"typed": "\n#+state++//", "code": "#+state++//", "state": null}
+{"typed": "?&other%20x", "code": "", "state": null}
+{"typed": "%2Dhttps://#abc%2D/api/saxo/callback \u00e9http%https://\n", "code": "%2Dhttps://#abc%2D/api/saxo/callback \u00e9http%https://", "state": null}
+{"typed": "??codev1", "code": "", "state": null}
+{"typed": "+#http\ncode", "code": "+#http\ncode", "state": null}
+{"typed": "http?state==%20x&code==\u00e9&state=%20x", "code": "=\u00e9", "state": "= x"}
+{"typed": "=state//codestate/api/saxo/callback++%code;&abc", "code": "=state//codestate/api/saxo/callback++%code;&abc", "state": null}
+{"typed": "??code=\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c&code=\u00e9&state==", "code": "", "state": null}
+{"typed": "#+", "code": "#+", "state": null}
+{"typed": "%C3%A9%zz", "code": "%C3%A9%zz", "state": null}
+{"typed": "?&code\u00e9&state=%20x", "code": "", "state": " x"}
+{"typed": "https://wata.example/c&state=&state=%20x&state==v1", "code": "", "state": null}
+{"typed": "\n", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=", "code": "", "state": null}
+{"typed": "state:&??http%2D?\n&\u00e9;", "code": "", "state": null}
+{"typed": "+state", "code": "+state", "state": null}
+{"typed": "??other%20x&other=&other=", "code": "", "state": null}
+{"typed": "?other==\u00e9", "code": "", "state": null}
+{"typed": "http?state\u00e9&other", "code": "", "state": null}
+{"typed": "\n%C3%A9code", "code": "%C3%A9code", "state": null}
+{"typed": " &other=v+2&code==v+2", "code": "&other=v+2&code==v+2", "state": null}
+{"typed": " %zzabc+abc\nabcabc=/api/saxo/callback", "code": "%zzabc+abc\nabcabc=/api/saxo/callback", "state": null}
+{"typed": " ?state\u00e9&state=%20x&state==", "code": "", "state": " x"}
+{"typed": "https://wata.example/c?state", "code": "", "state": null}
+{"typed": "httphttps://#%zz//https://%2D+%zz", "code": "", "state": null}
+{"typed": "http;\t%C3%A9##;http\t wata.example%C3%A9code", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c&code==v1&statev+2", "code": "", "state": null}
+{"typed": "?&state=v1&code==%20x&other==v+2", "code": "= x", "state": "v1"}
+{"typed": "&state==v1&statev1&state==\u00e9", "code": "&state==v1&statev1&state==\u00e9", "state": null}
+{"typed": "http&other==\u00e9&other==", "code": "", "state": null}
+{"typed": "http =:?/api/saxo/callback#%zz%zz%%2D?", "code": "", "state": null}
+{"typed": "http?code==v+2", "code": "=v 2", "state": null}
+{"typed": "https://wata.example/c?other%20x", "code": "", "state": null}
+{"typed": "??state=&other=&code%20x", "code": "", "state": null}
+{"typed": "=#%:=%C3%A9=%zz%code/api/saxo/callback", "code": "=#%:=%C3%A9=%zz%code/api/saxo/callback", "state": null}
+{"typed": "//#abcstate\t;", "code": "//#abcstate\t;", "state": null}
+{"typed": "http&state%20x&code=v+2&otherv+2", "code": "", "state": null}
+{"typed": "=\u00e9+codeabc%zzhttp\n/api/saxo/callback%zz", "code": "=\u00e9+codeabc%zzhttp\n/api/saxo/callback%zz", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "\n+%C3%A9%C3%A9%C3%A9/api/saxo/callback:\t=", "code": "+%C3%A9%C3%A9%C3%A9/api/saxo/callback:\t=", "state": null}
+{"typed": "http&state==v+2", "code": "", "state": null}
+{"typed": "&%2D&\t%C3%A9:wata.example", "code": "&%2D&\t%C3%A9:wata.example", "state": null}
+{"typed": "http?code==&other==v+2", "code": "=", "state": null}
+{"typed": "\thttps:///api/saxo/callback??/api/saxo/callback/api/saxo/callback//%C3%A9?", "code": "", "state": null}
+{"typed": "??code=v1&code==\u00e9&other%20x", "code": "=\u00e9", "state": null}
+{"typed": "?&other==v+2&otherv+2&code==v+2", "code": "=v 2", "state": null}
+{"typed": " &state==", "code": "&state==", "state": null}
+{"typed": "??codev1&otherv1", "code": "", "state": null}
+{"typed": "https://wata.example/c&other==&other==v1&state\u00e9", "code": "", "state": null}
+{"typed": "?other\u00e9&state=%20x&code%20x", "code": "", "state": " x"}
+{"typed": "https://wata.example/c?code==v1&code==\u00e9&otherv1", "code": "=v1", "state": null}
+{"typed": "https://wata.example/c&other=\u00e9", "code": "", "state": null}
+{"typed": " ?state", "code": "", "state": null}
+{"typed": "&", "code": "&", "state": null}
+{"typed": "https://wata.example/c?otherv+2&code=v1", "code": "v1", "state": null}
+{"typed": "#\t%C3%A9%2D?=state", "code": "", "state": null}
+{"typed": "https://abc?state%zz%zz%C3%A9%C3%A9//", "code": "", "state": null}
+{"typed": "abc%C3%A9%2D&=//", "code": "abc%C3%A9%2D&=//", "state": null}
+{"typed": "#state%%C3%A9%;#%2D", "code": "#state%%C3%A9%;#%2D", "state": null}
+{"typed": "http?code==%20x", "code": "= x", "state": null}
+{"typed": "\u00e9/api/saxo/callback//&=http", "code": "\u00e9/api/saxo/callback//&=http", "state": null}
+{"typed": "http&code\u00e9&other=&state==%20x", "code": "", "state": null}
+{"typed": "&other%20x", "code": "&other%20x", "state": null}
+{"typed": "?wata.example:http//&\u00e9 ", "code": "", "state": null}
+{"typed": "https://wata.example/c?statev1&code==\u00e9&code=\u00e9", "code": "=\u00e9", "state": null}
+{"typed": "https://", "code": "", "state": null}
+{"typed": "http&other\u00e9&code==v1&other", "code": "", "state": null}
+{"typed": ";wata.example%2D%2Dabc %zz\u00e9%+//\t", "code": ";wata.example%2D%2Dabc %zz\u00e9%+//", "state": null}
+{"typed": "?&state=v1&code=v+2", "code": "v 2", "state": "v1"}
+{"typed": " ?code&state=", "code": "", "state": null}
+{"typed": "wata.example%%2D?", "code": "", "state": null}
+{"typed": "&other\u00e9", "code": "&other\u00e9", "state": null}
+{"typed": " ?code==%20x&other\u00e9", "code": "= x", "state": null}
+{"typed": "% %;state%&https:// state\nabc\u00e9", "code": "% %;state%&https:// state\nabc\u00e9", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "\t%2Dcode=%zz", "code": "%2Dcode=%zz", "state": null}
+{"typed": "http?code==%20x&other==v+2&codev1", "code": "= x", "state": null}
+{"typed": " ?state==&other==%20x", "code": "", "state": "="}
+{"typed": "", "code": "", "state": null}
+{"typed": "??state=&code=%20x&state=%20x", "code": " x", "state": " x"}
+{"typed": "??code==v+2&state==\u00e9&state%20x", "code": "", "state": "=\u00e9"}
+{"typed": "??other==v+2&code=&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "??state==%20x&code\u00e9", "code": "", "state": null}
+{"typed": "?&state=&state==v1&code==v+2", "code": "=v 2", "state": "=v1"}
+{"typed": "&state=%20x&other=v+2&statev1", "code": "&state=%20x&other=v+2&statev1", "state": null}
+{"typed": " &other=v1&code\u00e9", "code": "&other=v1&code\u00e9", "state": null}
+{"typed": " ?code==v+2", "code": "=v 2", "state": null}
+{"typed": "https://wata.example/c?other==\u00e9&state==\u00e9&other", "code": "", "state": "=\u00e9"}
+{"typed": "http%%C3%A9%abc", "code": "", "state": null}
+{"typed": "&\u00e9?=", "code": "", "state": null}
+{"typed": "??state=\u00e9&other=v1", "code": "", "state": null}
+{"typed": "%zz;wata.example=?/api/saxo/callback;%C3%A9abc%C3%A9?http", "code": "", "state": null}
+{"typed": "??code=\u00e9&other=", "code": "", "state": null}
+{"typed": "state %2Dcodeabc;statewata.example;http", "code": "state %2Dcodeabc;statewata.example;http", "state": null}
+{"typed": "http&code\u00e9&code==v1", "code": "", "state": null}
+{"typed": "%2D\t%zz//;\n%2D%2D%abc", "code": "%2D\t%zz//;\n%2D%2D%abc", "state": null}
+{"typed": "?&other=v+2&statev+2&code%20x", "code": "", "state": null}
+{"typed": "http&other==\u00e9&state=%20x&state=\u00e9", "code": "", "state": null}
+{"typed": "&state==v1", "code": "&state==v1", "state": null}
+{"typed": " ?code=", "code": "", "state": null}
+{"typed": "%zzhttp\u00e9&//code%2D/api/saxo/callback", "code": "%zzhttp\u00e9&//code%2D/api/saxo/callback", "state": null}
+{"typed": "\u00e9%C3%A9:+;&http\twata.example", "code": "\u00e9%C3%A9:+;&http\twata.example", "state": null}
+{"typed": "http&code==v+2", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=&code=v+2", "code": "v 2", "state": null}
+{"typed": "http&code\u00e9", "code": "", "state": null}
+{"typed": ";#code:%zz", "code": ";#code:%zz", "state": null}
+{"typed": "https://\n\n:code%zz\u00e9\n%C3%A9//\n", "code": "", "state": null}
+{"typed": "%", "code": "%", "state": null}
+{"typed": "%2D;\u00e9&++%C3%A9 &\t#", "code": "%2D;\u00e9&++%C3%A9 &\t#", "state": null}
+{"typed": "??code==v1&other=\u00e9&state=v+2", "code": "", "state": "v 2"}
+{"typed": "??otherv1", "code": "", "state": null}
+{"typed": "%zz%2D\t\u00e9%2D", "code": "%zz%2D\t\u00e9%2D", "state": null}
+{"typed": "code\thttp&%zz/api/saxo/callback?%C3%A9", "code": "", "state": null}
+{"typed": "=statestate=wata.example\t\t#%?/api/saxo/callback", "code": "", "state": null}
+{"typed": "\u00e9abc%C3%A9codecode \u00e9=#&//", "code": "\u00e9abc%C3%A9codecode \u00e9=#&//", "state": null}
+{"typed": "http?other\u00e9", "code": "", "state": null}
+{"typed": "abc+%zz%2D#", "code": "abc+%zz%2D#", "state": null}
+{"typed": "?//code?;", "code": "", "state": null}
+{"typed": "abc", "code": "abc", "state": null}
+{"typed": "??other=", "code": "", "state": null}
+{"typed": "#//\t#", "code": "#//\t#", "state": null}
+{"typed": "??code=v+2&state=v1&other==%20x", "code": "", "state": "v1"}
+{"typed": "#\thttps://#", "code": "#\thttps://#", "state": null}
+{"typed": " ?other\u00e9", "code": "", "state": null}
+{"typed": "%2D\n +code%C3%A9%?////", "code": "", "state": null}
+{"typed": "??other==v+2", "code": "", "state": null}
+{"typed": "https://wata.example/c&codev+2&code==&codev+2", "code": "", "state": null}
+{"typed": "?code==v+2&other\u00e9", "code": "=v 2", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "=code:codehttp%zzwata.examplehttps://abchttp%2D", "code": "=code:codehttp%zzwata.examplehttps://abchttp%2D", "state": null}
+{"typed": "http?state\u00e9&otherv+2", "code": "", "state": null}
+{"typed": "http?state=%20x&code=", "code": "", "state": " x"}
+{"typed": "code", "code": "code", "state": null}
+{"typed": "////; %2D\t;state?\u00e9\n:\t", "code": "", "state": null}
+{"typed": " &code%20x", "code": "&code%20x", "state": null}
+{"typed": "%C3%A9%2D", "code": "%C3%A9%2D", "state": null}
+{"typed": "http?code=%20x", "code": " x", "state": null}
+{"typed": "%zz;/api/saxo/callback:#wata.examplewata.example%state", "code": "%zz;/api/saxo/callback:#wata.examplewata.example%state", "state": null}
+{"typed": "?&state=&other==%20x&other==", "code": "", "state": null}
+{"typed": "stateabcabcstate&https://wata.example;/api/saxo/callback%2Dstate#", "code": "stateabcabcstate&https://wata.example;/api/saxo/callback%2Dstate#", "state": null}
+{"typed": "\n;state\n+% %2D++", "code": ";state\n+% %2D++", "state": null}
+{"typed": "?&code\u00e9", "code": "", "state": null}
+{"typed": " ?state\u00e9", "code": "", "state": null}
+{"typed": "??other==%20x&code%20x", "code": "", "state": null}
+{"typed": "http?codev+2", "code": "", "state": null}
+{"typed": "http&code=v+2&state&other=", "code": "", "state": null}
+{"typed": "&\t/api/saxo/callbackcode\t?//statestate\t%2D", "code": "", "state": null}
+{"typed": "%C3%A9%2D\n\t%2Dhttps://https://wata.example%", "code": "%C3%A9%2D\n\t%2Dhttps://https://wata.example%", "state": null}
+{"typed": "=&codeabc%2Dwata.example#:%C3%A9:;", "code": "=&codeabc%2Dwata.example#:%C3%A9:;", "state": null}
+{"typed": "?:%C3%A9", "code": "", "state": null}
+{"typed": "http&other=v1", "code": "", "state": null}
+{"typed": "http", "code": "", "state": null}
+{"typed": "%C3%A9??;\t# \t//wata.example\t ", "code": "", "state": null}
+{"typed": "%2Dhttp/api/saxo/callback%C3%A9http//?state\u00e9?+\t\t", "code": "", "state": null}
+{"typed": "&other=v+2", "code": "&other=v+2", "state": null}
+{"typed": "/api/saxo/callbackhttp%2D+/api/saxo/callbackhttpcode%code/api/saxo/callback;%2Dcode", "code": "/api/saxo/callbackhttp%2D+/api/saxo/callbackhttpcode%code/api/saxo/callback;%2Dcode", "state": null}
+{"typed": "http&code=", "code": "", "state": null}
+{"typed": "https://wata.example/c&code&other&code=v+2", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c&code\u00e9&other&code\u00e9", "code": "", "state": null}
+{"typed": "&other==v+2", "code": "&other==v+2", "state": null}
+{"typed": "=%C3%A9code\u00e9wata.example", "code": "=%C3%A9code\u00e9wata.example", "state": null}
+{"typed": "??other==v+2", "code": "", "state": null}
+{"typed": "http&other=%20x&code=", "code": "", "state": null}
+{"typed": " &otherv+2&codev+2", "code": "&otherv+2&codev+2", "state": null}
+{"typed": "http&code=\u00e9&other=v+2&otherv+2", "code": "", "state": null}
+{"typed": "?&code=v+2&state==", "code": "v 2", "state": "="}
+{"typed": " ?codev+2&state=v1&other==v+2", "code": "", "state": "v1"}
+{"typed": "+wata.example \t:%zz%C3%A9wata.example+", "code": "+wata.example \t:%zz%C3%A9wata.example+", "state": null}
+{"typed": "?abc::%C3%A9wata.examplestate%zz", "code": "", "state": null}
+{"typed": "\t?:=wata.example+=&", "code": "", "state": null}
+{"typed": "??code=&state==%20x", "code": "", "state": "= x"}
+{"typed": "%2D%wata.example%C3%A9;%:http%zz%zz/api/saxo/callback=;", "code": "%2D%wata.example%C3%A9;%:http%zz%zz/api/saxo/callback=;", "state": null}
+{"typed": "==%C3%A9:abchttps://#;", "code": "==%C3%A9:abchttps://#;", "state": null}
+{"typed": " ?otherv1&state", "code": "", "state": null}
+{"typed": "http?other==v+2&state&state==%20x", "code": "", "state": "= x"}
+{"typed": "\n\u00e9abc= abccode", "code": "\u00e9abc= abccode", "state": null}
+{"typed": "+", "code": "+", "state": null}
+{"typed": "wata.example?%C3%A9%zzhttps://https:// +", "code": "", "state": null}
+{"typed": "&code=", "code": "&code=", "state": null}
+{"typed": "http?code\u00e9", "code": "", "state": null}
+{"typed": "&codev+2&code\u00e9", "code": "&codev+2&code\u00e9", "state": null}
+{"typed": "https://wata.example/c&code==\u00e9", "code": "", "state": null}
+{"typed": ";;%zz\n#wata.example\u00e9\thttps://:#\u00e9", "code": ";;%zz\n#wata.example\u00e9\thttps://:#\u00e9", "state": null}
+{"typed": "??other=\u00e9&code=v1&code=v1", "code": "v1", "state": null}
+{"typed": "=%zz%C3%A9%zz:", "code": "=%zz%C3%A9%zz:", "state": null}
+{"typed": "https://wata.example/c?other==%20x", "code": "", "state": null}
+{"typed": " &state=v+2&other=%20x&codev+2", "code": "&state=v+2&other=%20x&codev+2", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "http?state=&other\u00e9&other", "code": "", "state": null}
+{"typed": "/api/saxo/callbackhttps://%", "code": "/api/saxo/callbackhttps://%", "state": null}
+{"typed": ":\n%C3%A9\nhttpabc%2D%C3%A9%abc/api/saxo/callback;", "code": ":\n%C3%A9\nhttpabc%2D%C3%A9%abc/api/saxo/callback;", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "=%?::%zzwata.example//", "code": "", "state": null}
+{"typed": "?codev+2&other==", "code": "", "state": null}
+{"typed": "http?state\u00e9&code%20x", "code": "", "state": null}
+{"typed": "?%2D%?//;&;;code/api/saxo/callback", "code": "", "state": null}
+{"typed": "https:// :?http//http", "code": "", "state": null}
+{"typed": "%zzstatecode=+state#&\t\thttps://", "code": "%zzstatecode=+state#&\t\thttps://", "state": null}
+{"typed": "#https://https://\n%%zz", "code": "#https://https://\n%%zz", "state": null}
+{"typed": "https://wata.example/c&state=\u00e9&state==\u00e9&otherv1", "code": "", "state": null}
+{"typed": " &other=v1&other=%20x&other==\u00e9", "code": "&other=v1&other=%20x&other==\u00e9", "state": null}
+{"typed": "abc:", "code": "abc:", "state": null}
+{"typed": "?statev1&state=v+2&other", "code": "", "state": "v 2"}
+{"typed": "https://wata.example/c?other=", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=v1", "code": "", "state": "v1"}
+{"typed": "/api/saxo/callback", "code": "/api/saxo/callback", "state": null}
+{"typed": ":", "code": ":", "state": null}
+{"typed": "%2D/api/saxo/callback;?\n#;=%2D/api/saxo/callback%zzhttps://", "code": "", "state": null}
+{"typed": "http&other==\u00e9", "code": "", "state": null}
+{"typed": "http&other=\u00e9", "code": "", "state": null}
+{"typed": " &statev1&other==v1", "code": "&statev1&other==v1", "state": null}
+{"typed": "&code%20x", "code": "&code%20x", "state": null}
+{"typed": " ?state==&code%20x", "code": "", "state": "="}
+{"typed": "//=state//http\u00e9wata.examplehttp%C3%A9\n\u00e9", "code": "//=state//http\u00e9wata.examplehttp%C3%A9\n\u00e9", "state": null}
+{"typed": ":wata.examplewata.example%2D##\t:codehttp\n;;", "code": ":wata.examplewata.example%2D##\t:codehttp\n;;", "state": null}
+{"typed": "=/api/saxo/callbackhttp=&https://;state\n", "code": "=/api/saxo/callbackhttp=&https://;state", "state": null}
+{"typed": "http?code&other\u00e9", "code": "", "state": null}
+{"typed": " ;//\u00e9abc %zz", "code": ";//\u00e9abc %zz", "state": null}
+{"typed": "abc", "code": "abc", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "%2D\u00e9%2Dstate;+%zzhttps://?", "code": "", "state": null}
+{"typed": "%zzstate%2D", "code": "%zzstate%2D", "state": null}
+{"typed": "#code/api/saxo/callback\u00e9code", "code": "#code/api/saxo/callback\u00e9code", "state": null}
+{"typed": "wata.example%C3%A9wata.example//http%/api/saxo/callbackabchttps://abcabc", "code": "wata.example%C3%A9wata.example//http%/api/saxo/callbackabchttps://abcabc", "state": null}
+{"typed": "https://wata.example/c?state=v+2", "code": "", "state": "v 2"}
+{"typed": "?state=&other==\u00e9&codev+2", "code": "", "state": null}
+{"typed": "&other==v+2&other==&code=\u00e9", "code": "&other==v+2&other==&code=\u00e9", "state": null}
+{"typed": "https://wata.example/c&statev+2", "code": "", "state": null}
+{"typed": "\u00e9/api/saxo/callbackabc%\n\n\n#\n", "code": "\u00e9/api/saxo/callbackabc%\n\n\n#", "state": null}
+{"typed": "wata.example\t:statehttpwata.example;", "code": "wata.example\t:statehttpwata.example;", "state": null}
+{"typed": "%\u00e9%2D\t+\n\t/api/saxo/callback;%/api/saxo/callback#", "code": "%\u00e9%2D\t+\n\t/api/saxo/callback;%/api/saxo/callback#", "state": null}
+{"typed": "https://wata.example/c?state=v+2", "code": "", "state": "v 2"}
+{"typed": "#\n\t\u00e9;\n", "code": "#\n\t\u00e9;", "state": null}
+{"typed": "https://=?", "code": "", "state": null}
+{"typed": " &code%20x", "code": "&code%20x", "state": null}
+{"typed": "??code==v+2", "code": "", "state": null}
+{"typed": ";codecode", "code": ";codecode", "state": null}
+{"typed": "+\n/api/saxo/callback=%C3%A9//%zz=wata.example", "code": "+\n/api/saxo/callback=%C3%A9//%zz=wata.example", "state": null}
+{"typed": "?state%20x&other", "code": "", "state": null}
+{"typed": "state", "code": "state", "state": null}
+{"typed": "http&state==%20x", "code": "", "state": null}
+{"typed": "=state//state#\n;\u00e9%2Dcode", "code": "=state//state#\n;\u00e9%2Dcode", "state": null}
+{"typed": "\t+&wata.example%2Dcode+%%2D", "code": "+&wata.example%2Dcode+%%2D", "state": null}
+{"typed": ":%&%2D#\u00e9%%C3%A9%:\u00e9http%", "code": ":%&%2D#\u00e9%%C3%A9%:\u00e9http%", "state": null}
+{"typed": " ?code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "wata.example/api/saxo/callback%\t%2D;#\t&", "code": "wata.example/api/saxo/callback%\t%2D;#\t&", "state": null}
+{"typed": "http?other", "code": "", "state": null}
+{"typed": "//codehttps://", "code": "//codehttps://", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "&code\u00e9", "code": "&code\u00e9", "state": null}
+{"typed": "&other&state=\u00e9", "code": "&other&state=\u00e9", "state": null}
+{"typed": "https://wata.example/c&statev1", "code": "", "state": null}
+{"typed": "http:", "code": "", "state": null}
+{"typed": "\n\u00e9", "code": "\u00e9", "state": null}
+{"typed": "/api/saxo/callback\n#%zz\n#%2D", "code": "/api/saxo/callback\n#%zz\n#%2D", "state": null}
+{"typed": "?other\u00e9", "code": "", "state": null}
+{"typed": "&state=v1&other==v1", "code": "&state=v1&other==v1", "state": null}
+{"typed": "?&statev1&other==v+2&state%20x", "code": "", "state": null}
+{"typed": "?code=v+2", "code": "v 2", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "?/api/saxo/callback%https://%zzabcabchttps://state:", "code": "", "state": null}
+{"typed": "\tcode code:http\t//=\t\n\n", "code": "code code:http\t//=", "state": null}
+{"typed": "https://wata.example/c?other==v+2", "code": "", "state": null}
+{"typed": " ?state=v1&code==%20x", "code": "= x", "state": "v1"}
+{"typed": "http?state==v+2&other%20x&other==v+2", "code": "", "state": "=v 2"}
+{"typed": "&state=%20x", "code": "&state=%20x", "state": null}
+{"typed": "https://wata.example/c&other=", "code": "", "state": null}
+{"typed": " ?codev+2&state==%20x&codev+2", "code": "", "state": "= x"}
+{"typed": "&?/api/saxo/callbackstate\u00e9#?&+https:///api/saxo/callbackwata.example%2D", "code": "", "state": null}
+{"typed": "state", "code": "state", "state": null}
+{"typed": "abc=", "code": "abc=", "state": null}
+{"typed": "http&code%20x", "code": "", "state": null}
+{"typed": ":\n?&&\n&/api/saxo/callback+%C3%A9code/api/saxo/callbackabc", "code": "", "state": null}
+{"typed": "http=https:///api/saxo/callback:https://https:// /api/saxo/callbackcodestate&&", "code": "", "state": null}
+{"typed": "%zz/api/saxo/callbackstate&;https://+=%//\n", "code": "%zz/api/saxo/callbackstate&;https://+=%//", "state": null}
+{"typed": "http?statev1", "code": "", "state": null}
+{"typed": "abc%2D?wata.examplehttp +?%2D%", "code": "", "state": null}
+{"typed": "&\tcode:?;code\u00e9", "code": "", "state": null}
+{"typed": "&\n;abc//\t+\t abccode#+", "code": "&\n;abc//\t+\t abccode#+", "state": null}
+{"typed": "&other=%20x&code=\u00e9&other=", "code": "&other=%20x&code=\u00e9&other=", "state": null}
+{"typed": "%C3%A9=+", "code": "%C3%A9=+", "state": null}
+{"typed": "??other%20x", "code": "", "state": null}
+{"typed": "http&code&state=v+2", "code": "", "state": null}
+{"typed": "?&other=\u00e9&state==&code\u00e9", "code": "", "state": "="}
+{"typed": "%zz%2D ?;", "code": "", "state": null}
+{"typed": "https://wata.example/c&state=\u00e9", "code": "", "state": null}
+{"typed": "?", "code": "", "state": null}
+{"typed": "codeabc:http;;;", "code": "codeabc:http;;;", "state": null}
+{"typed": "https://wata.example/c&other%20x", "code": "", "state": null}
+{"typed": "\n+http&:state+wata.exampleabc:http", "code": "+http&:state+wata.exampleabc:http", "state": null}
+{"typed": " ", "code": "", "state": null}
+{"typed": "http?state=\u00e9&code", "code": "", "state": "\u00e9"}
+{"typed": " +", "code": "+", "state": null}
+{"typed": "https://wata.example/c&other=\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c&other=v1&other==v1", "code": "", "state": null}
+{"typed": ":", "code": ":", "state": null}
+{"typed": "&code%20x", "code": "&code%20x", "state": null}
+{"typed": "%2D\n#&code\t", "code": "%2D\n#&code", "state": null}
+{"typed": "code", "code": "code", "state": null}
+{"typed": "%2D;%2D", "code": "%2D;%2D", "state": null}
+{"typed": "?code=%20x&other=%20x", "code": " x", "state": null}
+{"typed": "https://wata.example/c?other=\u00e9&state=v+2", "code": "", "state": "v 2"}
+{"typed": " ?state=v+2&state==v+2", "code": "", "state": "v 2"}
+{"typed": " &code==%20x", "code": "&code==%20x", "state": null}
+{"typed": "code\twata.examplestatehttphttps://%2Dabc?+;", "code": "", "state": null}
+{"typed": "?/api/saxo/callback?#//=", "code": "", "state": null}
+{"typed": "?codev1", "code": "", "state": null}
+{"typed": "https://wata.example/c&otherv1&code=v1", "code": "", "state": null}
+{"typed": "&%2D", "code": "&%2D", "state": null}
+{"typed": " ?statev+2", "code": "", "state": null}
+{"typed": "&code==v+2&state==v1", "code": "&code==v+2&state==v1", "state": null}
+{"typed": "https://wata.example/c?other==&other=v1", "code": "", "state": null}
+{"typed": "?&code%20x&code=%20x", "code": " x", "state": null}
+{"typed": ":%zz:/api/saxo/callback& %C3%A9state%C3%A9;;%2D%zz", "code": ":%zz:/api/saxo/callback& %C3%A9state%C3%A9;;%2D%zz", "state": null}
+{"typed": "wata.exampleabc", "code": "wata.exampleabc", "state": null}
+{"typed": "\t//https:///api/saxo/callback", "code": "//https:///api/saxo/callback", "state": null}
+{"typed": "http?state\u00e9&code=v1", "code": "v1", "state": null}
+{"typed": "\n%C3%A9", "code": "%C3%A9", "state": null}
+{"typed": "%2D+=%C3%A9codeabc\twata.example&code&", "code": "%2D+=%C3%A9codeabc\twata.example&code&", "state": null}
+{"typed": "??other==&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "&code=&code==\u00e9&codev+2", "code": "&code=&code==\u00e9&codev+2", "state": null}
+{"typed": "%&+http%2D\t=%C3%A9https://", "code": "%&+http%2D\t=%C3%A9https://", "state": null}
+{"typed": "?&other==%20x&other\u00e9", "code": "", "state": null}
+{"typed": "https://https://https://%2D/api/saxo/callback;+https://", "code": "", "state": null}
+{"typed": "%//%%C3%A9#https://%2D:&abcabchttp", "code": "%//%%C3%A9#https://%2D:&abcabchttp", "state": null}
+{"typed": "?other\u00e9&other%20x&state\u00e9", "code": "", "state": null}
+{"typed": "https://wata.example/c&code=\u00e9&code==%20x&state==", "code": "", "state": null}
+{"typed": "??statev+2&state\u00e9&otherv1", "code": "", "state": null}
+{"typed": "wata.example?%C3%A9?\u00e9http  #abc\u00e9wata.example+", "code": "", "state": null}
+{"typed": "http?other&other=v1", "code": "", "state": null}
+{"typed": "wata.examplewata.example%zz\t", "code": "wata.examplewata.example%zz", "state": null}
+{"typed": "wata.example", "code": "wata.example", "state": null}
+{"typed": "??state==\u00e9", "code": "", "state": null}
+{"typed": " &code==v+2", "code": "&code==v+2", "state": null}
+{"typed": "%C3%A9codestate%", "code": "%C3%A9codestate%", "state": null}
+{"typed": "abc state%zz\u00e9?//%C3%A9%", "code": "", "state": null}
+{"typed": "/api/saxo/callback&https://abc", "code": "/api/saxo/callback&https://abc", "state": null}
+{"typed": "code ", "code": "code", "state": null}
+{"typed": "https://wata.example/c?state", "code": "", "state": null}
+{"typed": "state&//#\t%C3%A9?%2Dwata.examplehttp #", "code": "", "state": null}
+{"typed": "code+//abc+", "code": "code+//abc+", "state": null}
+{"typed": "?code==", "code": "=", "state": null}
+{"typed": "https://wata.example/c&state=v+2&state%20x", "code": "", "state": null}
+{"typed": "wata.exampleabc%zz? ", "code": "", "state": null}
+{"typed": "https://wata.example/c?other", "code": "", "state": null}
+{"typed": "http?code\u00e9&otherv+2&state%20x", "code": "", "state": null}
+{"typed": "??other==%20x&state==&state=", "code": "", "state": "="}
+{"typed": "codehttp:%C3%A9%/api/saxo/callback", "code": "codehttp:%C3%A9%/api/saxo/callback", "state": null}
+{"typed": "https://wata.example/c?other\u00e9&codev1&other=%20x", "code": "", "state": null}
+{"typed": ":state+http ;httphttps://?:\t=", "code": "", "state": null}
+{"typed": "http&other=", "code": "", "state": null}
+{"typed": "https://wata.example/c?other=v+2&statev+2&statev1", "code": "", "state": null}
+{"typed": "http?other==\u00e9&statev+2", "code": "", "state": null}
+{"typed": " &other==", "code": "&other==", "state": null}
+{"typed": "https://wata.example/c&other=v+2&state\u00e9&state==\u00e9", "code": "", "state": null}
+{"typed": "http&other==%20x&code==v+2&state==v1", "code": "", "state": null}
+{"typed": "&statev+2&codev1", "code": "&statev+2&codev1", "state": null}
+{"typed": "%abc?\nhttpstate\u00e9\n%%C3%A9", "code": "", "state": null}
+{"typed": "http&code==v+2", "code": "", "state": null}
+{"typed": "%==abc", "code": "%==abc", "state": null}
+{"typed": "?state=v+2", "code": "", "state": "v 2"}
+{"typed": "http&otherv+2&statev1&other=%20x", "code": "", "state": null}
+{"typed": "\u00e9:\thttps://", "code": "\u00e9:\thttps://", "state": null}
+{"typed": "&other==v1&code=&code==\u00e9", "code": "&other==v1&code=&code==\u00e9", "state": null}
+{"typed": "%C3%A9", "code": "%C3%A9", "state": null}
+{"typed": "/api/saxo/callbackstate?//codewata.examplewata.example=\u00e9http#abc&", "code": "", "state": null}
+{"typed": "statewata.example", "code": "statewata.example", "state": null}
+{"typed": "%abc?//wata.examplewata.example", "code": "", "state": null}
+{"typed": "&wata.example", "code": "&wata.example", "state": null}
+{"typed": "abc:\u00e9% \t::", "code": "abc:\u00e9% \t::", "state": null}
+{"typed": "\u00e9=https://%2D#//?abchttp\u00e9code%zz", "code": "", "state": null}
+{"typed": "http?statev1&other==\u00e9&state=v1", "code": "", "state": "v1"}
+{"typed": "https://wata.example/c&statev+2&other=v+2&statev1", "code": "", "state": null}
+{"typed": "#http", "code": "#http", "state": null}
+{"typed": "?&other=", "code": "", "state": null}
+{"typed": "https://wata.example/c?code\u00e9", "code": "", "state": null}
+{"typed": "https://#code%C3%A9%C3%A9//\n", "code": "", "state": null}
+{"typed": "??other=%20x&state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "abc\nwata.example//\t//", "code": "abc\nwata.example//\t//", "state": null}
+{"typed": "??statev1", "code": "", "state": null}
+{"typed": "?&other=v1", "code": "", "state": null}
+{"typed": "%C3%A9?#wata.example\t", "code": "", "state": null}
+{"typed": " //https://%zz%//:%", "code": "//https://%zz%//:%", "state": null}
+{"typed": "\tstate//?codehttps://%zzcode", "code": "", "state": null}
+{"typed": "https://wata.example/c?code=\u00e9&otherv+2&state\u00e9", "code": "\u00e9", "state": null}
+{"typed": "\u00e9+\u00e9", "code": "\u00e9+\u00e9", "state": null}
+{"typed": ";wata.example//%zz%", "code": ";wata.example//%zz%", "state": null}
+{"typed": " ?state=v+2", "code": "", "state": "v 2"}
+{"typed": "&other=\u00e9", "code": "&other=\u00e9", "state": null}
+{"typed": "https://wata.example/c&codev1", "code": "", "state": null}
+{"typed": "?code\u00e9&code=\u00e9", "code": "\u00e9", "state": null}
+{"typed": "&state==v1", "code": "&state==v1", "state": null}
+{"typed": "http?code==v+2&state==", "code": "=v 2", "state": "="}
+{"typed": "#\t", "code": "#", "state": null}
+{"typed": "&/api/saxo/callbackcode%C3%A9;http#", "code": "&/api/saxo/callbackcode%C3%A9;http#", "state": null}
+{"typed": "%2D;\t%C3%A9statecode%C3%A9%zz%%C3%A9?", "code": "", "state": null}
+{"typed": "+/api/saxo/callbackhttp\u00e9%code?+", "code": "", "state": null}
+{"typed": "https://\n%%+code:https://?\n", "code": "", "state": null}
+{"typed": "\t#%:%C3%A9/api/saxo/callbackwata.example", "code": "#%:%C3%A9/api/saxo/callbackwata.example", "state": null}
+{"typed": "??state=v1&code=v+2", "code": "v 2", "state": null}
+{"typed": "http&state==v+2", "code": "", "state": null}
+{"typed": "/api/saxo/callbackabc?", "code": "", "state": null}
+{"typed": "+\nwata.examplestate:==%2D/api/saxo/callback+code", "code": "+\nwata.examplestate:==%2D/api/saxo/callback+code", "state": null}
+{"typed": "https://wata.example/c&statev+2&other=v+2", "code": "", "state": null}
+{"typed": "?&other=v1", "code": "", "state": null}
+{"typed": "//%2Dhttps:///api/saxo/callbackabc", "code": "//%2Dhttps:///api/saxo/callbackabc", "state": null}
+{"typed": "http&code=v+2&code==v+2&other=%20x", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": " &other&state=", "code": "&other&state=", "state": null}
+{"typed": " ?state=&state=\u00e9", "code": "", "state": "\u00e9"}
+{"typed": " #", "code": "#", "state": null}
+{"typed": ":", "code": ":", "state": null}
+{"typed": ":;?https://=;\n/api/saxo/callback&abc//https://", "code": "", "state": null}
+{"typed": "?code==\u00e9", "code": "=\u00e9", "state": null}
+{"typed": "https://wata.example/c&state==v+2", "code": "", "state": null}
+{"typed": "abc;statecode?abccode\u00e9=\u00e9%C3%A9/api/saxo/callback", "code": "", "state": null}
+{"typed": "http?code==%20x&code=v+2&codev+2", "code": "= x", "state": null}
+{"typed": "https://code", "code": "", "state": null}
+{"typed": "https://wata.example/c?state=v1&state==\u00e9", "code": "", "state": "v1"}
+{"typed": "??state&code&state=", "code": "", "state": null}
+{"typed": "http&other==%20x&other=v1&code==v+2", "code": "", "state": null}
+{"typed": ";http%zzhttp\n/api/saxo/callback:%%C3%A9\t%2D&", "code": ";http%zzhttp\n/api/saxo/callback:%%C3%A9\t%2D&", "state": null}
+{"typed": "https://wata.example/c?code&code=v1&state==v1", "code": "v1", "state": "=v1"}
+{"typed": "http?state==\u00e9&code==v+2", "code": "=v 2", "state": "=\u00e9"}
+{"typed": "wata.examplewata.example%zz%2Dabc;\ncode:#=%&", "code": "wata.examplewata.example%zz%2Dabc;\ncode:#=%&", "state": null}
+{"typed": ";state%2Dcode", "code": ";state%2Dcode", "state": null}
+{"typed": "http?code=v1&other==\u00e9&code%20x", "code": "v1", "state": null}
+{"typed": "=//%?//%http%zz%zz", "code": "", "state": null}
+{"typed": "%=\nhttp//%2D/api/saxo/callback%=", "code": "%=\nhttp//%2D/api/saxo/callback%=", "state": null}
+{"typed": "?&state=&code%20x&other=", "code": "", "state": null}
+{"typed": " ?other=%20x", "code": "", "state": null}
+{"typed": " abc%", "code": "abc%", "state": null}
+{"typed": "%abc%2D%2D#http\u00e9", "code": "%abc%2D%2D#http\u00e9", "state": null}
+{"typed": "??otherv1", "code": "", "state": null}
+{"typed": " &other==", "code": "&other==", "state": null}
+{"typed": " ?state==v+2&code%20x&codev1", "code": "", "state": "=v 2"}
+{"typed": " ?other==v1&other", "code": "", "state": null}
+{"typed": "%zz%2D/api/saxo/callbackcode?https://\n+%2D\nhttp/api/saxo/callback+", "code": "", "state": null}
+{"typed": "https://wata.example/c&state==%20x", "code": "", "state": null}
+{"typed": "http?other=\u00e9", "code": "", "state": null}
+{"typed": "https://abcwata.example= \tabc&:", "code": "", "state": null}
+{"typed": ":/api/saxo/callback:%2D/api/saxo/callback ##??%2D%", "code": "", "state": null}
+{"typed": "&state&statev1&state==", "code": "&state&statev1&state==", "state": null}
+{"typed": "??other=v1&code=v+2&code=v1", "code": "v 2", "state": null}
+{"typed": "%C3%A9httpstatecodehttps://////;http;", "code": "%C3%A9httpstatecodehttps://////;http;", "state": null}
+{"typed": "%zz%code code+\u00e9", "code": "%zz%code code+\u00e9", "state": null}
+{"typed": "http&code&statev+2&other", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "??state==\u00e9&code==v1&state=\u00e9", "code": "=v1", "state": "\u00e9"}
+{"typed": "&otherv1&state=v1", "code": "&otherv1&state=v1", "state": null}
+{"typed": "https://wata.example/c&other==v+2&codev+2", "code": "", "state": null}
+{"typed": "https://wata.example/c?code=v1&code==\u00e9", "code": "v1", "state": null}
+{"typed": " &otherv+2&code==v+2&otherv+2", "code": "&otherv+2&code==v+2&otherv+2", "state": null}
+{"typed": "%2Dhttpstatewata.examplewata.example?state\u00e9:\thttps://%zz;", "code": "", "state": null}
+{"typed": "?state\u00e9&code==\u00e9&code=v+2", "code": "=\u00e9", "state": null}
+{"typed": "#&httpwata.example+\ncode%C3%A9", "code": "#&httpwata.example+\ncode%C3%A9", "state": null}
+{"typed": "http&state\u00e9&state==v1&otherv+2", "code": "", "state": null}
+{"typed": "+%2Dabc=??statehttp", "code": "", "state": null}
+{"typed": "?code\u00e9&statev+2", "code": "", "state": null}
+{"typed": "&state=\u00e9&state==v+2&state=v+2", "code": "&state=\u00e9&state==v+2&state=v+2", "state": null}
+{"typed": "/api/saxo/callback/api/saxo/callback", "code": "/api/saxo/callback/api/saxo/callback", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c&state=%20x", "code": "", "state": null}
+{"typed": "http&codev1&other==v+2&other==\u00e9", "code": "", "state": null}
+{"typed": "", "code": "", "state": null}
+{"typed": "https://wata.example/c?other%20x", "code": "", "state": null}
+{"typed": " ?code==\u00e9", "code": "=\u00e9", "state": null}
+{"typed": "%?", "code": "", "state": null}
+{"typed": " &state\u00e9", "code": "&state\u00e9", "state": null}
+{"typed": "&", "code": "&", "state": null}
+{"typed": "http#:=#wata.example #//\n\n", "code": "", "state": null}
+{"typed": "%C3%A9code&;#https://:wata.example%zz//", "code": "%C3%A9code&;#https://:wata.example%zz//", "state": null}
+{"typed": " &other=v+2&state==", "code": "&other=v+2&state==", "state": null}
+{"typed": "?code&state==%20x", "code": "", "state": "= x"}
+{"typed": "+ ", "code": "+", "state": null}
+{"typed": "// %C3%A9abc?%/api/saxo/callbackabc", "code": "", "state": null}
+{"typed": " &other=\u00e9&other=%20x&code%20x", "code": "&other=\u00e9&other=%20x&code%20x", "state": null}
+{"typed": "https://wata.example/c?code=v+2", "code": "v 2", "state": null}
+{"typed": "abc#https://%zzstate\n%2D", "code": "abc#https://%zzstate\n%2D", "state": null}
+{"typed": "/api/saxo/callback%zz%wata.example\n//", "code": "/api/saxo/callback%zz%wata.example\n//", "state": null}
+{"typed": "http?codev1&other=", "code": "", "state": null}
+{"typed": "?", "code": "", "state": null}
+{"typed": "\u00e9+%\n", "code": "\u00e9+%", "state": null}
+{"typed": "??otherv1&code==v+2&codev1", "code": "=v 2", "state": null}
+{"typed": "?state==\u00e9", "code": "", "state": "=\u00e9"}
+{"typed": "http?code==&state=\u00e9&code", "code": "=", "state": "\u00e9"}
+{"typed": "?&otherv+2&other==v1", "code": "", "state": null}
+{"typed": "+", "code": "+", "state": null}
+{"typed": "%2Dstate\u00e9&%http#https:///api/saxo/callbackwata.example:", "code": "%2Dstate\u00e9&%http#https:///api/saxo/callbackwata.example:", "state": null}
+{"typed": "&state", "code": "&state", "state": null}
+{"typed": "\u00e9httpstate;=%2D;// %C3%A9\n", "code": "\u00e9httpstate;=%2D;// %C3%A9", "state": null}
+{"typed": "??state=v+2", "code": "", "state": null}
+{"typed": "&other==\u00e9&other=\u00e9", "code": "&other==\u00e9&other=\u00e9", "state": null}
+{"typed": "?&other=v1&code=%20x", "code": " x", "state": null}
+{"typed": "=?+stateabc==\u00e9", "code": "", "state": null}
+{"typed": "&//\u00e9&%C3%A9%\t%2D\nwata.example%C3%A9\n", "code": "&//\u00e9&%C3%A9%\t%2D\nwata.example%C3%A9", "state": null}
+{"typed": "https://wata.example/c&code=&state=v1", "code": "", "state": null}
+{"typed": "\u00e9%2D%zzwata.example", "code": "\u00e9%2D%zzwata.example", "state": null}
+{"typed": "https://wata.example/c?code=&state=\u00e9&code==%20x", "code": "= x", "state": "\u00e9"}
+{"typed": "http&codev+2&state=%20x", "code": "", "state": null}
+{"typed": " ?state==&other=%20x&statev1", "code": "", "state": "="}
+{"typed": "\u00e9 //%C3%A9\t%//:abchttpwata.example&", "code": "\u00e9 //%C3%A9\t%//:abchttpwata.example&", "state": null}
+{"typed": "%2Dcode//code?%C3%A9 \t\n\tstatestatehttp", "code": "", "state": null}
+{"typed": "\n%zz", "code": "%zz", "state": null}
+{"typed": "%https://abc\n%zz+//\u00e9%zz+http=https://", "code": "%https://abc\n%zz+//\u00e9%zz+http=https://", "state": null}
+{"typed": " &state%20x", "code": "&state%20x", "state": null}
+{"typed": "#state\t&state?:=%?=\t", "code": "", "state": null}
+{"typed": "/api/saxo/callbackcode#", "code": "/api/saxo/callbackcode#", "state": null}
+{"typed": "\t?#", "code": "", "state": null}
+{"typed": "%C3%A9+\n%zz", "code": "%C3%A9+\n%zz", "state": null}
+{"typed": ";+#\n\nhttp//&/api/saxo/callbackhttps://?&http", "code": "", "state": null}
+{"typed": "+%zzabc", "code": "+%zzabc", "state": null}
+{"typed": "?https://;https://\t\ncodeabcabc?", "code": "", "state": null}
+{"typed": "&wata.example%2Dabc", "code": "&wata.example%2Dabc", "state": null}
+{"typed": "+ ;?http///api/saxo/callbackcode http%C3%A9%zz", "code": "", "state": null}
+{"typed": "#\twata.example\tstatehttp", "code": "#\twata.example\tstatehttp", "state": null}
+{"typed": "?\thttps://\u00e9/api/saxo/callback%//:\n\t", "code": "", "state": null}
+{"typed": "wata.example::%2D\nhttps:// %2Dhttps:// ", "code": "wata.example::%2D\nhttps:// %2Dhttps://", "state": null}
+{"typed": "http&otherv1", "code": "", "state": null}
+{"typed": "http?code==%20x&otherv1&other==v1", "code": "= x", "state": null}
+{"typed": ":code\t?code;%2Dstatecode#//", "code": "", "state": null}
+{"typed": "?&code=v1", "code": "v1", "state": null}
+{"typed": "abc", "code": "abc", "state": null}
+{"typed": "=https://=state+%C3%A9//https://state? //\t", "code": "", "state": null}
+{"typed": "http&state==v1&statev+2", "code": "", "state": null}
+{"typed": " ?other=\u00e9&code\u00e9&code=", "code": "", "state": null}
+{"typed": "?code==", "code": "=", "state": null}
+{"typed": "https://wata.example/c?other==\u00e9", "code": "", "state": null}
+{"typed": " ?other==v1", "code": "", "state": null}
+{"typed": "?&other=v1", "code": "", "state": null}
+{"typed": " ;\u00e9", "code": ";\u00e9", "state": null}
+{"typed": "?", "code": "", "state": null}
+{"typed": "/api/saxo/callbackwata.example; ", "code": "/api/saxo/callbackwata.example;", "state": null}
+{"typed": "??codev1&code=\u00e9&state==v+2", "code": "\u00e9", "state": "=v 2"}
+{"typed": "??codev1&state%20x", "code": "", "state": null}
+{"typed": "http&code=\u00e9&otherv+2&other==%20x", "code": "", "state": null}
+{"typed": "code&", "code": "code&", "state": null}
+{"typed": "??state%20x&otherv1", "code": "", "state": null}
+{"typed": "%2D%zz&#\u00e9%2D+wata.example+=#https://+", "code": "%2D%zz&#\u00e9%2D+wata.example+=#https://+", "state": null}
+{"typed": "https://wata.example/c?code==&state==v+2&state", "code": "=", "state": "=v 2"}
+{"typed": "&code&other=\u00e9&codev1", "code": "&code&other=\u00e9&codev1", "state": null}
+{"typed": "http?codev+2&codev+2", "code": "", "state": null}
+{"typed": ";statehttps:// \t%2D:\u00e9?code\u00e9//?", "code": "", "state": null}
+{"typed": "abc;\t", "code": "abc;", "state": null}

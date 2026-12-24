@@ -85,8 +85,9 @@ func (p Parser) take(line []string) error {
 			continue
 		}
 		if rest, help := strings.CutPrefix(word, "-h"); help {
-			if rest != "" {
-				return ignored("-h/--help", strings.TrimPrefix(rest, "="))
+			// Letters after it that name no other option are left aside, and the help is shown.
+			if value, joined := strings.CutPrefix(rest, "="); joined {
+				return ignored("-h/--help", value)
 			}
 			return errHelp
 		}

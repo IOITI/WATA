@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/IOITI/wata/internal/admin"
 	"github.com/IOITI/wata/internal/admin/mcptokens"
@@ -82,18 +83,9 @@ func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int 
 }
 
 func (c *console) run(ctx context.Context, arguments []string) int {
-	want := asked{days: mcptokens.DefaultDays}
 	line := parser
-	set := func(flag *bool) func([]string) error {
-		return func([]string) error { *flag = true; return nil }
-	}
-	line.Options = []argparse.Option{
-		{Name: "--set-password", Set: set(&want.setPassword)},
-		{Name: "--enable-totp", Set: set(&want.enableTOTP)},
-		{Name: "--disable-totp", Set: set(&want.disableTOTP)},
-		{Name: "--mcp-token", Takes: argparse.Several, Set: func(v []string) error { want.mcpToken = v; return nil }},
-		{Name: "--days", Takes: argparse.One, Type: "int", Set: func(v []string) (err error) { want.days, err = whole(v[0]); return err }},
-	}
+	var want asked
+	line.Options = options(&want)
 	if code, ends := line.Parse(arguments, c.out, c.wrong); ends {
 		return code
 	}
@@ -120,10 +112,25 @@ func (c *console) run(ctx context.Context, arguments []string) int {
 	return 1
 }
 
+// options are what the line may say, and want is what it says: the days of a token unless another number is given.
+func options(want *asked) []argparse.Option {
+	want.days = mcptokens.DefaultDays
+	set := func(flag *bool) func([]string) error {
+		return func([]string) error { *flag = true; return nil }
+	}
+	return []argparse.Option{
+		{Name: "--set-password", Set: set(&want.setPassword)},
+		{Name: "--enable-totp", Set: set(&want.enableTOTP)},
+		{Name: "--disable-totp", Set: set(&want.disableTOTP)},
+		{Name: "--mcp-token", Takes: argparse.Several, Set: func(v []string) error { want.mcpToken = v; return nil }},
+		{Name: "--days", Takes: argparse.One, Type: "int", Set: func(v []string) (err error) { want.days, err = whole(v[0]); return err }},
+	}
+}
+
 // whole reads a whole number as Python's int does: spaces around it, a sign, underscores between its digits. One too
 // large to hold is the largest there is.
 func whole(text string) (int, error) {
-	digits := pytext.Strip(text)
+	digits := strings.TrimFunc(text, unicode.IsSpace) // not the four separators, which int() refuses
 	sign := ""
 	if digits != "" && (digits[0] == '+' || digits[0] == '-') {
 		sign, digits = digits[:1], digits[1:]
