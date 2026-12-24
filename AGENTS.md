@@ -486,12 +486,15 @@ PYTHONPATH=./:src/ python3 src/release/manifest.py --root . --no-platform
 ## The backend in Go (`cmd/`, `internal/`)
 
 `docs/go-port/README.md` says how the port goes and in which order, `docs/go-port/contracts/` what each service promises
-outside itself, `conformance/README.md` how Go is held to Python. Python is the reference: nothing here is better than
-it, only the same.
+outside itself, `conformance/README.md` how Go is held to Python. Python is the reference: the Go does the same, and nothing
+better, but for the faults of the Python that the operator had corrected in the Go alone (`docs/go-port/README.md`, "What the
+Python does wrong and the Go does not").
 
 - **Layout**: a small main per container (`cmd/wata-<role>`, dashes for underscores, the name the start script and `src/release/manifest.py` give it) that reads the configuration, builds and runs; everything else in `internal/`, by domain, never by layer. `internal/architecture` holds which package may import which, that each library is known by one package, and that a new package is named in its layer.
 - **Numbers, texts and dates are Python's to the last bit**: `internal/pynum` (never `math.Log`, `Exp`, `Pow` nor a bare `+=` where Python has `sum()`), `pyrand`, `pyjson` (`int64` and `float64` kept apart, keys in order), `pytext` (lengths in characters), `pytime`. A product that feeds a sum is written `float64(x*y) + z`: the compiler may do both as one operation on arm64.
 - **An error's text is Python's sentence**, capital and full stop included: pages, logs and Claude read it.
+- **A fault found in the Python is told to the operator**, who says where it is corrected: in both languages in one change, or in the Go alone. In the Go alone, it is a line of that section of `docs/go-port/README.md`, a Go test that fails on the Python's way (`corrected_test.go`), and is told apart where the two languages are compared: its question taken out of `conformance/reference` with a word that says why, or an expectation of each in the outside tests (`runtime.name`, the `language` of `conformance/programs`).
+- **No name takes a line break after it**: Python's `$` lets one through, and a pattern written `\n?$` for it is refused by `internal/architecture`, but where a text of others is looked through.
 - **One goroutine owns a service's state**; what waits (Saxo, SQL, Telegram) is done by a helper that hands its answer back. It is what the single thread of asyncio guaranteed: nothing happens between two `await`s.
 - **A fault costs its turn, never the service** (`internal/fault`): Python's loops log any exception and go on, while a panic that nobody catches ends a Go program, and again at each start. What goes on for weeks does each of its turns through `fault.Guard` or `fault.Try`, a task of the console through `fault.Keep`; one raised in a goroutine beside is raised again in whoever waits for it (`fault.Together`). A guarded turn gives its locks back with `defer`, and once Saxo has accepted an order nothing after it may read as a failure of the order.
 - **A wait cut by its context returns** (`pause.For`): no fallback taken, nothing said nor recorded as said after it. What must outlive a stop (a sale under way, its row, a notice already marked as said) goes on under `context.WithoutCancel`, with a limit of its own.

@@ -368,6 +368,8 @@ that every image in use still starts on it; one that would not is said on the Sy
 A release carries every service twice: in Python (`src/`), which runs, and in Go (`cmd/`, `internal/`), which gives the
 same answers, faster and in less memory. Nothing moves to Go by itself: a container runs the language its pin names, and
 Python without one. `docs/go-port/README.md` says how the two are held to the same answers, and what to do in which order.
+The faults found in the Python on the way are corrected in the Go alone: they go with each service's switch, and come back
+with `python` (the same document lists them).
 
 1. **Beside the live one, five trading days.** The Go version works on the server beside the Python one, orders nothing,
    sends nothing, and each day's differences are listed.

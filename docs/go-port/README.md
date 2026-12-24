@@ -68,7 +68,8 @@ docker exec admin1 /app/bin/wata-admin --compared
 ## While both live
 
 - **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since
-  it was ported (`python -m conformance.ledger check`), until its line says it again.
+  it was ported (`python -m conformance.ledger check`), until its line says it again. What the port found wrong is the
+  exception, corrected in the Go alone (below).
 - **No format changes**: tables, files, messages, log lines and texts stay what they are, so that either language can
   take over from the other.
 - `src/backtest`, the files its digest covers and the built Pine runner are not touched: every kept run would turn stale.
@@ -187,118 +188,121 @@ the log says it with where it happened (`internal/fault`). No other line of a Go
   error is one line, `watadeploy: …`, where Python sometimes shows a traceback; the console asks the control service for its list
   once more when a kept connection was cut, never for a restart. What reads an image from within
   (`src/release/manifest.py`, `check.py`) stays Python while the images hold it.
-- **Commands** (`watactl web-token`, `saxo-login`, `admin`, `vault`): their usage is said in Go's words; one line of the web
-  server's log that Python's command wrote by mistake is not written.
+- **Commands** (`watactl web-token`, `saxo-login`, `admin`, `vault`): their usage is said in Go's words.
 - **Schemas.** What a schema asks that WATA's do not use, some regular expressions among them, is refused aloud.
 
-## Known limits, copied as they are
+## What the Python does wrong and the Go does not
 
-They were there before the port and are the operator's to decide on, not the port's to change:
-- the trader and the position monitor can both sell one position at the same moment: Saxo's refusal alone stops the
-  second sale;
-- a close asked from the admin and still being tried is forgotten if the position monitor restarts;
-- a balance read just before a sale can be kept after it, until the next reading (30 s);
-- a sale waiting for its turn when the position monitor is told to stop may still leave.
+The port found faults in the Python. They are corrected in the Go alone, at the operator's word (24 December 2026): the
+Python runs as it did. So:
 
-What can cost money, found by the review of what trades, the most likely first. None of them is the Go's own:
-- **a close that finds Saxo's positions unreadable is lost**: a close signal, the sale before an entry or the one after a
-  refused entry is said to have failed, and nobody tries it again (`src/trade/async_services.py:2581`). The position stays until
-  its stop, the next signal or the day's close. To hand it over to the position monitor would be enough;
-- **a purchase that Saxo made without its answer arriving is never managed**: kept as `no_answer`, without an order's number, it
-  is not found again when the position is seen, which is then "not bought by WATA" and left alone
-  (`src/database/postgres.py:1175`, `src/trade/async_services.py:2525`): no stop, no sale at the day's close until the operator
-  acts, who is told of both. The same when the database is lost between the order and its row;
-- **a token that Saxo refuses before its hour is kept** until two minutes before its end (`src/saxo_authen/__init__.py:454`):
-  up to 18 minutes without an order, even once someone has logged in again;
-- **RabbitMQ that is short of memory or of disk holds the trader**: it takes no message and answers nothing, and a message
-  has no time limit (`src/mq_telegram/async_tools.py:57`). The trader, saying its trade, then handles no other signal, a close
-  included, until RabbitMQ is itself again; the position monitor's looks by REST wait the same way;
-- **a position sold by a look by REST is sold again 20 s later while the stream stays silent**, since the stream's last list
-  still holds it. Saxo refuses that order, unless the trader bought the same turbo again meanwhile;
-- a trader that ends between Saxo's acceptance and the position's row, and is back within 10 s of the signal, buys a second time
-  (`src/trader/__init__.py:713`); the Go starts sooner, which makes it likelier.
+- a service's switch brings its corrections, and going back to Python brings its faults back;
+- when one of them happens during the days beside the live services, `watashadow report` and the comparison of the two
+  consoles show a difference that is no fault of the Go's;
+- each has a Go test that fails on the Python's way (the files `corrected_test.go`, and those beside them), and the tests run
+  on both languages say which of the two does what.
 
-Faults of the Python found while it was read, copied too. A fix goes in both languages, once the operator wants it:
-- the body of the console's sign-in, which anyone may send, is read whatever its size (`src/admin/routers/session.py:50`);
-- a request to the AI agent that failed and is tried again counts what it had cost twice in its conversation
-  (`src/admin/agent/loop.py:137`, `service.py:334`): a research task may end for its budget with money left. The month's budget is
-  right;
-- a signal whose confidence is not a number is stored by the web server, and each poll then fails until a newer signal; a
-  signal dated 30 February is a failure, not a refusal;
-- the control service answers a failure when Docker cannot be reached, two restarts asked at one moment both go, and one
-  that Docker leaves unanswered for 150 s is reported without a word;
-- the scheduler's hours written `9:55`, a missing `day_trading` rule or a limit set to null pass the configuration's check
-  and end the services; a scheduler started on the day the clocks change is an hour off for its first jobs; its own alerts
-  are lost while RabbitMQ is down;
-- `macro_calendar.csv` knows JOLTS to 2026-12-01 only;
-- a replay reads some bars and hours wrongly when they are written unusually (`src/ta_engine/replay.py`), and a run test of a
-  script counts one warning several times; a study's days begin at the engine's default hour, not at the configured one;
-- a script kept with Windows line ends never matches its fingerprint (`src/admin/ta_scripts.py`);
-- some names are taken with a line end after them (patterns that end with `$`);
-- a backtest of the journal whose trades pair only with positions without a result fails at its end;
-- **the account's key can leave the server**: when Saxo's search gives no turbo, the refusal holds what was asked, the key with
-  it, and the trader writes it in the journal and says it on Telegram (`src/trade/async_services.py:741-750, 837-850`,
-  `src/trader/__init__.py:476-480`);
-- an order that Saxo took is said to have failed when its answer has another status than 200, or a limit's header that cannot
-  be read (`src/saxo_openapi/async_client.py:132-139`); an order's row then never exists;
-- a login's renewal that got no answer is asked again with the same refresh token, which Saxo takes once
-  (`src/saxo_authen/__init__.py:389-397`); new tokens are lost when Saxo's answer is no JSON or cannot be written anywhere;
-- a position that Saxo's stream never told of is judged by nobody while the stream stays silent: the looks by REST are made for
-  those it listed (`src/position_monitor/__init__.py:364`);
-- a signal stored by a web server that has just started again is not given to a trader whose cursor is the same number as the new
-  count: only a cursor ahead of it is set back (`src/web_server/signal_store.py:151`);
-- two requests with attachments sent to the AI agent at the same moment are both taken (`src/admin/agent/service.py:1135`), and a
-  negative number of random entries passes the budget of Claude's endpoint, to be refused by the backtests
-  (`src/admin/mcp_server/guards.py:49`);
-- in the position monitor (`src/trade/async_services.py`): when the row of a closed position cannot be written, its loss and its
-  message are made once more at the next pass (`:2462`); of two positions bought by one order that were lost, one is taken back at
-  each pass (`:2517`), and one whose row is refused stops the others (`:2529`); a day's result slow to be read makes the look at the
-  positions count as late (`:1895`);
-- in Saxo's stream (`src/saxo_streaming/client.py`), a connection that ends cuts the sale that its last message began, one that comes back before it heard anything loses what was told
-  meanwhile until the next look by REST, a
-  position subscription refused after a reset is not asked for again until the next connection, and an empty new list of
-  positions is told to nobody;
-- the Capital.com feed takes any address Capital.com gives for its stream, breaks its stream on a moment that is no number, and
-  cuts one that was silent for 90 s at the market's opening (`src/capital_feed/client.py`);
-- **a failed search for turbos puts the account's key, in clear, in the watchlist manager's `/healthz`**, which the console
-  reads (`src/watchlist_manager/manager.py:138, 198`); a turbo whose subscription ended stays a candidate until the next
-  search (`:301`);
-- a price recorder whose request for the volume Saxo refuses at its first search puts off the month's tables, and the bars
-  of its last moments could not be written on the first day of a month (`src/price_recorder/recorder.py:170`); it says that
-  the volume is not asked for before a restart, though a midnight at the wrong moment asks for it (`:348`);
-- a signal rule whose script ends its runner should be left alone for five minutes, and is run again at the next tick, the
-  other rules of that runner loading again each time (`src/ta_engine/engine.py:476, 566-577`); a shadow rules' runner that
-  starts again holds that tick's live rules up, about 0.1 s (`:376`);
-- a LuxAlgo indicator's page always says that no day on paper left its range (`src/admin/luxalgo_knowledge.py:96` reads what the
-  paper days no longer hold), and past 200 runs and rules their verdicts are not read (`src/admin/agent/verdicts.py:64`);
-- a library asked for its check as a signal rule is not refused, and a script whose name holds letters beyond Latin-1 cannot
-  be downloaded (`src/admin/routers/ta.py`);
-- the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
-  that are not UTF-8 stop its page (`src/disk/files.py`);
-- a replay of the signals WATA received fails whole when not one trade it pairs with a real position has both results
-  (`src/backtest/reconciliation.py:161` writes a percentage that is not there);
-- **a routine of the AI agent asked by hand at the moment its hour comes may start twice**, two paid tasks
-  (`src/admin/agent_routines.py:351, 467`); one note of the agent for Telegram with a date that cannot be read keeps the others
-  from being told (`src/admin/agent_telegram.py:118`);
-- a rule's change proposed after a script's change that was put in the editor, not saved, fails when it is applied
-  (`src/admin/agent/proposals.py:592`), and range bars written `R²` are a failure, not a refusal (`:126`);
-- two runs on fills measured from WATA's orders may differ, the orders being read without an order
-  (`src/backtest/execution_calibration.py:57`);
-- in the console's backtests (`src/admin/backtests.py`): a turbo measure whose settings cannot be read stays "being measured"
-  (`:604`), a run just started may read as interrupted (`:1443`), a run to make again stopped from its page stays asked
-  (`:1502`), a request kept as a list stops the ones to make again (`:2123`);
-- the chart of a rule's day fails when the version that raised most of the day's signals is on none of those that name their
-  script (`src/admin/backtest_indicator.py:328`);
-- a computation of the market days asked for while another ends is no longer said to wait (`src/admin/market_days_service.py:560`);
-- `watawebtoken` needs `WATA_CONFIG_PATH` even for its help, and writes that the web server is running in its log
-  (`src/web_server/cli.py:14, 48`); the removal of the credentials' former places never asks whether Capital.com's is there
-  (`src/vault/migrate.py:283`), and a salt made again is readable by all (`:202`); a name of a Claude token may end with a line
-  break (`src/admin/mcp_server/tokens.py:31`);
-- **signal rules whose file cannot be read count as none live**, for a deploy (`src/release/host.py:786`) as for a restart from the
-  console (`src/admin/service_restart.py:348`): the TA engine is no longer held back by its live rules;
-- an odd configuration (`general` null, a close at `25:00`) ends a deploy with a traceback and the console's restart with a 500
-  (`src/release/guards.py:125`); a moment written with a fraction and another offset than UTC loses its offset (`:107`);
-- with an empty pin of the backtests' language, a console put back keeps the new one (`src/release/host.py:961`); a request of the
-  console swapped for a pipe while it is looked at would hold the server's command (`:1375`);
-- two restarts asked at one moment: the second is a failure, not a refusal (`src/admin/service_restart.py:158`); a word about a
-  release counts as said before Telegram took it (`src/admin/release.py:238`).
+**Trading: the trader and the position monitor**
+
+- **A close that finds Saxo's positions unreadable** is handed over to the position monitor, which goes on until it is done.
+  Python says that it failed, and nobody tries again: the position stays until its stop, the next signal or the day's close.
+- **A purchase whose answer never came** is found again by its position, which is then managed as any other: the purchase is
+  written down as it leaves, then with its answer, tried again for some twenty minutes while the database is away. Python takes
+  the position for one "not bought by WATA": no stop, no sale at the day's close.
+- **An access token that Saxo refuses before its hour** is given up at once: another is asked for, and the request leaves once
+  more with it. Python keeps it until two minutes before its end, up to 18 minutes without an order.
+- **RabbitMQ short of memory or of disk** has five seconds to take a message, then is left alone for a minute, Telegram being
+  told directly. Python waits without end, and no other signal is handled meanwhile, a close included.
+- **While Saxo's stream is silent**, what its REST API lists stands for the stream's last list: a position sold then is not sold
+  again 20 s later, and one the stream never told of is looked at too, after 15 s, where in Python nobody judges it.
+- **A trader that starts again** does not trade an entry that the one before it had traded, when Saxo shows that it did: the
+  signal is written down as ignored. Python buys a second time.
+- **One of the two services sells a position, never both**: it is claimed in the database first. A database that does not answer
+  within a quarter of a second holds up no sale, nor does a service that keeps a position for more than 20 s.
+- **A close still being tried** when the position monitor is told to stop goes back to the queue, for the next one to go on with.
+- A balance read while an order left is not kept, where Python sizes orders on it for up to 30 s.
+- The end of a position whose row is refused makes its loss and its message once; each lost position is taken back, whatever
+  becomes of the others; a day's result that is slow to come makes no look at the positions late.
+- **The account's key** is no longer in the refusal of an entry that found no turbo, which the journal and Telegram had, nor in
+  the watchlist manager's `/healthz`.
+
+**Saxo: the client, the login, the stream**
+
+- An order that Saxo answers with any 2xx was taken, and a limit it writes in a way that cannot be read is a warning. Python
+  says that the order failed, and writes no row of it.
+- New tokens that neither the database nor the disk takes are used from memory, renewed, and written once something takes them.
+  A code that someone hands over is taken as soon as a renewal is refused for good.
+- A stream that comes back before it had heard anything asks for its positions and prices anew; one whose positions are refused
+  after a reset opens again; a list of positions that becomes empty is told; one that cannot be read leaves the one before.
+
+**Web server, control service, scheduler, Telegram**
+
+- A trader that waits across a restart of the web server misses no signal: they are counted from the moment of the start, where
+  Python counts them from 0 again. A confidence that is no number, half a letter and a moment on no calendar are refused (400),
+  where one such signal could make every later poll fail.
+- When Docker cannot be reached, each service is said to be unknown, with why, and a restart is refused in words (503); of two
+  restarts asked at one moment, the second is refused (409).
+- The scheduler takes an hour written `9:55`, and without day trading does all but the day's close. **Each job is done once a day,
+  at its hour by its zone's clocks**: Python was an hour off for its first turn when it started on the eve of a change of the
+  clocks, and did a job every other day when its hour falls on another day of UTC (22:00 in New York). What RabbitMQ does not
+  take is tried again each minute, for two hours. The configuration's check refuses a `cooldown_after_loss_minutes` or a
+  `max_trades_per_day` that is no number, which ended the trader as it started.
+
+**Prices: the watchlist manager, the price recorder, the Capital.com feed**
+
+- A turbo whose subscription has ended is no candidate until it is followed again.
+- The tables of a new month are made whatever Saxo refuses, and what is said of the volume is what is done.
+- The feed sends its session's tokens to Capital.com's own addresses alone; a quote dated by something that is no moment is kept
+  without its date; the 90 s after which a silent stream is opened again are counted from the opening of the markets.
+
+**TA engine, backtests and studies**
+
+- A signal rule whose script ends its runner is left alone for five minutes, the others going on; the runner of the shadow rules
+  starts again once the live rules have had their turn.
+- A script kept with Windows line ends is kept with WATA's, and one that Python kept with them runs again: Python never found its
+  fingerprint back, and refused it ("changed on disk since the rule was saved").
+- A restart time that is no hour of a day is refused, where Python read `2115` as 21:05 and `21:60` as 22:00.
+- A backtest of the journal whose trades pair only with positions without a result says so, where Python's failed at its end;
+  two runs on measured fills are the same, the orders being read in an order; a run test of a script keeps a warning once.
+
+**Console**
+
+- The body of a sign-in, which anyone may send, is read up to 16 kB (413 past it).
+- **Signal rules that cannot be read hold the TA engine back** while the market is open, from a deploy as from a restart of the
+  console: Python counts them as none live. So does a configuration written so oddly that its hours or its jobs cannot be read,
+  which ended Python's deploy with a traceback and its page of restarts with a 500: the reason is said.
+- Of two restarts asked at one moment, the second is refused (409, a failure in Python). A word on a deploy counts as said once
+  Telegram took it, and is said again a minute later until then.
+- A library asked for its check as a signal rule is refused (422), a script downloads whatever alphabet its name is written in,
+  and a size of price list written `inf` is refused.
+- A run to make again that is stopped from its page is no longer asked; the chart of a rule's day is drawn when none of the day's
+  signals names its script; a computation of the market days asked for while another ends is said to wait.
+- An indicator of LuxAlgo's says nothing of paper days outside their range when nobody knows it, and every verdict on it is read.
+- A sample of the disk that is not UTF-8 is left out, where Python's page stops.
+
+**AI agent and Claude's endpoint**
+
+- A request that is tried again costs its conversation what it cost, once. Of two requests asked at one moment, one is taken; of a
+  routine asked by hand as its hour comes, one start. A negative number of random entries costs its days in Claude's budget.
+- One note for Telegram that cannot be read keeps no other from being told.
+- A rule's change proposed after a script's change that was put in the editor and never saved is refused in words, and so are range
+  bars written `R²`.
+
+**The server's commands**
+
+- `watawebtoken` says its help without a configuration, and no longer writes in the web server's log that it runs.
+- The removal of the credentials' former places asks for Capital.com's login when its lines are in `.env`, which it then says to
+  delete. A salt made again is for its owner alone.
+- `watadeploy`: a moment written with a fraction keeps its offset from UTC, and a console put back has the language of its
+  backtests back even when its pin was there and empty.
+- No name, id or day takes a line break after it any more, wherever one is asked for.
+
+## Known limits, in both languages
+
+- `src/trade/data/macro_calendar.csv` knows the JOLTS releases to 1 December 2026: those of 2027 are to be added from the official
+  page.
+- A position monitor that crashes, or is killed, forgets the closes it was trying: only one that is told to stop hands them over.
+  One that is told to stop finishes the sale whose turn comes meanwhile, as it does the one under way.
+- A renewal of Saxo's login that got no answer is asked again with the same refresh token, which Saxo takes once: when the first was
+  taken, its tokens are lost, and someone has to log in again.
+- A signal whose body is no JSON is answered with a 500.
