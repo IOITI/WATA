@@ -198,7 +198,16 @@ type Impact struct {
 
 // Object is how it is given.
 func (i Impact) Object() *pyjson.Object {
-	return pyjson.Obj("services", i.Services, "consumers", i.Consumers, "risk", i.Risk, "unknown", i.Unknown)
+	// Lists as read back from JSON, so that what takes it in this process reads them (pyjson's List).
+	return pyjson.Obj("services", listed(i.Services), "consumers", listed(i.Consumers), "risk", i.Risk, "unknown", listed(i.Unknown))
+}
+
+func listed(texts []string) []any {
+	all := make([]any, len(texts))
+	for i, one := range texts {
+		all[i] = one
+	}
+	return all
 }
 
 // ImpactOf is what changes reach.

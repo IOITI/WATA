@@ -6,7 +6,6 @@ package tools
 import (
 	"context"
 	"slices"
-	"time"
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/postgres"
@@ -19,7 +18,6 @@ const (
 	// The days looked back at for the turbos the recorder kept.
 	recordedLookback = 30
 	// An apply said to run whose status says nothing new for that long is over, its command ended without a word.
-	silentApply = time.Hour
 )
 
 // Exported is where the research export stands.
