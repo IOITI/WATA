@@ -63,6 +63,7 @@ var refusals = map[string]string{
 	"28000": "InvalidAuthorizationSpecificationError",
 	"28P01": "InvalidPasswordError",
 	"3D000": "InvalidCatalogNameError",
+	"42P01": "UndefinedTableError",
 	"42501": "InsufficientPrivilegeError",
 	"53300": "TooManyConnectionsError",
 	"57P01": "AdminShutdownError",

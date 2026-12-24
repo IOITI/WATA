@@ -18,6 +18,7 @@ func (c *console) luxalgo() {
 			Checks: luxalgo.SummariesOf(c.shelf.Checks), Agent: c.Agent, BacktestsOn: c.BacktestsOn,
 		},
 	}
+	c.library = pages
 	c.add(pages)
 	if !c.LuxAlgoOn {
 		return

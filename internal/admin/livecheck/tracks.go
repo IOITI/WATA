@@ -265,6 +265,7 @@ func (t *Trade) orNull() any {
 type Track struct {
 	Signals map[string]*Signal
 	Trades  map[string]*Trade
+	Order   []string // the keys of a live track's trades, in the order their signals were raised
 	Unkeyed []*Trade
 }
 
@@ -447,6 +448,7 @@ func LiveTrack(rows, positions []*pyjson.Object, measured []*ledger.Trade) *Trac
 		track.Signals[key] = signal
 		if found := byPosition[id]; entry(action) && position != nil && found != nil {
 			track.Trades[key] = realTrade(found, ledgers[id], key)
+			track.Order = append(track.Order, key)
 		}
 	}
 	return track

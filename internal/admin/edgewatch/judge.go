@@ -397,3 +397,11 @@ func Said(name string, j *Judgement) string {
 	return "📐 WATA Edge Watch, " + name + ": " + label + " after " + strconv.Itoa(j.N) + " trade(s), " +
 		pynum.Signed(j.Cumulative, 2) + " %. " + reasons + "."
 }
+
+// Label is how a verdict is said; the verdict itself when it has no words of its own.
+func Label(verdict string) string {
+	if label, known := labels[verdict]; known {
+		return label
+	}
+	return verdict
+}

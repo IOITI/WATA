@@ -1,7 +1,7 @@
 """
 The Market days pages, over an index made up on the weekdays before now: the feed's bars, a longer Dukascopy history
-behind them, a lock box and what each side keeps of the sessions. Backtests are off: Go's console is not handed its runs
-yet.
+behind them, a lock box and what each side keeps of the sessions. Backtests are off: test_backtests.py reads the same pages
+over its runs.
 """
 
 import datetime
@@ -182,6 +182,7 @@ def test_settings_and_recompute(bench):
     asset = bench.get(ROOT).json()["assets"][0]["ref"]
     bench.ask("POST", f"{ROOT}/recompute", json={"asset": asset, "from": CAPITAL_DAYS[8].isoformat(), "to": CAPITAL_DAYS[10].isoformat()},
               status=202)
+    computed(bench)  # all of them asked for behind these few, nothing is said to be pending once the few are made
     bench.ask("POST", f"{ROOT}/recompute", status=202)
     computed(bench)
     bench.same_files(FILES)

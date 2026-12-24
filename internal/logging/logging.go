@@ -100,6 +100,14 @@ func (l *Log) ForDocker() *slog.Logger {
 	return slog.New(h)
 }
 
+// Console is the log of a command that says what it does: every line from a level on, written where the command says it,
+// each in the form given, and cleaned as the files' are.
+func Console(out io.Writer, format string, least slog.Level) *Log {
+	log := OnTerminal(out, format)
+	log.Logger.Handler().(*handler).least = least
+	return log
+}
+
 // OnTerminal is the log of a command run by hand: what is wrong alone, written where the command says it, each line in the
 // form given. Its lines are cleaned as the files' are. The loggers of the names in silent say nothing, nor those under them.
 func OnTerminal(out io.Writer, format string, silent ...string) *Log {

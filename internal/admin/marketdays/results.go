@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/daykind"
 	"github.com/IOITI/wata/internal/admin/dayresults"
+	"github.com/IOITI/wata/internal/admin/dayrisk"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -269,7 +270,7 @@ func (s *Service) readRun(run string, candidate *pyjson.Object, t trading) (*pyj
 	if err != nil {
 		return nil, err
 	}
-	return dayresults.Results(days, trades, spans, daykind.EarlyMinutes, dayresults.DayCap(made)), nil
+	return dayresults.Results(days, trades, spans, daykind.EarlyMinutes, dayrisk.Cap(made)), nil
 }
 
 func (s *Service) joinedResults(candidate *pyjson.Object, t trading) (*pyjson.Object, error) {
