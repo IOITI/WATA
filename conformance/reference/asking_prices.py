@@ -251,10 +251,13 @@ def figures(draw, count):
     """The two prices of turbos side by side: how often each changes, how far apart they stand, which moves first."""
     from src.price_recorder import tradable_probe as module
 
+    # The InfoPrice moves as long before the tradable price as after it: which of the two is said?
+    either = [(float(at), feed, 7, 5.0, 5.2 if moves else 5.0, "Tradable", "Tradable", "Open", 0) for feed, moments in (("info", (35, 55)), ("tradable", (45,)))
+              for moment in (0, *moments) for at, moves in (((0, False),) if not moment else ((moment, True), (moment + 1, False)))]
     for number in range(count):
-        seconds = draw.choice((0.0, 20.5, 45.0, 60.0, 121.25, 200.0) if number % 4 else (320.0,))
-        uics = draw.choice(((7,), (7, 9)))
-        quotes = [one for uic in uics for one in some_quotes(draw, uic, int(seconds) or 1)]
+        seconds = draw.choice((0.0, 20.5, 45.0, 60.0, 121.25, 200.0) if number % 4 else (320.0,)) if number else 90.0
+        uics = draw.choice(((7,), (7, 9))) if number else (7,)
+        quotes = [one for uic in uics for one in some_quotes(draw, uic, int(seconds) or 1)] if number else either
         found = module.summary([module.Observation(*one, None) for one in quotes], list(uics), seconds)
         said = module.report({"turbos": [{"uic": uic, "asset_type": TURBO, "details": {}} for uic in uics], "figures": found})
         yield {"seconds": seconds, "uics": uics, "quotes": json.dumps(quotes), "figures": [json.dumps(found[uic]) for uic in uics],
@@ -272,7 +275,7 @@ def some_details(draw, uic, kind):
         "SupportedOrderTypeSettings": [{"OrderType": name, "DurationTypes": draw.sample(durations, draw.randint(0, 3))} for name in types_of if draw.random() < 0.7],
     }
     if details["SupportedOrderTypeSettings"] and draw.random() < 0.3:
-        details["SupportedOrderTypeSettings"] += [draw.choice(({"OrderType": types_of[0], "DurationTypes": ["DayOrder"]}, {"DurationTypes": ["DayOrder"]}, None, {"OrderType": "Algo"}))]
+        details["SupportedOrderTypeSettings"][draw.choice((0, 9)):0] = [draw.choice(({"OrderType": types_of[0], "DurationTypes": ["DayOrder"]}, {"DurationTypes": ["DayOrder"]}, None, {"OrderType": "Algo"}))]
     for part in draw.sample(sorted(set(details) - {"Uic", "AssetType"}), draw.choice((0, 0, 1, 3, 7))):
         del details[part]
     return details
@@ -390,7 +393,7 @@ def a_run(draw, plot):
         "info": [an_answer(draw, draw.choice((
             {"Snapshot": {"Data": [{"Uic": uic, "Quote": quote} for uic, quote in first.items()]}},) * 6 + ({"Snapshot": {}}, {}, None, {"Snapshot": {"Data": [{"Quote": {}}]}})), failing) for _ in range(2)],
         "tradable": [an_answer(draw, draw.choice(({"Snapshot": {"Quote": {**first[listed[0][0]], "PriceTypeAsk": "Tradable"}}},) * 6 + ({}, None, {"Snapshot": None})), failing) for _ in range(6)],
-        "leaves": [an_answer(draw, None, 0.4 if plot in ("refused", "stopped") else 0) for _ in range(5)],
+        "leaves": [an_answer(draw, None, {"refused": 0.4, "stopped": 0.4, "several": 1, "ended": 1}.get(plot, 0)) for _ in range(5)],
     }
     trips = [{"takes": draw.choice((21, 33, 48, 150)), "status": draw.choice((200, 200, 200, 429)), "version": draw.choice(("HTTP/2", "HTTP/2", "HTTP/1.1")), "kind": "", "text": ""} for _ in range(10)]
     if plot in ("refused", "gone") or draw.random() < 0.1:

@@ -77,7 +77,8 @@ func Probe(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	if code, ends := asked.form().read(arguments, nil, out, wrong); ends {
 		return code
 	}
-	return run(ctx, "%(message)s", wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
+	// Python writes the warnings of a command that opens no log as they are, and those of its Saxo library not at all.
+	return run(ctx, logging.OnTerminal(wrong, "%(message)s", "src.saxo_openapi"), wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
 		db, err := postgres.Occasional(c, log.Logger)
 		if err != nil {
 			return err

@@ -102,7 +102,7 @@ func Tradable(ctx context.Context, arguments []string, out, wrong io.Writer) int
 	if code, ends := asked.form().read(arguments, asked.check, out, wrong); ends {
 		return code
 	}
-	return run(ctx, "%(levelname)s %(name)s: %(message)s", wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
+	return run(ctx, logging.OnTerminal(wrong, "%(levelname)s %(name)s: %(message)s"), wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
 		db, err := postgres.Occasional(c, log.Logger)
 		if err != nil {
 			return err

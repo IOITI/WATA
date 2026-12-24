@@ -401,11 +401,14 @@ func saidOnStderr(t *testing.T, meanwhile func()) string {
 
 func TestACommandSaysOnTheTerminalWhatIsWrongAlone(t *testing.T) {
 	var out strings.Builder
-	log := OnTerminal(&out, "%(levelname)s %(name)s: %(message)s")
+	log := OnTerminal(&out, "%(levelname)s %(name)s: %(message)s", "src.saxo_openapi")
 	log.Secrets.Register("saxo.account_key", "Zq3xKey9AccountT0")
 	log.Info("Asked.")
 	Named(log.Logger, "src.trade.async_services").Warn("No instruments found. {'AccountKey': 'Zq3xKey9AccountT0'}")
-	want := "WARNING src.trade.async_services: No instruments found. {'AccountKey': '***'}\n"
+	Named(log.Logger, "src.saxo_openapi").Error("Silent.")
+	Named(log.Logger, "src.saxo_openapi.async_client").Error("Silent too.")
+	Named(log.Logger, "src.saxo_openapi_too").Error("Another one.")
+	want := "WARNING src.trade.async_services: No instruments found. {'AccountKey': '***'}\nERROR src.saxo_openapi_too: Another one.\n"
 	if out.String() != want {
 		t.Errorf("%q, want %q", out.String(), want)
 	}

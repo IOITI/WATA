@@ -72,7 +72,7 @@ func Export(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	if code, ends := asked.form().read(arguments, asked.check, out, wrong); ends {
 		return code
 	}
-	return run(ctx, "%(message)s", wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
+	return run(ctx, logging.OnTerminal(wrong, "%(message)s"), wrong, func(ctx context.Context, c *config.Config, log *logging.Log) error {
 		zone := c.Text("trade.config.general.timezone", "Europe/Paris")
 		in, err := pytime.Zone(zone)
 		if err != nil {

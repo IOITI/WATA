@@ -36,15 +36,14 @@ const role = "price_recorder"
 // folder is where a file goes that is given no path, under the container's own folder.
 const folder = "var/lib/price_export"
 
-// run does what a command is asked, on the configuration of its container. What goes wrong meanwhile is told on the
-// terminal, in the form given, cleaned as a line of a log is.
-func run(ctx context.Context, form string, wrong io.Writer, do func(ctx context.Context, c *config.Config, log *logging.Log) error) int {
+// run does what a command is asked, on the configuration of its container. What goes wrong meanwhile is told in the log given,
+// the terminal's, and what ends the command under it, cleaned as its lines are.
+func run(ctx context.Context, log *logging.Log, wrong io.Writer, do func(ctx context.Context, c *config.Config, log *logging.Log) error) int {
 	path := os.Getenv("WATA_CONFIG_PATH")
 	if path == "" {
 		fmt.Fprintln(wrong, "WATA_CONFIG_PATH not set")
 		return unconfigured
 	}
-	log := logging.OnTerminal(wrong, form)
 	c, err := config.Load(path)
 	if err == nil {
 		for _, warning := range c.Warnings {

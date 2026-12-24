@@ -302,6 +302,18 @@ func (a *around) Next(ctx context.Context) (stream.Frame, error) {
 	return stream.Frame{}, &stream.Closed{Code: int(ending[1].(float64)), Reason: ending[2].(string)}
 }
 
+func TestARunEndsWithItsContextAndWithAQuestionOfNoOne(t *testing.T) {
+	over, stop := context.WithCancel(t.Context())
+	stop()
+	refusal := &saxo.Refusal{Status: 400}
+	if !ends(over, refusal) || !ends(t.Context(), fmt.Errorf("asked: %w", &notAllowed{})) {
+		t.Error("the run goes on")
+	}
+	if ends(t.Context(), refusal) {
+		t.Error("the run ends of a refusal")
+	}
+}
+
 func TestTheTurbosAreAskedAboutAsPythonAsks(t *testing.T) {
 	reference.Each(t, "runs", func(run asking) (differs error) {
 		synctest.Test(t, func(t *testing.T) {
