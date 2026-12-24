@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -490,5 +491,26 @@ func TestADescriptionHoldsNoSecret(t *testing.T) {
 	answer, err := s.describe(pyjson.Obj("script_id", "s", "how_it_works", "Authorization: Bearer abcdef0123456789abcdef"))
 	if err != nil || !answer.IsError {
 		t.Error(answer, err)
+	}
+}
+
+// What changed is looked at over the hours before its end: the last day unless hours are given, a week at most.
+func TestWhatChangedIsLookedAtOverTheHoursBeforeItsEnd(t *testing.T) {
+	now := time.Date(2026, 10, 29, 16, 0, 0, 0, time.UTC)
+	var asked [][2]time.Time
+	s := &Session{tools: &Tools{config: Config{Now: func() time.Time { return now }, Ops: &OpsReads{
+		Changes: func(_ context.Context, since, until time.Time) (*pyjson.Object, error) {
+			asked = append(asked, [2]time.Time{since, until})
+			return &pyjson.Object{}, nil
+		}}}}}
+	for _, arguments := range []*pyjson.Object{{}, pyjson.Obj("until", "2026-10-29 10:30", "hours", int64(2)), pyjson.Obj("hours", int64(500))} {
+		if _, err := s.ops(context.Background(), opsChanges, arguments); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ten := time.Date(2026, 10, 29, 10, 30, 0, 0, time.UTC)
+	want := [][2]time.Time{{now.Add(-24 * time.Hour), now}, {ten.Add(-2 * time.Hour), ten}, {now.Add(-168 * time.Hour), now}}
+	if !slices.Equal(asked, want) {
+		t.Error(asked)
 	}
 }
