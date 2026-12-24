@@ -38,6 +38,16 @@ its Python version, ordering nothing. `watadeploy runtime <container> go` switch
 - A release is refused at its install when a container that runs Go has no program in it, or when the Go does not take
   the server's `config.json` as the Python does.
 
+The admin makes its backtests and studies in a language of their own, said by `watadeploy runtime backtests`: `python`,
+`go`, or `both`. With `both` nothing changes for whoever reads the pages: each answer is the Python's. The Go then makes
+the same run or study again, once nothing else runs, and every place where its files part from the Python's is written
+down; while the market is closed, older runs of each kind are made again by both. What was compared, how long each
+language took and what differs, on the server:
+
+```bash
+watatool admin1 python -m src.admin.go_beside --since 2027-01-04
+```
+
 ## While both live
 
 - **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since
@@ -165,4 +175,6 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
 - a library asked for its check as a signal rule is not refused, and a script whose name holds letters beyond Latin-1 cannot
   be downloaded (`src/admin/routers/ta.py`);
 - the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
-  that are not UTF-8 stop its page (`src/disk/files.py`).
+  that are not UTF-8 stop its page (`src/disk/files.py`);
+- a replay of the signals WATA received fails whole when not one trade it pairs with a real position has both results
+  (`src/backtest/reconciliation.py:161` writes a percentage that is not there).

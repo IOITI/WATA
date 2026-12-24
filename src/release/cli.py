@@ -9,6 +9,8 @@ container by container.
     watadeploy runtime                    the language each container's service runs in
     watadeploy runtime CONTAINER go|python  its service in that language, the newest release's (--force as for apply);
                                           undone by the same command, never by rollback
+    watadeploy runtime backtests go|python|both  what the admin makes its backtests and studies with; both: Python's,
+                                          each made again by the Go and compared (docs/go-port/README.md)
     watadeploy full                       every container stopped and started again (infrastructure changes)
     watadeploy check-config               does every image in use still start on config.json?
     watadeploy check-image VERSION        the checks of src/release/check.py, in that release's image
@@ -29,6 +31,8 @@ import json
 import sys
 
 from src.release.host import (
+    BACKTESTS_NAME,
+    BOTH,
     FAILED,
     GO,
     NOT_READY,
@@ -80,7 +84,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
     rollback.add_argument("--force", action="store_true")
     runtime = commands.add_parser("runtime")
     runtime.add_argument("container", nargs="?")
-    runtime.add_argument("language", nargs="?", choices=RUNTIMES)
+    runtime.add_argument("language", nargs="?", choices=(*RUNTIMES, BOTH))
     runtime.add_argument("--force", action="store_true", help="whatever holds it back (said in the history)")
     runtime.add_argument("--no-dump", action="store_true", help="no dump of the database before")
     full = commands.add_parser("full")
@@ -130,6 +134,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
                     host._out(f"{name}: {language}" + (
                         f", on trial when a switch was cut short: its pin says {pinned}, which the next apply puts back"
                         if pinned else ""))
+                host._out(f"{BACKTESTS_NAME}: {host.backtests_language()}")
                 return 0
             if options.language is None:
                 raise ValueError(f"Which language for {options.container}: {' or '.join(RUNTIMES)}?")
