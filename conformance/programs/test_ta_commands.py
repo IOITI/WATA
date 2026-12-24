@@ -21,6 +21,7 @@ import pytest
 
 from conformance import backtests
 from conformance.harness import ROOT
+from conformance.here import held_here
 
 RUNNER = os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")
 pytestmark = pytest.mark.skipif(not (shutil.which("node") and os.path.exists(RUNNER)), reason="Node and the built Pine runner run the scripts")
@@ -111,7 +112,7 @@ def both(watactl: str, command: str, arguments: list[str], **around) -> list[tup
     environment.update(TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=os.pathsep.join((ROOT, os.path.join(ROOT, "src"))), **around)
 
     def run(program):
-        done = subprocess.run([*program, *arguments], cwd=ROOT, env=environment, capture_output=True, text=True, timeout=120)
+        done = subprocess.run(held_here([*program, *arguments]), cwd=ROOT, env=environment, capture_output=True, text=True, timeout=120)
         return done.returncode, done.stdout, done.stderr
 
     with ThreadPoolExecutor(2) as pool:
