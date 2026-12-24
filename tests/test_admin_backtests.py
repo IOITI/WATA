@@ -1200,7 +1200,7 @@ def test_turbos_are_measured_by_a_command_and_a_run_on_made_up_turbos_keeps_the_
     assert made["turbos"] == "modelled"
     assert json.loads((folder / "turbo_model.json").read_text()) == MEASURE
     assert "turbo_model" not in json.loads((folder / "settings.json").read_text())
-    command = backtests._command(made["id"])
+    command = backtests.command_of(made["id"])
     assert command[command.index("--data") + 1] == f"model:{folder / 'turbo_model.json'}"
     with pytest.raises(InvalidRequest, match="days at most"):
         backtests.create(pine(scripts, **{"from": "2024-10-20", "to": "2026-10-19"}))

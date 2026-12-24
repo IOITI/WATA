@@ -1,0 +1,1500 @@
+{"line": ["--enable-totp", "--set-password", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--days=", " 7 ", "--days=", "--days"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--set-password", "--a b", "claude-mac"], "code": 2, "said": "unrecognized arguments: --a b claude-mac"}
+{"line": ["create", "--disable-totp", "_1"], "code": 2, "said": "unrecognized arguments: create _1"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "list"], "code": -1, "said": "", "values": {"mcp_token": ["list"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "--enable-totp", " 7 ", "--x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["list", "a b", "-a b", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token", "--set-password", "list", "--days=30"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "revoke", "--days=30"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--x", "--enable-totp", "--a b", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--disable-totp"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=30", "--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 30}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["", "--mcp-token", "-"], "code": 2, "said": "unrecognized arguments: "}
+{"line": ["--days=30", " 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["revoke", "revoke", "create"], "code": 2, "said": "unrecognized arguments: revoke revoke create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1_000", "--days=30"], "code": 2, "said": "unrecognized arguments: 1_000"}
+{"line": ["--mcp=list"], "code": -1, "said": "", "values": {"mcp_token": ["list"], "days": 90}}
+{"line": ["30", "--days=30", "1__0", "revoke"], "code": 2, "said": "unrecognized arguments: 30 1__0 revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--days=", "--days", "--set-password=1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["_1", "\u00e9", "--enable-totp", "--set-password"], "code": 2, "said": "unrecognized arguments: _1 \u00e9"}
+{"line": ["list", "--days=30", "revoke"], "code": 2, "said": "unrecognized arguments: list revoke"}
+{"line": ["--x", "--a b", "-h"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password=1", "-"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--set-password", "--disable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "claude-mac", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["create", "claude-mac"], "code": 2, "said": "unrecognized arguments: create claude-mac"}
+{"line": ["--set-password", "--set-password", "revoke", "--days=30"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "list", "--d", "a b"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--he"], "code": 0, "said": ""}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["-", "x", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp=list", "--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--set-password", "--disable-totp", "revoke"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["-1", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["\u00e9", "-hx", "--days=", "\u00e9"], "code": 0, "said": ""}
+{"line": ["--days", "x", "create"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["-h=1", "list"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--disable-totp", "claude-mac", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["30", "--x", "--days", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "-x", "--days=30", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "--days=", "--x", ""], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "-x", "--enable-totp", "-hx"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["30", "-hx", "-1.5", "--mcp=list"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["\u00e9", "claude-mac", "--mcp", "claude-mac"], "code": 2, "said": "unrecognized arguments: \u00e9 claude-mac"}
+{"line": ["revoke", "--set-password", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=", " 7 "], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["30", "--days=30", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "--s", "--enable-totp"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["+4", "list", "list"], "code": 2, "said": "unrecognized arguments: +4 list list"}
+{"line": ["_1"], "code": 2, "said": "unrecognized arguments: _1"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["30", "--x=1", "--disable-totp"], "code": 2, "said": "unrecognized arguments: 30 --x=1"}
+{"line": ["--set-password", "-hx", "--a b", "--days="], "code": 0, "said": ""}
+{"line": ["claude-mac", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-x", "x"], "code": 2, "said": "unrecognized arguments: -x x"}
+{"line": ["-1", "-hx", "list"], "code": 0, "said": ""}
+{"line": ["--days=", "list"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--x=1", "list"], "code": 2, "said": "unrecognized arguments: --x=1 list"}
+{"line": ["--set", "--days=30"], "code": -1, "said": "", "values": {"set_password": true, "days": 30}}
+{"line": ["-hx", "--disable-totp"], "code": 0, "said": ""}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days", "--days="], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=30", "", "x"], "code": 2, "said": "unrecognized arguments:  x"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--days=x"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["-h", "create", "revoke", "claude-mac"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "1__0", "--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "mcp_token": ["1__0"], "days": 90}}
+{"line": ["-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=x", "--days=x", "-", "-1.5"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "30", "-1.5", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "list", "--d"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-a b", "revoke", "--set", "--disable-totp"], "code": 2, "said": "unrecognized arguments: -a b revoke"}
+{"line": ["create", "--da", "--help"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days=", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--di", "--set", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token", "--days", "list", "-x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--mcp=list"], "code": -1, "said": "", "values": {"enable_totp": true, "mcp_token": ["list"], "days": 90}}
+{"line": ["--mcp-token", "--x=1", "--disable-totp", "-1.5"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["x", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "--disable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--enable-totp", "revoke", "claude-mac"], "code": 2, "said": "unrecognized arguments: revoke claude-mac"}
+{"line": ["+4", "--days=x", "--days", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "list", "--days=30"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["-"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--disable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["claude-mac", "--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--set-password", "claude-mac", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=x", "--mcp-token", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["--mcp-token", "--set-p"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "revoke", "--he", "--mcp=list"], "code": 0, "said": ""}
+{"line": ["--disable-totp", ""], "code": 2, "said": "unrecognized arguments: "}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "--days", "--enable-totp", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["create", "create"], "code": 2, "said": "unrecognized arguments: create create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-1.5", "--help"], "code": 0, "said": ""}
+{"line": ["--mcp-token", "--enable-totp", "--days="], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["list", "-h"], "code": 0, "said": ""}
+{"line": ["\u00e9", "\u00e9", "1_000", "+4"], "code": 2, "said": "unrecognized arguments: \u00e9 \u00e9 1_000 +4"}
+{"line": ["--days=", "--set-password", "--mcp-token", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create", "--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--days=", "--a b", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30", "--enable-totp", "--mcp-token", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--set", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["--d", "claude-mac", "--set-password"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["x", "-a b"], "code": 2, "said": "unrecognized arguments: x -a b"}
+{"line": ["list", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--enable-totp", "--disable-totp", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--he", "--days", "--disable-totp", "revoke"], "code": 0, "said": ""}
+{"line": ["--days=30", "\u00e9", "create"], "code": 2, "said": "unrecognized arguments: \u00e9 create"}
+{"line": ["--days=30", "--days=x", "_1"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--di", "--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=30", "a b", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30", "--x", "-1"], "code": 2, "said": "unrecognized arguments: --x -1"}
+{"line": ["30", "--disable-totp"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--days=", "--d"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1_000", "--disable-totp", "list"], "code": 2, "said": "unrecognized arguments: 1_000 list"}
+{"line": ["--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["list", "--days=", "-h", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["x", "--days=30"], "code": 2, "said": "unrecognized arguments: x"}
+{"line": [" 7 ", "--mcp-token", "create", "-h"], "code": 0, "said": ""}
+{"line": ["--days=x", "list", "-hx"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--di", "--days=x", "-a b", "1__0"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days", "create", "revoke", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'create'"}
+{"line": ["claude-mac", "--disable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["--mcp-token", "1__0", "--days=", "list"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--enable-totp", "--mcp", "--x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["\u00e9", "--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["claude-mac", "--mcp-token", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--da", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": ["x", "claude-mac", "+4", "--enable-totp"], "code": 2, "said": "unrecognized arguments: x claude-mac +4"}
+{"line": ["--days=", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "--d", "-h=1", ""], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["list", "--s"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--x", "--days=", "--da", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--enable-totp", "--set", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["+4", "claude-mac"], "code": 2, "said": "unrecognized arguments: +4 claude-mac"}
+{"line": [" 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["+4", "--enable-totp", "--set", "--set-password"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--mcp-token", "--days=30", "--disable-totp", "revoke"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "--enable-totp", "claude-mac", "--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--a b"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--a b", "30"], "code": 2, "said": "unrecognized arguments: --a b 30"}
+{"line": ["list", "", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--di", "--mcp=list", "-"], "code": 2, "said": "unrecognized arguments: create -"}
+{"line": ["a b", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=x", "30", "--mcp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [" 7 ", "-", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30", "revoke", "--set-p"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["revoke", "--days=30", "revoke"], "code": 2, "said": "unrecognized arguments: revoke revoke"}
+{"line": ["--days", "a b", "--d", "--set-password=1"], "code": 2, "said": "argument --days: invalid int value: 'a b'"}
+{"line": ["-hx", "revoke"], "code": 0, "said": ""}
+{"line": ["--mcp-token", "--di"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--disable-totp", "--he"], "code": 0, "said": ""}
+{"line": ["--disable-totp", "--mcp=list"], "code": -1, "said": "", "values": {"disable_totp": true, "mcp_token": ["list"], "days": 90}}
+{"line": ["revoke", "create", "30"], "code": 2, "said": "unrecognized arguments: revoke create 30"}
+{"line": ["--x", "--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--s", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "-1.5", "", "--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help", "--di"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "--disable-totp", "--set-password", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["--set-p", "claude-mac", "--set-password"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--di", "--x", "--a b"], "code": 2, "said": "unrecognized arguments: create --x --a b"}
+{"line": ["--days=x", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=", "--disable-totp", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=", "create", "a b", "--set-password=1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke", "--days=30"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days", "--set-p"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1_000", "--set", "", "--he"], "code": 0, "said": ""}
+{"line": ["-1", "--enable-totp", "create"], "code": 2, "said": "unrecognized arguments: -1 create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["list", "--days", "-h"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "--set-password"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-1"], "code": 2, "said": "unrecognized arguments: -1"}
+{"line": ["--enable-totp", "-a b", "--days=x", "--days="], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30", "--days=x", "list", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--da", "-x", "--mcp-token"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "--mcp", "--days"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["30", "--days", "--x=1", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke", "--set-password", "--help=1", "--days=30"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days=", "--set-password", "--x=1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke", "list"], "code": 2, "said": "unrecognized arguments: revoke list"}
+{"line": ["--set-password=1", "revoke"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--help", "--days=x", "--days="], "code": 0, "said": ""}
+{"line": ["-hx"], "code": 0, "said": ""}
+{"line": ["--x=1", "list", "-1.5"], "code": 2, "said": "unrecognized arguments: --x=1 list -1.5"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "--days", "--mcp-token"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--s", "--set-password", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--disable-totp", "--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["create", "revoke"], "code": 2, "said": "unrecognized arguments: create revoke"}
+{"line": ["--d", "--disable-totp", "--disable-totp", "--disable-totp"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--mcp-token", "--days=x", "--days=x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["-1"], "code": 2, "said": "unrecognized arguments: -1"}
+{"line": ["claude-mac", "--mcp=list"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["--days=", "--di", "--enable-totp", "--days"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-a b", "--disable-totp"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "-", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "claude-mac", "--da", "1__0"], "code": 2, "said": "argument --days: invalid int value: '1__0'"}
+{"line": ["--days=30", "claude-mac", "--days=x", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "-1.5", "create", "revoke"], "code": 2, "said": "unrecognized arguments: -1.5 create revoke"}
+{"line": ["--x=1", "revoke", "1__0", "-h"], "code": 0, "said": ""}
+{"line": ["\u00e9", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["1__0", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp=list", "--days=x", "--days", "--set"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--mcp-token", "--x", "1__0"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "list", "--set-password", ""], "code": 2, "said": "unrecognized arguments: list list "}
+{"line": ["list", "--set-password=1", "--x"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--days=30", "revoke", "--a b", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--da", "claude-mac", "--he", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-a b", "--s", "_1", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set-password", "claude-mac", "create"], "code": 2, "said": "unrecognized arguments: claude-mac create"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=", "--mcp-token", "1_000", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["-a b", "revoke"], "code": 2, "said": "unrecognized arguments: -a b revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["x"], "code": 2, "said": "unrecognized arguments: x"}
+{"line": ["revoke", "--he", "list"], "code": 0, "said": ""}
+{"line": [" 7 ", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["create", "--help=1", "30"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["create", "--mcp-token", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--mcp=list", "--mcp-token", "--s", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "create", "--mcp-token", "--days=30"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac", "--days=30"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["revoke", "create", "-1"], "code": 2, "said": "unrecognized arguments: revoke create -1"}
+{"line": ["30", "--mcp-token", "--set-password", "list"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--help", " 7 ", "--set-password", "create"], "code": 0, "said": ""}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "revoke", "--mcp=list", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--set", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-p", "--days=30", "--disable-totp", "--set-p"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 30}}
+{"line": ["\u00e9", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token", "--disable-totp", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["1_000"], "code": 2, "said": "unrecognized arguments: 1_000"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "--s", "--mcp=list", "create"], "code": 2, "said": "unrecognized arguments: list create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--set-password", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=x", "--help=1"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "--he"], "code": 0, "said": ""}
+{"line": ["-hx"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "30", "--days=x", "--days"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "30"], "code": -1, "said": "", "values": {"mcp_token": ["30"], "days": 90}}
+{"line": ["claude-mac", "--da", "\u00e9"], "code": 2, "said": "argument --days: invalid int value: '\u00e9'"}
+{"line": ["--x", "--days=30", "revoke", "-"], "code": 2, "said": "unrecognized arguments: --x revoke -"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--set-password", "--days=", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--da", "--da", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["\u00e9", "--days", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": ["--days=", "30", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "--mcp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["revoke", "--mcp-token", "--days=", "--set-password=1"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp", "--days=x", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["list", "_1", "create"], "code": 2, "said": "unrecognized arguments: list _1 create"}
+{"line": ["--he", "-x", "-hx", "revoke"], "code": 0, "said": ""}
+{"line": ["+4", "--x=1", " 7 "], "code": 2, "said": "unrecognized arguments: +4 --x=1  7 "}
+{"line": ["--mcp-token", "--set-p", "claude-mac", "--days=x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token", "--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [" 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["claude-mac", "-h", "-h=1"], "code": 0, "said": ""}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token", "--mcp-token", "--mcp-token", "--enable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["revoke", "-hx"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "revoke", "a b", "revoke"], "code": 2, "said": "unrecognized arguments: revoke a b revoke"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days", "list", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'list'"}
+{"line": ["--set-p"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--di", "--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["--days=x", "-x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--s"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "--da", "-h=1"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "claude-mac", "--days="], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--a b", "--set-password"], "code": 2, "said": "unrecognized arguments: create --a b"}
+{"line": ["list", "claude-mac", " 7 ", " 7 "], "code": 2, "said": "unrecognized arguments: list claude-mac  7   7 "}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--days=x", "claude-mac", "--days", "\u00e9"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=30", "\u00e9", "--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "-hx"], "code": 0, "said": ""}
+{"line": ["revoke", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1__0", "--mcp", "claude-mac"], "code": 2, "said": "unrecognized arguments: 1__0"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "--disable-totp", "--disable-totp", "--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["revoke", "--disable-totp", "-1"], "code": 2, "said": "unrecognized arguments: revoke -1"}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--days=x", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["claude-mac", "--set-password", "revoke", "--mcp=list"], "code": 2, "said": "unrecognized arguments: claude-mac revoke"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["", "list", "--set-p"], "code": 2, "said": "unrecognized arguments:  list"}
+{"line": ["--a b"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["_1", "--disable-totp", "\u00e9"], "code": 2, "said": "unrecognized arguments: _1 \u00e9"}
+{"line": ["--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke", "revoke", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke revoke"}
+{"line": ["--set", "list", "revoke", "--he"], "code": 0, "said": ""}
+{"line": ["--enable-totp", "-h=1", "--mcp-token", "create"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--set-password=1", "-hx", "--days", "--days="], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["claude-mac", "--enable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--set-password=1", "--set-password"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["list", "list"], "code": 2, "said": "unrecognized arguments: list list"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--days=30", "-a b", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "--days", "--mcp-token", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--a b", "--mcp-token", "list"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": ["", "--days=x", "--days=", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--mcp-token", "--x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--da", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=30", " 7 ", "create"], "code": 2, "said": "unrecognized arguments:  7  create"}
+{"line": ["list", "--days=", "-1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=", "--days=", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--disable-totp", "list", "--mcp-token", "-"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "--disable-totp", "-"], "code": 2, "said": "unrecognized arguments: revoke -"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--set-p", "1__0", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["create", "revoke"], "code": 2, "said": "unrecognized arguments: create revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "-a b", "revoke"], "code": 2, "said": "unrecognized arguments: -a b revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["30", "--set-password", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--disable-totp", "--days=30", "--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 30}}
+{"line": ["--x=1"], "code": 2, "said": "unrecognized arguments: --x=1"}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--mcp=list", "revoke", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--help"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=x", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "30", "1__0"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set", "1__0", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["revoke", "-1.5", "revoke", "--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--mcp", "--set-password", "--help"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "list", "--x=1", "claude-mac"], "code": 2, "said": "unrecognized arguments: list --x=1 claude-mac"}
+{"line": ["-h", "--set-password", "create", "create"], "code": 0, "said": ""}
+{"line": ["--set-p"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--enable-totp", "--days=30"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 30}}
+{"line": ["claude-mac", "--disable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days=", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac", "--d", "--s", "create"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--set", "--he", ""], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--days=", "--days=", "--a b"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-1", "-1", "_1", "--di"], "code": 2, "said": "unrecognized arguments: -1 -1 _1"}
+{"line": ["--days=30", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--disable-totp", "create", "-1", "+4"], "code": 2, "said": "unrecognized arguments: create -1 +4"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "", "--set-password"], "code": -1, "said": "", "values": {"set_password": true, "mcp_token": [""], "days": 90}}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--mcp=list", "-hx"], "code": 0, "said": ""}
+{"line": ["--x=1", "--set-password", "--enable-totp"], "code": 2, "said": "unrecognized arguments: --x=1"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--set", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", " 7 "], "code": 2, "said": "unrecognized arguments: create  7 "}
+{"line": ["--mcp-token", "--days"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["list", "list"], "code": 2, "said": "unrecognized arguments: list list"}
+{"line": ["--disable-totp", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "--help=1", "create", "--da"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--x=1", "-h=1", "--days", "--disable-totp"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days=", "x", "_1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "-1", "+4"], "code": 2, "said": "unrecognized arguments: create -1 +4"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["1__0", "create"], "code": 2, "said": "unrecognized arguments: 1__0 create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["", "claude-mac"], "code": 2, "said": "unrecognized arguments:  claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "--s", "--days", "claude-mac"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["1_000", "create", "--set-password"], "code": 2, "said": "unrecognized arguments: 1_000 create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "create", "claude-mac"], "code": -1, "said": "", "values": {"mcp_token": ["create", "claude-mac"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token", "list", "--mcp-token", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["_1", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["1_000", "\u00e9"], "code": 2, "said": "unrecognized arguments: 1_000 \u00e9"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=x", "_1", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["a b", "claude-mac"], "code": 2, "said": "unrecognized arguments: a b claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--enable-totp", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["x", "--mcp-token", "--days=30"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=", "list", "--a b", "create"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "-h=1", "-a b", "--days="], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set", "-a b", "--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "-a b", "--s"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": ["--he", "--enable-totp", "--mcp=list"], "code": 0, "said": ""}
+{"line": ["--di", "create", "revoke"], "code": 2, "said": "unrecognized arguments: create revoke"}
+{"line": ["--disable-totp", "claude-mac", "--set-password", "-hx"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1_000", "--set-p", "create", "--set-password"], "code": 2, "said": "unrecognized arguments: 1_000 create"}
+{"line": ["--days=", "create", "a b"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["list", "--days=30"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help=1", "-x"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--s", "--days", "+4"], "code": -1, "said": "", "values": {"set_password": true, "days": 4}}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--set-password", "--set", "--enable-totp", "-hx"], "code": 0, "said": ""}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days=30", "--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--mcp-token", "-1.5"], "code": -1, "said": "", "values": {"mcp_token": ["-1.5"], "days": 90}}
+{"line": ["revoke", "--x=1", "claude-mac", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["_1"], "code": 2, "said": "unrecognized arguments: _1"}
+{"line": ["--days", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["claude-mac", "--days=", "a b"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-1.5", "--x=1", "--set-password", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=30", "--days=30", "--d", "revoke"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "x", "--mcp-token", "--enable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--he", "revoke", "list", "--days="], "code": 0, "said": ""}
+{"line": ["--disable-totp", "--days=30", "30", " 7 "], "code": 2, "said": "unrecognized arguments: 30  7 "}
+{"line": ["--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["-a b"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1_000", "revoke", "--set-password"], "code": 2, "said": "unrecognized arguments: 1_000 revoke"}
+{"line": ["--mcp-token", "--disable-totp", "-"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--enable-totp", "--di"], "code": -1, "said": "", "values": {"enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["-h", "--mcp-token", "--days", "-h=1"], "code": 0, "said": ""}
+{"line": ["--days=30", "--enable-totp", "create", "--set-password"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["-", "--days=x", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "--enable-totp", "a b", "--days=30"], "code": 2, "said": "unrecognized arguments: a b"}
+{"line": ["revoke", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--set-password", "--set", "--x=1"], "code": 2, "said": "unrecognized arguments: --x=1"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-1.5", "--disable-totp", "--days=30", "-h"], "code": 0, "said": ""}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac", "a b"], "code": 2, "said": "unrecognized arguments: claude-mac a b"}
+{"line": ["--set-password", "create", "list"], "code": 2, "said": "unrecognized arguments: create list"}
+{"line": ["revoke", "--enable-totp", "--help", "list"], "code": 0, "said": ""}
+{"line": ["--days=30", "-a b"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-h"], "code": 0, "said": ""}
+{"line": ["--a b", "claude-mac"], "code": 2, "said": "unrecognized arguments: --a b claude-mac"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["+4", "--help", "--mcp-token", "--disable-totp"], "code": 0, "said": ""}
+{"line": ["claude-mac", "list", "+4"], "code": 2, "said": "unrecognized arguments: claude-mac list +4"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["x", "a b", "--days=30"], "code": 2, "said": "unrecognized arguments: x a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "--a b", "--mcp-token", "--di"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": ["--days=30", "--help", "--enable-totp"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--days=", "1_000", "--days=x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["", "--days=30", "--days", "create"], "code": 2, "said": "argument --days: invalid int value: 'create'"}
+{"line": ["a b", "--help", "--di", "x"], "code": 0, "said": ""}
+{"line": ["--mcp-token", "--x=1", "--disable-totp", "list"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["-", "create"], "code": 2, "said": "unrecognized arguments: - create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--mcp", "-", "1__0"], "code": -1, "said": "", "values": {"mcp_token": ["-", "1__0"], "days": 90}}
+{"line": ["--mcp", "create", "--mcp", "a b"], "code": -1, "said": "", "values": {"mcp_token": ["a b"], "days": 90}}
+{"line": ["--set", "create", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--x", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--d", "--mcp-token", "create", "create"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["-"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--mcp-token", "--set", "--enable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "list"], "code": 2, "said": "unrecognized arguments: revoke list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["+4", "revoke", "--disable-totp"], "code": 2, "said": "unrecognized arguments: +4 revoke"}
+{"line": ["revoke", "+4", "--days=", "--set-password"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--da", "revoke", "-hx"], "code": 2, "said": "argument --days: invalid int value: 'revoke'"}
+{"line": ["list", "create"], "code": 2, "said": "unrecognized arguments: list create"}
+{"line": ["--days=30", "--da", "--disable-totp"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "-1", "claude-mac", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--set-password"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "claude-mac", "--days=30", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--set-password", "--days=30", "--he", "--disable-totp"], "code": 0, "said": ""}
+{"line": ["list", "--set-password", "-"], "code": 2, "said": "unrecognized arguments: list -"}
+{"line": ["--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["list", " 7 "], "code": 2, "said": "unrecognized arguments: list  7 "}
+{"line": ["--days=", "revoke", "--mcp-token", "\u00e9"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set-p", "--days=", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "-h", "revoke", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--disable-totp", "--help"], "code": 0, "said": ""}
+{"line": ["claude-mac", "-1.5"], "code": 2, "said": "unrecognized arguments: claude-mac -1.5"}
+{"line": ["--disable-totp", "-a b", "--x"], "code": 2, "said": "unrecognized arguments: -a b --x"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days=", "--disable-totp", "--mcp=list"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac", "create"], "code": 2, "said": "unrecognized arguments: claude-mac create"}
+{"line": ["claude-mac", "-h=1", "", "--x=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days", "-x", "--s", " 7 "], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["1__0", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["list", "--days=", "claude-mac", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-a b", "revoke", "+4"], "code": 2, "said": "unrecognized arguments: -a b revoke +4"}
+{"line": ["--disable-totp", "--he", " 7 "], "code": 0, "said": ""}
+{"line": ["a b", "--days", "-1", "-a b"], "code": 2, "said": "unrecognized arguments: a b -a b"}
+{"line": ["--days=x", "--days", "--set-password"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "claude-mac", "--help"], "code": 0, "said": ""}
+{"line": ["\u00e9", "-h=1", "--disable-totp"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [""], "code": 2, "said": "unrecognized arguments: "}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["-hx", "--days=30", "--days=x"], "code": 0, "said": ""}
+{"line": ["-a b", "--disable-totp", "-a b"], "code": 2, "said": "unrecognized arguments: -a b -a b"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["_1", "-h"], "code": 0, "said": ""}
+{"line": ["--days=x", "-hx"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x", "--enable-totp", "create", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "-a b"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": ["--days=", "--days", "--set-password", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["", "-hx", "revoke", "-h"], "code": 0, "said": ""}
+{"line": ["x", "list"], "code": 2, "said": "unrecognized arguments: x list"}
+{"line": ["--set-password", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days", "--di"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days", "claude-mac", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": ["--di", "--days=30", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["create", "--x"], "code": 2, "said": "unrecognized arguments: create --x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-1", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--x=1"], "code": 2, "said": "unrecognized arguments: --x=1"}
+{"line": ["--a b", "--enable-totp", "--mcp=list", "create"], "code": 2, "said": "unrecognized arguments: --a b create"}
+{"line": ["--enable-totp", "--days=30", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "list", "--mcp-token", "--days"], "code": 2, "said": "argument --days: invalid int value: 'list'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--disable-totp", "--set-password", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["+4", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "--set-password", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--set-password", "--set-password", "--set-p"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--help=1", "--days"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["revoke", "-a b"], "code": 2, "said": "unrecognized arguments: revoke -a b"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["-a b"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["-h", "--help", "--set-password"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-hx", "-h", "--x"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "30", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--days=x", "--enable-totp", "--mcp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["", "--a b", "revoke"], "code": 2, "said": "unrecognized arguments:  --a b revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["1_000", "--set", "-1.5", "revoke"], "code": 2, "said": "unrecognized arguments: 1_000 -1.5 revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [" 7 ", "--set-password"], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["--disable-totp", "--enable-totp", "--set-password", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set-p", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-hx", "--days=x", "claude-mac", "--da"], "code": 0, "said": ""}
+{"line": ["-h"], "code": 0, "said": ""}
+{"line": ["--days=x", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "--mcp-token", "revoke"], "code": -1, "said": "", "values": {"disable_totp": true, "mcp_token": ["revoke"], "days": 90}}
+{"line": ["claude-mac", "--mcp-token", "--mcp", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--set-password", "--enable-totp", "revoke"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke", "--mcp-token", "-1.5", "1_000"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=x", "--mcp-token", "--days=30", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "--mcp-token", "--mcp-token", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke", "--days", "--days=x", "--set"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["revoke", "create", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "_1", "a b"], "code": 2, "said": "unrecognized arguments: create _1 a b"}
+{"line": ["--x=1", "list", "a b"], "code": 2, "said": "unrecognized arguments: --x=1 list a b"}
+{"line": ["\u00e9", "--disable-totp", "revoke", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--set-p", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days=x", "create", "+4", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "list", "--enable-totp", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke list"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["revoke", "-x", "--disable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["-hx", "--days=", "revoke", "--disable-totp"], "code": 0, "said": ""}
+{"line": ["30", "--set-password", "--set-password=1"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--disable-totp", "claude-mac", "--mcp", "--s"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "create", "--days=", "x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30", "\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["--s", "--disable-totp", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["--he"], "code": 0, "said": ""}
+{"line": ["30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["", "-x"], "code": 2, "said": "unrecognized arguments:  -x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "list", "a b", "--days=30"], "code": 2, "said": "unrecognized arguments: list a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac", "--days=x", "--days=30", "-h"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=", "claude-mac", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["_1"], "code": 2, "said": "unrecognized arguments: _1"}
+{"line": ["x", "--mcp", "--set"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["-h"], "code": 0, "said": ""}
+{"line": ["1_000", "list", " 7 "], "code": 2, "said": "unrecognized arguments: 1_000 list  7 "}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--mcp-token", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "--days=", "--days=x", "list"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "--a b"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": ["--set-password", "_1"], "code": 2, "said": "unrecognized arguments: _1"}
+{"line": ["x", "revoke", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--enable-totp", "--set-p", "--set-password=1", "--disable-totp"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["1_000", "create"], "code": 2, "said": "unrecognized arguments: 1_000 create"}
+{"line": ["create", "--days=30", "1_000", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--s"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["revoke", "--set-password=1", "--disable-totp", "1__0"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["a b", "list"], "code": 2, "said": "unrecognized arguments: a b list"}
+{"line": ["--disable-totp", "--set-password=1", "create", "--set-password"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--disable-totp", "claude-mac", "claude-mac", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac claude-mac claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "--mcp-token", "--days=30", "--days"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["-h", "", "--days"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help=1", "revoke", "list", "--x"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["claude-mac", "--disable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["create", "create", "--days=x", "--days"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days", "--disable-totp", "--enable-totp"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days=x", "--days=30", "claude-mac", "--set-p"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["", "--days", "--x"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days", "create"], "code": 2, "said": "argument --days: invalid int value: 'create'"}
+{"line": ["_1", "--days", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'revoke'"}
+{"line": ["--days", "-", "1_000"], "code": 2, "said": "argument --days: invalid int value: '-'"}
+{"line": ["claude-mac", "list", "--days=", "a b"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--he", "1__0", "--days=30", "1_000"], "code": 0, "said": ""}
+{"line": ["--enable-totp", "--days", " 7 "], "code": -1, "said": "", "values": {"enable_totp": true, "days": 7}}
+{"line": ["--set-password", "30", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "--mcp=list", "--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "mcp_token": ["list"], "days": 90}}
+{"line": ["--mcp", "--days="], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp=list", "--help", "-h", "--help"], "code": 0, "said": ""}
+{"line": ["--mcp", "--enable-totp", "-h=1", "-hx"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create", "-h=1", "--days", "create"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days", "--disable-totp", "list"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=30", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--mcp-token", "--days", "x"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["x", "revoke", "--days=", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac", "a b"], "code": 2, "said": "unrecognized arguments: claude-mac a b"}
+{"line": ["-h=1", "--days=30", "--mcp-token", "list"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["claude-mac", "--di", "-hx"], "code": 0, "said": ""}
+{"line": ["--set-password", "--mcp-token", "--enable-totp", "list"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["-", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["--di", "--days=", "list"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--enable-totp", "list", "-a b", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "--d", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--enable-totp", "-a b", "--set-p"], "code": 2, "said": "unrecognized arguments: -a b"}
+{"line": ["-", "+4", "1__0", "claude-mac"], "code": 2, "said": "unrecognized arguments: - +4 1__0 claude-mac"}
+{"line": ["claude-mac", "claude-mac", "1__0", "_1"], "code": 2, "said": "unrecognized arguments: claude-mac claude-mac 1__0 _1"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "list", "claude-mac", "--d"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--disable-totp", "-"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": ["create", "--da", "-h", "--set-password"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp", "+4"], "code": -1, "said": "", "values": {"mcp_token": ["+4"], "days": 90}}
+{"line": ["--a b", "create", "--disable-totp"], "code": 2, "said": "unrecognized arguments: --a b create"}
+{"line": ["revoke", "--days=", "x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days", "-", "--he"], "code": 2, "said": "argument --days: invalid int value: '-'"}
+{"line": ["--set-password=1"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--days", "revoke", "claude-mac", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'revoke'"}
+{"line": ["--x", "--disable-totp", "--set-p", "--set-password"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["--disable-totp", "--days=30", "--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--x=1", "_1", "--set-p", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30", "--set-password", "--s"], "code": -1, "said": "", "values": {"set_password": true, "days": 30}}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--mcp-token", "revoke"], "code": -1, "said": "", "values": {"mcp_token": ["revoke"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "revoke", "create", "30"], "code": 2, "said": "unrecognized arguments: revoke create 30"}
+{"line": ["claude-mac", "list"], "code": 2, "said": "unrecognized arguments: claude-mac list"}
+{"line": ["_1", "-h"], "code": 0, "said": ""}
+{"line": ["--enable-totp", "--disable-totp", "list", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token", "--x", "30", "revoke"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "x"], "code": -1, "said": "", "values": {"mcp_token": ["x"], "days": 90}}
+{"line": ["--days=30", "--days", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp", "--mcp-token", "--da", "1__0"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["list", "1__0", "list"], "code": 2, "said": "unrecognized arguments: list 1__0 list"}
+{"line": ["--set-password", "claude-mac", "--di", "--enable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--mcp", "-1.5", "--set-password", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["1__0"], "code": 2, "said": "unrecognized arguments: 1__0"}
+{"line": [""], "code": 2, "said": "unrecognized arguments: "}
+{"line": ["--mcp=list", "--s", "--days=30"], "code": -1, "said": "", "values": {"set_password": true, "mcp_token": ["list"], "days": 30}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--enable-totp", "+4", "claude-mac"], "code": 2, "said": "unrecognized arguments: +4 claude-mac"}
+{"line": ["--di", "--days=30", "-hx", "--days=30"], "code": 0, "said": ""}
+{"line": ["--days=30", "--days", "--days="], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--x", "--di", "--enable-totp"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--disable-totp", "-1.5"], "code": 2, "said": "unrecognized arguments: -1.5"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--x", "--x"], "code": 2, "said": "unrecognized arguments: --x --x"}
+{"line": ["claude-mac", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke", "--mcp=list", "--set-password=1"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["list", "--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days=", "--days=", "1_000", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["30", "--days=30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--days", "-h=1"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["x", "--days=30", "-hx", "revoke"], "code": 0, "said": ""}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["revoke", "30"], "code": 2, "said": "unrecognized arguments: revoke 30"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "-"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "--days=", "x", "--help=1"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "--set-password", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days=x", "--set-password=1", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "--set", "--mcp-token", "--days"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days", "--enable-totp", "--days=x"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["revoke", "--set-p"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [" 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["--set-password=1", "--enable-totp", "--days=x"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["+4", "--days=x", "revoke", "list"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-x", "--enable-totp"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--days=x", "revoke", "claude-mac", "--di"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--mcp", "revoke", "--s", "--mcp=list"], "code": -1, "said": "", "values": {"set_password": true, "mcp_token": ["list"], "days": 90}}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help", "create"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help=1", "--days=30", "1__0", "-1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["claude-mac", "--days=x", "--d"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "--x=1", "--set-password"], "code": 2, "said": "unrecognized arguments: revoke --x=1"}
+{"line": ["--days=", "30", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--he", "claude-mac"], "code": 0, "said": ""}
+{"line": ["30", "--di", "--enable-totp", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--s", "--x=1", "--enable-totp", "-h"], "code": 0, "said": ""}
+{"line": ["--mcp-token", "-1", "--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "mcp_token": ["-1"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [" 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["list", "--days=30", "--days=30"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--days=x", "1_000"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--x", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help", "--x=1"], "code": 0, "said": ""}
+{"line": ["--days=x", "x", "--days="], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--d", "--days="], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--mcp", "create"], "code": -1, "said": "", "values": {"mcp_token": ["create"], "days": 90}}
+{"line": ["--days=x", "1_000", "claude-mac", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days", "claude-mac", "\u00e9"], "code": 2, "said": "argument --days: invalid int value: 'claude-mac'"}
+{"line": ["--a b", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--s", "--x=1"], "code": 2, "said": "unrecognized arguments: --x=1"}
+{"line": ["-", "--disable-totp", "create", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "--di", "claude-mac"], "code": 2, "said": "unrecognized arguments: list claude-mac"}
+{"line": ["claude-mac", "1__0"], "code": 2, "said": "unrecognized arguments: claude-mac 1__0"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days=30", "--days=", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "--x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--help", "--days", "--days=", "--set-password"], "code": 0, "said": ""}
+{"line": ["create", "--s"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=", "--mcp-token"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--disable-totp", "--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "disable_totp": true, "days": 90}}
+{"line": ["--enable-totp", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days", "--x", "--days", "--days=x"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=", "--days=", "x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-x", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac", "--days", "--mcp-token", "--mcp-token"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["create", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-1.5", "--enable-totp", "-x", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--s", "--help=1", "--set-password=1", "--days=x"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "revoke", "30", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke revoke 30"}
+{"line": ["--days=", "--d", "claude-mac"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["+4", "--set-password", "claude-mac"], "code": 2, "said": "unrecognized arguments: +4 claude-mac"}
+{"line": ["revoke", "--days=x", "--set"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["-h"], "code": 0, "said": ""}
+{"line": ["create", "--mcp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["claude-mac", "-hx", "--days=x"], "code": 0, "said": ""}
+{"line": ["--mcp-token", "--da", "-h=1", "-hx"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "x", "--disable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["create", "--days=", ""], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=30", "--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 30}}
+{"line": ["--set", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=x", "--mcp=list"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days=x", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30", "--set-password", "--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 30}}
+{"line": ["--days=30", " 7 ", "-a b", "create"], "code": 2, "said": "unrecognized arguments:  7  -a b create"}
+{"line": ["revoke", "", "revoke", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["_1", "--d", "-hx", "list"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["list", "-1.5", "--x=1"], "code": 2, "said": "unrecognized arguments: list -1.5 --x=1"}
+{"line": [" 7 ", "30", "--disable-totp", "1_000"], "code": 2, "said": "unrecognized arguments:  7  30 1_000"}
+{"line": ["--enable-totp", "list", "--days=", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token", "-h"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["-x", "--he"], "code": 0, "said": ""}
+{"line": ["--set-password", "--set-password", "--days", "--days="], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token", "--days", "--a b", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "-a b", "1_000"], "code": 2, "said": "unrecognized arguments: -a b 1_000"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x", "--s", "list", "-h=1"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--disable-totp", "-x", "--days=", "--set-password=1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--days=", "list", "claude-mac", "-"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--disable-totp", "--days", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--set-p", "claude-mac", "--days=30"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--set-password=1", "--d"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["create", "list", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["\u00e9", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token", "revoke", "--di", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--di", "--help"], "code": 0, "said": ""}
+{"line": ["-h=1", "1__0"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["1__0", "--disable-totp"], "code": 2, "said": "unrecognized arguments: 1__0"}
+{"line": ["x", "--s", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x", "_1", " 7 "], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=30", "x", "--disable-totp", "--x=1"], "code": 2, "said": "unrecognized arguments: x --x=1"}
+{"line": ["--enable-totp", "--days=30"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 30}}
+{"line": ["--days=x", "revoke", "\u00e9", "create"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days", "list", "--di", "30"], "code": 2, "said": "argument --days: invalid int value: 'list'"}
+{"line": ["revoke", "-1.5", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["a b", "--days", "--set-p", "1__0"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["", "--days", "--days=x"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=", "--enable-totp", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["a b", "--x=1", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=x", "--set-p", "--help"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["\u00e9", "create"], "code": 2, "said": "unrecognized arguments: \u00e9 create"}
+{"line": ["", "list"], "code": 2, "said": "unrecognized arguments:  list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--di", "revoke", "list"], "code": 2, "said": "unrecognized arguments: revoke list"}
+{"line": ["revoke", "list", "1__0", "1_000"], "code": 2, "said": "unrecognized arguments: revoke list 1__0 1_000"}
+{"line": ["--days=30", "--set-p", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "days": 30}}
+{"line": ["--enable-totp", "1__0", "revoke", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp=list", "list", "--days=30"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--enable-totp", "--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["revoke", "claude-mac", "claude-mac"], "code": 2, "said": "unrecognized arguments: revoke claude-mac claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set", "--days=", "--set", "-a b"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--days", "--d", "--days=30"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "claude-mac", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["create", "--set-password", "create", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["x", "1_000"], "code": 2, "said": "unrecognized arguments: x 1_000"}
+{"line": ["-h", "--d"], "code": 0, "said": ""}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "+4", "--he", "-hx"], "code": 0, "said": ""}
+{"line": ["--mcp", "create", "list", "claude-mac"], "code": -1, "said": "", "values": {"mcp_token": ["create", "list", "claude-mac"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "--set-password", "--enable-totp"], "code": -1, "said": "", "values": {"set_password": true, "enable_totp": true, "days": 30}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "_1", "--disable-totp"], "code": 2, "said": "unrecognized arguments: _1"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": ["list", "list", "revoke"], "code": 2, "said": "unrecognized arguments: list list revoke"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["-1.5", "list"], "code": 2, "said": "unrecognized arguments: -1.5 list"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["_1", "--enable-totp", "-a b", "--help"], "code": 0, "said": ""}
+{"line": ["--set-password=1", "--days=30", "create", "_1"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "--days", "--days=x", "claude-mac"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["claude-mac", "--disable-totp", "-"], "code": 2, "said": "unrecognized arguments: claude-mac -"}
+{"line": ["create", "-a b"], "code": 2, "said": "unrecognized arguments: create -a b"}
+{"line": ["claude-mac", "--disable-totp", "--set-password", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days", "create", "--days", "--help"], "code": 2, "said": "argument --days: invalid int value: 'create'"}
+{"line": ["--mcp-token", "revoke"], "code": -1, "said": "", "values": {"mcp_token": ["revoke"], "days": 90}}
+{"line": ["--mcp-token", "--days=", "--set"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create", "--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--mcp=list", "1_000", "create"], "code": 2, "said": "unrecognized arguments: 1_000 create"}
+{"line": ["--days=30", "--days=", "--mcp=list", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--da", "--mcp", "-hx", "--mcp-token"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp-token", "1__0"], "code": -1, "said": "", "values": {"mcp_token": ["1__0"], "days": 90}}
+{"line": ["--disable-totp", "_1", "--s", "claude-mac"], "code": 2, "said": "unrecognized arguments: _1 claude-mac"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": ["--help=1", "create"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--da", "--disable-totp", "--set-password=1"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "--enable-totp"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["a b"], "code": 2, "said": "unrecognized arguments: a b"}
+{"line": ["--days=x", "--set-password"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--d"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["revoke", "--set-password"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--disable-totp", "\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["revoke", "-x", "--mcp-token", "revoke"], "code": 2, "said": "unrecognized arguments: revoke -x"}
+{"line": ["--s", "-"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": ["-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["create", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-hx", "--days=x", "--days="], "code": 0, "said": ""}
+{"line": ["--days=x", "--set-password=1", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password=1", "claude-mac", "list"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--enable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "-hx"], "code": 0, "said": ""}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--mcp", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["\u00e9", "--x"], "code": 2, "said": "unrecognized arguments: \u00e9 --x"}
+{"line": ["--d", "--days=", "-x", "--days=30"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--days=", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", " 7 "], "code": 2, "said": "unrecognized arguments: list  7 "}
+{"line": ["30", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days=30", "--set-password", "-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["list", "--set-password", "--he", "--days=30"], "code": 0, "said": ""}
+{"line": ["revoke", "\u00e9", "claude-mac", "--set"], "code": 2, "said": "unrecognized arguments: revoke \u00e9 claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "", "--set-password", "-"], "code": 2, "said": "unrecognized arguments: list  -"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "list", "revoke"], "code": 2, "said": "unrecognized arguments: list revoke"}
+{"line": ["-1", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["+4", "claude-mac"], "code": 2, "said": "unrecognized arguments: +4 claude-mac"}
+{"line": ["-h", "list", "-hx"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set", "--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "+4", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--days=", "--days=x", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=", "-x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-", "30"], "code": 2, "said": "unrecognized arguments: - 30"}
+{"line": ["-h"], "code": 0, "said": ""}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["revoke", "list", "--enable-totp", "create"], "code": 2, "said": "unrecognized arguments: revoke list create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["x", "revoke"], "code": 2, "said": "unrecognized arguments: x revoke"}
+{"line": ["", "revoke", "-h=1", "a b"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--help", "--s", "--days=x", "--days=30"], "code": 0, "said": ""}
+{"line": ["--da", "--set-password", "-x", "--disable-totp"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [" 7 ", "create", "--help"], "code": 0, "said": ""}
+{"line": ["--set"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=30", "-1.5", "--help"], "code": 0, "said": ""}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--days=", "--days=30", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["revoke", "x"], "code": 2, "said": "unrecognized arguments: revoke x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [""], "code": 2, "said": "unrecognized arguments: "}
+{"line": ["a b", "--days=30"], "code": 2, "said": "unrecognized arguments: a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-1", "_1", "--set-p", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["revoke", "--days", "--mcp-token", "--enable-totp"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--set-password", "--days=30", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 30}}
+{"line": ["--set-password", "--enable-totp", "revoke", "--enable-totp"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["+4"], "code": 2, "said": "unrecognized arguments: +4"}
+{"line": ["--days=30", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["revoke", "--mcp", "--he", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--set-password", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": ["-h=1", "revoke"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["claude-mac", "x", "--mcp", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "--set", "--he"], "code": 0, "said": ""}
+{"line": ["--days", "--x=1"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp", "--x"], "code": 2, "said": "unrecognized arguments: --x"}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--days", " 7 "], "code": -1, "said": "", "values": {"days": 7}}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--d", "--days=x", "-x", "_1"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--days=30", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--a b", "_1"], "code": 2, "said": "unrecognized arguments: --a b _1"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "-", "claude-mac"], "code": -1, "said": "", "values": {"mcp_token": ["-", "claude-mac"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "revoke", "--set-password", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["list", "--days=x", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--disable-totp", "create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--d", "--set-password"], "code": 2, "said": "ambiguous option: --d could match --disable-totp, --days"}
+{"line": ["--set", "revoke", "--set"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--x", "--enable-totp", "create", "--enable-totp"], "code": 2, "said": "unrecognized arguments: --x create"}
+{"line": ["\u00e9", "--set-password", "--enable-totp", "--a b"], "code": 2, "said": "unrecognized arguments: \u00e9 --a b"}
+{"line": ["--enable-totp", "revoke", "--days", "--days="], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["claude-mac", "--set-password", "--disable-totp"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["create", "revoke", "--days", "--mcp-token"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "\u00e9", "--disable-totp"], "code": 2, "said": "unrecognized arguments: list \u00e9"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", "--enable-totp", "list", "claude-mac"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "--days=", "--set-password", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "--days=x", "1_000"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp", "--di", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password=1", "--enable-totp"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--help=1", "-h"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--days", "list", "-a b", "--x"], "code": 2, "said": "argument --days: invalid int value: 'list'"}
+{"line": ["--days=x", "create", "--a b", "-x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--x", "--a b", "--set-password=1", "-"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-", "--help=1", "--days=x", "--days=30"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--mcp-token", "--days="], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "--disable-totp", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--x=1", "create", "--days=30", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["-hx", "--days=x"], "code": 0, "said": ""}
+{"line": ["--mcp=list", "_1", "x"], "code": 2, "said": "unrecognized arguments: _1 x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "--set-password", "--x=1", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["-h", "-1.5", "list", "-"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["_1", "--days=", "30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create", "--enable-totp", "-hx"], "code": 0, "said": ""}
+{"line": ["revoke", "1_000", "revoke", "--disable-totp"], "code": 2, "said": "unrecognized arguments: revoke 1_000 revoke"}
+{"line": ["--mcp-token", "claude-mac"], "code": -1, "said": "", "values": {"mcp_token": ["claude-mac"], "days": 90}}
+{"line": ["list", "--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "-x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp", "--days=", "-h=1", "--days"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "--days=", "--days=x", "-1"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--di", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days", "--x=1", "--days", "-a b"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days", "create", "--days=", "--days"], "code": 2, "said": "argument --days: invalid int value: 'create'"}
+{"line": ["--days=x", "_1", "revoke", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["-1", "revoke"], "code": 2, "said": "unrecognized arguments: -1 revoke"}
+{"line": ["--a b"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": ["x", "-hx"], "code": 0, "said": ""}
+{"line": ["--days=", "--he", "--days=", "--x=1"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["\u00e9", "--set-password"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["-x"], "code": 2, "said": "unrecognized arguments: -x"}
+{"line": ["--days=x", "--days", "--da", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--set-password", "revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--enable-totp"], "code": -1, "said": "", "values": {"enable_totp": true, "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["--set-p"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=x", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--a b", "create", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["list", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["claude-mac", "--a b"], "code": 2, "said": "unrecognized arguments: claude-mac --a b"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=x", "-a b", "--set-password", "--days=30"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["a b", "list", "1__0"], "code": 2, "said": "unrecognized arguments: a b list 1__0"}
+{"line": ["--days=", "revoke"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--di", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["create", "revoke"], "code": 2, "said": "unrecognized arguments: create revoke"}
+{"line": ["--mcp-token", "--days"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--enable-totp", "--he", "--mcp-token", "--disable-totp"], "code": 0, "said": ""}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--a b", "--disable-totp", "--enable-totp", "--set"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": ["--days=x", "-"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["1__0", "--da", "--days=x", "--set-p"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["claude-mac", "", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--help=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--disable-totp", "--mcp-token", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["-1", "revoke", "list", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["list", "create", "--x", "list"], "code": 2, "said": "unrecognized arguments: list create --x list"}
+{"line": ["revoke", "--he", "--days="], "code": 0, "said": ""}
+{"line": ["revoke", "1__0", "--disable-totp", "claude-mac"], "code": 2, "said": "unrecognized arguments: revoke 1__0 claude-mac"}
+{"line": ["--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["claude-mac", "--set-password", "-h=1"], "code": 2, "said": "argument -h/--help: ignored explicit argument '1'"}
+{"line": ["--da", "--set-password", "claude-mac"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token", "--disable-totp", "--disable-totp", "--set-password"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30", "list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["-x", "claude-mac"], "code": 2, "said": "unrecognized arguments: -x claude-mac"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "list", "--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--mcp-token", "--days=x", "--set-password", "--disable-totp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--enable-totp", "\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
+{"line": ["claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac"}
+{"line": ["claude-mac", "claude-mac"], "code": 2, "said": "unrecognized arguments: claude-mac claude-mac"}
+{"line": ["--days=x", "--disable-totp"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["30", "1_000", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--enable-totp", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["-hx", "revoke", "--x", "claude-mac"], "code": 0, "said": ""}
+{"line": ["--days=30", "--days=", "--help"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--days=x", "-h", "--di"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["--days", "\u00e9"], "code": 2, "said": "argument --days: invalid int value: '\u00e9'"}
+{"line": ["1_000"], "code": 2, "said": "unrecognized arguments: 1_000"}
+{"line": ["--a b"], "code": 2, "said": "unrecognized arguments: --a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--s", "--disable-totp"], "code": -1, "said": "", "values": {"set_password": true, "disable_totp": true, "days": 90}}
+{"line": ["30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["--di", "--days=30", " 7 "], "code": 2, "said": "unrecognized arguments:  7 "}
+{"line": ["x", "--days=30"], "code": 2, "said": "unrecognized arguments: x"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days=30"], "code": -1, "said": "", "values": {"days": 30}}
+{"line": ["--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--disable-totp", "+4", "a b", "--s"], "code": 2, "said": "unrecognized arguments: +4 a b"}
+{"line": ["--set-password", "list", "_1"], "code": 2, "said": "unrecognized arguments: list _1"}
+{"line": ["--days", "x", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["revoke", "--disable-totp", "+4", "revoke"], "code": 2, "said": "unrecognized arguments: revoke +4 revoke"}
+{"line": ["--days=30", "--days=", "--enable-totp"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["list", "--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["list", "--set-password", "revoke"], "code": 2, "said": "unrecognized arguments: list revoke"}
+{"line": ["--mcp", "--he", "list"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--disable-totp", "--mcp=list", "--enable-totp", "-1.5"], "code": 2, "said": "unrecognized arguments: -1.5"}
+{"line": ["--mcp-token", "_1", "list"], "code": -1, "said": "", "values": {"mcp_token": ["_1", "list"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--days=", "--days", " 7 "], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--di", "--days=", "--days=x"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--set-password"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--disable-totp", "--days", "_1"], "code": 2, "said": "argument --days: invalid int value: '_1'"}
+{"line": ["--days=30", "--mcp-token", "--set-p"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=30", "30"], "code": 2, "said": "unrecognized arguments: 30"}
+{"line": ["revoke", "-a b", "--s"], "code": 2, "said": "unrecognized arguments: revoke -a b"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["x", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=30", "--disable-totp", "--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--x=1", "", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--days=", "+4"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["create", "claude-mac", "create", "--set-password=1"], "code": 2, "said": "argument --set-password: ignored explicit argument '1'"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--mcp-token", "list"], "code": -1, "said": "", "values": {"mcp_token": ["list"], "days": 90}}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--set-password", "--da", "list"], "code": 2, "said": "argument --days: invalid int value: 'list'"}
+{"line": ["--days", "revoke", "1_000", "--days"], "code": 2, "said": "argument --days: invalid int value: 'revoke'"}
+{"line": ["revoke", "--mcp"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["-h", "revoke", "--mcp-token", "create"], "code": 0, "said": ""}
+{"line": ["--s"], "code": -1, "said": "", "values": {"set_password": true, "days": 90}}
+{"line": ["--mcp-token", "create"], "code": -1, "said": "", "values": {"mcp_token": ["create"], "days": 90}}
+{"line": ["--set", "--da", "--disable-totp", "\u00e9"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["create"], "code": 2, "said": "unrecognized arguments: create"}
+{"line": ["--set-p", "--da"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": ["--days=", "--days", "--d", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--mcp-token", "--days=30", "--a b"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["-x", "--days=x"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--di"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["create", "--days"], "code": 2, "said": "argument --days: expected one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--days", " 7 "], "code": -1, "said": "", "values": {"days": 7}}
+{"line": ["revoke", "--days=30"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["--enable-totp", "a b", "--s", "--enable-totp"], "code": 2, "said": "unrecognized arguments: a b"}
+{"line": ["revoke"], "code": 2, "said": "unrecognized arguments: revoke"}
+{"line": ["claude-mac", "list", "--days=x", "revoke"], "code": 2, "said": "argument --days: invalid int value: 'x'"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["--disable-totp"], "code": -1, "said": "", "values": {"disable_totp": true, "days": 90}}
+{"line": ["--days=", "--days=30"], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["create", "--days=", " 7 "], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": [" 7 ", "--disable-totp", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": [], "code": -1, "said": "", "values": {"days": 90}}
+{"line": ["--disable-totp", "--mcp-token", "--enable-totp", "revoke"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["claude-mac", "--days=", "list", "--days="], "code": 2, "said": "argument --days: invalid int value: ''"}
+{"line": ["--x", "30", "list", "1__0"], "code": 2, "said": "unrecognized arguments: --x 30 list 1__0"}
+{"line": ["-1"], "code": 2, "said": "unrecognized arguments: -1"}
+{"line": ["--enable-totp", "-h", "--disable-totp", "x"], "code": 0, "said": ""}
+{"line": ["-", "--s"], "code": 2, "said": "unrecognized arguments: -"}
+{"line": ["claude-mac", "-a b", "-1"], "code": 2, "said": "unrecognized arguments: claude-mac -a b -1"}
+{"line": ["--x=1", "create", "--mcp-token"], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["list"], "code": 2, "said": "unrecognized arguments: list"}
+{"line": ["revoke", "-a b", "claude-mac", "create"], "code": 2, "said": "unrecognized arguments: revoke -a b claude-mac create"}
+{"line": ["list", "--mcp-token", "--mcp-token", "--days="], "code": 2, "said": "argument --mcp-token: expected at least one argument"}
+{"line": ["30", "_1"], "code": 2, "said": "unrecognized arguments: 30 _1"}

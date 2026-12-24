@@ -1,0 +1,8 @@
+{"environment": "live", "names": ["telegram.bot", "webhook.token", "internal.token", "saxo.live.app"]}
+{"environment": "simulation", "names": ["telegram.bot", "webhook.token", "internal.token", "saxo.simulation.app"]}
+{"environment": "other", "names": ["telegram.bot", "webhook.token", "internal.token"]}
+{"environment": "", "names": ["telegram.bot", "webhook.token", "internal.token"]}
+{"environment": "live", "names": ["telegram.bot", "webhook.token", "internal.token", "saxo.live.app"]}
+{"environment": "simulation", "names": ["telegram.bot", "webhook.token", "internal.token", "saxo.simulation.app"]}
+{"environment": "other", "names": ["telegram.bot", "webhook.token", "internal.token"]}
+{"environment": "", "names": ["telegram.bot", "webhook.token", "internal.token"]}

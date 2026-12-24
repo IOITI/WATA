@@ -108,6 +108,16 @@ def config_hours(config_path: str) -> Callable[[], tuple[str, int, int]]:
     return hours
 
 
+def may_be_trading(hours: Callable[[], tuple[str, int, int]] | None, now: float) -> bool:
+    """Whether WATA may be trading: its hours on a weekday. Unknown counts as open."""
+    if hours is None:
+        return True
+    try:
+        return within_hours(hours(), now)
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
 class HistoryDownloads:
     def __init__(
         self,
@@ -360,13 +370,7 @@ class HistoryDownloads:
         return self.keep_status()
 
     def _market_is_open(self, now: float) -> bool:
-        """Whether WATA may be trading: its hours on a weekday. Unknown counts as open."""
-        if self._hours is None:
-            return True
-        try:
-            return within_hours(self._hours(), now)
-        except (OSError, ValueError, KeyError, TypeError):
-            return True
+        return may_be_trading(self._hours, now)
 
     def _days_to_keep(self, now: float, days: int) -> list[date]:
         """The days of the last ``days`` that are not whole yet, oldest first. Today is left to tomorrow."""

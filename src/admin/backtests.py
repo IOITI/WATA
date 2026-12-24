@@ -1240,14 +1240,14 @@ class BacktestService:
 
     def twin_under_way(self, run_id: str) -> str | None:
         """A twin of the run without the day's caps that waits or runs; None when none does."""
-        for other in self._run_ids():
+        for other in self.every_id():
             if (read_json(self._file(other, "request.json")) or {}).get("decomposes") == run_id and self.is_active(other):
                 return other
         return None
 
     def twin_of(self, run_id: str) -> str | None:
         """The newest finished twin of a run without the day's caps; None while there is none."""
-        for other in self._run_ids():
+        for other in self.every_id():
             request = read_json(self._file(other, "request.json")) or {}
             if request.get("decomposes") == run_id and self._status(other).get("state") == DONE:
                 return other
@@ -1291,6 +1291,14 @@ class BacktestService:
     def _file(self, run_id: str, name: str) -> str:
         return os.path.join(self._directory(run_id), name)
 
+    @property
+    def root(self) -> str:
+        return self._root
+
+    def folder_of(self, run_id: str) -> str:
+        """The run's own folder; UnknownRun for one that is gone."""
+        return self._directory(run_id)
+
     def _status(self, run_id: str) -> dict:
         return read_json(self._file(run_id, "status.json")) or {"state": FAILED, "error": "Its state cannot be read"}
 
@@ -1306,8 +1314,8 @@ class BacktestService:
             return []
         return [name for name in names if RUN_ID.fullmatch(name)]
 
-    def _run_ids(self) -> list[str]:
-        """The runs, newest first: the folders that hold their request (it is written last)."""
+    def every_id(self) -> list[str]:
+        """The runs, newest first, those on paper among them: the folders that hold their request (it is written last)."""
         return sorted(
             (name for name in self._run_folders() if os.path.isfile(os.path.join(self._runs_root, name, "request.json"))),
             reverse=True,
@@ -1324,7 +1332,7 @@ class BacktestService:
         for name in self._run_folders():
             if not os.path.isfile(os.path.join(self._runs_root, name, "request.json")):
                 shutil.rmtree(os.path.join(self._runs_root, name), ignore_errors=True)
-        for run_id in self._run_ids():
+        for run_id in self.every_id():
             if self._status(run_id).get("state") in (QUEUED, RUNNING) and run_id not in self._waiting:
                 self._set_status(run_id, state=INTERRUPTED, error="The admin stopped before this run was finished")
         self._recover_remakes()
@@ -1404,7 +1412,7 @@ class BacktestService:
         finally:
             slots.release()
 
-    def _command(self, run_id: str) -> list[str]:
+    def command_of(self, run_id: str) -> list[str]:
         folder = self._directory(run_id)
         data = ["--data", self._data]
         if (read_json(os.path.join(folder, "request.json")) or {}).get("turbos") == MODELLED:
@@ -1437,7 +1445,7 @@ class BacktestService:
         error, code, failure = None, None, None
         kills_before = oom_kills()
         try:
-            process = await self._launcher(self._command(run_id), self._file(run_id, "output.log"))
+            process = await self._launcher(self.command_of(run_id), self._file(run_id, "output.log"))
         except Exception as e:
             error = f"The backtest could not be started: {e}"
         else:
@@ -1631,7 +1639,7 @@ class BacktestService:
 
     def storage(self) -> dict:
         """The disk the runs take, the runner's answers kept, and what the former backtester left."""
-        runs = [folder_bytes(os.path.join(self._runs_root, run_id)) for run_id in self._run_ids()]
+        runs = [folder_bytes(os.path.join(self._runs_root, run_id)) for run_id in self.every_id()]
         former = self._former()
         cache = self._cache_files()
         return {
@@ -1865,7 +1873,7 @@ class BacktestService:
     def judging_runs(self, run: dict) -> list[dict]:
         """The runs a run's checks read, as the list describes them, newest first: its stresses, and the model checks."""
         found = []
-        for other in self._run_ids():
+        for other in self.every_id():
             if other == run.get("id"):
                 continue
             request = read_json(self._file(other, "request.json")) or {}
@@ -1935,7 +1943,7 @@ class BacktestService:
         """
         paper = self._paper_ids()
         chosen = []
-        for run_id in self._run_ids():
+        for run_id in self.every_id():
             if run_id in paper:
                 continue
             if made_by is not None or experiment is not None or script is not None:

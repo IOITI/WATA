@@ -1,0 +1,600 @@
+{"text": "{\"a\": \"\u00e9t\u00e9 \u00e9t\u00e9 \u00e9t\u00e9 \u00ff\", \"b\": [{\"z z\": {\"b\": \"momentum \u20ac \u007f\", \"z z\": \"back\\\\slash mo", "want": "{'a': '\u00e9t\u00e9 \u00e9t\u00e9 \u00e9t\u00e9 \u00ff', 'b': [{'z z': {'b': 'momentum \u20ac \\x7f'}}]}", "failed": false}
+{"text": "{\"a\": {\"b\": 1.0}, \"b\": [[\"\\ud83d\\ude0}0\"], {\"\\u00e9\": {\"b\": \"\\u00e9t\\u00e9\", \"z z\": \"\\\"q\\\" \\u00e9t\\u00e9 tab\\there <&>\", \"\\u00e9\": \"a\\u2028b <&> \\u007f e\\u0085", "want": "", "failed": true}
+{"text": "{\"a\": \"\u00e9t\u00e9\", \"b\": [[[-7], {\"\u00e9\": \"\u65e5\u672c \u007f line\\nbreak e\u0085f\"}], false]}", "want": "{'a': '\u00e9t\u00e9', 'b': [[[-7], {'\u00e9': '\u65e5\u672c \\x7f line\\nbreak e\\x85f'}], False]}", "failed": false}
+{"text": "{ \"a\": {},", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \\ud83d\\ude00 <&> tab\\there\", \"b\": [\"\\u00e9t\\u00e9 c", "want": "{'a': 'line\\nbreak \ud83d\ude00 <&> tab\\there', 'b': []}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [false, ", "want": "{'a': {}, 'b': [False]}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f e\\u0085f le a\\u2028b\", \"b\": [{\"\\u00e9\": 1e+22, \"run_id\": [true, 1e-07, \"\\u65e5\\u672c back\\\\slash\"], \"a\": 0}, \"\\u00f", "want": "{'a': 'e\\x85f e\\x85f le a\\u2028b', 'b': [{'\u00e9': 1e+22, 'run_id': [True, 1e-07, '\u65e5\u672c back\\\\slash'], 'a': 0}]}", "failed": false}
+{"text": "{\"a\": \"\\u65e5\\u672c e\\u0085f\", \"b\": [\"a\\u2028b \\u65e5\\u672c \\u007f \\u65e5\\u672c\", \"\\u20ac \\u00", "want": "{'a': '\u65e5\u672c e\\x85f', 'b': ['a\\u2028b \u65e5\u672c \\x7f \u65e5\u672c']}", "failed": false}
+{"text": "{\"a\": [{\"a\": \"\u00ff momentum back\\\\slash tab\\there\"}, {\"z z\": \"\u007f\", \"\u00e9\": \"momentum \u20ac\"}, {\"a\": 3.14, \"\u00e9\": \"\ud83d\ude00 \ud83d\ude00 back\\\\slash\"}], \"b\": [\"\ud83d\ude00\", {\"z z\": \"\\u0001 \\u0001 line\\nbreak\", \"\u00e9\": \"back\\\\sla", "want": "{'a': [{'a': '\u00ff momentum back\\\\slash tab\\there'}, {'z z': '\\x7f', '\u00e9': 'momentum \u20ac'}, {'a': 3.14, '\u00e9': '\ud83d\ude00 \ud83d\ude00 back\\\\slash'}], 'b': ['\ud83d\ude00', {'z z': '\\x01 \\x01 line\\nbreak'}]}", "failed": false}
+{"text": "{\"a\": \"tab\\there a\\u2028b a\\u2028b \\u20ac\", \"b\": [{\"run_id\": [\"momentum \\u0001", "want": "{'a': 'tab\\there a\\u2028b a\\u2028b \u20ac', 'b': [{'run_id': []}]}", "failed": false}
+{"text": "{\"a\": {\"z z\": 1e+22}, \"b\": [{\"b\": {\"a\": \"back\\\\slash tab\\there \u00e9t\u00e9\"}, \"\u00e9\": \"momentum momen", "want": "{'a': {'z z': 1e+22}, 'b': [{'b': {'a': 'back\\\\slash tab\\there \u00e9t\u00e9'}}]}", "failed": false}
+{"text": "{\".\":", "want": "{}", "failed": false}
+{"text": "{\\ud800\"a\": {}, \"", "want": "", "failed": true}
+{"text": "{\"a\": \"\u00e9t\u00e9 \u007f back1\\\\slash \u00e9t\u00e9\", \"b\":", "want": "{'a': '\u00e9t\u00e9 \\x7f back1\\\\slash \u00e9t\u00e9'}", "failed": false}
+{"text": "{\"a\": {\"z z\": -0.", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": \"momentu", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"z z\": 1", "want": "{'a': {'z z': 1}}", "failed": false}
+{"text": "{\"a\": true,", "want": "{'a': True}", "failed": false}
+{"text": "{\"a\": {\"run_id\": false}, \"b\": [\"a\\u2028b tab\\there <&> <&>\", false]}", "want": "{'a': {'run_id': False}, 'b': ['a\\u2028b tab\\there <&> <&>', False]}", "failed": false}
+{"text": "{\"a\": \"\\u65e5\\u672c tab\\there \\u00", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"a\": \"\\u20ac\"}, \"b\": [\"e\\u0085f \\u00ff\\ \\u20ac \\u65e5", "want": "", "failed": true}
+{"text": "{\"a\": \"back\\\\slash \\u0001 \u007f\", \"b\": [1", "want": "{'a': 'back\\\\slash \\x01 \\x7f', 'b': [1]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [{\"a\": \"\\u00ff \\u0001\", ", "want": "{'a': [], 'b': [{'a': '\u00ff \\x01'}]}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f \\u00ff ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c \u65e5\u672c \u00e9t\u00e9", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"c\\u2029d a\\u2028b \\u20ac\", \"<&> back\\\\slash\"]}", "want": "{'a': {}, 'b': ['c\\u2029d a\\u2028b \u20ac', '<&> back\\\\slash']}", "failed": false}
+{"text": "{\"a\": false, \"b\": [{\"\u00e9\": \"\u007f a\u2028b back\\\\slash line\\nbreak\", \"b\": 1e+22}, 3.14]}", "want": "{'a': False, 'b': [{'\u00e9': '\\x7f a\\u2028b back\\\\slash line\\nbreak', 'b': 1e+22}, 3.14]}", "failed": false}
+{"text": "{\"a1", "want": "{}", "failed": false}
+{"text": "{\"a\": \"<&> \u007f\", \"b\": [false, ", "want": "{'a': '<&> \\x7f', 'b': [False]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"le \\u20ac momentum c\\u2029d\", \"momentum\"]}", "want": "{'a': {}, 'b': ['le \u20ac momentum c\\u2029d', 'momentum']}", "failed": false}
+{"text": "{\"a\":} null, \",\"", "want": "", "failed": true}
+{"text": "{\"a\": \"\\u00ff le back\\\\slash\", \"b\": [{\"z z\": \"le c\\u2029d momentum\", \"\\u00e9\": {}}, {\"z ", "want": "{'a': '\u00ff le back\\\\slash', 'b': [{'z z': 'le c\\u2029d momentum', '\u00e9': {}}, {}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": [\"e\\u0085f \\u65e5\\u672c\"], \"a", "want": "{'a': {'run_id': ['e\\x85f \u65e5\u672c']}}", "failed": false}
+{"text": "{\"a\": {\"b\": {\"b\": \"a\\u2028b \\u00e9t\\u00e9 line\\nbreak\", \"\\u00e9\": \"\\u20ac \\u00e9t\\u00e9 \\u007f\", \"z z\": \"<&>\"}, \"\\u00e9\": false, \"z z\": \"e\\u0085f \\u0001 \\u20ac\"},", "want": "{'a': {'b': {'b': 'a\\u2028b \u00e9t\u00e9 line\\nbreak', '\u00e9': '\u20ac \u00e9t\u00e9 \\x7f', 'z z': '<&>'}, '\u00e9': False, 'z z': 'e\\x85f \\x01 \u20ac'}}", "failed": false}
+{"text": "{\"a\": \"e\u0085f momentum\", \"b\": [false, \"\\u0001\"]}", "want": "{'a': 'e\\x85f momentum', 'b': [False, '\\x01']}", "failed": false}
+{"text": "{\"a\": {\"b\": {\"b\": \"c\u2029d momentum tab\\there\"}}, \"b\": [[\"\u20ac \u65e5\u672c \ud83d\ude00 \u65e5\u672c\", {\"a\": -7}], \"\\\"q\\\"\"]}", "want": "{'a': {'b': {'b': 'c\\u2029d momentum tab\\there'}}, 'b': [['\u20ac \u65e5\u672c \ud83d\ude00 \u65e5\u672c', {'a': -7}], '\"q\"']}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\\0d800a\": [\"c\u2029d \u00e9t\u00e9\", \"\\u0001 \u65e5\u672c\", 1.0], \"b\": [[\"c\u2029\"d le c", "want": "", "failed": true}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"e\u0085f momentum tab\\there \u00e9t\u00e9\", \"b\": [[], \"mo", "want": "{'a': 'e\\x85f momentum tab\\there \u00e9t\u00e9', 'b': [[]]}", "failed": false}
+{"text": "{\na\": \"\\u65e5\\u672c c\\u2029d\", \"b\":", "want": "", "failed": true}
+{"text": "{\"a\": -0.5", "want": "{'a': -0.5}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"le \u007f \u65e5\u672c \\u0001\"}, \"b\": [\"\u65e5\u672c back\\\\slash \u00ff \u20ac\", \"\u20ac \u65e5\u672c\"]}", "want": "{'a': {'z z': 'le \\x7f \u65e5\u672c \\x01'}, 'b': ['\u65e5\u672c back\\\\slash \u00ff \u20ac', '\u20ac \u65e5\u672c']}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"a\u2028", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": [{\"b\": false}, \"back\\\\slash le \ud83d\ude00\"], \"b\": [{\"b\": {\"a", "want": "{'a': [{'b': False}, 'back\\\\slash le \ud83d\ude00'], 'b': [{'b': {}}]}", "failed": false}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": [{}, \"e\u0085f line\\nbreak <&> \u007f\", \"\u00e9t\u00e9\"], \"b\": [{\"\u00e9\": \"le c\u2029d tab\\there\"}, true]", "want": "{'a': [{}, 'e\\x85f line\\nbreak <&> \\x7f', '\u00e9t\u00e9'], 'b': [{'\u00e9': 'le c\\u2029d tab\\there'}, True]}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\": [\"\\u00", "want": "{'a': 12345678901234567890, 'b': []}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \\u20ac \\ud83", "want": "{}", "failed": false}
+{"text": "{\"a\": \"le", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\ud83d\\ude00 \\u0001\", ", "want": "{'a': '\ud83d\ude00 \\x01'}", "failed": false}
+{"text": "{\"a\": true, \"b\": [false, {\"\u00e9\": {\"run_id\": \"\u00e9t\u00e9 le \\\"q\\\" tab\\there\", \"z z\": \"\\\"q\\\"\"}, \"z z\": -7}]}", "want": "{'a': True, 'b': [False, {'\u00e9': {'run_id': '\u00e9t\u00e9 le \"q\" tab\\there', 'z z': '\"q\"'}, 'z z': -7}]}", "failed": false}
+{"text": "{\"a\": 0\"\ud83d\ude00\"", "want": "{'a': 0}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"\u20ac \u007f momentum \u20ac\":, \"a\":", "want": "{'a': {'run_id': '\u20ac \\x7f momentum \u20ac'}}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [\"c\u2029d \\\"q\\\"", "want": "{'a': -0.5, 'b': []}", "failed": false}
+{"text": "{\"a\": \"c\u2029d tab\\there\", \"b\": [false, [{}, [1e-07, \"<&> \\\"q\\\"\"]]]", "want": "{'a': 'c\\u2029d tab\\there', 'b': [False, [{}, [1e-07, '<&> \"q\"']]]}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"c\u2029d \ud83d\ude00 \u007f\"", "want": "{'a': None, 'b': ['c\\u2029d \ud83d\ude00 \\x7f']}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": \"a\u2028b\", \"b\":", "want": "{'a': 'a\\u2028b'}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \\u65e5\\u672c\", ", "want": "{'a': '\"q\" \u65e5\u672c'}", "failed": false}
+{"text": "{\"a\": 123456\\8901234567890, \"b\": [", "want": "{'a': 123456}", "failed": false}
+{"text": "{\"a\": \"e\\\\ud8000085f \\u20ac\"", "want": "{'a': 'e\\\\ud8000085f \u20ac'}", "failed": false}
+{"text": "{\"a\": \"tab\\there\", \"b\": [false, {\"b\": \"\\u00ff e\\u0085f momentum\", \"run_id\": {\"", "want": "{'a': 'tab\\there', 'b': [False, {'b': '\u00ff e\\x85f momentum', 'run_id': {}}]}", "failed": false}
+{"text": "{\"a\":  \"a\u2028b", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [null, {\"\\u00e9\": {}, \"a\": \"<&>\"}]}", "want": "{'a': {}, 'b': [None, {'\u00e9': {}, 'a': '<&>'}]}", "failed": false}
+{"text": "{\"a\": \"momentum \u007f\", ", "want": "{'a': 'momentum \\x7f'}", "failed": false}
+{"text": "{\"a\": 3.14, \"b\": [\"\\u0001 \\u0001 \u65e5\u672c\", null]}", "want": "{'a': 3.14, 'b': ['\\x01 \\x01 \u65e5\u672c', None]}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": \"momentum\",", "want": "{'a': 'momentum'}", "failed": false}
+{"text": "{\"a\": [\"c\u2029d \ud83d\ude00 \ud83d\ude00 e\u0085f\", {}], \"b\": [\"<&> c\u2029d\", \"le a\u2028b tab\\there\"]}", "want": "{'a': ['c\\u2029d \ud83d\ude00 \ud83d\ude00 e\\x85f', {}], 'b': ['<&> c\\u2029d', 'le a\\u2028b tab\\there']}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [-7, \"momentum \u00ff \ud83d\ude00 line\\nbreak", "want": "{'a': {}, 'b': [-7]}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b", "want": "{'a': 12345678901234567890}", "failed": false}
+{"text": "{\"a\": [{}, \"\u65e5\u672c\", \"\u007f ", "want": "{'a': [{}, '\u65e5\u672c']}", "failed": false}
+{"text": "{\"a\": \"c\u2029d\", \"b\": [[", "want": "{'a': 'c\\u2029d', 'b': [[]]}", "failed": false}
+{"text": "{\"a\": \"\\u20ac", "want": "{}", "failed": false}
+{"text": "x{\"a\": \"c\\u2", "want": "", "failed": true}
+{"text": "{\"a\": \"line\\nbreak momentum \\ud83d\\ude00\", \"b\": [\"line\\nbrea", "want": "{'a': 'line\\nbreak momentum \ud83d\ude00', 'b': []}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\u00ff momentum \u00ff line\\nbreak\", {}]}", "want": "{'a': None, 'b': ['\u00ff momentum \u00ff line\\nbreak', {}]}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"\ud83d\ude00 \\u0001 \u00ff <&>\"}, \"b\": [\"le <&> \u00ff\", {\"ru", "want": "{'a': {'z z': '\ud83d\ude00 \\x01 \u00ff <&>'}, 'b': ['le <&> \u00ff', {}]}", "failed": false}
+{"text": "{\"a\": {\"a\": [\"\\u0001 \u007f0 \u007f line\\nbreak\", \"\u00ff li", "want": "{'a': {'a': ['\\x01 \\x7f0 \\x7f line\\nbreak']}}", "failed": false}
+{"text": "{\"a\": \"", "want": "{}", "failed": false}
+{"text": "{\"a\": true, \"b\": [\"e\u0085f \ud83d\ude00 \u00ff\", {\"a\": \"back\\\\sl", "want": "{'a': True, 'b': ['e\\x85f \ud83d\ude00 \u00ff', {}]}", "failed": false}
+{"text": "{\"0a\": {}, \"b\": [\"\\\"q\\\" .\\u2028b\",", "want": "{'0a': {}, 'b': ['\"q\" .\\u2028b']}", "failed": false}
+{"text": "{\"a\": \"e\u0085f e\u0085f le\", \"b\": [{\"a\": {\"b\": \"\u00ff \\u0001 \u00e9t\u00e9 \u20ac\"}, \"b\": [-0.5, 1e-07], \"run_id\": \"tab\\there \u20ac", "want": "{'a': 'e\\x85f e\\x85f le', 'b': [{'a': {'b': '\u00ff \\x01 \u00e9t\u00e9 \u20ac'}, 'b': [-0.5, 1e-07]}]}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \u00e9t\u00e9 \\u0001 \\\"q\\\"\"", "want": "{'a': 'back\\\\slash \u00e9t\u00e9 \\x01 \"q\"'}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": {}, \"b\": [{\"\u00e9", "want": "{'a': {}, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b \\u65e5\\u672c\", \"b\": [\"momentum momentum \\u007f \\u007", "want": "{'a': 'a\\u2028b \u65e5\u672c', 'b': []}", "failed": false}
+{"text": "{\"a\": [0, \"\\u00ff \\\"q\\\" <&> \\\"q\\\"\"], \"b\": [\"\\u65e5\\u672c \\\"q\\\" back\\\\slash c\\u2029d\", \"", "want": "{'a': [0, '\u00ff \"q\" <&> \"q\"'], 'b': ['\u65e5\u672c \"q\" back\\\\slash c\\u2029d']}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \\", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\ud83d\ude00 \u20ac \u00e9t\u00e9\", \"b\": [\"c\u2029d \u00e9t\u00e9 \\u0001 a\u2028b\", 1e", "want": "{'a': '\ud83d\ude00 \u20ac \u00e9t\u00e9', 'b': ['c\\u2029d \u00e9t\u00e9 \\x01 a\\u2028b']}", "failed": false}
+{"text": "{\"a\": \"\\u00f", "want": "{}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [{\"z z\": \"<", "want": "{'a': -0.5, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": 0,", "want": "{'a': 0}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \\u0001 \u65e5\u672c \u00ff\", \"b\": [\"\ud83d\ude00 \\\"q\\", "want": "{'a': 'back\\\\slash \\x01 \u65e5\u672c \u00ff', 'b': []}", "failed": false}
+{"text": "{\"a\": \"le <&> mome", "want": "{}", "failed": false}
+{"text": "{\"a\": fals", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\"[: [null, \"tab\\there\"]}", "want": "", "failed": true}
+{"text": "{\"a\": \"line\\nbreak ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"momentum \\u0001 tab\\there c\\u2029d\", \"b\":  \"<&> \\u00ff \\u00", "want": "{'a': 'momentum \\x01 tab\\there c\\u2029d'}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c c\u2029d \u00ff\", \"b\": [[], \"le", "want": "{'a': '\u65e5\u672c c\\u2029d \u00ff', 'b': [[]]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"a\\u2", "want": "{'a': {}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b \\u0001\", \"b\": [null, \"le\"]}", "want": "{'a': 'a\\u2028b \\x01', 'b': [None, 'le']}", "failed": false}
+{"text": "{\"a\": ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f\", \"b\": [\"e\\u0085f line\\nbreak back\\\\slash\", {\"a\": {\"\\u00e9\": \"line\\nb", "want": "{'a': 'e\\x85f', 'b': ['e\\x85f line\\nbreak back\\\\slash', {'a': {}}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"line\\nbreak <&> ", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": fal.se, \"b\": [{\"b\": \"\\u65e5\\u672c a\\u2028b line\\n", "want": "", "failed": true}
+{"text": "{\"a\": \"a\\u2028b <&> \\u00e9t\\u00", "want": "{}", "failed": false}
+{"text": "{\"a\": [1e+22], \"b\": [{}, \"<&> a\u2028b <&> a\u2028b\"]}", "want": "{'a': [1e+22], 'b': [{}, '<&> a\\u2028b <&> a\\u2028b']}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b \\u007f\", \"b\": [{", "want": "{'a': 'a\\u2028b \\x7f', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": false, \"b\": [{\"\u00e9\": \"e\u0085f back\\\\", "want": "{'a': False, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"\u00ff \u007f: mo", "want": "{}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \u00ff line\\nbreak\", \"b\": [{}NaN ", "want": "{'a': 'line\\nbreak \u00ff line\\nbreak', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [\"back\\\\sla", "want": "{'a': -0.5, 'b': []}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [{\"\\u00e9\": []}] \"a\\", "want": "{'a': -7, 'b': [{'\u00e9': []}]}", "failed": false}
+{"text": "{\"a\": [\"momen\\ud800tum c\u2029d momentum \u00ff\"], \"b\": [{\"z z\": ", "want": "", "failed": true}
+{"text": "{\"a\": [\"\\u20ac \\\"q\\\" \\u0001\", {\"\\u00e9\": \"e\\u0085f \\u00e9t\\u00e9 \\ud83d,ude00\"}], \"b\": [[], {\"a\": \"back\\\\", "want": "", "failed": true}
+{"text": "{\"a\": 3.14, \"b\": [[true]", "want": "{'a': 3.14, 'b': [[True]]}", "failed": false}
+{"text": "{\"a\": \"momentum tab\\there\", \"b\\ud800\": [\"a\\u2", "want": "", "failed": true}
+{"text": "{\"a\": {\"z ", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": 3.14, \"b\": [\"c\\u2029d \\u65e5\\u672c \\u00e9t\\u00e9\", \"tab\\there \\u007f \\u0001\"]}", "want": "{'a': 3.14, 'b': ['c\\u2029d \u65e5\u672c \u00e9t\u00e9', 'tab\\there \\x7f \\x01']}", "failed": false}
+{"text": "{\"a\": \"c\u2029d c\u2029d b.ck\\\\slash\", \"b\": [{\"\u00e9\": 3.14, \"run_id\": \"\ud83d\ude00 back\\\\slash\"}, [\"\u007f back\\\\slash a\u2028b \\\"q\\\"\", \"\u007f tab\\there\", {\"a\": 0, \"b\": \"tab\\there e\u0085f \\u0001 \ud83d\ude00\"}]]}", "want": "{'a': 'c\\u2029d c\\u2029d b.ck\\\\slash', 'b': [{'\u00e9': 3.14, 'run_id': '\ud83d\ude00 back\\\\slash'}, ['\\x7f back\\\\slash a\\u2028b \"q\"', '\\x7f tab\\there', {'a': 0, 'b': 'tab\\there e\\x85f \\x01 \ud83d\ude00'}]]}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [\"<&> c\\u2029d\", {\"b\": false, \"\\u00e9\": \"\\u0001 momentum a\\u202", "want": "{'a': -0.5, 'b': ['<&> c\\u2029d', {'b': False}]}", "failed": false}
+{"text": "{\"a\": {\"a\": \"\u65e5\u672c line\\nbreak <&> line\\nbreak\"}, \"b\": [\"e\u0085f tab\\there\", null]", "want": "{'a': {'a': '\u65e5\u672c line\\nbreak <&> line\\nbreak'}, 'b': ['e\\x85f tab\\there', None]}", "failed": false}
+{"text": "{\"a", "want": "{}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak\", \"b\": [\"c\\u2029d \\u0001\", \"\\u007f line\\nbreak\"]}", "want": "{'a': 'line\\nbreak', 'b': ['c\\u2029d \\x01', '\\x7f line\\nbreak']}", "failed": false}
+{"text": "{\"a\": \"tab\\there\", \"b\": [\"tab\\t", "want": "{'a': 'tab\\there', 'b': []}", "failed": false}
+{"text": "{\"a\": false, \"b\": [\"\u20ac\", \"\u20ac e", "want": "{'a': False, 'b': ['\u20ac']}", "failed": false}
+{"text": "{\"a\": \"le le le\": \"b\": [[\"\\u65e5\\u6", "want": "{'a': 'le le le'}", "failed": false}
+{"text": "{\"a\": 1.0, \"b\": [[\"\\u00e9t\\u00e9 momentum\", \"\\ud83d\\ude00 \\u0001 back\\\\slash\", []],", "want": "{'a': 1.0, 'b': [['\u00e9t\u00e9 momentum', '\ud83d\ude00 \\x01 back\\\\slash', []]]}", "failed": false}
+{"text": "{\"a\": {\"b\": \"momentum \u65e5\u672c e\u0085f\", \"run_id\": \"\\\"q\\\" \ud83d\ude00 <&> \u00e9t\u00e9\"}, \"b\": [[\"momentum back\\\\slash line\\nbreak\", {\"z z\": \"a\u2028b c\u2029d c\u2029d le\", \"a\": true}, [\"\ud83d\ude00 \\u0001 \u20ac\", null, 1.0]], \"line\\nbreak \u20ac", "want": "{'a': {'b': 'momentum \u65e5\u672c e\\x85f', 'run_id': '\"q\" \ud83d\ude00 <&> \u00e9t\u00e9'}, 'b': [['momentum back\\\\slash line\\nbreak', {'z z': 'a\\u2028b c\\u2029d c\\u2029d le', 'a': True}, ['\ud83d\ude00 \\x01 \u20ac', None, 1.0]]]}", "failed": false}
+{"text": "{\"a\": [\"c", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": true, \"b\": [", "want": "{'a': True, 'b': []}", "failed": false}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": false,", "want": "{'a': False}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [\"\\u65e5\\u672c \\u0001 \\u0001\", \"back\\\\sla", "want": "{'a': -0.5, 'b': ['\u65e5\u672c \\x01 \\x01']}", "failed": false}
+{"text": "{\"a\": \"momentum tab\\ther, \n\\\"q\\\" e\\u0085f\", \"b\": [\"\\u20ac \\u007f\", f", "want": "", "failed": true}
+{"text": "{\"a\": {\"b\": NaNnull}", "want": "{'a': {'b': nan}}", "failed": false}
+{"text": "{\"a\": {\"z z\"1 \"", "want": "", "failed": true}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": \"e\u0085f <&> <&> momentum\", \"b\"", "want": "{'a': 'e\\x85f <&> <&> momentum'}", "failed": false}
+{"text": "{\"a\": \"\u20ac \u00e9t\u00e9 \u007f momentum\", \"b\": [{", "want": "{'a': '\u20ac \u00e9t\u00e9 \\x7f momentum', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": {\"a\": [\"\\u007f le\", \"momentum \\\"q\\\" le\", \"a\\u2028b tab\\there\"], \"run_id\": {}", "want": "{'a': {'a': ['\\x7f le', 'momentum \"q\" le', 'a\\u2028b tab\\there'], 'run_id': {}}}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"\u00e9t\u00e9 line\\nbreak\", \"a\": 0}, \"b\": [{\"a\": \"tabNaN\\there e\u0085f \\\"q\\\"\", \"z z\": {\"b\": \"", "want": "{'a': {'run_id': '\u00e9t\u00e9 line\\nbreak', 'a': 0}, 'b': [{'a': 'tabNaN\\there e\\x85f \"q\"', 'z z': {}}]}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"line\\nbreak e\\u00", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": false, \"b\": [[], [{\"run_id\": \"le\", \"z z\": \"a\\u2028b <&> line\\nbreak\"}, false, {\"r", "want": "{'a': False, 'b': [[], [{'run_id': 'le', 'z z': 'a\\u2028b <&> line\\nbreak'}, False, {}]]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"a\u2028b a\u2028b \u65e5\u672c \u20ac\", \"a\": \"\u00ff c\u2029d \u007f\"}", "want": "{'a': {'run_id': 'a\\u2028b a\\u2028b \u65e5\u672c \u20ac', 'a': '\u00ff c\\u2029d \\x7f'}}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [\"back\\\\slash\", [[-7, \"\\ud8", "want": "{'a': -7, 'b': ['back\\\\slash', [[-7]]]}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\\u0001 \u00e9t\u00e9 c\u2029", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": \"le \\u007f\", \"b\": [{\"\\u00e9\": \"momentum e\\u0085f \\", "want": "{'a': 'le \\x7f', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"a\u2028b back\\\\slash\", \"b\": [{}, ", "want": "{'a': 'a\\u2028b back\\\\slash', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash c\u2029d <&>\", \"b\": [{\"a\": false, \"run_id\": 0}, \"\u00e9t\u00e9", "want": "{'a': 'back\\\\slash c\\u2029d <&>', 'b': [{'a': False, 'run_id': 0}]}", "failed": false}
+{"text": "{\"a\": \"le \\ud83d\\ude00 a\\u2028b \\ud83d\\ude00\", \"b\": [{}, 12345678901234567890]}", "want": "{'a': 'le \ud83d\ude00 a\\u2028b \ud83d\ude00', 'b': [{}, 12345678901234567890]}", "failed": false}
+{"text": "{\"a\": [\"c\\u2029d\"], \"b\": [\"", "want": "{'a': ['c\\u2029d'], 'b': []}", "failed": false}
+{"text": "{\"a\": \"c\\u2029d\", \"b\": [", "want": "{'a': 'c\\u2029d', 'b': []}", "failed": false}
+{"text": "{\"a\": [\"tab\\there \u00ff \u007f \u65e5\u672c\", [\"momentum e\u0085f <&>\", 0,", "want": "{'a': ['tab\\there \u00ff \\x7f \u65e5\u672c', ['momentum e\\x85f <&>', 0]]}", "failed": false}
+{"text": "{\"a\": \"\u00e9t\u00e9 \\\"q\\\"\", \"b\": [\"\\u0001 \u00e9t\u00e9\", nul", "want": "{'a': '\u00e9t\u00e9 \"q\"', 'b': ['\\x01 \u00e9t\u00e9']}", "failed": false}
+{"text": "{\"a\": {\"a\": null}, \"b\": [\"<&> le c\\u2029d", "want": "{'a': {'a': None}, 'b': []}", "failed": false}
+{"text": "{\"a\": -7, \"b\":", "want": "{'a': -7}", "failed": false}
+{"text": "{\"a\": {\"z z\": {\"z z\": 1e+22, \"run_id\": \"momentum back\\\\slash le\"}, \"\\u00e9\": \"a\\u2028b\", \"b\": \"c\\u2029d\"}, \"b\": [\"\\\"q\\\"\", \"\\u20ac \\u65e5\\u672c e\\u0085f \\\"q", "want": "{'a': {'z z': {'z z': 1e+22, 'run_id': 'momentum back\\\\slash le'}, '\u00e9': 'a\\u2028b', 'b': 'c\\u2029d'}, 'b': ['\"q\"']}", "failed": false}
+{"text": "{\"a\": ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"a\u2028b \u007f e\u0085f \ud83d\ude00\", \"b", "want": "{'a': 'a\\u2028b \\x7f e\\x85f \ud83d\ude00'}", "failed": false}
+{"text": "{\"a\": \"momentum \\u00ff \\u0001 <&>\", \"b\": [\"\\\"q\\\" \\\"", "want": "{'a': 'momentum \u00ff \\x01 <&>', 'b': []}", "failed": false}
+{"text": "{\"a\": {}, \"b\":NaN [\"\\u00ff\", [{}, \"", "want": "{'a': {}, 'b': nan}", "failed": false}
+{"text": "{\"a\": [{\"run_id\": \"\u007f \u007f\", \"z z\": 12345678901234567890}, {}, \"c\u2029d \u00e9t\u00e9 le le", "want": "{'a': [{'run_id': '\\x7f \\x7f', 'z z': 12345678901234567890}, {}]}", "failed": false}
+{"text": "{\"a\": \"momentum c\u2029d a\u2028b\", \"b\": [{\"run_id\": null, \"z z\": \"le e\u0085f \ud83d\ude00 line\\nbreak\", \"\u00e9\": {\"b\": \"<&> line\\nbreak\", \"\u00e9\": \"\u65e5\u672c momentum \ud83d\ude00 \\u0001\",\\ud800 \"z z\": false}}, \"\\\"q\\\"\"]}", "want": "", "failed": true}
+{"text": "{\"a\": [\"\\u20ac \\u007f\"], \"b\": [[false, \"line\\nbreak\", {\"a\": 1.0, \"\\u00e9\": \"back\\\\slash \\u65e5\\u672c line\\nbreak\"}], false]}", "want": "{'a': ['\u20ac \\x7f'], 'b': [[False, 'line\\nbreak', {'a': 1.0, '\u00e9': 'back\\\\slash \u65e5\u672c line\\nbreak'}], False]}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\"", "want": "{'a': 12345678901234567890}", "failed": false}
+{"text": "{\"a\": \"\\u", "want": "{}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash\", \"b\": [true, \"c\\u2029d\"]}", "want": "{'a': 'back\\\\slash', 'b': [True, 'c\\u2029d']}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash\", \"b\": [false, \"\\u007f", "want": "{'a': 'back\\\\slash', 'b': [False]}", "failed": false}
+{"text": "{\"a\": [], \"b\": ", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f e\\u0085f\", \"b\": [\"<&> a\\u2028b \\u007f tab\\t", "want": "{'a': 'e\\x85f e\\x85f', 'b': []}", "failed": false}
+{"text": "{\"a\": -0.5, \"b", "want": "{'a': -0.5}", "failed": false}
+{"text": "{\"a\":", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"b\": [\"c\\u2029d \\ud83d\\ude0", "want": "{'a': {'b': []}}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\\u00f", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": \"a\u2028b \\u0001 back\\\\slash\", \"", "want": "{'a': 'a\\u2028b \\x01 back\\\\slash'}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [\"line\\nbreak\", [\"\\u0001 \\u65e5\\u672c momentum", "want": "{'a': 1e+22, 'b': ['line\\nbreak', []]}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [\"tab\\there momentum \\u65e5\\u672c c\\u2029d\", [{\"z z\": ", "want": "{'a': -7, 'b': ['tab\\there momentum \u65e5\u672c c\\u2029d', [{}]]}", "failed": false}
+{"text": "{\"a\": true,  \"b\":", "want": "{'a': True}", "failed": false}
+{"text": "{\"a\": \"momentum \u007f <&>\", \"b\": [1e+22, ", "want": "{'a': 'momentum \\x7f <&>', 'b': [1e+22]}", "failed": false}
+{"text": "{\"a\": \"tab\\teer", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"momentu", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \u00ff \u00e9t", "want": "{}", "failed": false}
+{"text": "{\"a\": \"tab\\there\", \"b\": [true, [", "want": "{'a': 'tab\\there', 'b': [True, []]}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\"\", \"b\": [false, [null, \"c\\u2029d \\u00ff \\u0}0ff e\\u0085f\"]]}", "want": "", "failed": true}
+{"text": "{\"a\": 3.14, \"b\": [\"momentum back\\\\slash \\ud83d\\ude00\", \"\\u65e5\\u672c \\u00ff back\\\\slash \\u00e9t\\u00e9\"]}", "want": "{'a': 3.14, 'b': ['momentum back\\\\slash \ud83d\ude00', '\u65e5\u672c \u00ff back\\\\slash \u00e9t\u00e9']}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash\", \"b\": [\"c\u2029d\", {\"a\": \"le \ud83d\ude00 \u00ff\", \"\u00e9\":", "want": "{'a': 'back\\\\slash', 'b': ['c\\u2029d', {'a': 'le \ud83d\ude00 \u00ff'}]}", "failed": false}
+{"text": "{\"a\": \"\u007f tab\\there\", \"b\": [\"\u00ff back\\\\slash \u00e9", "want": "{'a': '\\x7f tab\\there', 'b': []}", "failed": false}
+{"text": "{\"a\": -0", "want": "{'a': 0}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"\\u20", "want": "{'a': {}, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"a\": \"\u20ac\"}, \"z ", "want": "{'a': {'run_id': {'a': '\u20ac'}}}", "failed": false}
+{"text": "{\"a\": 1", "want": "{'a': 1}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a : {}, \"b\"", "want": "", "failed": true}
+{"text": "{\"a\": [], \"b\": ", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": [{\"run_id\": \"<&>\", \"\\u00e9\": \"le \\u0001\"}], \"b\": [\"line\\nbreak \\u00e9t\\u00e9\", 0]}", "want": "{'a': [{'run_id': '<&>', '\u00e9': 'le \\x01'}], 'b': ['line\\nbreak \u00e9t\u00e9', 0]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [", "want": "{'a': [], 'b': []}", "failed": false}
+{"text": "{\"a\": \"le momentum e\\u0085f\", \"b\"", "want": "{'a': 'le momentum e\\x85f'}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"c\\u2029d \\u20ac \\u007f\", [\"\\u65e5\\u672c\"]]", "want": "{'a': [], 'b': ['c\\u2029d \u20ac \\x7f', ['\u65e5\u672c']]}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\"\", \"b\": [\"\u00ff \u20ac \u20ac\", {\"b\": 1.0}]", "want": "{'a': '\"q\"', 'b': ['\u00ff \u20ac \u20ac', {'b': 1.0}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": 1e+22, \"z z\": 12345678901234567890, \"b\": \"\\u00e9t\\u00e9 a\\u2028b c\\u2029d\"}, \"b\": [\"c", "want": "{'a': {'run_id': 1e+22, 'z z': 12345678901234567890, 'b': '\u00e9t\u00e9 a\\u2028b c\\u2029d'}, 'b': []}", "failed": false}
+{"text": "{\"a\": {},", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": \"\ud83d\ude00", "want": "{}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [true, [1e-07, \"\\\"q\\\" line\\nb", "want": "{'a': -0.5, 'b': [True, [1e-07]]}", "failed": false}
+{"text": "{\"a\": \"\nud83d\\ud", "want": "", "failed": true}
+{"text": "{\"a\": {\"\u00e9\": \"momentum\", \"b\": \"\u20ac line\\nbreak\", \"run_id\": \"\u00e9t\u00e9\"}, \"b\": [{}, [\"\\\"q\\\" \\\"q\\\" momentum back\\\\slash\"]]}", "want": "{'a': {'\u00e9': 'momentum', 'b': '\u20ac line\\nbreak', 'run_id': '\u00e9t\u00e9'}, 'b': [{}, ['\"q\" \"q\" momentum back\\\\slash']]}", "failed": false}
+{"text": "{\"a\": 0, \"b\": [{}, {\"\\u00e9\": [], \"run_id\": {\"\\u00e9\": null, \"run_id\": \"<&>\", \"b\": 0}, \"b\": \"le c\\u2029d momentum le\"}]}", "want": "{'a': 0, 'b': [{}, {'\u00e9': [], 'run_id': {'\u00e9': None, 'run_id': '<&>', 'b': 0}, 'b': 'le c\\u2029d momentum le'}]}", "failed": false}
+{"text": "{\"a\":", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"\\ub\": [\"line\\nbreak line\\nbre", "want": "", "failed": true}
+{"text": "{\"a\": \"\\u65ex\\u672c\", \"b\": [1e-07, \"\\u00ff \\u00e9t", "want": "", "failed": true}
+{"text": "{\"a\": false,", "want": "{'a': False}", "failed": false}
+{"text": "{\"a\": true, \"b\": [[\"back\\\\slash le\"], {\"b\": \"c\u2029", "want": "{'a': True, 'b': [['back\\\\slash le'], {}]}", "failed": false}
+{"text": "{\"a\": {\"z z\":", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": true, \"b\": [\"momentum \ud83d\ude00 a\u2028b\", \"back\\\\", "want": "{'a': True, 'b': ['momentum \ud83d\ude00 a\\u2028b']}", "failed": false}
+{"text": "}{\"a\": \"e\\u", "want": "", "failed": true}
+{"text": " {\"a\": \"\\u00ff \\u00ff tab\\there \\\"q\\\"\", \"b\": [\"c\\u2029d \\u00e9t\\u00e9 \\u65e5\\u672c\", [\"<&> c\\u2029d e\\u0085f\", {\"a\": \"line\\nbreak\"}, \"c\\u2029d a\\u2028b\"]]}", "want": "{'a': '\u00ff \u00ff tab\\there \"q\"', 'b': ['c\\u2029d \u00e9t\u00e9 \u65e5\u672c', ['<&> c\\u2029d e\\x85f', {'a': 'line\\nbreak'}, 'c\\u2029d a\\u2028b']]}", "failed": false}
+{"text": "{\"a\": -7, \"b\": ", "want": "{'a': -7}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"tab\\there momentum le \\u0001\"0] {\"run_id\": \"momentum \u00e9t\u00e9 ", "want": "{'a': None, 'b': ['tab\\there momentum le \\x01']}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\":", "want": "{'a': 1e+22}", "failed": false}
+{"text": "{\"a\": true, \"b\"{: [\"\u00ff ", "want": "", "failed": true}
+{"text": "{\"a\": \"<&> \\u20ac le back\\\\slash\", \"b\": [\"e\\u0085f c\\u2029d \\u20ac \\u0001\", 1.0]", "want": "{'a': '<&> \u20ac le back\\\\slash', 'b': ['e\\x85f c\\u2029d \u20ac \\x01', 1.0]}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\"\", \"b\": [\"a\u2028b \\\"q\\\" line\\nbreak \u007f\", \"\u00e9t\u00e9 \u65e5\u672c\"]}", "want": "{'a': '\"q\"', 'b': ['a\\u2028b \"q\" line\\nbreak \\x7f', '\u00e9t\u00e9 \u65e5\u672c']}", "failed": false}
+{"text": "{\"a\": [\"\\\"q\\\" \u00ff \ud83d\ude00\", \"\\\"q\\\" a\u2028b c\u2029d tab\\there\", \"\u20ac line\\nbreak <&> tab\\there\"], \"b\": [true, \"momentum <&> \\u0001 \u20ac\"]}", "want": "{'a': ['\"q\" \u00ff \ud83d\ude00', '\"q\" a\\u2028b c\\u2029d tab\\there', '\u20ac line\\nbreak <&> tab\\there'], 'b': [True, 'momentum <&> \\x01 \u20ac']}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [{}, [-0.5, \"line\\nbreak \\ud83d\\ude00 \\u0001 \\u00ff\"]]}", "want": "{'a': -7, 'b': [{}, [-0.5, 'line\\nbreak \ud83d\ude00 \\x01 \u00ff']]}", "failed": false}
+{"text": "{\"a\": \"\\u65e5\\u672c\", \"b\": [[[\"<&> \\u20ac \\u00ff c\\u2029d\", \"\\ud83d\\ude00 le\", -0.5], \"back\\\\slash line\\nbreak\", [\"back\\\\slash le momentum\", \"\\u007f le \\u0001 line\\nbreak\", false]], {\"b\": {\"\\u00e9\": \"\\\"q\\\" \\u007f \\ud83d\\ude00 \\\"q\\\"\", \"b\": null}, \"z z\": \"mo", "want": "{'a': '\u65e5\u672c', 'b': [[['<&> \u20ac \u00ff c\\u2029d', '\ud83d\ude00 le', -0.5], 'back\\\\slash line\\nbreak', ['back\\\\slash le momentum', '\\x7f le \\x01 line\\nbreak', False]], {'b': {'\u00e9': '\"q\" \\x7f \ud83d\ude00 \"q\"', 'b': None}}]}", "failed": false}
+{"text": "{\"a\": {\"a\": true}, \"b\": [", "want": "{'a': {'a': True}, 'b': []}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"momentum a\\u2028b back\\\\s", "want": "{'a': {}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"\u20ac momentum \u00ff\", \"b\": [[{", "want": "{'a': '\u20ac momentum \u00ff', 'b': [[{}]]}", "failed": false}
+{"text": "{\"a\": \"<&>\", \"b\": [", "want": "{'a': '<&>', 'b': []}", "failed": false}
+{"text": "{\"a\": \"tab\\there e\\u0085f <&>\", \"b\": [\"\\\"q\\\" \\u0001\", \"bac", "want": "{'a': 'tab\\there e\\x85f <&>', 'b': ['\"q\" \\x01']}", "failed": false}
+{"text": "{\"a\": \"\ud83d\ude00 tab\\there \\\"q\\\"\", \"", "want": "{'a': '\ud83d\ude00 tab\\there \"q\"'}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \\u00ff a\\u2028b\", \"b\": [[], \"<&> c\\u2029d", "want": "{'a': '\"q\" \u00ff a\\u2028b', 'b': [[]]}", "failed": false}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"z z\": -7,", "want": "{'a': {'z z': -7}}", "failed": false}
+{"text": "{\"a\": \"c\\u2029d \\u007f\", \"b\": [3.14, \"bac k\\\\slash tab\\there a\\u2028b \\u65e5\\u672c\"", "want": "{'a': 'c\\u2029d \\x7f', 'b': [3.14, 'bac k\\\\slash tab\\there a\\u2028b \u65e5\u672c']}", "failed": false}
+{"text": "{\"a", "want": "{}", "failed": false}
+{"text": "{\"a\": \"e\u0085f <&> \u00ff le\", \"b\": [\"le\", ", "want": "{'a': 'e\\x85f <&> \u00ff le', 'b': ['le']}", "failed": false}
+{"text": "{\"a\": []", "want": "{'a': []}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [{}, \"\\u65e5\\u672c tab\\there ", "want": "{'a': {}, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": [\"a\u2028b \u007f\"], \"b\": [{}, {\"z z\": \"c\u2029d tab\\there \\\"q\\\" ", "want": "{'a': ['a\\u2028b \\x7f'], 'b': [{}, {}]}", "failed": false}
+{"text": "{\"a\"\": \"\\u65e5\\u672c\", \"", "want": "", "failed": true}
+{"text": "{\"a\": [], \"b\": [\"tab", "want": "{'a': [], 'b': []}", "failed": false}
+{"text": "{\"a\": true, \"b\": [{\"run_id\": 1\n+22", "want": "{'a': True, 'b': [{'run_id': 1}]}", "failed": false}
+{"text": "{\"a\": \"\\u65e5\\u672c\", \"b\": [\"\\u00e9t\\u00e9 \\u20", "want": "{'a': '\u65e5\u672c', 'b': []}", "failed": false}
+{"text": "{\"a\": 0, \"b\": [\"a\u2028b\", \"e\u0085f\"]}", "want": "{'a': 0, 'b': ['a\\u2028b', 'e\\x85f']}", "failed": false}
+{"text": "{\"a\": {\"\\u00e9\": \"\\u00ff \\u65e5\\u672c \\u20ac\", \"z z\": {\"run_id\": -0.5, \"z z\": false, \"b\": 12345678901234567890}}, \"b\": [\"le\", \"\\u00ff\"]}", "want": "{'a': {'\u00e9': '\u00ff \u65e5\u672c \u20ac', 'z z': {'run_id': -0.5, 'z z': False, 'b': 12345678901234567890}}, 'b': ['le', '\u00ff']}", "failed": false}
+{"text": "{\"a\": \"momentum back\\\\slash \u65e5\u672c\", \"b\": [1.0, \"\ud83d\ude00\"]}", "want": "{'a': 'momentum back\\\\slash \u65e5\u672c', 'b': [1.0, '\ud83d\ude00']}", "failed": false}
+{"text": "{\"a\": {},,\"b", "want": "", "failed": true}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": null, \"b\": [1e-", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"\\u00e9\": 123456789012345678", "want": "{'a': {'\u00e9': 123456789012345678}}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"momentum line\\nbreak \u00e9t\u00e9 \ud83d\ude00\",", "want": "{'a': None, 'b': ['momentum line\\nbreak \u00e9t\u00e9 \ud83d\ude00']}", "failed": false}
+{"text": "{\"a\": {\"z z\": [false, \"a\\u", "want": "{'a': {'z z': [False]}}", "failed": false}
+{"text": "{\"a\": {\"b\": false}\n \"b\": [[[\"line\\nbreak \\u0", "want": "{'a': {'b': False}}", "failed": false}
+{"text": "{\"a\": {\"b\": {\"b\": true}}, \"b\": [[\"momentum a\u2028b\"], 1.0]}", "want": "{'a': {'b': {'b': True}}, 'b': [['momentum a\\u2028b'], 1.0]}", "failed": false}
+{"text": "{\"a\": \"c\\u2029d back\\\\slash \\u65e5\\u", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u00ff e\u0085f back\\\\slash\", \"b\": [1e+22, {}]", "want": "{'a': '\u00ff e\\x85f back\\\\slash', 'b': [1e+22, {}]}", "failed": false}
+{"text": "{\"a\": false, \"b\": [\"e\u0085f le <&> <&>\", {\"\u00e9", "want": "{'a': False, 'b': ['e\\x85f le <&> <&>', {}]}", "failed": false}
+{"text": "{\"a\": \"c\\u2029d \\u20ac le \\u20ac\", \"b\": [{\"z z\": {\"run_id\": \"\\u00e9t\\u00e9 le\", \"z z\": \"lin", "want": "{'a': 'c\\u2029d \u20ac le \u20ac', 'b': [{'z z': {'run_id': '\u00e9t\u00e9 le'}}]}", "failed": false}
+{"text": "{\"a\": \"<&> \u007f \u65e5\u672c\", \"b\": [\"e\u0085f\", \"tab\\there\"]}", "want": "{'a': '<&> \\x7f \u65e5\u672c', 'b': ['e\\x85f', 'tab\\there']}", "failed": false}
+{"text": "{\"a\": false, \"b\": [\"tab\\there e\u0085f tab", "want": "{'a': False, 'b': []}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [{\"z z\": null}, \"\\u20ac \\ud83d", "want": "{'a': {}, 'b': [{'z z': None}]}", "failed": false}
+{"text": "{\"a\": {\"b\": {\"run_id\": null, \"b\": \"line\\nbreak momentum \\u00e9t\\u00e9 c\\u2029d\"}}, \"b\": [-7, {\"\\u00e9\": \"<&> \\u00ff\", \"b\": \"\\ud83d\\ude00 \\\"q\\\"x tab\\there\"}]}", "want": "{'a': {'b': {'run_id': None, 'b': 'line\\nbreak momentum \u00e9t\u00e9 c\\u2029d'}}, 'b': [-7, {'\u00e9': '<&> \u00ff', 'b': '\ud83d\ude00 \"q\"x tab\\there'}]}", "failed": false}
+{"text": "{\"{", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"\u00e9\": \"\u00e9t\u00e9 momentum back\\\\slash line\\nbreak\", \"a\": \"c\u2029d c\u2029d\"}, \"b\": [\"\\\"q\\\"\", \"\u00ff line\\nbreak \u20ac a\u2028b\"]}", "want": "{'a': {'\u00e9': '\u00e9t\u00e9 momentum back\\\\slash line\\nbreak', 'a': 'c\\u2029d c\\u2029d'}, 'b': ['\"q\"', '\u00ff line\\nbreak \u20ac a\\u2028b']}", "failed": false}
+{"text": "{\"a\": \"tab\\there \\u65e5\\u672c tab\\there\", \"b\": [[\"le\"], \"\\ud83", "want": "{'a': 'tab\\there \u65e5\u672c tab\\there', 'b': [['le']]}", "failed": false}
+{"text": "{\"a\": \"momentum e\\u0085f back\\\\slash\", ", "want": "{'a': 'momentum e\\x85f back\\\\slash'}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"line\\nbreak e\u0085f <&>\"}, \"b\": [{\"a\": \"c\u2029d line\\nbreak back\\\\slash a\u2028b\", \"z z\": \"\u00ff\"}, \"\u65e5\u672c a\u2028b line\\nbreak back\\\\slash\"]}", "want": "{'a': {'z z': 'line\\nbreak e\\x85f <&>'}, 'b': [{'a': 'c\\u2029d line\\nbreak back\\\\slash a\\u2028b', 'z z': '\u00ff'}, '\u65e5\u672c a\\u2028b line\\nbreak back\\\\slash']}", "failed": false}
+{"text": "{\"a\": \"\u20ac c\u2029d momen", "want": "{}", "failed": false}
+{"text": "{\"a\": {},", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": 123456789}1234", "want": "{'a': 123456789}", "failed": false}
+{"text": "{\"a", "want": "{}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"<&> a\u2028b\", \"moment", "want": "{'a': None, 'b': ['<&> a\\u2028b']}", "failed": false}
+{"text": "{\"a\": \"\\u00e9t\\u00e9 momentum \\u007f \\u00e9t\\u00e9\", \"b\": [{", "want": "{'a': '\u00e9t\u00e9 momentum \\x7f \u00e9t\u00e9', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": 1.0, \"b\": [{}, -", "want": "{'a': 1.0, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": {\"a\": 3.14, \"\u00e9\": true", "want": "{'a': {'a': 3.14, '\u00e9': True}}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c back\\\\slash\", ]b\": [{\"\u00e9\": \"\u007f\"}, \"\u20ac \u00ff", "want": "", "failed": true}
+{"text": "{\"a\": [[true, \"\\u0[001 a", "want": "", "failed": true}
+{"text": "{\"a\": {\"run_id\": {}, \"\u00e9\": {}}, \"b\": [{\"z z\": null, \"run_id\": -Infinity0.5}, \"\u65e5\u672c \u65e5\u672c\"]}", "want": "{'a': {'run_id': {}, '\u00e9': {}}, 'b': [{'z z': None, 'run_id': -inf}]}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": \"le momentum \u00e9}t", "want": "{}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": true, \"b", "want": "{'a': True}", "failed": false}
+{"text": "{\"a\": 12345678901234567890Infinity \"b\": [-7, \"c\u2029d a\u2028b \u00ff\"]", "want": "{'a': 12345678901234567890}", "failed": false}
+{"text": "{\"a\": \"\\\"", "want": "{}", "failed": false}
+{"text": "{\"a\": true, \"b\": [[\"\\u007f \\u0001 \\u007", "want": "{'a': True, 'b': [[]]}", "failed": false}
+{"text": "{\"a\": \"\\u65e5\\u672c e\\u0085f\", \"b\": [[\"\\u0001 e\\u0085f\", null, [\"\\\"q\\\"\"]], {\"run_id\": [\"\\\"q\\\" tab\\there a\\u2028b\"]}", "want": "{'a': '\u65e5\u672c e\\x85f', 'b': [['\\x01 e\\x85f', None, ['\"q\"']], {'run_id': ['\"q\" tab\\there a\\u2028b']}]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [", "want": "{'a': {}, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"{\\u2028b tab\\there \\u007f le\"}, \"b\": [\"back\\\\slash momentum tab\\there \\u00e9t\\u00e9\", \"c\\u2029d\"]}", "want": "{'a': {'run_id': '{\\u2028b tab\\there \\x7f le'}, 'b': ['back\\\\slash momentum tab\\there \u00e9t\u00e9', 'c\\u2029d']}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b\"", "want": "{'a': 'a\\u2028b'}", "failed": false}
+{"text": "{\"a\": null, ", "want": "{'a': None}", "failed": false}
+{"text": "{\"a\": \"\\u00ff le\", \"b\": [3.14, {\"z z\": \"line\\", "want": "{'a': '\u00ff le', 'b': [3.14, {}]}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [\"\\u00e9t\\u00e9 line\\nbreak\", \"\\u0001", "want": "{'a': 1e+22, 'b': ['\u00e9t\u00e9 line\\nbreak']}", "failed": false}
+{"text": "{\"a\": \"c\u2029d ", "want": "{}", "failed": false}
+{"text": "{\"]\":", "want": "{}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [\"line\\nbreak ", "want": "{'a': -0.5, 'b': []}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"le\", \"moment", "want": "{'a': None, 'b': ['le']}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"line\\nbr", "want": "{'a': {}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"c\u2029d e\u0085f\", \"b\": [[], \"\u007f \u007f\"]}", "want": "{'a': 'c\\u2029d e\\x85f', 'b': [[], '\\x7f \\x7f']}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \\ud83d\\ude00 \\u00ff t\\ub\\there\", \"", "want": "", "failed": true}
+{"text": "\\\"a\":", "want": "", "failed": true}
+{"text": "{\"a\": 1e+22, \"b\": [{\"b\": true}, \"back\\\\slash \u20ac\"]}", "want": "{'a': 1e+22, 'b': [{'b': True}, 'back\\\\slash \u20ac']}", "failed": false}
+{"text": "{\"a\": false, \"b\": ", "want": "{'a': False}", "failed": false}
+{"text": "{\"a\": \"a\u2028b back\\\\slash \u007f ", "want": "{}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"Infinitya\u2028b c\u2029d \u00ff back\\\\slash\", {}]}", "want": "{'a': {}, 'b': ['Infinitya\\u2028b c\\u2029d \u00ff back\\\\slash', {}]}", "failed": false}
+{"text": "{\"a\": true, \"b\": [\"\\ud83d\\u", "want": "{'a': True, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"run_id\": tru", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": {\"\\\"q\\\" a\\u2028b back\\\\slash\", \"", "want": "", "failed": true}
+{"text": "{\"a\": [}], \"b\": ", "want": "", "failed": true}
+{"text": "\\u{\"a\":", "want": "", "failed": true}
+{"text": "{\"a\": null, \"b\": [\"\u65e5\u672c back\\\\sla", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"b\": {}}, \"b\": [-7, \"e\u0085f \u00ff \\\"q\\\" \u00ff\"]}", "want": "{'a': {'b': {}}, 'b': [-7, 'e\\x85f \u00ff \"q\" \u00ff']}", "failed": false}
+{"text": "{\"a\": [1.0, [\"a\u2028b \u007f momentum \\\"q\\\"\", null, null], \"momentum back\\\\slash\"], \"b\"", "want": "{'a': [1.0, ['a\\u2028b \\x7f momentum \"q\"', None, None], 'momentum back\\\\slash']}", "failed": false}
+{"text": "{\"a\":", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" a\u2028b line", "want": "{}", "failed": false}
+{"text": " \"a\": [{\"\u00e9\": null}, \"le \u00ff momentum \u00e9t\u00e9\"], \"", "want": "'a'", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \u65e5\u672c\", \"b\": [\"\u65e5\u672c <&>\", ", "want": "{'a': 'back\\\\slash \u65e5\u672c', 'b': ['\u65e5\u672c <&>']}", "failed": false}
+{"text": "{\".a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c \u20ac\"", "want": "{'a': '\u65e5\u672c \u20ac'}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {}, \"a\": {\"\\u00e9\": \"\\u00e9t\\u00e9 e\\u0085f e\\u0085f\", \"b\": \"\\u20ac momentum line\\nbreak \\u00e9t\\u00e9\", \"a\": \"momentum \\u00e9t\\u00e9 \\\"", "want": "{'a': {'run_id': {}, 'a': {'\u00e9': '\u00e9t\u00e9 e\\x85f e\\x85f', 'b': '\u20ac momentum line\\nbreak \u00e9t\u00e9'}}}", "failed": false}
+{"text": "{\"a\": \"\\u0001 le\", \"b", "want": "{'a': '\\x01 le'}", "failed": false}
+{"text": "\\u{\"a\": \"tab\\there ", "want": "", "failed": true}
+{"text": "{\"a\": -7, \"b\": [\"\\u20ac e\\u0085f\", \"<&> \\ud83d\\ude00 \\u00e9t\\u00e9\"]}", "want": "{'a': -7, 'b': ['\u20ac e\\x85f', '<&> \ud83d\ude00 \u00e9t\u00e9']}", "failed": false}
+{"text": "{\"a\": \"\\u007f\", \"b\": [[null, {\"a\": \"\\u007f \\u65e5\\u672c mom", "want": "{'a': '\\x7f', 'b': [[None, {}]]}", "failed": false}
+{"text": "{\"a\": {\"a\": {\"a\": \"<&> \\u0001\"}}, \"b\": [\"line\\nbreak\", [\"\u65e5\u672c\", \"line\\nbreak\", \"\u00e9t\u00e9", "want": "{'a': {'a': {'a': '<&> \\x01'}}, 'b': ['line\\nbreak', ['\u65e5\u672c', 'line\\nbreak']]}", "failed": false}
+{"text": "{\"a\": \"\\u00ff \\u0001 \\ud83d\\ude00\", \"b\": [{\"run_id\": {\"z z\": \"e\\u0085f\"}, \"a\": \"\\u00e9t\\u00e9 c\\u2029d \\u00e9t\\u00e9 \\ud83d\\ude00\"}, \"\\u00ff <&>\"", "want": "{'a': '\u00ff \\x01 \ud83d\ude00', 'b': [{'run_id': {'z z': 'e\\x85f'}, 'a': '\u00e9t\u00e9 c\\u2029d \u00e9t\u00e9 \ud83d\ude00'}, '\u00ff <&>']}", "failed": false}
+{"text": "{\"a\": \"<&> <&>\", \"b\": [\"", "want": "{'a': '<&> <&>', 'b': []}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\u007f c\u2029d", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\": [{\"z z\\\": {\"b\": \"tab\\there \\ud83d\\ude00 \\u65e5\\u672c\"}, \"run_id\": \"tab\\there\", \"\\u00e9\": null}, \"l", "want": "", "failed": true}
+{"text": ",{\"a\": \"<&> \\\"q\\\"", "want": "", "failed": true}
+{"text": "{\"a\": [{\"b\": -7, \"a\": \"tab\\th", "want": "{'a': [{'b': -7}]}", "failed": false}
+{"text": "{\"a\": 0, \"b\":", "want": "{'a': 0}", "failed": false}
+{"text": "{\"a\": [true, [\"back\\\\slash tab\\there le \u007f\", \"a\u2028b \u00e9t\u00e9 \u20ac\", \"line\\n", "want": "{'a': [True, ['back\\\\slash tab\\there le \\x7f', 'a\\u2028b \u00e9t\u00e9 \u20ac']]}", "failed": false}
+{"text": "{\"a\": \"\\u0001\", \"b\": [\"t", "want": "{'a': '\\x01', 'b': []}", "failed": false}
+{"text": "{\"a\": {\"\\u00e9\": {\"z z\": 0alse, \"b\": \"a\\u2028b e\\u0085", "want": "{'a': {'\u00e9': {'z z': 0}}}", "failed": false}
+{"text": "{\"a\": [\"le \u00e9t\u00e9 momentum\", \"e\u0085f a\u2028b back\\\\slash le\", {\"\u00e9\": \"\u00ff back\\\\slash c\u2029d \\\"q\\\"\", \"b\": \"\u00ff \u00e9t\u00e9", "want": "{'a': ['le \u00e9t\u00e9 momentum', 'e\\x85f a\\u2028b back\\\\slash le', {'\u00e9': '\u00ff back\\\\slash c\\u2029d \"q\"'}]}", "failed": false}
+{"text": "{\"a\": {\"b\": \"\\\"q\\\" le \\u0001 \\ud83d\\ude00\", \"\\u00e9\": {\"a\": -0.5, \"b\": \"tab\\there \\u00e9t\\u00e9\", \"run_id\": \"\\u00e9t\\u00e9 \\u00e9t\\u00e9\"}, \"run_id\": \"\\u0001\"}, \"b\": [{\"run_id\": \"tab\\there \\\"q\\\" \\u007f back\\\\slash\", \"b\": \"tab\\there\", \"\\u00e9\": {\"z z\": 0, \"b\": \"\\\"q\\\" \\u65e5\\u672c\"}}, \"\\ud83d\\ude00 \\u65e5\\u672c \\u65e5\\u672c", "want": "{'a': {'b': '\"q\" le \\x01 \ud83d\ude00', '\u00e9': {'a': -0.5, 'b': 'tab\\there \u00e9t\u00e9', 'run_id': '\u00e9t\u00e9 \u00e9t\u00e9'}, 'run_id': '\\x01'}, 'b': [{'run_id': 'tab\\there \"q\" \\x7f back\\\\slash', 'b': 'tab\\there', '\u00e9': {'z z': 0, 'b': '\"q\" \u65e5\u672c'}}]}", "failed": false}
+{"text": "{\"a\": []x \"b\": [\"\\\"q\\\" momentum \u65e5\u672c \u20ac\", -7]}", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"tab\\there\", [-7]", "want": "{'a': [], 'b': ['tab\\there', [-7]]}", "failed": false}
+{"text": "{\"a\": 3.", "want": "{}", "failed": false}
+{"text": "{\"a\": \"tab\\thexe \u20ac \u00e9t\u00e9 \\\"q\\\"\", \"b\": [{\"z z\": \"\u00ff back\\\\slash\", \"b\": [\"\u00ff \u00ff \u20ac \u65e5\u672c\", \"tab\\there a\u2028b\", \"back\\\\slash c\u2029d\"]}, \"<&> a\u2028b a\u2028b \u00ff\"]}", "want": "{'a': 'tab\\thexe \u20ac \u00e9t\u00e9 \"q\"', 'b': [{'z z': '\u00ff back\\\\slash', 'b': ['\u00ff \u00ff \u20ac \u65e5\u672c', 'tab\\there a\\u2028b', 'back\\\\slash c\\u2029d']}, '<&> a\\u2028b a\\u2028b \u00ff']}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"le\"", "want": "{'a': None, 'b': ['le']}", "failed": false}
+{"text": "{\"a\": \"c\u2029d tab\\there\", \"b\": [{\"b\": {\"run_id\": \"\u20ac\"}}, \"\ud83d\ude00 momen", "want": "{'a': 'c\\u2029d tab\\there', 'b': [{'b': {'run_id': '\u20ac'}}]}", "failed": false}
+{"text": "{\"a\": 1\".0,", "want": "{'a': 1}", "failed": false}
+{"text": "{\"a\": false, \"b\": [[\"c\\u2029d\", {\"\\u00e9\": \"a\\u202,8b\", \"run_id\": \"a\\u2028b \\u65e5\\u672c \\u007f\"}, {\"z z\": \"\\u20ac le line\\nbreak c\\u2029d\", \"\\u00e9\": true}], [true, \"\\u", "want": "", "failed": true}
+{"text": "{\"a\": null, \"b\": [\"<&> line\\nb", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"a\"-: -", "want": "", "failed": true}
+{"text": "{\"a\": {}, \"b\": [{\"b\": {\"a\": 0}}, {\"b\": \"e\u0085f <&> back\\\\slash", "want": "{'a': {}, 'b': [{'b': {'a': 0}}, {}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"b\": \"", "want": "{'a': {'run_id': {}}}", "failed": false}
+{"text": "{\"a\": \"\\u00e9t\\", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"a\": [\"\\u007f a\\u2028b\", \"\\u0001 c\\u2029d\"]}, \"b\": [\"<&>\", {\"run_id\": {\"z z\": \"c\\u2029d line\\nbreak \\u007", "want": "{'a': {'a': ['\\x7f a\\u2028b', '\\x01 c\\u2029d']}, 'b': ['<&>', {'run_id': {}}]}", "failed": false}
+{"text": "{\"a\": {}, ", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c momentum c\u2029d\", \"b\": [{\"b\": {\"run", "want": "{'a': '\u65e5\u672c momentum c\\u2029d', 'b': [{'b': {}}]}", "failed": false}
+{"text": "{\"a\": 1e-07, \"b\": [\"\\\"q\\\" \\u0001\", \"back\\\\slash c\u2029d", "want": "{'a': 1e-07, 'b': ['\"q\" \\x01']}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\"\", .\"b\": [\"\\u00e9t\\u00e9\", \"", "want": "", "failed": true}
+{"text": "{\"a\": \"\\u00ff", "want": "{}", "failed": false}
+{"text": "{\"a\": [[\"<", "want": "{'a': [[]]}", "failed": false}
+{"text": "{\"a\": ", "want": "{}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [\"\\u00e9t\\u00e9 \\u20ac\", {\"z z\": [null]}]}", "want": "{'a': 1e+22, 'b': ['\u00e9t\u00e9 \u20ac', {'z z': [None]}]}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"e\\u0085f\", \"b\": \"\\ud83d\\ude00 a\\u2028b\", \"run_id\": \"a\\u2028b \\u20ac \\u00ff \\u007f\"}, \"b\": [{\"z z\": \"\\u00ff\"}, \"\\ud83d\\ude00 ba", "want": "{'a': {'z z': 'e\\x85f', 'b': '\ud83d\ude00 a\\u2028b', 'run_id': 'a\\u2028b \u20ac \u00ff \\x7f'}, 'b': [{'z z': '\u00ff'}]}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f line\\nbreak \\u20ac\", \"b\": [1e-07, \"\\\"q\\\" c\\u2029d\"]}", "want": "{'a': 'e\\x85f line\\nbreak \u20ac', 'b': [1e-07, '\"q\" c\\u2029d']}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\": [\"momentum le c\\u2029d\", nul", "want": "{'a': 12345678901234567890, 'b': ['momentum le c\\u2029d']}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b\", \"b\": [{", "want": "{'a': 'a\\u2028b', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": {}, \"b\":\\u [\"\\u00ff", "want": "", "failed": true}
+{"text": "{\"a\": -0.5, \"b\": [\"tab\\there line\\nbreak ", "want": "{'a': -0.5, 'b': []}", "failed": false}
+{"text": "{\"a\": {\"z z\": [-0.5, \"back\\\\slash \\\"q\\\" \u00ff momentum\"]}, \"b\": [\"e\u0085f\", []]}", "want": "{'a': {'z z': [-0.5, 'back\\\\slash \"q\" \u00ff momentum']}, 'b': ['e\\x85f', []]}", "failed": false}
+{"text": "{\"a\": \"a\\u\u2028b <&> a\u2028b line\\nbreak\"", "want": "", "failed": true}
+{"text": "{\"a\": -0.5, \"b\": [{\"z z\": [1e-07]}, \"\\\"q\\\" \\u00e9t\\u00e9 a\\u2028b \\u65e5\\u672c", "want": "{'a': -0.5, 'b': [{'z z': [1e-07]}]}", "failed": false}
+{"text": "{\"a\": 0, \"b\": [\"lineNaN\\nbreak <&>\", \"e\u0085f\"]}", "want": "{'a': 0, 'b': ['lineNaN\\nbreak <&>', 'e\\x85f']}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" back\\\\slash\", \"b\": [\"e\u0085f \u007f \\u0001", "want": "{'a': '\"q\" back\\\\slash', 'b': []}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [\"l", "want": "{'a': 1e+22, 'b': []}", "failed": false}
+{"text": "{\"a\": \"\u007f \u00ff <&> tab\\there\", \"b\": [[\"line\\nbreak back\\\\s", "want": "{'a': '\\x7f \u00ff <&> tab\\there', 'b': [[]]}", "failed": false}
+{"text": "{\"a\": true, \"b\": [{\"b\": \"\\u0001 \u65e5\u672c\", \"a\": [null, \"le \ud83d\ude00 \\u0001\"]}, 3.14]}", "want": "{'a': True, 'b': [{'b': '\\x01 \u65e5\u672c', 'a': [None, 'le \ud83d\ude00 \\x01']}, 3.14]}", "failed": false}
+{"text": "{\"a\": \"<&>\", \"b\": [\"<&> tab\\there tab\\ther", "want": "{'a': '<&>', 'b': []}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \u007f \u65e5", "want": "{}", "failed": false}
+{"text": "{\"a\": {", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\u007f \\\"q\\\" le\",", "want": "{'a': None, 'b': ['\\x7f \"q\" le']}", "failed": false}
+{"text": "Infinity{\"a\": ", "want": "inf", "failed": false}
+{"text": "{\"]\"", "want": "{}", "failed": false}
+{"text": "\\u{\"a\"", "want": "", "failed": true}
+{"text": "{\"a\": \"\u00ff \u00ff back\\\\slash\", \"b\": [\"le back\\\\sla", "want": "{'a': '\u00ff \u00ff back\\\\slash', 'b': []}", "failed": false}
+{"text": "{\"a\": [\"\u00ff c\u2029d momentum\", {\"z z\": \"e\u0085f\", \"b\": \"<&> e\u0085f c\u2029d\"}, {\"a\": \"\\\"q\\\" line\\nbr", "want": "{'a': ['\u00ff c\\u2029d momentum', {'z z': 'e\\x85f', 'b': '<&> e\\x85f c\\u2029d'}, {}]}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash e\u0085f\"-, \"b\": [3.14,", "want": "{'a': 'back\\\\slash e\\x85f'}", "failed": false}
+{"text": "{\"a\": [], \"b\": [true, \"momentum <&> \\u20ac \\", "want": "{'a': [], 'b': [True]}", "failed": false}
+{"text": "{\"a\": \"<&>\", \"b\": [{\"a\": ", "want": "{'a': '<&>', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"tab\\there momentum\", \"b\": [\"\\u000", "want": "{'a': 'tab\\there momentum', 'b': []}", "failed": false}
+{"text": "{\"a\": \"\\ud83d\\ude00 back\\\\slash momentum\", \"b\": [\"back\\\\slash e\\u00", "want": "{'a': '\ud83d\ude00 back\\\\slash momentum', 'b': []}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [[\"a\u2028}b back\\\\slash back\\", "want": "{'a': -7, 'b': [[]]}", "failed": false}
+{"text": "{\"a\": \"\\u20ac\", \"b\": [[[true, \"<&>\"]], {\"\\u00e9\": \"\\u0001 \\ud83d\\ude00 \\u007f e\\u0085f\", \"z z\": \"tab\\", "want": "{'a': '\u20ac', 'b': [[[True, '<&>']], {'\u00e9': '\\x01 \ud83d\ude00 \\x7f e\\x85f'}]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"\\u0001\", true]", "want": "{'a': [], 'b': ['\\x01', True]}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash \\u20ac <&> \\\"q\\\"\", \"b\": [{\"run_id\": true, \"0z z\": \"\\u00e9t\\u00e9\", \"a\": {\"b\": 3.14, \"a\": \"\\\"q\\\" \\u65e5\\u672c momentum tab\\there\", \"z z\": \"line\\nbrea", "want": "{'a': 'back\\\\slash \u20ac <&> \"q\"', 'b': [{'run_id': True, '0z z': '\u00e9t\u00e9', 'a': {'b': 3.14, 'a': '\"q\" \u65e5\u672c momentum tab\\there'}}]}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f\", \"b\": [", "want": "{'a': 'e\\x85f', 'b': []}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \u20ac\", \"b\": [false, {\"a\": {\"b\": 123456789012", "want": "{'a': 'line\\nbreak \u20ac', 'b': [False, {'a': {'b': 123456789012}}]}", "failed": false}
+{"text": "{\"a\": false, ", "want": "{'a': False}", "failed": false}
+{"text": "{\"a\": \"\u00e9t\u00e9\", \"b\": [\"a\u2028", "want": "{'a': '\u00e9t\u00e9', 'b': []}", "failed": false}
+{"text": "{\"a\": \"\u00ff\", \"b\": [[], \"line\\nbre", "want": "{'a': '\u00ff', 'b': [[]]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"momentum le \\u00e9t\\u00e9\", true]}", "want": "{'a': [], 'b': ['momentum le \u00e9t\u00e9', True]}", "failed": false}
+{"text": "{\"a\": 1e-07, \"b\": ", "want": "{'a': 1e-07}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b momentum \\u00e9t\\u00e9\", \"b\": [\"line\\nbreak\", {\"a\": \"le \\u0001 c\\u2029d \\u65e5\\u67", "want": "{'a': 'a\\u2028b momentum \u00e9t\u00e9', 'b': ['line\\nbreak', {}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": true, \"z z\": []}, \"b\": ", "want": "{'a': {'run_id': True, 'z z': []}}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \\u00ff \\u00e9t\\u00e9 \\\"q\\\"\", \"b\": [", "want": "{'a': 'line\\nbreak \u00ff \u00e9t\u00e9 \"q\"', 'b': []}", "failed": false}
+{"text": "{\"a\": false, \"b\": [\"line\\nbreak \u00e9t\u00e9\", \"\u007f \u65e5\u672c \u007f \u65e5\u672c\"]}", "want": "{'a': False, 'b': ['line\\nbreak \u00e9t\u00e9', '\\x7f \u65e5\u672c \\x7f \u65e5\u672c']}", "failed": false}
+{"text": "{\"a\": -7, \"b\": [[\"c\u2029d ", "want": "{'a': -7, 'b': [[]]}", "failed": false}
+{"text": "{\"a\": 3.14, \"b\": [null, \"", "want": "{'a': 3.14, 'b': [None]}", "failed": false}
+{"text": "{\"a\": \"momentum momentum \\ud83d\\ude0", "want": "{}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": \"<&> \\u007f mo", "want": "{}", "failed": false}
+{"text": "{\"a\": xfalse, \"b\": [1.0, \"e", "want": "", "failed": true}
+{"text": "{\"a\": {\"\u00e9\": {\"run_id\": \"back\\\\slash \\u0001 \\u0001\", \"\u00e9\": \"\u00ff\"}}, \",\":", "want": "{'a': {'\u00e9': {'run_id': 'back\\\\slash \\x01 \\x01', '\u00e9': '\u00ff'}}}", "failed": false}
+{"text": "{\".a\": true, \"b\": [{\"a\": true}, ", "want": "{'.a': True, 'b': [{'a': True}]}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \\u0001 \\ud83", "want": "{}", "failed": false}
+{"text": "{\"a\": \"<&>\", \"b\": [false, -0.", "want": "{'a': '<&>', 'b': [False]}", "failed": false}
+{"text": "{\"a\": 1234567890123", "want": "{'a': 1234567890123}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"e\u0085f a\u2028b a\u2028b line\\nbreak\"}, \"b\": [\"\u00ff \ud83d\ude00\", {\"z z\": null}]}", "want": "{'a': {'z z': 'e\\x85f a\\u2028b a\\u2028b line\\nbreak'}, 'b': ['\u00ff \ud83d\ude00', {'z z': None}]}", "failed": false}
+{"text": "{\"a\": [[0, 1.0, \"c\u2029d \u00ff \\\"q\\\"", "want": "{'a': [[0, 1.0]]}", "failed": false}
+{"text": "{\"a\": \"tab\\there\", \"b\"", "want": "{'a': 'tab\\there'}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" <&> \\u20ac c\\u2029d\",} \"b\": [\"\\u007f tab\\there a\\u2028b\", {\"z z\": [], \"run_id\": \"\\u65e5\\u672c line\\nbreak \\u65e5\\u6", "want": "", "failed": true}
+{"text": "{\"a\": false, \"b\": [[\"\\\"q\\\" back\\\\slash \\u00e9t\\u00e9\", \"e\\u0085f c\\u2029d <&> c\\u2029d\", -7], \"\\u0001 \\u00e9t\\", "want": "{'a': False, 'b': [['\"q\" back\\\\slash \u00e9t\u00e9', 'e\\x85f c\\u2029d <&> c\\u2029d', -7]]}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": \"<&> tab\\there\", \"b\": [\"le line\\nbreak c\\u2029d \\ud83d\\ude00\", 0]}", "want": "{'a': '<&> tab\\there', 'b': ['le line\\nbreak c\\u2029d \ud83d\ude00', 0]}", "failed": false}
+{"text": "{\"a\": [\"back\\\\slash \\u0001 \\\"q\\\" ", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b\", \"b\": [{}, [\"le\", \"c\\u2029d le\", \"le <&> back\\\\slash\"]]}", "want": "{'a': 'a\\u2028b', 'b': [{}, ['le', 'c\\u2029d le', 'le <&> back\\\\slash']]}", "failed": false}
+{"text": "{\"a\": \"\u00e9t\u00e9 e\u0085f \u00e9t\u00e9\", \"b\": [[0], \"\u007f tab\\there tab\\ther", "want": "{'a': '\u00e9t\u00e9 e\\x85f \u00e9t\u00e9', 'b': [[0]]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"\u00e9\": -0.5}, [\"", "want": "", "failed": true}
+{"text": "{\"a\": {\"\\u00e9\": \"\\u0001 momentum <&> \\u00e9t\\u00e9\", \"run_id\": \"\\u00ff a\\u2028b \\u00e9t\\u00e9\"}, \"b\": [\"\\u00ff back\\\\slash \\u00ff \\", "want": "{'a': {'\u00e9': '\\x01 momentum <&> \u00e9t\u00e9', 'run_id': '\u00ff a\\u2028b \u00e9t\u00e9'}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b \\u00ff a\\u2028b\", \"b\": [[[\"<&>\", 1e-07], \"\\u00e9t\\u00e9 \\u20ac c\\u2029d \\u00e9t\\u", "want": "{'a': 'a\\u2028b \u00ff a\\u2028b', 'b': [[['<&>', 1e-07]]]}", "failed": false}
+{"text": "{\"a\": [\"\\u65e5\\u672c a\\u2028b c\\u2029d\", \"\\u20ac \\u0001 \\u0001\", \"tab\\there le\"], \"b\": [{}, ", "want": "{'a': ['\u65e5\u672c a\\u2028b c\\u2029d', '\u20ac \\x01 \\x01', 'tab\\there le'], 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"\u007f \\\"q\\", "want": "{}", "failed": false}
+{"text": "{\"a\": [", "want": "{'a': []}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"momentum \\u00e9t\\u00e9\", \"\\", "want": "{'a': [], 'b': ['momentum \u00e9t\u00e9']}", "failed": false}
+{"text": "{\"a\": {\"b\": \"\\\"q\\\"\", \"run_id\": \"c\u2029d e\u0085f\"}, \"b\": [true", "want": "{'a': {'b': '\"q\"', 'run_id': 'c\\u2029d e\\x85f'}, 'b': [True]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [null, ", "want": "{'a': [], 'b': [None]}", "failed": false}
+{"text": "{\"a\": \"\\u0001 a\\u2028b c\\u202", "want": "{}", "failed": false}
+{"text": "{\"a\": 0, \"b\": [{\"run_idInfinity: 1.0, \"b\": \"momentum le\"}", "want": "", "failed": true}
+{"text": "{\"a\": [\"\\\"q\\\" a\u2028b le\", ", "want": "{'a': ['\"q\" a\\u2028b le']}", "failed": false}
+{"text": "{\"a\": \"\\u0001 \\\"q\\\" le\", \"b\": [{\"run_id\": \"line\\nbreak\", \"z z\": {\"\u00e9\": }\"\u65e5\u672c\", \"b\": \"\u65e5\u672c \u00ff a\u2028b tab\\there\"}, \"a\": \"\\u0001 c\u2029d a\u2028b back\\\\slash\"}, ", "want": "", "failed": true}
+{"text": "{\"a\": \"\\u00e9t\\u00e9 le a\\u2028b \\u00ff\", \"b\": [null, {\"b\": [\"e\\u0085f\", \"c\\u20", "want": "{'a': '\u00e9t\u00e9 le a\\u2028b \u00ff', 'b': [None, {'b': ['e\\x85f']}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": \"line\\nb", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": [{}, \"<&> \\u20ac \\\"q\\\"\"], \"b\": [1.0, ", "want": "{'a': [{}, '<&> \u20ac \"q\"'], 'b': [1.0]}", "failed": false}
+{"text": "{\"a\": [\"a\": \"line\\n", "want": "{'a': ['a']}", "failed": false}
+{"text": "{\"a\": 0, \"b\": [{\"b\": {\"a\": true, }z z\":", "want": "", "failed": true}
+{"text": "{\"a\": 1e+22, \"b\": [true, {\"b\": []}]}", "want": "{'a': 1e+22, 'b': [True, {'b': []}]}", "failed": false}
+{"text": "{\"a\": \n\"\\u00ff \\u00ff back\\\\slash \\u65e5\\u672c\", \"b\": [{\"\\u0", "want": "{'a': '\u00ff \u00ff back\\\\slash \u65e5\u672c', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash\", \"b\": [true, {\"b\": \"\\u0001 a\u2028b\", \"run_id\": {\"", "want": "{'a': 'back\\\\slash', 'b': [True, {'b': '\\x01 a\\u2028b', 'run_id': {}}]}", "failed": false}
+{"text": "{\"a\": {\"a\": [0, true]}, \"b\": [false, \"tab\\there}tab\\there \\u00e", "want": "{'a': {'a': [0, True]}, 'b': [False]}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\": [{\"z z\": {\"z", "want": "{'a': 12345678901234567890, 'b': [{'z z': {}}]}", "failed": false}
+{"text": "{\"a\": {\"z z\": {\"z z\": \"e\\u0085f\", \"b\": 1.0}, \"a\": 12345678901234567890, \"\\u00e9\": \"a\\u2028b \\u00ff le c\\u2029d\"}, \"b\": [-0.5, {\"\\u00e9\": \"\\u65e5\\u672c tab\\there\"}]", "want": "{'a': {'z z': {'z z': 'e\\x85f', 'b': 1.0}, 'a': 12345678901234567890, '\u00e9': 'a\\u2028b \u00ff le c\\u2029d'}, 'b': [-0.5, {'\u00e9': '\u65e5\u672c tab\\there'}]}", "failed": false}
+{"text": "{\"a\": \"le le \u20ac\", \\ud800\"b\": [\"tab\\there \u007f", "want": "", "failed": true}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"a\": \"\u65e5\u672c \u007f\", \"\u00e9\": {}},", "want": "{'a': {'a': '\u65e5\u672c \\x7f', '\u00e9': {}}}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"run_id\": false}, \"b\": [], \"z z\": \"", "want": "{'a': {'run_id': {'run_id': False}, 'b': []}}", "failed": false}
+{"text": "{\"a\": {\"a\": \"e\u0085f \u00ff back\\\\slash tab\\there\", \"run_id\": \"tab\\there \\\"q\\\" \u00ff\"}, \"b\": [123456789012", "want": "{'a': {'a': 'e\\x85f \u00ff back\\\\slash tab\\there', 'run_id': 'tab\\there \"q\" \u00ff'}, 'b': [123456789012]}", "failed": false}
+{"text": "{\"a\": \"<&> \\u20ac ", "want": "{}", "failed": false}
+{"text": "{\"a\": true, \"b\": [\"", "want": "{'a': True, 'b': []}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c line\\nbreak \\u0001\", \"b\": [\"\u00ff ", "want": "{'a': '\u65e5\u672c line\\nbreak \\x01', 'b': []}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \\\"q\\\" <&>", "want": "{}", "failed": false}
+{"text": "{\"aInfinity\": [{\"a\": fa", "want": "{'aInfinity': [{}]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"b\": null}, \"z z\": \"\\u0001 line]nbreak e\u0085f\"}, \"b\": [", "want": "{'a': {'run_id': {'b': None}, 'z z': '\\x01 line]nbreak e\\x85f'}, 'b': []}", "failed": false}
+{"text": "{\"a\": e\"\\u", "want": "", "failed": true}
+{"text": "{\"a\": {\"b\": false, \"z z\": \"tab\\th", "want": "{'a': {'b': False}}", "failed": false}
+{"text": "{\"a\": \"\u20ac\", \"b\":", "want": "{'a': '\u20ac'}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\u007f \ud83d\ude00 back\\\\slash back\\\\slash\", 1e-07]}", "want": "{'a': None, 'b': ['\\x7f \ud83d\ude00 back\\\\slash back\\\\slash', 1e-07]}", "failed": false}
+{"text": "{\"a\": \"\u007f\", \"b\": [{}, \"", "want": "{'a': '\\x7f', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"line\\nbreak\", \"<&> momentu", "want": "{'a': {}, 'b': ['line\\nbreak']}", "failed": false}
+{"text": "{\"a\": \"\\u20ac a\\u2028b a\\u2028b \\u007f\", \"b\": [\"\\ud83d\\ude00 \\u0001 \\u65e5\\u672c\", 1e-07]}", "want": "{'a': '\u20ac a\\u2028b a\\u2028b \\x7f', 'b': ['\ud83d\ude00 \\x01 \u65e5\u672c', 1e-07]}", "failed": false}
+{"text": "{\"a\": \"le \u00e9t\u00e9\", \"b\": [[\"\u007f momentum c\u2029d line\\nbreak\", \"\u00e9t\u00e9 \u007f \u65e5\u672c momenInfinityum\"], \"", "want": "{'a': 'le \u00e9t\u00e9', 'b': [['\\x7f momentum c\\u2029d line\\nbreak', '\u00e9t\u00e9 \\x7f \u65e5\u672c momenInfinityum']]}", "failed": false}
+{"text": "{\"a\": \"\ud83d\ude00\", \"b\": [\"\\u0001 tab\\there momentum\", {\"b\":", "want": "{'a': '\ud83d\ude00', 'b': ['\\x01 tab\\there momentum', {}]}", "failed": false}
+{"text": "{\"a\": \"\u00ff \\\"q\\\"\", \"b\": [{\"run_id\": 3.14}, \"momentum le \u00ff back\\\\slash\"]}", "want": "{'a': '\u00ff \"q\"', 'b': [{'run_id': 3.14}, 'momentum le \u00ff back\\\\slash']}", "failed": false}
+{"text": "{\"a\": \"e\u0085", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"a\": \"\\\"q\\\" le\"}, \"b\": [\"c\u2029d \\\"q\\\" line\\\\nbreak b", "want": "{'a': {'a': '\"q\" le'}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f \\u0001\", \"b\": [\"\\u0001 \\", "want": "{'a': 'e\\x85f \\x01', 'b': []}", "failed": false}
+{"text": "{\"a\": 3.14, \"b\": [\"<&>\", \"\\u0", "want": "{'a': 3.14, 'b': ['<&>']}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f le", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"a\\u202.b\"}, ", "want": "", "failed": true}
+{"text": "{\"a\": {\"b\": \"\\u0001 c\\u2029\\ \\u00e9t\\u00e9\", \"run_id\": null}, \"b\": [{\"b\": 12345678901234567890}, 0]", "want": "", "failed": true}
+{"text": "{\"a\": {\"a\": {\"run_id\": \"a\\u2028b <&> \\\"q\\\"\"}}, \"b\": [{\"a\": 123456789.01234567890", "want": "{'a': {'a': {'run_id': 'a\\u2028b <&> \"q\"'}}, 'b': [{'a': 123456789.01234567}]}", "failed": false}
+{"text": "{\"a\": \"\u20ac a\u2028b c\u2029d\", \"b\": [null, \"tab\\there le \u00e9t\u00e9\"]}", "want": "{'a': '\u20ac a\\u2028b c\\u2029d', 'b': [None, 'tab\\there le \u00e9t\u00e9']}", "failed": false}
+{"text": "{\"a\": \"c\u2029d \u00ff\", \"b\": [{\"a\": \"\u00ff \\u0001 tab\\there\", \"b\": false}, [{\"b\": \"\u00e9t\u00e9\", \"z", "want": "{'a': 'c\\u2029d \u00ff', 'b': [{'a': '\u00ff \\x01 tab\\there', 'b': False}, [{'b': '\u00e9t\u00e9'}]]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [null, true]}", "want": "{'a': {}, 'b': [None, True]}", "failed": false}
+{"text": "{\"a\": \"a\\u2028b \\u20ac\", \"b\": [3.14\n []]}", "want": "{'a': 'a\\u2028b \u20ac', 'b': [3.14]}", "failed": false}
+{"text": "{\"a\": {\"b\": null, \"z z\": true}, \"b\": [\"\\u0001\", ", "want": "{'a': {'b': None, 'z z': True}, 'b': ['\\x01']}", "failed": false}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": true, \"b\": [\"\ud83d\ude00 a\u2028b\", \"\\\"q\\\" back\\\\slash tab\\there <&>\"]}", "want": "{'a': True, 'b': ['\ud83d\ude00 a\\u2028b', '\"q\" back\\\\slash tab\\there <&>']}", "failed": false}
+{"text": "{\"a\": \"tab\\ther", "want": "{}", "failed": false}
+{"text": "{\"a\"Infinity {\"b\": \"\u65e5\u672c back\\\\slash\"}, \"b\": [{},", "want": "", "failed": true}
+{"text": "{\"a\": {}, \"b\": [[\"momentum \\\"q\\\" <&>\", \"a\\u2028b line\\nbreak \\u65e5\\u672c\", null], \"<&> \\\"q\\\" tab\\there a\\u2028", "want": "{'a': {}, 'b': [['momentum \"q\" <&>', 'a\\u2028b line\\nbreak \u65e5\u672c', None]]}", "failed": false}
+{"text": "{\"a\".: 1e+22, \"b\": [-7, ", "want": "", "failed": true}
+{"text": "{\"a\": [], \"b\": [\"\ud83d\ude00 a\u2028b e\u0085f\", false]}", "want": "{'a': [], 'b': ['\ud83d\ude00 a\\u2028b e\\x85f', False]}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [\"le \ud83d\ude00 e\u0085f \u007f\", \"\u20ac \u00ff: <&> back\\\\slash\"]}", "want": "{'a': 1e+22, 'b': ['le \ud83d\ude00 e\\x85f \\x7f', '\u20ac \u00ff: <&> back\\\\slash']}", "failed": false}
+{"text": "{\"a\": \"\u00e9t\u00e9 \u00e9t\u00e9 \u20ac \\\"q\\\"\", \"b\": [\"\u20ac\", \"tab\\the", "want": "{'a': '\u00e9t\u00e9 \u00e9t\u00e9 \u20ac \"q\"', 'b': ['\u20ac']}", "failed": false}
+{"text": "{\"a\": {\"\u00e9\": \"tab\\ther", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": {}, \"b0: [1.0, {", "want": "{'a': {}}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\u007f e\u0085f\", {\"r", "want": "{'a': None, 'b': ['\\x7f e\\x85f', {}]}", "failed": false}
+{"text": "{\"a\": {\"z z\": [], \"a\": {\"z z\": \"tab\\there\"}, \"\\u00e9\": {\"z z\": 1e+22}}, \"b\": [{\"a\": {\"a\": \"<&>\"}, \"\\u00e9\": \"\\u00ff tab\\there \\ud83d\\ude00\", \"b\": {\"\\u00e9\": null}}, \"\\ud83d\\ude00 \\\"q\\\" line\\nbreak\"]}", "want": "{'a': {'z z': [], 'a': {'z z': 'tab\\there'}, '\u00e9': {'z z': 1e+22}}, 'b': [{'a': {'a': '<&>'}, '\u00e9': '\u00ff tab\\there \ud83d\ude00', 'b': {'\u00e9': None}}, '\ud83d\ude00 \"q\" line\\nbreak']}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [[[], \"a\u2028b\", [\"\ud83d\ude00\", -7, \"c\u2029d\"]], {\"b\": [true, false], \"run_id\": \"\u007f\", \"a\": \"a\u2028b \u00e9t\u00e9 \\u0001", "want": "{'a': {}, 'b': [[[], 'a\\u2028b', ['\ud83d\ude00', -7, 'c\\u2029d']], {'b': [True, False], 'run_id': '\\x7f'}]}", "failed": false}
+{"text": "{\"a\": \"\u20ac \ud83d\ude00 a\u2028b\", \"b\": [{\"run_id\": \"\u00ff a\u2028b back\\\\slash mome", "want": "{'a': '\u20ac \ud83d\ude00 a\\u2028b', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": {]b\": \"", "want": "", "failed": true}
+{"text": "Infinity", "want": "inf", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": {\"\u00e9\": [], \"b\": \"c\u2029d \u00e9t\u00e9 \\\"q\\\"\"", "want": "{'a': {'\u00e9': [], 'b': 'c\\u2029d \u00e9t\u00e9 \"q\"'}}", "failed": false}
+{"text": "{\"a\": {\"z z\": \"\u00e9t\u00e9\"", "want": "{'a': {'z z': '\u00e9t\u00e9'}}", "failed": false}
+{"text": "{\"a\": [{\"z z\": \"back\\\\slash momentum \ud83d\ude00\"}], \"", "want": "{'a': [{'z z': 'back\\\\slash momentum \ud83d\ude00'}]}", "failed": false}
+{"text": "{\"a\": {\"a\": {\"z ", "want": "{'a': {'a': {}}}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [{\"a\": \"<&> <&>\"}, \"\u65e5\u672c \u65e5\u672c", "want": "{'a': 1e+22, 'b': [{'a': '<&> <&>'}]}", "failed": false}
+{"text": "{\"a\": \"e\u0085f\", \"b\": [\"line\\nbreak le \u00e9t\u00e9 c\u2029d\", {\"a\": \"e\u0085f tab\\there le\"}]}", "want": "{'a': 'e\\x85f', 'b': ['line\\nbreak le \u00e9t\u00e9 c\\u2029d', {'a': 'e\\x85f tab\\there le'}]}", "failed": false}
+{"text": "{\"a\": \"<&>", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\u20ac line\\nbreak\", \"b\": [false, \"\\u00ff a\\u2028b\"]}", "want": "{'a': '\u20ac line\\nbreak', 'b': [False, '\u00ff a\\u2028b']}", "failed": false}
+{"text": "{\"a\": [\"\\u0001 line\\nbreak le.,", "want": "{'a': []}", "failed": false}
+{"text": "{\"a\": \"a\u2028b \u00e9t\u00e9 momentum\"", "want": "{'a': 'a\\u2028b \u00e9t\u00e9 momentum'}", "failed": false}
+{"text": "{\"a\": {\"run_id\": -0.5, \"b\": \"\u00ff\"}, \"b\": [false, f", "want": "{'a': {'run_id': -0.5, 'b': '\u00ff'}, 'b': [False]}", "failed": false}
+{"text": "{\"a\": \"\u20ac line\\nbreak \u20ac \u00ff\", \"b\":", "want": "{'a': '\u20ac line\\nbreak \u20ac \u00ff'}", "failed": false}
+{"text": "{e\"a\": 12345678901234567890, \"b\":", "want": "", "failed": true}
+{"text": "{\"a\": \"a\u2028b\", \"b\": [{\"a\":", "want": "{'a': 'a\\u2028b', 'b': [{}]}", "failed": false}
+{"text": "{\"a\": 12345678901234567890, \"b\": [\"\\ud83d\\ude00\", {\"run_id\": [\"tab\\there \\u007f\"], \"z z\": \"line\\nbreak back\\\\slash \\u65e5\\u672c\"}]}", "want": "{'a': 12345678901234567890, 'b': ['\ud83d\ude00', {'run_id': ['tab\\there \\x7f'], 'z z': 'line\\nbreak back\\\\slash \u65e5\u672c'}]}", "failed": false}
+{"text": "{\"a\": \"\u20ac a\u2028b\", \"b\": [{\"run_id\": {\"b\": \"\\\"q\\\"\", \"run_id\": \"\u20ac back\\\\slash \\\"q\\\"\"}, \"z z\"", "want": "{'a': '\u20ac a\\u2028b', 'b': [{'run_id': {'b': '\"q\"', 'run_id': '\u20ac back\\\\slash \"q\"'}}]}", "failed": false}
+{"text": "{\"a\": 3.", "want": "{}", "failed": false}
+{"text": "{\"a\": null, \"b\": [{\"run_id\": 12345678901234567890, \"z ", "want": "{'a': None, 'b': [{'run_id': 12345678901234567890}]}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak\", \"b\": [\"tab\\there \\u00ff\", \"a\\u2028b line", "want": "{'a': 'line\\nbreak', 'b': ['tab\\there \u00ff']}", "failed": false}
+{"text": "{\"a\": true, \"b", "want": "{'a': True}", "failed": false}
+{"text": "{\"a\": \"\\u007f tab\\there c\\u2029d\", \"b\": [{\"run_id\": [], \"\nu00e9\": \"t", "want": "", "failed": true}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"\u00e9\": \"momentum \\\"q\\\" \u65e5\u672c\", \"run_id\": {}}, \"b\": [\"tab\\there back\\\\slash a\u2028", "want": "{'a': {'\u00e9': 'momentum \"q\" \u65e5\u672c', 'run_id': {}}, 'b': []}", "failed": false}
+{"text": "{\"a\": \"a\\", "want": "{}", "failed": false}
+{"text": "{\"a\": \"<&> a\u2028b tab\\there\", \"b\": [\"line\\nbreak \ud83d\ude00 c\u2029d\", \"\\\"q\\\" \u20ac ", "want": "{'a': '<&> a\\u2028b tab\\there', 'b': ['line\\nbreak \ud83d\ude00 c\\u2029d']}", "failed": false}
+{"text": "{\"a\": null, \"b\": [[\"\\u00ff \\u20ac\"", "want": "{'a': None, 'b': [['\u00ff \u20ac']]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"\\ud83d\\ude00 line\\nbreak \\u0001\", [\"tab\\there tab\\there\", \"c\\", "want": "{'a': {}, 'b': ['\ud83d\ude00 line\\nbreak \\x01', ['tab\\there tab\\there']]}", "failed": false}
+{"text": "{\"a\": {\"run_id\": 1.0}, \"b\":", "want": "{'a': {'run_id': 1.0}}", "failed": false}
+{"text": "{\"a\": x{}, \"b", "want": "", "failed": true}
+{"text": "{\"a\": [\"line\\nbreak a\u2028b <&>\"], \"b\": [[], {\"\u00e9\":", "want": "{'a': ['line\\nbreak a\\u2028b <&>'], 'b': [[], {}]}", "failed": false}
+{"text": "{\"a\": -", "want": "{}", "failed": false}
+{"text": "{\"a\": [\"tab\\there\", 1e-07, \"\\u00e9t\\u00e9 \\u20ac\"], \"b\": [[{\"z", "want": "{'a': ['tab\\there', 1e-07, '\u00e9t\u00e9 \u20ac'], 'b': [[{}]]}", "failed": false}
+{"text": "{\"a\": {\"b\": {\"a\": \"\u00e9t\u00e9\"}, \"\u00e9\":", "want": "{'a': {'b': {'a': '\u00e9t\u00e9'}}}", "failed": false}
+{"text": "{\"a\": \"momentum\", \"b\": [\"\u20ac <&>\", \"line\\nbreak \\u0", "want": "{'a': 'momentum', 'b': ['\u20ac <&>']}", "failed": false}
+{"text": "{\"a\": 1e+22, \"b\": [{\"a\": {\"a\": false, \"z z\": \"\ud83d\ude00 \\\"q\\\" momentum \u20ac\"}, \"b\": \"momentum momentum \u20ac\"}, \"\\u0001 <", "want": "{'a': 1e+22, 'b': [{'a': {'a': False, 'z z': '\ud83d\ude00 \"q\" momentum \u20ac'}, 'b': 'momentum momentum \u20ac'}]}", "failed": false}
+{"text": "{\"a\": [[\"\\u0001 tab\\there \u00ff\", \"line\\nbreak e\u0085f \ud83d\ude00\", \"\ud83d\ude00 \u00e9t\u00e9\"]], \"b\": [{}, \"c\u2029d back\\\\slas", "want": "{'a': [['\\x01 tab\\there \u00ff', 'line\\nbreak e\\x85f \ud83d\ude00', '\ud83d\ude00 \u00e9t\u00e9']], 'b': [{}]}", "failed": false}
+{"text": "{\"a\": [-0.5, 3.14, \"line\\nbreak momentum \u65e5\u672c \u00ff\"], \"b\": [\"\u007f \u00e9t\u00e9\", {\"ru", "want": "{'a': [-0.5, 3.14, 'line\\nbreak momentum \u65e5\u672c \u00ff'], 'b': ['\\x7f \u00e9t\u00e9', {}]}", "failed": false}
+{"text": "{\"a\": 1e-07, \"b\": [\"", "want": "{'a': 1e-07, 'b': []}", "failed": false}
+{"text": "{\"{a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\\"q\\\" \u20ac a", "want": "{}", "failed": false}
+{"text": "{\"a\": null, \"b\": [\"\\u0001 <&> \\\"q", "want": "{'a': None, 'b': []}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\u00ff e\\u0085f\", \"b\": [12345678901234567890, 1.0]}", "want": "{'a': '\u00ff e\\x85f', 'b': [12345678901234567890, 1.0]}", "failed": false}
+{"text": "{\"a\": 1e+22,", "want": "{'a': 1e+22}", "failed": false}
+{"text": "{\"a\": {\"\u00e9\": 12345678901234567890, \"run_id", "want": "{'a': {'\u00e9': 12345678901234567890}}", "failed": false}
+{"text": "{\"", "want": "{}", "failed": false}
+{"text": "{", "want": "{}", "failed": false}
+{"text": "{\"a\": \"", "want": "{}", "failed": false}
+{"text": "{\"a\": nu", "want": "{}", "failed": false}
+{"text": "{\"a\": {\"z z\": false, \"\u00e9\": \"\\\"q\\\" e\u0085f\", \"a\": {\"\u00e9\": \"\u007f", "want": "{'a': {'z z': False, '\u00e9': '\"q\" e\\x85f', 'a': {}}}", "failed": false}
+{"text": "{\"a\": {\"\u00e9\": \"\ud83d\ude00 tab\\there \u65e5\u672c\", \"a\": 12345678901234567890}, \"b\": [\"\\u0001", "want": "{'a': {'\u00e9': '\ud83d\ude00 tab\\there \u65e5\u672c', 'a': 12345678901234567890}, 'b': []}", "failed": false}
+{"text": "{\"a\": [], \"b\": [\"\u20ac \ud83d\ude00 le\", \"le \u00e9t\u00e9 back\\\\slash momentum\"]", "want": "{'a': [], 'b': ['\u20ac \ud83d\ude00 le', 'le \u00e9t\u00e9 back\\\\slash momentum']}", "failed": false}
+{"text": "{\"a\": [{\"b\": \"a\u2028b \u007f ", "want": "{'a': [{}]}", "failed": false}
+{"text": "", "want": "", "failed": true}
+{"text": "{\"a\": {\"run_id\": null, \"b\": {\"a\": \"\\u65e5\\u672c a\\u2028b back\\\\slash\", \"run_id\": \"\\ud83d\\ude00 bac", "want": "{'a': {'run_id': None, 'b': {'a': '\u65e5\u672c a\\u2028b back\\\\slash'}}}", "failed": false}
+{"text": "{\"a\": \"c\\u2029d \\\"q\\\" ", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\\u0001 line\\nbreak\", \"b\": [\"tab\\there momentum\", \"line\\nbreak\"]}", "want": "{'a': '\\x01 line\\nbreak', 'b': ['tab\\there momentum', 'line\\nbreak']}", "failed": false}
+{"text": "{\"a\": 1e-", "want": "{}", "failed": false}
+{"text": "{\"a\": \"tab\\there\", \"b\": [1e-07, [[], null]]}", "want": "{'a': 'tab\\there', 'b': [1e-07, [[], None]]}", "failed": false}
+{"text": "{\"a\": \"line\\nbreak \\u0001\", \"b\": [\"a\\u2028b ", "want": "{'a': 'line\\nbreak \\x01', 'b': []}", "failed": false}
+{"text": "{\"a\": [\"\\\"q\\\" c\u2029d \u00e9t\u00e9 \ud83d\ude00\", \"tab\\there \u00ff\"], \"b\": [{\"b\": 1", "want": "{'a': ['\"q\" c\\u2029d \u00e9t\u00e9 \ud83d\ude00', 'tab\\there \u00ff'], 'b': [{'b': 1}]}", "failed": false}
+{"text": "{\"a\": [], \"b\": [[12345678901234567890, \"<&>\", 1e+22], \"le \\u00e9t\\u00e9 momentum momentum\"]}", "want": "{'a': [], 'b': [[12345678901234567890, '<&>', 1e+22], 'le \u00e9t\u00e9 momentum momentum']}", "failed": false}
+{"text": "{\"a\": \"le \\\"q\\\"\", \"b\": [false, \"le \ud83d\ude00\"]}", "want": "{'a': 'le \"q\"', 'b': [False, 'le \ud83d\ude00']}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"e\\u0085f \\u20ac tab\\there \\u00ff\", \"\\ud83d\\ude00 le momentum\"]:}", "want": "{'a': {}, 'b': ['e\\x85f \u20ac tab\\there \u00ff', '\ud83d\ude00 le momentum']}", "failed": false}
+{"text": "{\"a\"", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u65e5\u672c\", \"b\": [[{\"a\"", "want": "{'a': '\u65e5\u672c', 'b': [[{}]]}", "failed": false}
+{"text": "{\"a\": [\"\\ud83d\\ude00 back\\\\slash\", {\"z z\": \"a\\u2028b a\\u2028b\", \"\\u00e9\": \"momentum\"}, \"tab\\there \\u00ff e\\u0085f\"], \"b\": [{\"z z\": \"tab\\there\", \"b\": {\"run_id\": \"momentum \\u007f\", \"\\u00e9\": true, \"z z\": \"\\ud83d\\ude00 momentum\"}}, \"\\u20ac", "want": "{'a': ['\ud83d\ude00 back\\\\slash', {'z z': 'a\\u2028b a\\u2028b', '\u00e9': 'momentum'}, 'tab\\there \u00ff e\\x85f'], 'b': [{'z z': 'tab\\there', 'b': {'run_id': 'momentum \\x7f', '\u00e9': True, 'z z': '\ud83d\ude00 momentum'}}]}", "failed": false}
+{"text": "{\"a\": \"\u007f \u007f\", \"b\": [[false, \"\ud83d\ude00 e\u0085f\", \"\u65e5\u672c \u00e9t\u00e9\"], {\"z z\": [\"\\\"q\\\" \u20ac \ud83d\ude00 \u00e9t\u00e9\", tru", "want": "{'a': '\\x7f \\x7f', 'b': [[False, '\ud83d\ude00 e\\x85f', '\u65e5\u672c \u00e9t\u00e9'], {'z z': ['\"q\" \u20ac \ud83d\ude00 \u00e9t\u00e9']}]}", "failed": false}
+{"text": "{\"a\": [\"\u20ac \ud83d\ude00 \u20ac\"], \"b\": [{\"\u00e9\": {\"z z\": \"mome", "want": "{'a': ['\u20ac \ud83d\ude00 \u20ac'], 'b': [{'\u00e9': {}}]}", "failed": false}
+{"text": "{\"a\": \"\\u0001 line\\nbreak \\u65e5\\u672c \\ud83d\\ude00\", \"b\": [\"e\\u0085f \\u00ff", "want": "{'a': '\\x01 line\\nbreak \u65e5\u672c \ud83d\ude00', 'b': []}", "failed": false}
+{"text": "{\"a\": null, \"b\": [[], \"\u65e5\u672c \u00ff \u00ff\"]}", "want": "{'a': None, 'b': [[], '\u65e5\u672c \u00ff \u00ff']}", "failed": false}
+{"text": "{\"a\": \"e\\u0085f \\u65e5\\u672c le \\u00e", "want": "{}", "failed": false}
+{"text": "{\"a\": \"back\\\\slash momentum e\\u0085f <&>\", \"b\": [\"line\\nbreak\", 1.0", "want": "{'a': 'back\\\\slash momentum e\\x85f <&>', 'b': ['line\\nbreak', 1.0]}", "failed": false}
+{"text": "{\"a\": -0.5, \"b\": [-0.5, \"\u00ff \\u0001\"]}", "want": "{'a': -0.5, 'b': [-0.5, '\u00ff \\x01']}", "failed": false}
+{"text": "{\"a\": {\"a\": {}}, \"b\": [null, {\"\u00e9\": {}, \"run_id\": [\"\u65e5\u672c \u007f back\\\\slash\", -7], \"a\": {\"\u00e9\": \"a\u2028b tab\\there\", \"run_id\": \"line\\nbreak \u007f tab\\there,}}]}", "want": "{'a': {'a': {}}, 'b': [None, {'\u00e9': {}, 'run_id': ['\u65e5\u672c \\x7f back\\\\slash', -7], 'a': {'\u00e9': 'a\\u2028b tab\\there'}}]}", "failed": false}
+{"text": "e\"a\": ", "want": "", "failed": true}
+{"text": "{\"a\": {\"\u00e9\": \"[line{\\nbreak\", \"a\": 1e+22}, \"b\": [null, \"momentum \\\"q\\\" le\"]}", "want": "{'a': {'\u00e9': '[line{\\nbreak', 'a': 1e+22}, 'b': [None, 'momentum \"q\" le']}", "failed": false}
+{"text": "{\"[\": \"<&> le \\u{0", "want": "{}", "failed": false}
+{"text": "{\"a\": \"\u007f back\\\\slash\", \"b\": [[\"momentum\", 0, \"<&> \u00e9t\u00e9 \u00e9t\u00e9\"], \"\\\"q\\\" ba", "want": "{'a': '\\x7f back\\\\slash', 'b': [['momentum', 0, '<&> \u00e9t\u00e9 \u00e9t\u00e9']]}", "failed": false}
+{"text": "{\"a\": {\"a\": \"\\ud83d\\ude00\", \"run_id\": \"back\\\\slash tab\\there c\\u2029d back\\\\slash\"}, \"b\": [\"\\u65e5\\u672c c\\u2029d \\u20ac le\", \"\\u007f\"", "want": "{'a': {'a': '\ud83d\ude00', 'run_id': 'back\\\\slash tab\\there c\\u2029d back\\\\slash'}, 'b': ['\u65e5\u672c c\\u2029d \u20ac le', '\\x7f']}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {\"b\": \"c\u2029d \\\"q\\\" tab\\there tab\\there\", \"z z\": -0.5, \"a\": \"a\u2028b l", "want": "{'a': {'run_id': {'b': 'c\\u2029d \"q\" tab\\there tab\\there', 'z z': -0.5}}}", "failed": false}
+{"text": "{\"a\": {\"a\": \"<&> <&> \\u00ff c\\u2029d\", \"b\": \"\\ud83d\\ude00 line\\nbreak\", \"\\u00e9\": \"back\\\\slash le back\\\\slash\"}, \"b\": [\"\\u00e9t\\u00e9\", {\"z z\": 12345678901234567890, \"\\u00e9\": {\"b\": \"\\u007f momentum back\\\\slash a\\u2028b\", \"\\u00e9\": \"\\u0001 back\\\\slash\"}}]}", "want": "{'a': {'a': '<&> <&> \u00ff c\\u2029d', 'b': '\ud83d\ude00 line\\nbreak', '\u00e9': 'back\\\\slash le back\\\\slash'}, 'b': ['\u00e9t\u00e9', {'z z': 12345678901234567890, '\u00e9': {'b': '\\x7f momentum back\\\\slash a\\u2028b', '\u00e9': '\\x01 back\\\\slash'}}]}", "failed": false}
+{"text": "{\"a\": {}, \"b\": [\"\\u20ac le \\u00ff\", \"line\\nbreak \\\"q\\\" \\u20ac\"]}", "want": "{'a': {}, 'b': ['\u20ac le \u00ff', 'line\\nbreak \"q\" \u20ac']}", "failed": false}
+{"text": "{\"a\": false, \"b\": [{\"z z\": \"\u65e5\u672c c\u2029d le\", \"r", "want": "{'a': False, 'b': [{'z z': '\u65e5\u672c c\\u2029d le'}]}", "failed": false}
+{"text": "{\"a\": \"\\u00e9t\\u00e9 line\\nbreak \\ud83d\\ude00\", \"b\": [\"c\\u2029d \\\"q\\\" c\\u2029d\", \"e\\u0085f \\u00ff\"]}", "want": "{'a': '\u00e9t\u00e9 line\\nbreak \ud83d\ude00', 'b': ['c\\u2029d \"q\" c\\u2029d', 'e\\x85f \u00ff']}", "failed": false}
+{"text": "{\"a\": {\"run_id\": {}, \"b\":x\"<&> \u007f \ud83d\ude00\"}, \"b\": [[\"\u20ac \ud83d\ude00\"], {\"a\": ", "want": "", "failed": true}
+{"text": "{\"a\": {\"b\": \"\u65e5\u672c a\u2028b back\\\\slash e\u0085f\", \"a\": {\"b\": \"c\u2029d momentum\"}}, \"b\": [{\"z z\": f", "want": "{'a': {'b': '\u65e5\u672c a\\u2028b back\\\\slash e\\x85f', 'a': {'b': 'c\\u2029d momentum'}}, 'b': [{}]}", "failed": false}
+{"text": "{\"a\": \"<&> line\\nbreak \\u0001\", \"b\":", "want": "{'a': '<&> line\\nbreak \\x01'}", "failed": false}
+{"text": "{\"a\":0 {\"z z\": {\"run_id\": \"le \u007f c\u2029d \\u0001\", \"a\": \"e\u0085f \\u0001\"}}, \"b\": [{\"b\": {\"run_id\": \"le momentum \u007f \u65e5\u672c\", \"z z\": \"\ud83d\ude00\"}, \"\u00e9\": \"\u65e5\u672c\", \"a\": {\"a\": null, \"b\": true}}, false]}", "want": "{'a': 0}", "failed": false}
+{"text": "{\"a\": \"tab\\there \\u20ac\"", "want": "{'a': 'tab\\there \u20ac'}", "failed": false}

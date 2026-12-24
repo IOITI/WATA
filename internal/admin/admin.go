@@ -11,17 +11,24 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
+	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/indicators"
+	"github.com/IOITI/wata/internal/admin/luxalgo"
+	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/operator"
+	"github.com/IOITI/wata/internal/admin/paper"
 	"github.com/IOITI/wata/internal/admin/proposed"
+	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
 	"github.com/IOITI/wata/internal/config"
@@ -71,7 +78,15 @@ type console struct {
 	research       *export.Export
 	studies        *studies.Service // the Pine studies, one at a time for the whole console
 	cleanups       *storage.Cleanups
+	prices         *providers.History // Dukascopy's days
+	assets         *datapages.Pages
+	runs           *backtests.Runs
+	requests       *backtests.Requests // what is read of the database for a run
+	paper          *paper.Trading
+	nightly        *nightly.Backtests
+	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	library        *luxalgo.Pages
 
 	parts []routed
 	work  []func(context.Context)
@@ -140,9 +155,12 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.acting()
 	one.configuration()
 	one.data()
-	one.marketDays()
 	one.technicalAnalysis()
 	one.luxalgo()
+	one.backtests()
+	one.evenings()
+	one.marketDays()
+	one.agentPages()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
