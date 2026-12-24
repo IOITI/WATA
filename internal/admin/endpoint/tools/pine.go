@@ -574,10 +574,11 @@ type runDay struct {
 }
 
 func (r *Research) runDay(id string, on pytime.Date) (*runDay, error) {
-	if r.Runs == nil {
-		return nil, errNoBacktests
+	runs, err := r.runs()
+	if err != nil {
+		return nil, err
 	}
-	folder, err := r.Runs.FolderOf(id)
+	folder, err := runs.FolderOf(id)
 	if err != nil {
 		return nil, unknownRun(err, id)
 	}
@@ -585,15 +586,15 @@ func (r *Research) runDay(id string, on pytime.Date) (*runDay, error) {
 	if found.parts, err = r.Drawn.Run(folder, on); err != nil {
 		return nil, unknownRun(err, id)
 	}
-	trades, err := r.Runs.Trades(id)
+	trades, err := runs.Trades(id)
 	if err != nil {
 		return nil, unknownRun(err, id)
 	}
 	found.trades = ofDay(trades, on)
-	if found.signals, err = r.Runs.Signals(id); err != nil {
+	if found.signals, err = runs.Signals(id); err != nil {
 		return nil, unknownRun(err, id)
 	}
-	if found.days, err = r.Runs.Days(id); err != nil {
+	if found.days, err = runs.Days(id); err != nil {
 		return nil, unknownRun(err, id)
 	}
 	return found, nil

@@ -103,13 +103,13 @@ func held(ctx context.Context, tool Tool, arguments *pyjson.Object) (result answ
 	}
 	if length := pytext.Len(text); length > limit {
 		return answered{}, refuse.NotPossiblef("The answer would be %s characters, over the %s this tool gives: "+
-			"ask for fewer rows (limit, offset), a shorter period or less detail", grouped(length), grouped(limit))
+			"ask for fewer rows (limit, offset), a shorter period or less detail", Grouped(length), Grouped(limit))
 	}
 	return answered{text, png}, nil
 }
 
-// grouped is a number with a comma between its thousands, as Python's {:,} writes it.
-func grouped(n int) string {
+// Grouped is a number with a comma between its thousands, as Python's {:,} writes it.
+func Grouped(n int) string {
 	text := strconv.Itoa(n)
 	var b strings.Builder
 	for i, digit := range text {

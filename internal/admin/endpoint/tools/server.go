@@ -5,8 +5,11 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"strconv"
+	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/autopsy"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/endpoint"
@@ -16,13 +19,14 @@ import (
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/research/experiments"
 )
 
 // Research is everything the tools may reach: what they read, and the little they do. Nothing that trades, edits the
 // configuration or speaks for the operator is among it (boundary_test.go).
 type Research struct {
 	Zone    *time.Location // the trading timezone
-	Journal lockBox
+	Journal Journal
 
 	// The data tools.
 	Records     Records
@@ -41,22 +45,42 @@ type Research struct {
 	Studies    Studies    // nil when there are none
 	Others     Others
 	Config     func() (*pyjson.Object, error) // config.json as it is now
-	Runs       RunDays                        // nil while backtests are switched off
 	Drawn      dayindicator.Source
 	Limits     endpoint.Limits
+
+	// The backtests' tools.
+	Backtests Backtests // nil while backtests are switched off
+	Requests  Requester
+	Bars      autopsy.Bars
+	FreeDisk  func() (gigabytes float64, known bool)
+	Now       func() time.Time
+
+	Tasks TaskWork // nil while the AI agent is off
+
+	mu     sync.Mutex
+	asked  map[string]string // the runs asked for under an idempotency key
+	asking sync.Mutex        // one backtest asked for a task at a time
+}
+
+// Journal is the experiment journal as the tools use it.
+type Journal interface {
+	lockBox
+	Get(id string) (*experiments.Experiment, error)
+	RecordRun(id, run, kind string, trials int64, lockbox bool, note string) (*pyjson.Object, error)
+	FamilyTrials(family string) (int64, error)
 }
 
 // Server runs the tools: what /mcp calls, and the AI agent in this process.
 type Server struct {
-	research Research
+	research *Research
 	runner   *endpoint.Runner
 	tools    map[string]endpoint.Tool
 }
 
 // NewServer gives the tools what they reach.
-func NewServer(research Research, runner *endpoint.Runner) *Server {
+func NewServer(research *Research, runner *endpoint.Runner) *Server {
 	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
-	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools()} {
+	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools(), s.research.backtestTools(), s.research.taskTools()} {
 		for _, tool := range family {
 			s.tools[tool.Name] = tool
 		}
@@ -120,6 +144,9 @@ func day(arguments *pyjson.Object, name string) *pytime.Date {
 	}
 	return &date
 }
+
+// oneDecimal is a number written with one decimal.
+func oneDecimal(x float64) string { return strconv.FormatFloat(x, 'f', 1, 64) }
 
 // unknownRun names the run that is not there, as the Python's tools do.
 func unknownRun(err error, id string) error {
