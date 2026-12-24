@@ -29,6 +29,11 @@ class Clock:
             ahead.write(str(int(moment.timestamp()) - int(time.time())))
         os.replace(f"{self._path}.part", self._path)
 
+    def now(self) -> float:
+        """What it shows, in seconds."""
+        with open(self._path, encoding="ascii") as ahead:
+            return time.time() + int(ahead.read())
+
 
 def lead(path: str) -> None:
     """In the Python service, before anything else is imported."""

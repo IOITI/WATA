@@ -50,10 +50,11 @@ func (c *console) technicalAnalysis() {
 	c.behind(checks.Run)
 	c.atEnd(checks.Close)
 
-	c.add(&indicators.Pages{
+	c.shelf = &indicators.Pages{
 		Shelf: indicators.Shelf{Scripts: scripts, Origins: origins, Details: indicators.NewDetails(scripts)},
 		Rules: rules, Checks: checks,
-	})
+	}
+	c.add(c.shelf)
 
 	records := enginemonitor.Records{DB: c.reader, Zone: c.Zone}
 	monitor := &enginemonitor.Pages{Records: records, Config: c.config, Rules: rules, ShadowDay: c.Endpoint.ShadowDay}

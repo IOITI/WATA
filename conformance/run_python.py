@@ -4,16 +4,18 @@ port the tests give: python -m conformance.run_python src/web_server/__init__.py
 
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
 API is (WATA_TELEGRAM_API), where the control service finds Docker and writes its log (WATA_CONTROL_DOCKER_SOCKET and
-WATA_CONTROL_LOG_FILE); where Capital.com and Saxo are (WATA_CAPITAL_API and WATA_TEST_SAXO, which the Go reads when it is
-built with the tag conformance); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and
-the moment it is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not
-use, its arguments after it.
+WATA_CONTROL_LOG_FILE); where Capital.com, Saxo and LuxAlgo are (WATA_CAPITAL_API, WATA_TEST_SAXO and WATA_LUXALGO_API,
+which the Go reads when it is built with the tag conformance); where the admin keeps the signal rules (WATA_TA_DIR, which
+the Go reads too); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and the moment it
+is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not use, its
+arguments after it.
 """
 
 import os
 import re
 import runpy
 import sys
+import urllib.parse
 
 import uvicorn
 
@@ -40,6 +42,26 @@ def lead_to_capital(address: str) -> None:
     from src.capital_feed import settings
 
     settings.REST_URLS.update(dict.fromkeys(settings.REST_URLS, address))
+
+
+def lead_to_luxalgo(address: str) -> None:
+    """Every request to one of LuxAlgo's hosts goes to ``address``, its path kept, whichever library makes it."""
+    import httpx
+    import httpx2
+
+    at = urllib.parse.urlsplit(address)
+
+    def led(send):
+        async def sent(transport, request):
+            if request.url.host.endswith(".luxalgo.com"):
+                request.url = request.url.copy_with(scheme=at.scheme, host=at.hostname, port=at.port)
+                request.headers["host"] = at.netloc
+            return await send(transport, request)
+
+        return sent
+
+    for library in (httpx, httpx2):
+        library.AsyncHTTPTransport.handle_async_request = led(library.AsyncHTTPTransport.handle_async_request)
 
 
 def lead_to_saxo(address: str) -> None:
@@ -98,6 +120,16 @@ def lead_to_docker(socket: str, log: str) -> None:
     os.makedirs = lambda path, *more, **settings: makedirs(os.path.dirname(log) if path == os.path.dirname(LOG_FILE) else path, *more, **settings)
 
 
+def with_the_rules_of(folder: str) -> None:
+    """The TA engine reads the signal rules in /app/var/lib/ta, which no setting names: they are in ``folder``."""
+    import dataclasses
+
+    from src.ta_engine.settings import TaEngineSettings
+
+    read = TaEngineSettings.from_config
+    TaEngineSettings.from_config = lambda config: dataclasses.replace(read(config), rules_path=folder)
+
+
 def main() -> None:
     entry, port = sys.argv[1], int(sys.argv[2])
     stay_here()
@@ -113,6 +145,10 @@ def main() -> None:
         lead_to_docker(os.environ["WATA_CONTROL_DOCKER_SOCKET"], os.environ["WATA_CONTROL_LOG_FILE"])
     if os.environ.get("WATA_TEST_SAXO"):
         lead_to_saxo(os.environ["WATA_TEST_SAXO"])
+    if os.environ.get("WATA_TA_DIR"):
+        with_the_rules_of(os.environ["WATA_TA_DIR"])
+    if os.environ.get("WATA_LUXALGO_API"):
+        lead_to_luxalgo(os.environ["WATA_LUXALGO_API"])
     with_ports_in_names()
     with_the_disk_sampled_here()
     sys.argv, sys.path[0] = [entry, *sys.argv[3:]], os.path.dirname(os.path.abspath(entry))

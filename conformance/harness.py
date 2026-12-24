@@ -19,6 +19,7 @@ import urllib.parse
 import uuid
 
 from conformance.fakes.relay import Relay
+from conformance.here import held_here
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The entry of each role in each language: what src/start_python_script.sh starts.
@@ -229,7 +230,7 @@ class Place:
             around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
-                (runtime or self.runtime).command(program or role, port), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
+                held_here((runtime or self.runtime).command(program or role, port)), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
             )
         self.services.append(service)
         return service

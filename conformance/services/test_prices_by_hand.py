@@ -19,6 +19,7 @@ from conformance.fakes import clock
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, refused
 from conformance.fakes.scripted import Answer
 from conformance.harness import ROOT, free_port, until
+from conformance.here import held_here
 from conformance.services.test_saxo import Login
 
 ROLE = "price_recorder"
@@ -48,7 +49,7 @@ class Container:
         around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", "TZ": "UTC", "WATA_APP_ROLE": ROLE, "WATA_CONFIG_PATH": self.config.config,
                   "WATA_KEYS_DIR": os.path.join(self.place.folder, f"keys-{ROLE}-0"), **self.clock.environment, **around}
         # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
-        return subprocess.Popen([*program, *arguments], cwd=self.place.folder, env=around, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        return subprocess.Popen(held_here([*program, *arguments]), cwd=self.place.folder, env=around, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
 
 

@@ -29,6 +29,7 @@ from conformance.conftest import needed
 from conformance.fakes.capital import Capital, market, refused
 from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, free_port, until
+from conformance.here import held_here
 from conformance.queues import Queues
 
 ROLE = "capital_feed"
@@ -404,7 +405,7 @@ def probe(runtime, capital, *arguments: str, login: dict = LOGIN, **around: str)
     around |= {variable: login[name] for variable, name in variables.items() if name in login}
     # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
     return subprocess.Popen(
-        [*program, *arguments], cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        held_here([*program, *arguments]), cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
 

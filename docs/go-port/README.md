@@ -95,6 +95,13 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
 - **Capital.com's feed.** A failure of TLS or of the WebSocket's opening is said in Go's words; told to stop while it has
   nothing to do, it ends well; a failed start is not said a second time on Telegram. An answer lost on a kept connection may
   be asked for twice (reads alone).
+- **Watchlist manager and price recorder.** Told to stop, both end well; a watchlist manager that could not start ends with 1
+  (uvicorn: 3). Of what Saxo has never been seen to send (a quote or a type that is null, a UIC written as a text), some is
+  read otherwise. The recorder's commands (`watactl prices …`) end with 130 at Ctrl-C, clean what a refusal says of its
+  secrets, and take none of argparse's shorthands.
+- **TA engine.** With nothing to run, it stops well when it is told to. A signal that the web server took with an answer of
+  another shape is said to be sent, without its identifier, where Python's tick fails. The commands (`watactl ta-…`) say
+  their usage in their own words, and `{"error": …}` where Python shows a traceback.
 - **Dukascopy.** A day's file in another compression than Dukascopy's own is refused; the files written hold the same bytes
   once read, compressed otherwise.
 - **Disk page and research export.** The export's files hold the same rows, compressed otherwise. A number of days to keep
@@ -141,5 +148,16 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
   positions is told to nobody;
 - the Capital.com feed takes any address Capital.com gives for its stream, breaks its stream on a moment that is no number, and
   cuts one that was silent for 90 s at the market's opening (`src/capital_feed/client.py`);
+- **a failed search for turbos puts the account's key, in clear, in the watchlist manager's `/healthz`**, which the console
+  reads (`src/watchlist_manager/manager.py:138, 198`); a turbo whose subscription ended stays a candidate until the next
+  search (`:301`);
+- a price recorder whose request for the volume Saxo refuses at its first search puts off the month's tables, and the bars
+  of its last moments could not be written on the first day of a month (`src/price_recorder/recorder.py:170`); it says that
+  the volume is not asked for before a restart, though a midnight at the wrong moment asks for it (`:348`);
+- a signal rule whose script ends its runner should be left alone for five minutes, and is run again at the next tick, the
+  other rules of that runner loading again each time (`src/ta_engine/engine.py:476, 566-577`); a shadow rules' runner that
+  starts again holds that tick's live rules up, about 0.1 s (`:376`);
+- a library asked for its check as a signal rule is not refused, and a script whose name holds letters beyond Latin-1 cannot
+  be downloaded (`src/admin/routers/ta.py`);
 - the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
   that are not UTF-8 stop its page (`src/disk/files.py`).
