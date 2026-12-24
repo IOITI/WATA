@@ -1,0 +1,30 @@
+{"record": null, "want": []}
+{"record": {}, "want": []}
+{"record": null, "want": []}
+{"record": null, "want": []}
+{"record": null, "want": []}
+{"record": {}, "want": []}
+{"record": {"families": [{"family": "\u00e9 family", "trials": 100, "kept": 0, "experiments": 99, "kept_against_bar": 0, "forward": {"held": 0, "watch": 1, "broken": 3, "too_early": 0}}, {"family": "breakout", "trials": 7, "kept": 1, "experiments": 100, "kept_against_bar": 7, "forward": {"held": 0, "too_early": 3}}]}, "want": ["\u00e9 family"]}
+{"record": {}, "want": []}
+{"record": {"families": [{"family": "\u00e9 family", "trials": 250, "kept": 99, "experiments": 0, "kept_against_bar": 100}, {"family": "breakout", "trials": 250, "kept": 99, "experiments": 99, "kept_against_bar": 0, "forward": {"held": 0, "watch": 0, "broken": 0, "too_early": 0}}, {"family": "vwap", "trials": 250, "experiments": 0, "kept_against_bar": 0}]}, "want": ["breakout", "vwap", "\u00e9 family"]}
+{"record": {"families": [{"family": "vwap", "trials": 250, "kept": 100, "experiments": 7, "kept_against_bar": 250, "forward": {"held": 0, "broken": 0, "too_early": 1}}]}, "want": ["vwap"]}
+{"record": null, "want": []}
+{"record": {}, "want": []}
+{"record": {"families": []}, "want": []}
+{"record": null, "want": []}
+{"record": null, "want": []}
+{"record": null, "want": []}
+{"record": {"families": [{"family": "vwap", "trials": 250, "kept": 0, "experiments": 7, "kept_against_bar": 0, "forward": {"held": 1, "broken": 1}}, {"family": "\u00e9 family", "kept": 1, "experiments": 250, "kept_against_bar": 250, "forward": {"watch": 1, "broken": 3, "too_early": 0}}]}, "want": []}
+{"record": {"families": []}, "want": []}
+{"record": {}, "want": []}
+{"record": null, "want": []}
+{"record": {"families": [{"family": "vwap", "trials": 100, "kept": 7, "experiments": 250, "kept_against_bar": 1}, {"family": "\u00e9 family", "trials": 7, "kept": 99, "experiments": 100, "kept_against_bar": 100, "forward": {"watch": 3, "broken": 0}}, {"family": "kernel", "trials": 1, "kept": 250, "experiments": 99}]}, "want": ["vwap"]}
+{"record": null, "want": []}
+{"record": {}, "want": []}
+{"record": {}, "want": []}
+{"record": {"families": [{"family": "breakout", "trials": 250, "kept": 7, "experiments": 99, "kept_against_bar": 250, "forward": {"held": 0, "watch": 0, "broken": 0, "too_early": 0}}]}, "want": ["breakout"]}
+{"record": {"families": [{"family": "vwap", "trials": 7, "experiments": 0, "kept_against_bar": 250, "forward": {"watch": 0, "broken": 0, "too_early": 0}}, {"family": "breakout", "trials": 100, "kept": 7, "experiments": 99, "kept_against_bar": 99, "forward": {"watch": 0, "broken": 3}}, {"family": "\u00e9 family", "trials": 0, "kept": 250, "experiments": 100, "kept_against_bar": 0}]}, "want": ["breakout"]}
+{"record": {}, "want": []}
+{"record": {"families": [{"family": "vwap", "trials": 0, "kept": 250, "experiments": 100, "kept_against_bar": 100, "forward": {"held": 0, "watch": 1, "broken": 3, "too_early": 1}}, {"family": "kernel", "trials": 99, "kept": 0, "kept_against_bar": 100, "forward": {"watch": 0, "broken": 0, "too_early": 0}}]}, "want": []}
+{"record": {"families": [{"family": "\u00e9 family", "kept": 99, "experiments": 0, "kept_against_bar": 0, "forward": {"held": 0, "watch": 0, "broken": 1, "too_early": 0}}, {"family": "breakout", "trials": 99, "kept": 100, "experiments": 100, "kept_against_bar": 0}]}, "want": []}
+{"record": {"families": [{"family": "vwap", "trials": 7, "kept": 0, "kept_against_bar": 100, "forward": {"broken": 1}}]}, "want": []}
