@@ -22,7 +22,7 @@ from unittest import mock
 
 from conformance.reference import answers
 from conformance.reference import trader as traders
-from conformance.reference.broker import OF_THE_CLIENT, REFUSALS, SILENCES, text
+from conformance.reference.broker import OF_THE_CLIENT, REFUSALS, SILENCES, after_its_end, text
 from conformance.reference.saxo import Hurried
 
 MONITOR = "internal/monitor"
@@ -785,21 +785,6 @@ def listed_otherwise(play: dict, done: dict) -> bool:
             if any(begun <= at < ends and which in ("rows", "today") for begun, ends, which, _ in play["tables"]):
                 return True
     return False
-
-
-def after_its_end(events: list) -> bool:
-    """Whether a position is still one to look at or to sell, once Saxo was seen to list it among the closed ones."""
-    ended = {}
-    for at, kind, *what in events:
-        if kind == "execution" and what[0]["confirmed_at"] is not None:
-            ended.setdefault(str(what[0]["position_id"]), at)
-
-    def of(one: str, since: int, kind: str, what: list) -> bool:
-        return (kind == "figures" and any(intent["position_id"] == one for intent in what[0]["close_intents"])
-                or kind == "log" and what[2].startswith(f"Pos {one}:") or kind == "said" and what[0].startswith(f"Position {one} is no longer open")
-                or kind == "request" and str(what[0]["position_id"]) == one and what[0]["requested_at"] > since)
-
-    return any(at > since and of(one, since, kind, what) for at, kind, *what in events for one, since in ended.items())
 
 
 def corrected(play: dict, done: dict) -> bool:

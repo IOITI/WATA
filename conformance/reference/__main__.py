@@ -3,7 +3,7 @@ import os
 import sys
 
 from conformance.here import stay_here
-from conformance.reference import SEED, build, difference, is_the_reference, lines_of, load, write
+from conformance.reference import SEED, build, difference, is_the_reference, lines_of, load, unasked, write
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,6 +46,10 @@ def main(argv: list[str] | None = None) -> int:
         if refused:
             different += 1
             print(f"A question tried to reach {', '.join(sorted(set(refused)))}: none leaves this machine")
+    if arguments.action == "check":
+        for path in unasked():
+            different += 1
+            print(f"{path}: no question gives these answers any more")
     if left:
         print(f"{left} left alone: this is not the image's Python, which they come from")
     if arguments.action == "check" and not different:

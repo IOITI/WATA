@@ -319,6 +319,21 @@ def a_step(draw, held: list[str], order_ids: list[str]) -> dict:
 UNREAD = "Failed to get API positions for closure"
 
 
+def after_its_end(events: list) -> bool:
+    """Whether a position is still one to look at or to sell, once Saxo was seen to list it among the closed ones: Go does not (its own tests)."""
+    ended = {}
+    for at, kind, *what in events:
+        if kind == "execution" and what[0]["purpose"] == "close" and what[0]["confirmed_at"] is not None:
+            ended.setdefault(str(what[0]["position_id"]), at)
+
+    def of(one: str, since: int, kind: str, what: list) -> bool:
+        return (kind == "figures" and any(intent["position_id"] == one for intent in what[0]["close_intents"])
+                or kind == "log" and what[2].startswith(f"Pos {one}:") or kind == "said" and what[0].startswith(f"Position {one} is no longer open")
+                or kind == "request" and what[0]["purpose"] == "close" and str(what[0]["position_id"]) == one and what[0]["requested_at"] > since)
+
+    return any(at > since and of(one, since, kind, what) for at, kind, *what in events for one, since in ended.items())
+
+
 @answers(BROKER, "plays", count=34)
 def plays(draw, count):
     for number in range(count):
@@ -370,9 +385,9 @@ def plays(draw, count):
         }
         if any(step["do"] == "close" for step in play["steps"]) and "queue" in play["fails"]:
             play["fails"] = []  # a sale that failed is then lost in Python, and handed over in Go: its own test holds that
-        want = text(played(play))
-        if UNREAD not in want:
-            yield {"in": text(play), "want": want}
+        done = played(play)
+        if UNREAD not in text(done) and not after_its_end(done["events"]):
+            yield {"in": text(play), "want": text(done)}
 
 
 @answers(BROKER, "looks", count=30)

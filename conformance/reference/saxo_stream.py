@@ -330,9 +330,6 @@ class Life:
         if self.fails(0.15):
             life["opens"] = self.draw.choice(("refused", "silent", *REFUSALS))
         life["after"] = self.draw.choice((59, 203, 1901)) + self.draw.randrange(20)
-        # What was told since the subscriptions is lost, no message of theirs having been read.
-        self.corrected |= life["opens"] == "yes" and self.stream._last_message_id is None and bool(
-            self.stream._subscription_ready or self.stream._active_info_price_subscriptions)
         self.connections.append(life)
         if life["opens"] == "refused":
             await asyncio.sleep(life["after"] / 1000)
@@ -352,6 +349,9 @@ class Life:
             if life["opens"] == "silent":
                 await reader.read()
                 return
+            # What was told since the subscriptions is lost, no message of theirs having been read.
+            self.corrected |= life["opens"] == "yes" and self.stream._last_message_id is None and bool(
+                self.stream._subscription_ready or self.stream._active_info_price_subscriptions)
             writer.write(upgraded(head) if life["opens"] == "yes" else REFUSALS[life["opens"]])
             if life["opens"] == "yes":
                 speaking = asyncio.create_task(self.speak(writer, life, nth))

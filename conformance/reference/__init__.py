@@ -24,6 +24,7 @@ this machine: the command refuses it, and fails (``stay_here``).
 import contextlib
 import dataclasses
 import datetime
+import glob
 import importlib
 import gzip
 import json
@@ -208,6 +209,16 @@ def raised(function: Callable, *arguments):
         return {"want": function(*arguments)}
     except Exception as e:
         return {"error": f"{type(e).__name__}: {e}"}
+
+
+def unasked() -> list[str]:
+    """
+    The answers kept that no question gives any more, once every module is loaded: the Go would still be held to them, and
+    nobody would see Python change.
+    """
+    given = {subject.path for subject in (*SUBJECTS, *HEARD)}
+    kept = glob.glob(os.path.join(ROOT, "internal", "**", "testdata", "python", "*.jsonl"), recursive=True)
+    return sorted({os.path.relpath(path, ROOT) for path in kept} - given)
 
 
 def load() -> list[Subject]:

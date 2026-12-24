@@ -149,6 +149,8 @@ def hours(draw, count):
         if "want" in read:
             read["want"] = [str(read["want"][0]), *(max(min(hour, 2**31 - 1), -(2**31)) for hour in read["want"][1:])]
         holds = raised(guards.within_hours, guards.trading_hours(config), now) if "want" in read else None
+        if holds and "error" in holds:
+            holds["error"] = holds["error"].partition(":")[0]  # its words are not those of every Python
         yield {
             "config": json.dumps(config), "now": now, "calendar": calendar, "hours": read, "holds": holds,
             "open": raised(guards.market_is_open, config, now), "trades": raised(guards.may_trade, config, now, guards.market_days(path)),

@@ -21,7 +21,7 @@ from fractions import Fraction
 from unittest import mock
 
 from conformance.reference import answers
-from conformance.reference.broker import KINDS, OF_THE_CLIENT, REFUSALS, SILENCES, UNREAD, Stage, text
+from conformance.reference.broker import KINDS, OF_THE_CLIENT, REFUSALS, SILENCES, UNREAD, Stage, after_its_end, text
 from conformance.reference.saxo import Hurried
 
 TRADER = "internal/trader"
@@ -685,7 +685,7 @@ def plays(draw, count):
         one = chosen.pop(0) if chosen else draw
         play = a_play(one, one.randrange(10**9))
         done = played(play)
-        if not misread(done["events"], done["answers"]) and UNREAD not in text(done):
+        if not misread(done["events"], done["answers"]) and UNREAD not in text(done) and not after_its_end(done["events"]):
             yield {"in": text(play), "want": text(done)}
             made += 1
 
