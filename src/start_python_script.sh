@@ -12,6 +12,18 @@ fi
 case "${WATA_RUNTIME:-python}" in
     "python")
         ;;
+    "both")
+        # The admin alone: its Go program stands in front of its Python one and compares what they answer.
+        if [ "$WATA_APP_ROLE" != "admin" ]; then
+            echo "Only the admin runs in both languages (WATA_APP_ROLE is $WATA_APP_ROLE)."
+            exit 1
+        fi
+        if [ ! -x /app/bin/wata-admin ]; then
+            echo "This image holds no Go version of admin (/app/bin/wata-admin)."
+            exit 1
+        fi
+        exec /app/bin/wata-admin --both
+        ;;
     "go")
         program="/app/bin/wata-${WATA_APP_ROLE//_/-}"
         if [ ! -x "$program" ]; then

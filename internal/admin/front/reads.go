@@ -19,6 +19,7 @@ type field struct{ path, why string }
 
 // The reasons a read is not compared.
 const (
+	acting   = "the return of a sign-in, which acts"
 	streams  = "a stream, not an answer"
 	bytesOf  = "a file as it is kept, not an answer of the console's"
 	services = "asks other services, which the console that only looks may not"
@@ -66,7 +67,6 @@ var reads = []read{
 	{path: "/api/agent/memory/history"},
 	{path: "/api/agent/conversations"},
 	{path: "/api/agent/conversations/{conversation_id}"},
-	{path: "/api/agent/conversations/{conversation_id}/files"},
 	{path: "/api/agent/verdicts"},
 	{path: "/api/agent/artefacts"},
 	{path: "/api/agent/routines"},
@@ -83,7 +83,7 @@ var reads = []read{
 	{path: "/api/edge-watch/{owner}"},
 	{path: "/api/ta/rules"},
 	{path: "/api/ta/rules/{rule_id}"},
-	{path: "/api/ta/rules/comparison"},
+	{path: "/api/ta/rules/{rule_id}/comparison"},
 	{path: "/api/ta/rules/{rule_id}/history"},
 	{path: "/api/ta/rules/{rule_id}/days/{day}/indicator"},
 	{path: "/api/ta/rules/{rule_id}/live-check"},
@@ -93,8 +93,8 @@ var reads = []read{
 	{path: "/api/ta/scripts"},
 	{path: "/api/ta/scripts/{script_id}"},
 	{path: "/api/ta/scripts/{script_id}/how-it-works"},
-	{path: "/api/ta/scripts/{script_id}/history"},
-	{path: "/api/ta/scripts/{script_id}/versions/{n}"},
+	{path: "/api/ta/scripts/{script_id}/how-it-works/history"},
+	{path: "/api/ta/scripts/{script_id}/versions/{number}"},
 	{path: "/api/ta/rule-checks"},
 	{path: "/api/ta/libraries/{name}"},
 	{path: "/api/ta/workspaces/{key}"},
@@ -140,6 +140,8 @@ var reads = []read{
 	{path: "/api/report"},
 	{path: "/api/performance"},
 	{path: "/api/credentials"},
+	{path: "/api/saxo/callback", not: acting},
+	{path: "/api/luxalgo/callback", not: acting},
 	{path: "/api/events", not: streams},
 	{path: "/api/data/assets/{provider}/{key}/live", not: streams},
 	{path: "/api/agent/conversations/{conversation_id}/stream", not: streams},
@@ -160,7 +162,7 @@ var reads = []read{
 	{path: "/api/luxalgo/concepts/{slug}", not: outside},
 	{path: "/api/agent/context", not: outside},
 	{path: "/api/agent/conversations/{conversation_id}/context", not: outside},
-	{path: "/api/ta/scripts/{script_id}/versions/{n}/rule-check", not: children},
+	{path: "/api/ta/scripts/{script_id}/versions/{number}/rule-check", not: children},
 	{path: "/api/ta/rules/{rule_id}/rule-check", not: children},
 	{path: "/api/luxalgo/indicators/{slug}/rule-check", not: children},
 	{path: "/api/agent", not: ofItself},

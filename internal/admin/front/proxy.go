@@ -17,8 +17,8 @@ import (
 // front for the caller's proxy, on this machine. So the front says, in that header and nothing else, the address that the
 // Python would have found itself: a caller cannot pass for another. uvicorn would also believe the front's
 // X-Forwarded-Proto, which it never believed of Traefik: it is left out.
-func passing(address string, caller func(*http.Request) string, log *slog.Logger) *httputil.ReverseProxy {
-	return &httputil.ReverseProxy{
+func passing(address string, caller func(*http.Request) string, log *slog.Logger) http.Handler {
+	proxy := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			in, out := r.In, r.Out
 			to := &url.URL{Scheme: "http", Host: address, Path: in.URL.Path, RawPath: in.URL.RawPath, RawQuery: in.URL.RawQuery, ForceQuery: in.URL.ForceQuery}
@@ -46,6 +46,11 @@ func passing(address string, caller func(*http.Request) string, log *slog.Logger
 			w.WriteHeader(http.StatusBadGateway)
 		},
 	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The body of a request goes on being read while its answer is written.
+		_ = http.NewResponseController(w).EnableFullDuplex()
+		proxy.ServeHTTP(w, r)
+	})
 }
 
 // answer is what the Python answered, kept as it goes by.

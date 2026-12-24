@@ -29,7 +29,7 @@ const (
 
 	// idle is how long uvicorn keeps a connection that asks nothing.
 	idle = 5 * time.Second
-	// leaving is how long the Python has to stop: it gives its own requests 5 s, and Docker the container 10.
+	// leaving is how long the Python has to stop when the front itself could not start: Docker gives the container 10 s.
 	leaving = 8 * time.Second
 	// memory is what the Go runtime tries to stay under: the Python beside it shares the container's.
 	memory = 512 << 20
@@ -40,11 +40,24 @@ const (
 func Run(listen string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
-	if err := run(ctx, listen); err != nil {
-		fmt.Fprintf(os.Stderr, "wata-admin ended: %s\n", (&logging.Secrets{}).Redact(err.Error()))
-		return 1
+	err := run(ctx, listen)
+	if err == nil {
+		return 0
 	}
-	return 0
+	fmt.Fprintf(os.Stderr, "wata-admin ended: %s\n", (&logging.Secrets{}).Redact(err.Error()))
+	// The Python's end is told to Docker as it would have been told without the front.
+	var ended *pythonEnded
+	if errors.As(err, &ended) {
+		return ended.code
+	}
+	return 1
+}
+
+// pythonEnded is the Python console's end while the front serves: its exit code, 128 more than the signal that killed it.
+type pythonEnded struct{ code int }
+
+func (e *pythonEnded) Error() string {
+	return "the Python console ended with code " + strconv.Itoa(e.code)
 }
 
 func run(ctx context.Context, listen string) error {
@@ -56,7 +69,10 @@ func run(ctx context.Context, listen string) error {
 	if err != nil {
 		return err
 	}
-	debug.SetMemoryLimit(memory)
+	// The Python's container is the Go's: it holds itself to little, unless GOMEMLIMIT says otherwise.
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(memory)
+	}
 	// The front writes no log file: the console's is the Python's. What it says goes to Docker.
 	said, err := logging.OnStderr(c, slog.LevelInfo)
 	if err != nil {
@@ -70,7 +86,6 @@ func run(ctx context.Context, listen string) error {
 	}
 	// The Go console that compares is made while the Python starts: it must never keep the front from starting.
 	compared := startComparing(c, listen, log)
-	defer compared.close()
 
 	child, err := startChild(behind)
 	if err != nil {
@@ -98,41 +113,45 @@ func run(ctx context.Context, listen string) error {
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
 	working, end := context.WithCancel(ctx)
-	defer end()
 	done := compared.work(working, address)
+	defer func() {
+		end()
+		// What was opened is closed once nothing compares any more. A comparison that does not end keeps nothing from
+		// ending: the program's end closes it all.
+		select {
+		case <-done:
+			compared.close()
+		case <-time.After(time.Second):
+		}
+	}()
 
 	select {
 	case <-ctx.Done():
 	case <-child.ended:
-		// The Python's end is the program's: what is under way is cut, as it would have been.
+		// The Python's end is the program's, never half a console: what is under way is cut, as it would have been.
 		_ = server.Close()
-		return fmt.Errorf("the Python console ended: %w", cmpError(child.err))
+		return &pythonEnded{child.code()}
 	case err := <-served:
 		return err
 	}
-	// The stop is handed to the Python, whose streams end with it; no new request is taken meanwhile.
-	finishing, cut := context.WithTimeout(context.WithoutCancel(ctx), leaving)
-	defer cut()
+	// The stop is handed to the Python, which has for it the time it always had: Docker's, after which everything in the
+	// container is killed. No new connection is taken meanwhile, and what is under way goes on.
 	child.terminate()
-	if err := server.Shutdown(finishing); err != nil {
+	finishing, cut := context.WithCancel(context.WithoutCancel(ctx))
+	defer cut()
+	shut := make(chan struct{})
+	go func() {
+		defer close(shut)
+		_ = server.Shutdown(finishing)
+	}()
+	<-child.ended
+	select {
+	case <-shut:
+	case <-time.After(time.Second):
+		cut()
 		_ = server.Close()
 	}
-	select {
-	case <-child.ended:
-	case <-finishing.Done():
-	}
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-	}
 	return nil
-}
-
-func cmpError(err error) error {
-	if err == nil {
-		return errors.New("exit status 0")
-	}
-	return err
 }
 
 func freePort() (int, error) {

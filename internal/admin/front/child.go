@@ -15,8 +15,7 @@ import (
 // child is the Python console.
 type child struct {
 	command *exec.Cmd
-	ended   chan struct{} // closed once it has ended, err then set
-	err     error
+	ended   chan struct{} // closed once it has ended
 }
 
 // startChild starts it on this machine's port, its output the container's.
@@ -33,7 +32,7 @@ func startChild(port int) (*child, error) {
 	}
 	started := &child{command: command, ended: make(chan struct{})}
 	go func() {
-		started.err = command.Wait()
+		_ = command.Wait() // how it ended is in its state
 		close(started.ended)
 	}()
 	return started, nil
@@ -49,10 +48,22 @@ func (c *child) answers(ctx context.Context, address string) error {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-c.ended:
-			return fmt.Errorf("the Python console ended: %w", cmpError(c.err))
+			return &pythonEnded{c.code()}
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
+}
+
+// code is the exit code it ended with, once it has.
+func (c *child) code() int {
+	status, is := c.command.ProcessState.Sys().(syscall.WaitStatus)
+	switch {
+	case is && status.Signaled():
+		return 128 + int(status.Signal())
+	case c.command.ProcessState.ExitCode() > 0:
+		return c.command.ProcessState.ExitCode()
+	}
+	return 1 // it was not asked to end
 }
 
 // terminate hands Docker's stop on.

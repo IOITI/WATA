@@ -122,8 +122,6 @@ func (c *comparing) front(python string) http.Handler {
 	}
 	proxy := passing(python, caller, c.log)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The body of a request goes on being read while its answer is written.
-		_ = http.NewResponseController(w).EnableFullDuplex()
 		chosen, known := match(r.URL.Path)
 		given := &answer{ResponseWriter: w, started: time.Now()}
 		given.keep = c.look != nil && known && chosen.not == "" && r.Method == http.MethodGet &&

@@ -22,6 +22,7 @@ const (
 	// mostDifferences and mostTimes bound what is kept, and so the files.
 	mostDifferences = 200
 	mostTimes       = 200
+	longest         = 200
 )
 
 // difference is one place where the two languages part on a read.
@@ -73,6 +74,7 @@ func (f *findings) dropped(read string) {
 func (f *findings) note(read, path string, found parting, parts bool, python, golang time.Duration) (first bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	path, found.where = short(path), short(found.where)
 	f.changed = true
 	of := f.of(read)
 	of.asked++
@@ -98,6 +100,14 @@ func (f *findings) note(read, path string, found parting, parts bool, python, go
 		f.parted = f.parted[:mostDifferences]
 	}
 	return true
+}
+
+// short bounds a path and a place, which hold what a request and an answer named.
+func short(text string) string {
+	if len(text) <= longest {
+		return text
+	}
+	return strings.ToValidUTF8(text[:longest], "") + "..."
 }
 
 func bounded(times []float64) []float64 { return times[max(0, len(times)-mostTimes):] }
