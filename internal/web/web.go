@@ -156,6 +156,17 @@ func add[In any](g Group, method, path string, handler Handler[In], status []int
 	g.server.routes = append(g.server.routes, made)
 }
 
+// Exactly hands one path, by whatever method, to a handler of its own, behind the group's guards.
+func (g Group) Exactly(path string, handler http.Handler) {
+	g.server.routes = append(g.server.routes, &route{
+		parts: partsOf(path), guards: g.guards,
+		serve: func(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
+			handler.ServeHTTP(w, r)
+			return nil
+		},
+	})
+}
+
 // Mount hands everything under a path to a handler of its own, behind the group's guards.
 func (g Group) Mount(path string, handler http.Handler) {
 	g.server.routes = append(g.server.routes, &route{

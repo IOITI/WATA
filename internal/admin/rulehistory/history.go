@@ -167,53 +167,81 @@ type Store struct {
 	History *History
 }
 
-func (s *Store) write(do func(*pine.Writer) (pine.Saved, error), record func(pine.Saved)) (pine.Saved, error) {
+func (s *Store) write(do func(Writer) (pine.Saved, error)) (pine.Saved, error) {
 	var saved pine.Saved
-	err := s.Write(func(w *pine.Writer) error {
+	err := s.Recorded(func(w Writer) error {
 		var err error
-		if saved, err = do(w); err != nil {
-			return err
-		}
-		if record != nil {
-			record(saved)
-		}
-		return nil
+		saved, err = do(w)
+		return err
 	})
 	return saved, err
 }
 
 // Create makes a rule, as pine.Writer does.
 func (s *Store) Create(fields *pyjson.Object, revision string, mode pine.Mode, madeBy string) (pine.Saved, error) {
-	return s.write(func(w *pine.Writer) (pine.Saved, error) { return w.Create(fields, revision, mode, madeBy) },
-		func(saved pine.Saved) {
-			rule := saved.Rule.Kept
-			s.History.append(pyjson.Obj("rule_id", rule.Get("id"), "at", rule.Get("created_at"), "after", RunsOf(rule)))
-		})
+	return s.write(func(w Writer) (pine.Saved, error) { return w.Create(fields, revision, mode, madeBy) })
 }
 
 // Update changes a rule and leaves its mode.
 func (s *Store) Update(id string, fields *pyjson.Object, revision string, refreshLibraries bool) (pine.Saved, error) {
-	return s.write(func(w *pine.Writer) (pine.Saved, error) { return w.Update(id, fields, revision, refreshLibraries) },
-		func(saved pine.Saved) {
-			rule, before := saved.Rule.Kept, saved.Before.Kept
-			if !pyjson.Equal(RunsOf(rule), RunsOf(before)) {
-				s.History.append(pyjson.Obj("rule_id", id, "at", rule.Get("updated_at"), "before", RunsOf(before),
-					"before_since", since(before), "after", RunsOf(rule)))
-			}
-		})
+	return s.write(func(w Writer) (pine.Saved, error) { return w.Update(id, fields, revision, refreshLibraries) })
 }
 
 // Delete takes a rule away.
 func (s *Store) Delete(id, revision string) (pine.Saved, error) {
-	return s.write(func(w *pine.Writer) (pine.Saved, error) { return w.Delete(id, revision) },
-		func(saved pine.Saved) {
-			rule := saved.Rule.Kept
-			s.History.append(pyjson.Obj("rule_id", id, "at", pytime.ISOSeconds(s.History.now().UTC()),
-				"before", RunsOf(rule), "before_since", since(rule), "deleted", true))
-		})
+	return s.write(func(w Writer) (pine.Saved, error) { return w.Delete(id, revision) })
 }
 
 // SetMode puts a rule in a mode, which leaves no line.
 func (s *Store) SetMode(id string, mode pine.Mode, revision string) (pine.Saved, error) {
-	return s.write(func(w *pine.Writer) (pine.Saved, error) { return w.SetMode(id, mode, revision) }, nil)
+	return s.write(func(w Writer) (pine.Saved, error) { return w.SetMode(id, mode, revision) })
+}
+
+// Writer writes rules under one lock, each change leaving its line as the Store's own do: for what must read the rules
+// and write them with nothing in between.
+type Writer struct {
+	*pine.Writer
+	history *History
+}
+
+// Recorded holds the rules' lock while do reads and writes them.
+func (s *Store) Recorded(do func(w Writer) error) error {
+	return s.Write(func(w *pine.Writer) error { return do(Writer{w, s.History}) })
+}
+
+// Create makes a rule, as pine.Writer does.
+func (w Writer) Create(fields *pyjson.Object, revision string, mode pine.Mode, madeBy string) (pine.Saved, error) {
+	saved, err := w.Writer.Create(fields, revision, mode, madeBy)
+	if err != nil {
+		return saved, err
+	}
+	rule := saved.Rule.Kept
+	w.history.append(pyjson.Obj("rule_id", rule.Get("id"), "at", rule.Get("created_at"), "after", RunsOf(rule)))
+	return saved, nil
+}
+
+// Update changes a rule and leaves its mode.
+func (w Writer) Update(id string, fields *pyjson.Object, revision string, refreshLibraries bool) (pine.Saved, error) {
+	saved, err := w.Writer.Update(id, fields, revision, refreshLibraries)
+	if err != nil {
+		return saved, err
+	}
+	rule, before := saved.Rule.Kept, saved.Before.Kept
+	if !pyjson.Equal(RunsOf(rule), RunsOf(before)) {
+		w.history.append(pyjson.Obj("rule_id", id, "at", rule.Get("updated_at"), "before", RunsOf(before),
+			"before_since", since(before), "after", RunsOf(rule)))
+	}
+	return saved, nil
+}
+
+// Delete takes a rule away.
+func (w Writer) Delete(id, revision string) (pine.Saved, error) {
+	saved, err := w.Writer.Delete(id, revision)
+	if err != nil {
+		return saved, err
+	}
+	rule := saved.Rule.Kept
+	w.history.append(pyjson.Obj("rule_id", id, "at", pytime.ISOSeconds(w.history.now().UTC()),
+		"before", RunsOf(rule), "before_since", since(rule), "deleted", true))
+	return saved, nil
 }

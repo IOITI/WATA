@@ -47,6 +47,7 @@ func (c *console) technicalAnalysis() {
 		Folder: c.Scripts, Scripts: scripts, Rules: rules, Studies: c.studies, Checker: checker,
 		LockBox: research.LockBox, Log: c.as("rule_checks"),
 	})
+	c.checks = checks
 	c.behind(checks.Run)
 	c.atEnd(checks.Close)
 

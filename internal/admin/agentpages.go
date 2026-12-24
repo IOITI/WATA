@@ -35,7 +35,6 @@ func (noAgent) CreateTask(context.Context, routines.Task) (string, error) {
 // routines. The memory and the queue are kept whether the agent is on or not.
 func (c *console) agentPages() error {
 	now := time.Now
-	kept := memory.New(c.Agent, now, c.log.Secrets.Redact, c.as("agent_memory"))
 	waiting := queue.New(c.Agent, now)
 	around := &routines.Routines{
 		Store: routines.NewStore(c.Agent, now), Agent: noAgent{}, Config: c.ConfigPath, Now: now,
@@ -45,9 +44,9 @@ func (c *console) agentPages() error {
 		Model: c.AI.Model, Desk: c.desk, TelegramSet: c.vault.TelegramSet, Editor: c.editor, Live: c.indicesLive,
 		Testable: proposals.Testable, SettingsConfig: proposals.SettingsConfig,
 	}
-	memoryPages := &memory.Pages{Store: kept, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk}
+	memoryPages := &memory.Pages{Store: c.memory, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk}
 	if c.AI.On {
-		agent, told, err := c.aiAgent(around, kept)
+		agent, told, err := c.aiAgent(around, c.memory)
 		if err != nil {
 			return err
 		}
@@ -55,6 +54,7 @@ func (c *console) agentPages() error {
 		c.agent = agent
 		agentPages.Agent, agentPages.Teller = agent, told
 		agentPages.Scripts, agentPages.Rules = scripts, pine.NewRules(scripts)
+		c.claudesResearch.Tasks = claudesTasks{agent: agent, teller: told, queue: waiting}
 		memoryPages.Titles = func(context.Context) (map[string]any, error) { return agent.Titles() }
 	}
 	c.add(agentPages)

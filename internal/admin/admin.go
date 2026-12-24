@@ -5,6 +5,16 @@ package admin
 import (
 	"context"
 	"fmt"
+	agenttools "github.com/IOITI/wata/internal/admin/agent/tools"
+	"github.com/IOITI/wata/internal/admin/edgeguard"
+	"github.com/IOITI/wata/internal/admin/endpoint"
+	"github.com/IOITI/wata/internal/admin/endpoint/tools"
+	"github.com/IOITI/wata/internal/admin/forward"
+	"github.com/IOITI/wata/internal/admin/livechecks"
+	"github.com/IOITI/wata/internal/admin/marketdays"
+	"github.com/IOITI/wata/internal/admin/mcptokens"
+	"github.com/IOITI/wata/internal/admin/memory"
+	"github.com/IOITI/wata/internal/admin/rulechecks"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -21,7 +31,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
-	"github.com/IOITI/wata/internal/admin/forward"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/admin/luxalgo"
@@ -104,6 +113,18 @@ type console struct {
 	claude         *claude.Provider // the Claude API, made at its first use
 	forward        *forward.Checks
 
+	memory *memory.Store       // the AI agent's, which Claude reads and writes too
+	market *marketdays.Service // the Market days
+	checks *rulechecks.Checks  // the rule checks
+	watch  *edgeguard.Watch    // Edge Watch
+	live   *livechecks.Checks  // the live check
+	tokens *mcptokens.Store    // what opens /mcp
+	pause  *endpoint.Pause     // the operator's switch of /mcp
+	calls  *endpoint.Calls     // what was asked of /mcp
+	// What Claude's tools reach, and the same tools as the AI agent calls them in this process.
+	claudesResearch *tools.Research
+	agentResearch   agenttools.Research
+
 	parts []routed
 	work  []func(context.Context)
 	ends  []func() // what is closed at the end, the last first
@@ -178,6 +199,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.backtests()
 	one.evenings()
 	one.marketDays()
+	one.claudes()
 	if err = one.agentPages(); err != nil {
 		return nil, err
 	}
