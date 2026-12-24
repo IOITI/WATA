@@ -4,6 +4,7 @@ The runs the benches of the backtests start from: told once by the players that 
 runs are made on: what the price recorder, the Capital.com feed and WATA's own orders would have left of a week.
 """
 
+import atexit
 import csv
 import datetime
 import functools
@@ -147,6 +148,7 @@ def told() -> tuple[str, dict[str, str]]:
     from src.admin.ta_scripts import ScriptStore
 
     folder, runs = tempfile.mkdtemp(prefix="wata-runs-"), {}
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
 
     def plan(life):
         yield from _the_runs(Evenings(random.Random("the runs of the bench"), life), runs)
