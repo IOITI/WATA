@@ -742,8 +742,14 @@ def a_message(draw, positions: list, now: datetime) -> str:
         "{no"))
 
 
-@answers(MONITOR, "plays", count=8)
+# The plays kept, by the seed of their draw: chosen, few, to go every way that fifteen hundred of them went but a few. The
+# others need those drawn (--scale 50).
+CHOSEN = (996, 707, 453, 491, 361, 242, 720, 81, 307, 1422, 182, 435, 756, 25, 1446, 682, 1184, 1190, 1114, 972)
+
+
+@answers(MONITOR, "plays", count=len(CHOSEN))
 def plays(draw, count):
-    for _ in range(count):
-        play = a_play(draw, draw.randrange(10**9))
+    for number in range(count):
+        one = random.Random(CHOSEN[number]) if number < len(CHOSEN) else draw
+        play = a_play(one, one.randrange(10**9))
         yield {"in": text(play), "want": text(played(play))}

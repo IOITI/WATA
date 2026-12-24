@@ -670,11 +670,20 @@ def misread(events: list, answers: list) -> bool:
         event[1] == "log" and event[4].startswith("Cancelling orphan order") for event in events)
 
 
-@answers(TRADER, "plays", count=16)
+# The plays kept, by the seed of their draw: chosen, few, to go nearly every way that fifteen hundred of them went. The others
+# need those drawn (--scale 50).
+CHOSEN = (
+    808, 1228, 413, 1358, 231, 187, 684, 110, 426, 138, 606, 973, 284, 1018, 558, 517, 178, 1178, 1488, 1428, 495, 56, 1213, 248, 917, 1469,
+    490, 1139, 633, 1002,
+)
+
+
+@answers(TRADER, "plays", count=len(CHOSEN))
 def plays(draw, count):
-    made = 0
+    made, chosen = 0, [random.Random(seed) for seed in CHOSEN]
     while made < count:
-        play = a_play(draw, draw.randrange(10**9))
+        one = chosen.pop(0) if chosen else draw
+        play = a_play(one, one.randrange(10**9))
         done = played(play)
         if not misread(done["events"], done["answers"]):
             yield {"in": text(play), "want": text(done)}
