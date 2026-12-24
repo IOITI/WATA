@@ -1,0 +1,69 @@
+package admin
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/reference"
+)
+
+var inPath = regexp.MustCompile(`\{[^}]*\}`)
+
+// Nothing is answered to a visitor but what Python answers one, and what acts on WATA or changes its configuration is
+// refused while the settings say it may not. Every route is asked, so that one put behind the wrong door is seen.
+func TestEveryRouteIsBehindPythonsDoors(t *testing.T) {
+	one, handler := made(t, func(c *pyjson.Object) {
+		admin, _ := c.Get("admin").(*pyjson.Object)
+		admin.Set("actions_enabled", false)
+		admin.Set("config_edit_enabled", false)
+	})
+	if err := one.desk.Credentials.SetPassword("a password of the tests"); err != nil {
+		t.Fatal(err)
+	}
+	cookie := &http.Cookie{Name: "__Host-wata_admin_session", Value: one.desk.Sessions.Open(one.desk.Credentials.Version())}
+	ask := func(method, path string, signedIn bool) (int, string) {
+		request := httptest.NewRequestWithContext(t.Context(), method, "https://admin.example.com"+path, nil)
+		request.Header.Set("Origin", "https://admin.example.com")
+		if signedIn {
+			request.AddCookie(cookie)
+		}
+		answer := httptest.NewRecorder()
+		handler.ServeHTTP(answer, request)
+		return answer.Code, answer.Body.String()
+	}
+	reference.Each(t, "doors", func(c struct {
+		Route  string   `json:"route"`
+		Guards []string `json:"guards"`
+	}) error {
+		method, path, _ := strings.Cut(c.Route, " ")
+		path = inPath.ReplaceAllString(path, "x")
+		if !slices.Contains(c.Guards, "session") {
+			// The sign-in and the two returns of a login elsewhere: they answer on their own.
+			if code, body := ask(method, path, false); strings.Contains(body, "Not authenticated") {
+				return reference.Different(c.Route, fmt.Sprint(code, " ", body), "open to a visitor")
+			}
+			return nil
+		}
+		if code, body := ask(method, path, false); code != http.StatusUnauthorized {
+			return reference.Different(c.Route+" to a visitor", fmt.Sprint(code, " ", body), "401")
+		}
+		for guard, said := range map[string]string{
+			"acting":  "Operator actions are disabled in the configuration",
+			"editing": "Configuration editing is disabled in the configuration",
+		} {
+			if !slices.Contains(c.Guards, guard) {
+				continue
+			}
+			if code, body := ask(method, path, true); code != http.StatusForbidden || !strings.Contains(body, said) {
+				return reference.Different(c.Route, fmt.Sprint(code, " ", body), "403 "+said)
+			}
+		}
+		return nil
+	})
+}
