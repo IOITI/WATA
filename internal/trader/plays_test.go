@@ -18,6 +18,7 @@ import (
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/broker/brokertest"
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -406,8 +407,9 @@ func (s *server) all(ctx context.Context) ([]*pyjson.Object, error) {
 	return found, nil
 }
 
-// atWork plays a play out, from the trader's start to its stop, and gives what is left of it.
-func atWork(t *testing.T, f *floor, folder string) any {
+// over is a trader over a floor and a watchlist, with the settings of the floor's play, which keeps its files in a folder.
+func over(t *testing.T, f *floor, watchlist shortlist, folder string) (*trader, *config.Config) {
+	t.Helper()
 	c, log := brokertest.Configured(t, f.Play, folder), f.Log()
 	settings, err := settingsOf(c)
 	if err != nil {
@@ -421,7 +423,7 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		log.Info(line)
 	}
 	trader, err := newTrader(c, settings, outside{
-		saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, login: f, turbos: f, watchlist: f, rows: f, say: f.Say,
+		saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, login: f, turbos: f, watchlist: watchlist, rows: f, say: f.Say,
 		hand: toMonitor(f.publish, log),
 	}, log)
 	if err != nil {
@@ -432,6 +434,12 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		return f.Failing("report")
 	}
 	trader.sales.Report = trader.report
+	return trader, c
+}
+
+// atWork plays a play out, from the trader's start to its stop, and gives what is left of it.
+func atWork(t *testing.T, f *floor, folder string) any {
+	trader, c := over(t, f, f, folder)
 
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()

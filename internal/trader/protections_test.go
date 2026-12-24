@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/turbo"
 )
 
 // The balance read between two signals sizes an order only when nothing can have moved cash since.
@@ -43,6 +44,33 @@ func TestARehearsalEndsAsSoonAsASignalIsThere(t *testing.T) {
 		func() bool { return came })
 	if strings.Join(ran, " ") != "one two" || took.steps != 2 {
 		t.Errorf("it went through %v, and says %s", ran, took)
+	}
+}
+
+// interrupting is a watchlist that names no turbo, and something that happens as it is asked.
+type interrupting struct {
+	asked int
+	does  func()
+}
+
+func (i *interrupting) best(context.Context, any, turbo.Direction, *slog.Logger) (*pyjson.Object, error) {
+	i.asked++
+	i.does()
+	return nil, nil
+}
+
+func TestASignalInHandEndsTheRehearsalUnderWay(t *testing.T) {
+	list := &interrupting{does: func() {}}
+	play := pyjson.Obj("login", []any{[]any{0, nil, 2400000}}, "rules", pyjson.Obj("allowed_indices", pyjson.Obj("indice_ids", pyjson.Obj("us100", "1909050")),
+		"day_trading", pyjson.Obj("percent_profit_wanted_per_days", 1.7, "max_day_loss_percent", -25.0,
+			"dont_enter_trade_if_day_profit_is_more_than", 1.25, "close_position_time", "21:55")))
+	trader, _ := over(t, newFloor(t, play, &pyjson.Object{}), list, t.TempDir())
+	if trader.readyOnce(t.Context()); list.asked != 2 {
+		t.Fatalf("a rehearsal asks the watchlist %d times, for two directions", list.asked)
+	}
+	list.does = func() { trader.inHand.Store(true) } // as the first is asked for
+	if trader.readyOnce(t.Context()); list.asked != 3 {
+		t.Errorf("it asked %d times, though a signal was there after the first", list.asked-2)
 	}
 }
 
