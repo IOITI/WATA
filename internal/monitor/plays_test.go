@@ -375,8 +375,9 @@ func (f *floor) Say(ctx context.Context, text string) error {
 	return nil
 }
 
-// atWork plays a play out, until some seconds after the monitor is asked to stop, and gives what is left of it.
-func atWork(t *testing.T, f *floor, folder string) any {
+// over is a monitor over an outside, with the settings of its play, which keeps its files in a folder.
+func over(t *testing.T, f *floor, rows rows, folder string) *monitor {
+	t.Helper()
 	c, log := brokertest.Configured(t, f.Play, folder), f.Log()
 	settings, err := settingsOf(c)
 	if err != nil {
@@ -389,7 +390,7 @@ func atWork(t *testing.T, f *floor, folder string) any {
 	for _, line := range lines {
 		log.Info(line)
 	}
-	m, err := newMonitor(c, settings, outside{saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, rows: f, say: f.Say}, log)
+	m, err := newMonitor(c, settings, outside{saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, rows: rows, say: f.Say}, log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +400,12 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		return nil
 	}
 	m.sales.Report = m.report
+	return m
+}
 
+// atWork plays a play out, until some seconds after the monitor is asked to stop, and gives what is left of it.
+func atWork(t *testing.T, f *floor, folder string) any {
+	m := over(t, f, f, folder)
 	working, end := context.WithCancel(t.Context())
 	defer end()
 	var loops sync.WaitGroup
@@ -410,10 +416,10 @@ func atWork(t *testing.T, f *floor, folder string) any {
 			}
 		})
 	}
-	after(2, func() { m.keepReconciled(working, settings.pace.reconcile) })
+	after(2, func() { m.keepReconciled(working, m.settings.pace.reconcile) })
 	after(3, func() { m.every(working, flatEvery, m.flatten) })
 	after(4, func() { m.every(working, watchEvery, m.watchStream) })
-	after(5, func() { m.publishValues(working, settings.pace.values) })
+	after(5, func() { m.publishValues(working, m.settings.pace.values) })
 	after(6, func() {
 		for goesOn := true; goesOn; goesOn = pause(working, 15*time.Second) {
 			f.Note("figures", m.figures())

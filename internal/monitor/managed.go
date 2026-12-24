@@ -132,8 +132,8 @@ func (m *monitor) save(ctx context.Context) (best []result, failed int) {
 	if len(m.best) == 0 && len(m.worst) == 0 {
 		return nil, 0
 	}
-	m.aside(m.saving.Lock)
-	defer m.saving.Unlock()
+	m.aside(func() { m.saving <- struct{}{} })
+	defer func() { <-m.saving }()
 	best, err := m.write(ctx, &m.best, "max-perf", m.rows.KeepBest)
 	if err != nil {
 		failed++
