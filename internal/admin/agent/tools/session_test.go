@@ -451,3 +451,35 @@ func TestSessionsAsPythonRunsThem(t *testing.T) {
 		return nil
 	})
 }
+
+// A review only reads: its request holds the words of the party under review.
+func TestAReviewIsRefusedWhatChangesSomething(t *testing.T) {
+	made := &Tools{definitions: []*pyjson.Object{pyjson.Obj("name", "pine_save"), pyjson.Obj("name", "ops_logs")},
+		readOnly: map[string]bool{"pine_list": true}}
+	review, err := made.Session(t.Context(), conversation, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"pine_save", "ops_logs"} {
+		answer, err := review.Call(t.Context(), name, &pyjson.Object{}, 0, nil, nil)
+		if err != nil || !strings.Contains(fmt.Sprint(*answer), "this review only reads") {
+			t.Error(name, answer, err)
+		}
+	}
+	if !made.ReviewsMay("pine_list") || !made.ReviewsMay("set_verdict") {
+		t.Error("a review may read and set its verdict")
+	}
+}
+
+func TestPastARequestsPicturesATableIsAskedAlone(t *testing.T) {
+	s := &Session{pictures: MaxPictures}
+	answer, err := s.picturesHeld("chart_view", &pyjson.Object{}, func(asked *pyjson.Object) (*loop.Answer, error) {
+		if asked.Get("picture") != false {
+			t.Error("asked with its picture")
+		}
+		return &loop.Answer{Text: "rows"}, nil
+	})
+	if err != nil || !strings.Contains(answer.Text, "No picture") {
+		t.Error(answer, err)
+	}
+}

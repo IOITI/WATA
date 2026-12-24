@@ -242,3 +242,18 @@ func TestAModelIsSentNeitherWhatItCannotRead(t *testing.T) {
 		}
 	}
 }
+
+func TestAModelOrAnEffortTheKeyCannotUseStartsNothing(t *testing.T) {
+	a := tend(t)
+	a.models = map[string]*pyjson.Object{"claude-sonnet-5-5": pyjson.Obj("efforts", []any{"low"}),
+		"claude-opus-5-5": pyjson.Obj("available", false)}
+	for said, asked := range map[string][2]string{
+		"cannot be used with this Claude API key": {"claude-opus-5-5", "low"},
+		"takes the effort low":                    {"claude-sonnet-5-5", "high"},
+		"The model is one of":                     {"gpt", "low"},
+	} {
+		if _, _, err := a.choice(asked[0], asked[1], &pyjson.Object{}); err == nil || !strings.Contains(err.Error(), said) {
+			t.Errorf("%v: %v", asked, err)
+		}
+	}
+}
