@@ -112,7 +112,7 @@ var reads = []read{
 	{path: "/api/ta/scripts/{script_id}/how-it-works"},
 	{path: "/api/ta/scripts/{script_id}/how-it-works/history"},
 	{path: "/api/ta/scripts/{script_id}/versions/{number}"},
-	{path: "/api/ta/rule-checks"},
+	{path: "/api/ta/rule-checks", out: []field{{path: "state", why: "what the console that runs the run tests is at, held in its memory"}}},
 	{path: "/api/ta/libraries/{name}"},
 	{path: "/api/ta/workspaces/{key}"},
 	{path: "/api/ta/signals"},
