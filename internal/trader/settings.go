@@ -2,7 +2,6 @@ package trader
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/market"
@@ -43,21 +42,15 @@ func settingsOf(c *config.Config) (*settings, error) {
 	if err != nil {
 		return nil, err
 	}
-	zone := trading
-	if other := hours.Text("timezone"); other != "" {
-		if zone, err = pytime.Zone(other); err != nil {
-			return nil, err
-		}
+	open, err := rules.HoursFrom(hours, days, trading)
+	if err != nil {
+		return nil, err
 	}
 	risk, sizing, power := c.Rule("risk_management"), c.Section("trade.config.position_sizing"), c.Section("trade.config.buying_power")
 	s := &settings{
 		entry: rules.Entry{
-			MaxAge: whole(signals, "max_signal_age_seconds"),
-			Hours: rules.Hours{
-				Zone: zone, Start: whole(hours, "trading_start_hour"), End: whole(hours, "trading_end_hour"),
-				Risky:  market.Clock{Hour: whole(hours, "risky_trading_start_hour"), Minute: whole(hours, "risky_trading_start_minute")},
-				Closed: texts(days.Get("market_closed_dates")), Days: market.Days(),
-			},
+			MaxAge:   whole(signals, "max_signal_age_seconds"),
+			Hours:    open,
 			Releases: market.News(),
 			Guard:    rules.AccountGuardFrom(risk),
 			Limits: rules.Limits{
@@ -129,34 +122,3 @@ func kept(of *pyjson.Object, key string, otherwise int64) pynum.Number {
 }
 
 func whole(of *pyjson.Object, key string) int { return int(kept(of, key, 0).Float()) }
-
-func texts(value any) []string {
-	list, _ := value.([]any)
-	var found []string
-	for _, one := range list {
-		if text, is := one.(string); is {
-			found = append(found, text)
-		}
-	}
-	return found
-}
-
-// inHours says whether an entry would be taken at a moment by the hours and the days of the market alone: what the watch
-// asks between two signals.
-func inHours(h *rules.Hours, now time.Time) bool {
-	local := now.In(h.Zone)
-	if day := local.Weekday(); day == time.Saturday || day == time.Sunday {
-		return false
-	}
-	for _, one := range h.Closed {
-		if one == local.Format("02/01/2006") {
-			return false
-		}
-	}
-	if h.Days != nil {
-		if _, is := h.Days.Closed(pytime.DateOf(local)); is {
-			return false
-		}
-	}
-	return h.Start <= local.Hour() && local.Hour() < h.End
-}

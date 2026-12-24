@@ -178,8 +178,7 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 		balance: &balance{read: orders.SpendingPower, lasts: c.Number("trade.config.buying_power.balance_cache_max_age_seconds", 0)},
 		journal: newJournal(o.rows.RecordDecision, log), reported: map[string]bool{},
 	}
-	hours := &settings.entry.Hours
-	t.watch = newWatch(c, settings.entry.Trading, func(now time.Time) bool { return inHours(hours, now) }, logging.Named(log, "src.trade.trader_watch"))
+	t.watch = newWatch(c, settings.entry.Trading, settings.entry.Hours.Open, logging.Named(log, "src.trade.trader_watch"))
 	t.watch.say, t.watch.login, t.watch.session = o.say, o.login, o.saxo
 	t.checks = &checks{
 		rules: &settings.entry, indices: settings.indices, rows: o.rows, worth: t.worth, login: t.watch.refusesEntries,
