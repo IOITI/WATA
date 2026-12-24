@@ -234,10 +234,9 @@ func (c *Client) Call(ctx context.Context, tool string, arguments *pyjson.Object
 	if !is {
 		return "", refused(tool, " is not one of the LuxAlgo tools WATA calls")
 	}
-	given := pyjson.Obj()
-	if arguments != nil {
-		given = arguments.Clone()
-		given.Delete("context")
+	given, err := asSent(arguments)
+	if err != nil {
+		return "", err
 	}
 	listed, err := c.listing(ctx)
 	if err != nil {
@@ -395,4 +394,23 @@ func unanswered(within context.Context, err error) string {
 		return timedOut
 	}
 	return brokenOff
+}
+
+// asSent is the arguments as LuxAlgo reads them, without what the admin writes itself: of JSON's own kinds, whatever Go's
+// they were given as.
+func asSent(arguments *pyjson.Object) (*pyjson.Object, error) {
+	if arguments == nil {
+		return pyjson.Obj(), nil
+	}
+	written, err := pyjson.Marshal(arguments, pyjson.Style{})
+	if err != nil {
+		return nil, err
+	}
+	value, err := pyjson.Unmarshal(written)
+	given, _ := value.(*pyjson.Object)
+	if err != nil || given == nil {
+		return nil, errors.New("the arguments are no object")
+	}
+	given.Delete("context")
+	return given, nil
 }

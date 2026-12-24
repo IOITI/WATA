@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/refuse"
@@ -295,7 +296,7 @@ func (s *SignIn) HandOver(ctx context.Context, address, by string) (*pyjson.Obje
 // queryOf reads the query of an address as Python's urlsplit and parse_qs do: the first value of each name, a name
 // without a value left out.
 func queryOf(address string) map[string]string {
-	address = strings.TrimFunc(address, func(r rune) bool { return r <= ' ' })
+	address = strings.TrimLeftFunc(address, func(r rune) bool { return r <= ' ' })
 	address = strings.NewReplacer("\t", "", "\r", "", "\n", "").Replace(address)
 	address, _, _ = strings.Cut(address, "#")
 	_, query, _ := strings.Cut(address, "?")
@@ -322,7 +323,7 @@ func unquotePlus(text string) string {
 func accountOf(idToken any) string {
 	const somebody = "a LuxAlgo account"
 	parts := strings.Split(pytext.Str(idToken), ".")
-	if len(parts) < 2 {
+	if len(parts) < 2 || strings.ContainsFunc(parts[1], func(r rune) bool { return r > unicode.MaxASCII }) {
 		return somebody
 	}
 	decoded, ok := lenient64(parts[1])
