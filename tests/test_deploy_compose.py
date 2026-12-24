@@ -275,8 +275,11 @@ def test_each_container_runs_the_language_its_pin_names_python_without_one(compo
     for name in CONTAINERS:
         assert f"WATA_RUNTIME=${{{runtime_variable(name)}:-python}}" in compose_services[name]["environment"], name
     said = [line for service in compose_services.values() for line in service.get("environment") or []
-            if line.startswith("WATA_RUNTIME")]
+            if line.startswith("WATA_RUNTIME=")]
     assert len(said) == len(CONTAINERS)
+    # What the admin makes its backtests with is a pin of its own (src/admin/go_beside.py).
+    of_the_backtests = f"WATA_RUNTIME_BACKTESTS=${{{runtime_variable('backtests')}:-python}}"
+    assert [name for name, service in compose_services.items() if of_the_backtests in (service.get("environment") or [])] == ["admin1"]
 
 
 def test_no_container_names_a_file_of_a_releases_folder(compose_services):

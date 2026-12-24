@@ -72,8 +72,13 @@ RUNTIMES = (PYTHON, GO)
 NOT_COMPARED = ("image", "depends_on")
 # The admin's children whose restart would stop them, as their command lines name them: Python's modules
 # (src/admin/processes.py launches them by name) and the Go programs that take their place.
-BACKTESTS = ("-m src.backtest.run", "-m src.backtest.turbo_model", "/bin/wata-backtest")
+BACKTESTS = ("-m src.backtest.run", "-m src.backtest.turbo_model", "/bin/wata-backtest", "/bin/wata-turbo-model")
 STUDIES = ("-m src.research.study", "/bin/wata-study")
+# One made again to be compared (src/admin/go_beside.py, by the folder it works in) is nobody's: it holds nothing back.
+ONLY_COMPARED = "/backtests/_go/"
+# What makes the admin's backtests and studies has a language of its own, and a third one: the Python's, each made again by
+# the Go. It is the admin's container that reads it as it starts.
+BACKTESTS_NAME, BACKTESTS_CONTAINER, BOTH = "backtests", "admin1", "both"
 # What the AI agent takes up again after a restart (src/admin/agent/transcript.py).
 AGENT_UNDER_WAY = ("queued", "running", "waiting")
 # The queues a service consumes once at work (src/admin/services.py).
@@ -563,12 +568,17 @@ class Move:
     # Its language before and after, both None when it keeps the one it has.
     runtime_before: str | None = None
     runtime_after: str | None = None
+    # The same of the backtests it makes.
+    backtests_before: str | None = None
+    backtests_after: str | None = None
 
     def as_dict(self) -> dict:
         found = {"container": self.container, "role": self.role, "before": self.before, "after": self.after,
                  "state": self.state, "detail": self.detail, "started_at": self.started_at}
         if self.runtime_after:
             found.update(runtime_before=self.runtime_before, runtime_after=self.runtime_after)
+        if self.backtests_after:
+            found.update(backtests_before=self.backtests_before, backtests_after=self.backtests_after)
         return found
 
     def said(self) -> str:
@@ -576,6 +586,8 @@ class Move:
         if self.runtime_after:
             return f"{self.runtime_before} → {self.runtime_after}" + (
                 f" ({self.before} → {self.after})" if self.before != self.after else f" on {self.after}")
+        if self.backtests_after:
+            return f"its backtests {self.backtests_before} → {self.backtests_after}, on {self.after}"
         return f"{self.before or '-'} → {self.after}"
 
 
@@ -809,6 +821,7 @@ class Host:
             if lines is None:
                 holds["admin1"] = "its backtests and studies cannot be read"
             else:
+                lines = [line for line in lines if ONLY_COMPARED not in line]
                 backtests = sum(1 for line in lines if any(name in line for name in BACKTESTS))
                 studies = sum(1 for line in lines if any(name in line for name in STUDIES))
         if BACKUP_CONTAINER in running:
@@ -945,14 +958,15 @@ class Host:
 
     # ── moving containers ──
 
-    def _pin(self, container: str, image: str, runtime: str | None = None) -> None:
-        """What ``container`` runs from its next start on: ``image``, and the language when one is given."""
+    def _pin(self, container: str, image: str, runtime: str | None = None, backtests: str | None = None) -> None:
+        """What ``container`` runs from its next start on: ``image``, and the languages when they are given."""
         pins = read_pins(self.layout.pins)
         pins[pin_variable(container)] = image
-        if runtime == PYTHON:
-            pins.pop(runtime_variable(container), None)  # the compose file's own default
-        elif runtime:
-            pins[runtime_variable(container)] = runtime
+        for name, language in ((container, runtime), (BACKTESTS_NAME, backtests)):
+            if language == PYTHON:
+                pins.pop(runtime_variable(name), None)  # the compose file's own default
+            elif language:
+                pins[runtime_variable(name)] = language
         write_pins(self.layout.pins, pins)
 
     @staticmethod
@@ -1053,7 +1067,7 @@ class Host:
         said()
         self._out(f"{step.container}: {step.said()}")
         if not step.runtime_after:
-            self._pin(step.container, step.after)
+            self._pin(step.container, step.after, backtests=step.backtests_after)
         try:
             self._recreate(version, step.container, step if step.runtime_after else None)
         except DeployError as e:
@@ -1094,7 +1108,7 @@ class Host:
         if step.runtime_after:
             before = f"{read_pins(self.layout.pins).get(runtime_variable(step.container), PYTHON)} on {before}"
         else:
-            self._pin(step.container, step.before)
+            self._pin(step.container, step.before, backtests=step.backtests_before)
         self._out(f"{step.container}: back to {before}")
         try:
             self._recreate(version, step.container)
@@ -1169,7 +1183,11 @@ class Host:
         the other one. A change of the newest release that waits for what it runs is applied first, on its own: two
         things changed at once could not be told apart. The way back to Python never waits for that: it is made on the
         image the container runs.
+
+        ``backtests`` in the place of a container is what the admin makes its backtests and studies with.
         """
+        if container == BACKTESTS_NAME:
+            return self._backtests(language, force=force, by=by, dump=dump)
         if container not in manifests.CONTAINERS:
             raise DeployError(f"Not a container of WATA's: {container}")
         if language not in RUNTIMES:
@@ -1203,6 +1221,38 @@ class Host:
             record = self.move([step], kind="runtime", by=by, force=force, version=facts.newest, dump=dump)
             self.write_status()
             return record
+
+    def _backtests(self, language: str, *, force: bool, by: str, dump: bool) -> dict:
+        """The admin made again on the image it runs, to make its backtests in ``language``."""
+        if language not in (*RUNTIMES, BOTH):
+            raise DeployError(f"Not a language of the backtests: {language} ({', '.join(RUNTIMES)} or {BOTH})")
+        with self.locked():
+            facts = self.facts()
+            found = next((one for one in facts.containers if one.name == BACKTESTS_CONTAINER), None)
+            if found is None or not found.image or not found.running:
+                raise DeployError(f"{BACKTESTS_CONTAINER}, which makes the backtests, does not run here")
+            before = self.backtests_language()
+            if language == before:
+                self._out(f"The backtests are made in {language} already")
+                return {"steps": []}
+            if language != PYTHON and not self._makes_backtests_in_go(found.image):
+                raise DeployError(f"{found.image} holds no Go program to make backtests with")
+            step = Move(container=BACKTESTS_CONTAINER, role=found.role, before=found.image, after=found.image,
+                        backtests_before=before, backtests_after=language)
+            if not force and (held := self._held(step, facts.situation, facts.holds)):
+                raise DeployError(f"{BACKTESTS_CONTAINER} is held back: {held}")
+            record = self.move([step], kind="runtime", by=by, force=force, version=facts.newest, dump=dump)
+            self.write_status()
+            return record
+
+    def _makes_backtests_in_go(self, image: str) -> bool:
+        found = self.docker.image(image)
+        files = ((self.manifest(found["Id"]).get("containers") or {}).get(BACKTESTS_CONTAINER) or {}).get("files") if found else None
+        return "cmd/wata-backtest/main.go" in (files or [])
+
+    def backtests_language(self) -> str:
+        """What the admin makes its backtests and studies in."""
+        return read_pins(self.layout.pins).get(runtime_variable(BACKTESTS_NAME), PYTHON)
 
     def _waits(self, facts: Facts, found: Container) -> bool:
         """Whether the newest release changes what a container runs, in the language it runs."""
