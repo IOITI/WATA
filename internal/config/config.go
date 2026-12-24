@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 )
 
 // DefaultLogFormat is the format of a log line when logging.format gives none.
@@ -180,4 +181,19 @@ func laid(object *pyjson.Object, path []string, value any) *pyjson.Object {
 		value = laid(child, path[1:], value)
 	}
 	return object.Clone().Set(path[0], value)
+}
+
+// KindOf is the class of the Python's error that an error of Load stands for.
+func KindOf(err error) string {
+	var crash *Crash
+	if errors.As(err, &crash) {
+		return crash.Kind
+	}
+	if kind, _ := pytext.OSErrorKind(err); kind != "" {
+		return kind
+	}
+	if strings.HasPrefix(err.Error(), "Config file not found: ") {
+		return "FileNotFoundError"
+	}
+	return "ValueError"
 }
