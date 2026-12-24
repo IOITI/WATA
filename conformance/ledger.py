@@ -11,7 +11,7 @@ of it.
     python -m conformance.ledger progress                 how far it is, container by container
 
 Its columns: the file; the containers whose code it is part of (as src/release/manifest.py reads them); its state (to do,
-part, done, skipped); the Go packages that hold it now; the fingerprint of the Python it was ported from; a note (what is
+part, done, skipped); the Go packages that hold it now, for a test the files of conformance/ that do too; the fingerprint of the Python it was ported from; a note (what is
 left of a part, why a file is skipped).
 
 A fix goes in both languages: Python changed after it was ported is refused until its line says it again.
@@ -79,7 +79,7 @@ def problems(root: str) -> list[str]:
         elif line["containers"] != files[path]:
             found.append(f"{path} is now part of {files[path] or 'no container'}: python -m conformance.ledger update")
         elif line["state"] in (DONE, PART):
-            missing = [package for package in line["go"].split() if not os.path.isdir(os.path.join(root, package))]
+            missing = [place for place in line["go"].split() if not os.path.exists(os.path.join(root, place))]
             if missing or not line["go"]:
                 found.append(f"{path} is said to be in {' '.join(missing) or 'no package'}, which is not there")
             elif line["python"] != fingerprint(root, path):
