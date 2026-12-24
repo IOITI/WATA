@@ -232,6 +232,70 @@ exec env "$VARIABLE=wata-base:$VERSION" docker compose --env-file "$APP_BASE/.en
 EOF
 chmod +x /usr/local/bin/watatool
 
+# The Go services beside the Python ones, before a switch (docs/go-port/README.md).
+cat << 'EOF' > /usr/local/bin/watashadow
+#!/bin/bash
+set -euo pipefail
+# watashadow setup                                      once: the user of the database they read with, kept in .env
+# watashadow up <role>...                               trader, position_monitor, ta_engine, web_server, watchlist_manager,
+#                                                       price_recorder or scheduler, beside the live one, ordering nothing
+# watashadow down [role]...                             all of them without a role
+# watashadow logs <role>
+# watashadow report [--day YYYY-MM-DD] [--role <role>]  what the two languages did differently that day
+# watashadow after-close [--day YYYY-MM-DD]             the TA engine's day, worked through again once it is over
+# watashadow replay [--day YYYY-MM-DD]                  the Capital.com feed's kept quotes, made into bars again
+APP_BASE="/app/wata"
+VERSION="$(cat "$APP_BASE/VERSION")"
+ASKED="${1:?setup, up, down, logs, report, after-close or replay}"
+shift
+cd "$APP_BASE/$VERSION/deploy"
+shadows() {
+    env WATA_IMAGE_SHADOW="wata-base:$VERSION" docker compose -p wata-shadow -f docker-compose.shadow.yml --env-file "$APP_BASE/.env" "$@"
+}
+once() { # <service> <words of wata-shadow...>
+    local service="$1"
+    shift
+    shadows run --rm --no-deps --entrypoint /app/bin/wata-shadow "$service" "$@"
+}
+case "$ASKED" in
+    setup)
+        if grep -q '^WATA_SHADOW_DSN=' "$APP_BASE/.env"; then
+            echo "WATA_SHADOW_DSN is in .env: this was done already" >&2
+            exit 1
+        fi
+        PASSWORD="$(openssl rand -hex 24)"
+        OWNER="$(docker exec postgres printenv POSTGRES_USER)"
+        DATABASE="$(docker exec postgres printenv POSTGRES_DB)"
+        # By psql's standard input alone: a command's words are shown to whoever lists the server's processes.
+        { printf "%sset password '''%s'''\n" '\' "$PASSWORD"; docker run --rm --network none --entrypoint /app/bin/wata-shadow "wata-base:$VERSION" setup --print-sql; } \
+            | docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -1 -U "$OWNER" -d "$DATABASE"
+        [ -z "$(tail -c 1 "$APP_BASE/.env")" ] || echo >> "$APP_BASE/.env"
+        printf 'WATA_SHADOW_DSN=postgresql://wata_shadow:%s@postgres1:5432/%s\n' "$PASSWORD" "$DATABASE" >> "$APP_BASE/.env"
+        echo "The shadows' user is made; its address is in $APP_BASE/.env"
+        ;;
+    up)
+        : "${1:?which role}"
+        shadows up -d --pull never "${@/#/shadow_}"
+        ;;
+    down)
+        if [ "$#" -eq 0 ]; then
+            shadows down
+        else
+            shadows rm --stop --force "${@/#/shadow_}"
+        fi
+        ;;
+    logs) shadows logs --follow --tail 100 "shadow_${1:?which role}" ;;
+    report) once shadow_trader report "$@" ;;
+    after-close) once shadow_ta_engine run ta_engine --after-close "$@" ;;
+    replay) once shadow_trader replay capital_feed "$@" ;;
+    *)
+        echo "watashadow setup | up <role>... | down [role]... | logs <role> | report | after-close | replay" >&2
+        exit 2
+        ;;
+esac
+EOF
+chmod +x /usr/local/bin/watashadow
+
 # Create the watasaxoauth command wrapper
 cat << 'EOF' > /usr/local/bin/watasaxoauth
 #!/bin/bash

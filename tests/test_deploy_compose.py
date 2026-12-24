@@ -504,7 +504,9 @@ def test_the_servers_commands_run_on_the_newest_release_in_a_container_of_their_
 
 def test_every_compose_command_of_the_server_reads_the_pins_after_env():
     script = open("deploy/install_package.sh").read()
-    lines = [line for line in script.splitlines() if "docker compose" in line and not line.lstrip().startswith("#")]
+    # The shadows' own project has no pin: they always run the newest release (docker-compose.shadow.yml).
+    lines = [line for line in script.splitlines() if "docker compose" in line and not line.lstrip().startswith("#")
+             and "-f docker-compose.shadow.yml" not in line]
 
     assert len(lines) >= 5
     for line in lines:
@@ -1140,3 +1142,28 @@ def test_a_failed_build_fails_the_script(stand_in_docker):
     assert builds() == []
 
 
+def test_the_shadows_can_touch_nothing_of_the_live_services(compose):
+    """The Go services beside the Python ones: what is theirs alone is the only thing they may write (watashadow)."""
+    shadow = yaml.safe_load(open("deploy/docker-compose.shadow.yml"))
+    roles = {name.removeprefix("shadow_"): one for name, one in shadow["services"].items()}
+
+    assert shadow["name"] == "wata-shadow"  # a project of its own: watastop, watadeploy and the live file never see them
+    assert not set(shadow["services"]) & set(compose["services"])
+    for role, one in roles.items():
+        assert one["entrypoint"] == ["/app/bin/wata-shadow", "run", role] and "command" not in one
+        assert one["read_only"] is True and one["oom_score_adj"] == 1000 and one["cpu_shares"] == 2 and one["mem_limit"]
+        assert not {"ports", "secrets", "privileged", "cap_add", "labels", "env_file"} & set(one)
+        assert one["networks"] == ["trade-net"]
+        written = [volume for volume in one["volumes"] if not volume.endswith(":ro")]
+        assert written == [f"../../var/shadow/{role}:/app/shadow"]
+        assert f"../../keys/{role}:/app/keys/own:ro" in one["volumes"] and not any("docker.sock" in volume for volume in one["volumes"])
+        # Neither the owner's password nor the queue's: what it is given opens nothing that may write.
+        assert set(one["environment"]) == {"WATA_CONFIG_PATH", "WATA_SHADOW_DSN", "WATA_SHADOW_DIR", "WATA_SHADOW_REQUESTS"}
+    program = open("cmd/wata-shadow/main.go").read()
+    assert all(re.search(rf'"{role}": +\{{role:', program) for role in roles)
+    assert shadow["networks"]["trade-net"]["external"] is True and "trade-net" in compose["networks"]
+
+    script = open("deploy/install_package.sh").read()
+    tool = script.split("cat << 'EOF' > /usr/local/bin/watashadow")[1].split("\nEOF\n")[0]
+    assert "-p wata-shadow -f docker-compose.shadow.yml" in tool and "docker compose --env-file" not in tool
+    assert "deploy/docker-compose.shadow.yml" in open("package.sh").read()

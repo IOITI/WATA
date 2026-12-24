@@ -64,6 +64,7 @@ cp ./docker_build.sh _tmp_package/wata/$VERSION/
 mkdir -p _tmp_package/wata/$VERSION/deploy
 cp -r ./deploy/docker-compose.yml _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/docker-compose.override.yml _tmp_package/wata/$VERSION/deploy/
+cp ./deploy/docker-compose.shadow.yml _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/install_package.sh _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/update_rabbit_password.sh _tmp_package/wata/$VERSION/deploy/
 cp ./deploy/pg_backup.sh _tmp_package/wata/$VERSION/deploy/

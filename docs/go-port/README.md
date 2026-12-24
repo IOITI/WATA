@@ -56,6 +56,30 @@ watatool admin1 python -m src.admin.go_beside --since 2027-01-04
   take over from the other.
 - `src/backtest`, the files its digest covers and the built Pine runner are not touched: every kept run would turn stale.
 
+## Five days beside the live services
+
+`wata-shadow` runs a Go service on the server beside the Python one, for the five trading days that come before its switch. It
+reads what the live service reads and decides as it would; it orders nothing, sends nothing, renews no login. Its program does
+not hold the code that sends an order (a test lists what it links), its user of the database may write in schemas of its own
+alone, and its containers (`deploy/docker-compose.shadow.yml`, a project of their own) are the last served and the first
+stopped when the server is short of anything.
+
+```bash
+watashadow setup                                # once: the user of the database it reads with
+watashadow up trader position_monitor           # beside the live ones, from now on
+watashadow report --day 2027-01-14              # what the two languages did differently that day
+watashadow down                                 # before the next install, whose image they would hold
+```
+
+| Service | Beside the live one |
+|---|---|
+| Trader, position monitor, scheduler | what each would have done, for the same signals, positions and hours |
+| Web server, watchlist manager | the same signals and questions given to both, their answers compared |
+| TA engine, price recorder | their signals and bars, in tables of their own; `watashadow after-close` works the engine's day through again when the server has no memory for two more Pine runners |
+| Capital.com feed | `watashadow replay`: the quotes the live feed kept, made into bars again; a second session of the same login is never opened |
+| Telegram, control service | nothing: two readers would share the bot's messages, and restarts are not to be made twice. Both are proven by the outside tests |
+| Backtests | `watadeploy runtime backtests both` |
+
 ## Python's habits, which Go has to copy
 
 | Python | Go |
@@ -172,6 +196,13 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
   be read (`src/saxo_openapi/async_client.py:132-139`); an order's row then never exists;
 - a login's renewal that got no answer is asked again with the same refresh token, which Saxo takes once
   (`src/saxo_authen/__init__.py:389-397`); new tokens are lost when Saxo's answer is no JSON or cannot be written anywhere;
+- a position that Saxo's stream never told of is judged by nobody while the stream stays silent: the looks by REST are made for
+  those it listed (`src/position_monitor/__init__.py:364`);
+- a signal stored by a web server that has just started again is not given to a trader whose cursor is the same number as the new
+  count: only a cursor ahead of it is set back (`src/web_server/signal_store.py:151`);
+- two requests with attachments sent to the AI agent at the same moment are both taken (`src/admin/agent/service.py:1135`), and a
+  negative number of random entries passes the budget of Claude's endpoint, to be refused by the backtests
+  (`src/admin/mcp_server/guards.py:49`);
 - in the position monitor (`src/trade/async_services.py`): when the row of a closed position cannot be written, its loss and its
   message are made once more at the next pass (`:2462`); of two positions bought by one order that were lost, one is taken back at
   each pass (`:2517`), and one whose row is refused stops the others (`:2529`); a day's result slow to be read makes the look at the

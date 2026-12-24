@@ -476,6 +476,7 @@ jobs:
         - conformance/services --runtime go
         - conformance/admin
         - conformance/programs conformance/test_agent_core.py
+        - conformance/shadow --runtime python
 
     services:
       postgres:

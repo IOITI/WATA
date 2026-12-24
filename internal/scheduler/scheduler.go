@@ -83,6 +83,17 @@ type service struct {
 }
 
 func newService(c *config.Config, log *slog.Logger) (*service, error) {
+	s, err := planned(c, log)
+	if err != nil {
+		return nil, err
+	}
+	s.post = toWebServer(c)
+	s.put = toQueue(rabbit.FromConfig(c, log))
+	return s, nil
+}
+
+// planned is the service with its hours, and no way yet to send anything.
+func planned(c *config.Config, log *slog.Logger) (*service, error) {
 	sale := c.Rule("day_trading")
 	if sale == nil { // which the configuration does without in another trading mode
 		return nil, errors.New("Rule with type 'day_trading' not found in the configuration.")
@@ -120,8 +131,6 @@ func newService(c *config.Config, log *slog.Logger) (*service, error) {
 		}
 		s.releases = &releases
 	}
-	s.post = toWebServer(c)
-	s.put = toQueue(rabbit.FromConfig(c, log))
 	return s, nil
 }
 
