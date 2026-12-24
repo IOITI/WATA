@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -20,8 +19,7 @@ func TestTheAgentIsGivenItsTools(t *testing.T) {
 	if one.proposed.Agent == nil {
 		t.Fatal("nothing applies what the agent proposes")
 	}
-	scripts := pine.NewScripts(one.Scripts)
-	given, err := one.agentTools(one.agentProposals(nil), nil, scripts, pine.NewRules(scripts))
+	given, err := one.agentTools(one.agentProposals(nil), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

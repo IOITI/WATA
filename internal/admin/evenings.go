@@ -14,13 +14,12 @@ import (
 	"github.com/IOITI/wata/internal/admin/saxologin"
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/pine"
-	"github.com/IOITI/wata/internal/research/experiments"
 )
 
 // evenings puts together what is judged once the market is closed: Edge Watch and its guard, the signal rules' live check
 // and protections, and the forward checks of what was concluded. Their tasks run while the backtests are on.
 func (c *console) evenings() {
-	runs, rules := c.runs, pine.NewRules(pine.NewScripts(c.Scripts))
+	runs, rules := c.runs, c.rules.Rules
 	// A configuration's nightly run goes before what these ask for.
 	nightly := func(time.Time) (bool, error) { return c.nightly.Due() }
 
@@ -34,7 +33,7 @@ func (c *console) evenings() {
 		Measured: c.requests.MeasuredOrders, ConfigPath: c.ConfigPath, NightlyDue: nightly, Log: c.as("live_check_service"),
 	}
 	ahead := &forward.Checks{
-		Runs: runs, Journal: experiments.Server(c.Backtests), Again: c.requests.Again, ConfigPath: c.ConfigPath,
+		Runs: runs, Journal: c.journal, Again: c.requests.Again, ConfigPath: c.ConfigPath,
 		Notify: c.telegram.Send, Publish: c.hub.Publish, NightlyDue: nightly, Log: c.as("forward_checks"),
 	}
 
@@ -47,7 +46,7 @@ func (c *console) evenings() {
 
 	if c.BacktestsOn {
 		c.health.EdgeWatch = watch.Health
-		c.rules.Edge = edgeOf(watch)
+		c.rulePages.Edge = edgeOf(watch)
 		ahead.Follow()
 		live.Follow()
 		c.behind(watch.Keep)

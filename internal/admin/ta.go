@@ -4,17 +4,14 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/admin/rulechecks"
-	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/studies"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pine"
-	"github.com/IOITI/wata/internal/research/experiments"
 	"github.com/IOITI/wata/internal/research/rulecheck"
 )
 
@@ -24,11 +21,6 @@ const signalCache = "_signal_cache"
 // technicalAnalysis puts together the Indicators, the Signal rules and the Engine monitor, with the one service that runs
 // Pine studies for the whole console.
 func (c *console) technicalAnalysis() {
-	scripts := pine.NewScripts(c.Scripts)
-	rules := pine.NewRules(scripts)
-	changes := rulehistory.New(c.Scripts, c.as("rule_history"))
-	origins := indicators.NewOrigins(c.Scripts)
-
 	// There whatever is switched on: a study starts only when one is asked.
 	c.studies = studies.New(studies.Settings{
 		Folder: filepath.Join(c.Backtests, "_studies"), Scripts: c.Scripts, Prices: c.Prices,
@@ -40,36 +32,35 @@ func (c *console) technicalAnalysis() {
 	c.cleanups.Studies = c.studies
 
 	// Claude's research lock box, beside the backtests: a run test asked without its days leaves those out.
-	research := experiments.Server(c.Backtests)
 	checker := rulecheck.NewChecker("node")
 	checker.Log = c.log.Logger
 	checks := rulechecks.New(rulechecks.Settings{
-		Folder: c.Scripts, Scripts: scripts, Rules: rules, Studies: c.studies, Checker: checker,
-		LockBox: research.LockBox, Log: c.as("rule_checks"),
+		Folder: c.Scripts, Scripts: c.scripts, Rules: c.rules.Rules, Studies: c.studies, Checker: checker,
+		LockBox: c.journal.LockBox, Log: c.as("rule_checks"),
 	})
 	c.checks = checks
 	c.behind(checks.Run)
 	c.atEnd(checks.Close)
 
 	c.shelf = &indicators.Pages{
-		Shelf: indicators.Shelf{Scripts: scripts, Origins: origins, Details: indicators.NewDetails(scripts)},
-		Rules: rules, Checks: checks,
+		Shelf: indicators.Shelf{Scripts: c.scripts, Origins: c.origins, Details: c.details},
+		Rules: c.rules.Rules, Checks: checks,
 	}
 	c.add(c.shelf)
 
 	records := enginemonitor.Records{DB: c.reader, Zone: c.Zone}
-	monitor := &enginemonitor.Pages{Records: records, Config: c.config, Rules: rules, ShadowDay: c.Endpoint.ShadowDay}
+	monitor := &enginemonitor.Pages{Records: records, Config: c.config, Rules: c.rules.Rules, ShadowDay: c.Endpoint.ShadowDay}
 	c.health.Engine = health.AtEngine(c.engineOn, health.Database{DB: c.reader}, monitor.Warning)
 
-	c.rules = &signalrules.Pages{
-		Rules: &rulehistory.Store{Rules: rules, History: changes}, Scripts: scripts, Origins: origins, Checks: checks,
+	c.rulePages = &signalrules.Pages{
+		Rules: c.rules, Scripts: c.scripts, Origins: c.origins, Checks: checks,
 		Records: records, Config: c.config, Indices: c.indices, Desk: c.desk, Proposed: c.proposed,
 		Webhook: c.services.WebhookState,
 		Prices:  history.NewAssets(history.NewDukascopy(c.Prices), c.reader, nil),
-		Days:    dayindicator.Source{Scripts: scripts, Rules: rules, History: changes},
+		Days:    c.drawn(),
 		DB:      c.reader, Zone: c.Zone, Log: c.as("routers.ta"),
 	}
-	c.add(c.rules)
+	c.add(c.rulePages)
 	c.monitor = monitor
 	c.add(monitor)
 }

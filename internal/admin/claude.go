@@ -9,24 +9,19 @@ import (
 
 	agenttools "github.com/IOITI/wata/internal/admin/agent/tools"
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/endpoint/tools"
 	"github.com/IOITI/wata/internal/admin/enginemonitor"
-	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/admin/ledger"
 	"github.com/IOITI/wata/internal/admin/mcptokens"
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/researchpages"
-	"github.com/IOITI/wata/internal/admin/rulehistory"
-	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
-	"github.com/IOITI/wata/internal/research/experiments"
 	"golang.org/x/sys/unix"
 )
 
@@ -60,7 +55,7 @@ func (c *console) claudes() {
 	pages := &researchpages.Pages{
 		Enabled: c.EndpointOn, Pause: c.pause, Tokens: c.tokens, Limits: c.Endpoint, Calls: c.calls,
 		Scripts: c.claudesResearch.Scripts, Rules: c.claudesResearch.Rules.Rules, Studies: c.studies,
-		Journal: experiments.Server(c.Backtests), Desk: c.desk,
+		Journal: c.journal, Desk: c.desk,
 	}
 	if c.BacktestsOn {
 		pages.Backtests, pages.Forward = c.runs, c.forward
@@ -70,20 +65,16 @@ func (c *console) claudes() {
 
 // reach is what the tools reach: its own for each caller of them, who keeps what it asked for.
 func (c *console) reach() *tools.Research {
-	scripts := pine.NewScripts(c.Scripts)
-	rules := pine.NewRules(scripts)
-	changes := rulehistory.New(c.Scripts, c.as("rule_history"))
 	runtime := filepath.Join(program.Root(), "src", "ta_engine", "runner", "runner.mjs")
 	found := &tools.Research{
-		Zone: c.Zone, Journal: experiments.Server(c.Backtests), Records: c.book, Assets: c.assets, History: c.prices,
+		Zone: c.Zone, Journal: c.journal, Records: c.book, Assets: c.assets, History: c.prices,
 		Execution: c.requests,
 		TradeLedger: func(ctx context.Context, from, to *pytime.Date) (*ledger.Ledger, error) {
 			return ledger.Read(ctx, c.reader, c.Zone, from, to)
 		},
-		Scripts: scripts, Rules: &rulehistory.Store{Rules: rules, History: changes},
-		Details: indicators.NewDetails(scripts), Origins: indicators.NewOrigins(c.Scripts),
+		Scripts: c.scripts, Rules: c.rules, Details: c.details, Origins: c.origins,
 		RuleChecks: c.checks, Readiness: c.checks, Studies: c.studies, Config: c.written,
-		Drawn:    dayindicator.Source{Scripts: scripts, Rules: rules, History: changes},
+		Drawn:    c.drawn(),
 		Limits:   c.Endpoint,
 		Requests: c.requests, Bars: minutesOf(c.assets), FreeDisk: func() (float64, bool) { return freeGigabytes(c.Backtests) },
 		Now: time.Now, Signals: enginemonitor.Records{DB: c.reader, Zone: c.Zone}, Memory: c.memory, MarketDays: c.market,

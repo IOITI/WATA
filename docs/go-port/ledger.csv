@@ -1,6 +1,6 @@
 file,containers,state,go,python,note
-src/admin/__init__.py,admin1 ta_engine1,part,internal/admin,940e7aa592906c01,the parts still to come
-src/admin/agent/__init__.py,admin1,to do,,,
+src/admin/__init__.py,admin1 ta_engine1,done,cmd/wata-admin internal/admin,940e7aa592906c01,
+src/admin/agent/__init__.py,admin1,done,internal/admin/agent,931098dc5dff6793,
 src/admin/agent/charts.py,admin1,done,internal/admin/agent/charts,3565fcef2bdf312e,
 src/admin/agent/loop.py,admin1,done,internal/admin/agent/loop,f56eb1f407ba8b34,
 src/admin/agent/prompts.py,admin1,done,internal/admin/agent/prompts,612bde24d2c5ac57,
@@ -25,8 +25,8 @@ src/admin/agent_skeptic.py,admin1,done,internal/admin/initiative,6f259312b35e04b
 src/admin/agent_telegram.py,admin1,done,internal/admin/teller,a2e53eb89b952f54,
 src/admin/agent_triage.py,admin1,done,internal/admin/initiative,c1b0c42e7fc086f4,
 src/admin/analysis.py,admin1,done,internal/trades,19506d1e18caf58b,
-src/admin/app.py,admin1,part,internal/admin,e99991c79923eb14,the parts still to come
-src/admin/asset_bars.py,admin1,to do,,,
+src/admin/app.py,admin1,done,internal/admin internal/web,e99991c79923eb14,
+src/admin/asset_bars.py,admin1,done,internal/admin/datapages,e4da0d3c5c69b1a6,
 src/admin/audit.py,admin1,done,internal/admin/operator,00f6f4ebc882ae9c,
 src/admin/auth.py,admin1,done,internal/admin/operator,2fcbe158adbd0e63,
 src/admin/autopsy.py,admin1,done,internal/admin/autopsy,4a8536277a858f26,
@@ -46,7 +46,7 @@ src/admin/config_catalog/model.py,admin1,done,internal/admin/catalog,e07557acad0
 src/admin/config_catalog/system.py,admin1,done,internal/admin/catalog,fa5915330cd72534,
 src/admin/config_catalog/trading.py,admin1,done,internal/admin/catalog,b455517eec15c90e,
 src/admin/config_editor.py,admin1,done,internal/admin/editor,2f1a86ecff94cb78,
-src/admin/context.py,admin1,part,internal/admin,fc6dc235184e3f28,the parts still to come
+src/admin/context.py,admin1,done,internal/admin internal/admin/operator internal/admin/brief,fc6dc235184e3f28,
 src/admin/data.py,admin1,done,internal/admin/providers internal/admin/datapages,a6e8ca02863a66e1,
 src/admin/day_risk.py,admin1,done,internal/admin/dayresults,3d430f517dcc4087,
 src/admin/day_tail.py,admin1,done,internal/admin/autopsy,bc02090d6deecaef,
@@ -60,7 +60,7 @@ src/admin/events.py,admin1,done,internal/admin/events,d82f62b8f13aaf1c,
 src/admin/execution_ledger.py,admin1,done,internal/admin/ledger,04ab6cb819782a7b,
 src/admin/forward_checks.py,admin1,done,internal/admin/forward,21cbfc565459f030,
 src/admin/go_beside.py,admin1,skipped,,,sets the Go beside the Python: gone once everything runs in Go
-src/admin/health.py,admin1,part,internal/admin/health,0a4682d8d6176e22,"the disk's entry, Edge Watch's and the engine's own checks"
+src/admin/health.py,admin1,done,internal/admin/health,0a4682d8d6176e22,
 src/admin/images.py,admin1,done,internal/admin/indicators,31e6388ccb6257d9,
 src/admin/live_breakdowns.py,admin1,done,internal/admin/trading internal/admin/book,844dcbd021e2d0d6,
 src/admin/live_check.py,admin1,done,internal/admin/livecheck,f3b1451895eb8078,
@@ -112,12 +112,12 @@ src/admin/prices.py,admin1 ta_engine1,done,internal/bars internal/admin/prices,b
 src/admin/processes.py,admin1,done,internal/admin/backtests,a9dd65c274e36d79,
 src/admin/propfirm_check.py,admin1,done,internal/admin/propfirm,f33e9834cfb0bfa8,
 src/admin/proposed_actions.py,admin1,done,internal/admin/proposed,5736f51274574322,
-src/admin/queries.py,admin1,part,internal/admin/book,f8ca6f1bb6773c1d,what the pages still to come read
+src/admin/queries.py,admin1,done,internal/admin/book internal/postgres internal/admin/datapages internal/admin/enginemonitor internal/admin/ledger,f8ca6f1bb6773c1d,
 src/admin/release.py,admin1,done,internal/admin/releases,8555b3f9e8e02cbe,
 src/admin/research_brief.py,admin1,done,internal/admin/brief,57a7d7a2263610cc,
 src/admin/research_export.py,admin1,done,internal/admin/export,75bfc47b511ef1af,
 src/admin/research_queue.py,admin1,done,internal/admin/queue,61a6e20fa796d69b,
-src/admin/routers/__init__.py,admin1,to do,,,
+src/admin/routers/__init__.py,admin1,skipped,,,an empty file
 src/admin/routers/actions.py,admin1,done,internal/admin/actions,141d6d2396a05a56,
 src/admin/routers/agent.py,admin1,done,internal/admin/agent/conversations,ab1b47edfa14e7fd,
 src/admin/routers/backtests.py,admin1,done,internal/admin/backtests,797c69a3be239581,
@@ -194,9 +194,9 @@ src/capital_feed/quote_files.py,admin1 capital_feed1,done,internal/feed,27aa6492
 src/capital_feed/recorder.py,capital_feed1,done,internal/feed,fadb9738f417f16f,
 src/capital_feed/settings.py,admin1 capital_feed1 ta_engine1,done,internal/capital,339376dc8ac98b56,
 src/configuration/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/config,6b561f7621ccf74a,
-src/database/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,to do,,,
+src/database/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,skipped,,,"DuckDB, which nothing uses since v0.7.0 but the migration of then"
 src/database/migration.py,,skipped,,,"DuckDB's, left in v0.7.0"
-src/database/postgres.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,part,internal/postgres,b7b85a871b56d321,each group of tables goes with the service that writes it; only the credentials and the beats are there
+src/database/postgres.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/postgres,b7b85a871b56d321,
 src/database/show_data.py,,skipped,,,"DuckDB's, left in v0.7.0"
 src/delivery.py,scheduler1,done,internal/telegram,da098046abaa8f9e,
 src/disk/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/disk,216f24b03f3dbe29,
@@ -209,7 +209,7 @@ src/disk/trend.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 wat
 src/event_loop.py,trader1 position_monitor1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/program,1fff07498e7589ec,
 src/heartbeat.py,telegram1 trader1 position_monitor1 admin1 price_recorder1,done,internal/program,b8361a6a846a8d88,
 src/logging_helper/__init__.py,every,done,internal/logging,2339d0a503d8fe06,
-src/logging_helper/redaction.py,every,part,internal/logging,377e605048f522c7,"the lines uvicorn writes of its own, which go with the web servers"
+src/logging_helper/redaction.py,every,done,internal/logging internal/web,377e605048f522c7,
 src/message_helper/__init__.py,trader1 position_monitor1 admin1 price_recorder1,done,internal/message,b904681b9d386663,
 src/mq_telegram/__init__.py,telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/notifier internal/telegram,641042a293c58cb7,
 src/mq_telegram/async_tools.py,trader1 position_monitor1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/notifier internal/telegram,656126985ea8caed,
@@ -238,7 +238,7 @@ src/release/guards.py,admin1,done,internal/deploy,5bb225a0991c1fd0,
 src/release/host.py,,done,internal/release,57a21ba06b54a893,
 src/release/manifest.py,,skipped,,,"stays Python: read inside each image by watadeploy, while an image holds Python"
 src/release/plan.py,,done,internal/deploy,a71ef023f184bf2a,
-src/research/__init__.py,admin1,to do,,,
+src/research/__init__.py,admin1,done,internal/research,6a125a7cc29852ab,
 src/research/chart_picture.py,admin1,done,internal/research/picture,6d446f8e05038142,
 src/research/day_view.py,admin1,done,internal/research/dayview,3e1c4f574fa145f1,
 src/research/experiments.py,admin1,done,internal/research/experiments,8781d0f5e3503037,
@@ -401,7 +401,7 @@ src/trade/account_guard.py,web_server1 telegram1 scheduler1 trader1 position_mon
 src/trade/async_services.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/broker internal/finder internal/monitor internal/saxo internal/trader,adeb6154eda4d086,
 src/trade/close_intents.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/monitor,8c4acc8c58e9941f,
 src/trade/day_breakers.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,a7c4fe2735465be9,
-src/trade/exceptions.py,scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,part,internal/saxo,dac88ad2f8c2c6b5,"PositionCloseException, ConfigurationError and what nothing raises"
+src/trade/exceptions.py,scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo internal/broker internal/rules internal/message,dac88ad2f8c2c6b5,
 src/trade/flat_balance.py,trader1 position_monitor1 price_recorder1,done,internal/trader,0f366a2eb53a4213,
 src/trade/fresh_quote.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/turbo,616b227c87ea3ac2,
 src/trade/funds_retry.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,b25663e9b04eec6e,
@@ -423,20 +423,20 @@ src/trader/__init__.py,trader1 position_monitor1 price_recorder1,done,internal/t
 src/vault/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,236d074ce463b678,
 src/vault/__main__.py,,done,internal/vault/migrate,5f9307bf0be2b5ba,
 src/vault/credentials.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,793c73400b0664da,
-src/vault/keys.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,part,internal/vault,404b99ba386010be,making the keys (the install)
+src/vault/keys.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,404b99ba386010be,
 src/vault/loader.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,8bbef42160dfc42b,
 src/vault/migrate.py,,done,internal/vault/migrate,ecfdf285b32f60cb,
 src/vault/sealed.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,82ed8ef0c55c5685,
-src/vault/store.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,part,internal/postgres internal/vault,89ca7d234aef2ece,"what the admin lists, writes and removes"
+src/vault/store.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/postgres internal/vault,89ca7d234aef2ece,
 src/vault/tokens.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,63be2f41734cb0ba,
-src/vault/writer.py,admin1,to do,,,
+src/vault/writer.py,admin1,done,internal/vault,e224226d7952114b,
 src/watchlist_manager/__init__.py,watchlist_manager1 price_recorder1,done,internal/watchlist,2e5550762a998be0,
 src/watchlist_manager/manager.py,watchlist_manager1 price_recorder1,done,internal/watchlist,e2022e98368347fe,
 src/web_server/__init__.py,web_server1,done,internal/webserver,3926b9115fcb9239,
 src/web_server/cli.py,,done,internal/vault/webtoken,82028d03725f62e1,
 src/web_server/ignored.py,web_server1,done,internal/webserver,bd5649a6f1559d23,
 src/web_server/signal_store.py,web_server1,done,internal/webserver,d9955f330f077977,
-src/web_server_token.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,part,internal/vault,9585d08d67a6888f,"which tokens the web server takes, writing the file of before"
+src/web_server_token.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault internal/vault/webtoken,9585d08d67a6888f,
 tests/conftest.py,,to do,,,
 tests/mcp_token_table.py,,to do,,,
 tests/requirements_lock.py,,to do,,,

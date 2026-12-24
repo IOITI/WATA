@@ -13,7 +13,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/prompts"
 	"github.com/IOITI/wata/internal/admin/agent/store"
 	"github.com/IOITI/wata/internal/admin/agent/uploads"
-	"github.com/IOITI/wata/internal/admin/agent/verdicts"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/brief"
 	"github.com/IOITI/wata/internal/admin/initiative"
@@ -26,7 +25,6 @@ import (
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
-	"github.com/IOITI/wata/internal/research/experiments"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -68,15 +66,13 @@ func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conve
 	if err != nil {
 		return nil, nil, err
 	}
-	scripts := pine.NewScripts(c.Scripts)
-	rules := pine.NewRules(scripts)
 	journal := store.New(c.Agent, c.as("agent.store"))
 	made := c.agentProposals(journal)
 	var remembered *memory.Store
 	if c.AI.Memory {
 		remembered = kept
 	}
-	tools, err := c.agentTools(made, remembered, scripts, rules)
+	tools, err := c.agentTools(made, remembered)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -85,7 +81,7 @@ func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conve
 		Settings: c.AI, Store: journal,
 		Uploads:  uploads.New(filepath.Join(c.Agent, "uploads"), unixNow, c.log.Secrets.Redact),
 		Provider: api, Tools: tools, Proposals: made,
-		Scripts: scripts, Rule: rules.Rule, Verdicts: verdicts.New(c.Agent),
+		Scripts: c.scripts, Rule: c.rules.Rule, Verdicts: c.verdicts,
 		Position: c.position, Journal: c.journalOf, Key: c.claudeKey, Redact: c.log.Secrets.Redact,
 		Publish: c.hub.Publish, Log: c.as("agent.service"), LoopLog: c.as("agent.loop"),
 	}
@@ -118,20 +114,20 @@ func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conve
 	c.behind(told.Keep)
 	c.behind(initiative.NewBriefing(jobs, prompts.Briefing(), c.as("agent_briefing")).Keep)
 	if c.AI.Triage.On {
-		c.behind(c.triage(jobs, rules))
+		c.behind(c.triage(jobs))
 	}
 	c.behind(initiative.NewDossiers(jobs, prompts.Dossier(), func() ([]pine.Rule, error) {
-		loaded, err := rules.Load()
+		loaded, err := c.rules.Load()
 		return loaded.Rules, err
-	}, c.rules.Unmet, c.as("agent_dossier")).Keep)
+	}, c.rulePages.Unmet, c.as("agent_dossier")).Keep)
 	c.behind(around.Keep)
-	c.behind(initiative.NewSkeptic(jobs, experiments.Server(c.Backtests), prompts.Skeptic, c.as("agent_skeptic")).Keep)
+	c.behind(initiative.NewSkeptic(jobs, c.journal, prompts.Skeptic, c.as("agent_skeptic")).Keep)
 	return agent, told, nil
 }
 
 func unixNow() float64 { return pytime.Timestamp(time.Now()) }
 
-func (c *console) triage(jobs initiative.Jobs, rules *pine.Rules) func(context.Context) {
+func (c *console) triage(jobs initiative.Jobs) func(context.Context) {
 	watched := &initiative.Triage{
 		Jobs: jobs, Log: c.as("agent_triage"), Prompt: prompts.Triage,
 		Busy: func() bool { return c.releases.Applying(c.releases.Status()).Len() > 0 || c.plans.Busy() },
@@ -140,7 +136,7 @@ func (c *console) triage(jobs initiative.Jobs, rules *pine.Rules) func(context.C
 			return !state.PausedByAccountGuard.IsZero(), err
 		},
 		LiveRules: func() (bool, error) {
-			loaded, err := rules.Load()
+			loaded, err := c.rules.Load()
 			return slices.ContainsFunc(loaded.Rules, func(rule pine.Rule) bool {
 				return rule.Mode == pine.Live
 			}), err
@@ -160,8 +156,7 @@ func (c *console) researchBrief(ctx context.Context, meta *pyjson.Object, around
 	agent *conversations.Agent,
 ) (string, error) {
 	task := meta.In("task")
-	journal := experiments.Server(c.Backtests)
-	all, err := journal.Experiments()
+	all, err := c.journal.Experiments()
 	if err != nil {
 		return "", err
 	}
@@ -183,7 +178,7 @@ func (c *console) researchBrief(ctx context.Context, meta *pyjson.Object, around
 	for _, experiment := range all {
 		said.Experiments = append(said.Experiments, experiment.Object())
 	}
-	waiting, err := queue.New(c.Agent, time.Now).Load(queue.Tired(said.Record))
+	waiting, err := c.queue.Load(queue.Tired(said.Record))
 	if err != nil {
 		return "", err
 	}
@@ -191,7 +186,7 @@ func (c *console) researchBrief(ctx context.Context, meta *pyjson.Object, around
 	if said.LastTask, err = lastTaskOf(ctx, around, agent, task.Text("by"), meta.Text("id")); err != nil {
 		return "", err
 	}
-	if box := journal.LockBox(); box != nil {
+	if box := c.journal.LockBox(); box != nil {
 		said.LockBox = box.Object()
 	}
 	return brief.Of(said), nil

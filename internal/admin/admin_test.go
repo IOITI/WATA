@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -163,6 +164,37 @@ func TestTheSettingsRefusedInPythonsWords(t *testing.T) {
 		c1.Lay("admin."+c.key, c.value)
 		if _, err := SettingsFrom(c1); err == nil || err.Error() != c.said {
 			t.Errorf("%s = %v: %v", c.key, c.value, err)
+		}
+	}
+}
+
+// A store holds its own lock: a second one over the same file would write what it read before the first one's change, and
+// a rule that the operator took out of live would be live again. So each is made once, in files.go.
+func TestEachFileHasOneStore(t *testing.T) {
+	made := regexp.MustCompile(`\b(pine\.NewScripts|pine\.NewRules|rulehistory\.New|indicators\.New\w+|experiments\.Server|verdicts\.New|queue\.New|routines\.NewStore|memory\.New|luxalgo\.NewStore|store\.New)\(`)
+	names, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	times := map[string]int{}
+	for _, name := range names {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		source, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, found := range made.FindAllStringSubmatch(string(source), -1) {
+			times[found[1]]++
+		}
+	}
+	if len(times) < 11 {
+		t.Errorf("only %d of the stores were found: %v", len(times), times)
+	}
+	for store, count := range times {
+		if count != 1 {
+			t.Errorf("%s is called %d times: hand the one store of the console to each part instead", store, count)
 		}
 	}
 }

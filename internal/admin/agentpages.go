@@ -13,9 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/routines"
 	"github.com/IOITI/wata/internal/jsonfile"
-	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/research/experiments"
 )
 
 // noAgent stands where the AI agent is off: nothing starts, and a routine run by hand is refused.
@@ -35,10 +33,9 @@ func (noAgent) CreateTask(context.Context, routines.Task) (string, error) {
 // routines. The memory and the queue are kept whether the agent is on or not.
 func (c *console) agentPages() error {
 	now := time.Now
-	waiting := queue.New(c.Agent, now)
 	around := &routines.Routines{
 		Store: routines.NewStore(c.Agent, now), Agent: noAgent{}, Config: c.ConfigPath, Now: now,
-		Log: c.as("agent_routines"), Queue: waiting, Experiments: c.experimentObjects, Tired: c.tired,
+		Log: c.as("agent_routines"), Queue: c.queue, Experiments: c.experimentObjects, Tired: c.tired,
 	}
 	agentPages := &conversations.Pages{
 		Model: c.AI.Model, Desk: c.desk, TelegramSet: c.vault.TelegramSet, Editor: c.editor, Live: c.indicesLive,
@@ -50,16 +47,15 @@ func (c *console) agentPages() error {
 		if err != nil {
 			return err
 		}
-		scripts := pine.NewScripts(c.Scripts)
 		c.agent = agent
 		agentPages.Agent, agentPages.Teller = agent, told
-		agentPages.Scripts, agentPages.Rules = scripts, pine.NewRules(scripts)
-		c.claudesResearch.Tasks = claudesTasks{agent: agent, teller: told, queue: waiting}
+		agentPages.Scripts, agentPages.Rules = c.scripts, c.rules.Rules
+		c.claudesResearch.Tasks = claudesTasks{agent: agent, teller: told, queue: c.queue}
 		memoryPages.Titles = func(context.Context) (map[string]any, error) { return agent.Titles() }
 	}
 	c.add(agentPages)
 	c.add(memoryPages)
-	queuePages := &queue.Pages{Queue: waiting, Agent: c.AI.On, Tired: c.tired}
+	queuePages := &queue.Pages{Queue: c.queue, Agent: c.AI.On, Tired: c.tired}
 	routinePages := &routines.Pages{Settings: c.AI, LuxAlgo: c.LuxAlgoOn, Desk: c.desk}
 	if c.AI.On {
 		routinePages.Routines = around
@@ -82,7 +78,7 @@ func (c *console) agentPages() error {
 }
 
 func (c *console) experimentObjects() ([]*pyjson.Object, error) {
-	found, err := experiments.Server(c.Backtests).Experiments()
+	found, err := c.journal.Experiments()
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +91,7 @@ func (c *console) experimentObjects() ([]*pyjson.Object, error) {
 
 // tired are the families whose hypotheses wait behind the others, from the track record.
 func (c *console) tired(context.Context) (map[string]bool, error) {
-	all, err := experiments.Server(c.Backtests).Experiments()
+	all, err := c.journal.Experiments()
 	if err != nil {
 		return nil, err
 	}

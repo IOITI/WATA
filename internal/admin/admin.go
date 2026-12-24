@@ -71,6 +71,7 @@ const (
 // console is the admin, as its configuration makes it: what its parts share, and the parts.
 type console struct {
 	*Settings
+	files
 
 	config  *config.Config
 	log     *logging.Log
@@ -100,7 +101,7 @@ type console struct {
 	requests       *backtests.Requests // what is read of the database for a run
 	paper          *paper.Trading
 	nightly        *nightly.Backtests
-	rules          *signalrules.Pages
+	rulePages      *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
 	guards         *restarts.Guards  // what holds a restart back, and a deploy
 	releases       *releases.Releases
@@ -151,6 +152,7 @@ func Service(listen string) program.Service {
 // open makes the console, every part of it. The database may be down: the parts say so to whoever asks.
 func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, err error) {
 	one := &console{Settings: settings, config: c, log: log, version: program.Version(), hub: events.NewHub()}
+	one.files = one.stores()
 	defer func() {
 		if err != nil {
 			one.close()

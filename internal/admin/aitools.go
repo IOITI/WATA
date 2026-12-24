@@ -6,7 +6,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/proposals"
 	"github.com/IOITI/wata/internal/admin/agent/store"
 	"github.com/IOITI/wata/internal/admin/agent/tools"
-	"github.com/IOITI/wata/internal/admin/agent/verdicts"
 	"github.com/IOITI/wata/internal/admin/agentreads"
 	"github.com/IOITI/wata/internal/admin/logs"
 	"github.com/IOITI/wata/internal/admin/luxalgo"
@@ -15,7 +14,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/releases"
 	"github.com/IOITI/wata/internal/admin/toolbox"
 	"github.com/IOITI/wata/internal/backtest/settings"
-	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -30,7 +28,7 @@ func (r liveRuns) Get(run string) (*pyjson.Object, error)   { return r.c.runs.Ge
 // agentProposals are what the agent proposes, kept with its conversations.
 func (c *console) agentProposals(kept *store.Store) *proposals.Proposals {
 	made := &proposals.Proposals{
-		Store: kept, Scripts: c.shelf.Shelf.Scripts, Rules: c.rules.Rules, Origins: c.shelf.Shelf.Origins,
+		Store: kept, Scripts: c.scripts, Rules: c.rules, Origins: c.origins,
 	}
 	if c.BacktestsOn {
 		made.Backtests = liveRuns{c}
@@ -54,16 +52,15 @@ func (m agentMemory) Forget(conversation string, request int, name string, revis
 
 // agentTools are the agent's: the endpoint's that it is allowed, its own, and what it reads of the console. kept is nil
 // while its memory is off.
-func (c *console) agentTools(made *proposals.Proposals, kept *memory.Store, scripts *pine.Scripts, rules *pine.Rules,
-) (*tools.Tools, error) {
+func (c *console) agentTools(made *proposals.Proposals, kept *memory.Store) (*tools.Tools, error) {
 	listed, err := toolbox.Listed()
 	if err != nil {
 		return nil, err
 	}
 	config := tools.Config{
 		Listed: listed, Research: c.agentResearch, Proposals: made, Position: c.position, Ops: c.agentReads(),
-		Verdicts: verdicts.New(c.Agent), Actions: c.AI.Actions, Rules: rules, Scripts: scripts,
-		Details: c.shelf.Shelf.Details, Hypothesis: queue.CheckedItem, Redact: c.log.Secrets.Redact,
+		Verdicts: c.verdicts, Actions: c.AI.Actions, Rules: c.rules.Rules, Scripts: c.scripts, Details: c.details,
+		Hypothesis: queue.CheckedItem, Redact: c.log.Secrets.Redact,
 	}
 	if c.BacktestsOn {
 		config.Runs = c.runs
