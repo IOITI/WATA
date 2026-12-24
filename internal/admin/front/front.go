@@ -95,7 +95,7 @@ func run(ctx context.Context, listen string) error {
 	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(behind))
 	if err := child.answers(ctx, address); err != nil {
 		if ctx.Err() != nil {
-			return nil
+			return nil //nolint:nilerr // a stop while it starts is no failure
 		}
 		return err
 	}
@@ -106,7 +106,7 @@ func run(ctx context.Context, listen string) error {
 		ErrorLog:                     slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 		DisableGeneralOptionsHandler: true,
 	}
-	listener, err := net.Listen("tcp", compared.address)
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", compared.address)
 	if err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func run(ctx context.Context, listen string) error {
 }
 
 func freePort() (int, error) {
-	found, err := net.Listen("tcp", "127.0.0.1:0")
+	found, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, err
 	}
