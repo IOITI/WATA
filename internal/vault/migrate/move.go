@@ -102,7 +102,7 @@ func keysFolder() string {
 func readEnv(path string) (map[string]string, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return map[string]string{}, nil
+		return map[string]string{}, nil //nolint:nilerr // a file that cannot be read has none, as Python reads it
 	}
 	if !utf8.Valid(content) {
 		return nil, fmt.Errorf("UnicodeDecodeError: %s is not UTF-8 text", path)

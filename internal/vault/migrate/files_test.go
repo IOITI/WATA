@@ -2,6 +2,8 @@ package migrate
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -89,7 +91,9 @@ func TestAPurgeThatWouldLeaveAFileNobodyTakesIsRefused(t *testing.T) {
 	}
 	before, _ := os.ReadFile(s.config.Path)
 	without := bytes.Replace(before, []byte(`"logging"`), []byte(`"elsewhere"`), 1)
-	os.WriteFile(s.config.Path, without, 0o640)
+	if err := os.WriteFile(s.config.Path, without, 0o640); err != nil {
+		t.Fatal(err)
+	}
 	if why, err := refusal(s.config.Path); why == "" || err != nil {
 		t.Error(why, err)
 	}
@@ -135,5 +139,34 @@ func TestTheFormerPlacesAreClearedAndSaid(t *testing.T) {
 	}
 	if !slices.Equal(lines[:3], want) || !strings.Contains(lines[3], "token.json.imported") {
 		t.Errorf("%q", lines)
+	}
+}
+
+func TestAnEmptyTokenFileHoldsNothing(t *testing.T) {
+	s, root, _ := made(t)
+	path, salt := filepath.Join(root, "tokens", "token.json"), filepath.Join(root, "tokens", ".key_salt")
+	for _, made := range []string{path, salt} {
+		if err := os.WriteFile(made, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if tokens, err := s.tokensOfFile(path, salt, "a made-up secret"); tokens != nil || err != nil {
+		t.Error(tokens, err)
+	}
+}
+
+func TestTheLockAnotherHoldsIsWaitedFor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".token_refresh.lock")
+	ran := 0
+	err := locked(t.Context(), path, func() error {
+		ctx, cancel := context.WithTimeout(t.Context(), 3*lookAgain)
+		defer cancel()
+		return locked(ctx, path, func() error { ran++; return nil })
+	})
+	if !errors.Is(err, context.DeadlineExceeded) || ran != 0 {
+		t.Fatal(err, ran)
+	}
+	if err := locked(t.Context(), path, func() error { ran++; return nil }); err != nil || ran != 1 {
+		t.Error(err, ran)
 	}
 }

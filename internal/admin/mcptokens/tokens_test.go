@@ -115,7 +115,9 @@ func TestTheFileOfBeforeIsMovedInOnceAndRefusedWhole(t *testing.T) {
 		`{"format":1,"tokens":[` + strings.Replace(entry, "2026-01-02T03", "yesterday", 1) + `]}`,
 		`{"format":1,"tokens":[` + strings.Replace(entry, "null", `"never"`, 1) + `]}`,
 	} {
-		os.WriteFile(path, []byte(bad), 0o600)
+		if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		rows := &kept{}
 		store := New(rows, path, slog.New(slog.DiscardHandler))
 		store.Refresh(t.Context())
@@ -123,7 +125,9 @@ func TestTheFileOfBeforeIsMovedInOnceAndRefusedWhole(t *testing.T) {
 			t.Errorf("%s was taken", bad)
 		}
 	}
-	os.WriteFile(path, []byte(`{"format":1,"tokens":[`+entry+`]}`), 0o600)
+	if err := os.WriteFile(path, []byte(`{"format":1,"tokens":[`+entry+`]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	rows := &kept{}
 	store := New(rows, path, slog.New(slog.DiscardHandler))
 	store.Refresh(t.Context())
@@ -142,7 +146,9 @@ func TestTheLongestATokenLasts(t *testing.T) {
 // Once the table holds a token, the file of before is never read, and stays where it is.
 func TestTheFileOfBeforeIsLeftOnceTheTableHoldsAToken(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mcp_tokens.json")
-	os.WriteFile(path, []byte("{"), 0o600)
+	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	rows := &kept{tokens: []postgres.MCPToken{{ID: "0123abcd", Name: "claude"}}}
 	var said bytes.Buffer
 	store := New(rows, path, slog.New(slog.NewTextHandler(&said, nil)))
