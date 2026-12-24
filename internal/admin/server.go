@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/IOITI/wata/internal/admin/agent/store"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
@@ -55,6 +56,10 @@ func named(handler http.Handler) http.Handler {
 
 // refusalOf is how an error of the console's parts is answered, nil for one that is a fault of ours.
 func refusalOf(err error, log *slog.Logger) *web.Refusal {
+	if errors.Is(err, store.ErrUnknown) {
+		// The agent's store says which in its error; a request is answered without it.
+		return web.Refuse(http.StatusNotFound, "No such conversation")
+	}
 	if refused, is := errors.AsType[*refuse.Error](err); is {
 		switch refused.Kind {
 		case refuse.Invalid:
