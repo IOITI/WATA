@@ -10,11 +10,13 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/rabbit"
 )
 
 // wata stands in for the services the admin asks: what each path answers, and what it was asked.
@@ -153,6 +155,21 @@ func TestTheQueuesAreCounted(t *testing.T) {
 	fake.CloseClientConnections()
 	fake.Close()
 	if _, err := s.Queues(t.Context()); fmt.Sprint(err) != "rabbitmq: All connection attempts failed" {
+		t.Errorf("gone: %v", err)
+	}
+}
+
+func TestAMessageTheQueueDidNotTakeIsSaidOnce(t *testing.T) {
+	s, _ := asking(t, nil)
+	late, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	if err := s.PublishOps(late, pyjson.Obj("action", "daily_stats")); !refuse.Is(err, refuse.Unavailable) || err.Error() != "rabbitmq: TimeoutError" {
+		t.Errorf("out of time: %v", err)
+	}
+	s.ops.Close()
+	s.ops = rabbit.Server{Host: "127.0.0.1:1"}.Publisher(rabbit.Ops)
+	err := s.PublishOps(t.Context(), pyjson.Obj("action", "daily_stats"))
+	if !refuse.Is(err, refuse.Unavailable) || strings.Count(err.Error(), "rabbitmq:") != 1 || strings.Contains(err.Error(), "trading-ops") {
 		t.Errorf("gone: %v", err)
 	}
 }

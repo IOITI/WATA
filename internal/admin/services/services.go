@@ -4,6 +4,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -246,8 +247,19 @@ func (s *Services) PublishOps(ctx context.Context, message *pyjson.Object) error
 	ctx, cancel := context.WithTimeout(ctx, opsPatience)
 	defer cancel()
 	if err := s.ops.Publish(ctx, pyjson.MustMarshal(message, pyjson.Style{})); err != nil {
-		return refuse.Unavailablef("rabbitmq: %w", err)
+		return queueRefused(err)
 	}
 	s.log.Info(fmt.Sprintf("Send message to channel %s, message %s", rabbit.Ops.Name, pytext.Str(message)))
 	return nil
+}
+
+// queueRefused says once that it is RabbitMQ, then what went wrong, a wait that ran out as Python names it.
+func queueRefused(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return refuse.Unavailablef("rabbitmq: TimeoutError")
+	}
+	if cause := errors.Unwrap(err); cause != nil {
+		err = cause // without the publisher's own "rabbitmq: <queue>: "
+	}
+	return refuse.Unavailablef("rabbitmq: %w", err)
 }
