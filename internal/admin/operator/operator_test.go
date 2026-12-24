@@ -255,6 +255,11 @@ func TestTheLastEntriesOfTheTrailAreRead(t *testing.T) {
 	}
 }
 
+// cookieOf is the first cookie an answer gives.
+func cookieOf(answer *httptest.ResponseRecorder) *http.Cookie {
+	return (&http.Response{Header: answer.Header()}).Cookies()[0]
+}
+
 func TestTheOperatorSignsInAndOut(t *testing.T) {
 	credentials := NewCredentials(filepath.Join(t.TempDir(), "admin", "credentials.json"), silent)
 	told := make(chan string, 10)
@@ -296,7 +301,7 @@ func TestTheOperatorSignsInAndOut(t *testing.T) {
 	expect(ask("GET", "/api/any", "", nil), `401 {"detail":"Not authenticated"}`)
 	in := ask("POST", "/api/session", password, nil)
 	expect(in, "204 ")
-	cookie := in.Result().Cookies()[0]
+	cookie := cookieOf(in)
 	if got := in.Header().Get("Set-Cookie"); got != "__Host-wata_admin_session="+cookie.Value+"; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict" || len(cookie.Value) != 43 {
 		t.Errorf("the cookie: %s", got)
 	}
@@ -317,7 +322,7 @@ func TestTheOperatorSignsInAndOut(t *testing.T) {
 	out := ask("POST", "/api/session", withCode, nil)
 	expect(out, "204 ")
 	expect(ask("POST", "/api/session", withCode, nil), `401 {"detail":"Invalid password or code"}`) // used up
-	cookie = out.Result().Cookies()[0]
+	cookie = cookieOf(out)
 	expect(ask("DELETE", "/api/session", "", cookie), "204 ")
 	expect(ask("GET", "/api/any", "", cookie), `401 {"detail":"Not authenticated"}`)
 

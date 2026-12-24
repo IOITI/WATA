@@ -40,8 +40,8 @@ func (p *Provider) Stream(ctx context.Context, params *pyjson.Object, said func(
 		return nil, err
 	}
 	response.Body = &watched{response.Body, watch}
+	defer func() { _ = response.Body.Close() }()
 	decoder := ssestream.NewDecoder(response)
-	defer func() { _ = decoder.Close() }()
 
 	answer := &answer{inputs: map[int]string{}}
 	for decoder.Next() {

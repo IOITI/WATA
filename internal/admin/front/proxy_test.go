@@ -57,9 +57,9 @@ func TestARequestGoesAsItCame(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}, func(*http.Request) string { return "203.0.113.7" })
 
-	said(t, server, "PUT /api/a%2Fb/%7e|[x]?q=a%20b&bad=%zz&;x HTTP/1.1\r\nHost: admin.example:8443\r\nContent-Length: 3\r\n"+
+	_ = said(t, server, "PUT /api/a%2Fb/%7e|[x]?q=a%20b&bad=%zz&;x HTTP/1.1\r\nHost: admin.example:8443\r\nContent-Length: 3\r\n"+
 		"X-Forwarded-For: 198.51.100.1\r\nX-Forwarded-For: 198.51.100.2\r\nX-Forwarded-Proto: https\r\nX-Forwarded-Host: h\r\n"+
-		"Forwarded: for=1\r\nCookie: a=1; b=2\r\nConnection: X-Forwarded-For\r\nX-Other: 1\r\nX-Other: 2\r\n\r\nabc")
+		"Forwarded: for=1\r\nCookie: a=1; b=2\r\nConnection: X-Forwarded-For\r\nX-Other: 1\r\nX-Other: 2\r\n\r\nabc").Body.Close()
 
 	if got.RequestURI != "/api/a%2Fb/%7e|[x]?q=a%20b&bad=%zz&;x" || got.Method != "PUT" || got.Host != "admin.example:8443" || string(body) != "abc" {
 		t.Errorf("%s %s %s %q", got.Method, got.RequestURI, got.Host, body)
@@ -135,6 +135,7 @@ func TestAStreamGoesAsItComesAndBothWays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = got.Body.Close() }()
 	events := bufio.NewReader(got.Body)
 	for _, word := range []string{"one\n", "two\n"} {
 		_, _ = io.WriteString(to, "4\r\n"+word+"\r\n")

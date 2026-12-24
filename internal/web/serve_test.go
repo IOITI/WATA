@@ -101,7 +101,8 @@ func TestTheRequestsInHandAreAnsweredAsTheServiceStops(t *testing.T) {
 	if line := s.seen.String(); !strings.HasPrefix(line, "INFO:     127.0.0.1:") || !strings.HasSuffix(line, " - \"GET /slow%20place?token=***&q=a%20b HTTP/1.1\" 200 OK\n") {
 		t.Errorf("said %q", line)
 	}
-	if _, err := s.get(t, "/"); err == nil {
+	if answer, err := s.get(t, "/"); err == nil {
+		_ = answer.Body.Close()
 		t.Error("it still answers")
 	}
 }

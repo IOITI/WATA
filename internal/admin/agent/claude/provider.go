@@ -158,7 +158,7 @@ func (p *Provider) read(ctx context.Context, client anthropic.Client, method, pa
 	if err != nil {
 		return nil, err
 	}
-	defer closeBody(response)
+	defer func() { _ = response.Body.Close() }()
 	content, err := io.ReadAll(response.Body)
 	if err != nil {
 		return nil, &ConnectionError{err}
