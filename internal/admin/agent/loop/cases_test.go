@@ -1,0 +1,165 @@
+package loop
+
+import (
+	"bytes"
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/IOITI/wata/internal/admin/agent/claude"
+	"github.com/IOITI/wata/internal/admin/agent/store"
+	"github.com/IOITI/wata/internal/pyjson"
+)
+
+// calls is an answer that calls these tools, one after the other.
+func calls(stop string, names ...string) *pyjson.Object {
+	content := []any{}
+	for i, name := range names {
+		content = append(content, pyjson.Obj("type", "tool_use", "id", "t"+string(rune('a'+i)), "name", name,
+			"input", pyjson.Obj("k", 0)))
+	}
+	return pyjson.Obj("model", "claude-sonnet-5-5", "content", content, "stop_reason", stop)
+}
+
+func transcriptOf(t *testing.T, run *Run) string {
+	t.Helper()
+	lines, err := run.Store.Read(conversation, store.Messages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var said strings.Builder
+	for _, line := range lines {
+		said.Write(pyjson.MustMarshal(line, pyjson.Style{Compact: true, Unicode: true}))
+		said.WriteByte('\n')
+	}
+	return said.String()
+}
+
+func TestARequestIsHeldToItsLimits(t *testing.T) {
+	ran := pyjson.Obj("text", "done", "runs", []any{"r1"})
+	for name, c := range map[string]struct {
+		answers []*pyjson.Object
+		set     func(*Run)
+		want    Outcome
+		asked   int    // how often the API was asked
+		notRun  int    // calls answered as not run
+		said    string // what one of those is told
+	}{
+		"its cost, reached to the cent": {
+			answers: []*pyjson.Object{calls("tool_use", "write_one")},
+			set:     func(r *Run) { r.Settings.Dollars, r.Used.USD = 1, 1 },
+			want:    Outcome{Status: Limit, Detail: "Stopped at its cost limit ($1.00)", USD: 1},
+		},
+		"two answers more once its calls are used, then none": {
+			answers: []*pyjson.Object{calls("tool_use", "write_one")},
+			set:     func(r *Run) { r.Settings.ToolCalls = 1 },
+			want:    Outcome{Status: Limit, Detail: "Stopped at its limits, without an answer"},
+			asked:   3, notRun: 2, said: "this request's 1 tool calls are used",
+		},
+		"the backtests of one answer are counted as they are planned": {
+			answers: []*pyjson.Object{calls("tool_use", "backtest_start", "backtest_derive"), calls("end_turn")},
+			set:     func(r *Run) { r.Settings.Backtests = 1 },
+			want:    Outcome{Status: Done}, asked: 2, notRun: 1, said: "may start no more backtests (1)",
+		},
+		"calls cut by the length limit count as made": {
+			answers: []*pyjson.Object{calls("max_tokens", "write_one")},
+			set:     func(r *Run) { r.Settings.ToolCalls = 2 },
+			want:    Outcome{Status: Limit, Detail: "Stopped at its limits, without an answer"},
+			asked:   4, notRun: 4, said: "reached its length limit in the middle of this call",
+		},
+	} {
+		tools := &scripted{tools: toolDefinitions(9), answers: []*pyjson.Object{ran}}
+		asked := &counted{answers: answers{said: c.answers}}
+		run := aRun(t, asked, tools, &bytes.Buffer{})
+		c.set(run)
+		outcome, err := run.Do(context.Background())
+		outcome.USD = 0
+		c.want.USD = 0
+		if err != nil || outcome != c.want || asked.times != c.asked {
+			t.Errorf("%s: %+v after %d answers, %v", name, outcome, asked.times, err)
+		}
+		said := transcriptOf(t, run)
+		if found := strings.Count(said, "Not run:"); found != c.notRun || !strings.Contains(said, c.said) {
+			t.Errorf("%s: %d calls not run:\n%s", name, found, said)
+		}
+	}
+}
+
+type counted struct {
+	answers
+	times int
+}
+
+func (c *counted) Stream(ctx context.Context, params *pyjson.Object, told func(*pyjson.Object)) (*pyjson.Object, error) {
+	c.times++
+	return c.answers.Stream(ctx, params, told)
+}
+
+// unread answers nothing that can be read.
+type unread struct{ times int }
+
+func (u *unread) Stream(context.Context, *pyjson.Object, func(*pyjson.Object)) (*pyjson.Object, error) {
+	u.times++
+	return nil, &claude.UnreadableError{Said: "half a call"}
+}
+
+func TestAnAnswerThatCannotBeReadIsAskedTwiceMoreAndNoMore(t *testing.T) {
+	provider := &unread{}
+	outcome, err := aRun(t, provider, &scripted{tools: toolDefinitions(9)}, &bytes.Buffer{}).Do(context.Background())
+	if err != nil || outcome.Status != Failed || provider.times != 3 {
+		t.Fatal(outcome, err, provider.times)
+	}
+}
+
+// stopsItself is a toolbox whose write is under way as the console stops.
+type stopsItself struct {
+	*scripted
+	stop  context.CancelFunc
+	found error // what the write saw of it
+}
+
+func (s *stopsItself) Session(context.Context, string, bool, bool) (Session, error) { return s, nil }
+
+func (s *stopsItself) Call(ctx context.Context, name string, arguments any, request int, progress func(string),
+	stopping func() bool) (*Answer, error) {
+	s.stop()
+	s.found = ctx.Err()
+	return s.scripted.Call(ctx, name, arguments, request, progress, stopping)
+}
+
+// A run queued must have its trials journaled: a write is let finish, and nothing is begun after it.
+func TestAWriteUnderWayAsTheConsoleStopsIsLetFinish(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	tools := &stopsItself{scripted: &scripted{tools: toolDefinitions(9), answers: []*pyjson.Object{pyjson.Obj("text", "done")}},
+		stop: stop}
+	run := aRun(t, &answers{said: []*pyjson.Object{calls("tool_use", "write_one", "write_one")}}, tools.scripted, &bytes.Buffer{})
+	run.Tools = tools
+	if _, err := run.Do(ctx); err == nil || tools.found != nil {
+		t.Fatal("the write saw the stop:", tools.found, "and the request ended with", err)
+	}
+	events, err := run.Store.Read(conversation, store.Activity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[any]int{}
+	for _, event := range events {
+		seen[event.Get("event")]++
+	}
+	if seen["tool"] != 1 || seen["tool_done"] != 1 || seen["ended"] != 0 {
+		t.Error("it kept", seen)
+	}
+}
+
+func TestACallThatFailedKeepsNoPicture(t *testing.T) {
+	tools := &scripted{tools: toolDefinitions(9), answers: []*pyjson.Object{
+		pyjson.Obj("text", "no bar that day", "is_error", true, "picture", "png")}}
+	run := aRun(t, &answers{said: []*pyjson.Object{calls("tool_use", "write_one"), calls("end_turn")}}, tools, &bytes.Buffer{})
+	if _, err := run.Do(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	meta, err := run.Store.Meta(conversation)
+	if err != nil || len(meta.List("pictures")) != 0 {
+		t.Error(meta.List("pictures"), err)
+	}
+}

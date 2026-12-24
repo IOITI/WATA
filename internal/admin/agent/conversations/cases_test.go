@@ -7,6 +7,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/agent/loop"
 	"github.com/IOITI/wata/internal/admin/agent/store"
+	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 )
@@ -193,5 +194,51 @@ func TestAMonthSpentToItsLastCentStartsNothing(t *testing.T) {
 	}
 	if err := spend(0.01); err == nil || !strings.HasPrefix(err.Error(), "This month's budget of $") {
 		t.Error("with nothing left:", err)
+	}
+}
+
+func TestWhatAConversationHoldsCountsAmongTheFive(t *testing.T) {
+	a := tend(t)
+	held := []*pyjson.Object{pyjson.Obj("kind", "run", "id", "r0"), pyjson.Obj("kind", "run", "id", "r9"),
+		pyjson.Obj("kind", "rule", "id", "k1"), pyjson.Obj("kind", "day", "id", "2026-12-01")}
+	two := []*pyjson.Object{pyjson.Obj("kind", "position", "id", "p1"), pyjson.Obj("kind", "position", "id", "p2")}
+	if _, err := a.attached(t.Context(), two, held); !refuse.Is(err, refuse.Invalid) ||
+		!strings.Contains(err.Error(), "5 things attached at most") {
+		t.Error("six:", err)
+	}
+	if found, err := a.attached(t.Context(), two[:1], held); err != nil || len(found) != 1 {
+		t.Error("five:", found, err)
+	}
+}
+
+func TestNothingIsAttachedTwiceAndAScriptsVersionsAreEachTheirOwn(t *testing.T) {
+	a := tend(t)
+	day := func(id, at string) *pyjson.Object { return pyjson.Obj("kind", "incident", "id", id, "at", at) }
+	if identity(day("trader", "09:00")) == identity(day("trader", "10:00")) {
+		t.Error("an incident's moments are one")
+	}
+	if identity(pyjson.Obj("kind", "script", "id", "s1", "day", "1")) == identity(pyjson.Obj("kind", "script", "id", "s1", "day", "2")) {
+		t.Error("a run's days are one")
+	}
+	position := pyjson.Obj("kind", "position", "id", "p1")
+	for name, c := range map[string][2][]*pyjson.Object{
+		"held already":       {{position}, {pyjson.Obj("kind", "position", "id", "p1", "label", "p")}},
+		"twice in a message": {{position, position.Clone()}, nil},
+	} {
+		if _, err := a.attached(t.Context(), c[0], c[1]); !refuse.Is(err, refuse.Invalid) ||
+			!strings.Contains(err.Error(), "is attached already") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestAModelIsSentNeitherWhatItCannotRead(t *testing.T) {
+	a := tend(t)
+	a.models = map[string]*pyjson.Object{"claude-sonnet-5-5": pyjson.Obj("images", false, "pdfs", false)}
+	for kind, said := range map[string]string{"image": "does not read images", "pdf": "does not read PDFs", "text": ""} {
+		err := a.checkReadable("claude-sonnet-5-5", []*pyjson.Object{pyjson.Obj("kind", "file", "type", kind)})
+		if said == "" && err != nil || said != "" && (err == nil || !strings.Contains(err.Error(), said)) {
+			t.Errorf("%s: %v", kind, err)
+		}
 	}
 }
