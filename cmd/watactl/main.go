@@ -9,6 +9,12 @@
 //	watactl ta-replay --rule <id> --from <day>     what a signal rule, or a script, would have raised on recorded days
 //	watactl ta-bench --rule <id> --day <day>       what its runs cost in the Pine runner on a recorded day
 //
+//	watactl web-token [--new]                      the TradingView webhook's token, shown or made new (watawebtoken)
+//	watactl saxo-login                             a login to Saxo, its code handed over to the services (watasaxoauth)
+//	watactl admin [--set-password | --enable-totp | --disable-totp | --mcp-token ...]
+//	                                               the console's password, second factor and MCP tokens
+//	watactl vault keygen|migrate|export-saxo       the services' keys, and the credentials moved into PostgreSQL (watavault)
+//
 // The ta- commands send, journal and write nothing. They answer in JSON; -h says what else they take.
 package main
 
@@ -22,11 +28,15 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/IOITI/wata/internal/admin/console"
+	"github.com/IOITI/wata/internal/admin/saxologin"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/recorder/prices"
+	"github.com/IOITI/wata/internal/vault/migrate"
+	"github.com/IOITI/wata/internal/vault/webtoken"
 )
 
 const configPath = "/app/etc/config.json"
@@ -36,6 +46,10 @@ const usage = `usage: watactl check-config [config.json]
        watactl ta-runner
        watactl ta-replay (--rule <id> | --script <id> --asset <asset>) --from <day> [--to <day>] ...
        watactl ta-bench (--rule <id> | --script <id> --asset <asset>) --day <day> ...
+       watactl web-token [--new]
+       watactl saxo-login
+       watactl admin [--set-password | --enable-totp | --disable-totp | --mcp-token ACTION [NAME] [--days N]]
+       watactl vault keygen [--root <folder>] | migrate [--dry-run | --purge-old] | export-saxo
 `
 
 func main() {
@@ -67,6 +81,14 @@ func run(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 			return replayDays(ctx, given, out, wrong)
 		case command == "ta-bench":
 			return measureRuns(ctx, given, out, wrong)
+		case command == "web-token":
+			return webtoken.Command(ctx, given, out, wrong)
+		case command == "saxo-login":
+			return saxologin.Command(ctx, out, wrong)
+		case command == "admin":
+			return console.Command(ctx, given, out, wrong)
+		case command == "vault":
+			return migrate.Command(ctx, given, out, wrong)
 		}
 	}
 	fmt.Fprint(wrong, usage)
