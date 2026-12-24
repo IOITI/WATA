@@ -41,12 +41,16 @@ options:
 type period struct {
 	first, last pytime.Date
 	index, path string
+	nameless    bool // the index asked for is "", which is that of no instrument
 }
 
 func (p *period) form() form {
 	return form{
 		program: "wataprices", usage: exportUsage, help: exportHelp, needed: "--from",
-		options: []option{aDay("--from", &p.first), aDay("--to", &p.last), aText("--indice", &p.index), aText("--out", &p.path)},
+		options: []option{aDay("--from", &p.first), aDay("--to", &p.last), {name: "--indice", take: func(value string) error {
+			p.index, p.nameless = value, value == ""
+			return nil
+		}}, aText("--out", &p.path)},
 	}
 }
 
@@ -92,6 +96,9 @@ func Export(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 		err = compressed(path, func(to *bufio.Writer) error {
 			if _, err := to.WriteString(columns); err != nil {
 				return err
+			}
+			if asked.nameless {
+				return nil
 			}
 			return db.EachRecordedBar(ctx, from, until, asked.index, func(one *postgres.RecordedBar) error {
 				count++

@@ -137,10 +137,12 @@ def test_every_bar_of_an_index_is_written_once(recorded):
     with gzip.open(out, "rt", encoding="utf-8", newline="") as file:
         assert file.read() == HEADER + "".join(lines)
 
-    ran = recorded.runs("export", "--from", "2026-10-10", "--out", out)  # in the place of the one before
-    assert ended(ran)[1] == f"0 bars from 2026-10-10 to 2026-10-10 (Europe/Paris) written to {out}\n"
-    with gzip.open(out, "rt", encoding="utf-8", newline="") as file:
-        assert file.read() == HEADER
+    # In the place of the one before: a day without a bar, then the bars of an index without a name, which are none.
+    for asked_for, day in ((["--from", "2026-10-10"], "2026-10-10"), (["--from", "2026-10-05", "--indice", ""], "2026-10-05")):
+        ran = recorded.runs("export", *asked_for, "--out", out)
+        assert ended(ran)[1] == f"0 bars from {day} to {day} (Europe/Paris) written to {out}\n"
+        with gzip.open(out, "rt", encoding="utf-8", newline="") as file:
+            assert file.read() == HEADER
 
 
 # ── is an instrument quoted? ──
