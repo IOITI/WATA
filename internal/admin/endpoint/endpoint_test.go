@@ -17,6 +17,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/mcptokens"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -382,5 +383,31 @@ func TestTheNewestJobsAreKept(t *testing.T) {
 		if _, err := jobs.find(made[3].id, "a"); err != nil {
 			t.Error(err)
 		}
+	})
+}
+
+// A database that cannot be reached is said plainly, its address only in no answer, and a tool that does not answer
+// within its time is stopped.
+func TestTheDatabaseDownAndAToolTooLongAreSaidPlainly(t *testing.T) {
+	r := runner(t)
+	db, err := postgres.Open("postgres://nobody:secret@127.0.0.1:1/none?connect_timeout=2", postgres.Options{}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	down := func(ctx context.Context, _ *pyjson.Object) (any, error) { return db.TradesToday(ctx) }
+	if said := r.Call(t.Context(), Tool{Name: "t", Run: down}, pyjson.Obj()).Content[0].Text; said !=
+		"Error executing tool t: The database is unavailable: try again in a while" {
+		t.Error(said)
+	}
+	synctest.Test(t, func(t *testing.T) {
+		slow := func(ctx context.Context, _ *pyjson.Object) (any, error) {
+			time.Sleep(toolTime + time.Second)
+			return "late", nil
+		}
+		answer := r.Call(t.Context(), Tool{Name: "t", Run: slow}, pyjson.Obj())
+		if !answer.IsError || !strings.Contains(answer.Content[0].Text, "No answer within 50 s") {
+			t.Error(answer.Content[0].Text)
+		}
+		time.Sleep(2 * time.Second) // the work goes on until its own end
 	})
 }

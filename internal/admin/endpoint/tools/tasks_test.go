@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -128,4 +129,48 @@ func TestTheMemoryIsListedWithoutItsTextAndReadByName(t *testing.T) {
 		t.Error(string(pyjson.MustMarshal(found, pyjson.Style{})), held.read, held.reader)
 	}
 	b.refuses("revision is 0", "memory_write", pyjson.Obj("name", "x", "kind", "lesson", "description", "d", "body", "b", "revision", int64(-1)))
+}
+
+// Claude's own entries are kept under its token's name: created at revision 0, changed from the revision read, never in
+// an entry the operator locked nor while the operator paused the memory's changes.
+func TestClaudeKeepsItsOwnEntriesThroughTheStoresChecks(t *testing.T) {
+	b := newBench(t)
+	held := memory.New(t.TempDir(), b.research.Now, func(text string) string {
+		return strings.ReplaceAll(text, "sk-ant-", "***")
+	}, slog.New(slog.DiscardHandler))
+	b.research.Memory = held
+	finding := func(body string, more ...any) *pyjson.Object {
+		given := pyjson.Obj("name", "late-entries", "kind", "finding", "description", "Late entries lose", "body", body)
+		for i := 0; i < len(more); i += 2 {
+			given.Set(more[i].(string), more[i+1])
+		}
+		return given
+	}
+	review := pyjson.Obj("status", "holds", "new_days", int64(12))
+	if made := b.answer("memory_write", finding("On 14 days.", "review", review)); made.Get("created") != "late-entries" || made.Get("revision") != int64(1) {
+		t.Error(string(pyjson.MustMarshal(made, pyjson.Style{})))
+	}
+	b.refuses("already", "memory_write", finding("On 14 days."))
+	b.refuses("changed since it was read", "memory_write", finding("Older.", "revision", int64(4)))
+	if said := b.answer("memory_write", finding("On 20 days.", "revision", int64(1))); said.Get("changed") != "late-entries" || said.Get("revision") != int64(2) {
+		t.Error(string(pyjson.MustMarshal(said, pyjson.Style{})))
+	}
+	if said := b.answer("memory_write", finding("On 20 days.", "revision", int64(2))); said.Get("unchanged") != "late-entries" {
+		t.Error(string(pyjson.MustMarshal(said, pyjson.Style{})))
+	}
+	read := b.answer("memory_read", pyjson.Obj("names", []any{"late-entries"})).List("entries")[0].(*pyjson.Object)
+	if read.Get("created_by") != "claude" || read.Get("updated_via") != "claude-mac" || read.In("review").Get("status") != "holds" {
+		t.Error("the last review kept, under Claude's name:", string(pyjson.MustMarshal(read, pyjson.Style{})))
+	}
+	b.refuses("looks like a secret", "memory_write", finding("The key is sk-ant-api03-xxxx", "revision", int64(2)))
+	b.refuses("Only a finding has a review", "memory_write", finding("Text.", "name", "a-lesson", "kind", "lesson", "review", review))
+	operator := memory.Operator("10.77.0.2")
+	if _, err := held.SetLock(operator, "late-entries", true); err != nil {
+		t.Fatal(err)
+	}
+	b.refuses("locked by the operator", "memory_write", finding("New.", "revision", int64(3)))
+	if _, err := held.SetPause(operator, true); err != nil {
+		t.Fatal(err)
+	}
+	b.refuses("paused", "memory_write", finding("Another.", "name", "another"))
 }
