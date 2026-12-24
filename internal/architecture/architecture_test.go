@@ -40,13 +40,11 @@ var (
 
 // outside says which packages alone may import a library, so that changing one is their business.
 var outside = map[string]string{
-	"github.com/jackc/pgx/v5":         "postgres",
-	"github.com/rabbitmq/amqp091-go":  "rabbit",
-	"github.com/santhosh-tekuri/":     "schema",
-	"github.com/coder/websocket":      "saxo capital",
-	"github.com/anthropics/":          "admin/agent",
-	"github.com/modelcontextprotocol": "admin",
-	"golang.org/x/image":              "research/picture",
+	"github.com/jackc/pgx/v5":        "postgres",
+	"github.com/rabbitmq/amqp091-go": "rabbit",
+	"github.com/coder/websocket":     "saxo capital",
+	"github.com/anthropics/":         "admin/agent",
+	"golang.org/x/image":             "research/picture",
 }
 
 // What a computation has no use for.
