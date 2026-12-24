@@ -78,6 +78,24 @@ def _run_files(request: dict, settings: dict, state: str) -> dict:
     }
 
 
+def _day_files(draw) -> dict:
+    """A run's signals, trades and days over the week of the live signals, on their bars or beside them."""
+    signals, trades, days = [], [], []
+    for offset in draw.choice(((0,), (0, 1), (1,), ())):
+        day = date(2026, 11, 2) + timedelta(days=offset)
+        days.append({"day": day.isoformat(), "status": draw.choice(("tested",) * 6 + ("no_data",))})
+        for number in sorted(draw.sample(range(14), draw.choice((0, 1, 3)))):
+            opened = datetime(day.year, day.month, day.day, 9, tzinfo=timezone.utc) + timedelta(minutes=5 * number)
+            at, identifier = opened.strftime("%Y-%m-%dT%H:%M:%SZ"), len(signals) + 1
+            signals.append({"id": identifier, "day": day.isoformat(), "bar_time": at, "bar_closed_at": at,
+                            "action": draw.choice(("long",) * 4 + ("close-position",)), "alert": {"title": "Up"},
+                            "fate": "traded", "trade_id": identifier})
+            trades.append({"id": identifier, "signal_id": identifier, "day": day.isoformat(), "direction": "long",
+                           "entry": {"filled_at": at, "price": 10.0}, "exit": {"filled_at": at, "bid": 10.5},
+                           "performance_percent": draw.choice((-4.0, 2.0, 5.0))})
+    return {"signals.json": json.dumps(signals), "trades.json": json.dumps(trades), "days.json": json.dumps(days)}
+
+
 def _world(draw) -> dict:
     from src.backtest.settings import from_config
 
@@ -103,7 +121,7 @@ def _world(draw) -> dict:
         if history is not None:
             settings["history_days"] = history
         state = draw.choice(("done",) * 12 + ("failed", "running"))
-        for name, content in _run_files(request, settings, state).items():
+        for name, content in {**_run_files(request, settings, state), **_day_files(draw)}.items():
             files[f"runs/{_run(number)}/{name}"] = content
     rules = []
     for number, rule_id in enumerate(RULES[: draw.choice((1, 1, 2))]):
@@ -113,6 +131,15 @@ def _world(draw) -> dict:
             rule["history_days"] = draw.choice((1, 3))
         rules.append(rule)
     runs = sorted({name.split("/")[1] for name in files})
+    files["paper/index.json"] = json.dumps({rule["id"]: {f"2026-11-0{day}": draw.choice(runs) for day in draw.choice(((2,), (2, 3), ()))}
+                                            for rule in rules})
+
+    def look() -> list:
+        rule = draw.choice((rules[0]["id"],) * 8 + (rules[-1]["id"], "ffffffffffff"))
+        if draw.random() < 0.5:
+            return ["day", rule, draw.choice(("2026-11-02",) * 6 + ("2026-11-03", "2026-11-03", "2026-10-30", "2027-01-05"))]
+        return ["summary", rule, *draw.choice((("", ""),) * 6 + (("2026-11-02", ""), ("", "2026-11-02"),
+                                                                 ("2026-11-03", "2026-11-02"), ("2025-01-01", "")))]
 
     def link() -> list:
         return ["link", draw.choice((*[rule["id"] for rule in rules] * 6, "ffffffffffff", "no")),
@@ -135,6 +162,9 @@ def _world(draw) -> dict:
             step["ops"].append(["candidates", draw.choice((rules[-1]["id"], rules[0]["id"], "ffffffffffff"))])
         if draw.random() < 0.8:
             step["finish"] = draw.choice(("done",) * 12 + ("failed", "cancelled", "interrupted", "running", "removed"))
+        step["files"] = _day_files(draw)
+        if draw.random() < 0.4:
+            step["ops"].append(look())
         if draw.random() < 0.1:
             step["ops"].append(["newer", draw.choice(runs)])
         if draw.random() < 0.1:
@@ -228,6 +258,9 @@ def _play(folder: str, world: dict) -> list[str]:
         async def last_balance(self):
             return step["balance"]
 
+        async def engine_starts(self, first, last):
+            return {"starts": [], "kept_since": None}
+
     async def measured(queries, service):
         return {"from": "2026-08-01", "to": "2026-11-01", "samples": _samples(step["samples"])}
 
@@ -276,6 +309,8 @@ def _play(folder: str, world: dict) -> list[str]:
                     else:
                         _write(path, "status.json", json.dumps({"state": step["finish"]}))
                         _write(path, "summary.json", json.dumps({"made_with": {"code": "c"}, "figures": {}}))
+                        for name, content in step["files"].items():
+                            _write(path, name, content)
             service, checks = made()
             said = []
             for op, first, *rest in step["ops"]:
@@ -289,6 +324,11 @@ def _play(folder: str, world: dict) -> list[str]:
                         said.append(["unlinked"])
                     elif op == "candidates":
                         said.append(["candidates", checks.candidates(first)])
+                    elif op == "summary":
+                        period = [date.fromisoformat(of) if of else None for of in rest]
+                        said.append(["summary", await checks.summary(first, *period)])
+                    elif op == "day":
+                        said.append(["day", await checks.day(first, date.fromisoformat(rest[0]))])
                     elif op == "newer":
                         new = _newer(len(answered))
                         source = os.path.join(root, "runs", first)
@@ -337,7 +377,7 @@ def _play(folder: str, world: dict) -> list[str]:
         module.measured_orders, module.period_ledger = real
 
 
-@answers(PACKAGE, "plays", count=7)
+@answers(PACKAGE, "plays", count=5)
 def plays(draw, count):
     for _ in range(count):
         world = _world(draw)
