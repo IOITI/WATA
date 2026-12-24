@@ -125,3 +125,24 @@ func TestADebriefIsNotToldWhileTellingItIsOff(t *testing.T) {
 		t.Error(entry, err, jobs.Teller.Notes())
 	}
 }
+
+// The TA engine and the feed matter while a rule is live; a triage is told while telling is on, and none is made while
+// triage is off.
+func TestWhatATriageNeedsSwitchedOnOrLive(t *testing.T) {
+	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	down := pyjson.Obj("type", "service_status", "id", "ta_engine", "status", "down")
+	for _, c := range []struct {
+		on, live, want bool
+	}{{true, false, false}, {false, true, false}, {true, true, true}} {
+		jobs, _ := made(t, &at)
+		jobs.Settings.Triage.On, jobs.Settings.PerDay = c.on, 2
+		jobs.Teller = teller.New(filepath.Join(jobs.Folder, "told"), nil, jobs.Now, func(s string) string { return s },
+			slog.New(slog.DiscardHandler))
+		triage := &Triage{Jobs: jobs, Log: slog.New(slog.DiscardHandler), LiveRules: func() (bool, error) { return c.live, nil },
+			Prompt: func(string, *pyjson.Object, int) string { return "look" }}
+		got, err := triage.Look(t.Context(), down)
+		if err != nil || (got != "") != c.want || len(jobs.Teller.Notes()) != 0 {
+			t.Errorf("%+v: %q, %v, told %v", c, got, err, jobs.Teller.Notes())
+		}
+	}
+}
