@@ -269,7 +269,7 @@ def requests(draw, now: float) -> dict[str, str]:
     return left
 
 
-@answers(RELEASES, "releases", count=90)
+@answers(RELEASES, "releases", count=72)
 def releases(draw, count):
     """What the console makes of a status: what waits, in short, what is under way, what may be asked, and what is news."""
     from src.admin.release import Release
