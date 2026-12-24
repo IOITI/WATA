@@ -124,7 +124,6 @@ watashadow down                                 # before the next install, whose
 - The web server writes each line of its log once; its Python entry loads itself a second time and writes it twice.
 - JSON is read as UTF-8 alone, where Python also guesses UTF-16; a date read by a format, with the figures 0 to 9 alone,
   where Python takes those of every script; and an offset from UTC, to the second, where Python keeps its millionths.
-
 - Two notices that Python logs when a table's old rows could not be removed, and its DEBUG lines about each look at the
   positions and each message of the queue, are not written.
 
@@ -143,7 +142,8 @@ the log says it with where it happened (`internal/fault`). No other line of a Go
 - **Trader.** Told to stop while it starts, it ends well. A connection to the database is checked before each use.
 - **Asking over HTTP.** An answer that did not come in time is said by its kind (`ReadTimeout`), where Python's lines say
   nothing.
-- **Saxo.** A connection that Saxo closed while it was kept is replaced, where Python fails the request; a stream told to stop
+- **Saxo.** The tokens' file of before v0.44 is not read: a service that finds one does not start, and says to move it into the
+  database first. A connection that Saxo closed while it was kept is replaced, where Python fails the request; a stream told to stop
   ends at once (Python may wait 30 s); a failure of TLS, of the compression or of a login's code is said in Go's words; the
   tokens read from the database are masked in the logs too.
 - **Capital.com's feed.** A failure of TLS or of the WebSocket's opening is said in Go's words; told to stop while it has
@@ -282,6 +282,8 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
 - in the console's backtests (`src/admin/backtests.py`): a turbo measure whose settings cannot be read stays "being measured"
   (`:604`), a run just started may read as interrupted (`:1443`), a run to make again stopped from its page stays asked
   (`:1502`), a request kept as a list stops the ones to make again (`:2123`);
+- the chart of a rule's day fails when the version that raised most of the day's signals is on none of those that name their
+  script (`src/admin/backtest_indicator.py:328`);
 - a computation of the market days asked for while another ends is no longer said to wait (`src/admin/market_days_service.py:560`);
 - `watawebtoken` needs `WATA_CONFIG_PATH` even for its help, and writes that the web server is running in its log
   (`src/web_server/cli.py:14, 48`); the removal of the credentials' former places never asks whether Capital.com's is there
