@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
+	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -366,4 +368,36 @@ func Object(t *testing.T, text string) *pyjson.Object {
 	}
 	read, _ := value.(*pyjson.Object)
 	return read
+}
+
+// Configured is the tests' configuration with a play's own rules and settings, which keeps its files in a folder.
+func Configured(t *testing.T, play *pyjson.Object, folder string) *config.Config {
+	t.Helper()
+	text, err := os.ReadFile("../../tests/test_config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := Object(t, string(text))
+	list := data.In("trade").List("rules")
+	for name, own := range play.In("rules").All() {
+		rule := &pyjson.Object{}
+		if i := slices.IndexFunc(list, func(one any) bool { return one.(*pyjson.Object).Get("rule_type") == name }); i >= 0 {
+			rule = list[i].(*pyjson.Object).In("rule_config")
+		} else {
+			list = append(list, pyjson.Obj("rule_type", name, "rule_name", name, "rule_config", rule))
+		}
+		for key, value := range own.(*pyjson.Object).All() {
+			rule.Set(key, value)
+		}
+	}
+	data.In("trade").Set("rules", list)
+	data.In("logging").In("persistant").Set("log_path", folder)
+	c, err := config.New(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, value := range play.In("set").All() {
+		c.Lay(path, value)
+	}
+	return c
 }
