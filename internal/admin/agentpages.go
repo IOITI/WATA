@@ -89,7 +89,7 @@ func (c *console) tired(context.Context) (map[string]bool, error) {
 func forwardChecks(path string) map[string]*pyjson.Object {
 	kept, err := jsonfile.Object(path)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // none are read then, as Python reads none
 	}
 	found, started := map[string]*pyjson.Object{}, map[string]string{}
 	for _, value := range kept.In("checks").All() {
