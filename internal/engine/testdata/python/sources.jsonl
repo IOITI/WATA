@@ -1,0 +1,4 @@
+{"sha256": "c7e36243a25b8a3441ae90c5d13ca513f2233ba08c45fb11c5208b1095f383a7", "source": "//@version=6\nindicator(\"Cross\")\nalertcondition(close > open, \"Up\", \"up\")\n"}
+{"sha256": "4619d70effbf16da461419a16b4744ea1a61277e40527bb0c0dde0949174ff0a", "source": "//@version=6\nindicator(\"Says its plot\")\nalertcondition(close > open, \"Up\", \"at {{plot_0}}\")\n"}
+{"sha256": "defc9ab437870acfb53179a9a1fc3a3bde6098b38678d4a2272f5e8f39d87e68", "source": "//@version=6\nindicator(\"Calls\")\nif close > open\n    alert(\"up\")\n"}
+{"sha256": "950badf314ff46b5e4b4f1c42dce977c2495c75a8637cb2bcee41525e52e6068", "source": "//@version=6\nlibrary(\"Lib\")\nexport f() => 1\n"}

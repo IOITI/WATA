@@ -88,12 +88,12 @@ func (c *child) leave() {
 }
 
 // stop tells it nothing more: it ends by itself, unless a script keeps it busy, and is killed then.
-func (c *child) stop() {
+func (c *child) stop(patience time.Duration) {
 	c.in.Close()
 	select {
 	case <-c.ended:
 		c.close()
-	case <-time.After(toEnd):
+	case <-time.After(patience):
 		c.kill()
 	}
 }

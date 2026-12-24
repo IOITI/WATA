@@ -16,7 +16,7 @@ const (
 
 	ForHeap       = "heap"     // of its runner: a larger one holds it
 	ForDifference = "differed" // a whole run gave otherwise, or failed
-	ForRunner     = "runner"   // its runner ended while it held the run
+	ForRunner     = "runner"   // its runner let it go for a reason of its own
 
 	// EngineTick is the time between two ticks of the engine.
 	EngineTick = 10 * time.Second

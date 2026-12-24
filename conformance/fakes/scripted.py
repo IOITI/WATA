@@ -22,6 +22,7 @@ class Asked:
     headers: dict[str, str]  # their names in lower case
     body: bytes
     at: float  # time.monotonic()
+    by: object = None  # the connection it came by
 
     @property
     def name(self) -> str:
@@ -103,7 +104,7 @@ class Scripted:
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 headers = {name.lower(): value for name, value in self.headers.items()}
-                request = Asked(self.command, self.path, headers, body, time.monotonic())
+                request = Asked(self.command, self.path, headers, body, time.monotonic(), self.client_address)
                 answer = scripted._answer(request)
                 if answer is None:
                     self.close_connection = True
