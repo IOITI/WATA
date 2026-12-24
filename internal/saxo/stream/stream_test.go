@@ -428,7 +428,8 @@ func TestWhatComesWhileASubscriptionIsMadeAgain(t *testing.T) {
 			told = append(told, fmt.Sprint(time.Since(began), " ", now.Rows[0].Get("Quote").(*pyjson.Object).Get("Bid")))
 			return nil
 		}}, connection{Opens: "yes", Then: []event{
-			{1000, "frame", again}, {1500, "frame", again}, {2500, "frame", bid("6")}, {3000, "frame", bid("7")}, {5000, "frame", bid("8")},
+			{1000, "frame", again}, {1500, "frame", again}, {1700, "frame", bid("4")}, // the last words of the one before: not told
+			{2500, "frame", bid("6")}, {3000, "frame", bid("7")}, {5000, "frame", bid("8")},
 			{6000, "frame", again}, {8000, "frame", again},
 		}})
 		if err := s.Follow(t.Context(), []Subscription{{Reference: "long", UICs: []int{211}}}); err != nil {
@@ -444,6 +445,41 @@ func TestWhatComesWhileASubscriptionIsMadeAgain(t *testing.T) {
 		if asked, want := strings.Join(saxoAPI.was(), ", "), "subscribe long"+strings.Repeat(", unsubscribe long, subscribe long", 3)+", unsubscribe"; asked != want {
 			t.Errorf("%s was asked, not %s", asked, want)
 		}
+	})
+}
+
+// A subscription that waits for its turn is made again once, however often Saxo asks; and one that is being made again is
+// not asked for a second time by a change of what is followed.
+func TestASubscriptionBeingMadeAgainIsAskedForOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		began := time.Now()
+		saxoAPI := &desk{does: func(context.Context, string) error {
+			if time.Since(began) > 0 {
+				time.Sleep(time.Second)
+			}
+			return nil
+		}}
+		s, _ := streaming(t, Options{Client: saxoAPI, Prices: func(context.Context, Prices) error { return nil }},
+			connection{Opens: "yes", Then: []event{
+				{1000, "frame", messageOf("_resetsubscriptions", `{"TargetReferenceIds": ["long", "short"]}`)},
+				{1500, "frame", messageOf("_resetsubscriptions", `{"TargetReferenceIds": ["short"]}`)},
+			}})
+		wanted := []Subscription{{Reference: "long", UICs: []int{211}}, {Reference: "short", UICs: []int{212}}}
+		if err := s.Follow(t.Context(), wanted); err != nil {
+			t.Fatal(err)
+		}
+		over := running(t, s)
+		time.Sleep(2500 * time.Millisecond) // the first has ended, and the new one is being asked for
+		if err := s.Follow(t.Context(), wanted); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(10 * time.Second)
+		if asked, want := strings.Join(saxoAPI.was(), ", "),
+			"subscribe long, subscribe short, unsubscribe long, subscribe long, unsubscribe short, subscribe short"; asked != want {
+			t.Errorf("%s was asked, not %s", asked, want)
+		}
+		s.Stop(t.Context())
+		over()
 	})
 }
 
