@@ -11,6 +11,7 @@ Python is asked many questions and its answers are kept; the Go tests ask the sa
 python -m conformance.reference write [round internal/config ...]    # after a change of the questions
 python -m conformance.reference check                                # Python still gives the answers kept (CI)
 python -m conformance.recording write | check                        # what WATA's own tests ask, as questions too
+python -m conformance.reference build                                # the lists and texts the Go programs hold of Python's
 python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
 WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more, for one run
 ```
@@ -81,6 +82,11 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   as the hours go, and is the web server. What an engine sent, wrote and logged is kept as `services/ta_engine.txt`, which
   both languages are held to; `WATA_KEEP=1 pytest conformance/services/test_ta_engine.py --runtime python` writes it again
   after a change of the test or of the Python. `WATA_TA_DIR` names the folder of the scripts and of the rules.
+- `admin/` is the console's bench: the two consoles side by side, each on a WATA made up alike, are asked the same
+  (`bench.get("/api/positions?status=open")`), and what each answers, writes, sends and says must be the same. A route is
+  held there, a rule of what it computes among the reference answers.
+- `shadow/` holds the services that run beside the live ones (`cmd/wata-shadow`): the Python lives, the shadow follows it, and
+  neither an order nor a row of the live tables is ever its own (`pytest conformance/shadow --runtime python`).
 - `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up
   folder, whatever `--runtime` says, and compares their files, their answers and their exit codes.
 - `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of

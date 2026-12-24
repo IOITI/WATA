@@ -56,6 +56,7 @@ PYTHONPATH=./:src/ python3 -m src.price_history.dukascopy --from 2026-09-14 --to
 # The Go (Go 1.27.5; the PATH's or ~/sdk/go1.27.5's)
 go vet ./... && go test -race ./...                 # with Python's reference answers, kept in testdata/python
 ./go_build.sh                                       # cmd/ -> bin/ for the server, with bin/manifest.json (package.sh runs it)
+go vet -tags conformance ./... && GOOS=linux go vet ./...                    # as the outside tests build it; as the server runs it
 python -m conformance.ledger check | update | progress                        # every Python file accounted for
 python -m conformance.reference check && python -m conformance.recording check   # Python still gives the answers kept
 WATA_TEST_POSTGRES_DSN=... WATA_TEST_RABBITMQ=user:password@host pytest conformance/ --runtime python   # then --runtime go
@@ -88,6 +89,9 @@ lab/setup.sh && lab/sync.sh                         # once, then each night (lab
 # On the server: what runs where, what waits, applying it (src/release/cli.py)
 watadeploy status | plan | apply [--services a,b] [--force] | rollback [container] | full | check-config | prune   # prune: old releases, untagged images, build cache no image holds unused a day
 watadeploy runtime [<container> go|python]          # the language each service runs in; one of them changed
+watadeploy runtime backtests go|python|both         # what the admin makes its backtests and studies in; both: each made again in Go and compared
+watadeploy runtime tools go|python                  # the language of these commands themselves; back: WATA_TOOLS=python watadeploy runtime tools python
+watashadow setup | up <role>... | report [--day D] | down   # Go services beside the live ones, ordering nothing (docs/go-port/README.md)
 watadisk now | show      # the disk sampled now (the timer does it each hour), its newest sample in short
 wataprices tradable [--uic N] [--minutes 10]   # what Saxo takes as orders on the turbos, and its tradable price beside the InfoPrice (nothing ordered)
 # What a release changes, container by container, read from a tree as an image is read (tests compare two)
