@@ -108,11 +108,44 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
-	m, err := newMonitor(c, settings, outside{saxo: exchange, account: exchange.Account, rows: db, say: say}, log.Logger)
+	queue := rabbit.FromConfig(c, log.Logger)
+	var ping func(context.Context, *monitor)
+	if address := credentials.Value(vault.HeartbeatURL).Text("url"); address != "" {
+		checks := vault.Checks{Log: log.Logger, Write: func(ctx context.Context, name string, ok bool, detail string) error {
+			return db.RecordCheck(ctx, name, role, ok, detail)
+		}}
+		ping = func(ctx context.Context, m *monitor) {
+			m.ping(ctx, address, func(ok bool, detail string) { checks.Report(vault.HeartbeatURL, ok, detail) })
+		}
+	}
+	return serve(ctx, c, version, reached{
+		outside: outside{saxo: exchange, account: exchange.Account, rows: db, say: say},
+		client:  exchange, environment: environment,
+		operations: func(ctx context.Context, take func(body []byte) error) { queue.Consume(ctx, rabbit.Ops, take) },
+		index:      queue, beat: db.Beat, ping: ping,
+	}, settings, log)
+}
+
+// reached is what a monitor that runs reaches, beside what it watches and sells through (outside).
+type reached struct {
+	outside
+	client      stream.Client // Saxo's, for its stream
+	environment saxo.Environment
+	// operations gives what is asked of the monitor until ctx ends; nil for one that nobody asks anything.
+	operations func(ctx context.Context, take func(body []byte) error)
+	index      rabbit.Server // where the index's quotes are followed
+	beat       Beat
+	ping       func(ctx context.Context, m *monitor) // the heartbeat of outside, nil for none
+}
+
+// serve runs the monitor over what it reaches, until ctx ends or Saxo asks for another login.
+func serve(ctx context.Context, c *config.Config, version string, r reached, settings *settings, log *logging.Log) error {
+	main := logging.Named(log.Logger, mainLog)
+	say := r.say
+	m, err := newMonitor(c, settings, r.outside, log.Logger)
 	if err != nil {
 		return err
 	}
-
 	// The loops go on after a stop, for as long as a sale under way waits for Saxo's answer: only then are they ended. What is
 	// asked of the monitor from the stop on is left in the queue, for its next start.
 	working, end := context.WithCancel(context.WithoutCancel(ctx))
@@ -127,7 +160,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	}()
 
 	prices := stream.New(stream.Options{
-		Client: exchange, Environment: environment, Account: exchange.Account, Log: log.Logger,
+		Client: r.client, Environment: r.environment, Account: r.account, Log: log.Logger,
 		RefreshEvery: settings.pace.prices, AuthoriseEvery: settings.pace.login,
 		RetryAfter: settings.pace.again, RetryAtMost: settings.pace.againAtMost,
 		// The context it gives ends with the stream, which may stop in the middle of a sale.
@@ -138,17 +171,18 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	})
 	m.stream = prices
 
-	queue := rabbit.FromConfig(c, log.Logger)
-	loops.Go(func() {
-		queue.Consume(listening, rabbit.Ops, func(body []byte) error {
-			m.operation(working, body)
-			return nil
+	if r.operations != nil {
+		loops.Go(func() {
+			r.operations(listening, func(body []byte) error {
+				m.operation(working, body)
+				return nil
+			})
 		})
-	})
+	}
 	switch {
 	case m.index != nil:
 		tried := make(chan struct{})
-		loops.Go(func() { m.followIndex(working, queue, sync.OnceFunc(func() { close(tried) })) })
+		loops.Go(func() { m.followIndex(working, r.index, sync.OnceFunc(func() { close(tried) })) })
 		select {
 		case <-tried:
 		case <-ctx.Done():
@@ -160,19 +194,14 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err := say(ctx, fmt.Sprintf("WATA Position Monitor v%s is running (WebSocket streaming + trading-ops queue).", version)); err != nil {
 		return err
 	}
-	main.Info(fmt.Sprintf("Position Monitor startup complete. Streaming to %s, also consuming trading-ops queue.", environment.Name))
+	main.Info(fmt.Sprintf("Position Monitor startup complete. Streaming to %s, also consuming trading-ops queue.", r.environment.Name))
 
 	m.watch(working, &loops)
 	loops.Go(func() {
-		program.Heartbeat{Service: role, Version: version, Figures: m.figures, Write: db.Beat, Log: log.Logger}.Run(working)
+		program.Heartbeat{Service: role, Version: version, Figures: m.figures, Write: r.beat, Log: log.Logger}.Run(working)
 	})
-	if address := credentials.Value(vault.HeartbeatURL).Text("url"); address != "" {
-		checks := vault.Checks{Log: log.Logger, Write: func(ctx context.Context, name string, ok bool, detail string) error {
-			return db.RecordCheck(ctx, name, role, ok, detail)
-		}}
-		loops.Go(func() {
-			m.ping(working, address, func(ok bool, detail string) { checks.Report(vault.HeartbeatURL, ok, detail) })
-		})
+	if r.ping != nil {
+		loops.Go(func() { r.ping(working, m) })
 	}
 
 	over := make(chan struct{})
