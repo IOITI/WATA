@@ -53,6 +53,7 @@ func newServer(t *testing.T) *server {
 	}
 	var setup strings.Builder
 	shadow.Setup(&setup)
+	s.run("DROP ROLE IF EXISTS wata_shadow") // the roles are the server's: a run cut short leaves it
 	s.run(strings.ReplaceAll(setup.String(), ":password", "'made-up'"))
 	t.Cleanup(func() { s.run("DROP OWNED BY wata_shadow CASCADE; DROP ROLE wata_shadow") })
 

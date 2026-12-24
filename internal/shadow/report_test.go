@@ -122,3 +122,35 @@ func TestNothingOfTheAccountIsPrinted(t *testing.T) {
 		t.Errorf("%q", said)
 	}
 }
+
+func raised(key string, second float64, action, outcome string) postgres.Raised {
+	return postgres.Raised{Rule: "r1", Name: "a rule", Key: key, Action: action, Mode: "live", Outcome: outcome,
+		Bar: at(second), BarClosedAt: at(second + 10), RaisedAt: at(second + 10.1), Confidence: 1}
+}
+
+func TestTheEnginesSignalsAreComparedBarForBar(t *testing.T) {
+	usage := []postgres.ShadowUsage{{Role: "ta_engine", StartedAt: at(-3600), SeenAt: at(3600)}}
+	live := []postgres.Raised{
+		raised("Up", 0, "long", "sent"), raised("Up", 60, "long", "failed"), raised("Down", 120, "short", "sent"),
+		raised("Exit", 180, "close-position", "refused"),
+	}
+	mine := []postgres.Raised{
+		raised("Up", 0, "long", "sent"), raised("Up", 60, "long", "sent"), raised("Exit", 180, "close-position", "sent"),
+		raised("Up", 240, "long", "sent"),
+	}
+	c := CompareEngine(live, mine, usage)
+	said := shown(c)
+	if c.Same != 2 || len(c.Differences) != 3 {
+		t.Fatalf("%s", said)
+	}
+	for _, want := range []string{
+		"live:   short (live, sent, confidence 1)\n      shadow: not raised",
+		"live:   close-position (live, refused, confidence 1)\n      shadow: close-position (live, sent, confidence 1)",
+		"live:   not raised\n      shadow: long",
+		"bar closed to signal raised: live 0.10 s, 0.10 s",
+	} {
+		if !strings.Contains(said, want) {
+			t.Errorf("not said: %q\n%s", want, said)
+		}
+	}
+}

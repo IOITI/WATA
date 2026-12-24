@@ -247,3 +247,25 @@ func (db *DB) RequestsOf(ctx context.Context, schema string, from, to time.Time)
 	}
 	return found, err
 }
+
+// Raised is a signal as a TA engine journaled it.
+type Raised struct {
+	Rule, Name, Key, Action, Mode, Outcome string
+	Bar, BarClosedAt, RaisedAt             time.Time
+	Confidence                             float64
+}
+
+// RaisedOf reads the signals of a schema's engine, of the bars closed in a period.
+func (db *DB) RaisedOf(ctx context.Context, schema string, from, to time.Time) ([]Raised, error) {
+	if !ofSchema.MatchString(schema) {
+		return nil, fmt.Errorf("no schema to read: %q", schema)
+	}
+	found, err := all(ctx, db, pgx.RowToStructByPos[Raised], fmt.Sprintf(`
+		SELECT rule_id, rule_name, alert_key, coalesce(action, ''), mode, outcome, bar_time, bar_closed_at, raised_at,
+		       coalesce(confidence, -1)
+		FROM %s.ta_signal WHERE bar_closed_at >= $1 AND bar_closed_at < $2 ORDER BY bar_closed_at, rule_id, alert_key`, schema), from, to)
+	if noSuchTable(err) {
+		return nil, nil
+	}
+	return found, err
+}

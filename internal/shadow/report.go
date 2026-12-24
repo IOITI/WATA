@@ -25,6 +25,7 @@ type Records interface {
 	ShadowNotes(ctx context.Context, from, to time.Time) (said, refused []postgres.ShadowCount, err error)
 	JournalOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Journaled, error)
 	RequestsOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Asked, error)
+	RaisedOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Raised, error)
 }
 
 // Comparison is what the report says of one role.
@@ -237,6 +238,60 @@ func CompareMonitor(liveAsked, shadowAsked []postgres.Asked, usage []postgres.Sh
 	return c
 }
 
+// handed says what an engine did of a signal, what the web server answered aside: a shadow's goes nowhere.
+func handed(outcome string) string {
+	if outcome == "failed" {
+		return "sent"
+	}
+	return outcome
+}
+
+// CompareEngine sets the signals the shadow raised beside the live engine's, bar for bar.
+func CompareEngine(live, shadow []postgres.Raised, usage []postgres.ShadowUsage) Comparison {
+	var c Comparison
+	type key struct {
+		rule, alert string
+		bar         int64
+	}
+	of := func(r postgres.Raised) key { return key{r.Rule, r.Key, r.Bar.UnixNano()} }
+	mine := map[key]postgres.Raised{}
+	for _, r := range shadow {
+		mine[of(r)] = r
+	}
+	said := func(r postgres.Raised) string {
+		return fmt.Sprintf("%s (%s, %s, confidence %g)", r.Action, r.Mode, handed(r.Outcome), r.Confidence)
+	}
+	var took, mineTook []time.Duration
+	for _, one := range live {
+		other, is := mine[of(one)]
+		delete(mine, of(one))
+		what := fmt.Sprintf("%s, %s on the bar of %s", one.Name, one.Key, one.Bar.UTC().Format("15:04:05"))
+		switch {
+		case !ran(usage, Engine.Name, one.BarClosedAt):
+			c.not(notRunning)
+		case !is:
+			c.differ(one.BarClosedAt, what, said(one), "not raised")
+		case said(one) != said(other):
+			c.differ(one.BarClosedAt, what, said(one), said(other))
+		default:
+			c.same()
+			took, mineTook = append(took, one.RaisedAt.Sub(one.BarClosedAt)), append(mineTook, other.RaisedAt.Sub(other.BarClosedAt))
+		}
+	}
+	for _, other := range slices.SortedFunc(maps.Values(mine), func(a, b postgres.Raised) int {
+		return cmp.Or(a.Bar.Compare(b.Bar), strings.Compare(a.Rule+a.Key, b.Rule+b.Key))
+	}) {
+		if ran(usage, Engine.Name, other.BarClosedAt) {
+			what := fmt.Sprintf("%s, %s on the bar of %s", other.Name, other.Key, other.Bar.UTC().Format("15:04:05"))
+			c.differ(other.BarClosedAt, what, "not raised", said(other))
+		}
+	}
+	if len(took) > 0 {
+		c.Times = append(c.Times, fmt.Sprintf("bar closed to signal raised: live %s, shadow %s (median, slowest tenth)", spread(took), spread(mineTook)))
+	}
+	return c
+}
+
 // mostLines is how many differences of a role are printed.
 const mostLines = 30
 
@@ -259,7 +314,7 @@ func (c Comparison) Write(out io.Writer) {
 }
 
 // Roles are those the report knows, in its order.
-var Roles = []Role{Trader, Monitor}
+var Roles = []Role{Trader, Monitor, Engine}
 
 // Report prints the day, a day of UTC, of one role or of all.
 func Report(ctx context.Context, out io.Writer, records Records, day time.Time, only string) error {
@@ -321,6 +376,17 @@ func Report(ctx context.Context, out io.Writer, records Records, day time.Time, 
 }
 
 func compare(ctx context.Context, records Records, role Role, from, to time.Time, usage []postgres.ShadowUsage) (Comparison, error) {
+	if role.Name == Engine.Name {
+		live, err := records.RaisedOf(ctx, "public", from, to)
+		if err != nil {
+			return Comparison{}, err
+		}
+		mine, err := records.RaisedOf(ctx, role.Schema(), from, to)
+		if err != nil {
+			return Comparison{}, err
+		}
+		return CompareEngine(live, mine, usage), nil
+	}
 	liveAsked, err := records.RequestsOf(ctx, "public", from, to)
 	if err != nil {
 		return Comparison{}, err

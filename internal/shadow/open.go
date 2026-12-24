@@ -36,6 +36,9 @@ var (
 	Trader = Role{"trader", "wata-trader-async", []string{
 		"signal_journal", "signal_alert_time", "order_request", "order_execution", "turbo_data_order", "service_heartbeat",
 	}}
+	Engine = Role{"ta_engine", "wata-ta-engine", []string{
+		"ta_signal", "ta_engine_state", "ta_rule_state", "ta_engine_tick", "ta_rule_run", "service_heartbeat",
+	}}
 	Monitor = Role{"position_monitor", "wata-position-monitor", []string{
 		"order_request", "order_execution", "turbo_data_order", "position_live_value", "position_worst", "service_heartbeat",
 	}}
@@ -68,7 +71,9 @@ type Beside struct {
 
 // Open makes ready what a role needs, or says why it will not run: the database's user could change something live, a
 // folder of the live services can be written, the shadow's own is among them.
-func Open(ctx context.Context, role Role, variable func(string) string) (*Beside, error) {
+//
+// readOnly are folders of the live services the role reads beside those the configuration names.
+func Open(ctx context.Context, role Role, variable func(string) string, readOnly ...string) (*Beside, error) {
 	dsn, folder := variable(DSNVariable), variable(folderVariable)
 	if dsn == "" || folder == "" {
 		return nil, fmt.Errorf("%s and %s must be set: a shadow uses no database nor folder of the live services", DSNVariable, folderVariable)
@@ -85,7 +90,7 @@ func Open(ctx context.Context, role Role, variable func(string) string) (*Beside
 	if err != nil {
 		return nil, err
 	}
-	c, err := configFor(variable("WATA_CONFIG_PATH"), folder, dsn)
+	c, err := configFor(variable("WATA_CONFIG_PATH"), folder, dsn, readOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +141,7 @@ func (b *Beside) open(ctx context.Context, dsn string) error {
 
 // configFor is the live configuration with what a shadow may not use put aside: its logs and what it writes beside them go
 // in its own folder, and the database is its own user's.
-func configFor(path, folder, dsn string) (*config.Config, error) {
+func configFor(path, folder, dsn string, readOnly []string) (*config.Config, error) {
 	if path == "" {
 		return nil, errors.New("WATA_CONFIG_PATH not set")
 	}
@@ -148,7 +153,7 @@ func configFor(path, folder, dsn string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := ownFolder(folder, path, live); err != nil {
+	if err := ownFolder(folder, path, live, readOnly); err != nil {
 		return nil, err
 	}
 	value, err := pyjson.Unmarshal(content)
@@ -172,7 +177,7 @@ func configFor(path, folder, dsn string) (*config.Config, error) {
 
 // ownFolder refuses a folder that is one of the live services', and live folders that could be written: in its container
 // they are mounted read-only.
-func ownFolder(folder, path string, live *config.Config) error {
+func ownFolder(folder, path string, live *config.Config, readOnly []string) error {
 	if !filepath.IsAbs(folder) {
 		return fmt.Errorf("%s must be a whole path: %q", folderVariable, folder)
 	}
@@ -183,7 +188,7 @@ func ownFolder(folder, path string, live *config.Config) error {
 	if err != nil {
 		return err
 	}
-	folders := []string{filepath.Dir(path), live.Text("logging.persistant.log_path", "")}
+	folders := append([]string{filepath.Dir(path), live.Text("logging.persistant.log_path", "")}, readOnly...)
 	for _, file := range []string{"authentication.persistant.token_path", "webserver.persistant.token_path"} {
 		if at := live.Text(file, ""); at != "" {
 			folders = append(folders, filepath.Dir(at))
@@ -306,7 +311,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO %[1]s;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO %[1]s;
 `, postgres.ShadowUser, postgres.ShadowSchema)
 	schemas := []string{postgres.ShadowSchema}
-	for _, role := range []Role{Trader, Monitor} {
+	for _, role := range Roles {
 		schemas = append(schemas, role.Schema())
 	}
 	for _, schema := range schemas {

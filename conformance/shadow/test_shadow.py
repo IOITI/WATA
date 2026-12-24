@@ -76,6 +76,7 @@ class OwnDatabase(Place):
                 service.process.kill()
                 service.process.wait()
         self.whole(f"DROP DATABASE {self.name} WITH (FORCE)")
+        self.whole("DROP ROLE IF EXISTS wata_shadow")
 
 
 class Shadow:

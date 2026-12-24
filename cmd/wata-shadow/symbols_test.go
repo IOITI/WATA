@@ -73,7 +73,7 @@ func TestTheProgramCannotOrderRenewNorSpeak(t *testing.T) {
 		}
 	}
 	// The same reading finds what it must: without this a change of the toolchain could leave the test seeing nothing.
-	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `saxo/login\.Borrowed$`} {
+	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `saxo/login\.Borrowed$`} {
 		if len(found(names, there)) == 0 {
 			t.Errorf("%s is not among the symbols: the test reads them wrong", there)
 		}
@@ -91,7 +91,7 @@ func TestTheProgramCannotOrderRenewNorSpeak(t *testing.T) {
 func TestTheShadowsFilesNameNothingThatActs(t *testing.T) {
 	never := map[string][]string{
 		"access": {"Open"}, "login": {"New", "SealCode"}, "telegram": {"NewSender"}, "rabbit": {"Telegram", "Ops"},
-		"saxo": {"Stop"}, "postgres": {"FromConfig", "Occasional"}, "program": {"Run"}, "trader": {"Run"}, "monitor": {"Run"},
+		"saxo": {"Stop"}, "engine": {"Run"}, "postgres": {"FromConfig", "Occasional"}, "program": {"Run"}, "trader": {"Run"}, "monitor": {"Run"},
 	}
 	acting := map[string]bool{"Publisher": true, "Consume": true, "Publish": true, "CreateTables": true, "Protect": true}
 	files, err := filepath.Glob("*.go")
