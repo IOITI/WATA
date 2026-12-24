@@ -65,6 +65,9 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   its container starts it, its HTTP server on a port of the test's (`run_python.py`; `-listen` in Go), its log read back
   (`service.says`, `service.lines`).
 - A test looks from outside only: never at a class or a function of either language.
+- What the tests run of the Go is measured with `GOFLAGS="-cover -coverpkg=github.com/IOITI/wata/cmd/...,<the packages>"` (the
+  programs' own among them, or nothing is written) and an empty folder as `GOCOVERDIR`, read by `go tool covdata textfmt -i=<it>`.
+  A service that its test kills writes nothing.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
   CI uses a real one, and a real PostgreSQL. `queues.py` puts messages in its queues and takes them, `fakes/relay.py` cuts
   the way to the database and opens it again.

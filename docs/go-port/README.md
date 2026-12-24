@@ -48,6 +48,22 @@ language took and what differs, on the server:
 watatool admin1 python -m src.admin.go_beside --since 2027-01-04
 ```
 
+The admin itself may run in both too: `watadeploy runtime admin1 both`, and `python` to leave it. A Go program then stands in
+front of the Python one in `admin1` and hands it every request as it came: the Python answers everything, and it alone writes,
+trades and speaks. Each answer it gives to a read is then asked of a Go console that can act on nothing (its connections to
+the database refuse to write, it has no way to any other service, none of its work goes on), and compared, one at a time. What
+differs twice is written down by its place, never its value, in `var/lib/admin/compared/`. What was found, on the server:
+
+```bash
+docker exec admin1 /app/bin/wata-admin --compared
+```
+
+- The operator's answer has left before anything is compared; when eight wait, the next is let go. A fault in the comparing
+  ends nothing. The Python's end is the program's, with its exit code.
+- Not compared, each with why in `internal/admin/front/reads.go`: streams, files as they are kept, logs, what asks another
+  service, LuxAlgo or Anthropic, and what the running console alone holds in memory. The outside tests hold those.
+- The Go holds itself to 512 MB (`GOMEMLIMIT` says otherwise): the container's memory is shared with the Python.
+
 ## While both live
 
 - **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since
