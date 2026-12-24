@@ -3,8 +3,6 @@ package livechecks
 import (
 	"context"
 	"errors"
-	"maps"
-	"slices"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
@@ -85,7 +83,7 @@ func (c *Checks) calibration(ctx context.Context, rule *pine.Rule) (*measured, e
 			return err
 		}
 		track := livecheck.LiveTrack(live, facts.positions, facts.ledger)
-		for _, key := range slices.Sorted(maps.Keys(track.Trades)) {
+		for _, key := range track.Order {
 			trades = append(trades, track.Trades[key])
 		}
 		return nil
