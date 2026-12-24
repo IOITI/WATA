@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -99,6 +100,18 @@ func (l *Log) ForDocker() *slog.Logger {
 	return slog.New(h)
 }
 
+// OnTerminal is the log of a command run by hand: what is wrong alone, written where the command says it, each line in the
+// form given. Its lines are cleaned as the files' are. The loggers of the names in silent say nothing, nor those under them.
+func OnTerminal(out io.Writer, format string, silent ...string) *Log {
+	secrets := &Secrets{}
+	h, err := newHandler(out, secrets, format, slog.LevelWarn)
+	if err != nil {
+		panic(err) // the format is part of the program
+	}
+	h.silent = silent
+	return &Log{Logger: slog.New(h), Secrets: secrets, file: io.NopCloser(nil)}
+}
+
 // Check says why Open would refuse a configuration that passed its own checks.
 func Check(c *config.Config) error {
 	_, err := partsOf(c.Text("logging.format", config.DefaultLogFormat))
@@ -153,6 +166,8 @@ type handler struct {
 	name    string
 	extra   string // the attributes given to the logger, as they are written
 	group   string
+	silent  []string // the names of the loggers that say nothing
+	hushed  bool     // this is one of them, or under one
 }
 
 // part is a piece of a line: a field of the record, or the text between two of them.
@@ -191,13 +206,14 @@ func newHandler(out io.Writer, secrets *Secrets, format string, least slog.Level
 	return &handler{out: out, secrets: secrets, least: least, name: "root", line: parts}, err
 }
 
-func (h *handler) Enabled(_ context.Context, of slog.Level) bool { return of >= h.least }
+func (h *handler) Enabled(_ context.Context, of slog.Level) bool { return of >= h.least && !h.hushed }
 
 func (h *handler) WithAttrs(attributes []slog.Attr) slog.Handler {
 	with := *h
 	for _, one := range attributes {
 		if one.Key == nameKey && h.group == "" {
 			with.name = one.Value.String()
+			with.hushed = slices.ContainsFunc(h.silent, func(name string) bool { return with.name == name || strings.HasPrefix(with.name, name+".") })
 		} else {
 			with.extra += written(h.group, one)
 		}
