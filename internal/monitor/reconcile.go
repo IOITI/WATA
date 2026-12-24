@@ -80,7 +80,14 @@ func (m *monitor) reconcile(ctx context.Context) {
 		} else {
 			mine := at.but(func(id string) bool { return at.of(id).Sold() })
 			m.dropSold(ctx, idsOf(mine))
-			if err := m.adopt(ctx, mine); err != nil && ctx.Err() == nil {
+			if ctx.Err() != nil {
+				return
+			}
+			err := m.adopt(ctx, mine)
+			if ctx.Err() != nil {
+				return
+			}
+			if err != nil {
 				m.main.Error("Looking for positions WATA lost failed: " + err.Error())
 			}
 			held = idsOf(at)
