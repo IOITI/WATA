@@ -229,3 +229,13 @@ func TestTheAgentsDollarsAreAddedToWhatIsSpent(t *testing.T) {
 		t.Error("the task's budget:", got)
 	}
 }
+
+// A note reaches the agent; a task it works on is noted only once taken.
+func TestANoteHoldsNoSecretAndOnlyATaskTakenIsNoted(t *testing.T) {
+	a := tend(t)
+	_, err := a.ClaudeNote(a.task(t), "found", claudeAt)
+	refusedAs(t, err, refuse.NotPossible, "take it first")
+	id := a.claudesTask(t, ClaudeNew{})
+	_, err = a.ClaudeNote(id, "Authorization: Bearer abcdef0123456789abcdef", claudeAt)
+	refusedAs(t, err, refuse.Invalid, "nothing shaped like a key")
+}
