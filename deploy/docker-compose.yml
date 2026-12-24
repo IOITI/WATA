@@ -429,6 +429,8 @@ services:
     environment:
       - WATA_APP_ROLE=admin
       - WATA_RUNTIME=${WATA_RUNTIME_ADMIN1:-python}
+      # What its backtests and studies are made in: python, go, or both compared (src/admin/go_beside.py).
+      - WATA_RUNTIME_BACKTESTS=${WATA_RUNTIME_BACKTESTS:-python}
       # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       # The address of TradingView's webhook, shown on request with its token (Credentials).

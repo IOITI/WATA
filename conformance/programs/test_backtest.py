@@ -3,13 +3,16 @@ Backtests made up from a seed, each run by the Python (``src.backtest.run``) and
 its exit code and what it says must be the same. They compare the two languages, whatever --runtime says.
 """
 
+import asyncio
 import json
 import os
 import random
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import types
 from datetime import date
 
 import pytest
@@ -17,6 +20,8 @@ import pytest
 from conformance import backtests, markets
 from conformance.harness import ROOT
 from conformance.here import held_here
+from src.admin import go_beside, processes
+from src.admin.backtests import BacktestService
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 SCRIPTS = {"pine", "pine_sweep"}
@@ -88,6 +93,48 @@ def test_what_is_no_run_is_refused_alike(program, tmp_path, arguments, said):
     with open(os.path.join(one.folder, "go", "said.json"), encoding="utf-8") as in_file:
         end = json.load(in_file)
     assert end["code"] == 2 and (said is None or end["err"].strip() == said)
+
+
+@pytest.mark.parametrize("kind", ("journal", "sweep"))
+def test_a_run_of_the_admin_is_made_again_by_the_go(programs, tmp_path, monkeypatch, kind):
+    """WATA_RUNTIME_BACKTESTS=both, with both programs: the admin's service has the Python make a run, then the Go makes it."""
+    one = backtests.make(random.Random(f"{SEED}:again:{kind}"), str(tmp_path / "made"), kind)
+    run_id, root = "20261127-180000-abcdef", tmp_path / "backtests"
+    folder = root / "runs" / run_id
+    shutil.copytree(os.path.join(one.folder, "run"), folder)
+    (folder / "status.json").write_text('{"state": "failed"}')
+
+    def held(name: str, command: list[str]) -> str:
+        program = tmp_path / name
+        program.write_text(f'#!/bin/sh\nexec {shlex.join(held_here(command))} "$@"\n')
+        program.chmod(0o755)
+        return str(program)
+
+    monkeypatch.setattr(go_beside, "program", lambda name: held(name, [os.path.join(programs, name)]))
+    monkeypatch.setattr(processes.sys, "executable", held("python", [sys.executable]))
+    given = dict(zip(one.arguments, one.arguments[1:]))
+    service = BacktestService(root=str(root), prices_root=given["--prices"], config_path=os.path.join(ROOT, "etc", "config_example.json"),
+                              scripts=None, data=given["--data"])
+    studies = types.SimpleNamespace(busy=False, on_answered=lambda hook: None)
+    beside = go_beside.GoBeside(backtests=service, studies=studies, closed=lambda: False, look_seconds=0.1)
+
+    async def scenario():
+        tasks = [asyncio.create_task(service.run()), asyncio.create_task(beside.keep())]
+        await asyncio.sleep(0.1)  # what a stop left is marked first: this one is asked after it
+        service._waiting.append(run_id)
+        service._wakeup.set()
+        async with asyncio.timeout(100):
+            while not go_beside.compared(beside.root):
+                await asyncio.sleep(0.1)
+                assert service.state(run_id)["state"] != "failed", (folder / "output.log").read_text()[-1000:]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    asyncio.run(scenario())
+    [line] = go_beside.compared(beside.root)
+    assert (line["id"], line["same"], line["again"], line["differences"]) == (run_id, True, False, [])
+    assert line["seconds"]["python"] and line["seconds"]["go"]
 
 
 def test_a_folder_without_a_run_is_refused_alike(program, tmp_path):

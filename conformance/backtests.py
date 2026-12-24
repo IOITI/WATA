@@ -28,11 +28,11 @@ sys.path[:0] = [path for path in (ROOT, os.path.join(ROOT, "src")) if path not i
 
 from conformance import markets  # noqa: E402
 from conformance.here import held_here  # noqa: E402
+from src.admin.go_beside import without_its_maker  # noqa: E402
 
 EPIC, INDEX = "US100", 1
 KINDS = ("journal", "raised", "sweep", "stress", "noise", "modelled", "model_check", "measured", "long", "long_sweep", "pine", "pine_sweep")
 # What a run says of itself and not of its days: who made it, and how long the scripts took.
-OF_THE_MAKER = (("made_with", "version"), ("made_with", "code"), ("made_with", "engine", "milliseconds"))
 
 SCRIPT = '''//@version=6
 indicator("Crosses", overlay = true)
@@ -435,7 +435,7 @@ def differences(one: Backtest) -> list[str]:
             with open(path, encoding="utf-8") as in_file:
                 texts.append(in_file.read())
         if name == "summary.json":
-            texts = [_without_its_maker(text) for text in texts]
+            texts = [without_its_maker(text) for text in texts]
         if name == "said.json":
             texts = [_as_said(text).replace(folder, "/run") for text, folder in zip(texts, folders)]
         if texts[0] != texts[1]:
@@ -443,17 +443,6 @@ def differences(one: Backtest) -> list[str]:
             theirs, ours = (text[max(0, at - 160):at + 60] for text in texts)
             found.append(f"{name}, from character {at}:\n  Python …{theirs}…\n  Go     …{ours}…")
     return found
-
-
-def _without_its_maker(text: str) -> str:
-    whole = json.loads(text)
-    for *path, last in OF_THE_MAKER:
-        place = whole
-        for key in path:
-            place = (place or {}).get(key)
-        if place and last in place:
-            place[last] = None
-    return json.dumps(whole, separators=(",", ":"))
 
 
 def _as_said(text: str) -> str:

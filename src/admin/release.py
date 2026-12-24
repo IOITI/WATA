@@ -46,7 +46,7 @@ KEPT_ANNOUNCED = 50
 SILENT_SECONDS = 3600
 # The states of an apply's step that went wrong (src/release/host.py), and how each is said (as on the System page).
 WENT_WRONG = ("failed", "rolled_back", "not_ready")
-LANGUAGE_SAID = {"python": "Python", "go": "Go"}
+LANGUAGE_SAID = {"python": "Python", "go": "Go", "both": "Python and Go"}
 STATE_SAID = {"ready": "at work", "not_ready": "not seen at work", "failed": "did not stay up", "rolled_back": "put back",
               "held": "held back", "skipped": "not applied", "waiting": "waiting"}
 
@@ -91,11 +91,11 @@ def outcome_said(record: dict) -> str:
     wrong = record.get("error") or [step for step in steps if step.get("state") in WENT_WRONG]
     at_work = [step for step in steps if step.get("state") == "ready"]
     if record.get("kind") == "runtime" and steps:
-        # A service run in the other language (watadeploy runtime): one container.
-        before, after = (LANGUAGE_SAID.get(steps[0].get(key), "?") for key in ("runtime_before", "runtime_after"))
+        # A service run in the other language, or the admin's backtests made in it (watadeploy runtime): one container.
+        what, name = ("backtests", "the backtests") if steps[0].get("backtests_after") else ("runtime", steps[0].get("container"))
+        before, after = (LANGUAGE_SAID.get(steps[0].get(f"{what}_{when}"), "?") for when in ("before", "after"))
         moved = f"from {before} to {after}, on {str(steps[0].get('after') or '').rpartition(':')[2]}"
-        head = (f"🚀 WATA: {steps[0].get('container')} moved {moved}" if at_work and not wrong
-                else f"⚠️ WATA: {steps[0].get('container')} not moved {moved}")
+        head = f"🚀 WATA: {name} moved {moved}" if at_work and not wrong else f"⚠️ WATA: {name} not moved {moved}"
     elif wrong:
         head = f"⚠️ WATA: {record.get('version')} {kind} only in part"
     else:

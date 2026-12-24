@@ -12,9 +12,9 @@ ASKS = """
 import socket, subprocess, sys
 try:
     socket.create_connection((sys.argv[1], int(sys.argv[2])), 2).close()
-    print("answered")
+    print("answered", flush=True)
 except OSError as why:
-    print(why.strerror or why)
+    print(why.strerror or why, flush=True)
 if len(sys.argv) > 3:
     subprocess.run([sys.executable, "-c", *sys.argv[3:]])
 """

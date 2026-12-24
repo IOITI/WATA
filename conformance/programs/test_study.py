@@ -8,7 +8,6 @@ import io
 import json
 import os
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +19,7 @@ import pytest
 from conformance import backtests, markets
 from conformance.harness import ROOT
 from conformance.here import held_here
+from src.admin.go_beside import timeless
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 RUNNER = os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")
@@ -197,17 +197,11 @@ def answers(made, tmp_path_factory) -> dict[str, list]:
     return found
 
 
-def timeless(text: str | None) -> str | None:
-    """The answer but for what each run has of its own: its times, and the bytes of its picture (compared apart)."""
-    if text is not None:
-        text = re.sub(r'"png": "[^"]*"', '"png": ""', text)
-    return None if text is None else re.sub(r'"(milliseconds|seconds)": [0-9.]+', r'"\1": 0', text)
-
-
 @pytest.mark.parametrize("name", list(studies({"ids": dict.fromkeys(("Cross", "Bands", "Maths"), ""), "rule": ""})))
 def test_both_languages_answer_alike(answers, name):
     theirs_code, our_code, theirs, ours, said = answers[name]
-    theirs, ours = timeless(theirs), timeless(ours)
+    # Their times, and the bytes of their pictures (compared apart), are each one's own.
+    theirs, ours = (None if text is None else timeless(text) for text in (theirs, ours))
     if theirs != ours and theirs is not None and ours is not None:
         at = next((place for place, pair in enumerate(zip(theirs, ours)) if pair[0] != pair[1]), min(len(theirs), len(ours)))
         pytest.fail(f"from character {at}:\n  Python …{theirs[max(0, at - 200):at + 120]}…\n  Go     …{ours[max(0, at - 200):at + 120]}…")
@@ -270,7 +264,7 @@ def both(program: str, arguments: list[str], folder, config: str = "") -> list[t
         out = folder / f"{name}.json"
         out.unlink(missing_ok=True)
         done = subprocess.run(held_here([*command, *arguments, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT, env=around, timeout=90)
-        found.append((done.returncode, timeless(out.read_text() if out.exists() else None)))
+        found.append((done.returncode, timeless(out.read_text()) if out.exists() else None))
     return found
 
 

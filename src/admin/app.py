@@ -251,6 +251,9 @@ def create_app(ctx: AdminContext, static_dir: str = STATIC_DIR) -> FastAPI:
         if getattr(ctx, "market_days", None) is not None:
             # Keeps each session of the index computed, for the Market days page.
             background.append(asyncio.create_task(ctx.market_days.keep()))
+        if getattr(ctx, "go_beside", None) is not None and ctx.settings.backtests_enabled:
+            # Makes each run and each study again in Go beside the Python, and writes down what differs.
+            background.append(asyncio.create_task(ctx.go_beside.keep()))
         if ctx.mcp_tokens is not None and hasattr(ctx.mcp_tokens, "keep_fresh"):
             # The MCP endpoint's tokens, read again from PostgreSQL every few seconds for the gate.
             background.append(asyncio.create_task(ctx.mcp_tokens.keep_fresh()))
