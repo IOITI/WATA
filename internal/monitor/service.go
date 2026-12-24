@@ -74,7 +74,6 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 }
 
 func run(ctx context.Context, c *config.Config, version string, say func(ctx context.Context, text string) error, log *logging.Log) error {
-	main := logging.Named(log.Logger, mainLog)
 	db, err := postgres.FromConfig(c, log.Logger)
 	if err != nil {
 		return err
