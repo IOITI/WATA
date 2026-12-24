@@ -35,8 +35,8 @@ def _config(draw) -> dict:
             draw, max_day_loss_percent=PERCENTS[:-1])})
     if draw.random() < 0.8:
         rules.append({"rule_type": "risk_management", "rule_config": _some(
-            draw, max_trades_per_day=(None, 0, 1, 6, 2.7), cooldown_after_loss_minutes=(None, 0, 15, 90),
-            max_consecutive_losses=(None, 0, 1, 4), max_drawdown_from_day_best_percent=(None, 0, 2, 7.5),
+            draw, max_trades_per_day=(None, 0, 1, 6, 2.7), cooldown_after_loss_minutes=(None, 0, 1, 15, 90),
+            max_consecutive_losses=(None, 0, 1, 4), max_drawdown_from_day_best_percent=(None, 0, 0.5, 1, 2, 7.5),
             pause_below_balance_eur=(None, 0, 100, 5000.5), pause_after_drawdown_percent=(None, 0, 10, 33.3),
             pause_when_edge_broken=(True, False, None))})
     if draw.random() < 0.6:
@@ -59,6 +59,9 @@ def _track(draw) -> dict | None:
 def _entry(draw) -> dict | None:
     if draw.random() < 0.2:
         return None
+    if draw.random() < 0.3:  # one the guard could act on, which says how far it has got
+        real = {"verdict": "as_expected", **_some(draw, tested=(0, 7, 31), n=(0, 12))}
+        return {"tracks": {"real": real}, "reference": {"run_id": "20261001-100000-000001"}}
     tracks = {name: track for name in ("real", "paper") if (track := _track(draw)) is not None and draw.random() < 0.7}
     return {"tracks": tracks, **_some(
         draw, model=(None, {}, {"reference": {"sample": "too_few"}}, {"reference": {"sample": "ok"}}),
@@ -83,9 +86,9 @@ def checks(draw, count):
         elif which == "saxo":
             status = None if draw.random() < 0.15 else _some(
                 draw, where=("none", "database", "file"), has_token=(True, False), refresh_token_expired=(True, False, None))
-            given = {"status": status, "session": draw.choice((None, {}, _some(
+            given = {"status": status, "session": draw.choice((None, {}, *(_some(
                 draw, trade_level=(None, "", "FullTradingAndChat", "OrdersOnly"),
-                wanted=("FullTradingAndChat", None), request_error=(None, "", "429 Too Many Requests")))),
+                wanted=("FullTradingAndChat", None), request_error=(None, "", "429 Too Many Requests")) for _ in range(6)))),
                 "full": draw.random() < 0.5}
             said = safety.saxo(given["status"], given["session"], given["full"])
         elif which == "paused":
