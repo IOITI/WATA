@@ -131,7 +131,8 @@ class Floor(traders.Floor):
 
     async def answered(self, kind: str, about, make, within=(1, 20)):
         draw = random.Random(f"{self.play['seed']} {self.at} {kind} {text(about)}")
-        answer = {"after": draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH / 1000}
+        # What follows an order goes on at moments of its own: its closure is never written as the next look reads the rows.
+        answer = {"after": (draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH + 37 * (kind == "place")) / 1000}
         if draw.random() < self.play["wrong"]:
             if draw.random() < 0.35:
                 answer["silent"], answer["words"] = draw.choice(SILENCES)
@@ -661,6 +662,8 @@ def a_play(draw, number: int) -> dict:
     themes = set(draw.sample(("exits", "exits", "refused", "elsewhere", "lost", "silent", "asked", "asked", "tables", "index", "bought"), draw.choice((1, 2, 2, 3, 4))))
     if "tables" in themes:
         themes.add(draw.choice(("lost", "elsewhere", "elsewhere", "silent", "exits")))
+    if "asked" in themes and draw.random() < 0.6:  # a close that is asked for, and that does not go through at once
+        themes.add("refused")
     if draw.random() < 0.03:
         themes = {"stuck", "exits"}
     moment = draw.choice(("usual", "usual", "usual", "evening", "release"))
@@ -683,7 +686,7 @@ def a_play(draw, number: int) -> dict:
     positions = [a_position(draw, one, begun, themes) for one in range(draw.choice((1, 1, 2, 2, 3, 5)))]
     asked = []
     if "asked" in themes:
-        for one, at in enumerate(draw.sample((400, 400, 2400, 7100, 9900, 13300, 14100), draw.choice((1, 2, 2)))):
+        for one, at in enumerate(draw.sample((400, 400, 2400, 2500, 7100, 9900, 13300, 14100), draw.choice((1, 2, 3, 4)))):
             asked.append([at + 80 + one, a_message(draw, positions, begun + timedelta(milliseconds=at))])
         asked.sort()
     held = {"performance_thresholds": draw.choice((
@@ -720,17 +723,17 @@ def a_play(draw, number: int) -> dict:
 
 def a_message(draw, positions: list, now: datetime) -> str:
     """What the queue brings: mostly a position to sell."""
-    asked = now - timedelta(seconds=draw.choice((0, 2, 2, 59, 61, -3)))
+    asked = now - timedelta(seconds=draw.choice((0, 1, 2, 2, 5, 30, 59, 61, -3)))
     of = draw.choice([one["one"]["PositionId"] for one in positions] * 6 + ["5999", None, 5001])
     return draw.choice((
         *(json.dumps({"action": "close_position", "position_id": of, "requested_at": asked.isoformat(), **reason})
-          for reason in ({}, {}, {}, {"reason": "Explicit Close (All)"}, {"reason": ""})),
+          for reason in ({},) * 7 + ({"reason": "Explicit Close (All)"},) * 3 + ({"reason": ""},)),
         json.dumps({"action": "close_position", "position_id": of, "requested_at": draw.choice((f"{asked:%Y-%m-%dT%H:%M:%S}Z", f"{asked:%Y-%m-%dT%H:%M:%S}", "é", None))}),
         json.dumps({"action": "daily_stats"}), *(json.dumps({"action": "check_positions_on_saxo_api"}),) * 3, json.dumps({"action": draw.choice(("dance", None))}),
         "{no"))
 
 
-@answers(MONITOR, "plays", count=8)
+@answers(MONITOR, "plays", count=12)
 def plays(draw, count):
     for _ in range(count):
         play = a_play(draw, draw.randrange(10**9))

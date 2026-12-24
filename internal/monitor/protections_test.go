@@ -249,16 +249,22 @@ func TestWhatFailsOnceSaxoTookASaleHasNoOtherSent(t *testing.T) {
 func TestAPositionThatWasNotSoldMayBeSoldAgain(t *testing.T) {
 	for name, is := range map[string]struct {
 		set    func(d *desk)
+		said   string
 		orders int // in all, once it may be sold again
 	}{
-		"its order is refused":            {func(d *desk) { d.refuses = 1 }, 2},
-		"another sale is at work":         {func(d *desk) { d.resting = []any{pyjson.Obj("OrderId", "8000", "Uic", 5001, "BuySell", "Sell")} }, 1},
-		"its order was taken, in silence": {func(d *desk) { d.fills, d.unlisted = time.Minute, true }, 2},
+		"its order is refused": {func(d *desk) { d.refuses = 1 }, "'errors_count': 1, 'closed_position_ids': [], 'pending': True", 2},
+		"another sale is at work": {func(d *desk) { d.resting = []any{pyjson.Obj("OrderId", "8000", "Uic", 5001, "BuySell", "Sell")} },
+			"'errors_count': 1, 'closed_position_ids': [], 'pending': True", 1},
+		"its order was taken, in silence": {func(d *desk) { d.fills, d.unlisted = time.Minute, true },
+			"'closed_initiated_count': 1, 'errors_count': 0, 'closed_position_ids': ['5001'], 'pending': False", 2},
 	} {
 		led(t, 1, `[]`, func(t *testing.T, d *desk) {
 			is.set(d)
 			d.told(t.Context())
 			d.m.operation(t.Context(), d.closes("5001"))
+			if lines := strings.Join(d.Told("log"), "\n"); !strings.Contains(lines, is.said) {
+				t.Errorf("%s, and this is said of it:\n%s", name, lines)
+			}
 			time.Sleep(10 * time.Second) // the end of a sale is looked for in the first 7.5
 			if d.m.sales.UnderWay("5001") {
 				t.Errorf("%s: it is held as being sold, and nobody can sell it any more", name)
@@ -326,6 +332,11 @@ func TestNothingIsWaitedForBetweenTwoQuotes(t *testing.T) {
 		time.Sleep(2 * time.Second)
 		price(23880)
 		d.locked(func() {
+			d.m.sales.Claim("5001")
+			if d.m.judgeBetween(t.Context(), d.m.latest, now()); d.m.intents.of("5001") != nil {
+				t.Error("a position that is being sold is decided on again")
+			}
+			d.m.sales.Release("5001")
 			began := time.Now()
 			d.m.judgeBetween(t.Context(), d.m.latest, now())
 			if decided := d.m.intents.of("5001"); decided == nil || !strings.Contains(decided.reason, "US100 between quotes") || time.Since(began) != 0 {
