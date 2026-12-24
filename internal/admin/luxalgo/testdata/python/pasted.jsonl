@@ -1,0 +1,600 @@
+{"address": "https://a.example/cb?\n%;;%41%zz&", "want": {}}
+{"address": "?\n", "want": {}}
+{"address": "  +\t=%FF%41%FF+%zz;+= ", "want": {}}
+{"address": "?;code;=error%C3%A9;", "want": {";code;": "error\u00e9;"}}
+{"address": "  error%41&  ", "want": {}}
+{"address": "?stateerroriss%state+ \t%FF#", "want": {}}
+{"address": "?#%zzcode?", "want": {}}
+{"address": "%%zz+error", "want": {}}
+{"address": "  %%zz% #", "want": {}}
+{"address": "https://a.example/cb??%%C3%A9%C3%A9abc%?%?%41\t%zzhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  statestatehttps://a.example/api/luxalgo/callback=\t?error=state%zzcode\n%FF", "want": {"error": "state%zzcode\ufffd"}}
+{"address": "?&=&", "want": {}}
+{"address": "\ncode#%41iss?&https://a.example/api/luxalgo/callbackstate%zz", "want": {}}
+{"address": "  #", "want": {}}
+{"address": "https://a.example/cb?statehttps://a.example/api/luxalgo/callback\t\u00e9\u00e9\t", "want": {}}
+{"address": "", "want": {}}
+{"address": "  %C3%A9abc;%", "want": {}}
+{"address": " %?%FF%C3%A9##&%FFerror;+%", "want": {}}
+{"address": "  %zz%zz=?#;isscodeabc%FFiss ", "want": {}}
+{"address": "  %zz+%%zz+error%C3%A9\ncode%FF%C3%A9\n%C3%A9", "want": {}}
+{"address": "https://a.example/cb?code", "want": {}}
+{"address": "?code\t", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback%FF#iss\tcodeerror\t\u00e9%C3%A9%41", "want": {}}
+{"address": "https://a.example/cb?%zz% %C3%A9?", "want": {}}
+{"address": "%zz", "want": {}}
+{"address": "?state&", "want": {}}
+{"address": "?%zz\n", "want": {}}
+{"address": "https://a.example/cb?errorhttps://a.example/api/luxalgo/callback?errorississ%FF\t%C3%A9%FF", "want": {}}
+{"address": "?;;ississ&", "want": {}}
+{"address": "  %41#\n%FF+ % \t", "want": {}}
+{"address": "  %41?error# %C3%A9%C3%A9code?#%FF=", "want": {}}
+{"address": "  #%C3%A9isshttps://a.example/api/luxalgo/callback&?", "want": {}}
+{"address": "?%41%%zz#; iss  statehttps://a.example/api/luxalgo/callbackstate", "want": {}}
+{"address": "   \u00e9state%C3%A9%FFstate;state", "want": {}}
+{"address": "%C3%A9iss#% +&%?%\t%C3%A9", "want": {}}
+{"address": "  +=#iss%C3%A9& https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?&", "want": {}}
+{"address": "?%zz\n%zzhttps://a.example/api/luxalgo/callback?%+%FF ", "want": {}}
+{"address": "\n", "want": {}}
+{"address": "%C3%A9+%41 ", "want": {}}
+{"address": "  %FFissabchttps://a.example/api/luxalgo/callback;https://a.example/api/luxalgo/callback==", "want": {}}
+{"address": "https://a.example/cb?%FF \u00e9%41#?", "want": {}}
+{"address": "  abcissabc", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback#+&", "want": {}}
+{"address": "https://a.example/cb?%41https://a.example/api/luxalgo/callback%=https://a.example/api/luxalgo/callbackississ%FF%41", "want": {"Ahttps://a.example/api/luxalgo/callback%": "https://a.example/api/luxalgo/callbackississ\ufffdA"}}
+{"address": "?#?=+%FF%FFcode", "want": {}}
+{"address": "?codeabc%https://a.example/api/luxalgo/callback ?iss", "want": {}}
+{"address": "?iss&codeabc%zz", "want": {}}
+{"address": "https://a.example/cb?\u00e9%zz%https://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callback%%zziss", "want": {}}
+{"address": "https://a.example/cb?+\n=ississ\t\t#%41;", "want": {" ": "ississ"}}
+{"address": "?%zzhttps://a.example/api/luxalgo/callbackissstate%codecodeerror\u00e9error", "want": {}}
+{"address": "  =\u00e9abcstate+%C3%A9\t=#", "want": {}}
+{"address": "  &abcstateisserror&&%zz=\u00e9?", "want": {}}
+{"address": "?%zz%41code\t https://a.example/api/luxalgo/callback;+", "want": {}}
+{"address": "%https://a.example/api/luxalgo/callback#statecode+iss%C3%A9?", "want": {}}
+{"address": "?=%41https://a.example/api/luxalgo/callback&error", "want": {"": "Ahttps://a.example/api/luxalgo/callback"}}
+{"address": "https://a.example/api/luxalgo/callback\tstate#+\u00e9%FFstate", "want": {}}
+{"address": "?\t\u00e9?%zzstate&%41code", "want": {}}
+{"address": "\t;%FF\t\t%FF#%FF", "want": {}}
+{"address": "  abcerror&https://a.example/api/luxalgo/callbackerror;%C3%A9#=%41%&;", "want": {}}
+{"address": " state#", "want": {}}
+{"address": "state+%&code", "want": {}}
+{"address": "?;state\t%41abciss", "want": {}}
+{"address": "  \u00e9\n?\n\t", "want": {}}
+{"address": "  error%C3%A9https://a.example/api/luxalgo/callbackerrorhttps://a.example/api/luxalgo/callback??", "want": {}}
+{"address": "   \nabc%", "want": {}}
+{"address": "", "want": {}}
+{"address": "https://a.example/cb??", "want": {}}
+{"address": "?isshttps://a.example/api/luxalgo/callback%FF%zz?", "want": {}}
+{"address": "?iss\u00e9%zz= #error", "want": {"iss\u00e9%zz": " "}}
+{"address": "  iss", "want": {}}
+{"address": "?https://a.example/api/luxalgo/callback?error+\t&%zz", "want": {}}
+{"address": "?iss%\n%FF\u00e9", "want": {}}
+{"address": "abc%FF%zz\tabc\u00e9+?", "want": {}}
+{"address": "?%41&%41%41%41abccodeabc\u00e9;", "want": {}}
+{"address": "%zz%FFcode%zzerror?abc \n#\u00e9https://a.example/api/luxalgo/callbackiss", "want": {}}
+{"address": "? ; ;error%%41%&iss", "want": {}}
+{"address": "  #", "want": {}}
+{"address": "https://a.example/cb?%C3%A9%FF\n\u00e9\u00e9iss%FF", "want": {}}
+{"address": "?+abchttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?\u00e9https://a.example/api/luxalgo/callback%%41%C3%A9\u00e9%&;stateerror", "want": {}}
+{"address": "", "want": {}}
+{"address": "#", "want": {}}
+{"address": "  #+error\t", "want": {}}
+{"address": "", "want": {}}
+{"address": "%", "want": {}}
+{"address": "https://a.example/cb?abc%stateiss\u00e9https://a.example/api/luxalgo/callbackcode\n", "want": {}}
+{"address": "%C3%A9https://a.example/api/luxalgo/callback=+", "want": {}}
+{"address": "%C3%A9abc%41", "want": {}}
+{"address": "%C3%A9%C3%A9%41=%C3%A9 error%FF%C3%A9\u00e9\u00e9&", "want": {}}
+{"address": "?%zzhttps://a.example/api/luxalgo/callback;", "want": {}}
+{"address": "?state abchttps://a.example/api/luxalgo/callbackerror", "want": {}}
+{"address": "%zzerrorabc=", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?%?", "want": {}}
+{"address": "%zz", "want": {}}
+{"address": "\t%FF?%zz%%41;%zz?=%FFhttps://a.example/api/luxalgo/callback", "want": {"%zz%A;%zz?": "\ufffdhttps://a.example/api/luxalgo/callback"}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callback\t%C3%A9", "want": {}}
+{"address": "?\ncode", "want": {}}
+{"address": "isshttps://a.example/api/luxalgo/callbackerrorabchttps://a.example/api/luxalgo/callback\t%iss&", "want": {}}
+{"address": "?%FF&error\t  ;+%zz%zziss;", "want": {}}
+{"address": "?abc", "want": {}}
+{"address": "https://a.example/cb?+%C3%A9%FFhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  state\n\u00e9issabc%state\u00e9+%FF%41", "want": {}}
+{"address": "+code%FF %C3%A9%zz;=# &https://a.example/api/luxalgo/callback%FF", "want": {}}
+{"address": "https://a.example/api/luxalgo/callbackcode%FF%41error%zz&state%zz", "want": {}}
+{"address": "?=https://a.example/api/luxalgo/callback", "want": {"": "https://a.example/api/luxalgo/callback"}}
+{"address": "+%code%41\tabc\t=state%C3%A9##+", "want": {}}
+{"address": "%%https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "https://a.example/cb?%FF==iss&%FF\t%FF% iss", "want": {"\ufffd": "=iss"}}
+{"address": "  +=\u00e9error%C3%A9", "want": {}}
+{"address": "  \t\t", "want": {}}
+{"address": "https://a.example/cb?\u00e9", "want": {}}
+{"address": "https://a.example/cb?code+abc;\n\t%C3%A9\t+=", "want": {}}
+{"address": "  %41\u00e9", "want": {}}
+{"address": "=%error%41;codecode", "want": {}}
+{"address": "  state", "want": {}}
+{"address": "  state", "want": {}}
+{"address": "https://a.example/cb?%zz%C3%A9https://a.example/api/luxalgo/callback?#%C3%A9error%zzerror state", "want": {}}
+{"address": "?\n%;?state\n=%41%41?%C3%A9", "want": {"%;?state": "AA?\u00e9"}}
+{"address": "https://a.example/cb?%C3%A9code;https://a.example/api/luxalgo/callback#+#%41abc%FF?", "want": {}}
+{"address": "  ;+%41", "want": {}}
+{"address": "?#%C3%A9", "want": {}}
+{"address": "&#%%C3%A9\u00e9%C3%A9 ;abc%C3%A9\u00e9", "want": {}}
+{"address": "  error%%FF;https://a.example/api/luxalgo/callback %FFabc%FF#", "want": {}}
+{"address": "  ?abciss+iss#%C3%A9?", "want": {}}
+{"address": "https://a.example/cb?state%FFcode+code?", "want": {}}
+{"address": "?%41+%C3%A9\t%zz%zzhttps://a.example/api/luxalgo/callback%\t%FF%FF", "want": {}}
+{"address": "%isshttps://a.example/api/luxalgo/callback\u00e9", "want": {}}
+{"address": "https://a.example/cb?%\tstateabc\n%FF%FF= %41", "want": {"%stateabc\ufffd\ufffd": " A"}}
+{"address": "iss&\u00e9%https://a.example/api/luxalgo/callbackcode;\t%&state%", "want": {}}
+{"address": "  statehttps://a.example/api/luxalgo/callback\t?# =+%", "want": {}}
+{"address": "  %41#code%%C3%A9?error=state&=;%41", "want": {}}
+{"address": "\t %zz", "want": {}}
+{"address": "?https://a.example/api/luxalgo/callback=+=\t?abc%\u00e9code%FF%C3%A9code", "want": {"https://a.example/api/luxalgo/callback": " =?abc%\u00e9code\ufffd\u00e9code"}}
+{"address": "https://a.example/cb? ", "want": {}}
+{"address": "https://a.example/cb?%41https://a.example/api/luxalgo/callback?%FF#abc?=", "want": {}}
+{"address": "?statehttps://a.example/api/luxalgo/callback##+iss%zz", "want": {}}
+{"address": "\n+", "want": {}}
+{"address": "%C3%A9%41 ++stateabc +https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  %C3%A9 %C3%A9&https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "code\ncode%C3%A9#?\n=\n %41", "want": {}}
+{"address": "https://a.example/cb?%FF\u00e9 &state\u00e9", "want": {}}
+{"address": "https://a.example/cb?;=", "want": {}}
+{"address": "https://a.example/cb?+", "want": {}}
+{"address": "  codeerror&errorabc&%C3%A9=\u00e9", "want": {}}
+{"address": "https://a.example/api/luxalgo/callbackstate\n?state", "want": {}}
+{"address": "  error ", "want": {}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callback%FF%FF\t%41%FF", "want": {}}
+{"address": "  #code%FF%codeiss%\u00e9code", "want": {}}
+{"address": "  \nerrorerror%iss%FFhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?\n\terror%41%FF?code", "want": {}}
+{"address": "https://a.example/cb? iss&%FF\u00e9%41", "want": {}}
+{"address": "https://a.example/cb?;\n=+?#\t=errorhttps://a.example/api/luxalgo/callback\u00e9?", "want": {";": " ?"}}
+{"address": "   https://a.example/api/luxalgo/callback+%zz%zz%FF#%41", "want": {}}
+{"address": "?abc%zz=%?\thttps://a.example/api/luxalgo/callbackisserror", "want": {"abc%zz": "%?https://a.example/api/luxalgo/callbackisserror"}}
+{"address": "https://a.example/cb?%%FF", "want": {}}
+{"address": "  isscodeiss%41iss", "want": {}}
+{"address": "https://a.example/cb?;iss", "want": {}}
+{"address": "https://a.example/cb?=abc%41?", "want": {"": "abcA?"}}
+{"address": "%41%C3%A9\t", "want": {}}
+{"address": "?=%41%C3%A9+%C3%A9%zz?\t+&=", "want": {"": "A\u00e9 \u00e9%zz? "}}
+{"address": "https://a.example/cb?%C3%A9%FF=", "want": {}}
+{"address": "  %41&%C3%A9=?%C3%A9error%FF", "want": {}}
+{"address": "  %FF\n\nerror\u00e9", "want": {}}
+{"address": "  ;%FF=%zz\u00e9;\u00e9iss\t", "want": {}}
+{"address": "?%zz", "want": {}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callbackcode%41#iss%41\n\u00e9", "want": {}}
+{"address": "  ;+#https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  \t  %41\u00e9", "want": {}}
+{"address": "", "want": {}}
+{"address": "?%zz\u00e9https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "%FFerror;\u00e9", "want": {}}
+{"address": "? #\u00e9?=code;%41 ", "want": {}}
+{"address": "https://a.example/cb??errorstateabc%C3%A9", "want": {}}
+{"address": "state\u00e9=++stateiss\u00e9error\t%C3%A9\tiss", "want": {}}
+{"address": "&%\n %codeabc", "want": {}}
+{"address": "  &%41+%C3%A9iss\u00e9;=+=\t", "want": {}}
+{"address": "https://a.example/cb?isserror%zz?abc?\n", "want": {}}
+{"address": "  %", "want": {}}
+{"address": "https://a.example/cb?%zz?\n%FF%#;\n;", "want": {}}
+{"address": "?;state", "want": {}}
+{"address": "https://a.example/cb?%41", "want": {}}
+{"address": "   iss;%https://a.example/api/luxalgo/callback+%41+", "want": {}}
+{"address": "?", "want": {}}
+{"address": "?=%41%", "want": {"": "A%"}}
+{"address": "", "want": {}}
+{"address": "?\n&\n%41%41&%&%41abc", "want": {}}
+{"address": "https://a.example/cb?%zzstate%#\t%iss#\n", "want": {}}
+{"address": "https://a.example/cb?%41%FFabcisscodecode%C3%A9=\u00e9", "want": {"A\ufffdabcisscodecode\u00e9": "\u00e9"}}
+{"address": "?\n&code=code;code", "want": {"code": "code;code"}}
+{"address": "https://a.example/cb?\n\u00e9%41state#\u00e9+ \u00e9\n\u00e9https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "https://a.example/cb?=code\t#iss\t%&&\n=", "want": {"": "code"}}
+{"address": "?%C3%A9stateerrorerror ", "want": {}}
+{"address": "https://a.example/cb?+\terror%41", "want": {}}
+{"address": "https://a.example/cb?=%zz%#%C3%A9", "want": {"": "%zz%"}}
+{"address": "?&abc;\nhttps://a.example/api/luxalgo/callback%zz;\n;", "want": {}}
+{"address": "?error&\t%41%C3%A9%zz\u00e9+\n%FF%41error", "want": {}}
+{"address": "https://a.example/cb?=?%zz\u00e9stateerror%zz", "want": {"": "?%zz\u00e9stateerror%zz"}}
+{"address": "   ;;%state=&", "want": {}}
+{"address": "  %FF", "want": {}}
+{"address": "?errorerror%FF+\tstate\n#", "want": {}}
+{"address": "?=abc\niss&state&%+", "want": {"": "abciss"}}
+{"address": "https://a.example/cb?%FF\n?%FF%zz;\n\t?state%FF\u00e9", "want": {}}
+{"address": "?%C3%A9&https://a.example/api/luxalgo/callback?%FF", "want": {}}
+{"address": "?%FFerror;%41%FF%zz+", "want": {}}
+{"address": "?%C3%A9errorhttps://a.example/api/luxalgo/callback\u00e9\tcodehttps://a.example/api/luxalgo/callback;#", "want": {}}
+{"address": "  \t?=iss", "want": {"": "iss"}}
+{"address": "  \u00e9https://a.example/api/luxalgo/callback\tcodestate\nstate;error", "want": {}}
+{"address": "https://a.example/cb?%41;#%FF%41++\n%41", "want": {}}
+{"address": "https://a.example/cb?;code;%zz;+++%zz", "want": {}}
+{"address": "?", "want": {}}
+{"address": "? ", "want": {}}
+{"address": "https://a.example/cb?%C3%A9\n%41error;iss\n\u00e9 ", "want": {}}
+{"address": "  #?\u00e9%zz", "want": {}}
+{"address": "https://a.example/api/luxalgo/callback\u00e9state?&?", "want": {}}
+{"address": "  ?", "want": {}}
+{"address": "https://a.example/cb?%41iss? \t%#\nabc%C3%A9;\n\u00e9", "want": {}}
+{"address": "https://a.example/cb?errorcodecodehttps://a.example/api/luxalgo/callbackississ==%zz", "want": {"errorcodecodehttps://a.example/api/luxalgo/callbackississ": "=%zz"}}
+{"address": "#https://a.example/api/luxalgo/callback%C3%A9%C3%A9%41%abc\n?=iss", "want": {}}
+{"address": "  &\u00e9https://a.example/api/luxalgo/callback abc\t\n%C3%A9", "want": {}}
+{"address": "?state&error%41abccode%zzabc\tstate#", "want": {}}
+{"address": "https://a.example/cb?", "want": {}}
+{"address": "  %FF", "want": {}}
+{"address": "", "want": {}}
+{"address": "?", "want": {}}
+{"address": "?\n \tcodeerrorhttps://a.example/api/luxalgo/callback;error%41code", "want": {}}
+{"address": "https://a.example/cb?%41https://a.example/api/luxalgo/callbackstate% iss", "want": {}}
+{"address": "https://a.example/cb?+%C3%A9\n?errorhttps://a.example/api/luxalgo/callback;", "want": {}}
+{"address": "  +code=%zz%error%", "want": {}}
+{"address": "? iss%FF\t", "want": {}}
+{"address": "  \tiss=code%C3%A9\t%zz#state\tabc?", "want": {}}
+{"address": "codeabc%zz;&\t%?#\u00e9%\u00e9", "want": {}}
+{"address": "?=%zz=%C3%A9 \thttps://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callback%##iss", "want": {"": "%zz=\u00e9 https://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callback%"}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callback&+#%41&=\n", "want": {}}
+{"address": "  error?%", "want": {}}
+{"address": "https://a.example/cb?\t%\n", "want": {}}
+{"address": "?", "want": {}}
+{"address": "  ;https://a.example/api/luxalgo/callback%=?%FFstate=%C3%A9error", "want": {"\ufffdstate": "\u00e9error"}}
+{"address": "https://a.example/cb??error#?", "want": {}}
+{"address": "?%41error\n##abc%41state%FF;+%", "want": {}}
+{"address": "?%41# ", "want": {}}
+{"address": "  %FF+#%C3%A9; +", "want": {}}
+{"address": "?\u00e9=error", "want": {"\u00e9": "error"}}
+{"address": "&#", "want": {}}
+{"address": "\n\nstate%FF#https://a.example/api/luxalgo/callback ", "want": {}}
+{"address": "  \nabc%FFstate%FF", "want": {}}
+{"address": "  state;&%C3%A9=;https://a.example/api/luxalgo/callback?%", "want": {}}
+{"address": "https://a.example/cb?%?iss%C3%A9errorcode", "want": {}}
+{"address": "\t;%41iss\u00e9\t%41", "want": {}}
+{"address": "https://a.example/cb?=state%zz%zz%FF%41=error%41%C3%A9%FF%zz", "want": {"": "state%zz%zz\ufffdA=errorA\u00e9\ufffd%zz"}}
+{"address": "  +%41statehttps://a.example/api/luxalgo/callback\tiss", "want": {}}
+{"address": "https://a.example/cb?state%state\u00e9&https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?%41%C3%A9 \t", "want": {}}
+{"address": "https://a.example/cb?=%C3%A9\n%FF %%41\u00e9stateabc%zz ", "want": {"": "\u00e9\ufffd %A\u00e9stateabc%zz "}}
+{"address": "?code& \u00e9+", "want": {}}
+{"address": "  error%FF%C3%A9isserror\nstate", "want": {}}
+{"address": "  ", "want": {}}
+{"address": "?%FFabc", "want": {}}
+{"address": "https://a.example/cb?\n%zz%41error statestateabc?\n%FF%FF\u00e9", "want": {}}
+{"address": "  error\u00e9&\u00e9isscode=iss\u00e9", "want": {}}
+{"address": "  ", "want": {}}
+{"address": "https://a.example/cb?%41\n iss%zzabchttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?&%FF", "want": {}}
+{"address": "  iss?", "want": {}}
+{"address": "https://a.example/cb?=", "want": {}}
+{"address": "%zziss%%zz#;+", "want": {}}
+{"address": "?%zziss", "want": {}}
+{"address": "\u00e9errorerror &=\u00e9", "want": {}}
+{"address": "https://a.example/cb?code", "want": {}}
+{"address": "?+%\n%zz", "want": {}}
+{"address": "?%zzhttps://a.example/api/luxalgo/callbackerror \u00e9#%zzhttps://a.example/api/luxalgo/callback\tabc", "want": {}}
+{"address": "https://a.example/cb?abchttps://a.example/api/luxalgo/callbackcode\u00e9 iss%FF", "want": {}}
+{"address": "abc%C3%A9%C3%A9%state;?\n", "want": {}}
+{"address": "https://a.example/api/luxalgo/callback ?%zz=abccode%C3%A9https://a.example/api/luxalgo/callbackstateerror", "want": {"%zz": "abccode\u00e9https://a.example/api/luxalgo/callbackstateerror"}}
+{"address": "?https://a.example/api/luxalgo/callback&", "want": {}}
+{"address": "?&%zz?error&\u00e9%\u00e9%FF+abcabc", "want": {}}
+{"address": "?%C3%A9", "want": {}}
+{"address": "?#%FF#codeerror%41\nerror", "want": {}}
+{"address": "https://a.example/cb?code\u00e9errorabcerrorcode", "want": {}}
+{"address": "+;%FF#=;&?", "want": {}}
+{"address": "#;#", "want": {}}
+{"address": "https://a.example/cb?abc  code&%41?+%FF+%41", "want": {}}
+{"address": "?%41#%C3%A9\nstate=%zz?", "want": {}}
+{"address": "  ??error%FF\u00e9#", "want": {}}
+{"address": "   abc% erroriss\n", "want": {}}
+{"address": "   isserror", "want": {}}
+{"address": "?%zz\n", "want": {}}
+{"address": "  ?\t?", "want": {}}
+{"address": "?;", "want": {}}
+{"address": "https://a.example/cb?%%FFabccode%%C3%A9", "want": {}}
+{"address": "https://a.example/cb?%C3%A9code", "want": {}}
+{"address": "https://a.example/cb? code https://a.example/api/luxalgo/callback+abc%41%FF", "want": {}}
+{"address": "https://a.example/cb?;?= &%error %C3%A9errorstateisshttps://a.example/api/luxalgo/callback", "want": {";?": " "}}
+{"address": "\u00e9=state", "want": {}}
+{"address": "  \u00e9code%zz;;=", "want": {}}
+{"address": "  isshttps://a.example/api/luxalgo/callbackstate#%C3%A9%C3%A9%\n;", "want": {}}
+{"address": "  ", "want": {}}
+{"address": "https://a.example/cb?+&code%zz%zz+", "want": {}}
+{"address": "", "want": {}}
+{"address": "\u00e9%C3%A9codestate", "want": {}}
+{"address": "https://a.example/cb?%41%FF=\u00e9%zzhttps://a.example/api/luxalgo/callback\t?", "want": {"A\ufffd": "\u00e9%zzhttps://a.example/api/luxalgo/callback?"}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callbackstate \u00e9%\n+%%41iss;https://a.example/api/luxalgo/callback\t", "want": {}}
+{"address": "state\u00e9%?statehttps://a.example/api/luxalgo/callbackcode", "want": {}}
+{"address": "  =%zzissabc", "want": {}}
+{"address": "  &?", "want": {}}
+{"address": " ?stateiss&=%41%%zz;", "want": {"": "A%%zz;"}}
+{"address": "  ", "want": {}}
+{"address": "https://a.example/cb?\t%code%zz", "want": {}}
+{"address": "  =state?%41\u00e9", "want": {}}
+{"address": "?\n%41", "want": {}}
+{"address": "?\u00e9;%zz;=", "want": {}}
+{"address": "%zz %41\t\u00e9+https://a.example/api/luxalgo/callbackstate;", "want": {}}
+{"address": "  %41?=state\n", "want": {"": "state"}}
+{"address": "  \u00e9%zzerror=&&%%zz%zz+?\u00e9%zz", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback%FF&\n\t", "want": {}}
+{"address": "  code", "want": {}}
+{"address": "https://a.example/cb?statehttps://a.example/api/luxalgo/callback%zz#", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback&%C3%A9%FF+#\u00e9", "want": {}}
+{"address": "https://a.example/cb?%code #;%", "want": {}}
+{"address": "?%C3%A9state=codeabc%zz", "want": {"\u00e9state": "codeabc%zz"}}
+{"address": "https://a.example/cb?=isscode", "want": {"": "isscode"}}
+{"address": "https://a.example/cb?++", "want": {}}
+{"address": "\t", "want": {}}
+{"address": "", "want": {}}
+{"address": "https://a.example/cb?%zziss#", "want": {}}
+{"address": "?\n+#\terrorerrorerror", "want": {}}
+{"address": "=%41%C3%A9", "want": {}}
+{"address": "%C3%A9", "want": {}}
+{"address": "iss+%41abc%", "want": {}}
+{"address": "  iss\u00e9 %zzhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "", "want": {}}
+{"address": "https://a.example/api/luxalgo/callback&error?%zz\n?", "want": {}}
+{"address": "%C3%A9%& \t%C3%A9stateabc\n#", "want": {}}
+{"address": "\n?error+codehttps://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callbackerror;code+;;", "want": {}}
+{"address": "https://a.example/cb?#;;\n%C3%A9", "want": {}}
+{"address": "  \nerror;", "want": {}}
+{"address": "   iss; ?https://a.example/api/luxalgo/callback %FF#code%41%C3%A9", "want": {}}
+{"address": "https://a.example/cb?abcabc", "want": {}}
+{"address": "\t ;\tiss%41 %zzstate", "want": {}}
+{"address": "abc", "want": {}}
+{"address": "  \n+%FF \u00e9?", "want": {}}
+{"address": "https://a.example/cb?errorerror", "want": {}}
+{"address": "?\u00e9", "want": {}}
+{"address": "  %41\u00e9&%C3%A9%41%FF%41codehttps://a.example/api/luxalgo/callback+abc%41+", "want": {}}
+{"address": "  ;%zz; %C3%A9\u00e9?;\n errorstateerror", "want": {}}
+{"address": "%41abc\n+", "want": {}}
+{"address": "%FF%FF%issstate%\n=", "want": {}}
+{"address": "%FFhttps://a.example/api/luxalgo/callbackcode%C3%A9code", "want": {}}
+{"address": "?#=#\n%C3%A9&%C3%A9?=abc+https://a.example/api/luxalgo/callback+", "want": {}}
+{"address": "?;%FF= https://a.example/api/luxalgo/callback\t", "want": {";\ufffd": " https://a.example/api/luxalgo/callback"}}
+{"address": "?errorstate;issstate#?", "want": {}}
+{"address": "  abcerror ", "want": {}}
+{"address": "  %%C3%A9%", "want": {}}
+{"address": "https://a.example/cb?%%41&+ https://a.example/api/luxalgo/callback%41https://a.example/api/luxalgo/callback+?\tiss", "want": {}}
+{"address": "  \tiss\t%&abcstate%FF", "want": {}}
+{"address": "https://a.example/cb?\t\n%zz", "want": {}}
+{"address": "state;\n%zz error%FF%C3%A9 ", "want": {}}
+{"address": "?%C3%A9%41?%41state;", "want": {}}
+{"address": "  %zzabc%41%FFcode%&", "want": {}}
+{"address": "https://a.example/api/luxalgo/callback%C3%A9", "want": {}}
+{"address": "?", "want": {}}
+{"address": "https://a.example/cb?=https://a.example/api/luxalgo/callback+\nstate+%FFstate\n\nhttps://a.example/api/luxalgo/callback\n", "want": {"": "https://a.example/api/luxalgo/callback state \ufffdstatehttps://a.example/api/luxalgo/callback"}}
+{"address": "?%", "want": {}}
+{"address": "https://a.example/cb?%zz%FF%zzhttps://a.example/api/luxalgo/callback%C3%A9%zz?\tstatestate", "want": {}}
+{"address": "  \u00e9abc?%C3%A9", "want": {}}
+{"address": "https://a.example/cb?;\u00e9abc %C3%A9#?state#", "want": {}}
+{"address": "  ;\n\u00e9state%C3%A9\u00e9iss%C3%A9", "want": {}}
+{"address": "  errorhttps://a.example/api/luxalgo/callback\t%codecodeabcabc", "want": {}}
+{"address": "https://a.example/cb?;=state?%iss# %", "want": {";": "state?%iss"}}
+{"address": "  codecode\u00e9 \thttps://a.example/api/luxalgo/callback?", "want": {}}
+{"address": "https://a.example/cb?\u00e9abc%41https://a.example/api/luxalgo/callbackstate#%zzstate", "want": {}}
+{"address": "https://a.example/cb?abc+iss&\n", "want": {}}
+{"address": "https://a.example/cb?state%zz;abc%C3%A9#%FF", "want": {}}
+{"address": "https://a.example/api/luxalgo/callback??iss%%FF+\n%C3%A9%%C3%A9", "want": {}}
+{"address": "?%errorabc#\n==%41iss#", "want": {}}
+{"address": "?+\t\u00e9?iss  %FF", "want": {}}
+{"address": "%C3%A9 ?\t% ;\u00e9\nhttps://a.example/api/luxalgo/callback%zz", "want": {}}
+{"address": "?=\n&https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?%C3%A9?iss%C3%A9error%41state#abc", "want": {}}
+{"address": "  \tiss?\n", "want": {}}
+{"address": "https://a.example/cb?code", "want": {}}
+{"address": "https://a.example/cb?\t;&%zzcode;&", "want": {}}
+{"address": "code%FFhttps://a.example/api/luxalgo/callback%FF\u00e9%FFiss+??#&;", "want": {}}
+{"address": "%zz%zz", "want": {}}
+{"address": "https://a.example/cb?error;abc#%zzcode\u00e9https://a.example/api/luxalgo/callbackstateabc=", "want": {}}
+{"address": "?\u00e9%FF+iss%\nerror#%\u00e9%zz\n", "want": {}}
+{"address": "  =%zz%FF", "want": {}}
+{"address": "  =%zz+&", "want": {}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "isshttps://a.example/api/luxalgo/callbackerror#code%FF%FF& ;=", "want": {}}
+{"address": "https://a.example/cb?%zzstate+", "want": {}}
+{"address": "https://a.example/cb?\t%41%C3%A9%FFhttps://a.example/api/luxalgo/callbackississ%%C3%A9abcississ%C3%A9", "want": {}}
+{"address": "?? error#error%C3%A9=;state%FFcode&", "want": {}}
+{"address": "?;\n", "want": {}}
+{"address": "https://a.example/cb?%zzissstatecodehttps://a.example/api/luxalgo/callback=abc", "want": {"%zzissstatecodehttps://a.example/api/luxalgo/callback": "abc"}}
+{"address": "https://a.example/cb? https://a.example/api/luxalgo/callback&%41;", "want": {}}
+{"address": "  #iss%zz\nstate", "want": {}}
+{"address": "?%zzabc%&%C3%A9;\t?", "want": {}}
+{"address": "https://a.example/cb?%C3%A9", "want": {}}
+{"address": "?%C3%A9%zz", "want": {}}
+{"address": "?https://a.example/api/luxalgo/callback https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "https://a.example/cb?state&%%41https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "\tstateabc%C3%A9error", "want": {}}
+{"address": "  ", "want": {}}
+{"address": "https://a.example/cb??;+?%zz#https://a.example/api/luxalgo/callback%zz#%FF%zzabciss", "want": {}}
+{"address": "https://a.example/cb?##%zz=&%zzhttps://a.example/api/luxalgo/callback;\tcode%41+", "want": {}}
+{"address": "https://a.example/cb?;%+\t=", "want": {}}
+{"address": "https://a.example/cb?", "want": {}}
+{"address": "https://a.example/cb?+%zz", "want": {}}
+{"address": "+#%zz\n\t=%41%zzstate", "want": {}}
+{"address": "https://a.example/cb?code%%?\u00e9isscodeabcstate;https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  %41#%41errorstate", "want": {}}
+{"address": "https://a.example/cb?code&+iss%iss%%41", "want": {}}
+{"address": "  \n\u00e9", "want": {}}
+{"address": "  &error%iss\n%41code+%FF+ +iss", "want": {}}
+{"address": "  %C3%A9%C3%A9?+%%zz\t", "want": {}}
+{"address": "=&;=", "want": {}}
+{"address": "statehttps://a.example/api/luxalgo/callback=abc;\ncode%41%FF%C3%A9", "want": {}}
+{"address": "  codestateabc", "want": {}}
+{"address": "  %C3%A9%FF+state&?https://a.example/api/luxalgo/callback%C3%A9error", "want": {}}
+{"address": ";", "want": {}}
+{"address": "?", "want": {}}
+{"address": "  %C3%A9?#&? code\u00e9%zz#abc", "want": {}}
+{"address": "https://a.example/cb?https://a.example/api/luxalgo/callback%+error", "want": {}}
+{"address": "  #\terror%FF ?state", "want": {}}
+{"address": "%41\u00e9%41state\t ", "want": {}}
+{"address": "? %zz\t=error&#&", "want": {" %zz": "error"}}
+{"address": "=&https://a.example/api/luxalgo/callback&\u00e9code\t", "want": {}}
+{"address": "https://a.example/cb?abc;", "want": {}}
+{"address": "https://a.example/cb?\n=", "want": {}}
+{"address": "+https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  error", "want": {}}
+{"address": "?#iss=statecode%zz=%41abc", "want": {}}
+{"address": "https://a.example/cb?#https://a.example/api/luxalgo/callback\u00e9\u00e9%C3%A9;%zz%zz", "want": {}}
+{"address": "https://a.example/cb?%FF\t##%;\nhttps://a.example/api/luxalgo/callbackiss=# abc", "want": {}}
+{"address": "  \tabc#\n?https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "%zz#error\u00e9\u00e9+%C3%A9\t%", "want": {}}
+{"address": " %FF;;\u00e9%FF\t?iss&%zz\u00e9", "want": {}}
+{"address": "https://a.example/cb?\n?https://a.example/api/luxalgo/callback+;state#& \n", "want": {}}
+{"address": "https://a.example/cb?%41&?+=&\n?\u00e9", "want": {}}
+{"address": "  +abc\n%41;", "want": {}}
+{"address": "https://a.example/cb?\n abc\u00e9https://a.example/api/luxalgo/callback%FF\u00e9", "want": {}}
+{"address": "?%41;#code\t%zzstate%41\u00e9", "want": {}}
+{"address": "  +%zzcodecodeabc\nstatestateerrorcode\nissabc", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback%FFerror+\t%FF%", "want": {}}
+{"address": "  iss+?state?", "want": {}}
+{"address": "  %abc&\terror", "want": {}}
+{"address": "\u00e9=error%zz%zz=iss%FF%zz\t\n\t", "want": {}}
+{"address": "https://a.example/cb?stateerror\u00e9%C3%A9#\t%zz%C3%A9", "want": {}}
+{"address": "  +https://a.example/api/luxalgo/callback%C3%A9code%41", "want": {}}
+{"address": "  %C3%A9=?state&%41=;", "want": {"A": ";"}}
+{"address": "https://a.example/cb?", "want": {}}
+{"address": "#%41state%FFabc+?https://a.example/api/luxalgo/callback=iss", "want": {}}
+{"address": "?code%\u00e9error+state", "want": {}}
+{"address": "  ", "want": {}}
+{"address": "https://a.example/cb?\nstate%FFiss%FF+\t\tcode%%\t", "want": {}}
+{"address": "https://a.example/cb?%FF ", "want": {}}
+{"address": "\tabc", "want": {}}
+{"address": "?\u00e9#%C3%A9", "want": {}}
+{"address": "https://a.example/cb?#https://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callbackerror\n;#  ;", "want": {}}
+{"address": "https://a.example/cb?%FFhttps://a.example/api/luxalgo/callback\n\u00e9 %FF", "want": {}}
+{"address": "?\u00e9", "want": {}}
+{"address": "?%codecodecode%C3%A9 errorississ", "want": {}}
+{"address": "   %C3%A9", "want": {}}
+{"address": "  \tstatecodecode%41\u00e9 code;\u00e9%zz=", "want": {}}
+{"address": "? errorissstateissstate\u00e9+iss", "want": {}}
+{"address": "?+%41 \u00e9?\n \t\t stateabc", "want": {}}
+{"address": "https://a.example/cb?;\n", "want": {}}
+{"address": "https://a.example/cb?%%41", "want": {}}
+{"address": "?%C3%A9", "want": {}}
+{"address": "https://a.example/cb?& iss", "want": {}}
+{"address": "code%41\n\t%zz%zzerrorstate", "want": {}}
+{"address": "?=\t%C3%A9;https://a.example/api/luxalgo/callback%C3%A9\n#", "want": {"": "\u00e9;https://a.example/api/luxalgo/callback\u00e9"}}
+{"address": "? \niss\t?abc;%C3%A9", "want": {}}
+{"address": "  %C3%A9+\n", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback+\n&", "want": {}}
+{"address": "abc%FF+", "want": {}}
+{"address": "?%#", "want": {}}
+{"address": "  %?#%41code\niss+%FF=", "want": {}}
+{"address": "  =%C3%A9errorstate;%FF\n%+\n\u00e9", "want": {}}
+{"address": "https://a.example/cb?\n+iss\u00e9abc%C3%A9", "want": {}}
+{"address": "?\u00e9 state\u00e9https://a.example/api/luxalgo/callback\t%C3%A9https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  %C3%A9statehttps://a.example/api/luxalgo/callbackissabc\terror", "want": {}}
+{"address": "https://a.example/cb?%?%FF\u00e9%41;%FF", "want": {}}
+{"address": "?\tisshttps://a.example/api/luxalgo/callback\tstate%FF%", "want": {}}
+{"address": "?", "want": {}}
+{"address": "?#\u00e9?%%C3%A9%zz\t %FFhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  %state%zz", "want": {}}
+{"address": "isserrorstate", "want": {}}
+{"address": "?\u00e9\tabccode%41\t%C3%A9isshttps://a.example/api/luxalgo/callback%zz?abc", "want": {}}
+{"address": "? iss\t#abc\t%FF%zzerror", "want": {}}
+{"address": "  %C3%A9+=", "want": {}}
+{"address": "abc?stateabchttps://a.example/api/luxalgo/callback\t\u00e9=\t", "want": {}}
+{"address": "?+", "want": {}}
+{"address": "https://a.example/cb?==+", "want": {"": "= "}}
+{"address": "state=;%& https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?%C3%A9", "want": {}}
+{"address": "   &codecode%https://a.example/api/luxalgo/callback%zz%;=", "want": {}}
+{"address": "  =code#=", "want": {}}
+{"address": "  state%41=codecode%C3%A9 ;% iss", "want": {}}
+{"address": "https://a.example/cb?;%", "want": {}}
+{"address": "?statestate%?", "want": {}}
+{"address": "https://a.example/cb?abccodestate%C3%A9+\tiss%#", "want": {}}
+{"address": "  abc;", "want": {}}
+{"address": "?abc\u00e9+ ;https://a.example/api/luxalgo/callback&", "want": {}}
+{"address": "https://a.example/cb?%zzstatehttps://a.example/api/luxalgo/callback\t", "want": {}}
+{"address": "?#%C3%A9https://a.example/api/luxalgo/callback+\t;%zz%FF+=", "want": {}}
+{"address": "https://a.example/cb?=", "want": {}}
+{"address": "https://a.example/cb??=abc%%FFcode?iss%https://a.example/api/luxalgo/callback\t+\t", "want": {"?": "abc%\ufffdcode?iss%https://a.example/api/luxalgo/callback "}}
+{"address": "  %FF", "want": {}}
+{"address": "\t%==https://a.example/api/luxalgo/callback%41code%iss", "want": {}}
+{"address": "https://a.example/cb?\n", "want": {}}
+{"address": "https://a.example/cb?iss", "want": {}}
+{"address": "?\u00e9\t", "want": {}}
+{"address": "?\u00e9\t\n&;\t", "want": {}}
+{"address": "&", "want": {}}
+{"address": "  #%41%41https://a.example/api/luxalgo/callback;?%41error&=%zzhttps://a.example/api/luxalgo/callback%FF", "want": {}}
+{"address": "?abc%41errorcode%C3%A9code%errorabc\tiss+code", "want": {}}
+{"address": "  error&", "want": {}}
+{"address": "%FF%FF %41iss%zz", "want": {}}
+{"address": "", "want": {}}
+{"address": "  %41%FFhttps://a.example/api/luxalgo/callbackhttps://a.example/api/luxalgo/callback= ", "want": {}}
+{"address": "%FF", "want": {}}
+{"address": "https://a.example/cb?iss", "want": {}}
+{"address": "  iss\u00e9%41", "want": {}}
+{"address": "  +\n\t;+error%zz", "want": {}}
+{"address": "?isshttps://a.example/api/luxalgo/callback+%FF error?&%FF%zz\t", "want": {}}
+{"address": "", "want": {}}
+{"address": "?\nerrorabcstate#", "want": {}}
+{"address": "  #%FF", "want": {}}
+{"address": "  ++isshttps://a.example/api/luxalgo/callback&abc&+% \n%41abc", "want": {}}
+{"address": "  +\nabc\u00e9#", "want": {}}
+{"address": "https://a.example/cb?= +\u00e9code", "want": {"": "  \u00e9code"}}
+{"address": "=%C3%A9+\nstatestate?\u00e9", "want": {}}
+{"address": "?abc%FFabc", "want": {}}
+{"address": "  %FF%41abc%https://a.example/api/luxalgo/callbackcode", "want": {}}
+{"address": "https://a.example/cb?#%%FFcode%FF%FF=\u00e9%FF+", "want": {}}
+{"address": "\t ", "want": {}}
+{"address": "=%\u00e9%;?\n%C3%A9=?", "want": {"\u00e9": "?"}}
+{"address": "  abc%41%C3%A9\t%errorerroriss+abc", "want": {}}
+{"address": "https://a.example/cb?%C3%A9", "want": {}}
+{"address": "\t=isserrorabcstate code&%zz;;%", "want": {}}
+{"address": "%41\thttps://a.example/api/luxalgo/callback%FF+\u00e9 erroriss\t%zzhttps://a.example/api/luxalgo/callback", "want": {}}
+{"address": "abciss ?", "want": {}}
+{"address": "   \t;?%FF#", "want": {}}
+{"address": "? \t? +%FF\u00e9%FF#%\u00e9?", "want": {}}
+{"address": "https://a.example/cb?", "want": {}}
+{"address": "=\u00e9;state%C3%A9", "want": {}}
+{"address": "https://a.example/cb?\n\n%41%state?+iss", "want": {}}
+{"address": "?%zz&%zz+error?%FF%zz\u00e9", "want": {}}
+{"address": "?&", "want": {}}
+{"address": "https://a.example/cb?&%C3%A9%41=", "want": {}}
+{"address": "https://a.example/cb?", "want": {}}
+{"address": "&abc%%FF", "want": {}}
+{"address": "  error%=isserror\nerror", "want": {}}
+{"address": "  %zzhttps://a.example/api/luxalgo/callback%%C3%A9\n?", "want": {}}
+{"address": "?error%\n;%41", "want": {}}
+{"address": "?=stateabc%41%C3%A9", "want": {"": "stateabcA\u00e9"}}
+{"address": "??iss%41abc&", "want": {}}
+{"address": "https://a.example/cb?state", "want": {}}
+{"address": "  =+", "want": {}}
+{"address": "\n&", "want": {}}
+{"address": "https://a.example/cb?+%FFhttps://a.example/api/luxalgo/callbackiss%FF#https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "  code%C3%A9%zz iss%FFstatehttps://a.example/api/luxalgo/callback\n==%state", "want": {}}
+{"address": "%FFiss;&%zz", "want": {}}
+{"address": "https://a.example/cb?%41#state\u00e9\u00e9", "want": {}}
+{"address": "https://a.example/cb?# ;", "want": {}}
+{"address": "?%C3%A9&issstate;#state\t\terror%C3%A9", "want": {}}
+{"address": "  %zz%41%C3%A9error+&%41+statestate\t", "want": {}}
+{"address": "  %C3%A9\u00e9?\u00e9", "want": {}}
+{"address": "   ?\nstate=%C3%A9#&#", "want": {"state": "\u00e9"}}
+{"address": "abcerror?state%https://a.example/api/luxalgo/callback%C3%A9&?;+ ", "want": {}}
+{"address": " =statestateissabc%state%41https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "error;%abc&&iss", "want": {}}
+{"address": "https://a.example/cb?%zzabc#=isscode", "want": {}}
+{"address": "  %", "want": {}}
+{"address": "https://a.example/cb?+", "want": {}}
+{"address": "  error?", "want": {}}
+{"address": "  https://a.example/api/luxalgo/callback%FFhttps://a.example/api/luxalgo/callback%FF\tcode", "want": {}}
+{"address": "?%zz\u00e9https://a.example/api/luxalgo/callback+\n", "want": {}}
+{"address": "=statehttps://a.example/api/luxalgo/callbackstatehttps://a.example/api/luxalgo/callbackcode", "want": {}}
+{"address": "%FF\u00e9abccode&error\ncode", "want": {}}
+{"address": "#errorstate\u00e9#=&#%C3%A9", "want": {}}
+{"address": "%C3%A9%C3%A9https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "%zz\u00e9%41https://a.example/api/luxalgo/callback\t&%FFcode?code?+https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "https://a.example/cb?%+%zzabc\n %\u00e9iss \t%zz", "want": {}}
+{"address": "  =iss% %C3%A9iss%C3%A9\t %zz%error", "want": {}}
+{"address": "??\u00e9iss%C3%A9%", "want": {}}
+{"address": "https://a.example/cb?state\t%C3%A9codeisscode?+%C3%A9state%C3%A9", "want": {}}
+{"address": "https://a.example/cb?+code%FF", "want": {}}
+{"address": "?#abc\u00e9%FF;", "want": {}}
+{"address": "   =state\n\u00e9error#abc#%41%41", "want": {}}
+{"address": " abc", "want": {}}
+{"address": "  #=\u00e9%C3%A9 \u00e9#state;;#", "want": {}}
+{"address": "  \u00e9=%FF#%C3%A9", "want": {}}
+{"address": "  %41+%41=https://a.example/api/luxalgo/callback", "want": {}}
+{"address": "?state%state%", "want": {}}
+{"address": "https://a.example/cb? %41%FF&", "want": {}}
+{"address": "  code=;", "want": {}}

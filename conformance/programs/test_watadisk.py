@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from conformance.harness import ROOT
+from conformance.here import held_here
 
 GB = 1_000_000_000
 NOW = datetime.now(timezone.utc)
@@ -185,7 +186,7 @@ def scene(tmp_path, program, language: str, arrange, arguments, docker: list, en
     environment = {**os.environ, "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": f"{ROOT}{os.pathsep}{ROOT}/src",
                    "PYTHONDONTWRITEBYTECODE": "1", "COLUMNS": "80", **env}
     environment.pop("WATA_DOCKER", None) if "WATA_DOCKER" not in env else None
-    done = subprocess.run([*command, *[a.replace("BASE", f"{place}/wata") for a in arguments]], cwd=ROOT, env=environment,
+    done = subprocess.run(held_here([*command, *[a.replace("BASE", f"{place}/wata") for a in arguments]]), cwd=ROOT, env=environment,
                           capture_output=True, text=True, timeout=60)
     try:
         with open(f"{fake}/calls.jsonl") as calls:

@@ -177,13 +177,16 @@ func (r *Runner) Start(ctx context.Context) (Versions, error) {
 }
 
 // Stop ends the runner, and the request under way.
-func (r *Runner) Stop() {
+func (r *Runner) Stop() { r.End(toEnd) }
+
+// End is Stop for a runner that is given its own time to end by itself: one started with a profiler writes its profile then.
+func (r *Runner) End(patience time.Duration) {
 	r.mu.Lock()
 	running := r.child
 	r.child = nil
 	r.mu.Unlock()
 	if running != nil {
-		running.stop()
+		running.stop(patience)
 	}
 }
 
@@ -213,13 +216,22 @@ func (r *Runner) Starts() int {
 	return r.starts
 }
 
+// PID is its process, while it runs.
+func (r *Runner) PID() (pid int, running bool) {
+	child := r.now()
+	if child == nil || child.over() {
+		return 0, false
+	}
+	return child.cmd.Process.Pid, true
+}
+
 // Memory is what it holds, where the kernel says it and while it runs.
 func (r *Runner) Memory() (process.Memory, bool) {
-	running := r.now()
-	if running == nil || running.over() {
+	pid, running := r.PID()
+	if !running {
 		return process.Memory{}, false
 	}
-	return process.Kernel{}.Memory(running.cmd.Process.Pid)
+	return process.Kernel{}.Memory(pid)
 }
 
 func (r *Runner) take(ctx context.Context) error {
@@ -264,6 +276,6 @@ func (r *Runner) request(ctx context.Context, message *pyjson.Object, patience t
 	case limited.Err() != nil:
 		err = &Down{"The Pine runner took longer than " + pynum.General(patience.Seconds(), 6) + " s: it was stopped"}
 	}
-	running.stop()
+	running.stop(toEnd)
 	return nil, err
 }

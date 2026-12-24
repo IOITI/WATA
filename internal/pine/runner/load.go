@@ -172,6 +172,11 @@ func (r *Runner) Check(ctx context.Context, rule string) (*Checked, error) {
 	if err != nil {
 		return nil, err
 	}
+	return ReadChecked(said), nil
+}
+
+// ReadChecked reads an answer to a check.
+func ReadChecked(said *pyjson.Object) *Checked {
 	c := &Checked{Mode: readMode(said), Differences: texts(said.Get("differences"))}
 	c.Bars, _ = pyjson.Whole(said.Get("bars"))
 	c.Compared, _ = pyjson.Whole(said.Get("compared"))
@@ -182,7 +187,7 @@ func (r *Runner) Check(ctx context.Context, rule string) (*Checked, error) {
 	if same, is := said.Get("same").(bool); is {
 		c.Same = &same
 	}
-	return c, nil
+	return c
 }
 
 // Unload lets go of a script.

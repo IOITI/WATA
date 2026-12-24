@@ -338,6 +338,26 @@ func TestARunnerIsLeftToNobody(t *testing.T) {
 			t.Errorf("it was left %s to end by itself", took)
 		}
 	})
+	t.Run("it is given another time to end by itself", func(t *testing.T) {
+		r, _ := playing(t, stays, Options{})
+		if _, err := r.Start(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if pid, running := r.PID(); pid != pidOf(r) || !running {
+			t.Errorf("its process is %d, running %v", pid, running)
+		}
+		began := time.Now()
+		time.AfterFunc(50*time.Millisecond, func() { r.End(50 * time.Millisecond) })
+		if _, err := r.Request(t.Context(), op("stay")); down(err) == "" {
+			t.Errorf("%v", err)
+		}
+		if took := time.Since(began); took < 100*time.Millisecond || took > toEnd {
+			t.Errorf("it was killed after %s", took)
+		}
+		if _, running := r.PID(); running {
+			t.Error("it goes on")
+		}
+	})
 	t.Run("it is stopped during a request", func(t *testing.T) {
 		r, _ := playing(t, "["+hello+", []]", Options{})
 		if _, err := r.Start(t.Context()); err != nil {
