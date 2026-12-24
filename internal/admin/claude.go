@@ -130,7 +130,9 @@ func (e claudesEndpoint) Routes(doors operator.Doors) {
 	}
 	offer := e.served.Offer()
 	offer.Version = e.version
-	doors.Open.Mount("/mcp", e.gate.Guard(protocol.Handler(offer)))
+	handler := e.gate.Guard(protocol.Handler(offer))
+	doors.Open.Exactly("/mcp", handler)
+	doors.Open.Exactly("/mcp/", handler)
 }
 
 // agentTools are the endpoint's tools as the AI agent calls them.
