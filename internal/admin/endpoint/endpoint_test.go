@@ -177,7 +177,7 @@ func TestTheCallLog(t *testing.T) {
 		calls.Record(Call{Tool: "after"})
 	}
 	written, err := os.ReadFile(path)
-	if err != nil || strings.Count(string(written), "\n") != 1 {
+	if err != nil || len(written) > 1000 || strings.Count(string(written), "\n") != 1 {
 		t.Error("not started again", err)
 	}
 	for name, there := range map[string]bool{".1": true, ".2": true, ".3": true, ".4": false} {
@@ -218,6 +218,8 @@ func TestAnAnswerIsHeldToItsSize(t *testing.T) {
 
 func TestWhatFailsIsSaid(t *testing.T) {
 	r := runner(t)
+	var logged strings.Builder
+	r.Log = slog.New(slog.NewTextHandler(&logged, nil))
 	said := func(run func(context.Context, *pyjson.Object) (any, error)) (string, string) {
 		answer := r.Call(t.Context(), Tool{Name: "t", Run: run}, pyjson.Obj())
 		if !answer.IsError {
@@ -236,6 +238,53 @@ func TestWhatFailsIsSaid(t *testing.T) {
 	} {
 		if text, outcome := said(c.run); text != c.text || outcome != c.outcome {
 			t.Error(text, outcome)
+		}
+	}
+	// What nobody expected is in the console's log, a refusal is not.
+	if got := strings.Count(logged.String(), "MCP tool t failed"); got != 2 || strings.Contains(logged.String(), "Not now") {
+		t.Error(got, logged.String())
+	}
+}
+
+func TestANumberIsGroupedByThousands(t *testing.T) {
+	for number, want := range map[int]string{0: "0", 999: "999", 1000: "1,000", 32000: "32,000", 1234567: "1,234,567"} {
+		if got := Grouped(number); got != want {
+			t.Error(number, got)
+		}
+	}
+}
+
+// A log that cannot be written is said once, and again only after it was written meanwhile.
+func TestALogThatCannotBeWrittenIsSaidOnce(t *testing.T) {
+	var logged strings.Builder
+	path := filepath.Join(t.TempDir(), "mcp.jsonl")
+	calls := NewCalls(path, slog.New(slog.NewTextHandler(&logged, nil)))
+	blocked := func(yes bool) {
+		t.Helper()
+		if err := os.RemoveAll(path); err != nil {
+			t.Fatal(err)
+		}
+		if yes {
+			if err := os.Mkdir(path, 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		calls.Record(Call{Tool: "t"})
+		calls.Record(Call{Tool: "t"})
+	}
+	blocked(true)
+	blocked(false)
+	blocked(true)
+	if got := strings.Count(logged.String(), "Unable to write the MCP call log"); got != 2 {
+		t.Error(got, logged.String())
+	}
+}
+
+func TestTheFreeDiskAskedMayBeOneGigabyte(t *testing.T) {
+	for asked, held := range map[int64]bool{1: true, 0: false, 1000: true, 1001: false} {
+		limits, err := LimitsFrom(pyjson.Obj("min_free_disk_gb", asked))
+		if (err == nil) != held || held && limits.FreeDisk != int(asked) {
+			t.Error(asked, limits.FreeDisk, err)
 		}
 	}
 }
