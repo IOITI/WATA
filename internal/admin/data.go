@@ -28,6 +28,8 @@ func (c *console) data() {
 		Publish: c.hub.Publish,
 		Log:     c.as("downloads"),
 		Config:  c.written,
+
+		LooksOnly: c.looking,
 	}
 	// The switch and the days settled, kept there by the former backtester.
 	if !c.looking {

@@ -85,7 +85,12 @@ var reads = []read{
 	{path: "/api/backtests/{run_id}/to-live"},
 	{path: "/api/backtests/configurations"},
 	{path: "/api/backtests/configurations/{config_id}", out: inLine("runs.*.")},
-	{path: "/api/system/release"},
+	{path: "/api/system/release", out: []field{
+		{path: "situation.backtests_running", why: "the runs under way are known by the console that makes them"},
+		{path: "situation.study_running", why: "as the runs"},
+		{path: "situation.agent_requests", why: "as the runs"},
+		{path: "held.admin1", why: "the admin is held back by the three above"},
+	}},
 	{path: "/api/system/disk"},
 	{path: "/api/system/disk/cleanups", out: []field{
 		{path: "items.*.why_not", why: "the runs and the studies under way are known by the console that makes them"},

@@ -55,6 +55,10 @@ func TestADownloadIsAChildOfTheConsole(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("closing did not stop the download")
 	}
+	if d.LooksOnly = true; d.Status().Get("state") != running {
+		t.Error("a console that only looks says it as the file does:", d.Status().Get("state"))
+	}
+	d.LooksOnly = false
 	if len(ended) != 0 || d.Status().Get("state") != interrupted {
 		t.Fatal("a download of an admin that stopped is said interrupted by the next one", d.Status().Get("state"))
 	}
