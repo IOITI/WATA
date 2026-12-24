@@ -162,10 +162,21 @@ func (c *comparing) compare(ctx context.Context, python string, one asked) {
 		return
 	}
 	found, parts, took := c.against(ctx, one, theirs)
+	moving := false
 	if parts {
 		if again, ok := c.askAgain(ctx, python, one); ok {
-			found, parts, took = c.against(ctx, one, again)
+			if found, parts, took = c.against(ctx, one, again); parts {
+				// The Python's answer may itself move there while the two are read, a request under way say.
+				if last, ok := c.askAgain(ctx, python, one); ok {
+					moved, differs := differ(again, last, one.read.out)
+					moving = differs && moved.where == found.where
+				}
+			}
 		}
+	}
+	if moving {
+		c.found.dropped(one.read.path)
+		return
 	}
 	if ctx.Err() != nil {
 		return
