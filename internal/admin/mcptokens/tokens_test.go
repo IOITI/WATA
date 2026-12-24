@@ -219,3 +219,24 @@ func TestANameIsLowercaseLettersDigitsAndDashes(t *testing.T) {
 		}
 	}
 }
+
+// What was read before does not stand for a table that cannot be read now.
+func TestATableThatCannotBeReadLetsNoTokenIn(t *testing.T) {
+	rows := &kept{}
+	store := New(rows, "", slog.New(slog.DiscardHandler))
+	token, _, err := store.Create(t.Context(), "claude-mac", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows.fails = errors.New("the database is down")
+	store.Refresh(t.Context())
+	if _, ok := store.Verify(t.Context(), token); ok || store.Readable() || len(store.Entries()) != 0 {
+		t.Error("a token opens on a table that cannot be read")
+	}
+	rows.fails = nil
+	store.Refresh(t.Context())
+	if _, ok := store.Verify(t.Context(), token); !ok || !store.Readable() {
+		t.Error("the table read again, the token does not open")
+	}
+	store.Close()
+}
