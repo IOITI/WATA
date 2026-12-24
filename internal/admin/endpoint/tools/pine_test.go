@@ -146,3 +146,37 @@ func TestStudiesAndReadingsRefused(t *testing.T) {
 	b.research.Backtests = nil
 	b.refuses("admin.backtests_enabled", "backtest_list", pyjson.Obj())
 }
+
+// Without the Market days page its tools say so, and a part about one day asks for it before anything is read.
+func TestTheMarketToolsRefused(t *testing.T) {
+	b := newBench(t)
+	for _, tool := range []string{"market_days", "day_map"} {
+		b.research.MarketDays = nil
+		b.refuses("not available", tool, pyjson.Obj())
+		b.research.MarketDays = pagedNotes{}
+		b.refuses("part is one of", tool, pyjson.Obj("part", "nothing"))
+	}
+	b.refuses("part session needs the day", "market_days", pyjson.Obj("part", "session"))
+	b.refuses("part day needs the day", "day_map", pyjson.Obj("part", "day"))
+	b.refuses("part similar needs the day", "day_map", pyjson.Obj("part", "similar"))
+}
+
+// A run is asked of the study with the trading timezone and its days, a source not saved named Draft.
+func TestARunIsStudiedInTheTradingTimezone(t *testing.T) {
+	b, _, _ := writing(t)
+	b.call("pine_run", pyjson.Obj("asset", "capital/US100", "start_day", "2026-10-13", "end_day", "2026-10-14", "source", "s",
+		"bars", "45S", "inputs", pyjson.Obj("in_0", int64(9)), "points", int64(50)))
+	if len(b.studied) != 1 {
+		t.Fatal(b.studied)
+	}
+	asked := b.studied[0]
+	for key, want := range map[string]any{"mode": "run", "from": "2026-10-13", "to": "2026-10-14", "timezone": "Europe/Paris",
+		"bars": "45S", "points": int64(50), "name": "Draft"} {
+		if got := asked.Get(key); fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Error(key, got)
+		}
+	}
+	if asked.In("inputs").Get("in_0") != int64(9) {
+		t.Error(asked.Get("inputs"))
+	}
+}
