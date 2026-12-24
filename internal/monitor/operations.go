@@ -1,0 +1,120 @@
+package monitor
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/pytime"
+)
+
+// askedWithin is how many seconds after it was asked a position is still sold: the queue outlives this service, and what
+// waited there while it was down must not sell anything once it is back.
+const askedWithin = 60
+
+// operation does what a message of the queue asks: the report of the day, a position to sell. Whatever comes of it the
+// message is done with, as one given again would ask for it again.
+func (m *monitor) operation(ctx context.Context, body []byte) {
+	text, err := pytext.DecodeStrict(body)
+	var value any
+	if err == nil {
+		value, err = pyjson.UnmarshalString(text)
+	}
+	if err != nil {
+		m.main.Error("Cannot decode message: " + err.Error())
+		return
+	}
+	asked, is := value.(*pyjson.Object)
+	if !is {
+		m.main.Error("Cannot decode message: it is no object")
+		return
+	}
+	action := pytext.Str(asked.Get("action"))
+	switch asked.Get("action") {
+	case "daily_stats":
+		err = m.report(ctx)
+	case "close_position":
+		err = m.closeAsked(ctx, asked)
+	case "check_positions_on_saxo_api":
+		err = m.lookAsked(ctx)
+	default:
+		m.main.Warn("Unknown ops action: " + action)
+	}
+	if err == nil || ctx.Err() != nil {
+		return
+	}
+	m.main.Error(fmt.Sprintf("Error processing ops action %s: %s", action, err))
+	if err := m.say(ctx, fmt.Sprintf("Position Monitor ERROR (%s): %s", action, broker.Words(err))); err != nil {
+		m.main.Error("The operator could not be told: " + err.Error())
+	}
+}
+
+// closeAsked sells a position that the admin asks to be sold, or that the trader could not sell itself: it is then tried
+// until Saxo no longer lists it.
+func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
+	if !pyjson.Truthy(asked.Get("position_id")) {
+		m.main.Error("Close request without a position_id: " + pytext.Str(asked))
+		return nil
+	}
+	id, when := pytext.Str(asked.Get("position_id")), pytext.Str(asked.Get("requested_at"))
+	if !freshlyAsked(when) {
+		m.main.Warn(fmt.Sprintf("Ignoring a close request for %s that is not fresh: %s", id, when))
+		return m.say(ctx, fmt.Sprintf("Close of position %s requested from the admin was IGNORED: the request was not fresh (sent %s).", id, when))
+	}
+	reason, by := fmt.Sprintf("Explicit Close (position %s)", id), "the admin"
+	if pyjson.Truthy(asked.Get("reason")) {
+		reason, by = pytext.Str(asked.Get("reason")), "the trader"
+	}
+	m.mu.Lock()
+	done, err := m.requestClose(ctx, id, reason)
+	m.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	m.main.Info(fmt.Sprintf("Close of position %s requested by %s: %s", id, by, done.said(id)))
+	if done == (closing{}) {
+		return m.say(ctx, fmt.Sprintf("Close of position %s requested by %s: nothing done, it is not open.", id, by))
+	}
+	return nil
+}
+
+func freshlyAsked(when string) bool {
+	at, aware, err := pytime.Parse(strings.ReplaceAll(when, "Z", "+00:00"))
+	if err != nil || !aware {
+		return false
+	}
+	age := pytime.Now().Sub(at).Seconds()
+	return 0 <= age && age <= askedWithin
+}
+
+// lookAsked judges the positions on what Saxo's REST API says of them. Nothing asks for it any more.
+func (m *monitor) lookAsked(ctx context.Context) error {
+	m.main.Info("Legacy check_positions_on_saxo_api received — running REST fallback.")
+	m.mu.Lock()
+	done, err := m.lookAtSaxo(ctx)
+	m.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	m.main.Info("REST fallback completed: " + done.said())
+	return nil
+}
+
+// said is what the line of such a look says it did.
+func (l *looked) said() string {
+	tried, best := make([]any, len(l.tried)), make([]string, len(l.best))
+	for i, one := range l.tried {
+		done := pyjson.Obj("id", one.id, "status", one.status)
+		if one.failed {
+			done.Set("error", true)
+		}
+		tried[i] = done
+	}
+	for i, one := range l.best {
+		best[i] = fmt.Sprintf("(%s, %s)", pytext.Repr(one.id), pytext.ReprOf(pyjson.Obj("position_max_performance_percent", one.percent)))
+	}
+	return fmt.Sprintf("{'closed_positions_processed': %s, 'db_updates': [%s], 'errors': %d}", pytext.ReprOf(tried), strings.Join(best, ", "), l.wrong)
+}
