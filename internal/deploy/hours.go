@@ -197,11 +197,11 @@ func schedulerJobs(config *pyjson.Object) ([]job, error) {
 
 // tradingZone is the zone WATA's days are counted in (trade.config.general.timezone), as it is written.
 func tradingZone(config *pyjson.Object) (any, error) {
-	trade, err := part(config, "trade")
+	trade, err := Part(config, "trade")
 	if err != nil {
 		return nil, err
 	}
-	settings, err := part(trade, "config")
+	settings, err := Part(trade, "config")
 	if err != nil {
 		return nil, err
 	}
@@ -221,32 +221,41 @@ func tradingZone(config *pyjson.Object) (any, error) {
 
 // ruleOf is what the first trading rule of a type says, nil when there is none.
 func ruleOf(config *pyjson.Object, kind string) (*pyjson.Object, error) {
-	trade, err := part(config, "trade")
+	trade, err := Part(config, "trade")
 	if err != nil {
 		return nil, err
 	}
-	switch rules := trade.Get("rules").(type) {
-	case []any:
-		for _, rule := range rules {
-			if rule, is := rule.(*pyjson.Object); is && rule.Get("rule_type") == kind {
-				settings, err := part(rule, "rule_config")
-				if settings == nil && err == nil {
-					settings = &pyjson.Object{} // a rule all the same
-				}
-				return settings, err
+	rules, err := items(trade.Get("rules"))
+	for _, rule := range rules {
+		if rule, is := rule.(*pyjson.Object); is && rule.Get("rule_type") == kind {
+			settings, err := Part(rule, "rule_config")
+			if settings == nil && err == nil {
+				settings = &pyjson.Object{} // a rule all the same
 			}
-		}
-	case string, *pyjson.Object: // the letters of the one, the keys of the other: none is a rule
-	default:
-		if pyjson.Truthy(rules) {
-			return nil, &Crash{"TypeError", fmt.Sprintf("'%s' object is not iterable", pyjson.TypeName(rules))}
+			return settings, err
 		}
 	}
-	return nil, nil
+	return nil, err
 }
 
-// part is the object a key holds, nothing when what it holds is empty, or null.
-func part(of *pyjson.Object, key string) (*pyjson.Object, error) {
+// items are what a value is made of when it is gone through: nothing at all for one that is empty, and texts for a text or an
+// object (its letters, its keys), told as one here since none of them is what is looked for.
+func items(value any) ([]any, error) {
+	if !pyjson.Truthy(value) {
+		return nil, nil
+	}
+	switch value := value.(type) {
+	case []any:
+		return value, nil
+	case string, *pyjson.Object:
+		return []any{""}, nil
+	}
+	return nil, &Crash{"TypeError", fmt.Sprintf("'%s' object is not iterable", pyjson.TypeName(value))}
+}
+
+// Part is the object that a key of the configuration holds, nil when it holds nothing there. It is a Crash when it holds
+// something else.
+func Part(of *pyjson.Object, key string) (*pyjson.Object, error) {
 	held := of.Get(key)
 	if !pyjson.Truthy(held) {
 		return nil, nil
@@ -274,12 +283,16 @@ func zoneOf(name any) (*time.Location, error) {
 	return zone, nil
 }
 
-// hourOf is an hour of a rule as int() reads it.
+// hourOf is an hour of a rule.
 func hourOf(rule *pyjson.Object, key string) (int, error) {
 	if !rule.Has(key) {
 		return 0, &Crash{"KeyError", pytext.Repr(key)}
 	}
-	value := rule.Get(key)
+	return wholeOf(rule.Get(key))
+}
+
+// wholeOf is int(value).
+func wholeOf(value any) (int, error) {
 	if text, is := value.(string); is {
 		return whole(text)
 	}
@@ -293,7 +306,7 @@ func hourOf(rule *pyjson.Object, key string) (int, error) {
 	case math.IsInf(x, 0):
 		return 0, &Crash{"OverflowError", "cannot convert float infinity to integer"}
 	}
-	return int(min(max(x, math.MinInt32), math.MaxInt32)), nil // past every hour there is, all the same
+	return int(min(max(x, math.MinInt32), math.MaxInt32)), nil // past every hour and every count there is, all the same
 }
 
 // clockOf reads the hour and the minute of "21:55", or of "21:55:30".

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytext"
 )
 
 // Order is the order in which services are restarted: what the others call first, the trading pair after, the console last.
@@ -60,6 +61,26 @@ type Situation struct {
 	SchedulerJobNear string
 	// AgentRequests are the AI agent's, waiting or worked on: taken up again after a restart, a study or a wait cut short.
 	AgentRequests int
+}
+
+// Monitored takes into the situation what the position monitor says of the positions, in the figures of a heartbeat that is
+// not too old: how many Saxo lists, and the sales that are still being tried.
+func (s *Situation) Monitored(figures *pyjson.Object) error {
+	intents, err := items(figures.Get("close_intents"))
+	if err != nil {
+		return err
+	}
+	for _, one := range intents {
+		intent, is := one.(*pyjson.Object)
+		if !is {
+			return noObject(one)
+		}
+		s.CloseIntents = append(s.CloseIntents, pytext.Str(intent.Get("position_id")))
+	}
+	if listed := figures.Get("positions_listed"); pyjson.Truthy(listed) {
+		s.PositionsListed, err = wholeOf(listed)
+	}
+	return err
 }
 
 // Object is the situation as the pages read it.

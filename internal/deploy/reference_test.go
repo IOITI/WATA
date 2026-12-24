@@ -163,6 +163,23 @@ func (s situation) asked() *Situation {
 	}
 }
 
+func TestTheMonitorsFiguresAreReadAsTheDeployDoes(t *testing.T) {
+	type said struct {
+		Intents []string `json:"intents"`
+		Listed  int      `json:"listed"`
+	}
+	reference.Each(t, "monitored", func(c struct {
+		Figures string `json:"figures"`
+		answer[said]
+	}) error {
+		s := &Situation{}
+		err := s.Monitored(configuration(t, c.Figures))
+		return c.is(c.Figures, said{s.CloseIntents, s.PositionsListed}, err, func(a, b said) bool {
+			return slices.Equal(a.Intents, b.Intents) && a.Listed == b.Listed
+		})
+	})
+}
+
 func TestTheGuardsAreTheDeploys(t *testing.T) {
 	reference.Each(t, "guards", func(c struct {
 		situation

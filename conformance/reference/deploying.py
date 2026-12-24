@@ -11,7 +11,7 @@ import os
 import shutil
 import tempfile
 import zlib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from conformance.reference import answers, raised
@@ -74,7 +74,7 @@ def an_hour(draw, usual: int):
     if draw.random() < 0.85:
         return draw.choice((usual, usual, usual, str(usual), usual + 0.9, float(usual)))
     return draw.choice((None, "", "x", "8.5", " 8 ", "+8", "-3", "1_0", "1__0", "_8", True, False, -0.5, 24, 0, [8], {}, 10**30, -(10**30),
-                        1e300, float("nan"), float("inf"), "99999999999999999999"))
+                        1e300, float("nan"), float("inf"), float("-inf"), "99999999999999999999"))
 
 
 def a_close(draw):
@@ -199,6 +199,33 @@ def a_situation(draw):
         close_intents=tuple(str(draw.randint(7_000_000_000, 7_999_999_999)) for _ in range(some(0, 0, 1, 2))),
         market_open=not quiet and draw.random() < 0.5, live_rules=some(0, 1, 2), backtests_running=some(0, 0, 1, 2), study_running=bool(some(0, 0, 1)),
         scheduler_job_near=draw.choice((None, None, "the close of the day at 15:55 (America/New_York)")), agent_requests=some(0, 0, 1, 3))
+
+
+@answers(DEPLOY, "monitored", count=120)
+def monitored(draw, count):
+    """What the position monitor's heartbeat says of the positions, which the deploy and the console read alike."""
+    from src.admin.service_restart import _intents
+    from src.release.host import Host
+
+    for _ in range(count):
+        tried = [{"position_id": draw.choice((str(draw.randint(7_000_000_000, 7_999_999_999)), 7829220002, None, 1.0, True, "é"))} for _ in range(draw.randint(0, 3))]
+        if draw.random() < 0.15:
+            tried = draw.choice(([*tried, {}], [*tried, None], [None], [["position_id"]], "tried", "", {"position_id": 1}, {}, 5, 0, True, None))
+        listed = draw.choice((0, 1, 2, 5)) if draw.random() < 0.5 else draw.choice((
+            None, "3", " 3 ", "", "0", "x", "1.5", "-2", 1.9, -0.5, 0.0, True, False, [], [2], {}, {"a": 1}, 10**30, float("nan"), float("inf"), float("-inf")))
+        figures = {"close_intents": tried, "positions_listed": listed}
+        for name in ("close_intents", "positions_listed"):
+            if draw.random() < 0.08:
+                del figures[name]
+        beat = {"beat_at": datetime.now(timezone.utc).isoformat(), "figures": figures}
+        host = Host.__new__(Host)
+        host.docker = type("Database", (), {"psql": lambda self, sql: json.dumps(beat)})()
+        found = raised(host._monitor_beat, datetime.now(timezone.utc).timestamp())
+        assert repr(found) == repr(raised(_intents, beat))
+        if "want" in found:
+            intents, positions = found["want"]
+            found["want"] = {"intents": intents, "listed": max(min(positions, 2**31 - 1), -(2**31))}
+        yield {"figures": json.dumps(figures), **found}
 
 
 @answers(DEPLOY, "guards", count=140)
