@@ -1,0 +1,344 @@
+package shadow
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"io"
+	"maps"
+	"math"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/postgres"
+)
+
+// The report: for each role, what was compared, how much is the same, and each difference in a line. It prints no key, no
+// amount of money and no number of turbos, which would say what the account holds.
+
+// Records is what the report reads.
+type Records interface {
+	ShadowUsages(ctx context.Context, from, to time.Time) ([]postgres.ShadowUsage, error)
+	ShadowNotes(ctx context.Context, from, to time.Time) (said, refused []postgres.ShadowCount, err error)
+	JournalOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Journaled, error)
+	RequestsOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Asked, error)
+}
+
+// Comparison is what the report says of one role.
+type Comparison struct {
+	Compared, Same int
+	Differences    []Difference
+	Not            map[string]int // what could not be compared, by why
+	Times          []string       // how long things took, each side
+}
+
+// Difference is one thing the two do not say alike.
+type Difference struct {
+	At                 time.Time
+	What, Live, Shadow string
+}
+
+func (c *Comparison) same() { c.Compared, c.Same = c.Compared+1, c.Same+1 }
+
+func (c *Comparison) differ(at time.Time, what, live, shadow string) {
+	c.Compared++
+	c.Differences = append(c.Differences, Difference{at, what, printable(live), printable(shadow)})
+}
+
+func (c *Comparison) not(why string) {
+	if c.Not == nil {
+		c.Not = map[string]int{}
+	}
+	c.Not[why]++
+}
+
+var (
+	ofTheAccount = regexp.MustCompile(`(?i)balance|account|cash|fund|spending|value|eur|€|accountkey|clientkey`)
+	figures      = regexp.MustCompile(`[-+]?\d+(?:[.,]\d+)*`)
+	secrets      = &logging.Secrets{}
+)
+
+// longest is as much of a reason as a line holds.
+const longest = 160
+
+func printable(text string) string {
+	text = secrets.Redact(text)
+	if ofTheAccount.MatchString(text) {
+		text = figures.ReplaceAllString(text, "#")
+	}
+	if len(text) > longest {
+		text = strings.ToValidUTF8(text[:longest], "") + "…"
+	}
+	return text
+}
+
+// ran says whether the shadow was running at a moment, with what a run of a role noted of itself.
+func ran(usage []postgres.ShadowUsage, role string, at time.Time) bool {
+	return slices.ContainsFunc(usage, func(u postgres.ShadowUsage) bool {
+		return u.Role == role && !at.Before(u.StartedAt.Add(settling)) && !at.After(u.SeenAt)
+	})
+}
+
+// settling is how long after its start a shadow is not held to anything: it is still reading what stands.
+const settling = 30 * time.Second
+
+const notRunning = "the shadow was not running then"
+
+// orders gives, of the requests of a journal's line, the first purchase and the positions sold.
+func orders(requests []postgres.Asked, line postgres.Journaled) (bought *postgres.Asked, sold []string) {
+	for i, r := range requests {
+		switch {
+		case r.By != "trader":
+		case r.Purpose == "open" && r.SignalUUID == line.UUID:
+			if bought == nil {
+				bought = &requests[i]
+			}
+		case r.Purpose == "close" && r.PositionID != "" && !r.At.Before(line.ReceivedAt) && !r.At.After(line.DecidedAt):
+			sold = append(sold, r.PositionID)
+		}
+	}
+	slices.Sort(sold)
+	return bought, slices.Compact(sold)
+}
+
+// The orders are the same when they spend alike: the quote of a moment later takes a turbo more or less.
+
+// samePrice says whether two prices read a moment apart are the same quote or the next.
+func samePrice(a, b float64) bool { return math.Abs(a-b) <= 0.005*math.Max(a, b)+0.005 }
+
+// CompareTrader sets what the shadow decided of each signal beside what the live trader did of it.
+func CompareTrader(live, shadow []postgres.Journaled, liveAsked, shadowAsked []postgres.Asked, usage []postgres.ShadowUsage) Comparison {
+	var c Comparison
+	mine := map[string]postgres.Journaled{}
+	for _, line := range shadow {
+		mine[line.UUID] = line
+	}
+	var took, mineTook []time.Duration
+	for _, one := range live {
+		other, is := mine[one.UUID]
+		delete(mine, one.UUID)
+		signal := one.Action + " " + one.UUID
+		switch {
+		case !ran(usage, Trader.Name, one.ReceivedAt):
+			c.not(notRunning)
+			continue
+		case !is:
+			c.differ(one.ReceivedAt, signal, one.Outcome+": "+one.Reason, "no line in its journal")
+			continue
+		}
+		bought, sold := orders(liveAsked, one)
+		would, wouldSell := orders(shadowAsked, other)
+		if one.Outcome == "closed" && strings.Contains(other.Reason, "No open position") {
+			c.not("the live trader had sold before the shadow looked")
+			continue
+		}
+		switch {
+		case bought != nil && would != nil:
+			var apart []string
+			if bought.UIC != would.UIC {
+				apart = append(apart, fmt.Sprintf("another turbo (%d, %d)", bought.UIC, would.UIC))
+			}
+			if !samePrice(bought.Price, would.Price) {
+				apart = append(apart, fmt.Sprintf("another ask (%g, %g)", bought.Price, would.Price))
+			} else if math.Abs(bought.Amount*bought.Price-would.Amount*would.Price) > 1.5*math.Max(bought.Price, would.Price) {
+				apart = append(apart, fmt.Sprintf("another amount at the same ask (%+.0f %% in the shadow)", 100*(would.Amount/bought.Amount-1)))
+			}
+			if !slices.Equal(sold, wouldSell) {
+				apart = append(apart, "other positions sold first")
+			}
+			if len(apart) > 0 {
+				c.differ(one.ReceivedAt, signal, "bought", strings.Join(apart, ", "))
+			} else {
+				c.same()
+			}
+			took, mineTook = append(took, bought.At.Sub(one.ReceivedAt)), append(mineTook, would.At.Sub(other.ReceivedAt))
+		case bought != nil:
+			c.differ(one.ReceivedAt, signal, "bought", other.Outcome+": "+other.Reason)
+		case would != nil:
+			c.differ(one.ReceivedAt, signal, one.Outcome+": "+one.Reason, "would have bought")
+		case one.Outcome != other.Outcome || one.Reason != other.Reason:
+			c.differ(one.ReceivedAt, signal, one.Outcome+": "+one.Reason, other.Outcome+": "+other.Reason)
+		case !slices.Equal(sold, wouldSell):
+			c.differ(one.ReceivedAt, signal, fmt.Sprintf("sold %v", sold), fmt.Sprintf("would sell %v", wouldSell))
+		default:
+			c.same()
+		}
+	}
+	for _, other := range slices.SortedFunc(maps.Values(mine), func(a, b postgres.Journaled) int { return a.ReceivedAt.Compare(b.ReceivedAt) }) {
+		if ran(usage, Trader.Name, other.ReceivedAt) {
+			c.differ(other.ReceivedAt, other.Action+" "+other.UUID, "no line in its journal", other.Outcome+": "+other.Reason)
+		}
+	}
+	if len(took) > 0 {
+		c.Times = append(c.Times, fmt.Sprintf("signal received to order: live %s, shadow %s (median, slowest tenth)", spread(took), spread(mineTook)))
+	}
+	return c
+}
+
+func spread(all []time.Duration) string {
+	slices.Sort(all)
+	at := func(share float64) time.Duration { return all[int(share*float64(len(all)-1)+0.5)] }
+	return fmt.Sprintf("%.2f s, %.2f s", at(0.5).Seconds(), at(0.9).Seconds())
+}
+
+// monitorSales are the first sale the monitor asked for each position.
+func monitorSales(asked []postgres.Asked) map[string]postgres.Asked {
+	first := map[string]postgres.Asked{}
+	for _, r := range asked {
+		if r.By == "position_monitor" && r.Purpose == "close" && r.PositionID != "" {
+			if _, known := first[r.PositionID]; !known {
+				first[r.PositionID] = r
+			}
+		}
+	}
+	return first
+}
+
+// together is how far apart two monitors may decide the same sale: each looks once a second, at its own stream.
+const together = 10 * time.Second
+
+// CompareMonitor sets the sales the shadow decided beside those of the live position monitor.
+func CompareMonitor(liveAsked, shadowAsked []postgres.Asked, usage []postgres.ShadowUsage) Comparison {
+	var c Comparison
+	live, mine := monitorSales(liveAsked), monitorSales(shadowAsked)
+	all := map[string]time.Time{}
+	for id, r := range mine {
+		all[id] = r.At
+	}
+	for id, r := range live {
+		all[id] = r.At
+	}
+	for _, id := range slices.SortedFunc(maps.Keys(all), func(a, b string) int { return cmp.Or(all[a].Compare(all[b]), strings.Compare(a, b)) }) {
+		one, sold := live[id]
+		other, would := mine[id]
+		what := "position " + id
+		switch {
+		case !ran(usage, Monitor.Name, all[id]):
+			c.not(notRunning)
+		case sold && strings.HasPrefix(one.Reason, "Explicit Close"):
+			c.not("asked by the admin or the trader over a queue the shadow does not read")
+		case sold && !would:
+			c.differ(one.At, what, "sold: "+one.Reason, "not sold")
+		case would && !sold:
+			c.differ(other.At, what, "not sold", "would sell: "+other.Reason)
+		case figures.ReplaceAllString(one.Reason, "#") != figures.ReplaceAllString(other.Reason, "#"):
+			c.differ(one.At, what, one.Reason, other.Reason)
+		case other.At.Sub(one.At).Abs() > together:
+			c.differ(one.At, what, "sold at "+one.At.UTC().Format("15:04:05"), "at "+other.At.UTC().Format("15:04:05"))
+		case !samePrice(one.Price, other.Price):
+			c.differ(one.At, what, fmt.Sprintf("on a bid of %g", one.Price), fmt.Sprintf("on %g", other.Price))
+		default:
+			c.same()
+		}
+	}
+	return c
+}
+
+// mostLines is how many differences of a role are printed.
+const mostLines = 30
+
+// Write prints one role's part.
+func (c Comparison) Write(out io.Writer) {
+	fmt.Fprintf(out, "  compared %d, the same %d, different %d\n", c.Compared, c.Same, len(c.Differences))
+	for i, d := range c.Differences {
+		if i == mostLines {
+			fmt.Fprintf(out, "  … and %d more\n", len(c.Differences)-mostLines)
+			break
+		}
+		fmt.Fprintf(out, "  %s %s\n      live:   %s\n      shadow: %s\n", d.At.UTC().Format("15:04:05"), d.What, d.Live, d.Shadow)
+	}
+	for _, why := range slices.Sorted(maps.Keys(c.Not)) {
+		fmt.Fprintf(out, "  not compared, %d: %s\n", c.Not[why], why)
+	}
+	for _, line := range c.Times {
+		fmt.Fprintf(out, "  %s\n", line)
+	}
+}
+
+// Roles are those the report knows, in its order.
+var Roles = []Role{Trader, Monitor}
+
+// Report prints the day, a day of UTC, of one role or of all.
+func Report(ctx context.Context, out io.Writer, records Records, day time.Time, only string) error {
+	from := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
+	to := from.AddDate(0, 0, 1)
+	usage, err := records.ShadowUsages(ctx, from, to)
+	if err != nil {
+		return err
+	}
+	said, refused, err := records.ShadowNotes(ctx, from, to)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "wata-shadow, %s (UTC)\n", from.Format(time.DateOnly))
+	found := false
+	for _, role := range Roles {
+		if only != "" && only != role.Name {
+			continue
+		}
+		found = true
+		fmt.Fprintf(out, "\n%s\n", role.Name)
+		var runs []postgres.ShadowUsage
+		for _, u := range usage {
+			if u.Role == role.Name {
+				runs = append(runs, u)
+			}
+		}
+		if len(runs) == 0 {
+			fmt.Fprintln(out, "  the shadow did not run: nothing is compared")
+			continue
+		}
+		c, err := compare(ctx, records, role, from, to, usage)
+		if err != nil {
+			return err
+		}
+		c.Write(out)
+		var requests, waited, denied, rss int64
+		var cpu float64
+		for _, u := range runs {
+			requests, waited, denied, rss, cpu = requests+u.Requests, waited+u.WaitedMS, denied+u.Refused, max(rss, u.RSS), cpu+u.CPU
+		}
+		fmt.Fprintf(out, "  used: %d starts, %d requests to Saxo (%.1f s waited, %d refused before leaving), %d MB at most, %.0f s of processor\n",
+			len(runs), requests, float64(waited)/1000, denied, rss/1024, cpu)
+		for _, n := range said {
+			if n.Role == role.Name {
+				fmt.Fprintf(out, "  kept unsaid or unsent: %d %s\n", n.Times, n.What)
+			}
+		}
+		for _, n := range refused {
+			if n.Role == role.Name {
+				fmt.Fprintf(out, "  refused by the database: %d %s\n", n.Times, n.What)
+			}
+		}
+	}
+	if !found {
+		return fmt.Errorf("no role %q is compared", only)
+	}
+	return nil
+}
+
+func compare(ctx context.Context, records Records, role Role, from, to time.Time, usage []postgres.ShadowUsage) (Comparison, error) {
+	liveAsked, err := records.RequestsOf(ctx, "public", from, to)
+	if err != nil {
+		return Comparison{}, err
+	}
+	shadowAsked, err := records.RequestsOf(ctx, role.Schema(), from, to)
+	if err != nil {
+		return Comparison{}, err
+	}
+	if role.Name == Monitor.Name {
+		return CompareMonitor(liveAsked, shadowAsked, usage), nil
+	}
+	live, err := records.JournalOf(ctx, "public", from, to)
+	if err != nil {
+		return Comparison{}, err
+	}
+	mine, err := records.JournalOf(ctx, role.Schema(), from, to)
+	if err != nil {
+		return Comparison{}, err
+	}
+	return CompareTrader(live, mine, liveAsked, shadowAsked, usage), nil
+}

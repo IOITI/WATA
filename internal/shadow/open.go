@@ -46,7 +46,7 @@ func (r Role) Schema() string { return postgres.ShadowSchema + "_" + r.Name }
 
 // The variables a shadow is told by. It never uses the address of the database in config.json, which may write all.
 const (
-	dsnVariable      = "WATA_SHADOW_DSN"      // the database, as the user wata_shadow
+	DSNVariable      = "WATA_SHADOW_DSN"      // the database, as the user wata_shadow
 	folderVariable   = "WATA_SHADOW_DIR"      // the folder it writes in, its own
 	requestsVariable = "WATA_SHADOW_REQUESTS" // its share of the requests to Saxo, a minute
 )
@@ -69,9 +69,9 @@ type Beside struct {
 // Open makes ready what a role needs, or says why it will not run: the database's user could change something live, a
 // folder of the live services can be written, the shadow's own is among them.
 func Open(ctx context.Context, role Role, variable func(string) string) (*Beside, error) {
-	dsn, folder := variable(dsnVariable), variable(folderVariable)
+	dsn, folder := variable(DSNVariable), variable(folderVariable)
 	if dsn == "" || folder == "" {
-		return nil, fmt.Errorf("%s and %s must be set: a shadow uses no database nor folder of the live services", dsnVariable, folderVariable)
+		return nil, fmt.Errorf("%s and %s must be set: a shadow uses no database nor folder of the live services", DSNVariable, folderVariable)
 	}
 	requests := RequestsAMinute
 	if said := variable(requestsVariable); said != "" {
