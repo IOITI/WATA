@@ -17,7 +17,7 @@ from conformance.admin.test_backtests import CHART, LAST, WEEK, made, their_prog
 from conformance.admin.test_endpoint import SCRIPT
 from conformance.admin.test_endpoint_agent import NEAR, keep, over, results, same_results, scripted, turn
 from conformance.admin.test_endpoint_agent import environment as an_agent
-from conformance.admin.test_luxalgo import begun, closed, first_slug, landed  # noqa: F401 (the stand-ins are ended)
+from conformance.admin.test_luxalgo import begun, checked, closed, first_slug, landed  # noqa: F401 (the stand-ins are ended)
 from conformance.harness import until
 from conformance.reference.console_runs import RULE
 
@@ -227,7 +227,9 @@ def test_luxalgos_library(bench):
     assert landed(bench, begun(bench), code="made-up-code").json()["signed_in"] is True
     view = {"slug": slug, "day": LAST.isoformat(), "asset": "capital/US100", "bars": "5"}
     does(bench, "library", ("luxalgo_view", view), ("luxalgo_view", {**view, "day": "2020-01-06"}), ("luxalgo_save_script", {"slug": slug, "name": "Taken from the Library"}),
-         ("luxalgo_known", {"slugs": [slug]}), again=True, drew=[("taken", "id", 2)])
+         again=True, drew=[("taken", "id", 2)])
+    checked(bench, slug)  # each console checks what was taken in its own time
+    does(bench, "knows", ("luxalgo_known", {"slugs": [slug]}))
     bench.get("/api/luxalgo/known", near=NEAR, own=(*OWN, "taken_at", "checked_at", "at"))
     listed = bench.get("/api/ta/scripts", near=NEAR, own=(*OWN, "picture_url")).json()["items"]
     assert any(one["name"] == "Taken from the Library" for one in listed), listed
