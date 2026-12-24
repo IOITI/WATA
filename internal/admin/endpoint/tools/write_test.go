@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/backtest/settings"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/research/experiments"
@@ -242,5 +243,35 @@ func TestTheTurboModelIsMeasuredAgainOnlyWhenItIsOld(t *testing.T) {
 	b.answer("turbo_model_measure", given)
 	if l.remeasure != 2 {
 		t.Error(l.remeasure)
+	}
+}
+
+// A run from a rule is made from one of Claude's alone, on the rule's own history unless the request says another.
+func TestARunFromARuleIsMadeFromClaudesAlone(t *testing.T) {
+	b, l, id := writing(t)
+	mine := b.answer("rule_shadow_save", b.newRule("history_days", int64(2))).Text("id")
+	loaded, err := b.research.Rules.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	theirs, err := b.research.Rules.Create(picked(b.rule(mine).Kept, storedFields).Set("name", "Theirs"), loaded.Revision, pine.Shadow, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := func(rule string) *pyjson.Object {
+		return runOf(id, "source", pyjson.Obj("kind", "pine", "from_rule", pyjson.Obj("id", rule)))
+	}
+	b.refuses("Claude's own rules", "backtest_start", from(theirs.Rule.ID))
+	if len(l.asked) != 0 {
+		t.Fatal("asked")
+	}
+	b.answer("backtest_start", from(mine))
+	asked := from(mine)
+	asked.In("request").Set("changes", pyjson.Obj("history_days", int64(5)))
+	b.answer("backtest_start", asked)
+	for i, want := range []int64{2, 5} {
+		if got, _ := pyjson.Whole(l.asked[i].In("changes").Get("history_days")); got != want {
+			t.Error(i, "replayed on", got, "days, not", want)
+		}
 	}
 }
