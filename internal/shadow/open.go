@@ -37,6 +37,9 @@ var (
 	Trader = Role{Name: "trader", Log: "wata-trader-async", Tables: []string{
 		"signal_journal", "signal_alert_time", "order_request", "order_execution", "turbo_data_order", "service_heartbeat",
 	}}
+	Recorder = Role{Name: "price_recorder", Log: "wata-price-recorder", Tables: []string{
+		"price_instrument", "price_bar_10s", "price_recorder_coverage", "price_volume",
+	}}
 	Web       = Role{Name: "web_server", Log: "wata-api", live: true}
 	Watchlist = Role{Name: "watchlist_manager", Log: "wata-watchlist-manager", live: true}
 	Engine    = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{

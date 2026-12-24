@@ -49,6 +49,7 @@ type Exchange struct {
 	instruments func(context.Context, *pyjson.Object) ([]*pyjson.Object, error)
 	infoPrices  func(context.Context, *pyjson.Object) ([]*pyjson.Object, error)
 	details     func(context.Context, saxo.Account, int, string) (*pyjson.Object, error)
+	listed      func(context.Context, *pyjson.Object) ([]*pyjson.Object, error)
 	close       func()
 
 	mu    sync.Mutex
@@ -63,7 +64,7 @@ func NewExchange(environment saxo.Environment, tokens saxo.Tokens, budget *Budge
 		budget: budget, note: note, sold: map[int]string{},
 		token: c.Token, subscribe: c.Subscribe, unsubscribe: c.Unsubscribe, authorise: c.Authorise, account: c.Account,
 		balance: c.Balance, session: c.Session, positions: c.Positions, closed: c.ClosedPositions, openOrders: c.OpenOrders,
-		instruments: c.Instruments, infoPrices: c.InfoPrices, details: c.InstrumentDetails, close: c.Close,
+		instruments: c.Instruments, infoPrices: c.InfoPrices, details: c.InstrumentDetails, listed: c.InstrumentsDetails, close: c.Close,
 	}
 }
 
@@ -193,6 +194,11 @@ func (e *Exchange) InfoPrices(ctx context.Context, query *pyjson.Object) ([]*pyj
 // InstrumentDetails reads one's.
 func (e *Exchange) InstrumentDetails(ctx context.Context, account saxo.Account, uic int, assetType string) (*pyjson.Object, error) {
 	return ask(ctx, e, func() (*pyjson.Object, error) { return e.details(ctx, account, uic, assetType) })
+}
+
+// InstrumentsDetails reads those of a list.
+func (e *Exchange) InstrumentsDetails(ctx context.Context, query *pyjson.Object) ([]*pyjson.Object, error) {
+	return ask(ctx, e, func() ([]*pyjson.Object, error) { return e.listed(ctx, query) })
 }
 
 // Subscribe, Unsubscribe and Authorise keep the shadow's own stream.

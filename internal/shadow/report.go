@@ -26,6 +26,8 @@ type Records interface {
 	JournalOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Journaled, error)
 	RequestsOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Asked, error)
 	ShadowSawIn(ctx context.Context, from, to time.Time) ([]postgres.Seen, error)
+	ShadowPriceBars(ctx context.Context, schema string, from, to time.Time) ([]postgres.RecorderBar, error)
+	ShadowPriceTimes(ctx context.Context, schema string, from, to time.Time) ([]time.Time, error)
 	ShadowComparedIn(ctx context.Context, role string, from, to time.Time) ([]postgres.Verdict, error)
 	RaisedOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Raised, error)
 }
@@ -368,7 +370,7 @@ func (c Comparison) Write(out io.Writer) {
 }
 
 // Roles are those the report knows, in its order.
-var Roles = []Role{Trader, Monitor, Engine, Web, Watchlist}
+var Roles = []Role{Trader, Monitor, Engine, Web, Watchlist, Recorder}
 
 // Report prints the day, a day of UTC, of one role or of all.
 func Report(ctx context.Context, out io.Writer, records Records, day time.Time, only string) error {
@@ -436,6 +438,9 @@ func compare(ctx context.Context, records Records, role Role, from, to time.Time
 			return Comparison{}, err
 		}
 		return fromVerdicts(verdicts), nil
+	}
+	if role.Name == Recorder.Name {
+		return comparePrices(ctx, records, role, from, to)
 	}
 	if role.Name == Engine.Name {
 		live, err := records.RaisedOf(ctx, "public", from, to)

@@ -27,9 +27,12 @@ from conformance.fakes import clock
 from conformance.fakes.capital import Capital, market
 from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
 from conformance.fakes.scripted import Answer, Scripted
+from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Runtime, Service, free_port, until
 from conformance.here import held_here
 from conformance.queues import DURABLE, Queues
+from conformance.services import test_price_recorder as recorder
+from conformance.services.test_price_recorder import Market, Recorder
 from conformance.services.test_position_monitor import NOW, QUICK, Monitoring
 from conformance.services.test_saxo import Login
 from conformance.services.test_ta_engine import DIGITS, Feed, Rules, engine, moment
@@ -120,7 +123,7 @@ class Shadow:
 
     def start(self, role: str, config: dict, saxo, led, environment: dict | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
-        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api",
+        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api", "price_recorder": "wata-price-recorder",
                        "watchlist_manager": "wata-watchlist-manager"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
@@ -535,5 +538,49 @@ def test_the_feeds_bars_are_made_again_from_its_quotes(tmp_path, programs, queue
             report = replayed()
             print(report)
             assert differences(report) == 1 and "us100 bar" in report, report
+    finally:
+        place.close()
+
+
+def test_the_shadow_recorder_keeps_the_live_recorders_bars(tmp_path, programs, queues):
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        place.tables()
+        place.seal("saxo.live.app", {"app_key": KEY, "app_secret": SECRET})
+        with contextlib.ExitStack() as running, Market() as saxo, Telegram(recorder.TOKEN, recorder.CHAT) as telegram:
+            login = Login(place)
+            login.forget()
+            login.put(saxo.login())
+            live = Recorder(place, Runtime("python"), saxo, telegram).starts()
+            running.callback(lambda: live.service.process.poll() is None and (live.service.process.kill(), live.service.process.wait()))
+            live.follows()
+            with open(live.service.config, encoding="utf-8") as written:
+                config = json.load(written)
+            shadow = Shadow(place, programs, str(tmp_path), running)
+            beside = shadow.start("price_recorder", config, saxo, live._clock)
+            until(lambda: beside.process.poll() is None and len(saxo.references("infoprices")) >= 6 or beside.process.poll() is not None, 40)
+            assert beside.process.poll() is None, beside.output()[-3000:] + beside.log[-3000:]
+            for bid in (5.20, 5.35, 5.10):
+                live.in_the_next_ten_seconds()
+                live.tells(211, Bid=bid, Ask=bid + 0.02)
+                time.sleep(1)
+                live.tells(211, Bid=bid + 0.05, Ask=bid + 0.07)
+            live.in_the_next_ten_seconds()
+            live.in_the_next_ten_seconds()
+            assert beside.stop()[0] == 0, beside.output()[-3000:] + beside.log[-3000:]
+            assert live.service.stop()[0] == 0
+            before = place.sql("SELECT * FROM public.price_bar_10s ORDER BY instrument_id, ts")
+            report = shadow.report("price_recorder")
+            print(report)
+            assert differences(report) == 0 and int(re.search(r"compared (\d+)", report)[1]) >= 8, report
+            assert asked_to_change(saxo) and all("/infoprices/subscriptions" in one for one in asked_to_change(saxo))
+            assert place.sql("SELECT * FROM public.price_bar_10s ORDER BY instrument_id, ts") == before
+            # A live bar that closed elsewhere is found.
+            place.sql("UPDATE public.price_bar_10s b SET bid_close = 7, bid_high = 7 FROM public.price_instrument i "
+                      "WHERE i.id = b.instrument_id AND i.uic = 211 AND b.ts = (SELECT ts FROM public.price_bar_10s "
+                      "WHERE instrument_id = i.id AND updates > 0 ORDER BY ts DESC LIMIT 1)")
+            report = shadow.report("price_recorder")
+            print(report)
+            assert differences(report) == 1 and "211 bar" in report, report
     finally:
         place.close()

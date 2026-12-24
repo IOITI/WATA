@@ -339,3 +339,32 @@ func (db *DB) ShadowFeedBars(ctx context.Context, from, to time.Time) ([]FeedBar
 func (db *DB) ShadowFeedTimes(ctx context.Context, from, to time.Time) ([]time.Time, error) {
 	return all(ctx, db, pgx.RowTo[time.Time], "SELECT ts FROM public.capital_coverage WHERE ts >= $1 AND ts < $2 ORDER BY ts", from, to)
 }
+
+// RecorderBar is a ten-second bar of the recorder's tables, with what Saxo calls its instrument.
+type RecorderBar struct {
+	AssetType                          string
+	UIC                                int64
+	Start                              time.Time
+	BidOpen, BidHigh, BidLow, BidClose float64
+	AskOpen, AskHigh, AskLow, AskClose *float64
+}
+
+// ShadowPriceBars are the bars of a period in a schema: the live one or a shadow's.
+func (db *DB) ShadowPriceBars(ctx context.Context, schema string, from, to time.Time) ([]RecorderBar, error) {
+	if !ofSchema.MatchString(schema) {
+		return nil, fmt.Errorf("no schema %q", schema)
+	}
+	return all(ctx, db, pgx.RowToStructByPos[RecorderBar], fmt.Sprintf(`
+		SELECT i.asset_type, i.uic::bigint, b.ts, b.bid_open, b.bid_high, b.bid_low, b.bid_close, b.ask_open, b.ask_high, b.ask_low, b.ask_close
+		FROM %[1]s.price_bar_10s b JOIN %[1]s.price_instrument i ON i.id = b.instrument_id
+		WHERE b.ts >= $1 AND b.ts < $2 ORDER BY b.ts, i.uic`, schema), from, to)
+}
+
+// ShadowPriceTimes are the ten seconds a recorder lived through with its prices coming.
+func (db *DB) ShadowPriceTimes(ctx context.Context, schema string, from, to time.Time) ([]time.Time, error) {
+	if !ofSchema.MatchString(schema) {
+		return nil, fmt.Errorf("no schema %q", schema)
+	}
+	return all(ctx, db, pgx.RowTo[time.Time], fmt.Sprintf(
+		"SELECT ts FROM %s.price_recorder_coverage WHERE feed_ok AND ts >= $1 AND ts < $2 ORDER BY ts", schema), from, to)
+}

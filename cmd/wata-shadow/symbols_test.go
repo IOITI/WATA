@@ -75,7 +75,7 @@ func TestTheProgramCannotOrderRenewNorSpeak(t *testing.T) {
 		}
 	}
 	// The same reading finds what it must: without this a change of the toolchain could leave the test seeing nothing.
-	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `saxo/login\.Borrowed$`} {
+	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `recorder\.Serve$`, `saxo/login\.Borrowed$`} {
 		if len(found(names, there)) == 0 {
 			t.Errorf("%s is not among the symbols: the test reads them wrong", there)
 		}

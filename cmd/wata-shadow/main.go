@@ -1,7 +1,7 @@
 // Command wata-shadow runs a Go service beside its live Python one, on the same server, touching nothing: no order, no
 // write in a live table, queue or folder, no word to the operator. It then says where the two differ.
 //
-//	wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager>
+//	wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager|price_recorder>
 //	wata-shadow replay capital_feed [--day 2027-01-14]
 //	wata-shadow report [--day 2027-01-14] [--role trader]
 //	wata-shadow setup --print-sql
@@ -28,9 +28,10 @@ var roles = map[string]struct {
 	"ta_engine":         {role: shadow.Engine, run: runEngine, reads: []string{rulesFolder()}},
 	"web_server":        {role: shadow.Web, run: runWeb},
 	"watchlist_manager": {role: shadow.Watchlist, run: runWatchlist},
+	"price_recorder":    {role: shadow.Recorder, run: runRecorder},
 }
 
-const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager> | replay capital_feed [--day YYYY-MM-DD] | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
+const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager|price_recorder> | replay capital_feed [--day YYYY-MM-DD] | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
