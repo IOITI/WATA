@@ -187,7 +187,7 @@ func (e *engine) load(ctx context.Context, t *tickMark, run *ruleRun, history []
 	e.log.Info(fmt.Sprintf("Rule %s (%s) loaded on %d bars in %d ms; %s.", run.rule.ID, run.rule.Name, answer.Bars, answer.Milliseconds, how))
 	if asked && answer.ForHeap {
 		// Its runner had no room for its run beside the others.
-		e.leaveContinued(t, run, run.whole, forHeap, run.mark)
+		e.leaveContinued(t, run, run.whole, pine.ForHeap, run.mark)
 		e.sayWhole(ctx, t, run)
 	}
 	return nil

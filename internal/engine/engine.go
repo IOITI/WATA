@@ -32,7 +32,6 @@ import (
 )
 
 const (
-	tickEvery = 10 * time.Second
 	// The feed writes the bars of ten seconds just after their end, then the row that says they are written. The engine asks
 	// for that row from askFrom after the end, often at first and then less, and begins at settled at the latest.
 	askFrom       = 30 * time.Millisecond
@@ -96,12 +95,12 @@ func (e *engine) run(ctx context.Context) {
 			e.writeState(working, "error", named(err))
 		}
 		now := pytime.Now()
-		if now.Sub(began) > tickEvery {
+		if now.Sub(began) > pine.EngineTick {
 			// It took more than its ten seconds: the next one shortly, whatever the boundary.
 			pause(ctx, settled)
 			continue
 		}
-		e.waitForRows(ctx, now.Truncate(tickEvery).Add(tickEvery))
+		e.waitForRows(ctx, now.Truncate(pine.EngineTick).Add(pine.EngineTick))
 	}
 }
 
@@ -114,7 +113,7 @@ func (e *engine) waitForRows(ctx context.Context, boundary time.Time) {
 	// Once and for all: a clock put back meanwhile holds no tick up.
 	now := time.Now()
 	often, latest := now.Add(boundary.Add(askOftenFor).Sub(now)), now.Add(boundary.Add(settled).Sub(now))
-	asking := e.covered >= boundary.Add(-2*tickEvery).Unix()
+	asking := e.covered >= boundary.Add(-2*pine.EngineTick).Unix()
 	for time.Now().Before(latest) {
 		if asking {
 			covered, _, err := e.feed.CapitalWrittenUntil(context.WithoutCancel(ctx))

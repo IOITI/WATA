@@ -21,16 +21,8 @@ const (
 	rehearseEvery = 20 * time.Second
 	// What is kept of an alert's key and of its message.
 	keyCharacters, messageCharacters = 500, 2000
-)
 
-// Why a signal of a live rule is not sent, as its journal says it. The admin's Engine monitor counts them by how they begin
-// (src/admin/ta_monitor.py).
-const (
-	notAlone  = "More than one rule is live on %s: none of them sends"
-	notSource = "TradingView's signals trade %s (trade.config.signal_sources): the engine sends it none"
-	tooOld    = "The bar closed %s s ago, more than %d s"
-	staleFeed = "The Capital.com feed is stale"
-	// And what it says of one that the web server took later than the first time.
+	// sentAgain is what the journal says of a signal that the web server took later than the first time.
 	sentAgain = "Sent at attempt %d: the web server had not taken it before"
 )
 
@@ -123,19 +115,19 @@ func (e *engine) signal(ctx context.Context, t *tickMark, run *ruleRun, signal *
 	return e.send(ctx, t, run, signal, bar, id)
 }
 
-// refusal is why a signal of a live rule may not be sent, "" when it may.
+// refusal is why a signal of a live rule may not be sent, "" when it may. The console counts them by how they begin.
 func (e *engine) refusal(rule *pine.Program, bar bars.Candle, now time.Time) string {
 	if e.contested[rule.Indice] {
-		return fmt.Sprintf(notAlone, rule.Indice)
+		return fmt.Sprintf(pine.NotAlone, rule.Indice)
 	}
 	if e.sources.Of(rule.Indice) != rules.Engine {
-		return fmt.Sprintf(notSource, rule.Indice)
+		return fmt.Sprintf(pine.NotSource, rule.Indice)
 	}
 	if age := since(closeOf(bar), now); age > e.settings.MaxSignalAge.Seconds() {
-		return fmt.Sprintf(tooOld, pynum.Fixed(age, 0), e.settings.MaxSignalAge/time.Second)
+		return fmt.Sprintf(pine.TooOld, pynum.Fixed(age, 0), e.settings.MaxSignalAge/time.Second)
 	}
 	if e.stale(now) {
-		return staleFeed
+		return pine.StaleFeed
 	}
 	return ""
 }
@@ -216,5 +208,5 @@ func (e *engine) rehearse(ctx context.Context, t *tickMark) {
 		return
 	}
 	e.rehearsedAt = t.At
-	e.hand.warm(ctx, live.rule.Payload(&pine.Candidate{Action: "daily_stats"}, t.At.Truncate(tickEvery), t.At))
+	e.hand.warm(ctx, live.rule.Payload(&pine.Candidate{Action: "daily_stats"}, t.At.Truncate(pine.EngineTick), t.At))
 }

@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 )
 
@@ -88,7 +89,7 @@ func TestTheOldestMeasuresGoWhenTheDatabaseIsTooSlow(t *testing.T) {
 		m := newMonitoring(store, 7, slog.New(slog.DiscardHandler)) // nothing writes yet
 		begun := time.Now()
 		for i := range 365 {
-			m.add(ended(begun.Add(time.Duration(i)*tickEvery)), nil)
+			m.add(ended(begun.Add(time.Duration(i)*pine.EngineTick)), nil)
 		}
 		if m.dropped != 5 || len(m.waiting) != 360 {
 			t.Errorf("%d dropped, %d waiting", m.dropped, len(m.waiting))

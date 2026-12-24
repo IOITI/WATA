@@ -24,13 +24,6 @@ const (
 	checkMargin = time.Second
 )
 
-// Why the new bars of a rule stopped continuing its run. The admin's Engine monitor reads them (src/admin/ta_monitor.py).
-const (
-	forHeap       = "heap"     // of its runner: a larger one holds it
-	forDifference = "differed" // a whole run gave otherwise, or failed
-	forRunner     = "runner"   // which gave no reason
-)
-
 // continuing is how the runs of a rule follow each other.
 type continuing struct {
 	continued bool   // its new bars continue its run
@@ -81,7 +74,7 @@ func (e *engine) checkOne(ctx context.Context, t *tickMark) error {
 		return nil
 	}
 	expected := 1.25 * next.wholeTook
-	if since(t.At, pytime.Now())+expected > (tickEvery-checkMargin).Seconds() && t.At.Sub(nextDue) < checkEvery {
+	if since(t.At, pytime.Now())+expected > (pine.EngineTick-checkMargin).Seconds() && t.At.Sub(nextDue) < checkEvery {
 		return nil
 	}
 	return e.check(ctx, t, next)
@@ -130,23 +123,23 @@ func whyLeft(mode runner.Mode) string { return cmp.Or(mode.Whole, "the runner ru
 
 func causeOf(mode runner.Mode) string {
 	if mode.ForHeap {
-		return forHeap
+		return pine.ForHeap
 	}
-	return forRunner
+	return pine.ForRunner
 }
 
 // leaveContinued notes that a rule's new bars no longer continue its run, on the measure of what made it so.
 func (e *engine) leaveContinued(t *tickMark, run *ruleRun, why, cause string, on interface{ leftContinued(why, cause string) }) {
 	run.continued, run.whole, run.wholeSince, run.wholeFor = false, why, t.At, cause
 	on.leftContinued(why, cause)
-	if cause != forDifference {
+	if cause != pine.ForDifference {
 		e.log.Warn(fmt.Sprintf("Rule %s (%s): each new bar runs it whole from now on: %s.", run.rule.ID, run.rule.Name, why))
 	}
 }
 
 // differed is a whole run that did not give what the rule's continued run gave: its new bars never continue it again.
 func (e *engine) differed(ctx context.Context, t *tickMark, run *ruleRun, why string, mark *checkMark) {
-	e.leaveContinued(t, run, why, forDifference, mark)
+	e.leaveContinued(t, run, why, pine.ForDifference, mark)
 	e.differing[ranAs{run.rule.ID, run.key}] = why
 	e.log.Warn(fmt.Sprintf("Rule %s (%s): %s. Each new bar runs it whole until the engine starts again.", run.rule.ID, run.rule.Name, why))
 	e.say(ctx, t, run.rule.ID+":continued", fmt.Sprintf(
@@ -157,7 +150,7 @@ func (e *engine) differed(ctx context.Context, t *tickMark, run *ruleRun, why st
 // sayWhole says that a runner let a rule's run go, and what holds it.
 func (e *engine) sayWhole(ctx context.Context, t *tickMark, run *ruleRun) {
 	remedy := ""
-	if run.wholeFor == forHeap {
+	if run.wholeFor == pine.ForHeap {
 		remedy = fmt.Sprintf(" A larger heap for its runner holds it: trade.config.ta_engine.%s, %d MB now, read at the engine's start.",
 			run.slot.setting, run.slot.heap)
 	}
