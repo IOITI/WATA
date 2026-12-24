@@ -88,6 +88,10 @@ watashadow report --day 2027-01-14              # what the two languages did dif
 watashadow down                                 # before the next install, whose image they would hold
 ```
 
+The position monitor, the watchlist manager and the price recorder open a stream of their own at Saxo, on the session of the
+live services. Nobody has seen yet whether that disturbs the live ones: start the first of them with the market closed, one at a
+time, and look at the live one's log and page before the next.
+
 | Service | Beside the live one |
 |---|---|
 | Trader, position monitor, scheduler | what each would have done, for the same signals, positions and hours |

@@ -1,10 +1,12 @@
 """The services' pages: their containers, the saved changes each runs without, what holds a restart back, and restarts whole."""
 
+import contextlib
 import json
 import os
 import threading
 from datetime import timedelta
 
+import httpx
 import pytest
 
 from conformance.admin import compare, ta, world
@@ -83,11 +85,12 @@ class Told:
 
     def _read(self, lines) -> None:
         kind = None
-        for line in lines:
-            if line.startswith("event:"):
-                kind = line.partition(":")[2].strip()
-            elif line.startswith("data:") and kind == self._kind:
-                self.events.append(line.partition(":")[2].strip())
+        with contextlib.suppress(httpx.HTTPError):  # its console has stopped
+            for line in lines:
+                if line.startswith("event:"):
+                    kind = line.partition(":")[2].strip()
+                elif line.startswith("data:") and kind == self._kind:
+                    self.events.append(line.partition(":")[2].strip())
 
 
 def ended(bench) -> dict:
