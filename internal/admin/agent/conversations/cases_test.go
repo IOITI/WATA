@@ -179,3 +179,19 @@ func TestWhatIsAskedByItselfHasItsOwnLimitsForItsFirstRequestAlone(t *testing.T)
 		}
 	}
 }
+
+func TestAMonthSpentToItsLastCentStartsNothing(t *testing.T) {
+	a := tend(t)
+	spend := func(usd float64) error {
+		if err := a.Store.AddSpend(pyjson.Obj("at", a.stamp(), "usd", usd)); err != nil {
+			t.Fatal(err)
+		}
+		return a.checkRoom()
+	}
+	if err := spend(a.Settings.MonthsDollars - 0.01); err != nil {
+		t.Fatal("with a cent left:", err)
+	}
+	if err := spend(0.01); err == nil || !strings.HasPrefix(err.Error(), "This month's budget of $") {
+		t.Error("with nothing left:", err)
+	}
+}
