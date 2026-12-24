@@ -379,6 +379,10 @@ def stories(rng, count):
                                     "script_id": ids["kernel"], "bars": bars, "alerts": {"Long": "long"},
                                     "title": "t", "rationale": "r", "runs": ["run1"]})
                       for index, bars in enumerate(BARS)]
+            # A run named twice is looked at once, and those after it still are.
+            steps.append(("new_rule", {"name": "Twice", "asset": "capital/US100", "indice": "us100",
+                                       "script_id": ids["kernel"], "alerts": {"Long": "long"}, "title": "t",
+                                       "rationale": "r", "runs": ["run1", "run1", "run2"]}))
         config = None if rng.random() < 0.05 else configuration(rng)
         backtests = rng.random() > 0.08
         with tempfile.TemporaryDirectory() as folder:
