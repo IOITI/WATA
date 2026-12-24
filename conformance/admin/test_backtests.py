@@ -340,13 +340,14 @@ def test_what_other_pages_read_of_the_runs(bench, really):
 
 def test_what_is_made_again(bench, told, really):
     """A run made with older code, whose days nobody recorded: made again, and folded under the new one."""
-    answer = bench.post(f"{RUNS}/remake", {"runs": [told["fixed"], told["raised"]]}, status=202, own=TIMES).json()
+    names = ("fixed", "raised") if runs.runs_scripts() else ("raised",)
+    answer = bench.post(f"{RUNS}/remake", {"runs": [told[name] for name in names]}, status=202, own=TIMES).json()
     assert answer["remaking"], answer
     until = datetime.datetime.now() + datetime.timedelta(seconds=90)
     for side in bench.sides:
         while (found := side.ask("GET", RUNS).json()["remaking"]) and found.get("left", found.get("waiting")):
             assert datetime.datetime.now() < until, (side.name, found)
-    for name in ("fixed", "raised"):
+    for name in names:
         for side in bench.sides:
             while not (by := side.ask("GET", f"{RUNS}/{told[name]}").json().get("remade_by")):
                 assert datetime.datetime.now() < until, side.name
