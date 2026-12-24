@@ -60,10 +60,12 @@ func TestTheGate(t *testing.T) {
 			t.Errorf("got %d %s, not %d with %q", answer.Code, answer.Body, status, text)
 		}
 	}
-	got := ask(gate, "GET", "a", "Bearer one")
-	says(got, 405, "POST requests only")
-	if got.Header().Get("Allow") != "POST" {
-		t.Error("no Allow")
+	for _, method := range []string{"GET", "DELETE", "PUT", "PATCH"} {
+		got := ask(gate, method, "a", "Bearer one")
+		says(got, 405, "POST requests only")
+		if got.Header().Get("Allow") != "POST" {
+			t.Error("no Allow")
+		}
 	}
 	says(ask(gate, "POST", "a", "Bearer one", "Origin", ""), 403, "web page")
 	says(ask(gate, "POST", "a", "Basic one"), 401, "valid token")

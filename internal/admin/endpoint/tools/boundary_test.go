@@ -88,3 +88,31 @@ func TestNothingOfTheEndpointActsOnWATA(t *testing.T) {
 		t.Errorf("a rule's mode is set %d times, not once", modes)
 	}
 }
+
+// The research method the tools' studies run (internal/research) is held to the same: recorded prices, scripts and
+// text, nothing that trades, speaks or holds a credential.
+func TestTheResearchImportsOnlyWhatItNeeds(t *testing.T) {
+	needed := []string{"backtest/edge", "backtest/recorded", "backtest/regimes", "bars", "config", "history", "jsonfile",
+		"market", "pine", "pine/replay", "pine/runner", "program", "pyjson", "pynum", "pytext", "pytime", "turbo"}
+	read := 0
+	err := filepath.WalkDir("../../../research", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		read++
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, imported := range file.Imports {
+			inside, ours := strings.CutPrefix(strings.Trim(imported.Path.Value, `"`), "github.com/IOITI/wata/internal/")
+			if ours && !strings.HasPrefix(inside, "research/") && !slices.Contains(needed, inside) {
+				t.Errorf("%s imports internal/%s, which the research may not", path, inside)
+			}
+		}
+		return nil
+	})
+	if err != nil || read == 0 {
+		t.Fatal("not read", err)
+	}
+}
