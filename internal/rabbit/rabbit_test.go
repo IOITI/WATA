@@ -258,11 +258,12 @@ func TestAConsumerComesBackAndIsGivenAgainWhatWasCutOff(t *testing.T) {
 	queue := l.queue(t, true)
 	publisher := l.server.Publisher(queue)
 	defer publisher.Close()
-	messages := make(chan string)
+	messages, there := make(chan string), make(chan struct{})
 	first := true
 	go l.server.Consume(t.Context(), queue, func(message []byte) error {
 		if first { // lost while it is being handled: its acknowledgement never arrives
 			first = false
+			<-there // the cut is not the publisher's, which waits for its own answer
 			l.cut()
 			time.Sleep(50 * time.Millisecond)
 		}
@@ -274,6 +275,7 @@ func TestAConsumerComesBackAndIsGivenAgainWhatWasCutOff(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	close(there)
 	if got := next(t, messages, 3); !slices.Equal(got, []string{"a", "a", "b"}) {
 		t.Errorf("handed over: %q", got)
 	}

@@ -226,8 +226,8 @@ class Place:
             "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1",
             "WATA_APP_ROLE": role, "WATA_CONFIG_PATH": config_path, "WATA_KEYS_DIR": own, **(environment or {}),
         }
-        if "LD_LIBRARY_PATH" in os.environ:  # where CI's Python finds its own library
-            around["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+        # Where CI's Python finds its own library, and where a Go built to be measured (GOFLAGS=-cover) says what it ran.
+        around |= {name: os.environ[name] for name in ("LD_LIBRARY_PATH", "GOCOVERDIR") if name in os.environ}
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
                 held_here((runtime or self.runtime).command(program or role, port)), cwd=within, env=around, stdin=subprocess.DEVNULL, stdout=written, stderr=subprocess.STDOUT,
