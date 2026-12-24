@@ -99,6 +99,16 @@ func NewServer(log *slog.Logger, refuse func(error) *Refusal) *Server {
 // Otherwise answers what no route matches; "Not Found" without it.
 func (s *Server) Otherwise(handler http.Handler) { s.last = handler }
 
+// Reads are the paths a GET is answered at, as they were declared.
+func (s *Server) Reads() (paths []string) {
+	for _, one := range s.routes {
+		if one.method == http.MethodGet {
+			paths = append(paths, one.path)
+		}
+	}
+	return paths
+}
+
 // Group are routes behind the same guards.
 type Group struct {
 	server *Server

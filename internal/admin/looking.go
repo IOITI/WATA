@@ -15,6 +15,7 @@ import (
 type Looking struct {
 	console *console
 	handler http.Handler
+	reads   []string
 	token   string // the session it asks itself with
 }
 
@@ -28,8 +29,12 @@ func Look(c *config.Config, log *logging.Log) (*Looking, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Looking{console: made, handler: newServer(made.desk, made.parts, "", log.Logger)}, nil
+	server, handler := serving(made.desk, made.parts, "", log.Logger)
+	return &Looking{console: made, handler: handler, reads: server.Reads()}, nil
 }
+
+// Reads are the paths its GETs are answered at.
+func (l *Looking) Reads() []string { return l.reads }
 
 // Listen is where the console listens, by the configuration.
 func (l *Looking) Listen() string { return l.console.Listen }
