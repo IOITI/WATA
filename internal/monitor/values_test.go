@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -14,11 +15,14 @@ import (
 // shownValues is the table of the live values, as it was asked to hold them.
 type shownValues struct {
 	rows
+	mu      sync.Mutex
 	written [][]postgres.LiveValue
 	refuses int // the writes it fails, from the first
 }
 
 func (s *shownValues) ReplaceLiveValues(_ context.Context, values []postgres.LiveValue) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.written = append(s.written, values)
 	if len(s.written) <= s.refuses {
 		return errors.New("no database")
@@ -42,6 +46,8 @@ func TestTheLiveValuesArePublishedWhenTheyChange(t *testing.T) {
 			t.Helper()
 			time.Sleep(time.Duration(seconds) * time.Second)
 			synctest.Wait()
+			table.mu.Lock()
+			defer table.mu.Unlock()
 			if len(table.written) != writes || len(table.written[writes-1]) != held {
 				t.Fatalf("%d writes, not %d holding %d: %v", len(table.written), writes, held, table.written)
 			}
