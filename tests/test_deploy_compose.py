@@ -308,7 +308,7 @@ def start(tmp_path):
     script = tmp_path / "start.sh"
     script.write_text(open("src/start_python_script.sh").read().replace("/app/bin/", f"{tmp_path}/bin/"))
     (tmp_path / "bin").mkdir()
-    for name in ("python", "wata-web-server", "wata-trader"):
+    for name in ("python", "wata-web-server", "wata-trader", "wata-admin"):
         (tmp_path / "bin" / name).write_text(f'#!/bin/bash\necho "{name} $$ $*"\n')
         (tmp_path / "bin" / name).chmod(0o755)
 
@@ -337,6 +337,13 @@ def test_the_start_script_never_starts_one_language_for_want_of_the_other(start)
     assert code == 1 and "WATA_RUNTIME: Go" in said
     code, said, _ = start(WATA_RUNTIME="go")
     assert code == 1 and "WATA_APP_ROLE is not set" in said
+
+
+def test_the_start_script_starts_the_admin_in_both_languages_and_no_other_container(start):
+    code, said, pid = start(WATA_APP_ROLE="admin", WATA_RUNTIME="both")
+    assert (code, said) == (0, f"wata-admin {pid} --both")
+    code, said, _ = start(WATA_APP_ROLE="trader", WATA_RUNTIME="both")
+    assert (code, said) == (1, "Only the admin runs in both languages (WATA_APP_ROLE is trader).")
 
 
 def test_a_release_holds_its_go_programs_built_before_its_image(ci_jobs):
