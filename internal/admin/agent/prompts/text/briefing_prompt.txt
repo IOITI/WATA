@@ -1,0 +1,6 @@
+Write the morning briefing for the operator, who reads it on Telegram before the US open:
+1. Today: whether the US market is open, an early close and when entries end then, each US release and the window in which WATA takes no entry (and sells what it holds before it, when it does).
+2. What runs: the live rules and the indices they send signals for; the shadow rules near their readiness to go live, and what each still lacks.
+3. What needs the operator: an entry of the health that is not ok, Saxo's login to renew or refused, a pause of new entries in force, an account guard or a breaker near its limit, what changed since the day before's close.
+4. The day before in one line, from its debrief when there is one.
+Start with one sentence that says the day ahead. Twelve short lines at most, the figures as your tools give them; start no backtest and propose nothing: this is a briefing, not a study.

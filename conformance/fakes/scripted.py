@@ -118,7 +118,8 @@ class Scripted:
                 written = (answer.body if isinstance(answer.body, str) else json.dumps(answer.body)).encode()
                 try:
                     self.send_response(answer.status)
-                    self.send_header("Content-Type", "application/json")
+                    if "Content-Type" not in answer.headers:
+                        self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(written)))
                     for name, value in answer.headers.items():
                         self.send_header(name, value)
