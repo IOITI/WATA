@@ -3,7 +3,6 @@ package recorder
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -57,16 +56,19 @@ func turbosNow(ctx context.Context, from search, exchange string, indices *pyjso
 	for index, underlying := range indices.All() {
 		for _, way := range turbo.Directions {
 			candidates, err := from.Candidates(ctx, finder.Search{Exchange: exchange, Underlying: underlying, Direction: way})
-			none := (*finder.NotFound)(nil)
-			switch {
-			case errors.As(err, &none):
-				log.Info(fmt.Sprintf("No turbo to record for %s %s right now: %v", index, way, err))
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if err != nil {
+				switch saxo.Kind(err) {
+				case "NoMarketAvailableException", "NoTurbosAvailableException":
+					log.Info(fmt.Sprintf("No turbo to record for %s %s right now: %v", index, way, err))
+				case saxo.KindFailed:
+					log.Warn(fmt.Sprintf("Turbo search failed for %s %s: %v", index, way, err))
+				default:
+					return nil, err
+				}
 				continue
-			case err != nil && ctx.Err() == nil && saxo.Kind(err) == saxo.KindFailed:
-				log.Warn(fmt.Sprintf("Turbo search failed for %s %s: %v", index, way, err))
-				continue
-			case err != nil:
-				return nil, err
 			}
 			for _, row := range candidates.Rows {
 				if one, is := turboIn(row, candidates.Known, index, underlying, way); is {
@@ -125,13 +127,14 @@ func either(texts ...any) *string {
 	return nil
 }
 
-// wholeOf is the whole number of a UIC, which a configuration may write as a text.
+// wholeOf is the whole number of a UIC, which a configuration may write as a text, or with a point.
 func wholeOf(value any) (int64, bool) {
 	if text, is := value.(string); is {
 		number, err := strconv.ParseInt(pytext.Strip(text), 10, 64)
 		return number, err == nil
 	}
-	return pyjson.Whole(value)
+	number, is := pyjson.Real(value)
+	return int64(number), is
 }
 
 // details is where Saxo's description of an instrument is read: a saxo.Client.
@@ -213,9 +216,8 @@ type recorded struct {
 	most        int
 	underlyings []instrument
 	turbos      map[key]*seen
-	added       int // turbos ever, which gives them their order
+	places      int // given to turbos so far
 	day         pytime.Date
-	log         *slog.Logger
 }
 
 // seen is a turbo, when a search last found it, and its place among those that were added.
@@ -225,8 +227,8 @@ type seen struct {
 	place int
 }
 
-func newRecorded(most int, underlyings []instrument, today pytime.Date, log *slog.Logger) *recorded {
-	r := &recorded{most: most, turbos: map[key]*seen{}, day: today, log: log}
+func newRecorded(most int, underlyings []instrument, today pytime.Date) *recorded {
+	r := &recorded{most: most, turbos: map[key]*seen{}, day: today}
 	for _, one := range underlyings { // the last of those named twice, in the place of the first
 		if at := slices.IndexFunc(r.underlyings, func(other instrument) bool { return keyOf(other) == keyOf(one) }); at >= 0 {
 			r.underlyings[at] = one
@@ -247,38 +249,41 @@ func (r *recorded) begins(today pytime.Date) bool {
 	return true
 }
 
-// add takes the turbos a search found at a moment, and says how many were not recorded yet. Over the limit, those seen
-// longest ago go: the least likely to be bought now, or held.
-func (r *recorded) add(found []instrument, at time.Time) (added int) {
+// add takes the turbos a search found at a moment. It says how many were not recorded yet and are now, and how many it had
+// to let go of for the limit: those seen longest ago, the least likely to be bought now, or held.
+func (r *recorded) add(found []instrument, at time.Time) (added, removed int) {
 	var fresh []key
 	for _, one := range found {
 		of := keyOf(one)
-		if slices.ContainsFunc(r.underlyings, func(other instrument) bool { return keyOf(other) == of }) {
+		if r.follows(of) {
 			continue
 		}
-		before, known := r.turbos[of]
+		turbo, known := r.turbos[of]
 		if !known {
 			fresh = append(fresh, of)
-			before = &seen{place: r.added}
-			r.added++
-			r.turbos[of] = before
+			turbo = &seen{place: r.places}
+			r.places++
+			r.turbos[of] = turbo
 		}
-		before.instrument, before.at = one, at
+		turbo.instrument, turbo.at = one, at
 	}
-	if excess := len(r.turbos) - max(r.most-len(r.underlyings), 0); excess > 0 {
+	if removed = max(len(r.turbos)-max(r.most-len(r.underlyings), 0), 0); removed > 0 {
 		oldest := slices.SortedFunc(maps.Values(r.turbos), func(a, b *seen) int { return cmp.Or(a.at.Compare(b.at), cmp.Compare(a.place, b.place)) })
-		for _, one := range oldest[:excess] {
+		for _, one := range oldest[:removed] {
 			delete(r.turbos, keyOf(one.instrument))
 		}
-		r.log.Warn(fmt.Sprintf(
-			"More than %d instruments to record: stopped recording the %d turbos seen longest ago (%s.max_instruments).", r.most, excess, section))
 	}
 	for _, of := range fresh {
-		if r.has(of) {
+		if _, is := r.turbos[of]; is {
 			added++
 		}
 	}
-	return added
+	return added, removed
+}
+
+// follows says whether an instrument is one of the underlyings, which is then no turbo.
+func (r *recorded) follows(of key) bool {
+	return slices.ContainsFunc(r.underlyings, func(one instrument) bool { return keyOf(one) == of })
 }
 
 func (r *recorded) len() int { return len(r.underlyings) + len(r.turbos) }
@@ -293,18 +298,18 @@ func (r *recorded) all() []instrument {
 }
 
 func (r *recorded) get(of key) (instrument, bool) {
-	if at := slices.IndexFunc(r.underlyings, func(one instrument) bool { return keyOf(one) == of }); at >= 0 {
-		return r.underlyings[at], true
-	}
 	if one, is := r.turbos[of]; is {
 		return one.instrument, true
+	}
+	if at := slices.IndexFunc(r.underlyings, func(one instrument) bool { return keyOf(one) == of }); at >= 0 {
+		return r.underlyings[at], true
 	}
 	return instrument{}, false
 }
 
 func (r *recorded) has(of key) bool {
-	_, is := r.get(of)
-	return is
+	_, is := r.turbos[of]
+	return is || r.follows(of)
 }
 
 // subscriptions are those that follow them all, so many together, each of one type: Saxo takes no other. The same

@@ -55,7 +55,9 @@ func Service(listen string) program.Service {
 		defer exchange.Close()
 
 		m := newManager(c, finder.New(c, exchange, exchange.Account, log.Logger), log.Logger)
-		m.stream = stream.New(followed(c, exchange, m.takePrices, log.Logger))
+		following := exchange.Streamed(c, log.Logger)
+		following.RefreshEvery, following.Prices = time.Duration(c.Whole("trade.config.general.streaming.refresh_rate_ms", 1000))*time.Millisecond, m.takePrices
+		m.stream = stream.New(following)
 		faults := log.ForDocker()
 		return m.run(ctx, func() error {
 			defer own.Info("--- Shutting down WATA Watchlist Manager ---")
@@ -63,20 +65,6 @@ func Service(listen string) program.Service {
 				Address: cmp.Or(listen, addressOf(c)), Idle: idle, Seen: os.Stdout, Clean: log.Secrets.Redact, Log: faults,
 			})
 		})
-	}
-}
-
-// followed is how the prices are followed.
-func followed(c *config.Config, in *access.Access, take func(context.Context, stream.Prices) error, log *slog.Logger) stream.Options {
-	seconds := func(name string, otherwise float64) time.Duration {
-		return time.Duration(c.Number("trade.config.general.streaming."+name, otherwise) * float64(time.Second))
-	}
-	return stream.Options{
-		Client: in, Environment: in.Environment(), Account: in.Account, Log: log, Prices: take,
-		RefreshEvery:   time.Duration(c.Whole("trade.config.general.streaming.refresh_rate_ms", 1000)) * time.Millisecond,
-		AuthoriseEvery: seconds("reauth_interval_seconds", 900),
-		RetryAfter:     seconds("reconnect_delay_seconds", 1),
-		RetryAtMost:    seconds("max_reconnect_delay_seconds", 30),
 	}
 }
 

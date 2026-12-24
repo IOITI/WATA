@@ -1,35 +1,82 @@
 // Command watactl is what is asked of WATA's Go by hand or by a deploy.
 //
 //	watactl check-config [/app/etc/config.json]    would the services start on it? What the configuration's checks say
+//	watactl prices export --from 2026-10-12        what the price recorder kept, as a file
+//	watactl prices probe --keywords "US Tech 100"  does Saxo give this account a price for an instrument?
+//	watactl prices tradable [--minutes 10]         which orders Saxo takes on the turbos, and its tradable price beside the
+//	                                               InfoPrice WATA reads: nothing is ordered
+//	watactl ta-runner                              does the Pine runner run here, confined? One run on made-up bars
+//	watactl ta-replay --rule <id> --from <day>     what a signal rule, or a script, would have raised on recorded days
+//	watactl ta-bench --rule <id> --day <day>       what its runs cost in the Pine runner on a recorded day
+//
+// The ta- commands send, journal and write nothing. They answer in JSON; -h says what else they take.
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/recorder/prices"
 )
 
 const configPath = "/app/etc/config.json"
 
+const usage = `usage: watactl check-config [config.json]
+       watactl prices export|probe|tradable [arguments]
+       watactl ta-runner
+       watactl ta-replay (--rule <id> | --script <id> --asset <asset>) --from <day> [--to <day>] ...
+       watactl ta-bench (--rule <id> | --script <id> --asset <asset>) --day <day> ...
+`
+
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	// Whatever is under way ends with the command: the Pine runner, the subscriptions made at Saxo.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	context.AfterFunc(ctx, stop) // a second Ctrl-C ends it at once
+	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr))
 }
 
-func run(arguments []string, out, wrong io.Writer) int {
-	if len(arguments) == 0 || len(arguments) > 2 || arguments[0] != "check-config" {
-		fmt.Fprintln(wrong, "usage: watactl check-config [config.json]")
-		return 2
+// run does what is asked, and gives the exit code: 0 for an answer, 2 when it is not asked as above, another when there is
+// none.
+func run(ctx context.Context, arguments []string, out, wrong io.Writer) int {
+	if len(arguments) > 0 {
+		switch command, given := arguments[0], arguments[1:]; {
+		case command == "check-config" && len(given) < 2:
+			return checkConfig(given, out)
+		case command == "prices" && len(given) > 0:
+			switch rest := given[1:]; given[0] {
+			case "export":
+				return prices.Export(ctx, rest, out, wrong)
+			case "probe":
+				return prices.Probe(ctx, rest, out, wrong)
+			case "tradable":
+				return prices.Tradable(ctx, rest, out, wrong)
+			}
+		case command == "ta-runner" && len(given) == 0:
+			return tryRunner(ctx, out, wrong)
+		case command == "ta-replay":
+			return replayDays(ctx, given, out, wrong)
+		case command == "ta-bench":
+			return measureRuns(ctx, given, out, wrong)
+		}
 	}
+	fmt.Fprint(wrong, usage)
+	return 2
+}
+
+func checkConfig(given []string, out io.Writer) int {
 	path := configPath
-	if len(arguments) == 2 {
-		path = arguments[1]
+	if len(given) > 0 {
+		path = given[0]
 	}
 	if err := check(path); err != nil {
 		// On one line, and cleaned as a log line is: src/release/host.py reads it, and says it to whoever deploys.

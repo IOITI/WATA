@@ -135,9 +135,7 @@ func (s *Session) Study(ctx context.Context, day Span, within *Span) (*Day, erro
 }
 
 func (s *Session) run(ctx context.Context, day Span, within *Span, detail bool) (*Day, error) {
-	p := s.Program
-	s.loaded = Span{day.Start - int64(s.HistoryDays)*secondsOfDay, day.End}
-	made, err := s.read(ctx, p.Asset, p.Side, p.Bars)
+	made, err := s.chart(ctx, day)
 	if err != nil {
 		return nil, err
 	}
@@ -154,16 +152,11 @@ func (s *Session) run(ctx context.Context, day Span, within *Span, detail bool) 
 			return nil, err
 		}
 	}
-	load := &runner.Load{Rule: RuleID, Program: p, Bars: made, Detail: detail}
-	if s.options.Lean && !detail {
-		reads := p.Reads(s.options.Messages)
-		load.Reads = &reads
-	}
-	answer, err := s.answer(ctx, load)
+	answer, err := s.answer(ctx, s.load(made, detail))
 	if down := (*runner.Down)(nil); errors.As(err, &down) {
 		return nil, &runner.Down{Why: fmt.Sprintf(
 			"%s (on the engine day from %s: %s bars of %s)",
-			down.Why, moment(day.Start), pynum.GroupedInt(int64(len(made))), p.Bars.Label(),
+			down.Why, moment(day.Start), pynum.GroupedInt(int64(len(made))), s.Program.Bars.Label(),
 		)}
 	} else if err != nil {
 		return nil, err
@@ -173,12 +166,28 @@ func (s *Session) run(ctx context.Context, day Span, within *Span, detail bool) 
 		found.RuntimeWarnings, _ = answer.Said.Get("runtimeWarnings").([]any)
 	}
 	found.Warnings, found.Milliseconds = answer.Warnings, new(answer.Milliseconds)
-	found.Alerts = s.alerts(answer, found, within)
+	found.Alerts = s.alerts(answer, found, within, s.options.Messages)
 	return found, nil
 }
 
-// alerts are those of a day, with what the rule makes of each.
-func (s *Session) alerts(answer *runner.Answer, day *Day, within *Span) []Alert {
+// chart makes the bars of a day, its history's before them. What its script asks for besides is of the same time.
+func (s *Session) chart(ctx context.Context, day Span) ([]bars.Candle, error) {
+	s.loaded = Span{day.Start - int64(s.HistoryDays)*secondsOfDay, day.End}
+	return s.read(ctx, s.Program.Asset, s.Program.Side, s.Program.Bars)
+}
+
+// load is what the runner is asked to run on the bars of a day.
+func (s *Session) load(made []bars.Candle, detail bool) *runner.Load {
+	load := &runner.Load{Rule: RuleID, Program: s.Program, Bars: made, Detail: detail}
+	if s.options.Lean && !detail {
+		reads := s.Program.Reads(s.options.Messages)
+		load.Reads = &reads
+	}
+	return load
+}
+
+// alerts are those of a day, with what the rule makes of each. With messages, it reads those it says nothing of as such.
+func (s *Session) alerts(answer *runner.Answer, day *Day, within *Span, messages bool) []Alert {
 	rule := s.Program.Rule
 	rule.Alerts = slices.Clip(rule.Alerts) // more are added to these alone
 	var found []Alert
@@ -195,7 +204,7 @@ func (s *Session) alerts(answer *runner.Answer, day *Day, within *Span) []Alert 
 		if within != nil && (bar.OpenTime < within.Start*1000 || bar.OpenTime >= within.End*1000) {
 			continue
 		}
-		if s.options.Messages && alert.Type == pine.Condition && alert.Title != nil && *alert.Title != "" &&
+		if messages && alert.Type == pine.Condition && alert.Title != nil && *alert.Title != "" &&
 			!slices.ContainsFunc(rule.Alerts, func(mapped pine.Mapping) bool { return mapped.Title == *alert.Title }) {
 			rule.Alerts = append(rule.Alerts, pine.Mapping{Title: *alert.Title, Action: pine.Message})
 		}

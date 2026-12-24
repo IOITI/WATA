@@ -3,10 +3,12 @@ package replay
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -79,67 +81,91 @@ func day(t testing.TB, text string) pytime.Date {
 	return found
 }
 
+// question is a folder of scripts and rules, the prices of an asset, and what a command is asked there.
+type question[T any] struct {
+	Files map[string]string
+	Walk  walk
+	Asked []T
+}
+
+// arguments are those that the replay and the benchmark share, and what the runner says to each and hears.
+type arguments struct {
+	Rule, Script string
+	Version      int
+	Asset, Side  string
+	Bars, Inputs string
+	Map          []string
+	Indice       string
+	Messages     bool
+	HistoryDays  *int    `json:"history-days"`
+	RestartTime  *string `json:"restart-time"`
+	Node         string
+	Part         json.RawMessage
+	Heard        string
+	Out, Wrong   string
+	Code         int
+}
+
+func (a *arguments) asked() Asked {
+	return Asked{
+		Rule: a.Rule, Script: a.Script, Version: a.Version, Asset: a.Asset, Side: bars.Side(a.Side), Bars: a.Bars, Inputs: a.Inputs, Map: a.Map,
+		Indice: a.Indice, Messages: a.Messages, HistoryDays: a.HistoryDays, RestartTime: a.RestartTime,
+	}
+}
+
+type printed func(ctx context.Context, find func() (*Place, error), out, wrong io.Writer) int
+
+// answers asks a command everything that is asked in one folder. The commands are given each question's, and made says what
+// its text and what the runner heard are told as.
+func answers[T any](t *testing.T, c question[T], command func(one *T) (*arguments, printed), made func(out string, heard []byte) (string, string)) error {
+	folder := t.TempDir()
+	for name, text := range c.Files {
+		write(t, filepath.Join(folder, "ta", name), []byte(text))
+	}
+	fetched(t, filepath.Join(folder, "prices"), c.Walk.rows())
+	program, node := filepath.Join(folder, "part"), runnertest.Node(t)
+	log := slog.New(slog.DiscardHandler)
+	for i := range c.Asked {
+		one, print := command(&c.Asked[i])
+		write(t, program, one.Part)
+		if err := os.Remove(program + ".heard"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		place := &Place{
+			Scripts: pine.NewScripts(filepath.Join(folder, "ta")), Engine: pine.DefaultEngineSettings(), Node: one.Node, Runner: program, Log: log,
+			Prices: func(provider string) (*history.Assets, error) {
+				return history.Open(nil, provider, filepath.Join(folder, "prices"), "", log)
+			},
+		}
+		if one.Node == "node" {
+			place.Node = node
+		}
+		var out, wrong bytes.Buffer
+		code := print(t.Context(), func() (*Place, error) { return place, nil }, &out, &wrong)
+		told, _ := os.ReadFile(program + ".heard")
+		answer, heard := made(out.String(), told)
+		said, asked := strings.ReplaceAll(wrong.String(), folder, "<folder>"), one.asked()
+		if answer != one.Out || said != one.Wrong || code != one.Code {
+			return reference.Different(fmt.Sprintf("%+v", asked), fmt.Sprint(code, answer, said), fmt.Sprint(one.Code, one.Out, one.Wrong))
+		}
+		if len(told) > 0 && heard != one.Heard || len(told) == 0 && one.Heard != "" {
+			return reference.Different(fmt.Sprintf("%+v: heard", asked), heard, one.Heard)
+		}
+	}
+	return nil
+}
+
 func TestTheCommandAnswersAsPythons(t *testing.T) {
 	type asked struct {
-		Rule, Script      string
-		Version           int
-		Asset, Side       string
-		Bars, Inputs      string
-		Map               []string
-		Indice            string
-		From, To          string
-		Messages          bool
-		HistoryDays       *int    `json:"history-days"`
-		RestartTime       *string `json:"restart-time"`
-		Node              string
-		Part              json.RawMessage
-		Heard, Out, Wrong string
-		Code              int
+		arguments
+		From, To string
 	}
-	type question struct {
-		Files map[string]string
-		Walk  walk
-		Asked []asked
-	}
-	reference.Each(t, "commands", func(c question) error {
-		folder := t.TempDir()
-		for name, text := range c.Files {
-			write(t, filepath.Join(folder, "ta", name), []byte(text))
-		}
-		fetched(t, filepath.Join(folder, "prices"), c.Walk.rows())
-		program, node := filepath.Join(folder, "part"), runnertest.Node(t)
-		log := slog.New(slog.DiscardHandler)
-		for _, one := range c.Asked {
-			write(t, program, one.Part)
-			if err := os.Remove(program + ".heard"); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return err
-			}
-			place := &Place{
-				Scripts: pine.NewScripts(filepath.Join(folder, "ta")), Engine: pine.DefaultEngineSettings(), Node: one.Node, Runner: program, Log: log,
-				Prices: func(provider string) (*history.Assets, error) {
-					return history.Open(nil, provider, filepath.Join(folder, "prices"), "", log)
-				},
-			}
-			if one.Node == "node" {
-				place.Node = node
-			}
-			asked := Asked{
-				Rule: one.Rule, Script: one.Script, Version: one.Version, Asset: one.Asset, Side: bars.Side(one.Side), Bars: one.Bars, Inputs: one.Inputs,
-				Map: one.Map, Indice: one.Indice, First: day(t, one.From), Last: day(t, one.To), Messages: one.Messages, HistoryDays: one.HistoryDays,
-				RestartTime: one.RestartTime,
-			}
-			var out, wrong bytes.Buffer
-			code := asked.Print(t.Context(), func() (*Place, error) { return place, nil }, &out, &wrong)
-			said := strings.ReplaceAll(wrong.String(), folder, "<folder>")
-			if out.String() != one.Out || said != one.Wrong || code != one.Code {
-				return reference.Different(fmt.Sprintf("%+v", asked), fmt.Sprint(code, out.String(), said), fmt.Sprint(one.Code, one.Out, one.Wrong))
-			}
-			heard, _ := os.ReadFile(program + ".heard")
-			if got := digest(heard); len(heard) > 0 && got != one.Heard || len(heard) == 0 && one.Heard != "" {
-				return reference.Different(fmt.Sprintf("%+v: heard", asked), got, one.Heard)
-			}
-		}
-		return nil
+	reference.Each(t, "commands", func(c question[asked]) error {
+		return answers(t, c, func(one *asked) (*arguments, printed) {
+			replay := one.asked()
+			replay.First, replay.Last = day(t, one.From), day(t, one.To)
+			return &one.arguments, replay.Print
+		}, func(out string, heard []byte) (string, string) { return out, digest(heard) })
 	})
 }
 
