@@ -79,7 +79,7 @@ func (b Beat) positionMonitor(now time.Time, zone *time.Location) (Status, strin
 	if detail, silent := b.silent(now); silent {
 		return Down, detail
 	}
-	if intents, _ := b.Figures.Get("close_intents").([]any); len(intents) > 0 {
+	if intents := b.Figures.List("close_intents"); len(intents) > 0 {
 		first, _ := intents[0].(*pyjson.Object)
 		more := ""
 		if others := int64(len(intents) - 1); others > 0 {

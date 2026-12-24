@@ -227,7 +227,7 @@ func (e *Export) marketOpen(now time.Time) bool {
 	if err != nil {
 		return true
 	}
-	rules, _ := config.In("trade").Get("rules").([]any)
+	rules := config.In("trade").List("rules")
 	for _, one := range rules {
 		rule, is := one.(*pyjson.Object)
 		if !is || rule.Get("rule_type") != "market_hours" {

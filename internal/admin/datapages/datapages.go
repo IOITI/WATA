@@ -325,7 +325,7 @@ func (p *Pages) allowedIndices() ([]string, error) {
 	found := []string{}
 	written, _ := loaded.Get("config").(*pyjson.Object)
 	trade, _ := written.Get("trade").(*pyjson.Object)
-	rules, _ := trade.Get("rules").([]any)
+	rules := trade.List("rules")
 	for _, one := range rules {
 		rule, is := one.(*pyjson.Object)
 		if !is || rule.Get("rule_type") != "allowed_indices" {

@@ -194,7 +194,7 @@ func (b *Book) Position(ctx context.Context, id string) (*Position, error) {
 		return nil, err
 	}
 	p := &Position{Row: row}
-	related, _ := row.Get("related_order_id").([]any)
+	related := row.List("related_order_id")
 	if p.Orders, err = b.orders(ctx, `
             WHERE o.position_id = $1 OR o.order_id = $2 OR o.order_id = ANY($3::text[])
             ORDER BY o.order_time ASC NULLS LAST, o.order_id ASC`, id, row.Get("order_id"), texts(related)); err != nil {

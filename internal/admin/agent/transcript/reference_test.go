@@ -132,7 +132,7 @@ func TestAConversationIsSentToTheAPIAsPythonSendsIt(t *testing.T) {
 
 func TestAnEmptyConversationUnderWayIsShown(t *testing.T) {
 	shown := Project(pyjson.Obj("id", "c", "status", "running"), nil, &pyjson.Object{}, nil)
-	if said, _ := shown.Get("requests").([]any); len(said) != 0 {
+	if said := shown.List("requests"); len(said) != 0 {
 		t.Fatal(said)
 	}
 }

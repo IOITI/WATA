@@ -149,7 +149,7 @@ func (p *Pages) capitalDetails(ctx context.Context) (any, error) {
 		}
 	}
 	var labels []string
-	entries, _ := settings.Get("instruments").([]any)
+	entries := settings.List("instruments")
 	for _, one := range entries {
 		entry, _ := one.(*pyjson.Object)
 		if label, is := entry.Get("label").(string); is {
@@ -213,7 +213,7 @@ func (p *Pages) capitalAssetDetails(ctx context.Context, key string) (any, error
 	label, _ := asset.Get("indice").(string)
 	figures, _ := state.Get("figures").(*pyjson.Object)
 	of := &pyjson.Object{}
-	instruments, _ := figures.Get("instruments").([]any)
+	instruments := figures.List("instruments")
 	for _, one := range instruments {
 		if entry, is := one.(*pyjson.Object); is && pyjson.Equal(entry.Get("epic"), asset.Get("epic")) {
 			of = entry

@@ -147,7 +147,7 @@ func orElse(object *pyjson.Object, key string, otherwise any) any {
 func watchlistEntry(snapshot *pyjson.Object) Entry {
 	number := func(key string) string { return pytext.Str(orElse(snapshot, key, int64(0))) }
 	warm := number("warm_entries") + "/" + number("configured_targets") + " turbos cached"
-	failed, _ := snapshot.Get("last_refresh_errors").([]any)
+	failed := snapshot.List("last_refresh_errors")
 	switch {
 	case !pyjson.Truthy(snapshot.Get("ready")):
 		return watchlist.is(Warning, "Warming up, "+warm)
@@ -237,7 +237,7 @@ func streaming(last *Sign) string {
 }
 
 func firstOpening(figures *pyjson.Object) (first string) {
-	instruments, _ := figures.Get("instruments").([]any)
+	instruments := figures.List("instruments")
 	for _, one := range instruments {
 		instrument, _ := one.(*pyjson.Object)
 		if opens, _ := instrument.Get("next_opening").(string); opens != "" && (first == "" || opens < first) {

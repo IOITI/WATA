@@ -116,7 +116,7 @@ func ReadAnswer(said *pyjson.Object) *Answer {
 	a.Milliseconds, _ = pyjson.Whole(said.Get("milliseconds"))
 	a.Plots, _ = said.Get("plots").(*pyjson.Object)
 	a.Warnings = texts(said.Get("warnings"))
-	alerts, _ := said.Get("alerts").([]any)
+	alerts := said.List("alerts")
 	a.Alerts = make([]pine.Alert, 0, len(alerts))
 	for _, one := range alerts {
 		if alert, is := one.(*pyjson.Object); is {

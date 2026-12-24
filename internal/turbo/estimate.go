@@ -60,7 +60,7 @@ func IndexEpic(capitalFeed *pyjson.Object, indice string) string {
 		}
 		return ""
 	}
-	instruments, _ := capitalFeed.Get("instruments").([]any)
+	instruments := capitalFeed.List("instruments")
 	for _, one := range instruments {
 		instrument, _ := one.(*pyjson.Object)
 		if label, is := instrument.Get("label").(string); is && label == indice && pyjson.Truthy(instrument.Get("epic")) {

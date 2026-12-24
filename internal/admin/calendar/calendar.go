@@ -37,7 +37,7 @@ func SettingsOf(c *config.Config, trading *time.Location) Settings {
 }
 
 func settingsOf(rule func(kind string) *pyjson.Object, trading *time.Location) Settings {
-	dates, _ := rule("market_closed_dates").Get("market_closed_dates").([]any)
+	dates := rule("market_closed_dates").List("market_closed_dates")
 	return Settings{trading: trading, hours: rule("market_hours"), day: rule("day_trading"), news: rule("macro_news"), dates: dates}
 }
 

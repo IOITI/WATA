@@ -130,7 +130,7 @@ func calibrationOf(file any) (*Calibration, error) {
 		c.Issuer = &issuer
 	}
 	c.FewDays, _ = said.Get("few_days").(bool)
-	days, _ := said.Get("days").([]any)
+	days := said.List("days")
 	for _, day := range days {
 		c.Days = append(c.Days, pytext.Str(day))
 	}

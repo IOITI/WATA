@@ -694,7 +694,7 @@ func (d *Downloads) afterFetch(state string, report *pyjson.Object, label string
 	keeper := d.object("keeper.json")
 	var days []any
 	if report != nil {
-		days, _ = report.Get("days").([]any)
+		days = report.List("days")
 	}
 	settled := &pyjson.Object{}
 	if kept, is := keeper.Get("settled").(*pyjson.Object); is {

@@ -44,7 +44,7 @@ func PositionOf(raw *pyjson.Object) Position {
 		uic := int(uic)
 		p.UIC = &uic
 	}
-	resting, _ := base.Get("RelatedOpenOrders").([]any)
+	resting := base.List("RelatedOpenOrders")
 	for _, one := range resting {
 		order, _ := one.(*pyjson.Object)
 		if id := identifier(order.Get("OrderId")); id != "" {

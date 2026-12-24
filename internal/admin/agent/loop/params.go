@@ -128,7 +128,7 @@ func CountedParams(params *pyjson.Object) *pyjson.Object {
 	counted := params.Clone()
 	counted.Delete("max_tokens")
 	counted.Delete("fallbacks")
-	betas, _ := params.Get("betas").([]any)
+	betas := params.List("betas")
 	kept := []any{}
 	for _, beta := range betas {
 		if beta != claude.FallbackBeta {

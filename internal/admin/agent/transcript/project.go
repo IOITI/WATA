@@ -25,7 +25,7 @@ func newRequest(index any) *request {
 }
 
 func (r *request) add(name string, value any) {
-	held, _ := r.said.Get(name).([]any)
+	held := r.said.List(name)
 	r.said.Set(name, append(held, value))
 }
 

@@ -204,7 +204,7 @@ func summaryPart(run *pyjson.Object) *pyjson.Object {
 	if progress := run.Get("progress"); pyjson.Truthy(progress) {
 		answer.Set("progress", progress)
 	}
-	if lines, _ := run.Get("lines").([]any); len(lines) > 0 {
+	if lines := run.List("lines"); len(lines) > 0 {
 		answer.Set("log", lines[max(0, len(lines)-20):])
 	} else if said, _ := run.Get("lines").([]string); len(said) > 0 {
 		answer.Set("log", said[max(0, len(said)-20):])

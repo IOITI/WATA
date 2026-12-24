@@ -102,7 +102,7 @@ func objectAt(node *pyjson.Object, key string) *pyjson.Object {
 }
 
 func ruleList(config *pyjson.Object) []any {
-	list, _ := objectAt(config, "trade").Get("rules").([]any)
+	list := objectAt(config, "trade").List("rules")
 	return list
 }
 

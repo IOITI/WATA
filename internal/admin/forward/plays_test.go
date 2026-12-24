@@ -219,8 +219,8 @@ func (p *playing) told(extra ...any) string {
 		if found := entry.In("judgement"); found != nil {
 			judged = []any{found.Get("verdict"), found.Get("n")}
 		}
-		days, _ := entry.Get("days").([]any)
-		history, _ := entry.Get("history").([]any)
+		days := entry.List("days")
+		history := entry.List("history")
 		short = append(short, []any{id[len(id)-2:], entry.Get("state"), entry.Get("why"), candidate, last, judged,
 			len(days), entry.Get("said"), len(history), entry.In("champion").Len()})
 	}

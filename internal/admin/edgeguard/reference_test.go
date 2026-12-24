@@ -188,7 +188,7 @@ func short(judged *pyjson.Object) *pyjson.Object {
 		tracks := found.In("tracks")
 		for name := range tracks.Keys() {
 			track := tracks.In(name)
-			path, _ := track.Get("path").([]any)
+			path := track.List("path")
 			track.Set("path", path[max(0, len(path)-2):]).Set("path_length", len(path))
 		}
 	}

@@ -98,7 +98,7 @@ func fitted(answer *pyjson.Object) *pyjson.Object {
 	if plots == nil {
 		plots = &pyjson.Object{}
 	}
-	alerts, _ := answer.Get("alerts").([]any)
+	alerts := answer.List("alerts")
 	sampled, most := map[string]bool{}, 0
 	for name, value := range plots.All() {
 		if plot, is := value.(*pyjson.Object); is {
@@ -604,7 +604,7 @@ func (r *Research) chartView(ctx context.Context, a *pyjson.Object) (any, error)
 	if err := refuseLockBox(r.Journal, on, on); err != nil {
 		return nil, err
 	}
-	plots, _ := a.Get("plots").([]any)
+	plots := a.List("plots")
 	if len(plots) > 8 {
 		return nil, refuse.NotPossiblef("8 plots at most")
 	}

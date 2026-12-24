@@ -94,7 +94,7 @@ func objectAt(node *pyjson.Object, key string) *pyjson.Object {
 }
 
 func entries(node *pyjson.Object, key string) (found []*pyjson.Object) {
-	list, _ := node.Get(key).([]any)
+	list := node.List(key)
 	for _, one := range list {
 		if entry, is := one.(*pyjson.Object); is {
 			found = append(found, entry)

@@ -87,7 +87,7 @@ func (p *Poller) poll(ctx context.Context) (wait time.Duration) {
 		return p.refused(answer)
 	}
 	p.failures = 0
-	updates, _ := answer.Body.Get("result").([]any)
+	updates := answer.Body.List("result")
 	for _, one := range updates {
 		update, _ := one.(*pyjson.Object)
 		id, is := pyjson.Whole(update.Get("update_id"))

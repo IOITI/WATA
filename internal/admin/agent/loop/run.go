@@ -420,7 +420,7 @@ func (r *Run) keepPicture(png []byte, title any, tool string, call any) (*pyjson
 	if err != nil {
 		return nil, err
 	}
-	pictures, _ := meta.Get("pictures").([]any)
+	pictures := meta.List("pictures")
 	if _, err := r.Store.UpdateMeta(r.Conversation, pyjson.Obj("pictures", append(pictures, entry))); err != nil {
 		return nil, err
 	}

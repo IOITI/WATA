@@ -366,7 +366,7 @@ func TestARunIsContinuedAsPythonContinuesIt(t *testing.T) {
 					continue
 				}
 				checked := object(t, want.Answers[i])
-				differences, _ := checked.Get("differences").([]any)
+				differences := checked.List("differences")
 				want.Answers[i] = said([]any{checked.Get("bars"), checked.Get("compared"), checked.Get("from"), checked.Get("same"), len(differences), checked.Get("continued") == true, checked.Get("whole")})
 			}
 			if !slices.Equal(answers, want.Answers) {

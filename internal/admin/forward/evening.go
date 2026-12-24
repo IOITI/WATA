@@ -323,7 +323,7 @@ func (c *Checks) settleRun(entry *pyjson.Object, run string, state backtests.Sta
 			kept.Set(day, percent)
 		}
 		found.Set("champion", kept)
-		history, _ := found.Get("history").([]any)
+		history := found.List("history")
 		history = append([]any{line}, history...)
 		found.Set("history", history[:min(len(history), historyLines)])
 		markSettled(found)

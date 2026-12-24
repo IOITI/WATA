@@ -75,7 +75,7 @@ func (h *History) added() []added {
 	if err != nil {
 		return nil //nolint:nilerr // none to speak of, as Python
 	}
-	entries, _ := content.Get("instruments").([]any)
+	entries := content.List("instruments")
 	labels, symbols := map[string]bool{Symbols[0].Label: true}, map[string]bool{Symbols[0].Symbol: true}
 	var found []added
 	for _, one := range entries {

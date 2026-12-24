@@ -57,7 +57,7 @@ func (c *console) liveIndices() []string {
 	if err != nil {
 		return nil
 	}
-	list, _ := file.Get("rules").([]any)
+	list := file.List("rules")
 	var live []string
 	for _, one := range list {
 		if rule, is := one.(*pyjson.Object); is && rule.Get("mode") == "live" {

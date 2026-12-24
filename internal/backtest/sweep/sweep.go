@@ -102,7 +102,7 @@ func next(axes []Axis, asked *pyjson.Object, known func(string) bool) (Axis, err
 	if axis.Kind == Input && (known == nil || !known(name)) {
 		return Axis{}, fmt.Errorf("'%s' is not an input of the script", name)
 	}
-	axis.Values, _ = asked.Get("values").([]any)
+	axis.Values = asked.List("values")
 	different := make(map[string]bool, len(axis.Values))
 	for _, value := range axis.Values {
 		different[pytext.ReprOf(value)] = true
@@ -120,7 +120,7 @@ func Read(axes []any) []Axis {
 		axis, _ := one.(*pyjson.Object)
 		kind, _ := axis.Get("kind").(string)
 		name, _ := axis.Get("name").(string)
-		values, _ := axis.Get("values").([]any)
+		values := axis.List("values")
 		read[i] = Axis{Kind(kind), name, values}
 	}
 	return read

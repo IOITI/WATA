@@ -453,7 +453,7 @@ func (c *Checks) end(id, why string) (*pyjson.Object, error) {
 	if !pyjson.Truthy(trades) {
 		trades = 0
 	}
-	days, _ := entry.Get("days").([]any)
+	days := entry.List("days")
 	if _, err := c.Journal.RecordForward(text(entry, "experiment"), id, "ended", pyjson.Obj(
 		"why", why, "candidate", entry.Get("candidate"), "verdict", judged.Get("verdict"), "trades", trades,
 		"cumulative", judged.Get("cumulative"), "days_tested", len(days))); err != nil {
@@ -527,7 +527,7 @@ func championOf(entry *pyjson.Object) []any {
 func (c *Checks) All() []*pyjson.Object {
 	found := []*pyjson.Object{}
 	for _, entry := range c.entries() {
-		days, _ := entry.Get("days").([]any)
+		days := entry.List("days")
 		short := entry.Clone()
 		for _, key := range []string{"path", "history", "days", "champion"} {
 			short.Delete(key)
@@ -555,7 +555,7 @@ func (c *Checks) Check(id string) (*pyjson.Object, error) {
 	if model != nil {
 		cone = model.Object().Get("cone")
 	}
-	if days, _ := entry.Get("days").([]any); len(days) > 0 {
+	if days := entry.List("days"); len(days) > 0 {
 		against = record.Against(days, champion, record.Seed(id)).Object()
 	}
 	return whole.Set("model", edgeguard.Parts(model, "usable", "why_not", "reference", "test", "horizon")).

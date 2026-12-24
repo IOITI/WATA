@@ -308,7 +308,7 @@ func ruleConfig(list []any, kind string) *pyjson.Object {
 // closedDates are the configuration's market_closed_dates (DD/MM/YYYY, as the trader reads them), and those it cannot.
 func closedDates(list []any) (days map[pytime.Date]bool, unreadable []string) {
 	days, unreadable = map[pytime.Date]bool{}, []string{}
-	written, _ := ruleConfig(list, "market_closed_dates").Get("market_closed_dates").([]any)
+	written := ruleConfig(list, "market_closed_dates").List("market_closed_dates")
 	for _, one := range written {
 		text, is := one.(string)
 		day, read := closedDate(text)
