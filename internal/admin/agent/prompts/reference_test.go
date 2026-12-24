@@ -10,10 +10,10 @@ import (
 
 func TestWhatTheAgentIsToldIsPythonsWords(t *testing.T) {
 	type question struct {
-		Calls, Backtests                                                                         int
-		Usd, Spent                                                                               reference.Float
+		Calls, Backtests                                                            int
+		Usd, Spent                                                                  reference.Float
 		Task, Notes, Last, Entries, Paused, Changes, Files, Experiment, Facts, Text string
-		Want                                                                                     []string
+		Want                                                                        []string
 	}
 	reference.Each(t, "said", func(q question) error {
 		read := func(text string) any {
