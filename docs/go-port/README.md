@@ -111,6 +111,9 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
 - **Studies.** The words on a picture are in another typeface, so its boxes may be a few pixels off.
 - **Console.** Someone who is not signed in is told so before their request is found malformed; whole numbers past 64 bits
   are held to them; a credential opened while it runs is kept out of the logs too.
+- **LuxAlgo.** The console speaks to LuxAlgo's server by a client of its own (`internal/admin/luxalgo/session.go`), not by the
+  protocol's library, which loses the order and the form of what it reads; a call that failed on its way is said in Python's
+  usual words, whatever broke it.
 - **Schemas.** What a schema asks that WATA's do not use, some regular expressions among them, is refused aloud.
 
 ## Known limits, copied as they are
@@ -157,6 +160,8 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
 - a signal rule whose script ends its runner should be left alone for five minutes, and is run again at the next tick, the
   other rules of that runner loading again each time (`src/ta_engine/engine.py:476, 566-577`); a shadow rules' runner that
   starts again holds that tick's live rules up, about 0.1 s (`:376`);
+- a LuxAlgo indicator's page always says that no day on paper left its range (`src/admin/luxalgo_knowledge.py:96` reads what the
+  paper days no longer hold), and past 200 runs and rules their verdicts are not read (`src/admin/agent/verdicts.py:64`);
 - a library asked for its check as a signal rule is not refused, and a script whose name holds letters beyond Latin-1 cannot
   be downloaded (`src/admin/routers/ta.py`);
 - the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
