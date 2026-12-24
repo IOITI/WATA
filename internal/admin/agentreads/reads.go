@@ -111,9 +111,6 @@ func TradingNow(overview *pyjson.Object, now time.Time) (*pyjson.Object, error) 
 
 // moment is when an entry of a journal says it happened, in UTC when it says no offset.
 func moment(value any) (time.Time, bool) {
-	if at, is := value.(time.Time); is {
-		return at, true
-	}
 	at, aware, err := pytime.Parse(strings.ReplaceAll(pytext.Str(value), "Z", "+00:00"))
 	if err != nil {
 		return at, false
