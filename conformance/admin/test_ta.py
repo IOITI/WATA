@@ -17,7 +17,7 @@ from conformance.admin.world import NOW
 SETTINGS = {
     "admin.backtests_enabled": False,
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
-    "trade.config.ta_engine": {"enabled": True},
+    "trade.config.ta_engine": {"enabled": True, "history_days": 2, "restart_time": "22:00"},
 }
 
 OWN = ("id", "revision", "rule_id", "script_id", "created_at", "updated_at", "mode_changed_at", "run_changed_at", "mode_since", "at")
