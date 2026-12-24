@@ -125,3 +125,24 @@ func TestADayOfMoreNotesThanAReadingGivesItsNewest(t *testing.T) {
 		t.Error(len(notes), total, err)
 	}
 }
+
+// What a study or a reading is refused before anything is read, and what a check is of.
+func TestStudiesAndReadingsRefused(t *testing.T) {
+	b, _, _ := writing(t)
+	script := b.research.Scripts.All()[0].ID
+	b.call("pine_check", pyjson.Obj("source", "s", "name", "Simple"))
+	b.call("pine_check", pyjson.Obj("script_id", script, "version", int64(1)))
+	if len(b.studied) != 2 || b.studied[0].Get("source") != "s" || b.studied[0].Has("script") ||
+		b.studied[1].In("script").Get("id") != script || b.studied[1].Has("source") {
+		t.Error(b.studied)
+	}
+	b.refuses("one of them", "pine_check", pyjson.Obj())
+	b.refuses("one of them", "pine_check", pyjson.Obj("source", "s", "script_id", script))
+	week := pyjson.Obj("asset", "capital/US100", "start_day", "2026-10-13", "end_day", "2026-10-20", "interval_seconds", int64(10), "format", "csv")
+	b.refuses("7 days at most", "data_bars", week)
+	b.refuses("seconds", "data_bars", pyjson.Obj("asset", "capital/US100", "start_day", "2026-10-13", "interval_seconds", int64(5)))
+	b.research.Studies = nil
+	b.refuses("not available", "pine_check", pyjson.Obj("source", "s"))
+	b.research.Backtests = nil
+	b.refuses("admin.backtests_enabled", "backtest_list", pyjson.Obj())
+}
