@@ -403,15 +403,16 @@ func TestWhatWATAKnowsOfTheIndicators(t *testing.T) {
 			Scripts: kept, Rules: kept, Origins: originsOf{object(t, c.Origins)}, Compat: NewStore(folder), Agent: folder,
 			Checks: summariesOf{c.Checked, object(t, c.Summaries)},
 		}
+		runs := backtests{paper: object(t, c.Paper)}
 		if c.Runs != nil {
-			runs := backtests{paper: object(t, c.Paper)}
+			knowledge.BacktestsOn = true
 			listed, _ := read(t, *c.Runs).([]any)
 			for _, one := range listed {
 				run, _ := one.(*pyjson.Object)
 				runs.runs = append(runs.runs, run)
 			}
-			knowledge.Runs = runs
 		}
+		knowledge.Runs = runs
 		known, err := knowledge.Known(c.Asked, c.Whole)
 		if err != nil {
 			return err

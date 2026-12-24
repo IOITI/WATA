@@ -37,7 +37,9 @@ type Knowledge struct {
 	Compat  *Store
 	Checks  Summaries
 	Agent   string    // the agent's folder, for its verdicts
-	Runs    Backtests // nil while backtests are off
+	Runs    Backtests // nil where there are none
+	// BacktestsOn says whether the runs are listed: the days on paper are read whether or not.
+	BacktestsOn bool
 }
 
 // short is what is said of a verdict.
@@ -147,7 +149,7 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 				running = append(running, rule)
 			}
 		}
-		if k.Runs != nil {
+		if k.Runs != nil && k.BacktestsOn {
 			for _, run := range k.Runs.Listed() {
 				if id, is := run.In("source").In("script").Get("id").(string); is && mine[id] {
 					runs = append(runs, run)
