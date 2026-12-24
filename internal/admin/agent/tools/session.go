@@ -141,7 +141,7 @@ func (s *Session) picturesHeld(name string, arguments *pyjson.Object,
 	}
 	switch {
 	case held:
-		answer.Picture, answer.PictureTitle = nil, nil
+		answer.Picture = nil
 		if !answer.IsError {
 			answer.Text += fmt.Sprintf("\n(No picture: this request had its %d. Read the table, or ask in a new request.)",
 				MaxPictures)
