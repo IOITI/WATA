@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/agent/conversations"
+	"github.com/IOITI/wata/internal/admin/agent/proposals"
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/queue"
 	"github.com/IOITI/wata/internal/admin/record"
@@ -42,18 +43,17 @@ func (c *console) agentPages() error {
 	}
 	agentPages := &conversations.Pages{
 		Model: c.AI.Model, Desk: c.desk, TelegramSet: c.vault.TelegramSet, Editor: c.editor, Live: c.indicesLive,
-		Testable: testableSettings, SettingsConfig: settingsConfig,
+		Testable: proposals.Testable, SettingsConfig: proposals.SettingsConfig,
 	}
 	memoryPages := &memory.Pages{Store: kept, Agent: c.AI.On, Used: c.AI.Memory, Desk: c.desk}
 	if c.AI.On {
-		agent, told, err := c.aiAgent(around)
+		agent, told, err := c.aiAgent(around, kept)
 		if err != nil {
 			return err
 		}
 		scripts := pine.NewScripts(c.Scripts)
 		agentPages.Agent, agentPages.Teller = agent, told
 		agentPages.Scripts, agentPages.Rules = scripts, pine.NewRules(scripts)
-		c.proposed.Agent = c.agentProposals()
 		memoryPages.Titles = func(context.Context) (map[string]any, error) { return agent.Titles() }
 	}
 	c.add(agentPages)

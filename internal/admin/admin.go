@@ -17,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/credentials"
 	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/enginemonitor"
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/forward"
@@ -33,6 +34,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
 	"github.com/IOITI/wata/internal/admin/studies"
+	"github.com/IOITI/wata/internal/admin/trading"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -89,6 +91,8 @@ type console struct {
 	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
 	library        *luxalgo.Pages
+	dashboard      *trading.Pages
+	monitor        *enginemonitor.Pages
 	claude         *claude.Provider // the Claude API, made at its first use
 	forward        *forward.Checks
 

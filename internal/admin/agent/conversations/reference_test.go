@@ -118,7 +118,7 @@ var toolNames = []string{"read_one", "read_two", "read_three", "read_four", "wri
 var offered = []string{"ops_trading_now", "ops_health", "ops_changes", "rule_list", "rule_live_check", "market_days",
 	"luxalgo_known"}
 
-type fakeTools struct{ w *world }
+type fakeTools struct{}
 
 func (fakeTools) Definitions() []*pyjson.Object {
 	var tools []*pyjson.Object
@@ -269,7 +269,7 @@ func (w *world) agent(t *testing.T, root string) *Agent {
 	agent := New(Config{
 		Settings: settings, Store: store.New(root, discard),
 		Uploads:  uploads.New(filepath.Join(root, "uploads"), clock, new(logging.Secrets).Redact),
-		Provider: provider, Tools: fakeTools{w}, Proposals: noProposals{}, Backtests: fakeBacktests{},
+		Provider: provider, Tools: fakeTools{}, Proposals: noProposals{}, Backtests: fakeBacktests{},
 		Scripts: fakeScripts{}, Verdicts: verdicts.New(root), Key: key,
 		Position: func(_ context.Context, id string) (*pyjson.Object, error) {
 			switch id {

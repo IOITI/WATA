@@ -30,11 +30,6 @@ import (
 	"github.com/IOITI/wata/internal/vault"
 )
 
-type (
-	conversationsTools     = conversations.Tools
-	conversationsProposals = conversations.Proposals
-)
-
 // claudeAPI is the Claude API with the key sealed for the console, opened as it is asked for.
 func (c *console) claudeAPI() (*claude.Provider, error) {
 	if c.claude != nil {
@@ -68,17 +63,28 @@ func (c *console) tryClaudeKey(ctx context.Context, key string) (bool, string) {
 }
 
 // aiAgent is the agent with what starts by itself around it, nil while it is off.
-func (c *console) aiAgent(around *routines.Routines) (*conversations.Agent, *teller.Teller, error) {
+func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conversations.Agent, *teller.Teller, error) {
 	api, err := c.claudeAPI()
 	if err != nil {
 		return nil, nil, err
 	}
 	scripts := pine.NewScripts(c.Scripts)
 	rules := pine.NewRules(scripts)
+	journal := store.New(c.Agent, c.as("agent.store"))
+	made := c.agentProposals(journal)
+	var remembered *memory.Store
+	if c.AI.Memory {
+		remembered = kept
+	}
+	tools, err := c.agentTools(made, remembered, scripts, rules)
+	if err != nil {
+		return nil, nil, err
+	}
+	c.proposed.Agent = made
 	config := conversations.Config{
-		Settings: c.AI, Store: store.New(c.Agent, c.as("agent.store")),
+		Settings: c.AI, Store: journal,
 		Uploads:  uploads.New(filepath.Join(c.Agent, "uploads"), unixNow, c.log.Secrets.Redact),
-		Provider: api, Tools: c.agentTools(), Proposals: c.agentProposals(),
+		Provider: api, Tools: tools, Proposals: made,
 		Scripts: scripts, Rule: rules.Rule, Verdicts: verdicts.New(c.Agent),
 		Position: c.position, Journal: c.journalOf, Key: c.claudeKey, Redact: c.log.Secrets.Redact,
 		Publish: c.hub.Publish, Log: c.as("agent.service"), LoopLog: c.as("agent.loop"),
@@ -87,7 +93,7 @@ func (c *console) aiAgent(around *routines.Routines) (*conversations.Agent, *tel
 		config.Backtests, config.Experiments = c.runs, c.experimentObjects
 	}
 	if c.AI.Memory {
-		config.Memory = memory.New(c.Agent, time.Now, c.log.Secrets.Redact, c.as("agent_memory"))
+		config.Memory = kept
 	}
 	if c.LuxAlgoOn {
 		config.LuxAlgo = luxalgo.Reads{Pages: c.library}.Indicator
