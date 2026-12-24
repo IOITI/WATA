@@ -60,14 +60,15 @@ func (c *console) technicalAnalysis() {
 	monitor := &enginemonitor.Pages{Records: records, Config: c.config, Rules: rules, ShadowDay: c.Endpoint.ShadowDay}
 	c.health.Engine = health.AtEngine(c.engineOn, health.Database{DB: c.reader}, monitor.Warning)
 
-	c.add(&signalrules.Pages{
+	c.rules = &signalrules.Pages{
 		Rules: &rulehistory.Store{Rules: rules, History: changes}, Scripts: scripts, Origins: origins, Checks: checks,
 		Records: records, Config: c.config, Indices: c.indices, Desk: c.desk, Proposed: c.proposed,
 		Webhook: c.services.WebhookState,
 		Prices:  history.NewAssets(history.NewDukascopy(c.Prices), c.reader, nil),
 		Days:    dayindicator.Source{Scripts: scripts, Rules: rules, History: changes},
 		DB:      c.reader, Zone: c.Zone, Log: c.as("routers.ta"),
-	})
+	}
+	c.add(c.rules)
 	c.add(monitor)
 }
 

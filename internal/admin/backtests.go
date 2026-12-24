@@ -34,15 +34,15 @@ func (c *console) backtests() {
 	c.paper = &paper.Trading{
 		Runs: c.runs, Requests: c.requests, Book: c.book, Rules: rules, Config: c.written, Log: c.as("paper"),
 	}
-	c.evenings = nightly.New(nightly.Options{
+	c.nightly = nightly.New(nightly.Options{
 		Runs: c.runs, Requests: c.requests, Config: c.written, Log: c.as("backtest_nightly"), Say: c.telegram.Send,
 		Judged: c.judged,
 	})
-	c.atEnd(c.evenings.Wait)
+	c.atEnd(c.nightly.Wait)
 
 	// Those of one word first: a run's own would take their addresses for its id.
 	c.add(&paper.Pages{Trading: c.paper, On: c.BacktestsOn})
-	c.add(&nightly.Pages{Backtests: c.evenings, On: c.BacktestsOn, Bot: c.vault.TelegramSet})
+	c.add(&nightly.Pages{Backtests: c.nightly, On: c.BacktestsOn, Bot: c.vault.TelegramSet})
 	pages := &backtests.Pages{
 		Runs: c.runs, Requests: c.requests, On: c.BacktestsOn, Desk: c.desk, Editor: c.editor, Config: c.config,
 		Live: c.indicesLive, Bars: minutesOf(c.assets), Exports: c.research,
@@ -58,7 +58,7 @@ func (c *console) backtests() {
 	if c.BacktestsOn {
 		c.behind(c.runs.Work)
 		c.behind(c.paper.Keep)
-		c.behind(c.evenings.Keep)
+		c.behind(c.nightly.Keep)
 	}
 }
 
