@@ -146,14 +146,14 @@ def ops_value(rng, which: str):
     if which == "health":
         return {"status": "ok", "checked_at": "2026-10-12T08:00:00+00:00", "queues": rng.choice([None, {"a": 1}]),
                 "services": [{"id": "trader", "name": "Trader", "status": "ok", "detail": "é", "extra": 1}]
-                * rng.choice([0, 1, 2, 2000])}
+                * rng.choice([0, 1, 2, 2000 if rng.random() < 0.1 else 3])}
     if which == "logs":
         entries = []
-        for n in range(rng.choice([0, 3, 12, 320, 700])):
+        for n in range(rng.choice([0, 3, 12, 40])):
             entries.append({"timestamp": rng.choice([
                 f"2026-10-12 09:{20 + n % 30:02d}:{n % 60:02d},123", "2026-10-12 09:30:00", None, "", "nonsense",
                 "2026-10-12 08:00:00,000", "2026-10-12 09:40:00,999", "2026-10-12 09:20:00,000"]),
-                "level": "INFO", "message": "é" * rng.choice([1, 40, 300])})
+                "level": "INFO", "message": "é" * rng.choice([1, 40])})
         return {"service": "trader", "exists": rng.choice([True, False]), "modified_at": None, "entries": entries}
     return {"read": which, "é": [1.5, None], "long": "x" * rng.choice([1, 1, 33_000])}
 
@@ -164,7 +164,7 @@ def lux_reply(rng, which: str):
     if which == "tools":
         tools = {f"library_t{n}": {"group": rng.choice(["library", "trackers"]),
                                    "description": rng.choice(["One line\nTwo", "", "l" * 400, "a\r\nb"]),
-                                   "input_schema": {"type": "object", "x": "s" * rng.choice([1, 1, 70_000])}}
+                                   "input_schema": {"type": "object", "x": "s" * (65_000 if rng.random() < 0.06 else 1)}}
                  for n in range(rng.randrange(4))}
         tools["library_search"] = {"group": "library", "description": "Search", "input_schema": {}}
         return {"value": tools}
@@ -458,6 +458,61 @@ def a_call(rng, definitions):
     return name, arguments
 
 
+def run_states(rng) -> dict:
+    """A backtest_wait's answer with runs still at it, for what a wait says of them."""
+    runs = [{"id": f"r{n}", "state": rng.choice(["queued", "running", "running", "done", None]),
+             "position": rng.choice([0, 1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111, None]),
+             "progress": rng.choice([None, {}, {"total": 5}, {"total": 9, "done": 2, "phase": "days"},
+                                     {"total": 3, "done": None, "phase": ""}])} for n in range(rng.randrange(1, 4))]
+    return {"text": dumps({"unfinished": rng.choice([1, 2]), "runs": runs}), "elapsed": rng.choice([1, 2000])}
+
+
+def one_thing(rng, theme: str, definitions, index: int):
+    """A call of a story about one thing: its bounds are only reached by asking it again and again."""
+    named = {one["name"]: one for one in definitions}
+    wanted = {"pictures": ["chart_view", "luxalgo_view"], "waits": ["backtest_wait", "pine_run"],
+              "charts": ["show_chart"], "reads": ["ops_logs", "luxalgo_tools", "luxalgo_call"]}[theme]
+    offered = [name for name in wanted if name in named]
+    if not offered:
+        return None
+    name = rng.choice(offered)
+    if name == "show_chart":
+        return name, {"title": f"Chart {index}", "kind": "bar", "source": "made up",
+                      "series": [{"key": "a", "label": "A"}], "categories": [{"label": "Mon", "a": index}]}
+    arguments = fitting(rng, named[name]["input_schema"])
+    if name in ("chart_view", "luxalgo_view") and "picture" in named[name]["input_schema"]["properties"]:
+        arguments["picture"] = rng.choice([True, True, False])
+        if rng.random() < 0.4:
+            del arguments["picture"]
+    if name == "ops_logs":
+        arguments["around"] = "2026-10-12 09:30"
+    if name == "luxalgo_tools":
+        arguments = {} if rng.random() < 0.3 else {"tool": rng.choice(["library_search", "library_t0", "nothing"])}
+    return name, arguments
+
+
+def themed(rng, theme: str, name: str, replies: dict) -> dict:
+    if theme == "pictures" and replies["mcp"]:
+        reply = {"text": dumps({"picture": {"title": "A day"}}), "picture": PNG}
+        if rng.random() < 0.1:
+            reply = {"text": "refused", "error": True}
+        replies["mcp"] = [reply] * 3
+    if theme == "waits":
+        if name == "backtest_wait":
+            replies["mcp"] = [run_states(rng), run_states(rng), run_states(rng),
+                              {"text": dumps({"unfinished": 0}), "elapsed": 6000}]
+        else:
+            replies["mcp"] = [{"text": dumps({"state": "running", "job": "j1"})}]
+            replies["job"] = [{"running": True}, job_reply(rng), {"answer": "done"}]
+    if theme == "reads":
+        if name == "ops_logs":
+            entries = [{"timestamp": f"2026-10-12 09:29:{n % 60:02d},000", "level": "INFO", "message": "é" + "x" * 900}
+                       for n in range(rng.choice([2, 2, 38]))]
+            replies["logs"] = [{"value": {"service": "trader", "exists": True, "modified_at": None,
+                                          "entries": entries}}]
+    return replies
+
+
 def outcome(answer) -> dict:
     said = {"text": brief(answer.text), "is_error": answer.is_error}
     for key in ("runs", "proposal", "script", "experiment", "rule", "task_done", "question", "memory", "chart",
@@ -470,7 +525,7 @@ def outcome(answer) -> dict:
     return said
 
 
-def play(rng, state, steps: int) -> dict:
+def play(rng, state, steps: int, theme: str = "") -> dict:
     from src.admin.agent import tools as t
     from src.admin.agent.proposals import Proposals
     from src.admin.agent.store import ConversationStore
@@ -490,15 +545,18 @@ def play(rng, state, steps: int) -> dict:
                              memory=MemoryFake(world) if state["memory"] else None,
                              verdicts=verdicts if state["verdicts"] else None, actions=state["actions"])
         asyncio.run(tools.start())
-        read_only = rng.random() < 0.08
+        read_only = not theme and rng.random() < 0.08
         task = rng.random() < 0.6
         session = t.ToolSession(tools, Client(world), CONVERSATION, f"agent:{CONVERSATION}", task, read_only)
         made = []
 
         async def all_steps():
             for index in range(steps):
-                name, arguments = a_call(rng, tools.definitions())
+                own = theme and one_thing(rng, theme, tools.definitions(), index)
+                name, arguments = own or a_call(rng, tools.definitions())
                 replies = replies_for(rng, name, arguments)
+                if own:
+                    replies = themed(rng, theme, name, replies)
                 world.replies, world.asked = copy.deepcopy(replies), []
                 progress: list = []
                 stop = rng.random() < 0.1
@@ -545,8 +603,10 @@ def checked_hypotheses(arguments) -> list:
     return found
 
 
-@answers(PACKAGE, "sessions", count=4, image=True)
+@answers(PACKAGE, "sessions", count=6, image=True)
 def sessions(rng, count):
+    themes = ["", "pictures", "waits", "charts", "reads", ""]
     for number in range(count):
-        state = {flag: rng.random() < 0.85 for flag in (*FLAGS, "backtests", "rules")}
-        yield play(rng, state, 14)
+        theme = themes[number % len(themes)]
+        state = {flag: bool(theme) or rng.random() < 0.85 for flag in (*FLAGS, "backtests", "rules")}
+        yield play(rng, state, 12, theme)
