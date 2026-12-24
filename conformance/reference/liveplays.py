@@ -173,6 +173,46 @@ def _world(draw) -> dict:
     return {"config": json.dumps(config), "files": files, "rules": json.dumps({"rules": rules}), "steps": steps}
 
 
+def _settled(draw) -> dict:
+    """A play that goes all the way, whatever the draws of the others: waiting for the nightly runs, a calibrated run
+    asked, made and read beside the days it covers, a newer one the next evening and the older let go unless kept."""
+    world = _world(draw)
+    strategy = _strategy()
+    request = {"kind": "run", "name": "Run 1", "from": "2026-10-01", "to": "2026-11-02", "changes": {},
+               "source": {"kind": "pine", "rule": strategy}, "baseline": {"repetitions": 20, "seed": 1}}
+    settings = json.loads(next(v for k, v in world["files"].items() if k.endswith("settings.json")))["settings"]
+    settings = {**settings, "capital": 1000.0}
+    settings.pop("history_days", None)
+    day = {"signals.json": [], "trades.json": [], "days.json": [{"day": "2026-11-02", "status": "tested"}]}
+    for number, at in enumerate(("2026-11-02T09:00:00Z", "2026-11-02T09:05:00Z"), start=1):
+        day["signals.json"].append({"id": number, "day": "2026-11-02", "bar_time": at, "bar_closed_at": at,
+                                    "action": "long", "alert": {"title": "Up"}, "fate": "traded", "trade_id": number})
+        day["trades.json"].append({"id": number, "signal_id": number, "day": "2026-11-02", "direction": "long",
+                                   "entry": {"filled_at": at, "price": 10.0}, "exit": {"filled_at": at, "bid": 10.5},
+                                   "performance_percent": 5.0})
+    day = {name: json.dumps(rows) for name, rows in day.items()}
+    world["files"] = {f"runs/{_run(1)}/{name}": content
+                      for name, content in {**_run_files(request, settings, "done"), **day}.items()}
+    rule = {"id": RULES[0], "name": "Cross", "mode": "live", "indice": "us100", "created_at": "2025-01-01T00:00:00+00:00",
+            **strategy}
+    world["rules"] = json.dumps({"rules": [rule]})
+    # A day on paper the calibrated run does not cover.
+    world["files"]["paper/index.json"] = json.dumps({RULES[0]: {"2026-11-03": _run(1)}})
+    looks = [["summary", RULES[0], "", ""], ["day", RULES[0], "2026-11-02"],
+             ["summary", RULES[0], "2026-08-06", "2026-11-03"], ["summary", RULES[0], "2026-08-05", "2026-11-03"]]
+
+    def step(**changed) -> dict:
+        return {"later": 1, "hour": 22, "ops": [], "rows": 14, "seed": 1, "samples": "fill", "balance": 1000.0,
+                "down": False, "nightly": False, "busy": False, "finish": "done", "files": day, **changed}
+
+    world["steps"] = [
+        step(ops=[["link", RULES[0], _run(1)]], nightly=True, finish=None), step(), step(ops=looks, later=3),
+        step(ops=[*looks, ["favourite", ""]], balance=1234.0), step(ops=looks, balance=1500.0),
+        step(ops=looks, balance=1700.0), step(ops=looks, balance=1700.0),
+    ]
+    return world
+
+
 def _signals(rule_id: str, count: int, seed: int) -> tuple[list, list, list]:
     """The signals a rule raised, the positions they opened and what the ledger measured, drawn by arithmetic."""
     rows, positions, ledger = [], [], []
@@ -379,8 +419,8 @@ def _play(folder: str, world: dict) -> list[str]:
 
 @answers(PACKAGE, "plays", count=5)
 def plays(draw, count):
-    for _ in range(count):
-        world = _world(draw)
+    for number in range(count):
+        world = _settled(draw) if number == 0 else _world(draw)
         with tempfile.TemporaryDirectory() as folder:
             answered = _play(folder, world)
         yield {**world, "answers": answered}
