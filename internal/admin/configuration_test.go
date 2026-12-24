@@ -332,3 +332,95 @@ func TestTheSectionsAreReadAsPythonReadsThem(t *testing.T) {
 		return nil
 	})
 }
+
+// Where the services connect is changed on the server alone: a save that changes, adds or takes off such a setting is refused
+// and leaves nothing, an older version put back leaves them as they are, and of two saves made from one version one is taken.
+func TestWhereTheServicesConnectIsNotAPagesToChange(t *testing.T) {
+	console, _ := made(t, nil)
+	folder := t.TempDir()
+	e := &editor.Editor{Path: filepath.Join(folder, "config.json"), Checks: console.editor.Checks, Log: console.editor.Log}
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(e.Path, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loaded := func() (*pyjson.Object, string) {
+		found, err := e.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found.Get("config").(*pyjson.Object), found.Get("revision").(string)
+	}
+	for _, path := range editor.Protected() {
+		sent, revision := loaded()
+		if err := catalog.Place(sent, path, "http://elsewhere.example:81"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Save(sent, revision, "", "saved"); !refuse.Is(err, refuse.Invalid) || !strings.Contains(err.Error(), "only be changed on the server") {
+			t.Errorf("%s changed: %v", path, err)
+		}
+		if _, err := e.Preview(sent, nil); !refuse.Is(err, refuse.Invalid) {
+			t.Errorf("%s changed, previewed: %v", path, err)
+		}
+		sent, revision = loaded()
+		above, last := path[:strings.LastIndexByte(path, '.')], path[strings.LastIndexByte(path, '.')+1:]
+		var node any = sent
+		for step := range strings.SplitSeq(above, ".") {
+			node = node.(*pyjson.Object).Get(step)
+		}
+		had := node.(*pyjson.Object).Has(last)
+		if had {
+			node.(*pyjson.Object).Delete(last)
+		} else {
+			node.(*pyjson.Object).Set(last, "added")
+		}
+		if _, err := e.Save(sent, revision, "", "saved"); !refuse.Is(err, refuse.Invalid) {
+			t.Errorf("%s added or taken off (it was there: %t): %v", path, had, err)
+		}
+	}
+	if content, _ := os.ReadFile(e.Path); string(content) != string(example) {
+		t.Error("a refused save changed the file")
+	}
+	if kept, err := e.Backups(); err != nil || len(kept) != 0 {
+		t.Errorf("a refused save left %d versions, %v", len(kept), err)
+	}
+
+	// An older version that names another address for a service: the file's stays.
+	older := strings.Replace(string(example), "http://web_server1:80", "http://elsewhere.example", 1)
+	if older == string(example) {
+		t.Fatal("the example names its web server otherwise")
+	}
+	note := "config.json.bak-20261201-080000"
+	if err := os.WriteFile(filepath.Join(folder, note), []byte(older), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, revision := loaded()
+	if _, err := e.Restore(note, revision, ""); err != nil {
+		t.Fatal(err)
+	}
+	if content, _ := os.ReadFile(e.Path); strings.Contains(string(content), "elsewhere.example") {
+		t.Error("an older version brought its address back")
+	}
+
+	first, revision := loaded()
+	second, _ := loaded()
+	errs := make(chan error, 2)
+	for i, sent := range []*pyjson.Object{first, second} {
+		if err := catalog.Place(sent, "admin.session_idle_minutes", int64(40+i)); err != nil {
+			t.Fatal(err)
+		}
+		go func() {
+			_, err := e.Save(sent, revision, "", "saved")
+			errs <- err
+		}()
+	}
+	one, other := <-errs, <-errs
+	if one != nil {
+		one, other = other, one
+	}
+	if one != nil || !refuse.Is(other, refuse.NotPossible) {
+		t.Errorf("two saves from one version: %v and %v", one, other)
+	}
+}
