@@ -34,3 +34,23 @@ func TestAPeriodOfALiveCheck(t *testing.T) {
 		}
 	}
 }
+
+// Ninety-two days unless asked, from the rule's making when it is later, and 365 days apart at most.
+func TestHowFarBackALiveCheckGoes(t *testing.T) {
+	c := &Checks{ConfigPath: "../../../etc/config_example.json", Now: func() time.Time { return time.Date(2026, 11, 4, 23, 0, 0, 0, time.UTC) }}
+	rule := &pine.Rule{Kept: &pyjson.Object{}}
+	from, to, err := c.period(rule, nil, nil)
+	if err != nil || from != to.Add(-91) {
+		t.Errorf("from %v to %v: %v", from, to, err)
+	}
+	over := to
+	rule.Kept = pyjson.Obj("created_at", over.Add(-5).String()+"T08:00:00Z")
+	if from, _, err = c.period(rule, nil, nil); err != nil || from != over.Add(-5) {
+		t.Errorf("a rule made five days ago from %v: %v", from, err)
+	}
+	for first, refused := range map[pytime.Date]bool{over: false, over.Add(-365): false, over.Add(-366): true} {
+		if _, _, err := c.period(rule, &first, nil); (err != nil) != refused {
+			t.Errorf("from %v: %v", first, err)
+		}
+	}
+}

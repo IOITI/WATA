@@ -52,6 +52,7 @@ type stepped struct {
 	Balance                 *reference.Float
 	Down, Nightly, Busy     bool
 	Finish                  *string
+	Files                   map[string]string
 }
 
 // drawn are the signals a rule raised, the positions they opened and what the ledger measured, as the Python play draws
@@ -282,6 +283,9 @@ func TestPythonPlaysTheSameLiveChecks(t *testing.T) {
 					}
 					write(filepath.Join(path, "status.json"), written(pyjson.Obj("state", *step.Finish)))
 					write(filepath.Join(path, "summary.json"), `{"made_with": {"code": "c"}, "figures": {}}`)
+					for name, content := range step.Files {
+						write(filepath.Join(path, name), content)
+					}
 				}
 			}
 			made()
@@ -309,6 +313,31 @@ func TestPythonPlaysTheSameLiveChecks(t *testing.T) {
 					var found []*pyjson.Object
 					if found, err = checks.Candidates(op[1]); err == nil {
 						said = append(said, []any{"candidates", found})
+					}
+				case "summary":
+					var period [2]*pytime.Date
+					for i, text := range op[2:] {
+						if text == "" {
+							continue
+						}
+						day, err := pytime.ParseDate(text)
+						if err != nil {
+							return err
+						}
+						period[i] = &day
+					}
+					var found *pyjson.Object
+					if found, err = checks.Summary(context.Background(), op[1], period[0], period[1]); err == nil {
+						said = append(said, []any{"summary", found})
+					}
+				case "day":
+					day, bad := pytime.ParseDate(op[2])
+					if bad != nil {
+						return bad
+					}
+					var found *pyjson.Object
+					if found, err = checks.Day(context.Background(), op[1], day); err == nil {
+						said = append(said, []any{"day", found})
 					}
 				case "newer":
 					source := filepath.Join(root, "runs", op[1])
