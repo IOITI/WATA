@@ -143,6 +143,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.marketDays()
 	one.technicalAnalysis()
 	one.luxalgo()
+	one.agentPages()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
