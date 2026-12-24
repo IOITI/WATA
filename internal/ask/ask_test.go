@@ -253,7 +253,7 @@ func TestAHandshakeHasItsOwnTime(t *testing.T) {
 }
 
 func TestAServerThatLeftWhileAConnectionToItWasKept(t *testing.T) {
-	client := New(time.Second, 8)
+	client := New(time.Second, 8*time.Second)
 	for range 40 { // the client sees the kept connection closed as it asks, or before: both are met
 		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 		if _, err := client.Do(t.Context(), Request{Method: http.MethodGet, URL: server.URL}); err != nil {

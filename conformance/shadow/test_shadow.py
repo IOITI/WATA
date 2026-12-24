@@ -20,6 +20,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import asyncpg
 import pytest
 
 from conformance.conftest import needed
@@ -98,10 +99,23 @@ class Shadow:
         self.given: dict[str, dict] = {}  # the environment each role was started in
         printed = subprocess.run(held_here([program, "setup", "--print-sql"]), check=True, capture_output=True, text=True).stdout
         place.whole("DROP ROLE IF EXISTS wata_shadow")
-        place.on_a_connection(lambda connection: connection.execute(printed.replace(":password", "'made-up'")))
+        until(lambda: self._made(printed.replace(":password", "'made-up'")), 20)
         at = urllib.parse.urlsplit(place.address)
         host = at.netloc.rpartition("@")[2]
         self.dsn = urllib.parse.urlunsplit(at._replace(netloc=f"wata_shadow:made-up@{host}"))
+
+    def _made(self, statements: str) -> bool:
+        """
+        Whether its database user is made: all of it or nothing. PostgreSQL refuses to give the right to read a table
+        while a live service changes that table, as the price recorder does making a month's partition: asked again.
+        """
+        try:
+            self.place.on_a_connection(lambda connection: connection.execute(statements))
+        except asyncpg.InternalServerError as e:
+            if "concurrently updated" not in str(e):
+                raise
+            return False
+        return True
 
     def environment(self, role: str, config: dict, saxo, led: clock.Clock, logs: str | None = None) -> dict:
         live = os.path.join(self.folder, f"live-{role}")
