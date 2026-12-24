@@ -9,14 +9,12 @@ import collections
 import datetime
 import json
 import os
-import shutil
 
 import pytest
 
 from conformance.admin import runs
-from conformance.admin.runs import RUNS
+from conformance.admin.runs import PAGES, RUNS
 from conformance.admin.world import NOW
-from conformance.harness import ROOT
 from conformance.reference.console_runs import OTHER_RULE, RULE
 
 SETTINGS = {
@@ -28,14 +26,7 @@ LAST = WEEK + datetime.timedelta(days=4)
 PERIOD = {"from": WEEK.isoformat(), "to": LAST.isoformat()}
 NONE = ("20200101-000000-abcdef", "nothing", "20201301-000000-abcdef")
 
-# The pages of a run, and those of one of its days.
-PAGES = (
-    "", "/days", "/signals", "/signals?day={day}", "/signals?fate=executed", "/signals?fate=refused&day={day}", "/trades", "/trades?day={day}", "/breakdowns",
-    "/edge", "/reconciliation", "/baseline", "/sweep", "/autopsy", "/decomposition", "/projection", "/projection?capital=1500.5&days=500", "/propfirms",
-    "/to-live", "/days/{day}/indicator",
-)
-# When a program ended, what it took; and the revision of a config.json that holds a side's own addresses.
-TIMES = (*runs.OWN, "revision")
+TIMES = runs.OWN
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -54,13 +45,6 @@ def told() -> dict[str, str]:
     return runs.told()[1]
 
 
-def pages_of(bench, run: str, day: str, seen: collections.Counter) -> None:
-    for page in PAGES:
-        path = f"{RUNS}/{run}{page.format(day=day)}"
-        status = runs.page_of_its_own(bench, path) if run.startswith("<") else bench.get(path, status=None, own=TIMES).status_code
-        seen[page, status] += 1
-
-
 # ── the runs told ──
 
 
@@ -69,7 +53,7 @@ def test_every_page_of_every_run(bench, told):
     listed = bench.get(RUNS, own=TIMES).json()
     assert len(listed["items"]) > 20 and listed["storage"]["runs"]["bytes"]
     for run in listed["items"]:
-        pages_of(bench, run["id"], "2026-10-13", seen)
+        runs.pages_of(bench, run["id"], "2026-10-13", seen)
     never = [page for page in PAGES if not seen[page, 200] and page != "/days/{day}/indicator"]
     assert not never, f"no run answers {never}: {seen}"
     assert all(status in (200, 404, 409, 422) for _, status in seen), seen
@@ -216,7 +200,7 @@ def test_what_is_changed(bench, told):
 def test_what_is_applied_to_wata(bench, told):
     """A run's settings, in the live configuration: previewed, applied, and what the page says since."""
     for name in ("of today", "capped"):
-        offered = bench.get(f"{RUNS}/{told[name]}/to-live", own=TIMES).json()
+        offered = bench.get(f"{RUNS}/{told[name]}/to-live", own=("revision",)).json()
         chosen = [row["setting"] for row in offered["differences"] if row["apply"]]
         assert chosen, offered
         bench.post(f"{RUNS}/{told[name]}/to-live/preview", {"settings": chosen}, own=("revision",))
@@ -226,7 +210,7 @@ def test_what_is_applied_to_wata(bench, told):
     bench.ask("POST", f"{path}/apply", each=lambda side: {"json": reviewed[side.name]}, status=422)  # it differs no longer
     bench.ask("POST", f"{RUNS}/{told['capped']}/to-live/apply", each=lambda side: {"json": {**reviewed[side.name], "settings": ["day_profit_target"]}},
               status=409)  # config.json moved on since it was reviewed
-    bench.get(path, own=TIMES)
+    bench.get(path, own=("revision",))
     configured = [json.load(open(side.service.config, encoding="utf-8")) for side in bench.sides]
     applied = [one["trade"]["config"]["position_management"]["performance_thresholds"]["stoploss_percent"] for one in configured]
     assert applied == [-12.5, -12.5], applied
@@ -259,10 +243,6 @@ def crosses(told, **more) -> dict:
             "alerts": [{"title": "Enter Long", "action": "long"}, {"title": "Enter Short", "action": "short"}, {"title": "Out", "action": "close-position"}], **more}
 
 
-def runs_scripts() -> bool:
-    return bool(shutil.which("node")) and os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs"))
-
-
 @pytest.fixture(scope="module")
 def really(bench, told) -> list[str]:
     """Runs asked of both consoles one after the other, made by each with its own programs: their names, once all are over."""
@@ -277,7 +257,7 @@ def really(bench, told) -> list[str]:
         "axes": [{"kind": "setting", "name": "stoploss_percent", "values": [-4, -8]}, {"kind": "setting", "name": "order_seconds", "values": [1, 20]}],
         "held_out": 0.4, "walk_forward": {"train_days": 2, "test_days": 1}}})
     names = ["signals", "of a rule", "with caps", "drawn fills", "swept"]
-    if runs_scripts():
+    if runs.runs_scripts():
         runs.asked(bench, "scripted", RUNS, {**PERIOD, "source": crosses(told), "indice": "us100", "baseline": few, "changes": alive, "name": "Crosses, été"})
         runs.asked(bench, "scripts swept", RUNS, {**PERIOD, "source": crosses(told), "indice": "us100", "changes": alive,
                                                   "sweep": {"axes": [{"kind": "input", "name": "in_0", "values": [4, 7]}]}})
@@ -322,11 +302,11 @@ def test_every_page_of_the_runs_made(bench, really):
     seen = collections.Counter()
     for name in really:
         for day in (WEEK, WEEK + datetime.timedelta(days=3)):
-            pages_of(bench, f"<{name}>", day.isoformat(), seen)
+            runs.pages_of(bench, f"<{name}>", day.isoformat(), seen)
     never = [page for page in PAGES if not seen[page, 200]]
-    assert not never or never == ["/days/{day}/indicator"] and not runs_scripts(), f"no run answers {never}: {seen}"
+    assert not never or never == ["/days/{day}/indicator"] and not runs.runs_scripts(), f"no run answers {never}: {seen}"
     runs.page_of_its_own(bench, RUNS)
-    runs.page_of_its_own(bench, f"{RUNS}/configurations")
+    runs.page_of_its_own(bench, f"{RUNS}/configurations", sorted_by="id")
     runs.same_folder(bench, "configurations")
 
 

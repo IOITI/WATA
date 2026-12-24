@@ -15,19 +15,28 @@ import shutil
 import subprocess
 import tempfile
 import time
+from zoneinfo import ZoneInfo
+
+import httpx
 
 from conformance import backtests, markets
-from conformance.admin import compare
+from conformance.admin import compare, world
 from conformance.admin.world import NOW
 from conformance.harness import ROOT, go_program
 from conformance.reference import console_evenings
 from conformance.reference.console_evenings import Evening, Evenings, a_rule, raised_on, signals_on
-from conformance.reference.console_lives import AGENT, CGROUP, CLAUDE
+from conformance.reference.console_lives import AGENT, CGROUP, CLAUDE, from_a_rule
 from conformance.reference.console_runs import OTHER_RULE, RULE, a_told, a_world, played
 
 RUNS = "/api/backtests"
 # The runs' scripts are of October: nothing recorded there, so that what is made again of them tests no day.
 OCTOBER = {"from": "2026-10-12", "to": "2026-10-16"}
+# The pages of a run, and those of one of its days.
+PAGES = (
+    "", "/days", "/signals", "/signals?day={day}", "/signals?fate=executed", "/signals?fate=refused&day={day}", "/trades", "/trades?day={day}", "/breakdowns",
+    "/edge", "/reconciliation", "/baseline", "/sweep", "/autopsy", "/decomposition", "/projection", "/projection?capital=1500.5&days=500", "/propfirms",
+    "/to-live", "/days/{day}/indicator",
+)
 CAPS = {"day_profit_target": 2.5, "max_day_loss": -4, "max_trades_per_day": 2, "cooldown_after_loss_minutes": 30, "max_consecutive_losses": 2}
 
 
@@ -109,7 +118,8 @@ def _the_runs(tell: Evenings, runs: dict[str, str]):
     yield "nothing_to", {"owner": "live", "day": last_finished_day(tell.life.paper._today(NOW.timestamp())).isoformat()}
 
     # A configuration made again of an evening, its runs of before let go.
-    yield tell.runs_like(name="Cross on R60 (again)", changes={"stoploss_percent": -11}, tags=["night"])
+    minutes = {"asset": {"provider": "capital", "key": "US100"}, "bars": {"type": "time", "timeframe": "1"}}
+    yield tell.runs_like(name="Cross each minute (again)", changes={"stoploss_percent": -11}, tags=["night"], source={**from_a_rule(), **minutes})
     its = tell.configuration(newest("evenings'"))
     runs["configuration"] = its
     yield tell.done(runs["evenings'"])
@@ -119,6 +129,10 @@ def _the_runs(tell: Evenings, runs: dict[str, str]):
     yield from tell.evening(its, "2026-10-20")
     newest("of the night")
     yield "change_configuration", {"configuration": its, "changes": {"nightly": {"on": False}}}
+    yield tell.runs_like("journal", name="The signals, each evening", changes={"stoploss_percent": -10.5}, baseline={"repetitions": 3, "seed": 2})
+    runs["configuration of signals"] = tell.configuration(newest("of the signals"))
+    yield tell.done(runs["of the signals"])
+    yield "change_configuration", {"configuration": runs["configuration of signals"], "changes": {"name": "What WATA received"}}
 
     # The console was stopped while one was made and another waited.
     yield tell.asks("pine", name="Cut")
@@ -147,13 +161,27 @@ def told() -> tuple[str, dict[str, str]]:
 
 
 def files(place) -> None:
-    folder, _ = told()
-    lib = os.path.join(place.folder, "var", "lib")
-    shutil.copytree(os.path.join(folder, "backtests"), os.path.join(lib, "backtests"), dirs_exist_ok=True)
-    shutil.copytree(os.path.join(folder, "ta"), os.path.join(lib, "admin", "ta"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(told()[0], "backtests"), os.path.join(place.folder, "var", "lib", "backtests"), dirs_exist_ok=True)
+    scripts(place)
+
+
+def scripts(place, *rules: dict) -> None:
+    """The scripts of the runs told, and the signal rules: those told, all of them off, unless some are given."""
+    theirs = os.path.join(place.folder, "var", "lib", "admin", "ta")
+    shutil.copytree(os.path.join(told()[0], "ta"), theirs, dirs_exist_ok=True)
+    if rules:
+        with open(os.path.join(theirs, "rules.json"), "w", encoding="utf-8") as file:
+            json.dump({"rules": rules}, file)
 
 
 # ── recorded ──
+
+# The hours of a market that is closed as the bench runs, and for two hours: what is made of an evening is asked as the
+# consoles start. Those of the days recorded, too: their signals are traded.
+_HOUR = NOW.astimezone(ZoneInfo("Europe/Paris")).hour
+OPENS = _HOUR + 2 if _HOUR < 18 else 8
+CLOSED = {f"trade.rules.market_hours.{name}": hour for name, hour in (
+    ("trading_start_hour", OPENS), ("trading_end_hour", OPENS + 4), ("risky_trading_start_hour", OPENS + 3))}
 
 
 def a_week(before: datetime.date) -> datetime.date:
@@ -163,16 +191,16 @@ def a_week(before: datetime.date) -> datetime.date:
 
 
 @functools.cache
-def _recorded(first: datetime.date, count: int) -> tuple[str, list[markets.Day]]:
+def _recorded(first: datetime.date, count: int, hour: int) -> tuple[str, list[markets.Day]]:
     draw, folder = random.Random("a week"), tempfile.mkdtemp(prefix="wata-week-")
-    days = markets.some_days(draw, first, "Europe/Paris", count, hour=14, minutes=200, level=25_000.0, turbos=12)
+    days = markets.some_days(draw, first, "Europe/Paris", count, hour=hour, minutes=200, level=25_000.0, turbos=12)
     backtests.keep_files(draw, days, folder)
     return folder, days
 
 
-def recorded(place, first: datetime.date, count: int = 5) -> None:
+def recorded(place, first: datetime.date, count: int = 5, hour: int = 14) -> None:
     """The prices of some days in a side's database, the index's as Dukascopy's files too, and what WATA did on them."""
-    folder, days = _recorded(first, count)
+    folder, days = _recorded(first, count, hour)
     place.on_a_connection(lambda connection: backtests.keep_in_tables(connection, folder))
     theirs = os.path.join(place.folder, "var", "lib", "price_history", "dukascopy", "bars", "us100")
     os.makedirs(theirs)
@@ -252,9 +280,10 @@ def _insert(place, table: str, columns: str, rows: list[tuple]) -> None:
 
 # ── made ──
 
-# What each times by itself; and what a program says of itself.
-OWN = ("asked_at", "started_at", "finished_at", "made_at", "kept_at", "at", "seconds", "took_seconds")
-TIMED = (("summary.json", ("made_with", "engine", "milliseconds")), ("progress.json", ("runner_peak_mb",)), ("summary.json", ("made_with", "runner_peak_mb")))
+# When each did what it did.
+OWN = ("asked_at", "started_at", "finished_at", "made_at", "kept_at")
+# What each took to do it, and what a configuration that holds a side's own addresses is called: said by both, not compared.
+_APART = ("seconds", "milliseconds", "runner_peak_mb", "bytes", "revision")
 
 
 def programs_beside(programs: str) -> None:
@@ -264,6 +293,11 @@ def programs_beside(programs: str) -> None:
         subprocess.run(["go", "build", "-buildvcs=false", "-o", programs + os.sep, *missing], cwd=ROOT, check=True)
 
 
+def runs_scripts() -> bool:
+    """Whether this machine runs the scripts: node there, and WATA's runner built."""
+    return bool(shutil.which("node")) and os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs"))
+
+
 def asked(bench, name: str, path: str, body=None, status: int = 202) -> None:
     """Something asked of both that makes a run: its id is known by ``<name>`` from then on."""
     time.sleep(max(0.0, 1.02 - time.time() % 1))  # two runs of one second are sorted by what each side drew
@@ -271,6 +305,61 @@ def asked(bench, name: str, path: str, body=None, status: int = 202) -> None:
     for side, answer in zip(bench.sides, answers):
         assert answer.status_code == status, f"{side.name}: {name}: {answer.status_code} {answer.text[:500]}"
         side.own[name] = answer.json()["id"]
+
+
+def nothing_due(place) -> None:
+    """The signals of the last days said without an entry: a console has nothing to trade on paper as it starts."""
+    from src.admin.paper import last_finished_day
+
+    today = NOW.astimezone(ZoneInfo("Europe/Paris")).date()
+    folder = os.path.join(place.folder, "var", "lib", "backtests", "paper")
+    os.makedirs(folder)
+    for name, content in (("index.json", {"live": {(today - datetime.timedelta(days=back)).isoformat(): "" for back in range(12)}}),
+                          ("reports.json", {"live": {"nothing_to": last_finished_day(today).isoformat()}})):
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
+            json.dump(content, file)
+
+
+def kinds_known(bench) -> None:
+    """
+    Both consoles have worked out the kinds of the days recorded, which they do behind their pages: a run asked for before
+    is told of none, and which of the two is quicker is nobody's fault.
+    """
+    end = time.monotonic() + 90
+    for side in bench.sides:
+        while any(asset["pending"] or not asset["sessions"] for asset in side.ask("GET", "/api/market-days").json()["assets"]):
+            assert time.monotonic() < end, side.name
+            time.sleep(0.2)
+
+
+def started_again(bench, settings: dict, before=None) -> None:
+    """Both consoles stopped, and started on what they left; ``before`` is told each one's place in between."""
+    for side in bench.sides:
+        side.browser.close()
+        side.service.stop()
+        if before:
+            before(side.place)
+        side.service = side.place.start("admin", changes={**world.settings(side), **settings}, environment=side.telegram.environment).listening()
+        side.browser = httpx.Client(base_url=side.service.url, headers={"Origin": side.service.url}, timeout=30)
+        side.sign_in()
+
+
+def nothing_under_way(side) -> bool:
+    """No run waits nor is being made on a side."""
+    top = os.path.join(side.place.folder, "var", "lib", "backtests", "runs")
+    for run in os.listdir(top):
+        try:
+            with open(os.path.join(top, run, "status.json"), encoding="utf-8") as file:
+                if json.load(file)["state"] in ("queued", "running"):
+                    return False
+        except FileNotFoundError:  # being asked for, or let go
+            return False
+    return True
+
+
+def _at_the_end(error):
+    """The last line of why a run failed: Python's programs print where they were in their code before it."""
+    return error.strip().splitlines()[-1] if isinstance(error, str) and error.strip() else error
 
 
 def ended(bench, *names: str, seconds: float = 150) -> list[str]:
@@ -286,28 +375,43 @@ def ended(bench, *names: str, seconds: float = 150) -> list[str]:
                     break
                 assert time.monotonic() < end, f"{side.name}: {name} is still {state}\n{side.service.output()[-3000:]}"
                 time.sleep(0.1)
-            found.append((state, status.get("error")))
+            found.append((state, _at_the_end(status.get("error"))))
         assert found[0] == found[1], f"{name}: Go {found[1]}, Python {found[0]}"
         states.append(found[0][0])
     return states
 
 
-def page_of_its_own(bench, path: str) -> int:
-    """
-    A page of what each side made by itself, ``<name>`` in its path: the same, but for how long it took (and the bytes that
-    says it in), what is drawn from a run's id, and the revision of a config.json that holds a side's own addresses.
-    """
-    def kept(value):
-        if isinstance(value, dict):
-            return {key: kept(one) for key, one in value.items() if key not in ("seed", "tail", "milliseconds", "runner_peak_mb", "revision", "bytes")}
-        return [kept(one) for one in value] if isinstance(value, list) else value
+def _alone(value, apart: tuple[str, ...]):
+    """What a side says without what is its own: the kind of value it is stands for it."""
+    if isinstance(value, dict):
+        return {key: type(one).__name__ if key in apart else _at_the_end(one) if key == "error" else _alone(one, apart) for key, one in value.items()}
+    return [_alone(one, apart) for one in value] if isinstance(value, list) else value
 
+
+def page_of_its_own(bench, path: str, *drawn: str, sorted_by: str = "") -> int:
+    """
+    A page of what each side made by itself, ``<name>`` in its path, is the same: its status. ``drawn`` names what is drawn from
+    a run's id, which is each side's own; ``sorted_by`` what puts the items in an order, runs of one second having none.
+    """
     python, go = (side.ask("GET", path) for side in bench.sides)
     assert python.status_code == go.status_code, f"{path}: Go {go.status_code} {go.text[:300]}, Python {python.status_code} {python.text[:300]}"
-    both = (kept(compare.read(bench._here(side, answer.text))) for side, answer in zip(bench.sides, (python, go)))
+    both = [_alone(compare.read(bench._here(side, answer.text)), (*_APART, *drawn)) for side, answer in zip(bench.sides, (python, go))]
+    for whole in both if sorted_by else ():
+        whole["items"].sort(key=lambda one: one[sorted_by])
     wrong = compare.differences(*both, own=OWN)
     assert not wrong, f"{path}:\n  " + "\n  ".join(wrong[:30])
     return python.status_code
+
+
+def pages_of(bench, run: str, day: str, seen, pages=PAGES) -> None:
+    """The pages of a run, each counted in ``seen`` by its status. ``<name>`` is one each side made by itself."""
+    for page in pages:
+        path = f"{RUNS}/{run}{page.format(day=day)}"
+        if run.startswith("<"):
+            status = page_of_its_own(bench, path, *(("seed",) if page.startswith("/projection") else ("tail",) if page == "/decomposition" else ()))
+        else:
+            status = bench.get(path, status=None, own=(*OWN, "revision")).status_code
+        seen[page, status] += 1
 
 
 def _read(text: str):
@@ -335,19 +439,13 @@ def same_folder(bench, folder: str) -> dict:
     assert sorted(python) == sorted(go), f"{folder}: only in Go's {sorted(go.keys() - python)}, only in Python's {sorted(python.keys() - go)}"
     wrong, read = [], {}
     for file in sorted(python):
-        if not file.endswith(".json"):
-            if os.path.basename(file) != "output.log" and python[file] != go[file]:
+        name = os.path.basename(file)
+        if not name.endswith(".json"):
+            if name != "output.log" and python[file] != go[file]:
                 wrong.append(f"{file} is not the same")
             continue
-        both = [_read(one[file]) for one in kept]
-        for which, path in TIMED:
-            for whole in both if which == os.path.basename(file) else ():
-                for key in path[:-1]:
-                    whole = (whole or {}).get(key) if isinstance(whole, dict) else None
-                if whole and path[-1] in whole:
-                    whole[path[-1]] = None
-        read[file] = both[0]
-        wrong += [f"{file}: {line}" for line in compare.differences(*both, own=OWN)]
+        read[file], other = (_alone(_read(one[file]), (*_APART, *(("at",) if name == "remade.json" else ()))) for one in kept)
+        wrong += [f"{file}: {line}" for line in compare.differences(read[file], other, own=OWN)]
     assert not wrong, f"{folder}:\n  " + "\n  ".join(wrong[:30])
     return read
 
