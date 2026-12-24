@@ -269,3 +269,30 @@ func TestAPageThatStoppedReadingIsToldToReadAgain(t *testing.T) {
 		t.Fatal(len(events))
 	}
 }
+
+// A page that opens a conversation while its answer is written is given what was written so far, block by block in the
+// order they came, and the call being written; nothing once the answer ended.
+func TestWhatIsWrittenSoFarIsReadWhileTheAnswerComes(t *testing.T) {
+	var p Pending
+	if p.Snapshot() != nil {
+		t.Error("something before an answer")
+	}
+	p.begin(2)
+	p.add("note", "n1", "Looking", 7)
+	p.add("text", "b2", "It ", 3)
+	p.add("text", "b1", "Then.", 5)
+	if at := p.add("text", "b2", "holds é", 7); at != 3 {
+		t.Error("at", at)
+	}
+	p.call("pine_run")
+	p.wrote(4)
+	p.wrote(2)
+	const want = `{"request":2,"text":{"b2":"It holds é","b1":"Then."},"note":{"n1":"Looking"},"writing":{"tool":"pine_run","chars":6}}`
+	if got := string(pyjson.MustMarshal(p.Snapshot(), pyjson.Style{Compact: true, Unicode: true})); got != want {
+		t.Error(got)
+	}
+	p.clear()
+	if p.Snapshot() != nil {
+		t.Error("kept once ended")
+	}
+}

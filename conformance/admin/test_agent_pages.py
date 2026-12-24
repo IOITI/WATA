@@ -65,7 +65,9 @@ def test_nothing_yet(bench):
 
 def test_the_bodies_refused(bench):
     for body in ({}, {"prompt": ""}, {"prompt": 5}, {"prompt": "x" * 30_000}, {"prompt": "x", "subject": {"kind": "moon", "id": "1"}},
-                 {"prompt": "x", "attach": [{"kind": "run"}]}, {"prompt": "x", "extra": 1}, []):
+                 {"prompt": "x", "attach": [{"kind": "run"}]}, {"prompt": "x", "extra": 1}, [],
+                 # A subject's id may be as long as LuxAlgo's longest slug, and no longer.
+                 {"prompt": "x", "subject": {"kind": "luxalgo", "id": "a" * 121}}, {"prompt": "x", "subject": {"kind": "luxalgo", "id": "a" * 122}}):
         bench.ask("POST", "/api/agent/conversations", json=body)
     for body in ({}, {"goal": "x"}, {"goal": "", "budget": {}}, {"goal": "x", "budget": {"usd": -1, "backtests": 0, "hours": 1}}):
         bench.ask("POST", "/api/agent/tasks", json=body)
