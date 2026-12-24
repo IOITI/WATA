@@ -295,7 +295,7 @@ Python runs as it did. So:
   delete. A salt made again is for its owner alone.
 - `watadeploy`: a moment written with a fraction keeps its offset from UTC, and a console put back has the language of its
   backtests back even when its pin was there and empty.
-- No name, id or day takes a line break after it any more, wherever one is asked for.
+- No name, id, day or password takes a line break after it any more, wherever one is asked for.
 
 ## Known limits, in both languages
 

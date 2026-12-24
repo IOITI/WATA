@@ -49,9 +49,12 @@ def a_day_said(draw) -> str:
 
 @answers(PACKAGE, "days", count=300)
 def days(draw, count):
+    """What is written after a day of eight figures is passed over by 3.12, and refused by the image's (``odd_days``)."""
     for _ in range(count):
         text = spoilt(draw, a_day_said(draw))
-        yield {"text": text, **judged(date.fromisoformat, text)}
+        given = judged(date.fromisoformat, text)
+        if "want" not in given or re.fullmatch(r"\d{4}(-\d\d-|\d\d)\d\d|\d{4}-?W\d\d(-?\d)?", text):
+            yield {"text": text, **given}
 
 
 @answers(PACKAGE, "moments", count=500)

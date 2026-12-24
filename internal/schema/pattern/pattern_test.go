@@ -142,3 +142,14 @@ func TestExpressionsTooDeepAreRefused(t *testing.T) {
 		t.Errorf("5000 groups in one another: %v", err)
 	}
 }
+
+// A group's number that no expression can have is refused where it is read, before what follows is.
+func TestAGroupsNumberTooLargeIsRefusedAtOnce(t *testing.T) {
+	for _, number := range []string{"1073741823", "0099999999999999999999"} {
+		_, err := Read("(?(" + number + ")a)a{1,4294967295}")
+		var invalid *Invalid
+		if !errors.As(err, &invalid) || invalid.Kind != "PatternError" || invalid.Error() != "invalid group reference "+strings.TrimLeft(number, "0") {
+			t.Errorf("%s: %v", number, err)
+		}
+	}
+}

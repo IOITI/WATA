@@ -72,7 +72,8 @@ const (
 	endless      = 1<<32 - 1 // the count of a repeat that has none, and Python's largest
 	widestBehind = 1<<32 - 1
 	unbounded    = 1 << 40
-	deepest      = 480 // groups in one another, where Python's own recursion ends
+	mostGroups   = 1<<30 - 1 // from which a group's number is none, whatever follows
+	deepest      = 480       // groups in one another, where Python's own recursion ends
 )
 
 func times(n, count int) int {
@@ -727,8 +728,11 @@ func (r *reader) condition(f flags) node {
 		if number, err = strconv.Atoi(asked); err != nil {
 			number = unbounded
 		}
-		if number == 0 {
+		switch {
+		case number == 0:
 			r.fail("bad group number")
+		case number >= mostGroups:
+			r.fail("invalid group reference " + strings.TrimLeft(asked, "0"))
 		}
 		r.largest = max(r.largest, number)
 	} else {

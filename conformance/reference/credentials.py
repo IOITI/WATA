@@ -120,6 +120,8 @@ def checked(draw, count):
             yield {**case, "error": answer["error"].removeprefix("ValueError: ")}
             continue
         value = answer["want"]
+        if any(str(part).endswith("\n") for part in value.values()):
+            continue  # Python takes a line break after a password, and the Go does not (its own test)
         yield {**case, "value": json.dumps(value), "fingerprint": credentials.fingerprint(name, value), "public": json.dumps(credentials.public_of(name, value))}
 
 

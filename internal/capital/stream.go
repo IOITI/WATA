@@ -146,7 +146,7 @@ func (s *Stream) open(ctx context.Context, address string) (*websocket.Conn, err
 		GetConn: func(string) { connected.Store(false) }, // that of an address it is sent to
 		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
 	})
-	conn, answer, err := websocket.Dial(opening, address, &websocket.DialOptions{
+	conn, answer, err := websocket.Dial(opening, address, &websocket.DialOptions{ //nolint:bodyclose // the library closes it
 		HTTPClient: s.http, HTTPHeader: http.Header{"User-Agent": {"Python/3.14 websockets/16.1.1"}},
 	})
 	if err != nil {

@@ -238,7 +238,7 @@ class Drawn:
         if not self.stores.stored() and what in ("update_rule", "set_mode_rule", "delete_rule") and draw.random() < 0.9:
             what = "create_rule"
         name, description = often(NAMES, WRONG_NAMES), draw.choice(("", " What it does: é ", "d" * 500, "d" * 501 if draw.random() < 0.1 else "d"))
-        source = pine_source(draw, self.libraries.pop() if self.libraries else None) if draw.random() < 0.96 else a_source(draw)
+        source = pine_source(draw, self.libraries.pop() if self.libraries else None) if draw.random() < 0.96 else a_source(draw).replace("\r", "")  # its line ends: the Go's test
         who = draw.choice((None, None, "claude", "agent:1"))
         if what == "create":
             return what, {"name": name, "source": source, "description": description, "made_by": who, "written_by": draw.choice((None, None, "claude"))}

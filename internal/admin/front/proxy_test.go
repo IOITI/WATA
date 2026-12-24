@@ -97,6 +97,7 @@ func TestAnAnswerComesAsItWasGiven(t *testing.T) {
 		_, _ = w.Write(zipped.Bytes())
 	}, nil)
 	got := said(t, server, "GET / HTTP/1.1\r\nHost: a\r\n\r\n")
+	defer func() { _ = got.Body.Close() }()
 	body, _ := io.ReadAll(got.Body)
 	if got.StatusCode != http.StatusTeapot || !bytes.Equal(body, zipped.Bytes()) {
 		t.Errorf("%d, %d bytes", got.StatusCode, len(body))

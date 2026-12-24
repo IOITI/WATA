@@ -92,7 +92,7 @@ func dial(ctx context.Context, through dialer, environment saxo.Environment, tok
 	http1.SetHTTP1(true) // the only one a WebSocket opens over
 	within, cancel := context.WithTimeout(ctx, openWithin)
 	defer cancel()
-	socket, response, err := websocket.Dial(within, address, &websocket.DialOptions{
+	socket, response, err := websocket.Dial(within, address, &websocket.DialOptions{ //nolint:bodyclose // the library closes it
 		// Straight to Saxo: no proxy is looked for.
 		HTTPClient: &http.Client{Transport: &http.Transport{DialContext: through, Protocols: http1, DisableKeepAlives: true, DisableCompression: true}},
 		HTTPHeader: http.Header{"User-Agent": {"Python/3.14 websockets/16.1.1"}},
