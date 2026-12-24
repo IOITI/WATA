@@ -194,6 +194,12 @@ class Docker:
                 return json.dumps([image], indent=4)
             case ["run", "--rm", "-i", "--network", "none", "--entrypoint", "python", image, "-", "--root", "/app"]:
                 return json.dumps(self.known["manifests"][self.image(image)["Id"]])
+            case ["run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl", image, "--help"]:
+                if image in self.known.get("no watactl", []):
+                    raise Refused(f'exec: "/app/bin/watactl": stat /app/bin/watactl: no such file or directory')
+                if self.image(image) is None:
+                    raise Refused(f"Error response from daemon: No such image: {image}")
+                return "usage: watactl check-config [config.json]\n"
             case ["run", "--rm", "--network", "none", "-v", config, "--entrypoint", entry, image, *more]:
                 return self._on_config(config, image, entry, more)
             case ["exec", name, *more]:
@@ -289,7 +295,7 @@ class Docker:
         if words[:2] == ["-m", "src.release.check"]:
             if reference in self.known["fails"]:
                 raise Refused("Error: a service does not load\nAnd another line", "3 checks passed\n")
-            return f"{reference}: every check passed\n" if len(words) == 2 else f"{reference}: Go is used by {' '.join(words[3:])}\n"
+            return f"{reference}: every check passed\n" if len(words) == 2 else f"{reference}: Go is used: {' '.join(words[2:])}\n"
         in_go = [entry, *words] == ["/app/bin/watactl", "check-config", "/app/etc/config.json"]
         assert in_go or entry == "python" and words[0] == "-c" and "ConfigurationManager(" in words[1]
         why = self.known["refuses"].get(f"{reference} {'go' if in_go else 'python'}")

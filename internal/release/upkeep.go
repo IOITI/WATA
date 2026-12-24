@@ -88,7 +88,11 @@ func (h *host) checkImage(ctx context.Context, version string) (bool, error) {
 			inGo = append(inGo, one.container)
 		}
 	}
-	a, err := h.docker.check(ctx, version, inGo)
+	pinned, err := readPins(h.at.pins())
+	if err != nil {
+		return false, err
+	}
+	a, err := h.docker.check(ctx, version, inGo, pinned.language(backtestsName) != deploy.Python)
 	if err != nil {
 		return false, err
 	}

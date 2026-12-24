@@ -215,6 +215,16 @@ func (h *host) rewrite(ctx context.Context, n news) (*pyjson.Object, error) {
 			return nil, err
 		}
 	}
+	// Said only once it is not Python, as the file was before there was a choice.
+	pinned, err := readPins(h.at.pins())
+	if err != nil {
+		return nil, err
+	}
+	if pinned.tools() == deploy.Go {
+		status.Set("tools", deploy.Go)
+	} else {
+		status.Delete("tools")
+	}
 	status.Set("at", utcNow())
 	return status, write(h.at.status(), pyjson.MustMarshal(status, pyjson.Style{Indent: 1, SortKeys: true}))
 }

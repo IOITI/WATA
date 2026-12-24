@@ -79,6 +79,13 @@ ONLY_COMPARED = "/backtests/_go/"
 # What makes the admin's backtests and studies has a language of its own, and a third one: the Python's, each made again by
 # the Go. It is the admin's container that reads it as it starts.
 BACKTESTS_NAME, BACKTESTS_CONTAINER, BOTH = "backtests", "admin1", "both"
+# The server's own commands (the wrappers of install_package.sh) have a language too, which no container holds: a pin
+# alone, WATA_RUNTIME_TOOLS, that each wrapper reads at each call. It recreates nothing.
+TOOLS_NAME = "tools"
+# What must run on the server, from the newest release, before the commands are put in Go, and how long one may take to
+# answer --help; then the image's watactl, whose container takes longer to start.
+TOOL_PROGRAMS = ("watadeploy", "watadisk", "watactl")
+TOOL_SECONDS = 10
 # What the AI agent takes up again after a restart (src/admin/agent/transcript.py).
 AGENT_UNDER_WAY = ("queued", "running", "waiting")
 # The queues a service consumes once at work (src/admin/services.py).
@@ -428,6 +435,15 @@ class Docker:
             raise DeployError(f"docker {' '.join(arguments[:3])} failed: {said[-1] if said else done.returncode}")
         return done
 
+    def runs_watactl(self, image: str) -> bool:
+        """Whether an image holds a watactl that runs."""
+        try:
+            done = self.call(["run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl",
+                              image, "--help"], check=False)
+        except DeployError:
+            return False
+        return done.returncode == 0
+
     def project(self) -> str:
         return read_env(self._layout.env).get("COMPOSE_PROJECT_NAME") or "deploy"
 
@@ -544,14 +560,17 @@ class Docker:
         return False, (last.removeprefix("REFUSED ") if last.startswith("REFUSED ") else
                        f"could not be checked (exit code {done.returncode})")[:300]
 
-    def check_image(self, version: str, go_used: list[str] | None = None) -> subprocess.CompletedProcess:
+    def check_image(self, version: str, go_used: list[str] | None = None,
+                    backtests_in_go: bool = False) -> subprocess.CompletedProcess:
         """
         src/release/check.py in a release's image, on config.json as it is, without network; ``go_used``: the
-        containers that run Go here, for which what is wrong with the Go refuses the release instead of being said.
+        containers that run Go here, for which what is wrong with the Go refuses the release instead of being said;
+        ``backtests_in_go``: the admin makes its backtests in Go, which its Pine runner must then run.
         """
         return self.call(["run", "--rm", "--network", "none", "-v", f"{self._layout.config}:/app/etc/config.json:ro",
                           "--entrypoint", "python", f"{WATA_IMAGE}:{version}", "-m", "src.release.check",
-                          *(["--go-used", *go_used] if go_used else [])], check=False, timeout=900)
+                          *(["--go-used", *go_used] if go_used else []),
+                          *(["--backtests-in-go"] if backtests_in_go else [])], check=False, timeout=900)
 
 
 @dataclass
@@ -1184,8 +1203,11 @@ class Host:
         things changed at once could not be told apart. The way back to Python never waits for that: it is made on the
         image the container runs.
 
-        ``backtests`` in the place of a container is what the admin makes its backtests and studies with.
+        ``backtests`` in the place of a container is what the admin makes its backtests and studies with, ``tools``
+        the server's own commands.
         """
+        if container == TOOLS_NAME:
+            return self._tools(language, force=force, by=by)
         if container == BACKTESTS_NAME:
             return self._backtests(language, force=force, by=by, dump=dump)
         if container not in manifests.CONTAINERS:
@@ -1253,6 +1275,59 @@ class Host:
     def backtests_language(self) -> str:
         """What the admin makes its backtests and studies in."""
         return read_pins(self.layout.pins).get(runtime_variable(BACKTESTS_NAME), PYTHON)
+
+    def _tools(self, language: str, *, force: bool, by: str) -> dict:
+        """
+        The server's own commands in ``language`` from their next call: a pin, and nothing recreated, so no guard
+        and no dump. To Go, only once the newest release's programs run here; ``force`` passes over none of that.
+        The way back asks nothing of the Go, nor of Docker.
+        """
+        if language not in RUNTIMES:
+            raise DeployError(f"Not a language of the server's commands: {language} ({' or '.join(RUNTIMES)})")
+        with self.locked():
+            before = self.tools_language()
+            if language == before:
+                self._out(f"The server's commands are in {language} already")
+                return {"steps": []}
+            newest = self.layout.newest()
+            image = f"{WATA_IMAGE}:{newest}"
+            if language == GO:
+                self._require_tools(newest, image)
+            back = f" (back: WATA_TOOLS={PYTHON} watadeploy runtime {TOOLS_NAME} {PYTHON})" if language == GO else ""
+            step = Move(container=TOOLS_NAME, role=TOOLS_NAME, before=image, after=image, state=READY,
+                        detail=f"the server's commands are in {LANGUAGES[language]} from their next call{back}",
+                        runtime_before=before, runtime_after=language)
+            pins = read_pins(self.layout.pins)
+            if language == GO:
+                pins[runtime_variable(TOOLS_NAME)] = GO
+            else:
+                pins.pop(runtime_variable(TOOLS_NAME), None)
+            write_pins(self.layout.pins, pins)
+            now = utc_now()
+            record = {"id": os.urandom(8).hex(), "kind": "runtime", "by": by, "force": force, "version": newest,
+                      "request": None, "started_at": now, "steps": [step.as_dict()], "done": True, "finished_at": now}
+            self._history(record)
+            self.write_status(applying=None, last=record)
+        return record
+
+    def _require_tools(self, newest: str, image: str) -> None:
+        for name in TOOL_PROGRAMS:
+            path = os.path.join(self.layout.base, newest, "bin", name)
+            if not os.path.isfile(path) or not os.access(path, os.X_OK):
+                raise DeployError(f"{path} is not there, or may not be run: the server's commands stay in Python")
+            try:
+                code = subprocess.run([path, "--help"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL, timeout=TOOL_SECONDS, check=False).returncode
+            except (OSError, subprocess.SubprocessError):
+                code = None
+            if code != 0:
+                raise DeployError(f"{path} --help does not run here: the server's commands stay in Python")
+        if not self.docker.runs_watactl(image):
+            raise DeployError(f"{image} holds no watactl that runs: the server's commands stay in Python")
+
+    def tools_language(self) -> str:
+        """What the server's commands are in, as their wrappers read it: Python unless the pin says Go."""
+        return GO if read_pins(self.layout.pins).get(runtime_variable(TOOLS_NAME)) == GO else PYTHON
 
     def _waits(self, facts: Facts, found: Container) -> bool:
         """Whether the newest release changes what a container runs, in the language it runs."""
@@ -1575,6 +1650,11 @@ class Host:
             status["cleanup"] = cleanup
             # What is left, so that the page offers no folder that is gone.
             status.update(self.releases_said())
+        # Said only once it is not Python, as the file was before there was a choice.
+        if self.tools_language() == GO:
+            status["tools"] = GO
+        else:
+            status.pop("tools", None)
         status["at"] = utc_now()
         _write_atomically(self.layout.status, json.dumps(status, sort_keys=True, indent=1))
         return status
@@ -1616,7 +1696,7 @@ class Host:
         pins = read_pins(self.layout.pins)
         go_used = [name for name, language in self.runtimes().items()
                    if GO in (language, pins.get(runtime_variable(name), PYTHON))]
-        done = self.docker.check_image(version, go_used)
+        done = self.docker.check_image(version, go_used, backtests_in_go=self.backtests_language() != PYTHON)
         for line in (done.stdout + done.stderr).splitlines():
             self._out(line)
         return 0 if done.returncode == 0 else 1

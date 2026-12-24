@@ -75,3 +75,28 @@ def test_an_image_built_without_go_says_so(tmp_path):
     lines, failed = checked(tmp_path)
     assert failed == [] and lines[0].startswith("note ") and "bin/manifest.json: FileNotFoundError" in lines[0]
     assert len(checked(tmp_path, ["trader1"])[1]) == 1
+
+
+@pytest.mark.parametrize("go_used, backtests_in_go, refuses", [
+    (None, False, False), (["trader1"], False, False), (["trader1", "ta_engine1"], False, True), (None, True, True),
+])
+def test_the_runner_run_through_the_go_refuses_the_image_once_the_go_runs_it(image, go_used, backtests_in_go, refuses):
+    for body in ("#!/bin/bash\necho 'The Pine runner does not work here: no' >&2\nexit 1\n", None):
+        root = image()
+        if body is None:
+            (root / "bin" / "watactl").unlink()
+        else:
+            (root / "bin" / "watactl").write_text(body)
+        lines = []
+        checks = Checks(str(root), "config.json", out=lines.append, go_used=go_used, backtests_in_go=backtests_in_go)
+        checks.go_runner()
+        assert checks.failed == (["the Pine runner runs through the Go, confined"] if refuses else [])
+        assert lines[0].startswith("FAILED " if refuses else "note ") and "through the Go" in lines[0]
+
+
+def test_the_runner_run_through_the_go_says_that_it_ran(image):
+    root = image()
+    (root / "bin" / "watactl").write_text('#!/bin/bash\n[ "$1" = ta-runner ] && echo "{}"\n')
+    lines = []
+    Checks(str(root), "config.json", out=lines.append, backtests_in_go=True).go_runner()
+    assert lines == ["ok      the Pine runner runs through the Go, confined: {}"]

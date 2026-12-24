@@ -204,6 +204,7 @@ func (h *host) sayLanguages(ctx context.Context) error {
 		return err
 	}
 	h.say(backtestsName + ": " + pinned.language(backtestsName))
+	h.say(toolsName + ": " + pinned.tools())
 	return nil
 }
 

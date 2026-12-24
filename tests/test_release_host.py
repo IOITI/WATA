@@ -130,6 +130,7 @@ class FakeDocker:
     """What Host asks of Docker, kept in memory."""
 
     def __init__(self, layout: Layout, clock: Clock):
+        self.no_watactl = set()
         self.layout = layout
         self.clock = clock
         self.images = {f"wata-base:{NEW}": {"Id": NEW_ID, "Config": {"Env": ["A=1"], "Cmd": ["start"]}},
@@ -257,6 +258,10 @@ class FakeDocker:
         if self.refuse_prune:
             raise DeployError("docker builder prune failed: permission denied")
         return self.pruned["build_cache"]
+
+    def runs_watactl(self, image):
+        self.calls.append(("runs_watactl", image))
+        return image not in self.no_watactl
 
     def check_config(self, image, runtime="python"):
         self.calls.append(("check_config", image, runtime))
@@ -1033,7 +1038,7 @@ def test_the_backtests_have_a_language_of_their_own_which_the_admin_reads_as_it_
     assert read_pins(host.layout.pins) == {**before, "WATA_RUNTIME_BACKTESTS": "both"}
     assert outcome_said(host.history()[-1]).splitlines()[0] == (
         f"🚀 WATA: the backtests moved from Python to Python and Go, on {OLD}, by watadeploy")
-    assert cli.main(["runtime"], host=host) == 0 and out[-1] == "backtests: both"
+    assert cli.main(["runtime"], host=host) == 0 and out[-2:] == ["backtests: both", "tools: python"]
 
     assert host.runtime("backtests", "both") == {"steps": []} and recreated(docker) == ["admin1"]
     # An apply leaves it, and so does a rollback.
@@ -1304,6 +1309,11 @@ def test_the_real_docker_commands_are_the_ones_meant(tmp_path):
     assert seen[-1][0][-2:] == ["-m", "src.release.check"]
     docker.check_image("0.59.1", ["trader1", "admin1"])
     assert seen[-1][0][-5:] == ["-m", "src.release.check", "--go-used", "trader1", "admin1"]
+    docker.check_image("0.59.1", backtests_in_go=True)
+    assert seen[-1][0][-3:] == ["-m", "src.release.check", "--backtests-in-go"]
+    assert docker.runs_watactl("wata-base:0.59.1")
+    assert seen[-1][0] == ["docker", "run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl",
+                           "wata-base:0.59.1", "--help"]
     assert docker.processes("admin1") == ["python -u /app/src/admin/__init__.py", "python -u -m src.backtest.run --run x"]
 
 
@@ -1314,3 +1324,52 @@ def test_watadeploy_says_the_plan_and_fails_on_a_container_that_did_not_come_bac
     docker.crash.add(NEW_ID)
     assert cli.main(["apply", "--services", "admin1"], host=host) == 3
     assert cli.main(["apply", "--services", "nobody1"], host=host) == 1
+
+
+def programs(host, version=NEW, **bodies):
+    """The newest release's programs for the server itself, each one that answers unless said otherwise."""
+    folder = pathlib.Path(host.layout.base) / version / "bin"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in ("watadeploy", "watadisk", "watactl"):
+        body = bodies.get(name, "#!/bin/sh\nexit 0\n")
+        if body is not None:
+            (folder / name).write_text(body)
+            (folder / name).chmod(0o755)
+    return folder
+
+
+def test_the_servers_commands_are_put_in_go_by_a_pin_alone(server, capsys):
+    host, docker, _, lines = server
+    programs(host)
+    assert cli.main(["runtime"], host=host) == 0 and lines[-1] == "tools: python"
+    record = host.runtime("tools", "go")
+    step, = record["steps"]
+    assert record["kind"] == "runtime" and step["state"] == READY
+    assert (step["runtime_before"], step["runtime_after"]) == ("python", "go")
+    assert "WATA_TOOLS=python watadeploy runtime tools python" in step["detail"]
+    assert read_pins(host.layout.pins)["WATA_RUNTIME_TOOLS"] == "go" and recreated(docker) == []
+    assert host.read_status()["tools"] == "go" and host.history()[-1] == record
+    assert host.runtime("tools", "go") == {"steps": []}
+    assert cli.main(["runtime", "tools", "python"], host=host) == 0
+    assert "WATA_RUNTIME_TOOLS" not in read_pins(host.layout.pins) and "tools" not in host.read_status()
+
+
+@pytest.mark.parametrize("name, body", [
+    ("watadeploy", None), ("watadisk", "#!/bin/sh\nexit 2\n"), ("watactl", "not a program\n"),
+])
+def test_the_servers_commands_stay_in_python_while_a_program_does_not_run(server, capsys, name, body):
+    host, docker, _, _ = server
+    programs(host, **{name: body})
+    assert cli.main(["runtime", "tools", "go", "--force"], host=host) == 1
+    assert f"bin/{name}" in capsys.readouterr().err and host.tools_language() == "python" and host.history() == []
+
+
+def test_the_servers_commands_stay_in_python_on_an_image_without_watactl(server):
+    host, docker, _, _ = server
+    programs(host)
+    docker.no_watactl.add(f"wata-base:{NEW}")
+    with pytest.raises(DeployError, match="holds no watactl"):
+        host.runtime("tools", "go")
+    with pytest.raises(DeployError, match="Not a language of the server's commands"):
+        host.runtime("tools", "both")
+    assert host.tools_language() == "python"

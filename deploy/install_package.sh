@@ -189,15 +189,75 @@ deploy bootstrap > /dev/null
 # Create command wrappers
 echo "Creating command wrappers..."
 
+# Which language the commands below run in, one function for all of them (docs/go-port/README.md). Written
+# before the wrappers that source it.
+mkdir -p /usr/local/lib/wata
+cat << 'EOF' > /usr/local/lib/wata/tools.sh
+# Sourced by WATA's commands (/usr/local/bin/wata*), with APP_BASE set. They run in Python unless the pin
+# WATA_RUNTIME_TOOLS of release/images.env says go (watadeploy runtime tools python|go); it is read at each call.
+# WATA_TOOLS=python|go before a command says it for that one command. The way back never depends on the Go:
+#     WATA_TOOLS=python watadeploy runtime tools python
+
+# Whether this command runs in Go: Python for anything but "go".
+wata_in_go() {
+    local said="${WATA_TOOLS:-}"
+    if [ -z "$said" ]; then
+        # The last line that names it counts, as watadeploy reads the file.
+        said="$(sed -n 's/^[[:space:]]*WATA_RUNTIME_TOOLS[[:space:]]*=[[:space:]]*//p' "$APP_BASE/release/images.env" 2>/dev/null \
+            | tail -n 1 | sed 's/[[:space:]]*$//')" || said=""
+    fi
+    [ "$said" = "go" ]
+}
+
+# wata_host <program> <words...>: the newest release's Go program, on the server itself. One that cannot be
+# started is said, never replaced by the Python's in silence.
+wata_host() {
+    local program="$VERSION_DIR/bin/$1" status=0
+    shift
+    if [ -f "$program" ] && [ -x "$program" ]; then
+        shopt -s execfail
+        exec "$program" "$@" || status=$?
+    else
+        status=127
+    fi
+    echo "Error: $program is not there or could not be started, and the server's commands are in Go." >&2
+    echo "Back to Python: WATA_TOOLS=python watadeploy runtime tools python (or WATA_TOOLS=python before one command)" >&2
+    exit "$status"
+}
+
+# wata_ctl <container> <words of watactl...>: the image's watactl, in a container of its own as the Python's commands.
+wata_ctl() {
+    local service="$1" status=0
+    shift
+    watatool "$service" /app/bin/watactl "$@" || status=$?
+    wata_ran_in_go "$status"
+}
+
+# Ends with what a command run in Go in a container ended with, saying the way back when it is not 0.
+wata_ran_in_go() {
+    if [ "$1" -ne 0 ]; then
+        echo "${0##*/} ran in Go (/app/bin/watactl) and ended with $1. The same in Python: WATA_TOOLS=python ${0##*/}" >&2
+    fi
+    exit "$1"
+}
+EOF
+chmod 644 /usr/local/lib/wata/tools.sh
+
 # The deploy itself (src/release/cli.py), from the newest release, on the server's own python3.
 cat << 'EOF' > /usr/local/bin/watadeploy
 #!/bin/bash
 set -euo pipefail
 # watadeploy status | plan | apply [--services a,b] [--force] | rollback [container...] | runtime [container go|python]
-#            | runtime backtests go|python|both | full | check-config | prune
+#            | runtime backtests go|python|both | runtime tools go|python | full | check-config | prune
+# In Python, or in Go (bin/watadeploy) after `watadeploy runtime tools go`. The way back never depends on the Go:
+#     WATA_TOOLS=python watadeploy runtime tools python
 APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 VERSION_DIR="$APP_BASE/$(cat "$APP_BASE/VERSION")"
 cd "$VERSION_DIR"
+if wata_in_go; then
+    wata_host watadeploy "$@"
+fi
 PYTHONPATH="$VERSION_DIR" exec python3 -m src.release.cli "$@"
 EOF
 chmod +x /usr/local/bin/watadeploy
@@ -208,8 +268,12 @@ cat << 'EOF' > /usr/local/bin/watadisk
 set -euo pipefail
 # watadisk now | show
 APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 VERSION_DIR="$APP_BASE/$(cat "$APP_BASE/VERSION")"
 cd "$VERSION_DIR"
+if wata_in_go; then
+    wata_host watadisk "$@"
+fi
 PYTHONPATH="$VERSION_DIR" exec python3 -m src.disk.collect "$@"
 EOF
 chmod +x /usr/local/bin/watadisk
@@ -300,7 +364,12 @@ chmod +x /usr/local/bin/watashadow
 cat << 'EOF' > /usr/local/bin/watasaxoauth
 #!/bin/bash
 set -euo pipefail
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 
+if wata_in_go; then
+    wata_ctl trader1 saxo-login
+fi
 exec watatool trader1 python -m src.saxo_authen.cli
 EOF
 chmod +x /usr/local/bin/watasaxoauth
@@ -309,11 +378,16 @@ chmod +x /usr/local/bin/watasaxoauth
 cat << 'EOF' > /usr/local/bin/watawebtoken
 #!/bin/bash
 set -euo pipefail
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 OPTIONS=""
 if [ "$#" -gt 0 ] && [ "$1" == "--new" ]; then
     OPTIONS="--new"
 fi
 
+if wata_in_go; then
+    wata_ctl web_server1 web-token $OPTIONS
+fi
 exec watatool web_server1 python -m src.web_server.cli $OPTIONS
 EOF
 chmod +x /usr/local/bin/watawebtoken
@@ -322,7 +396,12 @@ chmod +x /usr/local/bin/watawebtoken
 cat << 'EOF' > /usr/local/bin/wataadminpasswd
 #!/bin/bash
 set -euo pipefail
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 
+if wata_in_go; then
+    wata_ctl admin1 admin --set-password
+fi
 exec watatool admin1 python -m src.admin.cli --set-password
 EOF
 chmod +x /usr/local/bin/wataadminpasswd
@@ -331,11 +410,16 @@ chmod +x /usr/local/bin/wataadminpasswd
 cat << 'EOF' > /usr/local/bin/wataadmintotp
 #!/bin/bash
 set -euo pipefail
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 OPTIONS="--enable-totp"
 if [ "$#" -gt 0 ] && [ "$1" == "--disable" ]; then
     OPTIONS="--disable-totp"
 fi
 
+if wata_in_go; then
+    wata_ctl admin1 admin $OPTIONS
+fi
 exec watatool admin1 python -m src.admin.cli $OPTIONS
 EOF
 chmod +x /usr/local/bin/wataadmintotp
@@ -344,6 +428,8 @@ chmod +x /usr/local/bin/wataadmintotp
 cat << 'EOF' > /usr/local/bin/watamcptoken
 #!/bin/bash
 set -euo pipefail
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 # watamcptoken create claude-mac [--days 90]   a new token, printed once
 # watamcptoken list                            the tokens, never their value
 # watamcptoken revoke claude-mac               no longer opens the endpoint
@@ -351,6 +437,9 @@ if [ "$#" -eq 0 ]; then
     set -- list
 fi
 
+if wata_in_go; then
+    wata_ctl admin1 admin --mcp-token "$@"
+fi
 exec watatool admin1 python -m src.admin.cli --mcp-token "$@"
 EOF
 chmod +x /usr/local/bin/watamcptoken
@@ -364,11 +453,23 @@ set -euo pipefail
 # watavault migrate --purge-old   the old places cleared, once each credential has its row
 # watavault export-saxo           Saxo's login written back to its file, to go back to v0.43
 APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
 if [ "${1:-}" == "export-saxo" ]; then
     # In a container of the trader's: it can open Saxo's login, vault_tools cannot.
+    if wata_in_go; then
+        wata_ctl trader1 vault export-saxo
+    fi
     exec watatool trader1 python -m src.vault export-saxo
 fi
 cd "$APP_BASE/$(cat "$APP_BASE/VERSION")/deploy"
+if wata_in_go; then
+    # The service's own entry point is Python's, and so is what it runs without a word.
+    [ "$#" -gt 0 ] || set -- migrate --dry-run
+    STATUS=0
+    docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" --profile tools run --rm \
+        --entrypoint /app/bin/watactl vault_tools vault "$@" || STATUS=$?
+    wata_ran_in_go "$STATUS"
+fi
 exec docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" --profile tools run --rm vault_tools "$@"
 EOF
 chmod +x /usr/local/bin/watavault
@@ -381,6 +482,14 @@ set -euo pipefail
 # wataprices probe --keywords "US Tech 100"        does Saxo price this instrument for the account?
 # wataprices tradable [--uic N] [--minutes 10]     the orders Saxo takes on the turbos, and its tradable price
 #                                                  beside the InfoPrice WATA reads (nothing is ordered)
+APP_BASE="/app/wata"
+. /usr/local/lib/wata/tools.sh
+if wata_in_go; then
+    case "${1:-}" in
+        probe | tradable) wata_ctl price_recorder1 prices "$@" ;;
+        *) wata_ctl price_recorder1 prices export "$@" ;;
+    esac
+fi
 if [ "$#" -gt 0 ] && [ "$1" == "probe" ]; then
     shift
     exec watatool price_recorder1 python -m src.price_recorder.probe "$@"
@@ -610,8 +719,9 @@ systemctl enable --now watadeploy-requests.path watadeploy-config.path watadisk.
 # A first sample now, so that the admin has one before the hour.
 systemctl start --no-block watadisk.service || echo "WARNING: the disk's first sample could not be started." >&2
 
-# Older releases' folders and images, keeping the newest three and every one a container still names.
-watadeploy prune || echo "WARNING: the older releases could not all be removed (watadeploy prune)." >&2
+# Older releases' folders and images, keeping the newest three and every one a container still names. In Python,
+# as all an install runs: it must not depend on what it installs.
+WATA_TOOLS=python watadeploy prune || echo "WARNING: the older releases could not all be removed (watadeploy prune)." >&2
 
 
 echo ""

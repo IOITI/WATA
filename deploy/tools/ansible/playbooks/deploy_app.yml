@@ -73,6 +73,9 @@
         state: absent
 
     - name: Say what the release changes, container by container
+      # In Python whatever the server's commands are in: a deploy must not depend on what it installs.
+      environment:
+        WATA_TOOLS: python
       command: /usr/local/bin/watadeploy plan
       register: plan_out
       changed_when: false
@@ -81,6 +84,9 @@
 
     # Exit code 3: a container did not come back (put back on its image of before) or was not seen at work.
     - name: Apply what may go now
+      # In Python whatever the server's commands are in: a deploy must not depend on what it installs.
+      environment:
+        WATA_TOOLS: python
       command: >-
         /usr/local/bin/watadeploy apply --by playbook
         {{ '--services ' + services if services else '' }}
@@ -94,6 +100,9 @@
       when: apply_out is not skipped
 
     - name: Stop every container and start it again, on the newest release
+      # In Python whatever the server's commands are in: a deploy must not depend on what it installs.
+      environment:
+        WATA_TOOLS: python
       command: /usr/local/bin/watadeploy full {{ '--force' if (force | bool) else '' }}
       register: full_out
       when: full | bool
