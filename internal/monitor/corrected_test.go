@@ -263,6 +263,13 @@ func TestAPositionTheTraderIsSellingIsLeftToIt(t *testing.T) {
 		between := &shared{}
 		between.times.Store(2)
 		d.m.sales.Between = between
+		answer, looks := d.floor.Answer, atomic.Int64{}
+		d.floor.Answer = func(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error) {
+			if kind == "orders" {
+				looks.Add(1)
+			}
+			return answer(ctx, kind, path, asked)
+		}
 		d.bid("5001", 4)
 		d.told(t.Context())
 		for range 3 {
@@ -277,6 +284,9 @@ func TestAPositionTheTraderIsSellingIsLeftToIt(t *testing.T) {
 		time.Sleep(10 * time.Second)
 		if len(d.ordered()) != 1 || between.given.Load() != 3 {
 			t.Errorf("once it is still there: %d orders, given back %d times", len(d.ordered()), between.given.Load())
+		}
+		if looks.Load() != 2 { // the trader's sale may be at work: none is sent beside it
+			t.Errorf("Saxo is asked %d times for the orders at work", looks.Load())
 		}
 	})
 }

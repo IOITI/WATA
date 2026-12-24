@@ -20,6 +20,11 @@ const (
 	claimsRest  = 5 * time.Second
 	// givenWithin is how long a claim has to be given back.
 	givenWithin = time.Second
+	// othersMost is how long another service may have a position that this one goes on asking for: a sale and its record take a
+	// few seconds, and a service that hangs keeps no position from being sold. Asked for again after othersRest, it is asked
+	// for anew.
+	othersMost = 20 * time.Second
+	othersRest = 5 * time.Second
 )
 
 // Claims keep two services from selling one position at the same moment. Each takes the position before it sends its order,
@@ -35,7 +40,22 @@ type Claims struct {
 	turn      chan struct{} // held by the one that uses what follows
 	line      *pgx.Conn
 	held      map[string]bool
+	others    waits
 	restUntil time.Time
+}
+
+// waits are the positions that another service had when they were asked for: since when, and when last.
+type waits map[string]struct{ since, last time.Time }
+
+// tooLong notes that a position was asked for in vain, and says whether it has been for too long.
+func (w waits) tooLong(positionID string, now time.Time) bool {
+	one := w[positionID]
+	if now.Sub(one.last) > othersRest {
+		one.since = now
+	}
+	one.last = now
+	w[positionID] = one
+	return now.Sub(one.since) >= othersMost
 }
 
 // Claims makes a service's. The connection is opened at once, beside, so that the first sale finds it.
@@ -47,7 +67,7 @@ func (db *DB) Claims() *Claims {
 	}
 	c := &Claims{
 		connect: func(ctx context.Context) (*pgx.Conn, error) { return pgx.ConnectConfig(ctx, settings) },
-		log:     db.log, turn: make(chan struct{}, 1), held: map[string]bool{},
+		log:     db.log, turn: make(chan struct{}, 1), held: map[string]bool{}, others: waits{},
 	}
 	c.turn <- struct{}{}
 	go func() {
@@ -79,7 +99,7 @@ func (c *Claims) open(ctx context.Context) (err error) {
 	return err
 }
 
-// Take claims a position. It says no when another service has it, and only then.
+// Take claims a position. It says no when another service has it, and only then: not for longer than such a sale takes.
 func (c *Claims) Take(ctx context.Context, positionID string) (mine bool) {
 	ctx, cancel := context.WithTimeout(ctx, claimWithin)
 	defer cancel()
@@ -99,7 +119,15 @@ func (c *Claims) Take(ctx context.Context, positionID string) (mine bool) {
 		c.log.Warn(fmt.Sprintf("Could not claim position %s among the services: %s. It is sold without.", positionID, inWords(ctx, err)))
 		return true
 	}
-	return mine
+	if mine {
+		delete(c.others, positionID)
+		return true
+	}
+	if !c.others.tooLong(positionID, time.Now()) {
+		return false
+	}
+	c.log.Warn(fmt.Sprintf("Another service has had position %s for over %d s. It is sold without its claim.", positionID, int(othersMost.Seconds())))
+	return true
 }
 
 func (c *Claims) take(ctx context.Context, positionID string) (mine bool, err error) {
@@ -120,16 +148,14 @@ func (c *Claims) take(ctx context.Context, positionID string) (mine bool, err er
 // Give gives a position back, beside: nothing waits for it. One that was not taken is nothing to give.
 func (c *Claims) Give(positionID string) {
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), givenWithin)
-		defer cancel()
-		if !c.begin(ctx) {
-			return
-		}
+		c.turn <- struct{}{} // whoever has it is held to a time: one never given back would keep the others from selling
 		defer c.done()
 		if !c.held[positionID] {
 			return
 		}
 		delete(c.held, positionID)
+		ctx, cancel := context.WithTimeout(context.Background(), givenWithin)
+		defer cancel()
 		if _, err := c.line.Exec(ctx, "SELECT pg_advisory_unlock($1::int, hashtext($2::text))", saleClaims, positionID); err != nil {
 			c.hangUp()
 		}

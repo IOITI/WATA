@@ -51,6 +51,41 @@ func TestAPositionIsClaimedByOneServiceAtATime(t *testing.T) {
 	takes(monitor, "5001", true, "one whose service has ended")
 }
 
+// A service that hangs with a position keeps it from being sold for so long, and no longer.
+func TestAPositionIsNotLeftForLongToAnotherService(t *testing.T) {
+	database := postgrestest.New(t)
+	open := func() *postgres.Claims {
+		db, err := postgres.Open(database.Address(), postgres.Options{Max: 2}, slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(db.Close)
+		claims := db.Claims()
+		t.Cleanup(claims.Close)
+		return claims
+	}
+	hung, monitor := open(), open()
+	for range 40 { // its connection may still be opening
+		if hung.Take(t.Context(), "5001"); !monitor.Take(t.Context(), "5001") {
+			break
+		}
+		monitor.Give("5001")
+		time.Sleep(25 * time.Millisecond)
+	}
+	for _, had := range []struct {
+		long time.Duration
+		mine bool
+	}{{0, false}, {15 * time.Second, false}, {5 * time.Second, true}, {0, true}} {
+		monitor.HadBefore("5001", had.long)
+		if mine := monitor.Take(t.Context(), "5001"); mine != had.mine {
+			t.Fatalf("after %s more: taken %t", had.long, mine)
+		}
+	}
+	if monitor.Take(t.Context(), "5002") != true || hung.Take(t.Context(), "5002") {
+		t.Error("another position is not claimed as before")
+	}
+}
+
 // While the database does not answer, each service sells as if it were alone, and is not held back.
 func TestAClaimHoldsNoSaleBackWhileTheDatabaseIsAway(t *testing.T) {
 	db, err := postgres.Open("postgresql://nobody@192.0.2.1:5432/none", postgres.Options{Max: 1}, slog.New(slog.DiscardHandler)) // an address that never answers

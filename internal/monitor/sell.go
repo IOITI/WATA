@@ -195,7 +195,7 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	case errors.Is(err, broker.ErrElsewhere): // the trader sells it: it is looked at again shortly, sold or not
 		m.sales.Release(one.id)
 		m.log.Info(fmt.Sprintf("Position %s is being sold by another service.", one.id))
-		one.nextAt = now + elsewhereFor
+		one.nextAt, one.urgent = now+elsewhereFor, false // its order may be at work by then: it is looked for first
 		return nil
 	case err != nil:
 		m.sales.Release(one.id)
