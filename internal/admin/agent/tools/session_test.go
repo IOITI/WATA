@@ -483,3 +483,12 @@ func TestPastARequestsPicturesATableIsAskedAlone(t *testing.T) {
 		t.Error(answer, err)
 	}
 }
+
+// What the agent writes of a script is kept and shown: nothing shaped like a secret.
+func TestADescriptionHoldsNoSecret(t *testing.T) {
+	s := &Session{tools: &Tools{config: Config{Redact: new(logging.Secrets).Redact}}}
+	answer, err := s.describe(pyjson.Obj("script_id", "s", "how_it_works", "Authorization: Bearer abcdef0123456789abcdef"))
+	if err != nil || !answer.IsError {
+		t.Error(answer, err)
+	}
+}
