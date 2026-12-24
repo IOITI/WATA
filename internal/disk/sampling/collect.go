@@ -384,7 +384,8 @@ func folderSizes(root string) sizes {
 
 // namesIn are the entries of a folder, in the order the system gives them; what could be read of a folder that fails.
 func namesIn(folder string) []string {
-	opened, err := os.Open(folder) //nolint:gosec // a folder of the walk
+	// As a folder alone: a container that puts a pipe in its place would hold this run for good.
+	opened, err := os.OpenFile(folder, os.O_RDONLY|syscall.O_DIRECTORY, 0) //nolint:gosec // a folder of the walk
 	if err != nil {
 		return nil
 	}

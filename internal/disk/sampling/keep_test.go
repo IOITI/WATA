@@ -326,6 +326,23 @@ func TestTheWalkFollowsNoLinkAndADumpIsAPlainFile(t *testing.T) {
 	}
 }
 
+func TestAPipeInTheWalksWayHoldsNobody(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "logs")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan []string, 1)
+	go func() { done <- namesIn(path) }()
+	select {
+	case names := <-done:
+		if names != nil {
+			t.Error("a pipe holds", names)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("the walk waits for whoever writes to the pipe")
+	}
+}
+
 func TestWhatTurnedIntoAPipeAfterTheLookIsNotRead(t *testing.T) {
 	place := t.TempDir()
 	if err := syscall.Mkfifo(filepath.Join(place, "pipe"), 0o600); err != nil {

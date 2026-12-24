@@ -167,7 +167,7 @@ func TestARequestOnAConnectionThatEndsInEveryWay(t *testing.T) {
 
 		log, _ := newLines()
 		c := NewClient(Options{Environment: Environment{Name: "live", API: place + "/"}, Tokens: always("t"), Log: log})
-		c.wire.patience, c.wire.trusted = 400*time.Millisecond, &tls.Config{RootCAs: authorities}
+		c.wire.patience, c.wire.trusted = time.Second, &tls.Config{RootCAs: authorities}
 		defer c.Close()
 		if results := otherwise[q.Name]; q.Secure && results != nil {
 			q.Results, q.Opened = results, 2

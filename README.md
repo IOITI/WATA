@@ -363,6 +363,45 @@ each once the one before is at work again: one that does not stay up is put back
 rest waits. Its history is `/app/wata/release/history.jsonl`. Each time `config.json` changes, the server checks
 that every image in use still starts on it; one that would not is said on the System page and on Telegram.
 
+### From Python to Go, one service at a time
+
+A release carries every service twice: in Python (`src/`), which runs, and in Go (`cmd/`, `internal/`), which gives the
+same answers, faster and in less memory. Nothing moves to Go by itself: a container runs the language its pin names, and
+Python without one. `docs/go-port/README.md` says how the two are held to the same answers, and what to do in which order.
+
+1. **Beside the live one, five trading days.** The Go version works on the server beside the Python one, orders nothing,
+   sends nothing, and each day's differences are listed.
+2. **The switch**, after the close and with no position open: `watadeploy runtime trader1 go`. That container alone is
+   recreated, under the same guards as an apply, and is put back by itself when it does not stay up or is not seen at work.
+3. **Two trading days** before the next one. The way back is the same command with `python`, at any time.
+
+```bash
+watashadow setup                        # once: a user of the database that writes in no live table
+watashadow up trader position_monitor   # beside the live ones, from now on
+watashadow report --day 2027-01-14      # what the two did differently that day
+watashadow down                         # stopped, before the next install
+```
+
+| What moves | How it is tried first | The switch |
+|---|---|---|
+| Backtests and studies | `watadeploy runtime backtests both`: the Python's are shown, each is made again in Go and compared | `watadeploy runtime backtests go` |
+| Web server, watchlist manager, scheduler, price recorder, TA engine, trader, position monitor | `watashadow up <service>` | `watadeploy runtime <container> go` |
+| Capital.com feed | `watashadow replay`: the quotes it kept, made into bars again | `watadeploy runtime capital_feed1 go` |
+| Telegram, control service | nothing on the server: they cannot be doubled | the same, `telegram1` and `service_control1` |
+| Admin, its MCP endpoint and its AI agent | `watadeploy runtime admin1 both`: the Python answers, the Go is asked the same and compared | `watadeploy runtime admin1 go` |
+| The server's commands (`watadeploy`, `watadisk`, `watasaxoauth`, `watawebtoken`, `wataadminpasswd`, `wataadmintotp`, `watamcptoken`, `watavault`, `wataprices`) | `WATA_TOOLS=go` before one command, for that call alone | `watadeploy runtime tools go` |
+
+What the comparisons found, for the backtests, then for the admin's pages:
+
+```bash
+watatool admin1 python -m src.admin.go_beside --since 2027-01-04
+docker exec admin1 /app/bin/wata-admin --compared
+```
+
+A command that runs in Go and does not start is said, never replaced by the Python in silence. Whatever becomes of the
+Go, `WATA_TOOLS=python watadeploy runtime tools python` brings the server's commands back. A release is always installed
+by the Python.
+
 
 ### Docker Compose Setup
 
@@ -790,6 +829,8 @@ Before relying on it, ask what Capital.com gives the key, in a market's opening 
 docker exec capital_feed1 python -m src.capital_feed.probe --epic US100 --minutes 3
 docker exec capital_feed1 python -m src.capital_feed.probe --search "US Tech 100"
 ```
+
+Once the feed runs in Go, `/app/bin/wata-capital-feed probe` takes the place of `python -m src.capital_feed.probe`.
 
 It prints the instrument with its opening hours, the quotes per second and how late they arrive. Minute by minute, it sets the quotes received and the price changes counted beside Capital.com's volume of the same minute. Capital.com does not say what its volume counts: this says which of the two it matches, if either. In the feed's container it reads the login sealed for the feed; anywhere else, the three variables of the environment (`CAPITAL_API_KEY`, `CAPITAL_IDENTIFIER`, `CAPITAL_PASSWORD`) when they are exported.
 

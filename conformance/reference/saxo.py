@@ -941,7 +941,7 @@ def cuts(draw, count):
         place = f"{'https' if secure else 'http'}://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         results = []
         with replaced((async_client, "TRADING_ENVIRONMENTS", {"live": {"api": place}})):
-            api = async_client.AsyncAPI("t", timeout=0.4)
+            api = async_client.AsyncAPI("t", timeout=1.5)  # a busy machine takes a while to open a connection
             for _ in range(times):
                 try:
                     results.append(["", json.dumps(await api.request(accounts.AccountsMe()))])

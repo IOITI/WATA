@@ -11,8 +11,8 @@ of it.
     python -m conformance.ledger progress                 how far it is, container by container
 
 Its columns: the file; the containers whose code it is part of (as src/release/manifest.py reads them); its state (to do,
-part, done, skipped); the Go packages that hold it now, for a test the files of conformance/ that do too; the fingerprint of the Python it was ported from; a note (what is
-left of a part, why a file is skipped).
+part, done, skipped); the Go packages that hold it now, and for a test the files of conformance/ that do too; the
+fingerprint of the Python it was ported from; a note (what is left of a part, why a file is skipped).
 
 A fix goes in both languages: Python changed after it was ported is refused until its line says it again.
 """
