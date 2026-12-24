@@ -221,7 +221,8 @@ func (c *Checks) engineHistoryDays() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return live.Object().Get("history_days"), nil
+	// As a run's file would give it once read.
+	return pyjson.Unmarshal(pyjson.MustMarshal(live.Object().Get("history_days"), pyjson.Style{}))
 }
 
 // strategyOf says whether a configuration's run plays the rule's strategy.

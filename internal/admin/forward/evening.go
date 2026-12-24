@@ -370,7 +370,9 @@ func (c *Checks) championDays(days []any) *pyjson.Object {
 		}
 	}
 	found := &pyjson.Object{}
-	for _, row := range c.Runs.Paper(false).In("live").Objects("days") {
+	// The days are held as objects, not as what a file read back gives: Objects would see none.
+	rows, _ := c.Runs.Paper(false).In("live").Get("days").([]*pyjson.Object)
+	for _, row := range rows {
 		day, _ := row.Get("day").(string)
 		if _, flag := row.Get("day_percent").(bool); flag || !wanted[day] {
 			continue

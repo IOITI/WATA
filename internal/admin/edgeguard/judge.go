@@ -315,6 +315,15 @@ type judging struct {
 	rowsKnown bool
 }
 
+// asWritten are settings as a run's file would give them once read, to be set beside one that was.
+func asWritten(settings *pyjson.Object) *pyjson.Object {
+	read, err := pyjson.Unmarshal(pyjson.MustMarshal(settings, pyjson.Style{}))
+	if found, is := read.(*pyjson.Object); err == nil && is {
+		return found
+	}
+	return &pyjson.Object{}
+}
+
 func (w *Watch) judge(ctx context.Context) (*Judgements, error) {
 	config, err := w.config()
 	if err != nil {
@@ -327,7 +336,7 @@ func (w *Watch) judge(ctx context.Context) (*Judgements, error) {
 	if live, err := w.Runs.Live(nil); err != nil {
 		w.Log.Warn("Edge Watch could not read the live settings: " + err.Error())
 	} else {
-		with.live = live.Object()
+		with.live = asWritten(live.Object())
 	}
 	references := w.Runs.References()
 	loaded, err := w.Rules.Load()

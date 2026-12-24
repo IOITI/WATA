@@ -55,11 +55,10 @@ var order = []string{"signal_source", "saxo", "paused", "funds", "day_limits", "
 	"edge_guard", "release_window", "telegram"}
 
 func link(path string, whole bool) any {
-	found := catalog.Link(path, whole)
-	if found == nil {
-		return nil
+	if found := catalog.Link(path, whole); found != nil {
+		return found
 	}
-	return pyjson.Obj("config", found)
+	return nil
 }
 
 func to(href string) any { return pyjson.Obj("href", href) }
