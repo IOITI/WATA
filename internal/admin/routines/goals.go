@@ -25,4 +25,3 @@ const scoutGoal = `Scout LuxAlgo's Library for indicators worth testing on WATA.
 4. Backtest the most promising within the task's budget, as an experiment of the family luxalgo-scout, and judge it by the bar.
 5. Set a verdict on each indicator you judged (luxalgo:<slug>): negative when it cannot work on WATA or fails the bar, mixed when it deserves more days, positive only when it clears the bar. None on one you could not take whole: the next scout would leave it out for 60 days.
 6. End with task_done, and answer in eight lines at most: what you looked at, what you took, what its runs said, with links. Never propose to take a rule live.`
-

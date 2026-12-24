@@ -82,7 +82,9 @@ func (r *Routines) Keep(ctx context.Context) {
 	}
 }
 
-func underWay(status any) bool { return status == "queued" || status == "running" || status == "waiting" }
+func underWay(status any) bool {
+	return status == "queued" || status == "running" || status == "waiting"
+}
 
 func lastRun(routine *pyjson.Object) *pyjson.Object {
 	if runs := routine.List("runs"); len(runs) > 0 {
