@@ -262,17 +262,24 @@ func (c *Checker) Run(ctx context.Context) {
 }
 
 func (c *Checker) one(ctx context.Context, slug string) {
+	// It is said to be checked until the wait after it is over, as Python says it.
+	defer func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.checking = ""
+	}()
 	made, err := c.check(ctx, slug)
 	var said *Refusal
 	waits := errors.As(err, &said) || refuse.Is(err, refuse.NotPossible)
 	c.mu.Lock()
-	c.checking = ""
 	switch {
 	case err == nil && made:
 		c.done = append(c.done, c.now())
 	case waits:
 		// The studies busy or out of room, or LuxAlgo not answering: tried again later.
-		c.add(slug)
+		if !slices.Contains(c.queue, slug) {
+			c.queue = append(c.queue, slug)
+		}
 	}
 	c.mu.Unlock()
 	switch {
