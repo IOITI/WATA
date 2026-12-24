@@ -382,3 +382,20 @@ def test_forward_checks(bench):
         assert not found, found[:30]
     bench.get(base, own=own)
 
+
+
+def test_the_experiments_and_the_lock_box(bench):
+    """The journal after its forward checks: each experiment, the families, how the conclusions kept held on later days."""
+    page, box, own = "/api/research/experiments", "/api/research/lockbox", ("id", "check", "at", "started_at", "ended_at", "set_at")
+    bench.get(page, own=own)
+    for body, status in (({"end": "2027-01-05"}, 422), ({"start": "2027-01-10", "end": "2027-01-05"}, 422), ({"start": "soon"}, 422),
+                         ({"start": "2027-01-10", "end": "2027-01-20"}, 200), ({"start": "2027-01-10"}, 200)):
+        bench.ask("PUT", box, json=body, status=status, own=own)
+        bench.get(page, own=own)
+    kept = []
+    for side in bench.sides:
+        with open(os.path.join(side.place.folder, "var/lib/backtests/_research/lockbox.json"), encoding="utf-8") as file:
+            kept.append({**json.load(file), "set_at": None})
+    assert kept[0] == kept[1] and kept[0]["set_by"] == "operator", kept
+    bench.ask("PUT", box, json={}, status=200)
+    bench.get(page, own=own)

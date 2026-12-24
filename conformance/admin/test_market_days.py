@@ -220,4 +220,5 @@ def test_files_that_cannot_be_read(bench):
             file.write("{")
     bench.get(f"{ROOT}/settings", status=503)
     bench.get(ROOT, status=503)
+    bench.ask("GET", f"{ROOT}?asset=dukascopy/us100")
     bench.ask("PUT", f"{ROOT}/settings", json={"revision": 0}, status=503)
