@@ -36,7 +36,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	// wait in the queue meanwhile.
 	program.Credentials(role, db, c, log).ReadWaiting(ctx, 0)
 	if ctx.Err() != nil {
-		return nil
+		return nil //nolint:nilerr // asked to stop, whatever that cut short
 	}
 	log.Info("WATA telegram sender is running")
 

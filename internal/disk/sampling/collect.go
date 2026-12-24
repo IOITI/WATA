@@ -534,7 +534,7 @@ func (c *Collector) dockerDF(ctx context.Context) (*pyjson.Object, error) {
 	// image holds. Its total stays beside it; buildx not answering, the total as before.
 	du, err := c.command(ctx, c.Docker, "buildx", "du")
 	if err != nil {
-		return found, nil
+		return found, nil //nolint:nilerr // the total as before
 	}
 	shared, total, err := buildCacheShared(du)
 	if err != nil || shared == nil || total == nil || found.Get("build_cache") == nil {

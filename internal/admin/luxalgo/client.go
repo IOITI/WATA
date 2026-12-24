@@ -349,7 +349,7 @@ func (c *Client) Value(ctx context.Context, tool string, arguments *pyjson.Objec
 	}
 	value, err := pyjson.UnmarshalString(text)
 	if err != nil {
-		return pyjson.Obj("text", text), nil
+		return pyjson.Obj("text", text), nil //nolint:nilerr // an answer that is no JSON is a text
 	}
 	return value, nil
 }
