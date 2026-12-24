@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -422,5 +423,99 @@ func TestWhereTheServicesConnectIsNotAPagesToChange(t *testing.T) {
 	}
 	if one != nil || !refuse.Is(other, refuse.NotPossible) {
 		t.Errorf("two saves from one version: %v and %v", one, other)
+	}
+}
+
+// pagesOnly are the parameters whose bounds only the page holds to: the services read them without refusing other values.
+var pagesOnly = []string{
+	"trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "trade.rules[risk_management].rule_config.max_trades_per_day",
+	"trade.config.buying_power.reserve_cash_percent", "trade.config.buying_power.balance_cache_max_age_seconds",
+	"trade.config.position_sizing.confidence_scaling.default_confidence", "trade.config.position_sizing.confidence_scaling.min_confidence_threshold",
+	"trade.config.turbo_cache.ttl_seconds", "trade.config.signal_polling.interval_ms", "trade.config.signal_polling.long_poll_wait_ms",
+	"trade.config.signal_polling.startup_replay_max_age_seconds", "trade.config.signal_polling.request_timeout_seconds",
+	"trade.config.general.streaming.refresh_rate_ms", "trade.config.general.streaming.reconnect_delay_seconds",
+	"trade.config.general.streaming.max_reconnect_delay_seconds", "trade.config.general.streaming.reauth_interval_seconds",
+	"trade.config.general.streaming.reconcile_interval_seconds", "trade.config.general.streaming.live_value_interval_seconds",
+	"trade.config.general.keep_warm_interval_seconds", "reporting.signal_silence_minutes",
+}
+
+// What the page offers to change is what the editor takes, and a value at a bound of the catalog is taken while one beyond it
+// is refused.
+func TestTheCatalogAndTheEditorSayTheSame(t *testing.T) {
+	console, _ := made(t, nil)
+	folder := t.TempDir()
+	e := &editor.Editor{Path: filepath.Join(folder, "config.json"), Checks: console.editor.Checks, Log: console.editor.Log}
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(e.Path, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := e.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	under := func(path string, listed any) bool {
+		plain := regexp.MustCompile(`\[[^\]]*\]`).ReplaceAllString(path, "")
+		return slices.ContainsFunc(listed.([]string), func(prefix string) bool { return plain == prefix || strings.HasPrefix(plain, prefix+".") })
+	}
+	// Bounds that another parameter narrows.
+	narrowed := func(path, side string) bool {
+		return strings.HasSuffix(path, ".trading_start_hour") && side == "most" || strings.HasSuffix(path, ".trading_end_hour") && side == "least" ||
+			strings.HasSuffix(path, ".risky_trading_start_hour") || path == "trade.config.turbo_preference.price_range.max" && side == "least"
+	}
+	bounded := 0
+	for _, param := range catalog.Params() {
+		switch {
+		case under(param.Path, loaded.Get("protected_paths")):
+			if param.Access == catalog.Editable {
+				t.Errorf("%s is protected, and offered to change", param.Path)
+			}
+		case !under(param.Path, loaded.Get("editable_paths")):
+			if param.Access == catalog.Editable {
+				t.Errorf("%s is offered to change, and the editor does not take it", param.Path)
+			}
+			continue
+		}
+		least, most, has := param.Bounds()
+		if param.Access != catalog.Editable || !has || param.Kind != "int" && param.Kind != "number" {
+			continue
+		}
+		step := 0.5
+		if param.Kind == "int" {
+			step = 1
+		}
+		for side, bound := range map[string]float64{"least": least, "most": most} {
+			if math.IsInf(bound, 0) || math.IsNaN(bound) || narrowed(param.Path, side) {
+				continue
+			}
+			for _, beyond := range []bool{false, true} {
+				if beyond && slices.Contains(pagesOnly, param.Path) {
+					continue
+				}
+				value := bound
+				if beyond && side == "least" {
+					value -= step
+				} else if beyond {
+					value += step
+				}
+				sent := byTheBrowser(loaded.Get("config")).(*pyjson.Object)
+				var given any = value
+				if param.Kind == "int" {
+					given = int64(value)
+				}
+				if err := catalog.Place(sent, param.Path, given); err != nil {
+					t.Fatal(err)
+				}
+				bounded++
+				if _, err := e.Preview(sent, nil); (err != nil) != beyond || err != nil && !refuse.Is(err, refuse.Invalid) {
+					t.Errorf("%s at %v (beyond its bounds: %t): %v", param.Path, value, beyond, err)
+				}
+			}
+		}
+	}
+	if bounded < 50 {
+		t.Errorf("only %d bounds asked", bounded)
 	}
 }
