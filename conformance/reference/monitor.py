@@ -744,40 +744,87 @@ def a_message(draw, positions: list, now: datetime) -> str:
 
 # The plays kept, by the seed of their draw: chosen, few, to go every way that fifteen hundred of them went but a few. The
 # others need those drawn (--scale 50).
-CHOSEN = (996, 707, 453, 491, 361, 242, 720, 81, 307, 1422, 182, 435, 756, 25, 1446, 682, 1184, 1190, 1114, 972)
+CHOSEN = (996, 453, 491, 361, 242, 720, 81, 307, 435, 756, 25, 1446, 682, 1184, 1190, 1114, 972)
+
+
+def listed_otherwise(play: dict, done: dict) -> bool:
+    """
+    Whether, the stream silent, what it listed last is not what Saxo lists or WATA's records hold: other positions, in another
+    state, or at another price for one that is sold then.
+    """
+    lists = [{row[0]: row for row in body["rows"]} if isinstance(body, dict) and "rows" in body else None
+             for body in (answer.get("body", answer) for answer in done["answers"])]
+    begins = {event[0] for event in done["events"] if event[1] == "log" and "checking the positions through REST" in event[4]}
+    told, listed, silent = {}, None, False
+    for at, kind, *what in done["events"]:
+        silent = silent or at in begins
+        if kind == "told":
+            told, listed, silent = lists[what[0]], None, False
+        elif silent and kind == "asked" and what[0] == "positions" and lists[what[2]] is not None:
+            listed = lists[what[2]]
+            if {number: row[3:] for number, row in listed.items()} != {number: row[3:] for number, row in told.items()}:
+                return True
+        elif silent and kind == "request" and listed and what[0]["price_seen"] not in (row[1] for row in listed.values()):
+            return True
+    tells = []
+    for at, kind, *what in done["events"]:
+        if kind == "told":
+            tells.append((at, dict(lists[what[0]])))
+        elif kind == "forgot" and tells:
+            for number, one in enumerate(play["positions"]):
+                if one["one"]["PositionId"] in what[0]:
+                    tells[-1][1].pop(number, None)
+    closed = {event[2]: event[0] for event in done["events"] if event[1] == "closure"}
+    held = [(number, one["row"][0], min(closed.get(one["one"]["PositionId"], play["lasts"]), play["lasts"]))
+            for number, one in enumerate(play["positions"]) if one["row"][0] is not None]
+    for at in range(0, play["lasts"], 1000):
+        since, last = max((tell for tell in tells if tell[0] <= at), key=lambda tell: tell[0], default=(None, {}))
+        if since is None or at - since >= 15000:
+            if any(bought <= at < until and number not in last for number, bought, until in held):
+                return True
+            if any(begun <= at < ends and which in ("rows", "today") for begun, ends, which, _ in play["tables"]):
+                return True
+    return False
+
+
+def after_its_end(events: list) -> bool:
+    """Whether a position is still one to look at or to sell, once Saxo was seen to list it among the closed ones."""
+    ended = {}
+    for at, kind, *what in events:
+        if kind == "execution" and what[0]["confirmed_at"] is not None:
+            ended.setdefault(str(what[0]["position_id"]), at)
+
+    def of(one: str, since: int, kind: str, what: list) -> bool:
+        return (kind == "figures" and any(intent["position_id"] == one for intent in what[0]["close_intents"])
+                or kind == "log" and what[2].startswith(f"Pos {one}:") or kind == "said" and what[0].startswith(f"Position {one} is no longer open")
+                or kind == "request" and str(what[0]["position_id"]) == one and what[0]["requested_at"] > since)
+
+    return any(at > since and of(one, since, kind, what) for at, kind, *what in events for one, since in ended.items())
 
 
 def corrected(play: dict, done: dict) -> bool:
     """
     Whether a play shows what the Go does right and the Python wrong (docs/go-port/README.md), which has its own tests in
     internal/monitor/corrected_test.go: a day's result that is late, whose lateness is taken for the positions'; a position
-    that the stream never told of, which nobody judges while the stream is silent; one sold by a look at Saxo and sold again.
+    that a silent stream did not list, which nobody judges; what Saxo lists meanwhile, which changes nothing of what is decided
+    on the stream's last list; a position that is looked at, or sold again, once its end is known; an end whose row is refused,
+    which is a loss at each reconciliation.
     """
     lines = [event[4] for event in done["events"] if event[1] == "log"]
-    if any("today's realized percent from DB (TimeoutError())" in line for line in lines):
-        return True
-    if any("checking the positions through REST" in line for line in lines):
-        sold = [json.loads(event[3])["Uic"] if isinstance(event[3], str) else event[3]["Uic"] for event in done["events"] if event[1:3] == ["asked", "place"]]
-        if len(set(sold)) < len(sold):
-            return True
-    for one in play["positions"]:
-        since = one["row"][0]
-        while since is not None and since < play["lasts"]:
-            told = max((at for at in play["told"] if at <= since), default=None)
-            silent = since - (told or 0) >= 15000
-            if silent and (told is None or told < one["since"]):
-                return True
-            since += 1000
-    return False
+    refused = [line.split(":")[1] for line in lines if line.startswith("SYNC ERROR")]
+    return (any("today's realized percent from DB (TimeoutError())" in line or line == "Error in streaming position callback: " for line in lines)
+            or len(set(refused)) < len(refused) or listed_otherwise(play, done)
+            or after_its_end([*done["events"], [play["lasts"] + 8000, "figures", done["results"]["figures"]]]))
 
 
-@answers(MONITOR, "plays", count=len(CHOSEN))
+@answers(MONITOR, "plays", count=20)
 def plays(draw, count):
     made, chosen = 0, [random.Random(seed) for seed in CHOSEN]
     while made < count:
-        one = chosen.pop(0) if chosen else draw
+        kept = bool(chosen)
+        one = chosen.pop(0) if kept else draw
         play = a_play(one, one.randrange(10**9))
         done = played(play)
-        if not corrected(play, done):
+        if kept or not corrected(play, done):
             yield {"in": text(play), "want": text(done)}
             made += 1

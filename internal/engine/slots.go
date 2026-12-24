@@ -72,7 +72,7 @@ func (e *engine) readyRunners(ctx context.Context, t *tickMark, due []*ruleRun) 
 
 // startShadow has the shadow rules' runner run, at the turn of each of them.
 func (e *engine) startShadow(ctx context.Context, t *tickMark) {
-	if e.shadow.ready && !e.shadow.runner.Running() {
+	if e.shadow.ready && !e.shadow.runner.Running() && !e.pythons {
 		e.shadow.ready = e.start(ctx, t, e.shadow)
 	}
 }

@@ -159,6 +159,8 @@ def a_rule(draw) -> dict:
         rule[changed] = GIVEN[changed](draw)
     else:
         rule[changed] = draw.choice(("0" * 12 + "\n", "ABCDEFABCDEF", "us 100", "US100", "Live", "x" * 40, *ODD))
+        if changed in ("id", "indice") and isinstance(rule[changed], str):
+            rule[changed] = rule[changed].removesuffix("\n")  # which Python takes after it, and Go does not
     if rule["inputs"] is None:
         rule["inputs"] = []  # which passes the checks, and stops the engine when it loads the rule
     return rule

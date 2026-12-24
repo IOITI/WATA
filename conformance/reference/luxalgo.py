@@ -337,6 +337,8 @@ def origins(rng, count):
               "HTTP://", "\xa0"]
     for _ in range(count):
         origin = rng.choice(["https://", "http://", ""]) + "".join(rng.choice(pieces) for _ in range(rng.randrange(5)))
+        if _ORIGIN.match(origin):
+            origin = origin.removesuffix("\n")  # which Python takes after it, and Go does not
         yield {"origin": origin, "want": bool(_ORIGIN.match(origin))}
 
 
