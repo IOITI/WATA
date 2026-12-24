@@ -193,3 +193,32 @@ def asked(draw: random.Random, count: int):
                    "got": got, "failed": failed}
     finally:
         claude._client = before
+
+
+@answers("internal/admin/agent/claude", "cost", count=300)
+def costs(draw: random.Random, count: int):
+    from src.admin.agent import provider as claude
+
+    models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-opus-4-8", "x", ""]
+    size = lambda: draw.choice([0, 1, 999, 100_000, 199_999, 200_000, 200_001, 800_000, None])
+
+    def usage(deep: bool) -> dict:
+        made = {key: size() for key in ("input_tokens", "output_tokens", "cache_read_input_tokens",
+                                        "cache_creation_input_tokens") if draw.random() < 0.8}
+        if draw.random() < 0.4:
+            made["cache_creation"] = draw.choice([None, {}, {"ephemeral_5m_input_tokens": size(),
+                                                             "ephemeral_1h_input_tokens": size()},
+                                                  {"ephemeral_1h_input_tokens": size()}])
+        if deep and draw.random() < 0.3:
+            made["iterations"] = draw.choice([None, [], [1], [
+                {**usage(False), **draw.choice([{}, {"model": draw.choice(models)}])}
+                for _ in range(draw.randint(1, 3))]])
+        return made
+
+    for _ in range(count):
+        used, model = usage(True), draw.choice(models)
+        known = draw.choice(models[:4])
+        writers = draw.sample(models[:5], draw.randint(0, 3))
+        yield {"usage": dumped(used), "model": model, "cost": float(claude.cost_of(used, model)).hex(),
+               "label": claude.label_of(model), "known": known, "writers": writers,
+               "unread": claude.unread_by(known, set(writers))}

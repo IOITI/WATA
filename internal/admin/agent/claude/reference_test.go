@@ -82,3 +82,27 @@ func TestWhatElseIsAskedOfTheAPIIsPythons(t *testing.T) {
 		return nil
 	})
 }
+
+func TestAnAnswerCostsWhatPythonSaysItCosts(t *testing.T) {
+	type question struct {
+		Usage, Model, Label, Known string
+		Cost                       reference.Float
+		Writers, Unread            []string
+	}
+	reference.Each(t, "cost", func(q question) error {
+		usage, err := pyjson.UnmarshalString(q.Usage)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := CostOf(usage.(*pyjson.Object), q.Model); got != float64(q.Cost) {
+			return reference.Different(q.Model+" "+q.Usage, got, float64(q.Cost))
+		}
+		if got := LabelOf(q.Model); got != q.Label {
+			return reference.Different("label of "+q.Model, got, q.Label)
+		}
+		if got := UnreadBy(q.Known, q.Writers); !slices.Equal(got, q.Unread) {
+			return reference.Different("unread by "+q.Known, got, q.Unread)
+		}
+		return nil
+	})
+}
