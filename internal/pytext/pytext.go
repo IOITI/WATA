@@ -268,3 +268,24 @@ func Str(value any) string {
 	}
 	return ReprOf(value)
 }
+
+// QueryOf reads the query of an address as Python's urlsplit and parse_qs do: the first value of each name, a name
+// without a value left out. Spaces and controls before the address, and tabs and ends of lines anywhere, are nothing.
+func QueryOf(address string) map[string]string {
+	address = strings.TrimLeftFunc(address, func(r rune) bool { return r <= ' ' })
+	address = strings.NewReplacer("\t", "", "\r", "", "\n", "").Replace(address)
+	address, _, _ = strings.Cut(address, "#")
+	_, query, _ := strings.Cut(address, "?")
+	found := map[string]string{}
+	for pair := range strings.SplitSeq(query, "&") {
+		name, value, _ := strings.Cut(pair, "=")
+		if value == "" {
+			continue
+		}
+		name, value = Unquote(strings.ReplaceAll(name, "+", " ")), Unquote(strings.ReplaceAll(value, "+", " "))
+		if _, is := found[name]; !is {
+			found[name] = value
+		}
+	}
+	return found
+}

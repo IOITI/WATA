@@ -36,6 +36,7 @@ class Side:
 
     def __init__(self, runtime: Runtime, folder: str, postgres: str, tests):
         self.name = runtime.name
+        self.own: dict[str, str] = {}  # what it drew by itself, the id of a run say, by the name the tests ask for it: <first>
         self.broker = subprocess.Popen([sys.executable, "-m", "conformance.fakes.broker"], cwd=ROOT, stdout=subprocess.PIPE, text=True)
         self.place = None
         try:
@@ -61,6 +62,17 @@ class Side:
     def sign_in(self) -> None:
         answer = self.browser.post("/api/session", json={"password": world.PASSWORD})
         assert answer.status_code == 204, f"{self.name}: {answer.status_code} {answer.text}\n{self.service.output()[-3000:]}"
+
+    def its(self, text: str) -> str:
+        """What is asked of it: its own in the place of the names the tests give them."""
+        for name, drawn in self.own.items():
+            text = text.replace(f"<{name}>", drawn)
+        return text
+
+    def ask(self, method: str, path: str, **request) -> httpx.Response:
+        if "json" in request:
+            request["json"] = json.loads(self.its(json.dumps(request["json"])))
+        return self.browser.request(method, self.its(path), **request)
 
     def sent(self, queue: str) -> list:
         return [compare.read(body) for body, _ in self.queues.taken(queue)]
@@ -108,7 +120,7 @@ class Bench:
         what the test takes the answer to be, so that it never compares two refusals by mistake; ``each`` gives what a side is
         asked with of its own, the revision of its file say.
         """
-        python, go = (side.browser.request(method, path, **request, **(each(side) if each else {})) for side in self.sides)
+        python, go = (side.ask(method, path, **request, **(each(side) if each else {})) for side in self.sides)
         found = [] if python.status_code == go.status_code else [f"the status: Go {go.status_code}, Python {python.status_code}"]
         for name in COMPARED_HEADERS:
             if python.headers.get(name) != go.headers.get(name):
@@ -130,10 +142,10 @@ class Bench:
 
     @staticmethod
     def _here(side: Side, text: str) -> str:
-        """An answer that names what is its side's own, a folder or an address, names the same as the other's."""
+        """An answer that names what is its side's own, a folder, an address or what it drew, names the same as the other's."""
         for its, everyones in (
             (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.web_server.address, "http://web_server"),
-            (side.watchlist.address, "http://watchlist"),
+            (side.watchlist.address, "http://watchlist"), *((drawn, f"<{name}>") for name, drawn in side.own.items()),
         ):
             text = text.replace(its, everyones)
         return text

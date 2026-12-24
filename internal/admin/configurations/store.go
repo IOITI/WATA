@@ -26,10 +26,13 @@ var configurationID = regexp.MustCompile(`^[0-9a-f]{12}$`)
 
 var written = pyjson.Style{Indent: 2}
 
+// ErrUnknown refuses a configuration that is not there.
+var ErrUnknown = refuse.NotFoundf("No such configuration")
+
 // CheckID matches a configuration's id before any path is built from it: any other is not found.
 func CheckID(configuration string) error {
 	if !configurationID.MatchString(configuration) {
-		return refuse.NotFoundf("No such configuration")
+		return ErrUnknown
 	}
 	return nil
 }

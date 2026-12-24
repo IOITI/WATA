@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/IOITI/wata/internal/admin/dayresults"
+	"github.com/IOITI/wata/internal/admin/dayrisk"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/reference"
 )
@@ -64,7 +65,7 @@ func TestSessions(t *testing.T) {
 			after = append(after, int(number(minutes)))
 		}
 		settings, _ := read(c.Settings).(*pyjson.Object)
-		got := dayresults.Results(list(c.Days), list(c.Trades), sessions, after, dayresults.DayCap(settings))
+		got := dayresults.Results(list(c.Days), list(c.Trades), sessions, after, dayrisk.Cap(settings))
 		return same(c.Trades, said(got), c.Answer)
 	})
 }

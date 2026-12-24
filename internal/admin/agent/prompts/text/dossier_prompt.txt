@@ -1,0 +1,7 @@
+Write this signal rule's go-live dossier: the case for and against taking it live, which the operator reads before deciding.
+1. Its paper trades against its reference run (edge_watch with the rule's id): the verdict, how many trades and how many it takes to tell (trades_to_tell), and the ranks. "As expected" on few trades is consistent with the reference, never proof of an edge.
+2. Its report since it began (paper.report of rule_list): the bar a result must clear, and on how many trades and days it rests.
+3. Its reference run under worse fills (backtest_derive stress, within your limits), unless one is done already.
+4. Its signals beside TradingView's on recent days (rule_compare), when TradingView sends that indice's.
+5. How the engine runs it (ops_engine when you have it), and its readiness as rule_list says it.
+End with set_verdict on the rule: positive when it is ready, mixed when not yet (and what is missing), negative when it should not go live. When it is ready and the operator lets you, propose taking it live (propose_action rule_live): they decide, through the page's own confirmation.

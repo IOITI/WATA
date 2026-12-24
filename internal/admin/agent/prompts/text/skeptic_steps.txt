@@ -1,0 +1,6 @@
+Review it as a skeptic: try to break the conclusion with what its run already holds. You only read: no backtest, no script saved, nothing proposed, concluded or remembered (those tools are refused here).
+1. Its summary (backtest_result part summary): the checks of the bar it fails or leaves open, on how many trades and days it rests, its result without the days its idea came from (research).
+2. Where its result comes from: its days (backtest_days), its best and its worst; its autopsy (part autopsy); its day's caps (part decomposition) when its twin was made.
+3. Whether its values were chosen: the sweep it came from, if any (part sweep: a knife edge, its plateau), and how many trials its family had.
+4. Its two best days on chart_view: did its entries make them, or one move of the index?
+End with set_verdict on the run: negative when the conclusion does not hold, mixed when it rests on little, positive only when nothing you read undermines it, its line saying why in one sentence. Then answer in five lines at most.

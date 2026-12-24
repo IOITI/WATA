@@ -32,7 +32,10 @@ var (
 		"disk/sampling", // the host's own: under disk by its subject, a program's by what it does
 	}
 	// For tests alone, and what builds the programs: in none of them.
-	apart = []string{"reference", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "architecture", "tools/programs"}
+	apart = []string{
+		"reference", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "admin/backtests/runstest", "architecture",
+		"tools/programs",
+	}
 )
 
 // outside says which packages alone may import a library, so that changing one is their business.
