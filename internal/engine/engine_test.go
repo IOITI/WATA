@@ -472,6 +472,12 @@ func TestARuleThatIsDeletedIsUnloaded(t *testing.T) {
 		w.is("state", w.now.State+", "+w.now.Detail, "idle, No rule is on")
 		w.is("rules", len(w.fares), 0)
 	}, aRule("mode", "live"))
+	around(t, func(w *world) {
+		w.tick()
+		w.rules = w.rules[1:]
+		w.after(6)
+		w.is("asked, the other one kept", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, unload, append bbbbbbbbbbbb")
+	}, aRule(), aRule("id", "bbbbbbbbbbbb"))
 }
 
 // One live rule takes the place of another in one save: the one switched off sends nothing more.
@@ -667,16 +673,16 @@ func TestTheLiveRulesComeFirst(t *testing.T) {
 func TestTheShadowRulesHaveAShareOfTheTick(t *testing.T) {
 	aroundWith(t, func(s *pine.EngineSettings) { s.ShadowTime = time.Second }, func(w *world) {
 		w.forShadow.takes = map[string]time.Duration{"load": 2 * time.Second, "append": 2 * time.Second}
-		for _, want := range []string{"load bbbbbbbbbbbb", "load cccccccccccc", "append bbbbbbbbbbbb"} {
+		for _, want := range []string{"load bbbbbbbbbbbb", "load cccccccccccc", "load dddddddddddd", "append bbbbbbbbbbbb"} {
 			w.tick()
 			w.is("the shadow rules' runner", w.forShadow.sinceLast(), want)
 			w.covered += 60
 			w.until(time.Unix(w.covered, 0).Add(settled))
 		}
-		w.is("the bars it was given", len(w.forShadow.given), 2)
-		w.is("the live rules' runner", w.forLive.sinceLast(), "load, append, append")
-		w.is("put off", fmt.Sprint(w.measures.ticks[0].Deferred, w.measures.ticks[1].Deferred), "[cccccccccccc] [bbbbbbbbbbbb]")
-	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb"), aRule("id", "cccccccccccc"))
+		w.is("the bars it was given", len(w.forShadow.given), 3)
+		w.is("the live rules' runner", w.forLive.sinceLast(), "load, append, append, append")
+		w.is("put off", fmt.Sprint(w.measures.ticks[0].Deferred, w.measures.ticks[1].Deferred), "[cccccccccccc dddddddddddd] [dddddddddddd bbbbbbbbbbbb]")
+	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb"), aRule("id", "cccccccccccc"), aRule("id", "dddddddddddd"))
 }
 
 func TestTheShadowRulesRunnerIsThereOnlyForThem(t *testing.T) {
@@ -922,6 +928,13 @@ func TestAScriptReadsTheOtherBarsOfTheFeed(t *testing.T) {
 		w.after(30)
 		w.is("asked", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append, check")
 		w.is("given", got, "[418 from 21:15:00 130 from 21:15:00 130 from 21:15:00]")
+		w.after(60)
+		w.is("asked", w.forShadow.sinceLast(), "append, append bbbbbbbbbbbb, check bbbbbbbbbbbb")
+		got = nil
+		w.after(6)
+		// A check runs its own rule's script, whichever rule came last.
+		w.is("asked", w.forShadow.sinceLast(), "append, append bbbbbbbbbbbb, check")
+		w.is("given", got, "[132 from 21:15:00 420 from 21:15:00 132 from 21:15:00]")
 	}, aRule())
 }
 
