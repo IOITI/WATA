@@ -113,10 +113,13 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 		return err
 	}
 
-	// The loops go on after a stop, for as long as a sale under way waits for Saxo's answer: only then are they ended.
+	// The loops go on after a stop, for as long as a sale under way waits for Saxo's answer: only then are they ended. What is
+	// asked of the monitor from the stop on is left in the queue, for its next start.
 	working, end := context.WithCancel(context.WithoutCancel(ctx))
+	listening, leave := context.WithCancel(ctx)
 	var loops sync.WaitGroup
 	defer func() {
+		leave()
 		m.stop(salesWithin)
 		end()
 		loops.Wait()
@@ -137,7 +140,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 
 	queue := rabbit.FromConfig(c, log.Logger)
 	loops.Go(func() {
-		queue.Consume(ctx, rabbit.Ops, func(body []byte) error {
+		queue.Consume(listening, rabbit.Ops, func(body []byte) error {
 			m.operation(working, body)
 			return nil
 		})
@@ -182,6 +185,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	case <-ctx.Done():
 		main.Info("Stopping: no new sale from now on")
 	}
+	leave()
 	if !m.stop(salesWithin) {
 		main.Warn(fmt.Sprintf("Stopping with a sale still awaiting Saxo's answer after %.0fs", salesWithin.Seconds()))
 	}
