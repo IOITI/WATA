@@ -19,6 +19,8 @@ import (
 	"github.com/IOITI/wata/internal/admin/events"
 	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/health"
+	"github.com/IOITI/wata/internal/admin/indicators"
+	"github.com/IOITI/wata/internal/admin/luxalgo"
 	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/paper"
@@ -81,6 +83,8 @@ type console struct {
 	requests       *backtests.Requests // what is read of the database for a run
 	paper          *paper.Trading
 	evenings       *nightly.Backtests
+	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	library        *luxalgo.Pages
 
 	parts []routed
 	work  []func(context.Context)
@@ -150,6 +154,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.configuration()
 	one.data()
 	one.technicalAnalysis()
+	one.luxalgo()
 	one.backtests()
 	one.marketDays()
 

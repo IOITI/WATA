@@ -19,6 +19,7 @@ import pytest
 
 from conformance import backtests, markets
 from conformance.harness import ROOT
+from conformance.here import held_here
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 RUNNER = os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")
@@ -169,7 +170,7 @@ def answers(made, tmp_path_factory) -> dict[str, list]:
         asked = [[*arguments, "--out", os.path.join(os.path.dirname(arguments[2]), "python.json")] for arguments in folders.values()]
         program = ("import json, sys\nfrom src.research import study\n"
                    "print(json.dumps([study.main(one) for one in json.load(sys.stdin)]))")
-        done = subprocess.run([sys.executable, "-W", "ignore", "-c", program], input=json.dumps(asked), text=True, cwd=ROOT,
+        done = subprocess.run(held_here([sys.executable, "-W", "ignore", "-c", program]), input=json.dumps(asked), text=True, cwd=ROOT,
                               capture_output=True, env=around, timeout=300)
         assert done.returncode == 0, done.stderr[-3000:]
         return json.loads(done.stdout.splitlines()[-1])
@@ -178,7 +179,7 @@ def answers(made, tmp_path_factory) -> dict[str, list]:
         codes = []
         for arguments in folders.values():
             out = os.path.join(os.path.dirname(arguments[2]), "go.json")
-            done = subprocess.run([str(root / "bin" / "wata-study"), *arguments, "--out", out], capture_output=True, text=True,
+            done = subprocess.run(held_here([str(root / "bin" / "wata-study"), *arguments, "--out", out]), capture_output=True, text=True,
                                   cwd=ROOT, env=around, timeout=120)
             codes.append((done.returncode, done.stderr))
         return codes
@@ -268,7 +269,7 @@ def both(program: str, arguments: list[str], folder, config: str = "") -> list[t
     for name, command in (("python", [sys.executable, "-W", "ignore", "-m", "src.research.study"]), ("go", [program])):
         out = folder / f"{name}.json"
         out.unlink(missing_ok=True)
-        done = subprocess.run([*command, *arguments, "--out", str(out)], capture_output=True, text=True, cwd=ROOT, env=around, timeout=90)
+        done = subprocess.run(held_here([*command, *arguments, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT, env=around, timeout=90)
         found.append((done.returncode, timeless(out.read_text() if out.exists() else None)))
     return found
 

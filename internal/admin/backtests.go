@@ -39,18 +39,30 @@ func (c *console) backtests() {
 	// Those of one word first: a run's own would take their addresses for its id.
 	c.add(&paper.Pages{Trading: c.paper, On: c.BacktestsOn})
 	c.add(&nightly.Pages{Backtests: c.evenings, On: c.BacktestsOn, Bot: c.vault.TelegramSet})
-	c.add(&backtests.Pages{
+	pages := &backtests.Pages{
 		Runs: c.runs, Requests: c.requests, On: c.BacktestsOn, Desk: c.desk, Editor: c.editor, Config: c.config,
 		Live: c.indicesLive, Bars: minutesOf(c.assets), Exports: c.research,
 		Drawn:    dayindicator.Source{Scripts: scripts, Rules: rules, History: rulehistory.New(c.Scripts, c.as("rule_history"))},
 		Recorded: history.NewAssets(history.NewDukascopy(c.Prices), c.reader, nil),
-	})
+	}
+	if c.LuxAlgoOn {
+		pages.Challenged = c.library.Challenged
+	}
+	c.add(pages)
+	c.library.Knowledge.Runs = theList{c.runs}
 	c.cleanups.Backtests = c.runs
 	if c.BacktestsOn {
 		c.behind(c.runs.Work)
 		c.behind(c.paper.Keep)
 		c.behind(c.evenings.Keep)
 	}
+}
+
+// theList gives the runs as the Backtests page first lists them.
+type theList struct{ *backtests.Runs }
+
+func (l theList) Listed() []*pyjson.Object {
+	return l.List(backtests.Filter{}, 0, backtests.MostListed)
 }
 
 // minutesOf gives the minutes of an asset's bid on a day, as its page draws them. One without a close is left out.

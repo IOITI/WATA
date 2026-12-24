@@ -16,6 +16,7 @@ import pytest
 
 from conformance import backtests, markets
 from conformance.harness import ROOT
+from conformance.here import held_here
 
 SEED = int(os.environ.get("WATA_BENCH_SEED") or 26)
 SCRIPTS = {"pine", "pine_sweep"}
@@ -108,7 +109,7 @@ def test_the_turbos_are_measured_alike(programs, tmp_path, more):
     around, found = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}, []
     for name, command in (("python", [sys.executable, "-m", "src.backtest.turbo_model"]), ("go", [os.path.join(programs, "wata-turbo-model")])):
         out = tmp_path / name / "calibration.json"
-        done = subprocess.run([*command, *asked, "--out", str(out)], capture_output=True, text=True, cwd=ROOT, timeout=60,
+        done = subprocess.run(held_here([*command, *asked, "--out", str(out)]), capture_output=True, text=True, cwd=ROOT, timeout=60,
                               env={**around, "TZ": "UTC", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
         content = re.sub(r'"made_at": "[^"]*"', "", out.read_text()) if out.exists() else None
         found.append((done.returncode, done.stdout, done.stderr.strip().splitlines()[-1:], content))

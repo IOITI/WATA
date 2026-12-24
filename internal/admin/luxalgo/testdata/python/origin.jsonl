@@ -1,0 +1,400 @@
+{"origin": "http://HTTP://", "want": false}
+{"origin": "https://admin.example", "want": true}
+{"origin": "http://ftp://https://http://HTTP://", "want": false}
+{"origin": "https://https://#admin.example", "want": false}
+{"origin": "http://https://", "want": false}
+{"origin": "#HTTP://?@", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://:8443", "want": true}
+{"origin": "http://#?https://", "want": false}
+{"origin": "http://admin.exampleHTTP://@", "want": false}
+{"origin": "https://\nhttp://", "want": false}
+{"origin": "@http://\u00a0", "want": false}
+{"origin": "http://HTTP://", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://\u00a0", "want": false}
+{"origin": "http:// \u00a0\nadmin.example", "want": false}
+{"origin": "https://#ftp://\u00e9\n", "want": false}
+{"origin": "https://:8443@", "want": true}
+{"origin": "https://\n\u00a0", "want": false}
+{"origin": "https://ftp://\n", "want": false}
+{"origin": "http://HTTP://", "want": false}
+{"origin": "http:///\n\u00e9:8443", "want": false}
+{"origin": "https:// https://", "want": false}
+{"origin": "https://:8443http://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "@", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "http://\u001cHTTP://admin.example", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "https://HTTP://", "want": false}
+{"origin": "http://\u001c:8443HTTP://", "want": false}
+{"origin": "https://@\u00a0", "want": false}
+{"origin": "https://@", "want": true}
+{"origin": "http://", "want": false}
+{"origin": " ftp://:8443#", "want": false}
+{"origin": "http://https://", "want": false}
+{"origin": "\u00a0HTTP:// https://", "want": false}
+{"origin": "http://admin.example\u00e9\u00a0\n", "want": false}
+{"origin": "http://HTTP://:8443ftp:// ", "want": false}
+{"origin": "", "want": false}
+{"origin": "@?", "want": false}
+{"origin": "\n @", "want": false}
+{"origin": "https://\u00a0\nHTTP://\n", "want": false}
+{"origin": "https://:8443ftp://", "want": false}
+{"origin": "\n\u00a0admin.example", "want": false}
+{"origin": "admin.exampleadmin.example", "want": false}
+{"origin": "http://HTTP://:8443", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://HTTP:///admin.example", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://\n", "want": false}
+{"origin": "@\n\u001c", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://\n@\t", "want": false}
+{"origin": "https://HTTP://\n:8443\t", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://ftp://:8443", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://https://", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://https://#", "want": false}
+{"origin": "/\t", "want": false}
+{"origin": " HTTP://https:// ", "want": false}
+{"origin": "\u00e9HTTP://\u00e9@", "want": false}
+{"origin": "admin.example ?/", "want": false}
+{"origin": "https://ftp://\u00a0\u00e9", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://\n", "want": false}
+{"origin": "http://\n:8443", "want": false}
+{"origin": "https://http://\u00e9HTTP://:8443", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://#\u00a0#", "want": false}
+{"origin": ":8443HTTP://", "want": false}
+{"origin": "\t\u00a0admin.example@", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "@", "want": false}
+{"origin": "ftp://http://\u001c", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "\nHTTP://", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "\u001c", "want": false}
+{"origin": "https://HTTP://", "want": false}
+{"origin": "\t#admin.example\n", "want": false}
+{"origin": "@#admin.example", "want": false}
+{"origin": "http://ftp://ftp://HTTP://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "\u001cHTTP://", "want": false}
+{"origin": "@ftp://HTTP://", "want": false}
+{"origin": "?", "want": false}
+{"origin": "?  ", "want": false}
+{"origin": "https://:8443", "want": true}
+{"origin": "https://admin.example", "want": true}
+{"origin": "https://\u001cftp://admin.example\u00a0", "want": false}
+{"origin": " :8443/", "want": false}
+{"origin": "http://@https://https://\u00a0", "want": false}
+{"origin": "http://admin.example:8443\t", "want": false}
+{"origin": "http://\u00a0@http://http://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://https://@", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://:8443\nftp://?", "want": false}
+{"origin": "https://?\u001c", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "\u001c\u00e9/:8443", "want": false}
+{"origin": "https://\u00e9?", "want": false}
+{"origin": "https://@@:8443", "want": true}
+{"origin": "http://", "want": false}
+{"origin": "http://http://", "want": false}
+{"origin": "ftp://#", "want": false}
+{"origin": "\n", "want": false}
+{"origin": "https://\t", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https:// ", "want": false}
+{"origin": "http://#:8443", "want": false}
+{"origin": "admin.example/?", "want": false}
+{"origin": "", "want": false}
+{"origin": "#\u00e9", "want": false}
+{"origin": "http://https://", "want": false}
+{"origin": ":8443", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://#", "want": false}
+{"origin": "@HTTP://\u001c", "want": false}
+{"origin": "http://\n\n:8443", "want": false}
+{"origin": "\n\u001c", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://\u00e9", "want": true}
+{"origin": "https:// ", "want": false}
+{"origin": "http://:8443ftp://", "want": false}
+{"origin": "/http://?\t", "want": false}
+{"origin": "http://HTTP://\u001c  ", "want": false}
+{"origin": "http://admin.examplehttps:// ?", "want": false}
+{"origin": "http://admin.example", "want": true}
+{"origin": "https://@", "want": true}
+{"origin": "https://@", "want": true}
+{"origin": "\u001c@", "want": false}
+{"origin": "https:// \u001c#\u00a0", "want": false}
+{"origin": "https://https://https://\u001c", "want": false}
+{"origin": "https://admin.example@", "want": true}
+{"origin": "https://", "want": false}
+{"origin": "https://admin.examplehttps://?", "want": false}
+{"origin": "https://\u00a0https://:8443", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://https://", "want": false}
+{"origin": "?\t", "want": false}
+{"origin": "/@http://", "want": false}
+{"origin": "HTTP://#", "want": false}
+{"origin": "http://http://", "want": false}
+{"origin": "http://ftp://\u00a0http:// ", "want": false}
+{"origin": "http://HTTP://", "want": false}
+{"origin": "http://admin.example:8443ftp://", "want": false}
+{"origin": "http://\u00e9/https://:8443", "want": false}
+{"origin": "http://\u00e9", "want": true}
+{"origin": "https://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://\u001c", "want": false}
+{"origin": "https://:8443https://\u001c", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://:8443:8443@", "want": true}
+{"origin": "http://", "want": false}
+{"origin": "https:// ", "want": false}
+{"origin": "https:// \u00e9http://@", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "admin.exampleHTTP://#", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://http://admin.example\u001c\n", "want": false}
+{"origin": "https://\t ", "want": false}
+{"origin": "\u00e9?:8443", "want": false}
+{"origin": "https://HTTP://\u00a0@ ", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://@http://HTTP://", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "\u001c:8443\n", "want": false}
+{"origin": ":8443", "want": false}
+{"origin": "https://https://", "want": false}
+{"origin": "@\u001c#\n", "want": false}
+{"origin": "https://?", "want": false}
+{"origin": "\u00e9?/", "want": false}
+{"origin": "http://#", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "", "want": false}
+{"origin": "\t\n", "want": false}
+{"origin": "https:// ", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://\u001cHTTP://", "want": false}
+{"origin": "# :8443\u00a0", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http:///? ", "want": false}
+{"origin": "#", "want": false}
+{"origin": "http:// @/\u001c", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https:// :8443@ftp://", "want": false}
+{"origin": "https:///\u00a0", "want": false}
+{"origin": "https://\u00a0", "want": false}
+{"origin": "http://#http://", "want": false}
+{"origin": "http://\u001chttp://#HTTP://", "want": false}
+{"origin": "#\u001c\n?", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https:///\t", "want": false}
+{"origin": "https://\t\u00a0?", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://", "want": false}
+{"origin": ":8443", "want": false}
+{"origin": "@", "want": false}
+{"origin": "https:/// https://", "want": false}
+{"origin": "", "want": false}
+{"origin": "http:///", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://ftp://\nftp://", "want": false}
+{"origin": "https://\u00a0", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "admin.examplehttp://@\n", "want": false}
+{"origin": "https://http://", "want": false}
+{"origin": "", "want": false}
+{"origin": "\u001c", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://\u00e9admin.example", "want": true}
+{"origin": "https://HTTP://", "want": false}
+{"origin": "HTTP://", "want": false}
+{"origin": "http://\u00e9", "want": true}
+{"origin": "https://\u00e9ftp://:8443", "want": false}
+{"origin": "https:///\n\u001c\u001c", "want": false}
+{"origin": "https://@\u00a0admin.example", "want": false}
+{"origin": "https://ftp://\u00e9", "want": false}
+{"origin": "https:///@", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://HTTP:// \u00e9/", "want": false}
+{"origin": "http://\u00a0", "want": false}
+{"origin": "http://:8443http://ftp://http://", "want": false}
+{"origin": "https://\u001c\u00e9:8443\t", "want": false}
+{"origin": "https://HTTP://\u00a0\u00a0", "want": false}
+{"origin": "/", "want": false}
+{"origin": "@https://http://\u00e9", "want": false}
+{"origin": "admin.example\nHTTP://", "want": false}
+{"origin": "?@\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://HTTP://", "want": false}
+{"origin": "http://#:8443", "want": false}
+{"origin": "http://\u00e9:8443", "want": true}
+{"origin": "\u00a0/:8443?", "want": false}
+{"origin": "http://:8443", "want": true}
+{"origin": "https://\t\thttps://?", "want": false}
+{"origin": "https://\n", "want": false}
+{"origin": "https:///??", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://@\u001c", "want": false}
+{"origin": "http://ftp://http://", "want": false}
+{"origin": "http://@\u00e9", "want": true}
+{"origin": "https://https://http://", "want": false}
+{"origin": "HTTP://", "want": false}
+{"origin": "http://\u00e9\u00e9ftp://", "want": false}
+{"origin": "\u00e9 ftp://\t", "want": false}
+{"origin": "https://\t", "want": false}
+{"origin": "\u001c", "want": false}
+{"origin": "http://\n#", "want": false}
+{"origin": "http://HTTP://:8443ftp://", "want": false}
+{"origin": "http://?ftp://#?", "want": false}
+{"origin": "https://:8443?https:// ", "want": false}
+{"origin": "https://?\t", "want": false}
+{"origin": "http://\u001c@http://\u00a0", "want": false}
+{"origin": "https://:8443", "want": true}
+{"origin": "https:// ", "want": false}
+{"origin": "https:///", "want": false}
+{"origin": "ftp://\u001c\u00e9\t", "want": false}
+{"origin": "https://http://\u001c\u00e9/", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://#\u00a0http://ftp://", "want": false}
+{"origin": "http://\tftp://:8443\t", "want": false}
+{"origin": "#\nhttp://\u001c", "want": false}
+{"origin": "https://?HTTP://HTTP://", "want": false}
+{"origin": "\u00e9\n\n", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://\u001c", "want": false}
+{"origin": "https://\t\u001c@", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "\u00a0:8443HTTP://@", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://https://", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://http://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://@\t", "want": false}
+{"origin": "\tftp://:8443", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "\u00a0\n", "want": false}
+{"origin": "http://\t/?@", "want": false}
+{"origin": "https://https://\t:8443\t", "want": false}
+{"origin": "http://ftp://\n#", "want": false}
+{"origin": " ", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://\t@", "want": false}
+{"origin": "\n\t\u00e9@", "want": false}
+{"origin": "http://\t", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "?@ftp://", "want": false}
+{"origin": "\u001c", "want": false}
+{"origin": "https:// \t#:8443", "want": false}
+{"origin": "https://HTTP://HTTP:// ", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://? \u00e9\u00a0", "want": false}
+{"origin": "https:// HTTP://", "want": false}
+{"origin": "http://\t\u00e9\u00a0admin.example", "want": false}
+{"origin": "http://#", "want": false}
+{"origin": "\n\u00e9", "want": false}
+{"origin": "?HTTP://\t", "want": false}
+{"origin": ":8443\u00a0admin.example ", "want": false}
+{"origin": "https:// ", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://https://http://", "want": false}
+{"origin": "https://admin.example ", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://HTTP://admin.example\u00e9", "want": false}
+{"origin": ":8443https://admin.example\u00e9", "want": false}
+{"origin": "\n/", "want": false}
+{"origin": "http:///\n @", "want": false}
+{"origin": "https://\thttps://\t", "want": false}
+{"origin": "https://# ", "want": false}
+{"origin": "@", "want": false}
+{"origin": "", "want": false}
+{"origin": "http://\u00a0ftp://\u001c", "want": false}
+{"origin": ":8443", "want": false}
+{"origin": "\n\t#", "want": false}
+{"origin": "http://@:8443\u001c/", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://:8443http://", "want": false}
+{"origin": "\t\u00a0HTTP://ftp://", "want": false}
+{"origin": "\u00e9\t", "want": false}
+{"origin": "http://ftp://", "want": false}
+{"origin": "https://\nhttps://@", "want": false}
+{"origin": "http://HTTP://\n ", "want": false}
+{"origin": "\u00e9HTTP://?", "want": false}
+{"origin": "http://\u001c?", "want": false}
+{"origin": "", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://\t/admin.example", "want": false}
+{"origin": "https://\u00a0/ftp://", "want": false}
+{"origin": "\tftp://\u001c", "want": false}
+{"origin": "https://HTTP://\u00e9HTTP://", "want": false}
+{"origin": "https://\u00e9@/", "want": false}
+{"origin": "https://\t", "want": false}
+{"origin": "", "want": false}
+{"origin": "https:///:8443@", "want": false}
+{"origin": "https://http:// ?", "want": false}
+{"origin": "http://\u00a0#/", "want": false}
+{"origin": "", "want": false}
+{"origin": "\u00e9", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https:///https://https://?", "want": false}
+{"origin": "/?", "want": false}
+{"origin": "http://??@", "want": false}
+{"origin": "http://\u001chttp://@#", "want": false}
+{"origin": "", "want": false}
+{"origin": ":8443http://\u00a0\n", "want": false}
+{"origin": "?ftp:///\t", "want": false}
+{"origin": "http://\n\u00e9:8443", "want": false}
+{"origin": "@", "want": false}
+{"origin": "http://admin.example", "want": true}
+{"origin": "http:///http://admin.example", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "https://\nadmin.example?", "want": false}
+{"origin": "http://ftp://https:// \u00e9", "want": false}
+{"origin": "  @", "want": false}
+{"origin": "/ ", "want": false}
+{"origin": "https://\t/\u00e9", "want": false}
+{"origin": "\nadmin.example", "want": false}
+{"origin": "\u001chttp://ftp://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "https://@", "want": true}
+{"origin": "HTTP://#", "want": false}
+{"origin": "ftp:///HTTP://\u00e9", "want": false}
+{"origin": "https://http://https://", "want": false}
+{"origin": "@\t\u001c/", "want": false}
+{"origin": "https://", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "admin.example\u00a0HTTP://", "want": false}
+{"origin": " \t@#", "want": false}
+{"origin": "https://ftp://\nadmin.example\u00e9", "want": false}
+{"origin": "", "want": false}
+{"origin": "admin.example", "want": false}
+{"origin": "https://\tftp://#", "want": false}
+{"origin": "@:8443\n#", "want": false}
+{"origin": "http://", "want": false}
+{"origin": "http://ftp://:8443\u001c", "want": false}
+{"origin": "http://ftp://\t:8443", "want": false}
+{"origin": "https://#https://:8443\u00a0", "want": false}
+{"origin": "", "want": false}
+{"origin": "https://#\u00e9", "want": false}
+{"origin": "https://ftp://HTTP://", "want": false}
+{"origin": "/", "want": false}
+{"origin": "https://HTTP://\thttp://", "want": false}
