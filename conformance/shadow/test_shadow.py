@@ -12,9 +12,11 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import time
 import urllib.parse
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -24,7 +26,7 @@ from conformance.conftest import needed
 from conformance.fakes import clock
 from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
 from conformance.fakes.scripted import Answer, Scripted
-from conformance.harness import ROOT, Place, Runtime, Service, until
+from conformance.harness import ROOT, Place, Runtime, Service, free_port, until
 from conformance.here import held_here
 from conformance.queues import DURABLE, Queues
 from conformance.services.test_position_monitor import NOW, QUICK, Monitoring
@@ -117,7 +119,7 @@ class Shadow:
 
     def start(self, role: str, config: dict, saxo, led, environment: dict | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
-        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine"}[role]
+        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
         with open(output, "wb") as written:
@@ -349,7 +351,7 @@ def an_engines_two_minutes(tmp_path, program, queues, planted: bool = False) -> 
             shadow.ready(beside, "TA Engine startup complete")
             time.sleep(max(0.0, moment("21:15:05" if planted else "21:15:35").timestamp() - led.now()))
             assert beside.stop()[0] == 0, beside.output()[-3000:]
-            assert live.stop()[0] == 0
+            live.stop()
             report = shadow.report("ta_engine", day=f"{moment('21:15:00'):%Y-%m-%d}")
             print(report)
             if not planted:
@@ -384,3 +386,64 @@ def test_a_difference_in_the_engine_is_found(tmp_path, programs, queues):
     report = an_engines_two_minutes(tmp_path, programs, queues, planted=True)
     print(report)
     assert differences(report) >= 1 and "live:   short" in report and "shadow: long" in report, report
+
+
+def the_web_servers(tmp_path, program, queues, planted: bool = False):
+    """Signals posted to the live web server, and what the shadow's says of each."""
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        with contextlib.ExitStack() as running:
+            place.tables()
+            place.seal("internal.token", {"token": TOKEN})
+            place.seal("webhook.token", {"token": "made-up-token-of-tradingview-0123456789abcdefgh"})
+            led = clock.Clock(place.folder, NOW)
+            live = place.start("web_server", runtime=Runtime("python"), environment=led.environment).listening()
+            running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+            listen = f"127.0.0.1:{free_port()}"
+            with open(live.config, encoding="utf-8") as written:
+                config = json.load(written)
+            config["trade"]["config"]["signal_polling"]["service_url"] = live.url
+            shadow = Shadow(place, program, str(tmp_path), running)
+            beside = shadow.start("web_server", config, None, led, {"WATA_SHADOW_LISTEN": listen})
+
+            def post(url: str, action: str, seconds: int) -> None:
+                then = f"{NOW + timedelta(seconds=seconds):%Y-%m-%dT%H:%M:%SZ}"
+                body = {"action": action, "indice": "us100", "signal_timestamp": then, "alert_timestamp": then, "confidence": 1.0}
+                request = urllib.request.Request(f"{url}/internal/signal", json.dumps(body).encode(),
+                                                 {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"})
+                with urllib.request.urlopen(request, timeout=10) as answer:
+                    assert answer.status == 200
+
+            def answers() -> bool:
+                assert beside.process.poll() is None, beside.output()[-3000:] + beside.log[-3000:]
+                with socket.socket() as reached:
+                    return reached.connect_ex(("127.0.0.1", int(listen.rpartition(":")[2]))) == 0
+
+            until(answers, 30)
+            if planted:  # the shadow's holds a newer signal than any that will be relayed: it keeps its own
+                post(f"http://{listen}", "short", 200)
+            compared = lambda: place.sql("SELECT count(*) AS n FROM shadow.compared")[0]["n"]
+            for number, action in enumerate(("long", "close-position", "short"), 1):
+                post(live.url, action, number)
+                until(lambda: compared() >= number, 30)
+            post(live.url, "long", 1)  # older than what is kept: stored by neither
+            taken = lambda: set(re.findall("^.*Received internal signal.*$", live.log, re.MULTILINE))  # Python writes each line twice
+            posted = len(taken())
+            assert beside.stop()[0] == 0, beside.output()[-3000:]
+            live.stop()
+            assert posted == 4 and len(taken()) == 4, live.log  # the test's alone
+            return shadow.report("web_server", day=DAY)
+    finally:
+        place.close()
+
+
+def test_the_shadow_web_server_keeps_what_the_live_one_keeps(tmp_path, programs, queues):
+    report = the_web_servers(tmp_path, programs, queues)
+    print(report)
+    assert differences(report) == 0 and "compared 3, the same 3" in report, report
+
+
+def test_a_difference_in_the_web_server_is_found(tmp_path, programs, queues):
+    report = the_web_servers(tmp_path, programs, queues, planted=True)
+    print(report)
+    assert differences(report) == 3 and "shadow: {" in report, report

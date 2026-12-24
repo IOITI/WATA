@@ -26,6 +26,7 @@ type Records interface {
 	JournalOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Journaled, error)
 	RequestsOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Asked, error)
 	ShadowSawIn(ctx context.Context, from, to time.Time) ([]postgres.Seen, error)
+	ShadowComparedIn(ctx context.Context, role string, from, to time.Time) ([]postgres.Verdict, error)
 	RaisedOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Raised, error)
 }
 
@@ -326,6 +327,22 @@ func CompareEngine(live, shadow []postgres.Raised, usage []postgres.ShadowUsage)
 	return c
 }
 
+// fromVerdicts gathers what a shadow compared as it ran.
+func fromVerdicts(verdicts []postgres.Verdict) Comparison {
+	var c Comparison
+	for _, v := range verdicts {
+		switch {
+		case v.Not != "":
+			c.not(v.Not)
+		case v.Same:
+			c.same()
+		default:
+			c.differ(v.At, v.What, v.Live, v.Shadow)
+		}
+	}
+	return c
+}
+
 // mostLines is how many differences of a role are printed.
 const mostLines = 30
 
@@ -351,7 +368,7 @@ func (c Comparison) Write(out io.Writer) {
 }
 
 // Roles are those the report knows, in its order.
-var Roles = []Role{Trader, Monitor, Engine}
+var Roles = []Role{Trader, Monitor, Engine, Web}
 
 // Report prints the day, a day of UTC, of one role or of all.
 func Report(ctx context.Context, out io.Writer, records Records, day time.Time, only string) error {
@@ -413,6 +430,13 @@ func Report(ctx context.Context, out io.Writer, records Records, day time.Time, 
 }
 
 func compare(ctx context.Context, records Records, role Role, from, to time.Time, usage []postgres.ShadowUsage) (Comparison, error) {
+	if role.live {
+		verdicts, err := records.ShadowComparedIn(ctx, role.Name, from, to)
+		if err != nil {
+			return Comparison{}, err
+		}
+		return fromVerdicts(verdicts), nil
+	}
 	if role.Name == Engine.Name {
 		live, err := records.RaisedOf(ctx, "public", from, to)
 		if err != nil {

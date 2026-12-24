@@ -91,7 +91,9 @@ func (db *DB) ShadowTables(ctx context.Context) error {
 		    waited_ms BIGINT NOT NULL, refused_requests BIGINT NOT NULL, peak_rss_kb BIGINT NOT NULL,
 		    cpu_seconds DOUBLE PRECISION NOT NULL, PRIMARY KEY (role, started_at));
 		CREATE TABLE IF NOT EXISTS shadow.seen (position_id TEXT NOT NULL, bid DOUBLE PRECISION NOT NULL, at TIMESTAMPTZ NOT NULL);
-		CREATE INDEX IF NOT EXISTS idx_seen_at ON shadow.seen (at);`)
+		CREATE INDEX IF NOT EXISTS idx_seen_at ON shadow.seen (at);
+		CREATE TABLE IF NOT EXISTS shadow.compared (role TEXT NOT NULL, at TIMESTAMPTZ NOT NULL, what TEXT NOT NULL,
+		    same BOOLEAN NOT NULL, live TEXT NOT NULL, shadow TEXT NOT NULL, not_why TEXT NOT NULL);`)
 	return err
 }
 
@@ -292,4 +294,26 @@ func (db *DB) ShadowSaw(ctx context.Context, quotes []Seen) error {
 // ShadowSawIn reads those of a period.
 func (db *DB) ShadowSawIn(ctx context.Context, from, to time.Time) ([]Seen, error) {
 	return all(ctx, db, pgx.RowToStructByPos[Seen], "SELECT position_id, bid, at FROM shadow.seen WHERE at >= $1 AND at < $2 ORDER BY at", from, to)
+}
+
+// Verdict is one comparison a shadow made itself, as it ran: of what its live service answers or keeps nowhere else.
+type Verdict struct {
+	Role         string
+	At           time.Time
+	What         string
+	Same         bool
+	Live, Shadow string
+	Not          string // why it could not be compared, when it could not
+}
+
+// ShadowCompared keeps one.
+func (db *DB) ShadowCompared(ctx context.Context, v Verdict) error {
+	_, err := db.exec(ctx, "INSERT INTO shadow.compared VALUES ($1, $2, $3, $4, $5, $6, $7)", v.Role, v.At.UTC(), v.What, v.Same, v.Live, v.Shadow, v.Not)
+	return err
+}
+
+// ShadowComparedIn reads those of a role in a period.
+func (db *DB) ShadowComparedIn(ctx context.Context, role string, from, to time.Time) ([]Verdict, error) {
+	return all(ctx, db, pgx.RowToStructByPos[Verdict], `
+		SELECT role, at, what, same, live, shadow, not_why FROM shadow.compared WHERE role = $1 AND at >= $2 AND at < $3 ORDER BY at`, role, from, to)
 }

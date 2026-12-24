@@ -29,17 +29,19 @@ type Role struct {
 	// Tables are the live tables it has a copy of its own of: what it writes there is read from there. All others are read
 	// live, and a write to one is refused by the database.
 	Tables []string
+	live   bool // it compares as it runs, its verdicts kept: the report reads those
 }
 
 // The roles.
 var (
-	Trader = Role{"trader", "wata-trader-async", []string{
+	Trader = Role{Name: "trader", Log: "wata-trader-async", Tables: []string{
 		"signal_journal", "signal_alert_time", "order_request", "order_execution", "turbo_data_order", "service_heartbeat",
 	}}
-	Engine = Role{"ta_engine", "wata-ta-engine", []string{
+	Web    = Role{Name: "web_server", Log: "wata-api", live: true}
+	Engine = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{
 		"ta_signal", "ta_engine_state", "ta_rule_state", "ta_engine_tick", "ta_rule_run", "service_heartbeat",
 	}}
-	Monitor = Role{"position_monitor", "wata-position-monitor", []string{
+	Monitor = Role{Name: "position_monitor", Log: "wata-position-monitor", Tables: []string{
 		"order_request", "order_execution", "turbo_data_order", "position_live_value", "position_worst", "service_heartbeat",
 	}}
 )
@@ -129,8 +131,10 @@ func (b *Beside) open(ctx context.Context, dsn string) error {
 	if err := b.Own.ShadowTables(ctx); err != nil {
 		return fmt.Errorf("the schema %s cannot be written (wata-shadow setup --print-sql): %w", postgres.ShadowSchema, err)
 	}
-	if err := b.Own.LikeLive(ctx, b.Role.Tables); err != nil {
-		return fmt.Errorf("the schema %s cannot be written (wata-shadow setup --print-sql): %w", b.Role.Schema(), err)
+	if len(b.Role.Tables) > 0 {
+		if err := b.Own.LikeLive(ctx, b.Role.Tables); err != nil {
+			return fmt.Errorf("the schema %s cannot be written (wata-shadow setup --print-sql): %w", b.Role.Schema(), err)
+		}
 	}
 	b.Live, err = postgres.Open(dsn, postgres.Options{
 		Max:      3,
@@ -320,4 +324,15 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO %[1]s;
 	fmt.Fprintf(out, `-- To undo it all, once the shadows are stopped:
 --   DROP SCHEMA %[1]s CASCADE; DROP OWNED BY %[2]s; DROP ROLE %[2]s;
 `, strings.Join(schemas, ", "), postgres.ShadowUser)
+}
+
+// Compared keeps a verdict of a role that compares as it runs.
+func (b *Beside) Compared(ctx context.Context, what string, same bool, live, shadow, not string) {
+	v := postgres.Verdict{Role: b.Role.Name, At: time.Now(), What: what, Same: same, Not: not,
+		Live: b.Log.Secrets.Redact(live), Shadow: b.Log.Secrets.Redact(shadow)}
+	within, stop := context.WithTimeout(context.WithoutCancel(ctx), noteWithin)
+	defer stop()
+	if err := b.Own.ShadowCompared(within, v); err != nil {
+		b.Log.Warn("wata-shadow could not keep a comparison: " + b.Log.Secrets.Redact(err.Error()))
+	}
 }
