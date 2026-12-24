@@ -47,7 +47,9 @@ class Container:
             program = [sys.executable, "-W", "ignore", "-m", "conformance.run_python", f"{ROOT}/src/price_recorder/{module}.py", "1"]
         around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", "TZ": "UTC", "WATA_APP_ROLE": ROLE, "WATA_CONFIG_PATH": self.config.config,
                   "WATA_KEYS_DIR": os.path.join(self.place.folder, f"keys-{ROLE}-0"), **self.clock.environment, **around}
-        return subprocess.Popen([*program, *arguments], cwd=self.place.folder, env=around, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
+        return subprocess.Popen([*program, *arguments], cwd=self.place.folder, env=around, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
 
 
 def ended(ran: subprocess.Popen) -> tuple[int, str, str]:
