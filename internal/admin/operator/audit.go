@@ -58,6 +58,14 @@ func (t *Trail) Add(from, action, detail string) {
 	})
 }
 
+// Keep writes something done in the file alone, with no line of the log and nothing on Telegram: what is done on the
+// server's console. Like Add, it never fails.
+func (t *Trail) Keep(from, action, detail string) {
+	if err := t.append(from, action, detail); err != nil {
+		t.Log.Error(fmt.Sprintf("Unable to write the audit entry to %s: %s", t.Path, err))
+	}
+}
+
 // Wait waits for what is being said on Telegram.
 func (t *Trail) Wait() { t.telling.Wait() }
 

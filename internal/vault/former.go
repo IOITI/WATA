@@ -112,8 +112,24 @@ func (r *Reader) tokenPath() string { return r.Config.Text("webserver.persistant
 func saltBeside(path string) string { return filepath.Join(filepath.Dir(path), ".webserver_key_salt") }
 
 func (r *Reader) tokenKey(salt []byte) ([]byte, error) {
-	return pbkdf2.Key(sha256.New, r.Config.Text("webserver.app_secret", "DEFAULT_SECRET_CHANGE_ME"), salt, 100_000, keyBytes)
+	return FileKey(r.Config.Text("webserver.app_secret", "DEFAULT_SECRET_CHANGE_ME"), salt)
 }
+
+// FileKey is the key a token file of before was encrypted with: a secret of the configuration and the salt kept beside
+// the file. The web server's file and Saxo's were made so.
+func FileKey(secret string, salt []byte) ([]byte, error) {
+	return pbkdf2.Key(sha256.New, secret, salt, 100_000, keyBytes)
+}
+
+// SealFile encrypts the content of such a file as Python's cryptography.fernet does.
+func SealFile(key []byte, text string) (string, error) {
+	vector := make([]byte, aes.BlockSize)
+	rand.Read(vector)
+	return sealFernet(key, text, time.Now(), vector)
+}
+
+// OpenFile reads what SealFile, or the Python, wrote. Its error is InvalidToken, as Python names it.
+func OpenFile(key []byte, content []byte) (string, error) { return openFernet(key, string(content)) }
 
 // KeepTokenFile writes a token in the file of before, on a server whose credentials are not in PostgreSQL yet. Its salt is
 // made when it has none.
@@ -135,9 +151,7 @@ func (r *Reader) KeepTokenFile(token string) error {
 	if err != nil {
 		return err
 	}
-	vector := make([]byte, aes.BlockSize)
-	rand.Read(vector)
-	encrypted, err := sealFernet(key, token, time.Now(), vector)
+	encrypted, err := SealFile(key, token)
 	if err != nil {
 		return err
 	}

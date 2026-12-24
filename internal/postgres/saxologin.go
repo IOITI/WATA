@@ -187,3 +187,21 @@ func (db *DB) HandOverSaxoCode(ctx context.Context, environment string, sealed *
             `, environment, string(text), time.Now(), orNull(by))
 	return err
 }
+
+// AddSaxoTokens writes the tokens of an environment that has no row yet, as their first generation: those of the file of
+// before, moved in once. A row that is there is left as it is.
+func (db *DB) AddSaxoTokens(ctx context.Context, environment string, t RenewedTokens) error {
+	sealed, err := pyjson.Marshal(t.Sealed, pyjson.Style{})
+	if err != nil {
+		return err
+	}
+	if _, err := db.exec(ctx, vaultSchema); err != nil {
+		return err
+	}
+	_, err = db.exec(ctx, `
+                INSERT INTO saxo_token (environment, sealed, generation, saved_at, access_expires_at, refresh_expires_at,
+                                        saved_by)
+                VALUES ($1, $2::jsonb, 1, now(), $3, $4, $5) ON CONFLICT (environment) DO NOTHING
+                `, environment, string(sealed), orNever(t.AccessEndsAt), orNever(t.RefreshEndsAt), orNull(t.By))
+	return err
+}
