@@ -34,6 +34,7 @@ type asking struct {
 	removed   []string
 	stressed  []string
 	remeasure int
+	during    func()
 }
 
 func (l *asking) IDs(backtests.Filter) []string { return l.mine }
@@ -44,6 +45,9 @@ func (l *asking) Live(*float64) (settings.Settings, error) {
 
 func (l *asking) Ask(_ context.Context, body *pyjson.Object, by backtests.By) (*pyjson.Object, error) {
 	l.asked, l.by = append(l.asked, body), append(l.by, by)
+	if l.during != nil {
+		l.during()
+	}
 	return pyjson.Obj("id", "20261019-20000"+strconv.Itoa(len(l.asked))+"-abcdef", "kind", "run"), nil
 }
 
