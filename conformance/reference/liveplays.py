@@ -93,6 +93,8 @@ def _world(draw) -> dict:
         request = {"kind": draw.choice(("run",) * 10 + ("sweep",)), "name": f"Run {number}" + " long" * draw.choice((0, 0, 30)),
                    "from": "2026-10-01", "to": "2026-11-02", "source": source, "changes": {},
                    "baseline": {"repetitions": 20, "seed": 1}, "favourite": draw.random() < 0.3}
+        if draw.random() < 0.08:  # its turbo model is not there: the calibrated run is refused, and said
+            request["turbos"] = "modelled"
         if draw.random() < 0.05:
             request["paper"] = {"rule": "x"}
         if draw.random() < 0.05:
