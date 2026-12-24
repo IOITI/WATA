@@ -12,7 +12,6 @@ import (
 )
 
 // restarting puts together the services' pages: what each does and runs without, and their restarts by the control service.
-// What the console itself has under way is given to the guards as its parts are made.
 func (c *console) restarting() {
 	control := restarts.NewControl()
 	c.atEnd(control.Close)
@@ -25,7 +24,9 @@ func (c *console) restarting() {
 		},
 		Beats:     beats,
 		LiveRules: func() int { return len(c.liveIndices()) },
-		Study:     func() bool { return c.studies != nil && c.studies.Busy() },
+		// Both are made after this. The AI agent will give its requests under way the same.
+		Backtests: func() int { return c.runs.UnderWay() },
+		Study:     func() bool { return c.studies.Busy() },
 	}
 	plans := &restarts.Plans{
 		Control: control, Situation: c.guards.Situation, Publish: c.hub.Publish, Notify: c.telegram.Send, Log: c.as("service_restart"),
