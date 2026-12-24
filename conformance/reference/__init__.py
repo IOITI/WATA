@@ -6,7 +6,7 @@ answer, as a dict; they are written, one JSON object a line, in ``internal/pynum
 the Go tests read (``internal/reference``). A float is written as ``float.hex()`` writes it: every bit is there.
 
     python -m conformance.reference write [name...]    the answers the repository keeps
-    python -m conformance.reference check              made again, and compared with those kept
+    python -m conformance.reference check              made again, and compared with those kept (--jobs 4: by four at once)
     python -m conformance.reference build              what the Go programs hold of them, written again (BUILT)
     python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
                                                        many more of them, for one run of the Go tests:

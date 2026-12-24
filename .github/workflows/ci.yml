@@ -347,8 +347,8 @@ jobs:
 
     - name: Python still gives the answers the Go is held to
       run: |
-        python -m conformance.reference write --to answers
-        python -m conformance.reference check
+        python -m conformance.reference write --to answers --jobs 4
+        python -m conformance.reference check --jobs 4
         python -m conformance.recording check
 
     # Those only this Python gives (the C library's, the words of 3.14), to commit when they are not kept yet.
@@ -372,7 +372,7 @@ jobs:
 
     - name: Test, with many more answers
       run: |
-        python -m conformance.reference write --to more --seed 2027 --scale 10
+        python -m conformance.reference write --to more --seed 2027 --scale 10 --jobs 4
         WATA_REFERENCE="$PWD/more" go test ./internal/...
 
   go-lint:

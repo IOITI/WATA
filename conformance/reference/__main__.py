@@ -1,9 +1,18 @@
 import argparse
 import os
+import subprocess
 import sys
 
 from conformance.here import stay_here
 from conformance.reference import SEED, build, difference, is_the_reference, lines_of, load, unasked, write
+
+
+def shared_out(arguments, packages: list[str]) -> int:
+    """The same, by that many processes at once: each takes whole packages, so that no two write one file."""
+    more = ["--seed", str(arguments.seed), "--scale", str(arguments.scale), *(("--to", arguments.to) if arguments.to else ())]
+    asking = [subprocess.Popen([sys.executable, "-m", "conformance.reference", arguments.action, *packages[part::arguments.jobs], *more])
+              for part in range(min(arguments.jobs, len(packages)))]
+    return max([process.wait() for process in asking])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -13,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--to", help="a folder, instead of the packages' test data")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--scale", type=float, default=1.0, help="how many times more questions")
+    parser.add_argument("--jobs", type=int, default=1, help="how many processes ask at once, when every package is asked")
     arguments = parser.parse_args(argv)
     if arguments.action == "build":
         build()
@@ -25,6 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     if not subjects:
         parser.error(f"nothing is named {' or '.join(arguments.names)}")
     different = left = 0
+    if arguments.action == "check" and not arguments.names:
+        for path in unasked():
+            different += 1
+            print(f"{path}: no question gives these answers any more")
+    if arguments.jobs > 1 and not arguments.names and arguments.action != "list":
+        return max(shared_out(arguments, sorted({subject.package for subject in subjects})), min(different, 1))
     refused = stay_here()
     try:
         for subject in subjects:
@@ -46,10 +62,6 @@ def main(argv: list[str] | None = None) -> int:
         if refused:
             different += 1
             print(f"A question tried to reach {', '.join(sorted(set(refused)))}: none leaves this machine")
-    if arguments.action == "check":
-        for path in unasked():
-            different += 1
-            print(f"{path}: no question gives these answers any more")
     if left:
         print(f"{left} left alone: this is not the image's Python, which they come from")
     if arguments.action == "check" and not different:
