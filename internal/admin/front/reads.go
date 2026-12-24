@@ -41,9 +41,14 @@ func untilNow(gaps string) []field {
 	return []field{{path: gaps + ".*.end", why: why, near: true}, {path: gaps + ".*.seconds", why: why, near: true}}
 }
 
+// inLine is the place in the line of a run that waits, which the console that makes the runs holds in memory.
+func inLine(status string) []field {
+	return []field{{path: status + ".position", why: "the place in the line, held in memory by the console that makes the runs"}}
+}
+
 var reads = []read{
 	{path: "/api/healthz"},
-	{path: "/api/backtests"},
+	{path: "/api/backtests", out: inLine("items.*.status")},
 	{path: "/api/backtests/paper"},
 	{path: "/api/backtests/paper/live"},
 	{path: "/api/backtests/options"},
@@ -51,7 +56,7 @@ var reads = []read{
 	{path: "/api/backtests/execution"},
 	{path: "/api/backtests/research"},
 	{path: "/api/backtests/remake"},
-	{path: "/api/backtests/{run_id}"},
+	{path: "/api/backtests/{run_id}", out: inLine("status")},
 	{path: "/api/backtests/{run_id}/days"},
 	{path: "/api/backtests/{run_id}/signals"},
 	{path: "/api/backtests/{run_id}/trades"},
