@@ -41,9 +41,9 @@ class Side:
         self.broker = subprocess.Popen([sys.executable, "-m", "conformance.fakes.broker"], cwd=ROOT, stdout=subprocess.PIPE, text=True)
         self.place = None
         try:
-            address = self.broker.stdout.readline().strip()
-            self.queues = Queues(address)
-            self.place = Place(runtime, folder, postgres, address)
+            self.rabbitmq = self.broker.stdout.readline().strip()
+            self.queues = Queues(self.rabbitmq)
+            self.place = Place(runtime, folder, postgres, self.rabbitmq)
             self.web_server, self.watchlist, self.telegram = Scripted(world.web_server), Scripted(world.watchlist), Telegram(world.BOT, world.CHAT)
             for fake in (self.web_server, self.watchlist, self.telegram):
                 fake.__enter__()
@@ -169,7 +169,7 @@ class Bench:
     def _here(side: Side, text: str) -> str:
         """An answer that names what is its side's own, a folder, an address or what it drew, names the same as the other's."""
         for its, everyones in (
-            (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.web_server.address, "http://web_server"),
+            (side.place.folder, "/app"), (side.service.url, "http://admin"), (side.rabbitmq, "rabbitmq:5672"), (side.web_server.address, "http://web_server"),
             (side.watchlist.address, "http://watchlist"), *((drawn, f"<{name}>") for name, drawn in side.own.items()),
         ):
             text = text.replace(its, everyones)

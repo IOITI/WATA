@@ -106,8 +106,8 @@ func TestACombinationChangesTheSettingsAsPythonDoes(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if !changed.Equal(&want) {
-			return reference.Different(c.Values, said(changed.Object()), said(want.Object()))
+		if got, want := said(changed.Object()), said(want.Object()); got != want {
+			return reference.Different(c.Values, got, want)
 		}
 		return nil
 	})

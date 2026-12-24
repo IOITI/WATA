@@ -158,14 +158,6 @@ func drawPath(path []float64, blocks [][]float64, draw *pyrand.Random) {
 	}
 }
 
-// quantile is figures.Quantile of values already in order: a cone's point is asked for every level.
-func quantile(ordered []float64, share float64) float64 {
-	place := float64(share * float64(len(ordered)-1))
-	under := int(place)
-	over := min(under+1, len(ordered)-1)
-	return ordered[under] + float64((ordered[over]-ordered[under])*(place-float64(under)))
-}
-
 // inOrder sorts a copy as Python sorts: equals, 0.0 and -0.0 among them, stay as they came.
 func inOrder(into, values []float64) []float64 {
 	into = append(into[:0], values...)
@@ -324,7 +316,7 @@ func (d Drawing) Build(blocks [][]float64, baseline *pyjson.Object, runID string
 		return model
 	}
 	ordered := inOrder(nil, results)
-	low, high := quantile(ordered, 0.01), quantile(ordered, 0.99)
+	low, high := figures.Quantile(ordered, 0.01), figures.Quantile(ordered, 0.99)
 	clipped := make([]float64, count)
 	for i, result := range results {
 		clipped[i] = min(high, max(low, result))
@@ -392,7 +384,7 @@ func (d Drawing) Build(blocks [][]float64, baseline *pyjson.Object, runID string
 		sorted = inOrder(sorted, values)
 		row := make([]float64, len(levels))
 		for i, level := range levels {
-			row[i] = pynum.Round(quantile(sorted, level.Float()/100), 4)
+			row[i] = pynum.Round(figures.Quantile(sorted, level.Float()/100), 4)
 		}
 		return row
 	}
@@ -406,7 +398,7 @@ func (d Drawing) Build(blocks [][]float64, baseline *pyjson.Object, runID string
 	if !edge {
 		return model
 	}
-	threshold := quantile(inOrder(sorted, highest), 1-d.Alpha)
+	threshold := figures.Quantile(inOrder(sorted, highest), 1-d.Alpha)
 	if threshold <= 0 {
 		threshold = 1e-9
 	}

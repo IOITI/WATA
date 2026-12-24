@@ -264,9 +264,6 @@ func (r *Runs) SetReference(id string) (*pyjson.Object, error) {
 	return r.Paper(true), nil
 }
 
-// Reference is the run that an owner's days are judged against, "" when it has none.
-func (r *Runs) Reference(owner string) string { return r.References().Text(owner) }
-
 // ReferenceOf is what a reference is, without its results: its name, its tested days, whether it is done and made with the
 // server's code. It is nil for a run that is gone.
 func (r *Runs) ReferenceOf(id string) *pyjson.Object {

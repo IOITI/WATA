@@ -217,7 +217,7 @@ func TestTheScriptsAndTheRulesOfAFolder(t *testing.T) {
 				return err
 			}
 			if digest := tree(t, folder); digest != step.Tree {
-				content, _ := os.ReadFile(rules.Path())
+				content, _ := os.ReadFile(rules.path)
 				return reference.Different(asked, "files that are not Python's, "+digest, step.Tree+"\n"+string(content))
 			}
 			if err := typedAsKept(rules); err != nil {

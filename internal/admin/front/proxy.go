@@ -58,7 +58,6 @@ type answer struct {
 	http.ResponseWriter
 
 	started time.Time
-	took    time.Duration
 	status  int
 	keep    bool // the body is kept
 	body    bytes.Buffer

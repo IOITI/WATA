@@ -57,16 +57,14 @@ var (
 	// The patterns end as Python's "$" does: before a last line break too.
 	conversationID = regexp.MustCompile(`^\d{8}-\d{6}-[0-9a-f]{6}\n?$`)
 	fileID         = regexp.MustCompile(`^f[0-9a-f]{10}\n?$`)
-	proposalID     = regexp.MustCompile(`^p[0-9a-f]{8}\n?$`)
 
 	line  = pyjson.Style{Compact: true, Unicode: true}
 	whole = pyjson.Style{Indent: 1, Unicode: true}
 )
 
-// IsConversationID, IsFileID and IsProposalID say whether a text has the form of such an id.
+// IsConversationID and IsFileID say whether a text has the form of such an id.
 func IsConversationID(id string) bool { return conversationID.MatchString(id) }
 func IsFileID(id string) bool         { return fileID.MatchString(id) }
-func IsProposalID(id string) bool     { return proposalID.MatchString(id) }
 
 // Stamp is a moment, in seconds since 1970, as the files write it: 2026-12-24T09:30:00Z.
 func Stamp(seconds float64) string { return at(seconds).Format("2006-01-02T15:04:05Z") }

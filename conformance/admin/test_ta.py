@@ -2,7 +2,7 @@
 The Technical Analysis pages: the scripts and what is said of them, the signal rules and their switch to live, what the
 TA engine raised and measured. Going live above all: each requirement refused in turn, then forced, and what is left.
 
-Edge Watch's service is not in Go yet, so the backtests are off here and both say their paper trades are not judged.
+The backtests are off here: both say that the rules' paper trades are not judged. test_evenings has them on.
 """
 
 import datetime

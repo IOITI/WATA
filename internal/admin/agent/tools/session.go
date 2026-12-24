@@ -2,7 +2,6 @@ package tools
 
 import (
 	"context"
-
 	"errors"
 	"fmt"
 	"slices"
@@ -12,6 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/loop"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/schema"
 )
 
@@ -25,7 +25,16 @@ var droppedArguments = map[string][]string{
 
 var unicodeJSON = pyjson.Style{Unicode: true, Default: asText}
 
-func asText(value any) (any, error) { return pytext.Str(value), nil }
+// asText is str() of what JSON has no form of: a moment or a day.
+func asText(value any) (any, error) {
+	switch value := value.(type) {
+	case time.Time:
+		return pytime.Text(value), nil
+	case pytime.Date:
+		return value.String(), nil
+	}
+	return pytext.Str(value), nil
+}
 
 // dumps is json.dumps(value, ensure_ascii=False, default=str).
 func dumps(value any) (string, error) {

@@ -45,8 +45,8 @@ type Param struct {
 	least, most               any // an int64 or a float64, nil for no bound
 }
 
-// Of is a service of WATA: its id, which its health has too, its name and its container.
-type Of struct{ ID, Name, Container string }
+// Of is a service of WATA: its id, which its health has too, and its name.
+type Of struct{ ID, Name string }
 
 // block is some parameters of a group that go together, under one heading of its page.
 type block struct {
@@ -130,7 +130,7 @@ func made(file *pyjson.Object) *catalog {
 	c := &catalog{at: map[string]*Param{}}
 	services, consumers := whole(file.Get("services"), ofService), whole(file.Get("consumers"), ofConsumer)
 	for _, one := range services {
-		c.services = append(c.services, Of{text(one, "id"), text(one, "name"), text(one, "container")})
+		c.services = append(c.services, Of{text(one, "id"), text(one, "name")})
 	}
 	for _, one := range consumers {
 		c.consumers = append(c.consumers, text(one, "id"))

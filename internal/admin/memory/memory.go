@@ -319,20 +319,6 @@ func (s *Store) ChangesSince(seq int64, conversation string) ([]*pyjson.Object, 
 	return found, nil
 }
 
-// Export gives every entry and the pause, as the page downloads them.
-func (s *Store) Export() (*pyjson.Object, error) {
-	at := s.stamp(0)
-	entries, err := s.Entries("")
-	if err != nil {
-		return nil, err
-	}
-	pause, err := s.Pause()
-	if err != nil {
-		return nil, err
-	}
-	return pyjson.Obj("exported_at", at, "entries", entries, "pause", pause), nil
-}
-
 // Listed is an entry as a list says it: what it is and who keeps it, without its text.
 func Listed(entry *pyjson.Object) *pyjson.Object {
 	said := &pyjson.Object{}

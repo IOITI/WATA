@@ -34,9 +34,9 @@ func AgainstRandom(total float64, totals []float64, seed int64, entries int) *py
 		"entries", entries,
 		// The share of the random runs this one did better than, those that did as well counted half.
 		"beaten", pynum.Round((float64(under)+float64(same)/2)*100/float64(len(totals)), 1),
-		"median", pynum.Round(quantile(ordered, 0.5), 2),
-		"low", pynum.Round(quantile(ordered, tail), 2),
-		"high", pynum.Round(quantile(ordered, 1-tail), 2),
+		"median", pynum.Round(Quantile(ordered, 0.5), 2),
+		"low", pynum.Round(Quantile(ordered, tail), 2),
+		"high", pynum.Round(Quantile(ordered, 1-tail), 2),
 		"level", rangeLevel,
 		"worst", pynum.Round(ordered[0], 2),
 		"best", pynum.Round(ordered[len(ordered)-1], 2),

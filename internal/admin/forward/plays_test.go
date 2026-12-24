@@ -482,7 +482,13 @@ func TestPythonPlaysTheSameChecks(t *testing.T) {
 			}
 			whole = append(whole, one)
 		}
-		last := []any{p.checks.ActiveCount()}
+		active := 0
+		for _, entry := range p.checks.entries() {
+			if entry.Get("state") == Active {
+				active++
+			}
+		}
+		last := []any{active}
 		for _, part := range []any{p.checks.All(), whole, p.checks.Board(), p.checks.OfExperiments()} {
 			last = append(last, digest(p.names.text(written(part))))
 		}

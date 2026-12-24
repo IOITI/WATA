@@ -55,10 +55,10 @@ func (c *console) claudes() {
 	pages := &researchpages.Pages{
 		Enabled: c.EndpointOn, Pause: c.pause, Tokens: c.tokens, Limits: c.Endpoint, Calls: c.calls,
 		Scripts: c.claudesResearch.Scripts, Rules: c.claudesResearch.Rules.Rules, Studies: c.studies,
-		Journal: c.journal, Desk: c.desk,
+		Backtests: c.runs, Journal: c.journal, Desk: c.desk,
 	}
 	if c.BacktestsOn {
-		pages.Backtests, pages.Forward = c.runs, c.forward
+		pages.Forward = c.forward
 	}
 	c.add(pages)
 }

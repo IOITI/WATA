@@ -7,7 +7,6 @@ package settings
 
 import (
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/IOITI/wata/internal/market"
@@ -365,12 +364,6 @@ func each(value any, take func(*pyjson.Object) bool) bool {
 		right = right && is && take(object)
 	}
 	return right
-}
-
-// Equal says whether two settings are the same.
-func (s *Settings) Equal(other *Settings) bool {
-	style := pyjson.Style{Compact: true}
-	return slices.Equal(pyjson.MustMarshal(s.Object(), style), pyjson.MustMarshal(other.Object(), style))
 }
 
 // MarketZone is the timezone the trading hours and the close are read in.

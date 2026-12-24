@@ -156,18 +156,9 @@ func WorstDrawdown(days []float64) float64 {
 	return pynum.Round(worst*100, 2)
 }
 
-// Quantile is the value that a share of some values, from 0 to 1, fall under, between two of them when it has to be;
-// false when there are none.
-func Quantile(values []float64, share float64) (float64, bool) {
-	if len(values) == 0 {
-		return 0, false
-	}
-	ordered := slices.Clone(values)
-	slices.Sort(ordered)
-	return quantile(ordered, share), true
-}
-
-func quantile(ordered []float64, share float64) float64 {
+// Quantile is the value that a share of some values, from 0 to 1, fall under, between two of them when it has to be. They
+// are in order, and one at least.
+func Quantile(ordered []float64, share float64) float64 {
 	place := float64(share * float64(len(ordered)-1))
 	under := int(place)
 	over := min(under+1, len(ordered)-1)
@@ -198,8 +189,8 @@ func totalRange(days []float64) *pyjson.Object {
 	}
 	slices.Sort(totals)
 	return pyjson.Obj(
-		"low", pynum.Round(quantile(totals, tail), 2),
-		"high", pynum.Round(quantile(totals, 1-tail), 2),
+		"low", pynum.Round(Quantile(totals, tail), 2),
+		"high", pynum.Round(Quantile(totals, 1-tail), 2),
 		"level", rangeLevel,
 		"resamples", resamples,
 		// How often the draw ended in a loss.
@@ -213,7 +204,7 @@ func halfAnd(share float64, results []float64) *pyjson.Object {
 		return nil
 	}
 	slices.Sort(results)
-	return pyjson.Obj("median", pynum.Round(quantile(results, 0.5), 2), "tenth", pynum.Round(quantile(results, share), 2))
+	return pyjson.Obj("median", pynum.Round(Quantile(results, 0.5), 2), "tenth", pynum.Round(Quantile(results, share), 2))
 }
 
 // average is null without a value.

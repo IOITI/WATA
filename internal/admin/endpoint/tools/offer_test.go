@@ -45,7 +45,7 @@ func TestEveryListedToolHasItsFunction(t *testing.T) {
 	for _, tool := range Offer().Tools {
 		name := tool.Text("name")
 		listed[name] = true
-		if !server.Has(name) {
+		if _, has := server.tools[name]; !has {
 			t.Errorf("the tool %s has no function", name)
 		}
 	}

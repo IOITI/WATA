@@ -119,7 +119,7 @@ func folderOf(t *testing.T, scripts map[string]string, rules *string) *Rules {
 	}
 	store := NewRules(NewScripts(folder))
 	if rules != nil {
-		if err := os.WriteFile(store.Path(), []byte(*rules), 0o666); err != nil {
+		if err := os.WriteFile(store.path, []byte(*rules), 0o666); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -150,7 +150,7 @@ func TestTheRulesOfAFolderAsTheEngineRunsThem(t *testing.T) {
 				program.Timeframe(), days, inputs, sources, digest(program.RunKey())[:8]})
 		}
 		for _, refused := range found.Refused {
-			errors.Set(refused.ID, strings.ReplaceAll(refused.Why, filepath.Dir(store.Path()), "<folder>"))
+			errors.Set(refused.ID, strings.ReplaceAll(refused.Why, filepath.Dir(store.path), "<folder>"))
 		}
 		contested := []string{}
 		for indice, is := range found.Contested {
@@ -189,10 +189,10 @@ func TestTheRulesAreReadAgainOnceTheirFileChanges(t *testing.T) {
 	store := folderOf(t, map[string]string{"aaaaaaaaaaaa": source}, nil)
 	write := func(text string, at time.Time) {
 		t.Helper()
-		if err := os.WriteFile(store.Path(), []byte(text), 0o666); err != nil {
+		if err := os.WriteFile(store.path, []byte(text), 0o666); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Chtimes(store.Path(), at, at); err != nil {
+		if err := os.Chtimes(store.path, at, at); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -229,16 +229,16 @@ func TestTheRulesAreReadAgainOnceTheirFileChanges(t *testing.T) {
 		t.Errorf("the indice is not contested: %v, %v", found.Contested, err)
 	}
 	// Not one that can be read: the next look reads it, as soon as it can.
-	if err := os.Remove(store.Path()); err != nil {
+	if err := os.Remove(store.path); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(store.Path(), 0o777); err != nil {
+	if err := os.Mkdir(store.path, 0o777); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := watched.Programs(); err == nil {
 		t.Error("a folder was read as the rules")
 	}
-	if err := os.Remove(store.Path()); err != nil {
+	if err := os.Remove(store.path); err != nil {
 		t.Fatal(err)
 	}
 	read(watched, 0)

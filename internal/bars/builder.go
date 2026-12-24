@@ -52,9 +52,6 @@ func (b *Builder[K]) HasQuote(key K) bool {
 	return has
 }
 
-// Skipped counts the buckets left out after a stall, of which nothing is known.
-func (b *Builder[K]) Skipped() int { return b.skipped }
-
 // Quoted takes the quote of an instrument received at a moment.
 func (b *Builder[K]) Quoted(key K, quote Quote, at time.Time) {
 	b.hear(at)

@@ -386,8 +386,6 @@ def test_what_claude_reads_of_the_runs(bench, told, really):
         call(bench, "chart_view", {"run_id": "<signals>", **more})
         if runs.runs_scripts():
             call(bench, "chart_view", {"run_id": "<scripted>", **more})
-
-
     call(bench, "rule_list", {})
     for owner in ({}, {"owner": "live"}, {"owner": RULE}, {"owner": "nothing"}):
         call(bench, "edge_watch", owner)

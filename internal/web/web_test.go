@@ -360,15 +360,11 @@ func TestAnAnswerMayBeItsOwn(t *testing.T) {
 	s.Get("/more", func(*http.Request, *nothing) (any, error) {
 		return nil, &Refusal{Status: http.StatusNotFound, Detail: "No such backtest", More: pyjson.Obj("replaced", "a1")}
 	})
-	s.Mount("/assets", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, r.URL.Path) }))
 	for path, want := range map[string]string{
-		"/elsewhere":      "303 /system?saxo=handed-over ",
-		"/later":          `429 9 {"detail":"Too many"}`,
-		"/unsaid":         "500  Internal Server Error",
-		"/more":           `404  {"detail":"No such backtest","replaced":"a1"}`,
-		"/assets/a/b.js":  "200  /assets/a/b.js",
-		"/assets/":        "200  /assets/",
-		"/assetsnot/b.js": `404  {"detail":"Not Found"}`,
+		"/elsewhere": "303 /system?saxo=handed-over ",
+		"/later":     `429 9 {"detail":"Too many"}`,
+		"/unsaid":    "500  Internal Server Error",
+		"/more":      `404  {"detail":"No such backtest","replaced":"a1"}`,
 	} {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
@@ -389,12 +385,11 @@ func TestAnErrorTheServiceKnowsIsAnsweredItsWayAndAnotherIsAFault(t *testing.T) 
 	s.Get("/known", func(*http.Request, *nothing) (any, error) { return nil, fmt.Errorf("reading: %w", known) })
 	s.Get("/unknown", func(*http.Request, *nothing) (any, error) { return nil, errors.New("a fault") })
 	s.Get("/panic", func(*http.Request, *nothing) (any, error) { panic("a fault") })
-	s.Otherwise(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }))
 	for path, want := range map[string]string{
 		"/known":    `503 {"detail":"The database is unavailable"}`,
 		"/unknown":  "500 Internal Server Error",
 		"/panic":    "500 Internal Server Error",
-		"/anything": "418 ",
+		"/anything": `404 {"detail":"Not Found"}`,
 	} {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))

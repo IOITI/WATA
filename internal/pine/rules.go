@@ -35,9 +35,6 @@ func NewRules(scripts *Scripts) *Rules {
 	return &Rules{scripts, filepath.Join(scripts.folder, "rules.json")}
 }
 
-// Path is where their file is.
-func (r *Rules) Path() string { return r.path }
-
 // Loaded are the rules as the file has them.
 type Loaded struct {
 	Rules []Rule

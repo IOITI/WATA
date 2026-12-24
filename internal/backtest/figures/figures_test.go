@@ -2,6 +2,7 @@ package figures
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/IOITI/wata/internal/backtest/simulated"
@@ -192,8 +193,10 @@ func TestTheFiguresAskedForAloneArePythons(t *testing.T) {
 	}
 	reference.Each(t, "alone", func(c question) error {
 		values := c.Values.Values()
-		if got, found := Quantile(values, float64(c.Share)); found != (c.Quantile != nil) || found && !c.Quantile.Is(got) {
-			return reference.Different(fmt.Sprintf("the quantile %v of %v", c.Share, values), got, c.Quantile)
+		if c.Quantile != nil {
+			if got := Quantile(slices.Sorted(slices.Values(values)), float64(c.Share)); !c.Quantile.Is(got) {
+				return reference.Different(fmt.Sprintf("the quantile %v of %v", c.Share, values), got, c.Quantile)
+			}
 		}
 		if got := LongestLosingStreak(values); got != c.Streak {
 			return reference.Different(fmt.Sprintf("the losing streak of %v", values), got, c.Streak)

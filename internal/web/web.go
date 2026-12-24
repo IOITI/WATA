@@ -87,7 +87,6 @@ type Server struct {
 	routes []*route
 	log    *slog.Logger
 	refuse func(error) *Refusal
-	last   http.Handler
 }
 
 // NewServer is a server without a route. refuse says how the errors of the service's own packages are answered: nil for
@@ -97,9 +96,6 @@ func NewServer(log *slog.Logger, refuse func(error) *Refusal) *Server {
 	s.Group = Group{server: s}
 	return s
 }
-
-// Otherwise answers what no route matches; "Not Found" without it.
-func (s *Server) Otherwise(handler http.Handler) { s.last = handler }
 
 // Reads are the paths a GET is answered at, as they were declared.
 func (s *Server) Reads() (paths []string) {
@@ -174,17 +170,6 @@ func add[In any](g Group, method, path string, handler Handler[In], status []int
 func (g Group) Exactly(path string, handler http.Handler) {
 	g.server.routes = append(g.server.routes, &route{
 		parts: partsOf(path), guards: g.guards,
-		serve: func(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
-			handler.ServeHTTP(w, r)
-			return nil
-		},
-	})
-}
-
-// Mount hands everything under a path to a handler of its own, behind the group's guards.
-func (g Group) Mount(path string, handler http.Handler) {
-	g.server.routes = append(g.server.routes, &route{
-		parts: append(partsOf(path), part{name: "rest", rest: true}), guards: g.guards,
 		serve: func(w http.ResponseWriter, r *http.Request, _ map[string]string) error {
 			handler.ServeHTTP(w, r)
 			return nil
@@ -300,10 +285,6 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) error {
 		w.Header().Set("Location", moved.String())
 		w.Header().Set("Content-Length", "0")
 		w.WriteHeader(http.StatusTemporaryRedirect)
-		return nil
-	}
-	if s.last != nil {
-		s.last.ServeHTTP(w, r)
 		return nil
 	}
 	return Refuse(http.StatusNotFound, "Not Found")

@@ -99,8 +99,8 @@ func TestALongStallIsLeftOutInsteadOfBeingClosedTenSecondsAtATime(t *testing.T) 
 	var b Builder[string]
 	b.Quoted("a", Quote{Bid: 10, Ask: 10.1}, after(1))
 	closed := b.CloseUntil(after((mostToCatchUp+50)*Seconds + 1))
-	if len(closed) != 1 || closed[0].Start != t0 || b.Skipped() != mostToCatchUp+49 {
-		t.Errorf("closed %+v, and %d left out", closed, b.Skipped())
+	if len(closed) != 1 || closed[0].Start != t0 || b.skipped != mostToCatchUp+49 {
+		t.Errorf("closed %+v, and %d left out", closed, b.skipped)
 	}
 }
 

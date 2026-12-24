@@ -116,7 +116,7 @@ func (h *Health) Object(r *Report) (*pyjson.Object, error) {
 		queues[i] = queue.Object()
 	}
 	return pyjson.Obj(
-		"version", h.Version, "checked_at", r.At, "status", string(r.Overall()), "services", entries, "queues", queues,
+		"version", h.Version, "checked_at", pytime.ISO(r.At), "status", string(r.Overall()), "services", entries, "queues", queues,
 		"watchlist", r.Watchlist, "config_modified_at", pytime.Modified(file.ModTime()),
 	), nil
 }

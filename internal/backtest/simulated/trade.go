@@ -1,8 +1,6 @@
 package simulated
 
 import (
-	"slices"
-
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -110,9 +108,6 @@ func (t *Trade) Object() *pyjson.Object {
 		"minutes_after_open", t.AfterOpen, "session_part", t.SessionPart,
 	)
 }
-
-// Rests says whether the trade rested on that beyond the recorded quotes.
-func (t *Trade) Rests(flag string) bool { return slices.Contains(t.Flags, flag) }
 
 // Status is what a day of a run was.
 type Status string

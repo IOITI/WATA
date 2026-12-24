@@ -112,12 +112,6 @@ func NewServer(research *Research, runner *endpoint.Runner) *Server {
 	return s
 }
 
-// Has says whether a tool is carried out here.
-func (s *Server) Has(name string) bool {
-	_, has := s.tools[name]
-	return has
-}
-
 // Call carries out a call: its arguments checked against the tool's schema, then the tool. The context says who calls
 // (endpoint.WithCaller).
 func (s *Server) Call(ctx context.Context, name string, given *pyjson.Object) protocol.Answer {

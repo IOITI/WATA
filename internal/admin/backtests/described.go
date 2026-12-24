@@ -393,15 +393,6 @@ func (r *Runs) RequestOf(id string) (*pyjson.Object, error) {
 	return &pyjson.Object{}, nil
 }
 
-// SettingsFile is the file of the settings a run was made with, as it is; nil when it cannot be read.
-func (r *Runs) SettingsFile(id string) (any, error) {
-	run, err := r.folder(id)
-	if err != nil {
-		return nil, err
-	}
-	return read(run.file(settingsFile)), nil
-}
-
 // MadeWith is the version of WATA that a finished run was made with, "" when it says none.
 func (r *Runs) MadeWith(id string) (string, error) {
 	run, err := r.folder(id)

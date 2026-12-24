@@ -144,7 +144,13 @@ func play(s *Store, asked *pyjson.Object) (any, error) {
 		kind, _ := asked.Get("kind").(string)
 		return s.Entries(kind)
 	case "export":
-		exported, err := s.Export()
+		at := s.stamp(0)
+		entries, err := s.Entries("")
+		if err != nil {
+			return nil, err
+		}
+		pause, err := s.Pause()
+		exported := pyjson.Obj("exported_at", at, "entries", entries, "pause", pause)
 		if err != nil {
 			return nil, err
 		}

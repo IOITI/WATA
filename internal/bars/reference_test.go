@@ -170,8 +170,8 @@ func TestTheTenSecondBarsArePythons(t *testing.T) {
 						quoted += key
 					}
 				}
-				if quoted != e.Quoted || b.Skipped() != e.Skipped {
-					return reference.Different(asked, []any{quoted, b.Skipped()}, []any{e.Quoted, e.Skipped})
+				if quoted != e.Quoted || b.skipped != e.Skipped {
+					return reference.Different(asked, []any{quoted, b.skipped}, []any{e.Quoted, e.Skipped})
 				}
 			default:
 				return errors.New("no such event: " + e.Do)

@@ -598,14 +598,3 @@ func (c *Checks) OfExperiments() *pyjson.Object {
 	}
 	return found
 }
-
-// ActiveCount is how many checks run.
-func (c *Checks) ActiveCount() int {
-	count := 0
-	for _, entry := range c.entries() {
-		if entry.Get("state") == Active {
-			count++
-		}
-	}
-	return count
-}

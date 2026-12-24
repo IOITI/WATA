@@ -51,7 +51,7 @@ type Pages struct {
 	Calls   *endpoint.Calls
 
 	// What Claude's work holds of the server now.
-	Backtests *backtests.Runs // nil while backtests are switched off
+	Backtests *backtests.Runs
 	Scripts   *pine.Scripts
 	Rules     *pine.Rules
 	Studies   *studies.Service
@@ -75,15 +75,12 @@ func (p *Pages) Routes(doors operator.Doors) {
 
 // share is what Claude's work holds of the server now: its runs, scripts and rules, and the hour's studies.
 func (p *Pages) share() (*pyjson.Object, error) {
-	var waiting, today, scripts, rules, live, studied any
-	if p.Backtests != nil {
-		day, made := time.Now().UTC().Format("20060102"), 0
-		for _, id := range p.Backtests.IDs(backtests.Filter{Maker: claude}) {
-			if strings.HasPrefix(id, day) {
-				made++
-			}
+	var scripts, rules, live, studied any
+	day, today := time.Now().UTC().Format("20060102"), 0
+	for _, id := range p.Backtests.IDs(backtests.Filter{Maker: claude}) {
+		if strings.HasPrefix(id, day) {
+			today++
 		}
-		waiting, today = p.Backtests.WaitingOf(claude), made
 	}
 	if p.Scripts != nil {
 		loaded, err := p.Rules.Load()
@@ -105,7 +102,7 @@ func (p *Pages) share() (*pyjson.Object, error) {
 	if p.Studies != nil {
 		studied = int64(math.RoundToEven(p.Studies.Spent().Seconds()))
 	}
-	return pyjson.Obj("waiting_runs", waiting, "runs_today", today, "scripts", scripts, "rules", rules, "live_rules", live,
+	return pyjson.Obj("waiting_runs", p.Backtests.WaitingOf(claude), "runs_today", today, "scripts", scripts, "rules", rules, "live_rules", live,
 		"study_seconds_last_hour", studied), nil
 }
 

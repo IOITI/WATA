@@ -122,8 +122,6 @@ type Config struct {
 	Provider  Provider
 	Tools     Tools
 	Proposals Proposals
-	// Broken says why the research tools could not be made: the agent then takes nothing.
-	Broken string
 
 	Backtests   Backtests                        // nil while backtests are off
 	Experiments func() ([]*pyjson.Object, error) // the experiment journal's, with the backtests
@@ -201,7 +199,7 @@ func New(config Config) *Agent {
 }
 
 // Ready says that its tools started: a conversation may be created.
-func (a *Agent) Ready() bool { return a.started.Load() && a.Broken == "" }
+func (a *Agent) Ready() bool { return a.started.Load() }
 
 func (a *Agent) clock() float64 { return pytime.Timestamp(a.Now()) }
 
@@ -220,10 +218,6 @@ func seconds(moment string) (float64, error) {
 
 // Run works on the requests until ctx ends.
 func (a *Agent) Run(ctx context.Context) {
-	if a.Broken != "" {
-		a.Log.Error("The AI agent could not start its tools")
-		return
-	}
 	if err := a.recover(ctx); err != nil {
 		a.Log.Error("The AI agent could not take up again what its last stop left under way", "error", err)
 	}
@@ -574,9 +568,6 @@ func (a *Agent) changed(id string) { a.hub.Send(id, pyjson.Obj("type", "changed"
 // ── what may start ──
 
 func (a *Agent) checkRoom() error {
-	if a.Broken != "" {
-		return refuse.NotPossiblef("%s", a.Broken)
-	}
 	pause, err := a.Store.Pause()
 	if err != nil {
 		return err
@@ -652,7 +643,7 @@ func (a *Agent) State() (*pyjson.Object, error) {
 		paused = pause
 	}
 	return pyjson.Obj(
-		"enabled", true, "started", a.started.Load(), "broken", pyjson.TextOrNull(a.Broken),
+		"enabled", true, "started", a.started.Load(), "broken", nil,
 		"provider", settings.Provider, "model", settings.Model, "model_label", claude.LabelOf(settings.Model),
 		"effort", settings.Effort, "pause", paused,
 		"month", pyjson.Obj("month", store.MonthOf(a.clock()), "spent_usd", spent,

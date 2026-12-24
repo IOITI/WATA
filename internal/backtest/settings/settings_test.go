@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"fmt"
 	"testing"
 
@@ -83,9 +84,9 @@ func TestARunChangesItsSettingsAsPythonDoes(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		untouched := live
+		untouched := pyjson.MustMarshal(live.Object(), pyjson.Style{})
 		changed, changes, err := live.With(asked)
-		if !live.Equal(&untouched) {
+		if !bytes.Equal(pyjson.MustMarshal(live.Object(), pyjson.Style{}), untouched) {
 			return fmt.Errorf("%s changed the settings it was made from", c.Asked)
 		}
 		if c.Refused != nil || err != nil {
@@ -105,8 +106,8 @@ func TestARunChangesItsSettingsAsPythonDoes(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if !changed.Equal(&whole) {
-			return reference.Different(c.Asked, said(changed.Object()), said(whole.Object()))
+		if got, want := said(changed.Object()), said(whole.Object()); got != want {
+			return reference.Different(c.Asked, got, want)
 		}
 		return nil
 	})
