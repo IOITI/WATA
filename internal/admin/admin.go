@@ -151,6 +151,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.data()
 	one.technicalAnalysis()
 	one.backtests()
+	one.marketDays()
 
 	one.behind(one.watcher.Run)
 	one.behind(one.desk.Proxies.Follow)
