@@ -62,13 +62,17 @@ func TestTwoValuesAreEqualAsPythonFindsThem(t *testing.T) {
 		}
 		return nil
 	})
-	made := Obj("a", []int{1, 2}, "b", []string{"x"}, "c", []*Object{Obj("d", 1)}, "e", (*Object)(nil), "f", []float64{0.5}, "g", []int64{7}, "h", 3)
-	read, err := UnmarshalString(`{"h":3,"g":[7],"f":[0.5],"e":null,"c":[{"d":1}],"b":["x"],"a":[1,2]}`)
+	made := Obj("a", []int{1, 2}, "b", []string{"x"}, "c", []*Object{Obj("d", 1)}, "e", (*Object)(nil), "f", []float64{0.5}, "g", []int64{7}, "h", 3,
+		"i", pynum.Whole(9), "j", pynum.Real(9))
+	read, err := UnmarshalString(`{"h":3,"g":[7],"f":[0.5],"e":null,"c":[{"d":1}],"b":["x"],"a":[1,2],"i":9.0,"j":9}`)
 	if err != nil || !Equal(made, read) || !Equal(read, made) {
 		t.Errorf("what Go gives is not what is read of it: %v", err)
 	}
 	if Equal(made, made.Clone().Set("a", []int{1, 3})) || Equal(Obj("h", nil), Obj("i", nil)) {
 		t.Error("two objects that differ are equal")
+	}
+	if Equal(pynum.Real(math.NaN()), pynum.Real(math.NaN())) || Equal(pynum.Whole(1), int64(2)) || Truthy(pynum.Real(0)) || !Truthy(pynum.Whole(1)) {
+		t.Error("a number that remembers its kind is not taken for the number it is")
 	}
 }
 

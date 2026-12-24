@@ -27,6 +27,8 @@ func Truthy(value any) bool {
 		return v.Sign() != 0
 	case float64:
 		return v != 0
+	case pynum.Number:
+		return v.Float() != 0
 	case []any:
 		return len(v) > 0
 	case *Object:
