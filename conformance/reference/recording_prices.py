@@ -14,7 +14,7 @@ from conformance.reference.saxo import ACCOUNT, Hurried, lines_of
 
 RECORDER = "internal/recorder"
 OF_INSTRUMENTS = "src.price_recorder.instruments"
-UNDERLYINGS = ("1909050", 1909050, " 4910 ", 4910, "+7", "no number", "", None, "4910.0")
+UNDERLYINGS = ("1909050", 1909050, " 4910 ", 4910, "+7", "no number", "", None, "4910.0", 4910.0, 7.9, True)
 NAMES = ("us100", "ger40", "fra40")
 KINDS = ("WarrantOpenEndKnockOut", "MiniFuture", "CfdOnIndex", "StockIndex")
 
@@ -90,7 +90,7 @@ def underlyings(draw, count):
         extras = [ExtraInstrument(label=draw.choice((*NAMES, "vix")), uic=draw.choice((9, 4910)), asset_type=draw.choice(("CfdOnIndex", "StockIndex")))
                   for _ in range(draw.choice((0, 0, 1, 2)))]
         script = {}
-        for uic in (1909050, 4910, 7):
+        for uic in (1909050, 4910, 7, 1):
             kind, text = a_failure(draw) if draw.random() < 0.2 else ("", "")
             rows = [{"AssetType": draw.choice(("StockIndex", "CfdOnIndex", "FuturesContract", "Stock", "", None)), "Uic": uic, "Symbol": f"S{number}:xcme",
                      "Description": f"Index {number}", "CurrencyCode": "USD"} for number in range(draw.choice((0, 1, 2, 3)))]
@@ -221,11 +221,11 @@ def a_quote(draw, price):
 
 def a_life(draw, plot):
     """How a recorder is set, and what happens to it: all moments are milliseconds since its start, none that of something else."""
-    every = 300 if plot == "lost" else draw.choice((30, 60)) if plot in ("midnight", "many") else draw.choice((30, 60, 60, 300))
-    seconds = {"lost": 4300, "silent": 700, "volume": 620, "short": 420, "weekend": 400, "midnight": 160, "many": 160}.get(plot, 0) + draw.choice((90, 160, 330))
+    every = 300 if plot == "lost" else 30 if plot == "away" else draw.choice((30, 60)) if plot in ("midnight", "many") else draw.choice((30, 60, 60, 300))
+    seconds = {"lost": 4300, "silent": 700, "volume": 620, "short": 420, "weekend": 400, "midnight": 160, "many": 160, "nothing": 90}.get(plot, 0) + draw.choice((90, 160, 330))
     if plot == "days":  # an evening, a night, a day and the beginning of the next
         every, seconds = 3600, 101000
-    section = {"enabled": True, "refresh_interval_seconds": every, "alert_after_seconds": draw.choice((30, 60, 120)),
+    section = {"enabled": True, "refresh_interval_seconds": every, "alert_after_seconds": draw.choice((30, 60) if plot == "nothing" else (30, 60, 120)),
                "record_volume": plot in ("volume", "short", "midnight", "days") or draw.random() < 0.5}
     if plot == "many" or draw.random() < 0.1:
         section["max_instruments"] = draw.choice((3, 4, 5) if plot == "many" else (1, 3, 4))
@@ -234,7 +234,7 @@ def a_life(draw, plot):
     hours = draw.choice(({"trading_start_hour": 8, "trading_end_hour": 22}, {"trading_start_hour": 2, "trading_end_hour": 16, "timezone": "America/New_York"},
                          {"trading_start_hour": 9, "trading_end_hour": 21}, *([{}] if plot != "midnight" else [])) if plot != "days" else ({"trading_start_hour": 8, "trading_end_hour": 22},))
     settings = {"trade.config.price_recorder": section, "trade.config.general.timezone": "Europe/Paris", "trade.rules": [
-        {"rule_type": "market_hours", "rule_config": hours}, {"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": draw.choice(([], [], ["15/07/2026", "25/12/2026"]))}}]}
+        {"rule_type": "market_hours", "rule_config": hours}, {"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": draw.choice(([], [], ["15/07/2026", "25/12/2026"] if plot != "nothing" else []))}}]}
 
     pool = [{"uic": 50000 + number, "asset_type": draw.choice(KINDS[:2]), "role": "turbo", "symbol": draw.choice((f"T{number}:xpar", None)), "description": f"NASDAQ 100 TurboXL Long {20000 + number}.5 Saxo",
              "indice": "us100", "direction": draw.choice(("long", "short"))} for number in range(1, 8)]
@@ -258,8 +258,11 @@ def a_life(draw, plot):
         windows.append({"from": 25005, "until": ends - draw.choice((205000, 655000)), "of": draw.choice((WRITES[:1], WRITES)), "how": "disk"})
     if plot in ("away", "hangs", "slow") or draw.random() < 0.15:
         how = {"away": "disk", "hangs": "hangs", "slow": "slow"}.get(plot, "denied")
-        first = draw.uniform(0, 0.5)
-        windows.append({"from": at(first), "until": at(first + draw.uniform(0.1, 0.4)), "of": draw.choice((WRITES, WRITES + UPKEEP, UPKEEP[1:2], ["volumes"], WRITES[1:], UPKEEP[2:])), "how": how})
+        first, lasts = draw.uniform(0, 0.5), draw.uniform(0.1, 0.4)
+        of = draw.choice((WRITES, WRITES + UPKEEP, UPKEEP[1:2], ["volumes"], WRITES[1:], UPKEEP[2:]))
+        if plot == "away":  # long enough for the tables of the month to be looked after meanwhile
+            lasts, of = 0.4, WRITES + UPKEEP
+        windows.append({"from": at(first), "until": at(first + lasts), "of": of, "how": how})
         if how == "slow":  # which of them are described before the time is out would be chance
             windows[-1]["of"] = [one for one in windows[-1]["of"] if one != "describes"] or UPKEEP[:1]
     if plot == "cut":
@@ -291,7 +294,7 @@ def a_life(draw, plot):
                   for begins, until in ((0, 4600000), (41340000, 85000000)) for kind in KINDS[:2]]
     return {
         "began": draw.choice(STARTS.get(plot, IN_THE_DAY)), "lasts": ends + 5 + draw.randrange(900) * 10, "settings": settings, "pool": pool, "underlyings": draw.choice(([7], [7], [7, 8], [])) if plot not in ("nothing", "days") else [7] if plot == "days" else [],
-        "before": some(3) + draw.choice(([], [7])) if plot in ("back", "many") or draw.random() < 0.2 else [], "finds": finds, "follows": follows, "windows": windows, "short": short,
+        "before": some(3) + draw.choice(([], [7])) if plot in ("back", "many") or plot != "nothing" and draw.random() < 0.2 else [], "finds": finds, "follows": follows, "windows": windows, "short": short,
         "shapes": shapes, "trains": trains, "writes": draw.choice((0, 10, 30)),
         "dropped": ["price_bar_10s_2025_11", "price_volume_2025_11"][:2 if plot == "back" else draw.choice((0, 0, 1, 2))]}
 

@@ -127,13 +127,14 @@ func either(texts ...any) *string {
 	return nil
 }
 
-// wholeOf is the whole number of a UIC, which a configuration may write as a text.
+// wholeOf is the whole number of a UIC, which a configuration may write as a text, or with a point.
 func wholeOf(value any) (int64, bool) {
 	if text, is := value.(string); is {
 		number, err := strconv.ParseInt(pytext.Strip(text), 10, 64)
 		return number, err == nil
 	}
-	return pyjson.Whole(value)
+	number, is := pyjson.Real(value)
+	return int64(number), is
 }
 
 // details is where Saxo's description of an instrument is read: a saxo.Client.
