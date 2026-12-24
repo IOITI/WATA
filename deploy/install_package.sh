@@ -214,14 +214,17 @@ wata_in_go() {
 wata_host() {
     local program="$VERSION_DIR/bin/$1" status=0
     shift
+    # Not by exec: a bash whose exec fails on a file of another machine ends there, and nothing would be said.
     if [ -f "$program" ] && [ -x "$program" ]; then
-        shopt -s execfail
-        exec "$program" "$@" || status=$?
+        "$program" "$@" || status=$?
     else
         status=127
     fi
-    echo "Error: $program is not there or could not be started, and the server's commands are in Go." >&2
-    echo "Back to Python: WATA_TOOLS=python watadeploy runtime tools python (or WATA_TOOLS=python before one command)" >&2
+    # 126 and 127 are the shell's own: not there, or not a program that starts.
+    if [ "$status" -eq 126 ] || [ "$status" -eq 127 ]; then
+        echo "Error: $program is not there or could not be started, and the server's commands are in Go." >&2
+        echo "Back to Python: WATA_TOOLS=python watadeploy runtime tools python (or WATA_TOOLS=python before one command)" >&2
+    fi
     exit "$status"
 }
 

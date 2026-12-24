@@ -1167,3 +1167,160 @@ def test_the_shadows_can_touch_nothing_of_the_live_services(compose):
     tool = script.split("cat << 'EOF' > /usr/local/bin/watashadow")[1].split("\nEOF\n")[0]
     assert "-p wata-shadow -f docker-compose.shadow.yml" in tool and "docker compose --env-file" not in tool
     assert "deploy/docker-compose.shadow.yml" in open("package.sh").read()
+
+
+# The server's commands in either language: the wrappers of the install script, taken out of it and run by bash in a
+# folder made up as the server's, with a docker, a python3 and Go programs that only write down how they were called.
+
+INSTALLED = ("watadeploy", "watadisk", "watatool", "watasaxoauth", "watawebtoken", "wataadminpasswd", "wataadmintotp",
+             "watamcptoken", "watavault", "wataprices")
+
+
+def _written(script, path):
+    """What the install script writes at ``path``."""
+    return script.split(f"cat << 'EOF' > {path}\n")[1].split("\nEOF\n")[0] + "\n"
+
+
+@pytest.fixture
+def commands(tmp_path):
+    script = open("deploy/install_package.sh").read()
+    base, commands, library, log = tmp_path / "wata", tmp_path / "bin", tmp_path / "tools.sh", tmp_path / "called"
+
+    def put(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        path.chmod(0o755)
+
+    def moved(text):
+        return text.replace("/usr/local/lib/wata/tools.sh", str(library)).replace('"/app/wata"', f'"{base}"')
+
+    put(library, _written(script, "/usr/local/lib/wata/tools.sh"))
+    for name in INSTALLED:
+        put(commands / name, moved(_written(script, f"/usr/local/bin/{name}")))
+
+    def stand_in(path, name):
+        put(path, f'#!/bin/bash\nprintf "%s\\n" "{name} $*" >> "{log}"\nexit "${{STAND_IN_ENDS:-0}}"\n')
+
+    stand_in(commands / "docker", "docker")
+    stand_in(commands / "python3", "python3")
+    for name in ("watadeploy", "watadisk"):
+        stand_in(base / "0.61.0" / "bin" / name, f"go-{name}")
+    (base / "0.61.0" / "deploy").mkdir(parents=True)
+    (base / "VERSION").write_text("0.61.0")
+    (base / "release").mkdir()
+
+    class Server:
+        folder = base
+
+        def pins(self, text):
+            (base / "release" / "images.env").write_text(text)
+
+        def run(self, *words, **variables):
+            """What was called, as one line each, the code the command ended with and what it said."""
+            log.write_text("")
+            env = {"PATH": f"{commands}:/usr/bin:/bin", "HOME": str(tmp_path), **variables}
+            done = subprocess.run(["/bin/bash", str(commands / words[0]), *words[1:]], env=env, capture_output=True,
+                                  text=True, timeout=60)
+            compose = (f"docker compose --env-file {base}/.env --env-file {base}/release/images.env ")
+            called = [line.replace(compose, "compose ").replace("run --rm --no-deps --label traefik.enable=false", "tool:")
+                      for line in log.read_text().splitlines()]
+            return called, done.returncode, done.stderr
+
+    return Server()
+
+
+# Each command, what it calls in Python (as before there was a choice) and in Go.
+CALLED = [
+    (("watadeploy", "apply", "--services", "a b"), "python3 -m src.release.cli apply --services a b",
+     "go-watadeploy apply --services a b"),
+    (("watadisk", "now"), "python3 -m src.disk.collect now", "go-watadisk now"),
+    (("watasaxoauth",), "compose tool: trader1 python -m src.saxo_authen.cli",
+     "compose tool: trader1 /app/bin/watactl saxo-login"),
+    (("watawebtoken",), "compose tool: web_server1 python -m src.web_server.cli",
+     "compose tool: web_server1 /app/bin/watactl web-token"),
+    (("watawebtoken", "--new"), "compose tool: web_server1 python -m src.web_server.cli --new",
+     "compose tool: web_server1 /app/bin/watactl web-token --new"),
+    (("wataadminpasswd",), "compose tool: admin1 python -m src.admin.cli --set-password",
+     "compose tool: admin1 /app/bin/watactl admin --set-password"),
+    (("wataadmintotp",), "compose tool: admin1 python -m src.admin.cli --enable-totp",
+     "compose tool: admin1 /app/bin/watactl admin --enable-totp"),
+    (("wataadmintotp", "--disable"), "compose tool: admin1 python -m src.admin.cli --disable-totp",
+     "compose tool: admin1 /app/bin/watactl admin --disable-totp"),
+    (("watamcptoken",), "compose tool: admin1 python -m src.admin.cli --mcp-token list",
+     "compose tool: admin1 /app/bin/watactl admin --mcp-token list"),
+    (("watamcptoken", "create", "a", "--days", "9"), "compose tool: admin1 python -m src.admin.cli --mcp-token create a --days 9",
+     "compose tool: admin1 /app/bin/watactl admin --mcp-token create a --days 9"),
+    (("watavault", "export-saxo"), "compose tool: trader1 python -m src.vault export-saxo",
+     "compose tool: trader1 /app/bin/watactl vault export-saxo"),
+    (("watavault", "migrate", "--purge-old"), "compose --profile tools run --rm vault_tools migrate --purge-old",
+     "compose --profile tools run --rm --entrypoint /app/bin/watactl vault_tools vault migrate --purge-old"),
+    (("watavault",), "compose --profile tools run --rm vault_tools",
+     "compose --profile tools run --rm --entrypoint /app/bin/watactl vault_tools vault migrate --dry-run"),
+    (("wataprices", "--from", "2026-10-12"), "compose tool: price_recorder1 python -m src.price_recorder.export --from 2026-10-12",
+     "compose tool: price_recorder1 /app/bin/watactl prices export --from 2026-10-12"),
+    (("wataprices", "probe", "--keywords", "US Tech 100"),
+     "compose tool: price_recorder1 python -m src.price_recorder.probe --keywords US Tech 100",
+     "compose tool: price_recorder1 /app/bin/watactl prices probe --keywords US Tech 100"),
+    (("wataprices", "tradable"), "compose tool: price_recorder1 python -m src.price_recorder.tradable_probe",
+     "compose tool: price_recorder1 /app/bin/watactl prices tradable"),
+]
+
+
+@pytest.mark.parametrize("words, in_python, in_go", CALLED, ids=[" ".join(words) for words, _, _ in CALLED])
+def test_each_command_runs_in_the_language_the_pin_or_the_variable_says(commands, words, in_python, in_go):
+    # No file of pins, none of the tools', and anything but "go": Python.
+    assert commands.run(*words)[:2] == ([in_python], 0)
+    for text in ("", "WATA_IMAGE_TOOLS=wata-base:0.61.0\n", "WATA_RUNTIME_TOOLS=\n", "WATA_RUNTIME_TOOLS=Go\n",
+                 "# WATA_RUNTIME_TOOLS=go\n", "WATA_RUNTIME_TOOLS=go\nWATA_RUNTIME_TOOLS=python\n",
+                 "WATA_RUNTIME_TRADER1=go\n"):
+        commands.pins(text)
+        assert commands.run(*words)[:2] == ([in_python], 0), text
+    assert commands.run(*words, WATA_TOOLS="go")[:2] == ([in_go], 0)
+    for text in ("WATA_RUNTIME_TOOLS=go\n", " WATA_RUNTIME_TOOLS = go \r\n", "WATA_RUNTIME_TOOLS=rust\nWATA_RUNTIME_TOOLS=go\n"):
+        commands.pins(text)
+        assert commands.run(*words)[:2] == ([in_go], 0), text
+    # Said for one command, the variable counts before the pin; empty, it says nothing.
+    assert commands.run(*words, WATA_TOOLS="python")[:2] == ([in_python], 0)
+    assert commands.run(*words, WATA_TOOLS="")[:2] == ([in_go], 0)
+
+
+def test_a_command_run_in_go_that_fails_says_the_way_back(commands):
+    commands.pins("WATA_RUNTIME_TOOLS=go\n")
+    for words in (("watawebtoken",), ("watavault", "migrate"), ("watavault", "export-saxo")):
+        _, code, said = commands.run(*words, STAND_IN_ENDS="127")
+        assert code == 127 and f"The same in Python: WATA_TOOLS=python {words[0]}" in said
+    # What the host's own programs end with is theirs.
+    assert commands.run("watadeploy", "status", STAND_IN_ENDS="3")[1:] == (3, "")
+    _, code, said = commands.run("watawebtoken", WATA_TOOLS="python", STAND_IN_ENDS="1")
+    assert (code, said) == (1, "")
+
+
+@pytest.mark.parametrize("broken", ["missing", "closed", "no program", "no interpreter"])
+def test_a_go_program_that_cannot_be_started_is_said_and_never_replaced_by_the_python(commands, broken):
+    commands.pins("WATA_RUNTIME_TOOLS=go\n")
+    program = commands.folder / "0.61.0" / "bin" / "watadeploy"
+    match broken:
+        case "missing":
+            program.unlink()
+        case "closed":
+            program.chmod(0o644)
+        case "no program":
+            program.write_bytes(b"\x7fELF\x00\x00of another machine\x00")
+        case "no interpreter":
+            program.write_text("#!/nonexistent/sh\n")
+    called, code, said = commands.run("watadeploy", "runtime", "tools", "python")
+    assert called == [] and code != 0
+    assert "could not be started" in said and "WATA_TOOLS=python watadeploy runtime tools python" in said
+    assert commands.run("watadeploy", "runtime", "tools", "python", WATA_TOOLS="python")[:2] == (
+        ["python3 -m src.release.cli runtime tools python"], 0)
+
+
+def test_an_install_runs_the_python_whatever_the_servers_commands_are_in():
+    script = open("deploy/install_package.sh").read()
+    # watadeploy's wrapper reads the pin: the one call the install makes of it says which.
+    calls = [line.strip() for line in script.splitlines() if re.match(r"^(WATA_TOOLS=\w+ )?wata(deploy|disk) ", line.strip())]
+    assert [line.split(" ||")[0] for line in calls] == ["WATA_TOOLS=python watadeploy prune"]
+    with open("deploy/tools/ansible/playbooks/deploy_app.yml") as playbook:
+        tasks = yaml.safe_load(playbook)[0]["tasks"]
+    wrapped = [task for task in tasks if "/usr/local/bin/wata" in str(task.get("command", ""))]
+    assert len(wrapped) == 3 and all(task["environment"] == {"WATA_TOOLS": "python"} for task in wrapped)
