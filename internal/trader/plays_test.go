@@ -407,41 +407,10 @@ func (s *server) all(ctx context.Context) ([]*pyjson.Object, error) {
 	return found, nil
 }
 
-// configured is the tests' configuration with a play's own rules and settings.
-func configured(t *testing.T, play *pyjson.Object, folder string) *config.Config {
+// over is a trader over a floor and a watchlist, with the settings of the floor's play, which keeps its files in a folder.
+func over(t *testing.T, f *floor, watchlist shortlist, folder string) (*trader, *config.Config) {
 	t.Helper()
-	text, err := os.ReadFile("../../tests/test_config.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	data := brokertest.Object(t, string(text))
-	list := data.In("trade").List("rules")
-	for name, own := range play.In("rules").All() {
-		rule := &pyjson.Object{}
-		if i := slices.IndexFunc(list, func(one any) bool { return one.(*pyjson.Object).Get("rule_type") == name }); i >= 0 {
-			rule = list[i].(*pyjson.Object).In("rule_config")
-		} else {
-			list = append(list, pyjson.Obj("rule_type", name, "rule_name", name, "rule_config", rule))
-		}
-		for key, value := range own.(*pyjson.Object).All() {
-			rule.Set(key, value)
-		}
-	}
-	data.In("trade").Set("rules", list)
-	data.In("logging").In("persistant").Set("log_path", folder)
-	c, err := config.New(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for path, value := range play.In("set").All() {
-		c.Lay(path, value)
-	}
-	return c
-}
-
-// atWork plays a play out, from the trader's start to its stop, and gives what is left of it.
-func atWork(t *testing.T, f *floor, folder string) any {
-	c, log := configured(t, f.Play, folder), f.Log()
+	c, log := brokertest.Configured(t, f.Play, folder), f.Log()
 	settings, err := settingsOf(c)
 	if err != nil {
 		t.Fatal(err)
@@ -454,7 +423,7 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		log.Info(line)
 	}
 	trader, err := newTrader(c, settings, outside{
-		saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, login: f, turbos: f, watchlist: f, rows: f, say: f.Say,
+		saxo: f, account: saxo.Account{Key: "KEY-A", ClientKey: "KEY-C"}, login: f, turbos: f, watchlist: watchlist, rows: f, say: f.Say,
 		hand: toMonitor(f.publish, log),
 	}, log)
 	if err != nil {
@@ -465,6 +434,12 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		return f.Failing("report")
 	}
 	trader.sales.Report = trader.report
+	return trader, c
+}
+
+// atWork plays a play out, from the trader's start to its stop, and gives what is left of it.
+func atWork(t *testing.T, f *floor, folder string) any {
+	trader, c := over(t, f, f, folder)
 
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()

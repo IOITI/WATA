@@ -33,6 +33,12 @@ class Queues:
             for item in items:
                 channel.basic_publish(exchange="", routing_key=queue, body=item)
 
+    def tell(self, exchange: str, key: str, body: bytes) -> None:
+        """Sent to whoever follows a topic exchange, and gone when nobody does."""
+        with self._channel() as channel:
+            channel.exchange_declare(exchange, "topic", durable=False)
+            channel.basic_publish(exchange, key, body)
+
     def waiting(self, queue: str) -> int:
         """How many are there that nobody was given."""
         with self._channel() as channel:

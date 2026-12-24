@@ -38,16 +38,6 @@ func refuse(rule, format string, values ...any) *Refusal {
 	return &Refusal{rule, fmt.Sprintf(format, values...)}
 }
 
-// Hours are when a new position may be opened on a day of the market: the market_hours and market_closed_dates rules,
-// and the US market's own days.
-type Hours struct {
-	Zone       *time.Location // the clock these hours are read on
-	Start, End int            // from an hour of the day until another
-	Risky      market.Clock   // and none from this one to the end of the day
-	Closed     []string       // the days without trading the operator set, DD/MM/YYYY
-	Days       *market.DaysCalendar
-}
-
 // Entry is what an entry is checked against, whatever asks for it. Its checks are apart, for the trader reads what each
 // one needs between two of them; Check goes through them in its order.
 type Entry struct {
