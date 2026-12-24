@@ -622,7 +622,7 @@ func (a *Agent) checkKey(ctx context.Context) error {
 func (a *Agent) HasKey(ctx context.Context) any {
 	key, err := a.Key(ctx)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // not told, as Python has it
 	}
 	return key != ""
 }

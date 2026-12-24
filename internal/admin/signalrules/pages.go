@@ -147,6 +147,12 @@ func (f ruleFields) fields() *pyjson.Object {
 		"history_days", pyjson.OrNull(f.HistoryDays))
 }
 
+// RuleFields are a rule's fields as a page sends them, for another page that reads them (the AI agent's review).
+type RuleFields = ruleFields
+
+// Object is them as the store takes them.
+func (f ruleFields) Object() *pyjson.Object { return f.fields() }
+
 type ruleCreate struct {
 	ruleFields
 	Mode string `json:"mode" default:"shadow" oneof:"off shadow"`
