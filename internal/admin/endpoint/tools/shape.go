@@ -19,9 +19,8 @@ import (
 )
 
 const (
-	defaultPage = 50
-	mostOfPage  = 500
-	utcSecond   = "2006-01-02T15:04:05Z"
+	mostOfPage = 500
+	utcSecond  = "2006-01-02T15:04:05Z"
 )
 
 // compacted is the same data with every float to six significant digits, three decimals at least, a moment as a time of
