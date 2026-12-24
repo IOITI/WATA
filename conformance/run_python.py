@@ -5,8 +5,9 @@ port the tests give: python -m conformance.run_python src/web_server/__init__.py
 What the Python cannot be told by its configuration is arranged around it here, src/ left as it is: where Telegram's Bot
 API is (WATA_TELEGRAM_API), where the control service finds Docker and writes its log (WATA_CONTROL_DOCKER_SOCKET and
 WATA_CONTROL_LOG_FILE); where Capital.com, Saxo and LuxAlgo are (WATA_CAPITAL_API, WATA_TEST_SAXO and WATA_LUXALGO_API,
-which the Go reads when it is built with the tag conformance); where the admin keeps the signal rules (WATA_TA_DIR, which
-the Go reads too); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and the moment it
+which the Go reads when it is built with the tag conformance), and likewise the admin's control service, the file of its
+token, and the folder that the admin shares with watadeploy (WATA_TEST_CONTROL, WATA_TEST_CONTROL_TOKEN and
+WATA_TEST_RELEASES); where the admin keeps the signal rules (WATA_TA_DIR, which the Go reads too); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and the moment it
 is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not use, its
 arguments after it.
 """
@@ -130,6 +131,20 @@ def with_the_rules_of(folder: str) -> None:
     TaEngineSettings.from_config = lambda config: dataclasses.replace(read(config), rules_path=folder)
 
 
+def lead_to_control(address: str, token: str) -> None:
+    """The admin asks the control service at ``address``, with the token that the file ``token`` holds."""
+    from src.admin.service_control import ServiceControl
+
+    ServiceControl.__init__.__defaults__ = (address, token, *ServiceControl.__init__.__defaults__[2:])
+
+
+def with_the_releases_of(folder: str) -> None:
+    """The admin reads what watadeploy says, and leaves its requests, in /app/var/lib, which no setting names: in ``folder``."""
+    from src.admin.release import Release
+
+    Release.__init__.__defaults__ = tuple(path.replace("/app/var/lib", folder, 1) for path in Release.__init__.__defaults__)
+
+
 def main() -> None:
     entry, port = sys.argv[1], int(sys.argv[2])
     stay_here()
@@ -149,6 +164,10 @@ def main() -> None:
         with_the_rules_of(os.environ["WATA_TA_DIR"])
     if os.environ.get("WATA_LUXALGO_API"):
         lead_to_luxalgo(os.environ["WATA_LUXALGO_API"])
+    if os.environ.get("WATA_TEST_CONTROL"):
+        lead_to_control(os.environ["WATA_TEST_CONTROL"], os.environ["WATA_TEST_CONTROL_TOKEN"])
+    if os.environ.get("WATA_TEST_RELEASES"):
+        with_the_releases_of(os.environ["WATA_TEST_RELEASES"])
     with_ports_in_names()
     with_the_disk_sampled_here()
     sys.argv, sys.path[0] = [entry, *sys.argv[3:]], os.path.dirname(os.path.abspath(entry))
