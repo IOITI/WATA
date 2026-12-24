@@ -99,4 +99,7 @@ def test_the_days_written_are_the_same(bench):
         rows += sum(said.get("lines", 0) for said in python["manifest.json"]["tables"].values())
         assert "request_body" not in python["order_request.csv.gz"].decode().splitlines()[0]
     assert rows > 500
-    bench.same_log("Research files of")
+    # Its own lines alone: the sign-in's falls between them, or after, as the files take time to write.
+    said = [[line.split(" - ", 1)[1] for line in side.place.log("wata-admin").splitlines() if "src.admin.research_export" in line]
+            for side in bench.sides]
+    assert said[0] == said[1] and len(said[0]) >= KEPT, said
