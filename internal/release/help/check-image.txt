@@ -1,0 +1,7 @@
+usage: watadeploy check-image [-h] version
+
+positional arguments:
+  version
+
+options:
+  -h, --help  show this help message and exit

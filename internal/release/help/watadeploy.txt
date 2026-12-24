@@ -1,0 +1,13 @@
+usage: watadeploy [-h] [--json]
+                  {status,plan,apply,rollback,runtime,full,check-config,check-image,serve-requests,bootstrap,prune}
+                  ...
+
+watadeploy: what runs on the server, what a release changes, and applying it
+container by container.
+
+positional arguments:
+  {status,plan,apply,rollback,runtime,full,check-config,check-image,serve-requests,bootstrap,prune}
+
+options:
+  -h, --help            show this help message and exit
+  --json                print the outcome as JSON as well

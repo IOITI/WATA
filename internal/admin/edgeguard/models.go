@@ -64,15 +64,15 @@ func (m *Models) Of(run string) (*edgewatch.Model, error) {
 	if found == nil {
 		days, err := m.Runs.Days(run)
 		if err != nil {
-			return nil, nil
+			return nil, nil //nolint:nilerr // without its results a run has no model
 		}
 		trades, err := m.Runs.Trades(run)
 		if err != nil {
-			return nil, nil
+			return nil, nil //nolint:nilerr // without its results a run has no model
 		}
 		baseline, err := m.Runs.Baseline(run)
 		if err != nil {
-			return nil, nil
+			return nil, nil //nolint:nilerr // without its results a run has no model
 		}
 		object, _ := baseline.(*pyjson.Object)
 		found = edgewatch.Build(edgewatch.DayBlocks(days, trades), object, run)

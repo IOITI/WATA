@@ -76,7 +76,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	}
 	if ctx.Err() != nil { // stopped while it started: nothing was in hand
 		main.Info(shuttingDown)
-		return nil
+		return nil //nolint:nilerr // asked to stop, whatever that cut short
 	}
 	main.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
 	_ = sender.Send(ctx, "CRITICAL STARTUP FAILURE: "+err.Error())

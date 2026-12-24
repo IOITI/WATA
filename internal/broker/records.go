@@ -211,7 +211,7 @@ func Repr(err error) string {
 // Kind is what an error of Saxo's or of the database's is called in WATA's logs, its journal and its messages: Python's
 // exception.
 func Kind(err error) string {
-	if named, is := err.(interface{ Kind() string }); is { // its own, whatever it comes from
+	if named, is := err.(interface{ Kind() string }); is { //nolint:errorlint // its own, whatever it comes from
 		return named.Kind()
 	}
 	if postgres.Failed(err) {

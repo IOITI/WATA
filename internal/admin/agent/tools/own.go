@@ -126,7 +126,7 @@ func (s *Session) judged(ctx context.Context, about string) (why string, err err
 		return gone(err, errors.Is(err, pine.ErrNotFound))
 	case "day":
 		if _, err := pytime.Strptime(thing, "%Y-%m-%d"); err != nil {
-			return "A day is day:YYYY-MM-DD", nil
+			return "A day is day:YYYY-MM-DD", nil //nolint:nilerr // the refusal is the answer
 		}
 	case "luxalgo":
 		if config.LuxAlgo == nil || config.LuxAlgo.Indicator == nil {

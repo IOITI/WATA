@@ -405,7 +405,7 @@ func (u *unwritten) Error() string {
 
 // orderBehind is the id of the order an error is about.
 func orderBehind(err error) string {
-	switch of := err.(type) {
+	switch of := err.(type) { //nolint:errorlint // the error itself, as Python's except
 	case *broker.NotFound:
 		return of.OrderID
 	case *unwritten:

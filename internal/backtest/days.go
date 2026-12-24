@@ -128,7 +128,7 @@ func (r *run) asset(ctx context.Context, start, end int64) (*recorded.Asset, err
 		return nil, err
 	}
 	if err != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an index that cannot be read is none, as Python has it
 	}
 	side := bars.BidSide
 	if chart.Get("side") == "ask" {

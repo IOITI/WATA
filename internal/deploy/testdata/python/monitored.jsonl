@@ -1,0 +1,120 @@
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": 1.0}, {\"position_id\": \"7697967255\"}], \"positions_listed\": Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": 1}", "want": {"intents": ["\u00e9"], "listed": 1}}
+{"figures": "{\"positions_listed\": 5}", "want": {"intents": [], "listed": 5}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7553738891\"}, {\"position_id\": 7829220002}, {\"position_id\": \"7579851568\"}], \"positions_listed\": []}", "want": {"intents": ["7553738891", "7829220002", "7579851568"], "listed": 0}}
+{"figures": "{\"close_intents\": 0, \"positions_listed\": 0.0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7623646112\"}, {\"position_id\": 7829220002}, {\"position_id\": true}], \"positions_listed\": 5}", "want": {"intents": ["7623646112", "7829220002", "True"], "listed": 5}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}], \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": ["1.0"], "listed": 2147483647}}
+{"figures": "{\"positions_listed\": 1}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": \"7662972473\"}], \"positions_listed\": 0}", "want": {"intents": ["7829220002", "7662972473"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}], \"positions_listed\": 0.0}", "want": {"intents": ["7829220002"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": true}], \"positions_listed\": [2]}", "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'"}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": null}, {\"position_id\": true}], \"positions_listed\": \"x\"}", "error": "ValueError: invalid literal for int() with base 10: 'x'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": {}}", "want": {"intents": ["\u00e9"], "listed": 0}}
+{"figures": "{}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": \"\\u00e9\"}, {\"position_id\": 1.0}], \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": ["None", "\u00e9", "1.0"], "listed": 2147483647}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": \"7482828826\"}], \"positions_listed\": \"-2\"}", "want": {"intents": ["7829220002", "7482828826"], "listed": -2}}
+{"figures": "{\"close_intents\": {\"position_id\": 1}, \"positions_listed\": true}", "error": "AttributeError: 'str' object has no attribute 'get'"}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": 7829220002}], \"positions_listed\": 0}", "want": {"intents": ["7829220002", "7829220002"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": null}], \"positions_listed\": {}}", "want": {"intents": ["None", "None"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": [], "listed": 2147483647}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": true}], \"positions_listed\": 1}", "want": {"intents": ["7829220002", "True"], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": true}, {}], \"positions_listed\": 0}", "want": {"intents": ["\u00e9", "True", "None"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": true}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": ["True", "True", "\u00e9"], "listed": 2147483647}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": 7829220002}, {\"position_id\": true}], \"positions_listed\": 1}", "want": {"intents": ["\u00e9", "7829220002", "True"], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}], \"positions_listed\": \"3\"}", "want": {"intents": ["1.0"], "listed": 3}}
+{"figures": "{\"close_intents\": 0, \"positions_listed\": 5}", "want": {"intents": [], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": true}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": 1.0}, {\"position_id\": \"7567155007\"}], \"positions_listed\": \"3\"}", "want": {"intents": ["None", "1.0", "7567155007"], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 0}", "want": {"intents": ["True", "\u00e9"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": -0.5}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": \"7735280064\"}, {\"position_id\": \"7294413153\"}], \"positions_listed\": 1}", "want": {"intents": ["\u00e9", "7735280064", "7294413153"], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 0}", "want": {"intents": ["\u00e9", "\u00e9"], "listed": 0}}
+{"figures": "{\"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": NaN}", "error": "ValueError: cannot convert float NaN to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7547224963\"}], \"positions_listed\": {}}", "want": {"intents": ["7547224963"], "listed": 0}}
+{"figures": "{\"close_intents\": \"\", \"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"positions_listed\": 1}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": 5}", "want": {"intents": ["\u00e9"], "listed": 5}}
+{"figures": "{\"close_intents\": {\"position_id\": 1}, \"positions_listed\": 5}", "error": "AttributeError: 'str' object has no attribute 'get'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7447033038\"}], \"positions_listed\": {}}", "want": {"intents": ["7447033038"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": []}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": 1.0}], \"positions_listed\": 5}", "want": {"intents": ["None", "1.0"], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": false}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": null}, {\"position_id\": true}], \"positions_listed\": null}", "want": {"intents": ["None", "None", "True"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7044472114\"}, {\"position_id\": \"7962839555\"}, {\"position_id\": null}], \"positions_listed\": {\"a\": 1}}", "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'dict'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7641573733\"}, {\"position_id\": true}], \"positions_listed\": 1}", "want": {"intents": ["7641573733", "True"], "listed": 1}}
+{"figures": "{\"close_intents\": 0, \"positions_listed\": null}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \"1.5\"}", "error": "ValueError: invalid literal for int() with base 10: '1.5'"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": null}], \"positions_listed\": 2}", "want": {"intents": ["True", "None"], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}], \"positions_listed\": -Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7995744459\"}], \"positions_listed\": 1}", "want": {"intents": ["7995744459"], "listed": 1}}
+{"figures": "{\"close_intents\": []}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": 0, \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": [], "listed": 2147483647}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": true}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": NaN}", "error": "ValueError: cannot convert float NaN to integer"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \"\"}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \"x\"}", "error": "ValueError: invalid literal for int() with base 10: 'x'"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}], \"positions_listed\": \" 3 \"}", "want": {"intents": ["7829220002"], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": 1.0}, {\"position_id\": null}], \"positions_listed\": \"x\"}", "error": "ValueError: invalid literal for int() with base 10: 'x'"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}], \"positions_listed\": NaN}", "error": "ValueError: cannot convert float NaN to integer"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 0.0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \"\"}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7249920921\"}], \"positions_listed\": 5}", "want": {"intents": ["7249920921"], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 5}", "want": {"intents": [], "listed": 5}}
+{"figures": "{\"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": true, \"positions_listed\": 0}", "error": "TypeError: 'bool' object is not iterable"}
+{"figures": "{\"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": null}]}", "want": {"intents": ["7829220002", "None"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": true}], \"positions_listed\": 2}", "want": {"intents": ["1.0", "True"], "listed": 2}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": -Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": \"\\u00e9\"}, {\"position_id\": 7829220002}], \"positions_listed\": 1}", "want": {"intents": ["1.0", "\u00e9", "7829220002"], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": null}], \"positions_listed\": 0}", "want": {"intents": ["None", "None"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": 1000000000000000000000000000000}", "want": {"intents": ["\u00e9"], "listed": 2147483647}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}], \"positions_listed\": 5}", "want": {"intents": ["7829220002"], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \"x\"}", "error": "ValueError: invalid literal for int() with base 10: 'x'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}], \"positions_listed\": \" 3 \"}", "want": {"intents": ["\u00e9"], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": 7829220002}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 5}", "want": {"intents": ["\u00e9", "7829220002", "\u00e9"], "listed": 5}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}], \"positions_listed\": 1}", "want": {"intents": ["1.0"], "listed": 1}}
+{"figures": "{\"close_intents\": [{}], \"positions_listed\": 2}", "want": {"intents": ["None"], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}], \"positions_listed\": [2]}", "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'"}
+{"figures": "{\"close_intents\": 0, \"positions_listed\": []}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7395432844\"}, {\"position_id\": \"7093208524\"}, {\"position_id\": true}], \"positions_listed\": 1}", "want": {"intents": ["7395432844", "7093208524", "True"], "listed": 1}}
+{"figures": "{\"positions_listed\": []}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": \"3\"}", "want": {"intents": ["1.0", "\u00e9"], "listed": 3}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 1}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": true}], \"positions_listed\": 5}", "want": {"intents": ["None", "True"], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 1}", "want": {"intents": [], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}], \"positions_listed\": Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": 7829220002}], \"positions_listed\": 2}", "want": {"intents": ["None", "7829220002"], "listed": 2}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \" 3 \"}", "want": {"intents": [], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": 1.0}]}", "want": {"intents": ["\u00e9", "1.0"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": null}, {\"position_id\": 1.0}], \"positions_listed\": \"0\"}", "want": {"intents": ["1.0", "None", "1.0"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": 7829220002}], \"positions_listed\": -Infinity}", "error": "OverflowError: cannot convert float infinity to integer"}
+{"figures": "{\"close_intents\": [{\"position_id\": null}], \"positions_listed\": 1}", "want": {"intents": ["None"], "listed": 1}}
+{"figures": "{\"close_intents\": [{\"position_id\": null}, {\"position_id\": \"7067743664\"}, {\"position_id\": 1.0}], \"positions_listed\": 2}", "want": {"intents": ["None", "7067743664", "1.0"], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": 1.0}, {\"position_id\": 1.0}], \"positions_listed\": \"1.5\"}", "error": "ValueError: invalid literal for int() with base 10: '1.5'"}
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": true}]}", "want": {"intents": ["True", "True"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": \"7247597161\"}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": null}", "want": {"intents": ["\u00e9", "7247597161", "\u00e9"], "listed": 0}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 5}", "want": {"intents": [], "listed": 5}}
+{"figures": "{\"close_intents\": [], \"positions_listed\": \" 3 \"}", "want": {"intents": [], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": \"7940732660\"}], \"positions_listed\": \"3\"}", "want": {"intents": ["1.0", "7940732660"], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": 1.0}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 0}", "want": {"intents": ["1.0", "\u00e9"], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7451477756\"}, {\"position_id\": 7829220002}, null], \"positions_listed\": [2]}", "error": "AttributeError: 'NoneType' object has no attribute 'get'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"\\u00e9\"}, {\"position_id\": \"7559789622\"}], \"positions_listed\": \" 3 \"}", "want": {"intents": ["\u00e9", "7559789622"], "listed": 3}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": 1}", "want": {"intents": ["7829220002", "\u00e9"], "listed": 1}}
+{"figures": "{}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": true}, {\"position_id\": \"\\u00e9\"}], \"positions_listed\": \"1.5\"}", "error": "ValueError: invalid literal for int() with base 10: '1.5'"}
+{"figures": "{\"positions_listed\": 2}", "want": {"intents": [], "listed": 2}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": \"7785329988\"}], \"positions_listed\": {\"a\": 1}}", "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'dict'"}
+{"figures": "{\"close_intents\": [{\"position_id\": \"7594433203\"}, {\"position_id\": 7829220002}, {\"position_id\": 1.0}], \"positions_listed\": {\"a\": 1}}", "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'dict'"}
+{"figures": "{\"close_intents\": [], \"positions_listed\": 0}", "want": {"intents": [], "listed": 0}}
+{"figures": "{\"close_intents\": [{\"position_id\": 7829220002}, {\"position_id\": 7829220002}], \"positions_listed\": []}", "want": {"intents": ["7829220002", "7829220002"], "listed": 0}}

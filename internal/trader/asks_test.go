@@ -201,7 +201,7 @@ func TestAStopIsLeftOnAStepThatSaxoTakes(t *testing.T) {
 			}
 			return nil
 		case err != nil || c.Want == nil:
-			return fmt.Errorf("Go says %v (%v), Python %v (%s)", got, err, c.Want, c.Why)
+			return fmt.Errorf("Go says %v (%v), Python %v (%s)", got, err, c.Want, c.Why) //nolint:errorlint // said beside a value
 		case got != float64(*c.Want):
 			return fmt.Errorf("Go says %s, Python %s", pynum.Repr(got), pynum.Repr(float64(*c.Want)))
 		}
