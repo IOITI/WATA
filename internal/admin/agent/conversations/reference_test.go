@@ -26,6 +26,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/uploads"
 	"github.com/IOITI/wata/internal/admin/agent/verdicts"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -38,6 +39,13 @@ func (a transport) RoundTrip(request *http.Request) (*http.Response, error) { re
 
 // names are the conversations' ids, drawn at random, named in the order they were made.
 type names []string
+
+func (w *world) said(text string) string {
+	for number, id := range w.files {
+		text = strings.ReplaceAll(text, id, "file-"+strconv.Itoa(number))
+	}
+	return w.names.said(text)
+}
 
 func (n names) said(text string) string {
 	for number, id := range n {
@@ -56,13 +64,13 @@ func (n names) at(value any) string {
 // world is what stands around the agent in a life.
 type world struct {
 	names     names
+	files     []string // the ids of the files staged
 	now       float64
 	bodies    []string
 	published []string
 	asked     []string
 	replies   []*pyjson.Object
 	answers   []*pyjson.Object
-	lost      []string // the requests whose digest is not Python's
 }
 
 func (w *world) answer(request *http.Request) (*http.Response, error) {
@@ -86,7 +94,7 @@ func (w *world) answer(request *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	said := request.Header.Get("anthropic-beta") + " " + w.names.said(string(body))
+	said := request.Header.Get("anthropic-beta") + " " + w.said(string(body))
 	sum := sha256.Sum256([]byte(said))
 	w.bodies = append(w.bodies, hex.EncodeToString(sum[:])[:24])
 	if strings.HasSuffix(request.URL.Path, "count_tokens") {
@@ -107,7 +115,8 @@ func (w *world) answer(request *http.Request) (*http.Response, error) {
 var toolNames = []string{"read_one", "read_two", "read_three", "read_four", "write_one", "backtest_start",
 	"backtest_derive", "memory_save", "luxalgo_call"}
 
-var offered = []string{"ops_trading_now", "ops_health", "ops_changes", "rule_list", "rule_live_check", "market_days"}
+var offered = []string{"ops_trading_now", "ops_health", "ops_changes", "rule_list", "rule_live_check", "market_days",
+	"luxalgo_known"}
 
 type fakeTools struct{ w *world }
 
@@ -121,7 +130,7 @@ func (fakeTools) Definitions() []*pyjson.Object {
 	return tools
 }
 func (fakeTools) IsRead(name string) bool { return strings.HasPrefix(name, "read_") }
-func (fakeTools) HasLuxAlgo() bool        { return false }
+func (fakeTools) HasLuxAlgo() bool        { return true }
 func (f fakeTools) Session(context.Context, string, bool, bool) (loop.Session, error) {
 	return fakeSession(f), nil
 }
@@ -130,6 +139,22 @@ type fakeSession struct{ w *world }
 
 func (fakeSession) Close() error            { return nil }
 func (fakeSession) Offers(name string) bool { return slices.Contains(offered, name) }
+
+func luxalgoAnswer(tool, slug string) string {
+	said := func(value *pyjson.Object) string {
+		return string(pyjson.MustMarshal(value, pyjson.Style{Unicode: true}))
+	}
+	if tool == "library_get_indicator" {
+		times := 3
+		if slug == "long" {
+			times = 3000
+		}
+		return said(pyjson.Obj("slug", slug, "name", "SM é", "author", "A", "family", "f", "date_displayed", nil, "url", "u",
+			"concepts", []any{"c"}, "body_markdown", strings.Repeat("wé ", times)))
+	}
+	return said(pyjson.Obj("available", true, "complete", slug != "long", "source",
+		"//@version=6\n// © LuxAlgo\n// CC BY-NC-SA 4.0\nplot(close)\n", "chart_url", "v"))
+}
 
 type keyError struct{}
 
@@ -142,6 +167,10 @@ func (s fakeSession) Call(_ context.Context, name string, arguments any, request
 	if given == nil || !given.Has("k") {
 		said := string(pyjson.MustMarshal(arguments, pyjson.Style{Unicode: true}))
 		s.w.asked = append(s.w.asked, fmt.Sprintf("%s %s %d", name, said, request))
+		if name == "luxalgo_call" {
+			slug := given.In("arguments").Text("slug")
+			return &loop.Answer{Text: luxalgoAnswer(given.Text("tool"), slug), IsError: slug == "cut"}, nil
+		}
 		return &loop.Answer{Text: "<" + name + " " + said + ">", IsError: name == "ops_health"}, nil
 	}
 	k, _ := pyjson.Whole(given.Get("k"))
@@ -239,7 +268,7 @@ func (w *world) agent(t *testing.T, root string) *Agent {
 		`{"signal_uuid": "u2", "action": null}]}`}
 	agent := New(Config{
 		Settings: settings, Store: store.New(root, discard),
-		Uploads:  uploads.New(filepath.Join(root, "uploads"), clock, func(s string) string { return s }),
+		Uploads:  uploads.New(filepath.Join(root, "uploads"), clock, new(logging.Secrets).Redact),
 		Provider: provider, Tools: fakeTools{w}, Proposals: noProposals{}, Backtests: fakeBacktests{},
 		Scripts: fakeScripts{}, Verdicts: verdicts.New(root), Key: key,
 		Position: func(_ context.Context, id string) (*pyjson.Object, error) {
@@ -264,9 +293,26 @@ func (w *world) agent(t *testing.T, root string) *Agent {
 			}
 			return "BRIEF of " + by, nil
 		},
-		Redact: func(s string) string { return s },
+		Redact: new(logging.Secrets).Redact,
+		Rule: func(id string) (pine.Rule, error) {
+			if id != "k1" {
+				return pine.Rule{}, pine.ErrNotFound
+			}
+			return pine.Rule{ID: "k1", Name: "The breakout é"}, nil
+		},
+		LuxAlgo: func(_ context.Context, slug string) (*pyjson.Object, error) {
+			switch slug {
+			case "down":
+				return nil, errors.New("no answer")
+			case "gone":
+				return nil, nil
+			case "smart-money":
+				return pyjson.Obj("name", "SM é"), nil
+			}
+			return pyjson.Obj("name", nil), nil
+		},
 		Publish: func(kind string, data *pyjson.Object) {
-			w.published = append(w.published, w.names.said(kind+" "+string(pyjson.MustMarshal(data, pyjson.Style{Unicode: true}))))
+			w.published = append(w.published, w.said(kind+" "+string(pyjson.MustMarshal(data, pyjson.Style{Unicode: true}))))
 		},
 		Now: func() time.Time { return time.Unix(int64(w.now), 0).UTC() }, Log: discard, LoopLog: discard,
 	})
@@ -282,7 +328,41 @@ func (w *world) did(t *testing.T, agent **Agent, root string, step *pyjson.Objec
 	which := func() string { return w.names.at(step.Get("conversation")) }
 	text := func(key string) string { value, _ := step.Get(key).(string); return value }
 	subject, _ := step.Get("subject").(*pyjson.Object)
+	attached := func() []*pyjson.Object {
+		var made []*pyjson.Object
+		for _, entry := range step.Objects("attach") {
+			if entry.Get("kind") == "file" {
+				entry = entry.Clone()
+				at, _ := pyjson.Whole(entry.Get("id"))
+				id := "f0000000000"
+				if int(at) < len(w.files) {
+					id = w.files[at]
+				}
+				entry.Set("id", id)
+			}
+			made = append(made, entry)
+		}
+		return made
+	}
 	switch step.Text("op") {
+	case "stage":
+		at, _ := pyjson.Whole(step.Get("file"))
+		name, data := staged[at][0], staged[at][1]
+		said, err := a.Uploads.Stage(name, latin(data))
+		if err == nil {
+			w.files = append(w.files, said.Text("id"))
+		}
+		return said, err
+	case "debrief":
+		return a.Create(ctx, Ask{Subject: pyjson.Obj("kind", "day", "id", text("day")), Prompt: "Debrief it", By: "debrief",
+			Debrief: pyjson.Obj("day", text("day"), "max_usd", 0.5)})
+	case "job":
+		return a.Create(ctx, Ask{Subject: pyjson.Obj("kind", "briefing", "id", text("day")), Prompt: "Brief it",
+			By: text("kind"), Job: pyjson.Obj("kind", text("kind"), "day", text("day"), "max_usd", step.Get("max_usd"),
+				"backtests", step.Get("backtests"), "read_only", step.Get("read_only"), "title", "Job é "+text("day"))})
+	case "prune":
+		a.prune()
+		return nil, nil
 	case "work":
 		w.replies, w.answers = step.Objects("replies"), step.Objects("answers")
 		one, more := a.next(ctx)
@@ -293,14 +373,14 @@ func (w *world) did(t *testing.T, agent **Agent, root string, step *pyjson.Objec
 		return nil, nil
 	case "create":
 		return a.Create(ctx, Ask{Subject: subject, Prompt: text("prompt"), By: by, Model: text("model"),
-			Effort: text("effort"), Attach: step.Objects("attach")})
+			Effort: text("effort"), Attach: attached()})
 	case "task":
 		budget, _ := step.Get("budget").(*pyjson.Object)
 		return a.CreateTask(ctx, Task{Goal: text("prompt"), By: by, Subject: subject, Budget: budget, Model: text("model"),
-			Effort: text("effort")})
+			Effort: text("effort"), Attach: attached()})
 	case "ask":
 		return a.Ask(ctx, which(), Again{Prompt: text("prompt"), By: by, Model: text("model"), Effort: text("effort"),
-			Attach: step.Objects("attach")})
+			Attach: attached()})
 	case "answer":
 		return a.AnswerQuestion(which(), text("prompt"), by)
 	case "retry":
@@ -348,6 +428,11 @@ func (w *world) did(t *testing.T, agent **Agent, root string, step *pyjson.Objec
 	case "hand":
 		return a.HandToAgent(ctx, which(), step.Get("usd"), by, "", "")
 	case "restart":
+		if step.Get("running") == true && len(a.queue) > 0 {
+			if _, err := a.Store.UpdateMeta(a.queue[0].id, pyjson.Obj("status", "running")); err != nil {
+				return nil, err
+			}
+		}
 		*agent = w.agent(t, root)
 		return nil, (*agent).recover(ctx)
 	case "read":
@@ -390,6 +475,31 @@ func (w *world) ids(ids []string) []any {
 
 var took = regexp.MustCompile(`"seconds":[0-9.]+`)
 
+var staged = [][2]string{{"notes é.txt", "a line\nkey sk-ant-REDACTED\n"},
+	{"day.png", "\u0089PNG\r\n\u001a\nxxxx"}, {"sheet.pdf", "%PDF-1.7\n"}, {"program.bin", "\x00\x01"},
+	{"s.pine", "//@version=6\n"}, {"empty.txt", ""}}
+
+// latin is a text as Python encodes it in latin-1, what that cannot hold as "?".
+func latin(text string) []byte {
+	var made []byte
+	for _, r := range text {
+		if r > 0xff {
+			r = '?'
+		}
+		made = append(made, byte(r))
+	}
+	return made
+}
+
+// runes are bytes read as latin-1: a file of any bytes, as a JSON can carry it.
+func runes(data []byte) []rune {
+	made := make([]rune, len(data))
+	for i, b := range data {
+		made[i] = rune(b)
+	}
+	return made
+}
+
 type life struct {
 	Life string `json:"life"`
 }
@@ -428,14 +538,14 @@ func play(t *testing.T, q life) error {
 			case errors.As(err, &refusal):
 				kind = map[refuse.Kind]string{refuse.Invalid: "InvalidRequest", refuse.NotPossible: "NotPossible"}[refusal.Kind]
 			}
-			if kind != want[0] || kind != "unknown" && w.names.said(err.Error()) != want[1] {
+			if kind != want[0] || kind != "unknown" && w.said(err.Error()) != want[1] {
 				return differs("refusal", kind+": "+fmt.Sprint(err), want[0]+": "+want[1])
 			}
 		} else {
 			if err != nil {
 				return differs("refused", err.Error(), step.Text("gave"))
 			}
-			if made, is := gave.(*pyjson.Object); is && made != nil && (op == "create" || op == "task" || op == "claude_new") {
+			if made, is := gave.(*pyjson.Object); is && made != nil && (op == "create" || op == "task" || op == "claude_new" || op == "debrief" || op == "job") {
 				id := made.Text("id")
 				if id == "" {
 					id = made.In("task").Text("id")
@@ -445,7 +555,7 @@ func play(t *testing.T, q life) error {
 				}
 			}
 			if op != "work" && op != "restart" && op != "models" {
-				got := w.names.said(string(pyjson.MustMarshal(gave, pyjson.Style{Unicode: true})))
+				got := w.said(string(pyjson.MustMarshal(gave, pyjson.Style{Unicode: true})))
 				if got != step.Text("gave") {
 					return differs("gave", got, step.Text("gave"))
 				}
@@ -455,7 +565,7 @@ func play(t *testing.T, q life) error {
 			what string
 			got  []string
 		}{{"published", w.published}, {"tools", w.asked}, {"bodies", w.bodies}} {
-			got := w.names.said(lines(one.got))
+			got := w.said(lines(one.got))
 			if want := lines(said(step.List(one.what))); got != want {
 				return differs(one.what, got, want)
 			}
@@ -473,7 +583,10 @@ func play(t *testing.T, q life) error {
 		data, err := os.ReadFile(path)
 		name, _ := filepath.Rel(root, path)
 		// How long a tool took is the clock's, which Python's answers were made without.
-		got[w.names.said(name)] = took.ReplaceAllString(w.names.said(string(data)), `"seconds":0.0`)
+		if strings.HasSuffix(name, ".bin") {
+			data = []byte(string(runes(data)))
+		}
+		got[w.said(name)] = took.ReplaceAllString(w.said(string(data)), `"seconds":0.0`)
 		return err
 	})
 	if err != nil {

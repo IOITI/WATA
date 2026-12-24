@@ -23,7 +23,8 @@ PACKAGE = "internal/admin/agent/conversations"
 SETTINGS = {"enabled": True, "max_running": 1, "max_task_usd": 20.0, "max_task_backtests": 6, "max_task_hours": 12,
             "max_backtests": 3, "max_tool_calls": 8, "keep_days": 30}
 # What a session offers of the admin's own reads, in each life.
-OFFERED = ("ops_trading_now", "ops_health", "ops_changes", "rule_list", "rule_live_check", "market_days")
+OFFERED = ("ops_trading_now", "ops_health", "ops_changes", "rule_list", "rule_live_check", "market_days",
+           "luxalgo_known")
 
 RUNS = {"r1": {"id": "r1", "name": "Stops at 7 é"}, "r2": {"id": "r2", "name": None}}
 DAYS = {"r1": [{"day": "2026-11-30"}, {"day": "2026-12-01"}]}
@@ -50,8 +51,25 @@ SUBJECTS = (
     {"kind": "change", "id": "nope", "label": "x", "change": {"of": "rule"}},
     {"kind": "draft", "id": "0a1b2c3e", "script_id": "s1", "base_version": 1},
     {"kind": "draft", "id": "0a1b2c3e", "script_id": "s1", "base_version": 7},
-    {"kind": "nothing", "id": "x"}, {"kind": "run", "id": ""},
+    {"kind": "nothing", "id": "x"}, {"kind": "run", "id": ""}, {"kind": "rule", "id": "k1"},
+    {"kind": "rule", "id": "k9"}, {"kind": "luxalgo", "id": "smart-money"}, {"kind": "luxalgo", "id": "long"},
+    {"kind": "luxalgo", "id": "cut"}, {"kind": "luxalgo", "id": "gone"}, {"kind": "luxalgo", "id": "down"},
+    {"kind": "luxalgo", "id": "Bad Slug"},
 )
+# The files staged: a name and what it holds.
+STAGED = (("notes é.txt", "a line\nkey sk-ant-REDACTED\n"), ("day.png", "\x89PNG\r\n\x1a\nxxxx"),
+          ("sheet.pdf", "%PDF-1.7\n"), ("program.bin", "\x00\x01"), ("s.pine", "//@version=6\n"), ("empty.txt", ""))
+
+
+def luxalgo_answer(arguments):
+    slug = arguments["arguments"]["slug"]
+    if arguments["tool"] == "library_get_indicator":
+        return json.dumps({"slug": slug, "name": "SM é", "author": "A", "family": "f", "date_displayed": None,
+                           "url": "u", "concepts": ["c"], "body_markdown": "w\u00e9 " * (3000 if slug == "long" else 3)},
+                          ensure_ascii=False)
+    return json.dumps({"available": True, "complete": slug != "long", "source":
+                       "//@version=6\n// © LuxAlgo\n// CC BY-NC-SA 4.0\nplot(close)\n", "chart_url": "v"},
+                      ensure_ascii=False)
 
 
 class Names:
@@ -59,11 +77,23 @@ class Names:
 
     def __init__(self):
         self.known = []
+        self.files = []
 
     def said(self, text: str) -> str:
+        for number, identity in enumerate(self.files):
+            text = text.replace(identity, f"file-{number}")
         for number, identity in enumerate(self.known):
             text = text.replace(identity, f"conversation-{number}")
         return text
+
+
+def an_attachment(draw, state):
+    found = [dict(entry) for entry in draw.sample(SUBJECTS[:12] + SUBJECTS[-8:], draw.choice([1, 1, 1, 2, 3, 6]))]
+    if state["files"] and draw.random() < 0.7:
+        found = [{"kind": "file", "id": draw.randrange(state["files"])}, *found[:draw.choice([0, 0, 1, 4])]]
+    elif draw.random() < 0.1:
+        found = [{"kind": "file", "id": 99}]
+    return found
 
 
 def a_step(draw, number: list, state: dict) -> dict:
@@ -96,6 +126,21 @@ def a_step(draw, number: list, state: dict) -> dict:
         return {"op": "work", "replies": replies, "answers": given}
     if state["paused"] and draw.random() < 0.4:
         return {"op": "pause", "paused": False}
+    if state["asking"] and draw.random() < 0.3:
+        return {"op": "answer", "conversation": draw.choice(state["asking"]), "prompt": words(draw)}
+    if state["queued"] and draw.random() < 0.08:
+        return {"op": "restart", "running": draw.random() < 0.6}
+    if draw.random() < 0.08:
+        return {"op": "stage", "file": draw.randrange(len(STAGED))}
+    if draw.random() < 0.05:
+        day = draw.choice(["2026-11-30", "2026-12-01", "2026-12-02"])
+        if draw.random() < 0.5:
+            return {"op": "debrief", "day": day}
+        return {"op": "job", "day": day, "kind": draw.choice(["briefing", "skeptic"]),
+                "read_only": draw.random() < 0.5, "max_usd": draw.choice([0.001, 0.3, 50.0]),
+                "backtests": draw.choice([0, 9])}
+    if draw.random() < 0.02:
+        return {"op": "prune"}
     kind = draw.choices(
         ["create", "task", "ask", "retry", "stop", "stop_task", "answer", "expire", "rename", "remove", "feedback",
          "pause", "claude_new", "claude_take", "claude_note", "claude_room", "claude_ran", "claude_done", "claude_expire",
@@ -112,13 +157,13 @@ def a_step(draw, number: list, state: dict) -> dict:
                 {"usd": 20.0, "backtests": 6, "hours": 12.0}, {"usd": 1.234, "backtests": 1, "hours": 1.0},
                 {"usd": 2.0, "backtests": 3, "hours": 2.0}, {"usd": 30.0, "backtests": 3, "hours": 2.0},
                 {"usd": 2.0, "backtests": 9, "hours": 2.0}, {"usd": 2.0, "backtests": 3, "hours": 99.0}])
-        elif draw.random() < 0.15:
-            step["attach"] = draw.sample([dict(entry) for entry in SUBJECTS[:12]], draw.randint(1, 6))
+        elif draw.random() < 0.3:
+            step["attach"] = an_attachment(draw, state)
     elif kind in ("ask", "answer"):
         step.update(conversation=one(kind == "answer"), prompt=draw.choice([words(draw), words(draw), words(draw), "", "y" * 2001]))
         if kind == "ask":
             step.update(model=draw.choice([None, None, *MODELS]), effort=draw.choice([None, None, "low"]),
-                        attach=[draw.choice(SUBJECTS[:12])] if draw.random() < 0.15 else None)
+                        attach=an_attachment(draw, state) if draw.random() < 0.3 else None)
     elif kind in ("retry", "stop", "stop_task", "remove", "claude_take", "read", "claude_done", "claude_note",
                   "claude_room", "claude_ran", "claude_read", "hand", "context", "rename", "feedback"):
         step["conversation"] = one(kind.startswith("claude") or kind in ("stop_task", "hand"))
@@ -155,8 +200,6 @@ def a_step(draw, number: list, state: dict) -> dict:
     return step
 
 
-class Dies(BaseException):
-    pass
 
 
 async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
@@ -222,6 +265,8 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
             if not isinstance(arguments, dict) or "k" not in arguments:
                 said = json.dumps(arguments, ensure_ascii=False)
                 asked_of_tools.append(f"{name} {said} {request}")
+                if name == "luxalgo_call":
+                    return ToolAnswer(text=luxalgo_answer(arguments), is_error=arguments["arguments"]["slug"] == "cut")
                 return ToolAnswer(text=f"<{name} {said}>", is_error=name == "ops_health")
             k = arguments["k"]
             answer = dict(answered_with[k % len(answered_with)])
@@ -236,8 +281,25 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
                 progress(waiting)
             return ToolAnswer(**answer)
 
+    class LuxAlgo:
+        async def indicator(self, slug):
+            if slug == "down":
+                raise OSError("no answer")
+            return None if slug == "gone" else {"name": "SM é" if slug == "smart-money" else None}
+
+    class Rules:
+        def __init__(self, scripts):
+            pass
+
+        def rule(self, identity):
+            if identity != "k1":
+                raise module.RuleNotFound(f"No rule {identity!r}")
+            return {"id": "k1", "name": "The breakout é"}
+
+    module.RuleStore = Rules
+
     class Tools:
-        luxalgo = None
+        luxalgo = LuxAlgo()
 
         def definitions(self):
             return TOOLS
@@ -324,17 +386,21 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
             service._pending.pop(cid, None)
             service._changed(cid)
 
-    state = {"conversations": names.known, "queued": False, "tasks": [], "paused": False}
+    state = {"conversations": names.known, "queued": False, "tasks": [], "paused": False, "asking": [], "files": 0}
     steps = []
     for _ in range(steps_wanted):
         now[0] += draw.choice((1, 1, 2, 7, 60, 600, 600, 3600, 5 * 3600, 3 * 86400))
         state["queued"] = service._queue.qsize() > 0
         state["paused"] = service.store.pause() is not None
-        state["tasks"] = []
+        state["tasks"], state["asking"] = [], []
+        state["files"] = len(names.files)
         for at, identity in enumerate(names.known):
             try:
-                if service.store.meta(identity).get("task"):
+                task = service.store.meta(identity).get("task")
+                if task:
                     state["tasks"].append(at)
+                    if task.get("question"):
+                        state["asking"].append(at)
             except module.UnknownConversation:
                 pass
         step = a_step(draw, number, state)
@@ -344,8 +410,30 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
             at = step["conversation"]
             return names.known[at] if at is not None and at < len(names.known) else "20200101-000000-000000"
 
+        def attached(given):
+            if not given:
+                return given
+            return [{**entry, "id": names.files[entry["id"]] if entry["id"] < len(names.files) else "f0000000000"}
+                    if entry["kind"] == "file" else entry for entry in given]
+
         async def did():
             nonlocal service
+            if kind == "stage":
+                name, data = STAGED[step["file"]]
+                said = service.uploads.stage(name, data.encode("latin-1", "replace"))
+                names.files.append(said["id"])
+                return said
+            if kind == "debrief":
+                return await service.create({"kind": "day", "id": step["day"]}, "Debrief it", "debrief",
+                                            debrief={"day": step["day"], "max_usd": 0.5})
+            if kind == "job":
+                return await service.create(
+                    {"kind": "briefing", "id": step["day"]}, "Brief it", step["kind"],
+                    job={"kind": step["kind"], "day": step["day"], "max_usd": step["max_usd"],
+                         "backtests": step["backtests"], "read_only": step["read_only"], "title": f"Job é {step['day']}"})
+            if kind == "prune":
+                service._prune()
+                return None
             if kind == "work":
                 replies[:] = step["replies"]
                 answered_with[:] = step["answers"]
@@ -353,13 +441,13 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
                 return None
             if kind == "create":
                 return await service.create(step["subject"], step["prompt"], "203.0.113.7", step["model"], step["effort"],
-                                            attach=step.get("attach"))
+                                            attach=attached(step.get("attach")))
             if kind == "task":
                 return await service.create_task(step["prompt"], step["subject"], "203.0.113.7", step["budget"],
                                                  step["model"], step["effort"])
             if kind == "ask":
                 return await service.ask(which(), step["prompt"], "203.0.113.7", step["model"], step["effort"],
-                                         attach=step["attach"])
+                                         attach=attached(step["attach"]))
             if kind == "answer":
                 return service.answer_question(which(), step["prompt"], "203.0.113.7")
             if kind == "retry":
@@ -401,6 +489,9 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
             if kind == "hand":
                 return await service.hand_to_agent(which(), step["usd"], "203.0.113.7")
             if kind == "restart":
+                if step.get("running") and service._queue.qsize():
+                    cid, _ = service._queue.get_nowait()
+                    service.store.update_meta(cid, status="running")
                 service = made()
                 service._recover()
                 return None
@@ -426,7 +517,7 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
         except Exception as error:
             step["refused"] = [type(error).__name__, names.said(str(error))]
         else:
-            if isinstance(gave, dict) and kind in ("create", "task", "claude_new") or (
+            if isinstance(gave, dict) and kind in ("create", "task", "claude_new", "debrief", "job") or (
                     kind == "claude_new" and isinstance(gave, dict)):
                 identity = gave.get("id") or (gave.get("task") or {}).get("id")
                 if identity and identity not in names.known:
@@ -445,7 +536,8 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
     for folder, _, found in os.walk(root):
         for name in found:
             path = os.path.join(folder, name)
-            with open(path, encoding="utf-8", errors="replace") as in_file:
+            # A file of any bytes is read as latin-1, so that a JSON can carry it.
+            with open(path, encoding="latin-1" if name.endswith(".bin") else "utf-8", newline="") as in_file:
                 files[names.said(os.path.relpath(path, root))] = names.said(in_file.read())
     return {"steps": steps, "files": dict(sorted(files.items()))}
 
