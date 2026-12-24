@@ -62,6 +62,15 @@ func (s *Stream) Subscriptions() (active, wanted int) {
 	return len(s.active.keys), len(s.wanted.keys)
 }
 
+// Follows says whether Saxo tells the prices of a subscription, by its reference, or will once it is made again as Saxo asked.
+// It goes on doing so when the connection is lost: they are said again by the next one.
+func (s *Stream) Follows(reference string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, active := s.active.get(reference)
+	return active || s.resets.now.is(reference) || slices.Contains(s.resets.asked, reference)
+}
+
 // lacksPrices says whether the subscriptions that are there are not those that are wanted.
 func (s *Stream) lacksPrices() bool {
 	s.mu.Lock()

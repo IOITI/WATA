@@ -5,7 +5,6 @@ package scheduler
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -32,6 +31,8 @@ const (
 	credentialsWithin = 2 * time.Minute
 	// Where the host leaves its hourly sample of the disk (watadisk), in WATA's folder.
 	diskSample = "var/lib/disk/latest.json"
+	// A message that RabbitMQ does not take is tried again for so long: the report asked at 22:00 is still the day's then.
+	keptFor = 2 * time.Hour
 )
 
 // Run is the service, a program.Service.
@@ -69,7 +70,8 @@ type service struct {
 	log *slog.Logger
 
 	trading  *time.Location // the trading timezone, of the daily report and the mornings
-	close    hour           // when the positions are sold, by the clocks of the market's hours
+	closes   bool           // whether the positions are sold at an hour, which is so of day trading alone
+	close    hour           // that hour, by the clocks of the market's hours
 	endHour  int            // the end of the trading hours, by the same
 	releases *market.NewsRule
 	settings string // config.json, read again each morning
@@ -80,6 +82,14 @@ type service struct {
 	put   func(ctx context.Context, queue rabbit.Queue, message []byte) error
 
 	closedEarly pytime.Date // the last day whose early close was sent
+	untaken     []untaken   // the oldest first
+}
+
+// untaken is a message that RabbitMQ has not taken yet, and until when it is worth it.
+type untaken struct {
+	queue   rabbit.Queue
+	message []byte
+	until   time.Time
 }
 
 func newService(c *config.Config, log *slog.Logger) (*service, error) {
@@ -94,10 +104,6 @@ func newService(c *config.Config, log *slog.Logger) (*service, error) {
 
 // planned is the service with its hours, and no way yet to send anything.
 func planned(c *config.Config, log *slog.Logger) (*service, error) {
-	sale := c.Rule("day_trading")
-	if sale == nil { // which the configuration does without in another trading mode
-		return nil, errors.New("Rule with type 'day_trading' not found in the configuration.")
-	}
 	name := c.Text("trade.config.general.timezone", "Europe/Paris")
 	lines, wrong := rules.Lines(name, c.Rule("risk_management"))
 	for _, line := range lines {
@@ -117,13 +123,17 @@ func planned(c *config.Config, log *slog.Logger) (*service, error) {
 			return nil, err
 		}
 	}
-	at, _ := sale.Get("close_position_time").(string)
-	closing, err := hourOf(at, zone)
-	if err != nil {
-		return nil, err
-	}
 	end, _ := pyjson.Whole(hours.Get("trading_end_hour"))
-	s := &service{log: log, trading: trading, close: closing, endHour: int(end)}
+	s := &service{log: log, trading: trading, endHour: int(end)}
+	if sale := c.Rule("day_trading"); sale == nil { // which the configuration does without in another trading mode
+		log.Warn("No close of the day: the configuration has no day_trading rule")
+	} else {
+		at, _ := sale.Get("close_position_time").(string)
+		if s.close, err = hourOf(at, zone); err != nil {
+			return nil, err
+		}
+		s.closes = true
+	}
 	if rule := c.Rule("macro_news"); rule != nil {
 		releases, err := market.NewsRuleFrom(rule)
 		if err != nil {
@@ -137,14 +147,16 @@ func planned(c *config.Config, log *slog.Logger) (*service, error) {
 // agenda is what the service does, and when.
 func (s *service) agenda() agenda {
 	evening, morning := hour{market.Clock{Hour: 22}, s.trading}, hour{market.Clock{Hour: 9}, s.trading}
-	return agenda{
+	all := agenda{
 		{do: s.askReport, next: evening.daily},
 		{do: s.sayReleases, next: morning.daily},
 		{do: s.sayMarketDays, next: morning.daily},
 		{do: s.sayDisk, next: morning.daily},
-		{do: s.closeDay, next: s.close.daily},
-		{do: s.closeEarly, next: everyMinute},
 	}
+	if s.closes {
+		all = append(all, &job{do: s.closeDay, next: s.close.daily}, &job{do: s.closeEarly, next: everyMinute})
+	}
+	return append(all, &job{do: s.sendAgain, next: everyMinute})
 }
 
 func (s *service) today() pytime.Date { return pytime.DateOf(pytime.Now().In(s.trading)) }
@@ -213,13 +225,33 @@ func (s *service) tell(ctx context.Context, text string) {
 	s.send(ctx, rabbit.Telegram, telegram.Message(text))
 }
 
-// send puts a message in a queue. One that RabbitMQ does not take is lost, and said.
+// send puts a message in a queue. One that RabbitMQ does not take is said in the log, and tried again each minute.
 func (s *service) send(ctx context.Context, queue rabbit.Queue, message []byte) {
+	if !s.sent(ctx, queue, message) {
+		s.untaken = append(s.untaken, untaken{queue, message, pytime.Now().Add(keptFor)})
+	}
+}
+
+func (s *service) sent(ctx context.Context, queue rabbit.Queue, message []byte) bool {
 	ctx, cancel := program.Grace(ctx, putAtStop)
 	defer cancel()
 	if err := s.put(ctx, queue, message); err != nil {
 		s.log.Error("Failed to connect to RabbitMQ: " + err.Error())
-		return
+		return false
 	}
 	s.log.Info(fmt.Sprintf("Send message to channel %s, message %s", queue.Name, message))
+	return true
+}
+
+// sendAgain tries what RabbitMQ did not take, the oldest first and until it refuses one: it is still down then.
+func (s *service) sendAgain(ctx context.Context) {
+	for len(s.untaken) > 0 {
+		first := s.untaken[0]
+		if pytime.Now().After(first.until) {
+			s.log.Error(fmt.Sprintf("Given up, RabbitMQ not having taken it for %s: a message to channel %s, %s", keptFor, first.queue.Name, first.message))
+		} else if !s.sent(ctx, first.queue, first.message) {
+			return
+		}
+		s.untaken = s.untaken[1:]
+	}
 }

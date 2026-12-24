@@ -123,6 +123,9 @@ func (b *Broker) Protect(ctx context.Context, s saxo.Stop, why Why) (id string, 
 
 func (b *Broker) place(ctx context.Context, body, order *pyjson.Object, why Why, idIn func(*pyjson.Object) string) (string, error) {
 	asked := b.records.about(place, body, order, why)
+	if why.Purpose == ToOpen {
+		asked.leaves()
+	}
 	answer, err := b.saxo.Place(ctx, asked.row.ID, body)
 	if err != nil {
 		asked.failed(err, nil)

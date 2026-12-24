@@ -43,7 +43,7 @@ func (d *desk) handler(whole context.Context, faults *slog.Logger) http.Handler 
 	server := web.NewServer(faults, nil)
 	server.Get("/health", func(*http.Request, *struct{}) (any, error) { return pyjson.Obj("ok", true), nil })
 	console := server.Behind(d.fromTheConsole)
-	console.Get("/services", d.all)
+	console.Get("/services", func(r *http.Request, _ *struct{}) (any, error) { return d.states(r.Context()), nil })
 	console.Post("/services/{service}/restart", func(_ *http.Request, in *struct {
 		Service string `path:"service"`
 	}) (any, error) {
@@ -60,27 +60,30 @@ func (d *desk) fromTheConsole(r *http.Request) error {
 	return nil
 }
 
-func (d *desk) all(r *http.Request, _ *struct{}) (any, error) {
-	return d.states(r.Context())
-}
-
-// states is what the console is told of each container.
-func (d *desk) states(ctx context.Context) (*pyjson.Object, error) {
+// states is what the console is told of each container. Those of a Docker that does not answer are unknown, with why: once
+// one was asked of it in vain, the others are not, each of which would be waited for as long.
+func (d *desk) states(ctx context.Context) *pyjson.Object {
 	found := make([]*pyjson.Object, len(services))
+	var silent error
 	for i, s := range services {
-		container, err := d.docker.look(ctx, s)
+		var container *pyjson.Object
+		err := silent
+		if silent == nil {
+			container, err = d.docker.look(ctx, s)
+		}
 		found[i] = s.said(container)
-		if refused, is := errors.AsType[refusal](err); is {
-			found[i] = pyjson.Obj("service", s.id, "container", s.container, "state", "unknown", "detail", refused.Error())
-		} else if err != nil {
-			return nil, err
+		if err != nil {
+			found[i] = pyjson.Obj("service", s.id, "container", s.container, "state", "unknown", "detail", wordsOf(err))
+			if _, is := errors.AsType[*ask.Unanswered](err); is {
+				silent = err
+			}
 		}
 		d.mu.Lock()
 		found[i].Set("restarting", slices.Contains(d.underWay, s.id))
 		found[i].Set("last_restart", d.last[s.id])
 		d.mu.Unlock()
 	}
-	return pyjson.Obj("services", found), nil
+	return pyjson.Obj("services", found)
 }
 
 // restart begins a restart, and answers before it is done: that takes the time that the container has to stop in.
@@ -90,37 +93,40 @@ func (d *desk) restart(whole context.Context, id string) (any, error) {
 		return nil, web.Refuse(http.StatusNotFound, id+" is not one of WATA's services")
 	}
 	now := d.now()
-	if err := d.mayRestart(s, now); err != nil {
+	if err := d.begin(s, now); err != nil {
 		return nil, err
 	}
-	container, err := d.docker.look(whole, s)
-	if refused, is := errors.AsType[refusal](err); is {
-		return nil, web.Refuse(http.StatusServiceUnavailable, "Docker could not be asked: "+refused.Error())
-	}
-	switch {
-	case err != nil:
+	if err := d.mayBeAsked(whole, s); err != nil {
+		d.end(s)
 		return nil, err
-	case container == nil:
-		return nil, web.Refuse(http.StatusNotFound, s.container+" is not created: its compose profile is off")
-	case !s.isWatas(container):
-		return nil, web.Refuse(http.StatusConflict, s.container+" is not the container of WATA's compose file")
 	}
 	requested := moment()
 	d.mu.Lock()
-	// Two restarts asked at one moment may both have come here: Docker is not asked under the lock.
 	d.past[s.id] = append(d.past[s.id], now)
 	d.past[s.id] = d.past[s.id][max(len(d.past[s.id])-othersAnHour, 0):]
-	if !slices.Contains(d.underWay, s.id) {
-		d.underWay = append(d.underWay, s.id)
-	}
 	d.mu.Unlock()
 	d.log.Info(fmt.Sprintf("Restart of %s asked", s.container))
 	go d.carryOut(whole, s, requested)
 	return pyjson.Obj("service", s.id, "container", s.container, "requested_at", requested), nil
 }
 
-// mayRestart refuses a restart while another is under way, and one that comes too soon after the last.
-func (d *desk) mayRestart(s service, now time.Time) error {
+// mayBeAsked refuses the restart of what is not a container of WATA's, or that Docker says nothing of.
+func (d *desk) mayBeAsked(ctx context.Context, s service) error {
+	container, err := d.docker.look(ctx, s)
+	switch {
+	case err != nil:
+		return web.Refuse(http.StatusServiceUnavailable, "Docker could not be asked: "+wordsOf(err))
+	case container == nil:
+		return web.Refuse(http.StatusNotFound, s.container+" is not created: its compose profile is off")
+	case !s.isWatas(container):
+		return web.Refuse(http.StatusConflict, s.container+" is not the container of WATA's compose file")
+	}
+	return nil
+}
+
+// begin takes the turn of a restart, before Docker is asked anything: of two asked at one moment, the second is refused. One
+// that comes too soon after the last is too.
+func (d *desk) begin(s service, now time.Time) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if len(d.underWay) > 0 {
@@ -129,7 +135,15 @@ func (d *desk) mayRestart(s service, now time.Time) error {
 	if wait := s.wait(d.past[s.id], now); wait > 0 {
 		return web.Refuse(http.StatusTooManyRequests, fmt.Sprintf("%s was restarted lately: again in %d s", s.id, wait)).Saying("Retry-After", strconv.Itoa(wait))
 	}
+	d.underWay = append(d.underWay, s.id)
 	return nil
+}
+
+// end gives its turn back.
+func (d *desk) end(s service) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.underWay = slices.DeleteFunc(d.underWay, func(id string) bool { return id == s.id })
 }
 
 // carryOut restarts a container, and keeps how it went. Nothing is said of a restart that this service leaves in the
@@ -147,17 +161,21 @@ func (d *desk) carryOut(whole context.Context, s service, requested string) {
 		d.log.Info("Restarted " + s.container)
 	}
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	d.last[s.id] = outcome
-	d.underWay = slices.DeleteFunc(d.underWay, func(id string) bool { return id == s.id })
+	d.mu.Unlock()
+	d.end(s)
 }
 
-// wordsOf is what an error says, which is nothing at all for a Docker that never answers.
+// wordsOf is what an error says, to the console and in the log.
 func wordsOf(err error) string {
-	if silent, is := errors.AsType[*ask.Unanswered](err); is {
-		return silent.Words
+	silent, is := errors.AsType[*ask.Unanswered](err)
+	switch {
+	case !is:
+		return err.Error()
+	case silent.Words == "":
+		return "Docker did not answer (" + silent.Kind + ")"
 	}
-	return err.Error()
+	return "Docker did not answer (" + silent.Kind + "): " + silent.Words
 }
 
 func moment() string { return pytime.ISO(pytime.Now()) }

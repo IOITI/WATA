@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -109,7 +110,10 @@ func (t *trader) turn(ctx context.Context, e *entry) (*purchase, error) {
 	if err != nil {
 		return nil, err
 	}
-	t.broker.WaitClosed(ctx, closing.Sold)
+	if closing.Unread != nil { // what is held stays held for now: nothing is bought beside it
+		return nil, &unheard{closing.Unread, t.handOver(ctx, closing)}
+	}
+	t.broker.WaitClosed(ctx, slices.Concat(closing.Sold, closing.Elsewhere))
 	if !t.balance.stands(e.flat && nothing(closing)) {
 		t.balance.forget()
 	}
@@ -298,6 +302,21 @@ func (t *trader) sellOtherSide(ctx context.Context, e *entry, refusal string) (r
 	return reason, shown(reason)
 }
 
+// unheard is an entry given up because Saxo did not say what it holds, with what became of the positions to sell before it.
+type unheard struct {
+	cause  error
+	unsold string
+}
+
+func (u *unheard) Kind() string  { return broker.Kind(u.cause) }
+func (u *unheard) Unwrap() error { return u.cause }
+func (u *unheard) Error() string {
+	if u.unsold == "" {
+		return u.cause.Error()
+	}
+	return strings.TrimRight(u.cause.Error(), ".") + ". " + u.unsold
+}
+
 // handOver gives the position monitor what a closing could not sell: it keeps those positions to be sold until Saxo no
 // longer lists them, which the trader, one signal after the other, cannot wait for. It gives what to say of them, "" when
 // all was sold.
@@ -318,13 +337,20 @@ func (t *trader) handOver(ctx context.Context, closing *broker.Closing) string {
 
 func summary(closing *broker.Closing, unsold string) string {
 	said := fmt.Sprintf("Closed existing positions. Initiated: %d, Errors: %d", len(closing.Sold), closing.Failed)
+	if len(closing.Elsewhere) > 0 {
+		said += "\n" + soldElsewhere(closing)
+	}
 	if unsold != "" {
 		said += "\n" + unsold
 	}
 	return said
 }
 
+func soldElsewhere(closing *broker.Closing) string {
+	return "Being sold by the position monitor already: " + strings.Join(closing.Elsewhere, ", ")
+}
+
 // nothing says whether a closing found nothing to sell.
 func nothing(closing *broker.Closing) bool {
-	return len(closing.Sold) == 0 && closing.Failed == 0 && len(closing.Unsold) == 0 && len(closing.NotListed) == 0
+	return len(closing.Sold) == 0 && closing.Failed == 0 && len(closing.Unsold) == 0 && len(closing.NotListed) == 0 && len(closing.Elsewhere) == 0
 }

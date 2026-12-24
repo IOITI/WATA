@@ -20,6 +20,7 @@ import (
 	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
+	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/reference"
 	"github.com/IOITI/wata/internal/saxo"
 	"github.com/IOITI/wata/internal/turbo"
@@ -204,6 +205,10 @@ func TestASearchIsPythons(t *testing.T) {
 				said = saxo.Kind(err) + ": " + err.Error()
 			}
 			asked := fmt.Sprintf("%s, step %d (%s)", c.Settings, i, step.What)
+			if strings.Contains(said, account.Key) {
+				t.Errorf("the account's key is said: %s", said)
+			}
+			want.Error = strings.Replace(want.Error, "'AccountKey': "+pytext.Repr(account.Key)+", ", "", 1) // which Python says
 			if said != want.Error {
 				return reference.Different(asked, said, want.Error)
 			}

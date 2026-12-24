@@ -137,6 +137,9 @@ var otherwise = map[string][][2]string{
 	"goodbye, and the answer": {{"", `{"a": 1}`}, {"", `{"a": 1}`}},
 }
 
+// done are the answers that say a request was done otherwise than Python wanted it said, which it took for a failure.
+var done = map[string][2]string{"201": {"", "{}"}, "202": {"", "null"}, "204": {"", "null"}}
+
 func TestARequestOnAConnectionThatEndsInEveryWay(t *testing.T) {
 	trusted := httptest.NewTLSServer(nil)
 	t.Cleanup(trusted.Close)
@@ -172,12 +175,17 @@ func TestARequestOnAConnectionThatEndsInEveryWay(t *testing.T) {
 		if results := otherwise[q.Name]; q.Secure && results != nil {
 			q.Results, q.Opened = results, 2
 		}
+		if result, is := done[q.Name]; is {
+			for i := range q.Results {
+				q.Results[i] = result
+			}
+		}
 		results := make([][2]string, len(q.Results))
 		for i := range results {
 			if i > 0 {
 				time.Sleep(50 * time.Millisecond) // the end of its connection is heard
 			}
-			answer, err := c.exchange(t.Context(), request{method: http.MethodGet, path: "openapi/port/v1/accounts/me", want: http.StatusOK})
+			answer, err := c.exchange(t.Context(), request{method: http.MethodGet, path: "openapi/port/v1/accounts/me"})
 			if results[i][0] = ofLibrary(err); err == nil {
 				results[i][1] = written(answer)
 			}

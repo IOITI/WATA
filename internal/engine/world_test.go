@@ -247,6 +247,7 @@ type fakeRunner struct {
 
 func (r *fakeRunner) Start(context.Context) (runner.Versions, error) {
 	r.starts++
+	time.Sleep(r.takes["start"])
 	if err := r.fails["start"]; err != nil {
 		return runner.Versions{}, err
 	}

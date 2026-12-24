@@ -40,7 +40,7 @@ type slot struct {
 	heap    int    // in MB
 	runner  scripts
 
-	ready      bool // in this tick: it runs, and has not ended since
+	ready      bool // in this tick: it runs, or is to be started at the turn of its first rule, and has not ended since
 	failures   int  // to start, one after the other
 	retryAt    time.Time
 	failure    string    // why it does not start, "" once it has
@@ -58,15 +58,23 @@ func (e *engine) slotFor(mode pine.Mode) *slot {
 func (e *engine) slotOf(run *ruleRun) *slot { return cmp.Or(run.slot, e.slotFor(run.rule.Mode)) }
 
 // readyRunners has the runners of a tick ready, and says whether there is one: the live rules' always, the shadow rules'
-// only while one of them is to run. Otherwise its memory goes back.
+// only while one of them is to run. Otherwise its memory goes back. The shadow rules' is started once the live rules have
+// run (startShadow): it takes a tenth of a second, which would hold their signals up.
 func (e *engine) readyRunners(ctx context.Context, t *tickMark, due []*ruleRun) bool {
 	needed := slices.ContainsFunc(due, func(run *ruleRun) bool { return run.rule.Mode == pine.Shadow })
 	if !needed && e.shadow.runner.Running() {
 		e.shadow.runner.Stop()
 	}
 	e.live.ready = e.start(ctx, t, e.live)
-	e.shadow.ready = needed && e.start(ctx, t, e.shadow)
+	e.shadow.ready = needed && (e.live.ready && !e.pythons || e.start(ctx, t, e.shadow))
 	return e.live.ready || e.shadow.ready
+}
+
+// startShadow has the shadow rules' runner run, at the turn of each of them.
+func (e *engine) startShadow(ctx context.Context, t *tickMark) {
+	if e.shadow.ready && !e.shadow.runner.Running() {
+		e.shadow.ready = e.start(ctx, t, e.shadow)
+	}
 }
 
 // start starts a runner that does not run, but not right after it would not. It says whether it runs.

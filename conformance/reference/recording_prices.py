@@ -419,7 +419,8 @@ def lives(draw, count):
     from src.price_recorder.recorder import PriceRecorder
     from src.price_recorder.settings import RecorderSettings
 
-    for number in range(count):
+    number = 0
+    while number < count:
         life = a_life(draw, PLOTS[number % len(PLOTS)])
 
         async def lived():
@@ -445,8 +446,12 @@ def lives(draw, count):
 
         with contextlib.closing(Steady()) as loop:
             around = loop.run_until_complete(lived())
+        if "Refresh of the instruments failed" in json.dumps(around.diary):
+            # Python puts the month's tables off then, and the Go does not (internal/recorder/corrected_test.go): another life.
+            continue
+        number += 1
         written = around.written
         # What is written is long: each forty lines of it by what they come to.
         come_to = [hashlib.sha256("\n".join(written[at:at + 40]).encode()).hexdigest()[:16] for at in range(0, len(written), 40)]
-        yield life | {"settings": json.dumps(life["settings"]), "shapes": [json.dumps(one) for one in life["shapes"]], "plot": PLOTS[number % len(PLOTS)],
+        yield life | {"settings": json.dumps(life["settings"]), "shapes": [json.dumps(one) for one in life["shapes"]], "plot": PLOTS[(number - 1) % len(PLOTS)],
                       "diary": around.diary, "written": [len(written), *come_to], "describes": around.describes, "described": dict(sorted(around.described.items()))}

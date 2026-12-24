@@ -84,6 +84,7 @@ class Endpoint:
 
     def __init__(self, given: list, at=None):
         self.given, self.asked, self.at = list(given), [], at
+        self.unread = False  # it renewed the login in an answer that cannot be read: Python says nothing of it, Go does (its own test)
 
     def post(self, url, data, timeout):
         import requests
@@ -91,6 +92,11 @@ class Endpoint:
         body = requests.Request("POST", url, data=data).prepare().body
         self.asked.append([round(self.at() * 1000), body] if self.at else body)
         answer = self.given[min(len(self.asked), len(self.given)) - 1]
+        if answer["status"] == 201 and data["grant_type"] == "refresh_token":
+            try:
+                json.loads(answer["body"])
+            except ValueError:
+                self.unread = True
         if not answer["status"]:
             raise requests.exceptions.ConnectionError("lost")
         return answered(answer["status"], {"Content-Type": answer["type"]} if answer["type"] else {}, answer["body"].encode())
@@ -112,7 +118,9 @@ def renewals(draw, count):
     """A refresh token given to the endpoint: what comes of it, how it is said, how long is waited between two tries."""
     import src.saxo_authen as authen
 
-    for i in range(count):
+    made = 0
+    while made < count:
+        i = made
         token = draw.choice(("refresh-old", "a b&c=d/é", "x"))
         given, slept = [an_answer(draw, str(i), token) for _ in range(3)], []
         endpoint, auth = Endpoint(given), service()
@@ -122,6 +130,9 @@ def renewals(draw, count):
                 got = [json.dumps(auth.refresh_token(token)), ""]
             except Exception as error:
                 got = ["", failure(error)]
+        if endpoint.unread:
+            continue
+        made += 1
         yield {"token": token, "given": given, "asked": endpoint.asked, "slept": slept, "got": got[0], "error": got[1], "refused": auth.last_refresh_error or "", "said": said}
 
 
@@ -248,6 +259,7 @@ class Rows:
     def __init__(self, clock, row, codes, renewed, lost, sealed):
         self.clock, self.row, self.codes, self.renewed, self.lost, self.sealed = clock, row, list(codes), list(renewed), lost, sealed
         self.code, self.done = None, []
+        self.waited = False  # a code waited while a renewal was refused: Python lets it wait, Go takes it (its own test)
 
     def run(self, work, timeout=15):
         """DatabaseThread's: ``work`` given this as its connection."""
@@ -301,6 +313,7 @@ class Rows:
         sql = " ".join(sql.split())
         if sql.startswith("UPDATE saxo_token SET last_refusal"):
             self.done.append(["refusal", given[1]])
+            self.waited |= self.code is not None
             if self.row is not None:
                 self.row["refusal"] = given[1]
             return "UPDATE 1"
@@ -363,8 +376,13 @@ def logins(draw, count):
         os.symlink(os.path.join(root, "keys", "trader"), os.path.join(view, "own"))
         os.symlink(os.path.join(root, "keys", "public"), os.path.join(view, "public"))
         readers = {role: key for role, key in keys.public_keys(view).items() if role in ("trader", "position_monitor", "watchlist_manager", "price_recorder")}
-        for i in range(count):
-            yield a_life(draw, i, os.path.join(root, str(i)), view, readers, authen, token_store, keys, sealed)
+        made, tried = 0, 0
+        while made < count:
+            tried += 1
+            life = a_life(draw, made, os.path.join(root, str(tried)), view, readers, authen, token_store, keys, sealed)
+            if life:
+                made += 1
+                yield life
 
 
 def a_life(draw, i, folder, view, readers, authen, token_store, keys, sealed) -> dict:
@@ -449,6 +467,8 @@ def a_life(draw, i, folder, view, readers, authen, token_store, keys, sealed) ->
             except Exception as error:
                 got = failure(error)
             gave.append([round(clock.now * 1000), got])
+    if rows.waited or endpoint.unread:
+        return {}
     kept = None
     with contextlib.suppress(FileNotFoundError), open(spool_path) as file:
         text = file.read()

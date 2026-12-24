@@ -31,6 +31,12 @@ const (
 // writeWithin is how long a row has to be written.
 const writeWithin = 5 * time.Second
 
+// writeAgain are the pauses before a purchase's row is tried again, some twenty minutes in all: by it the position monitor
+// finds a position whose own row was lost with the database.
+var writeAgain = []time.Duration{
+	time.Second, 5 * time.Second, 15 * time.Second, 30 * time.Second, time.Minute, 2 * time.Minute, 5 * time.Minute, 10 * time.Minute,
+}
+
 // Rows are those that Records writes (postgres.DB).
 type Rows interface {
 	RecordOrder(ctx context.Context, o postgres.Order) error
@@ -76,12 +82,31 @@ func (r *Records) Keep(t *Trace, order *postgres.Order) {
 	})
 }
 
-func (r *Records) write(otherwise string, row func(ctx context.Context) error) {
-	ctx, end := context.WithTimeout(context.Background(), writeWithin)
-	defer end()
-	if err := row(ctx); err != nil {
+func (r *Records) write(otherwise string, row func(ctx context.Context) error) (written bool) {
+	err := tried(row)
+	if err != nil {
 		r.log.Warn(otherwise + ": " + Repr(err))
 	}
+	return err == nil
+}
+
+// writeAtLast writes a row, again and again while it cannot.
+func (r *Records) writeAtLast(otherwise string, row func(ctx context.Context) error) {
+	if r.write(otherwise, row) {
+		return
+	}
+	for _, long := range writeAgain {
+		time.Sleep(long)
+		if tried(row) == nil {
+			return
+		}
+	}
+}
+
+func tried(row func(ctx context.Context) error) error {
+	ctx, end := context.WithTimeout(context.Background(), writeWithin)
+	defer end()
+	return row(ctx)
 }
 
 // Why is what whoever asks something of the order endpoint knows of it, for the record.
@@ -124,6 +149,16 @@ func (r *Records) about(operation string, body, order *pyjson.Object, why Why) *
 		row.PositionID = body.Text("PositionId")
 	}
 	return &request{row, r}
+}
+
+// leaves writes down a purchase as it leaves, as one without an answer yet: a service that ends before Saxo's answer is
+// written would leave a position that nobody knows WATA bought.
+func (r *request) leaves() {
+	fault.Guard(r.records.log, r.unkept(), func() {
+		r.row.Outcome, r.row.ErrorMessage = noAnswer, "Sent: no answer was written down yet"
+		r.write()
+		r.row.Outcome, r.row.ErrorMessage = "", ""
+	})
 }
 
 // done writes down that Saxo did what it was asked. orderID is the order it gave, "" for a cancellation. Like failed, it
@@ -180,9 +215,12 @@ func (r *request) refused(err error, answer *pyjson.Object) {
 func (r *request) write() {
 	row, unkept := r.row, r.unkept()
 	r.records.writing.Go(r.records.log, unkept, func() {
-		r.records.write(unkept, func(ctx context.Context) error {
-			return r.records.rows.RecordRequest(ctx, row)
-		})
+		keep := func(ctx context.Context) error { return r.records.rows.RecordRequest(ctx, row) }
+		if row.Purpose == string(ToOpen) && row.Operation == place && !row.AnsweredAt.IsZero() {
+			r.records.writeAtLast(unkept, keep)
+		} else {
+			r.records.write(unkept, keep)
+		}
 	})
 }
 

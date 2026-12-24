@@ -137,11 +137,11 @@ def test_a_body_that_is_no_json_is_an_error_of_the_server(web):
     assert answer.headers["content-type"].startswith("text/plain")
 
 
-def test_what_surrounds_a_timestamp_is_let_through_where_it_is_only_kept(web):
+def test_what_surrounds_a_timestamp_is_let_through_where_it_is_only_kept(web, runtime):
     assert alert(web, {**signal("around"), "alert_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == 200
     assert kept(web, "around")[0]["alert_timestamp"] == "at 2026-12-23T10:00:00Z, sharp"
-    # Its signal_timestamp is read to be compared: there it is an error, and nothing is stored.
-    assert alert(web, {**signal("around-2"), "signal_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == 500
+    # Its signal_timestamp is read to be compared: there it is a failure of the Python's, refused by the Go; nothing is stored.
+    assert alert(web, {**signal("around-2"), "signal_timestamp": "at 2026-12-23T10:00:00Z, sharp"}).status_code == (500 if runtime.name == "python" else 400)
     assert kept(web, "around-2") == []
 
 
@@ -230,9 +230,9 @@ def test_a_key_too_long_or_empty_is_none(web):
     assert len({sent(web, signal("no-key"), **{"X-WATA-Signal-Key": "k" * 200}).json()["signal_uuid"] for _ in range(2)}) == 1
 
 
-def test_a_key_whose_signal_was_not_stored_stands_for_nothing(web):
+def test_a_key_whose_signal_was_not_stored_stands_for_nothing(web, runtime):
     broken = {**signal("broken"), "signal_timestamp": "at 2026-12-23T10:00:00Z"}
-    assert sent(web, broken, **{"X-WATA-Signal-Key": "broken:1"}).status_code == 500
+    assert sent(web, broken, **{"X-WATA-Signal-Key": "broken:1"}).status_code == (500 if runtime.name == "python" else 400)
     assert "repeated" not in sent(web, signal("broken"), **{"X-WATA-Signal-Key": "broken:1"}).json()
 
 

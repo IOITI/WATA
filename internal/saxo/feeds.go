@@ -23,13 +23,13 @@ var (
 
 // Subscribe asks for a feed, and gives Saxo's answer, which holds the first state of what will be told.
 func (c *Client) Subscribe(ctx context.Context, feed Feed, asked *pyjson.Object) (*pyjson.Object, error) {
-	return c.one(ctx, request{name: feed.begin, method: http.MethodPost, path: feed.path, body: asked, want: http.StatusCreated})
+	return c.one(ctx, request{name: feed.begin, method: http.MethodPost, path: feed.path, body: asked})
 }
 
 // Unsubscribe ends a subscription of a stream, by its context and its own reference; all of the feed on that stream when the
 // reference is "".
 func (c *Client) Unsubscribe(ctx context.Context, feed Feed, contextID, reference string) error {
-	r := request{name: feed.end, method: http.MethodDelete, path: feed.path + "/" + contextID + "/" + reference, want: http.StatusAccepted, silent: true}
+	r := request{name: feed.end, method: http.MethodDelete, path: feed.path + "/" + contextID + "/" + reference, silent: true}
 	if reference == "" {
 		r.name = feed.endOfThem
 		if feed == InfoPriceFeed {

@@ -312,6 +312,9 @@ func (s *Stage) RecordRequest(_ context.Context, r postgres.OrderRequest) error 
 		s.t.Errorf("a request is written down under %s, which none left with", r.ID)
 	}
 	s.mu.Unlock()
+	if r.AnsweredAt.IsZero() { // a purchase as it leaves, which Python does not write
+		return nil
+	}
 	message := none(r.ErrorMessage)
 	s.Note("request", pyjson.Obj(
 		"requested_at", s.Moment(r.RequestedAt), "answered_at", s.Moment(r.AnsweredAt), "recorded_by", r.RecordedBy, "operation", r.Operation,

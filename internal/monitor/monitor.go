@@ -72,6 +72,8 @@ type monitor struct {
 	latest    positions
 	listed    ids // those it told, whatever was dropped from latest since
 	updatedAt float64
+	// A position that the stream did not tell of was seen to be held then, 0 for none.
+	heldSince float64
 	// The stream has been silent since then, 0 while it is not, and the operator was told.
 	silentSince float64
 	silenceSaid bool
@@ -87,7 +89,11 @@ type monitor struct {
 	watched map[string]*watched
 	intents intents
 	lost    map[string]float64 // the positions at Saxo without a row, and since when
-	foreign map[string]bool    // those among them that WATA did not buy
+	foreign map[string]bool    // those among them that WATA did not buy, as it was said
+	matched map[string]bool    // the purchases without an answer whose position was found
+	// saidSold are the positions sold elsewhere whose loss was noted, and whether their end was said, while their row is not
+	// written: neither is made again.
+	saidSold map[string]bool
 }
 
 // source is Saxo's stream (stream.Stream).
@@ -107,6 +113,7 @@ type rows interface {
 	RecordPosition(ctx context.Context, p postgres.Position) error
 	SaleReasons(ctx context.Context, positionIDs []string) (map[string]string, error)
 	Purchases(ctx context.Context, orderIDs []string) (map[string]postgres.Purchase, error)
+	UnansweredPurchases(ctx context.Context, since time.Time) ([]postgres.Unanswered, error)
 	ReplaceLiveValues(ctx context.Context, values []postgres.LiveValue) error
 }
 

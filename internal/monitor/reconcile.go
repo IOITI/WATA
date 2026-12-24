@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/saxo"
 	"github.com/IOITI/wata/internal/turbo"
 )
@@ -26,6 +28,10 @@ const (
 	// lostFor is how many seconds a position stays at Saxo without a row before it is taken for lost: the trader looks for
 	// about 11 for the one it just bought.
 	lostFor = 60
+	// boughtWithin is how many seconds after a purchase left, without an answer, its position may be opened: an order may
+	// wait at Saxo for a quote. clocksApart is how much earlier it may be said to be, by Saxo's clock.
+	boughtWithin = 900
+	clocksApart  = 5
 )
 
 // ids say which positions Saxo holds. nil is not known.
@@ -165,6 +171,7 @@ func (m *monitor) closeSold(ctx context.Context, held ids) {
 			return
 		}
 		if err == nil {
+			delete(m.saidSold, one.id)
 			m.main.Info(fmt.Sprintf("Reconciled position %s as closed at Saxo.", one.id))
 			continue
 		}
@@ -242,20 +249,23 @@ func (m *monitor) soldElsewhere(ctx context.Context, held ids) ([]ended, error) 
 		}
 		end, wrong := broker.ClosureOf(one, reason)
 		all = append(all, ended{id, end, wrong})
+		said, noted := m.saidSold[id]
+		m.saidSold[id] = said
 		percent := "None"
 		if end.Percent != nil {
 			percent = pynum.Repr(*end.Percent)
-			if *end.Percent < 0 { // a stop left at Saxo, for one: no position is opened for a while either
+			if *end.Percent < 0 && !noted { // a stop left at Saxo, for one: no position is opened for a while either
 				m.aside(func() { m.sales.Lost(ctx) })
 			}
 		}
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		if !ours {
+		if !ours && !said {
 			if err := m.tell(ctx, fmt.Sprintf("SYNC CLOSE: %s (%s)\nPerf: %s%%", id, nameOf(one.Raw), percent)); err != nil {
 				return nil, err
 			}
+			m.saidSold[id] = true
 		}
 	}
 	return all, nil
@@ -295,14 +305,14 @@ func (m *monitor) adopt(ctx context.Context, held positions) error {
 	for _, one := range managed {
 		recorded[one.ID] = true
 	}
-	unrecorded := held.but(func(id string) bool { return recorded[id] || m.sales.UnderWay(id) || m.foreign[id] })
+	unrecorded := held.but(func(id string) bool { return recorded[id] || m.sales.UnderWay(id) || m.sales.Ended(id) })
 	for id := range m.lost {
 		if !unrecorded.lists(id) {
 			delete(m.lost, id)
 		}
 	}
-	var orders []string // that opened those lost for long enough, each with its position
-	opened := map[string]*saxo.Position{}
+	var orders []string // that opened those lost for long enough, each with its positions
+	opened := map[string][]*saxo.Position{}
 	for i := range unrecorded {
 		one := &unrecorded[i]
 		since, seen := m.lost[one.ID]
@@ -318,7 +328,7 @@ func (m *monitor) adopt(ctx context.Context, held positions) error {
 			if opened[one.OrderID] == nil {
 				orders = append(orders, one.OrderID)
 			}
-			opened[one.OrderID] = one
+			opened[one.OrderID] = append(opened[one.OrderID], one)
 		}
 	}
 	if len(orders) == 0 {
@@ -329,33 +339,76 @@ func (m *monitor) adopt(ctx context.Context, held positions) error {
 	if err != nil {
 		return err
 	}
+	var wrong []error // one that fails keeps none of the others from being taken back
 	for _, order := range orders {
-		one := opened[order]
-		purchase, ours := purchases[order]
-		if !ours {
-			m.leaveAlone(ctx, one)
-			continue
-		}
-		row, err := rowOf(one, purchase.Direction)
-		if err == nil {
-			m.aside(func() { err = m.rows.RecordPosition(ctx, row) })
-		}
-		if err != nil {
-			return err
-		}
-		delete(m.lost, one.ID)
-		m.log.Warn(fmt.Sprintf("Adopted position %s (order %s), which had no row.", one.ID, order))
-		if err := m.tell(ctx, fmt.Sprintf("Position %s (%s), bought by WATA (order %s), had no record: WATA manages it again (stops, the day's close).",
-			one.ID, nameOf(one.Raw), order)); err != nil {
-			return err
+		for _, one := range opened[order] {
+			purchase, ours := purchases[order]
+			request := ""
+			if !ours {
+				if purchase, request, err = m.unanswered(ctx, one); err != nil {
+					wrong = append(wrong, err)
+					continue
+				}
+			}
+			if !ours && request == "" {
+				m.leaveAlone(ctx, one)
+				continue
+			}
+			wrong = append(wrong, m.takeBack(ctx, one, purchase.Direction, request))
 		}
 	}
-	return nil
+	return errors.Join(wrong...)
 }
 
-func (m *monitor) leaveAlone(ctx context.Context, one *saxo.Position) {
-	m.foreign[one.ID] = true
+// takeBack gives a position its row. request is the purchase without an answer that it came of, "" when Saxo's was known.
+func (m *monitor) takeBack(ctx context.Context, one *saxo.Position, direction, request string) error {
+	row, err := rowOf(one, direction)
+	if err == nil {
+		m.aside(func() { err = m.rows.RecordPosition(ctx, row) })
+	}
+	if err != nil {
+		return err
+	}
 	delete(m.lost, one.ID)
+	delete(m.foreign, one.ID)
+	if request != "" {
+		m.matched[request] = true
+	}
+	m.log.Warn(fmt.Sprintf("Adopted position %s (order %s), which had no row.", one.ID, one.OrderID))
+	return m.tell(ctx, fmt.Sprintf("Position %s (%s), bought by WATA (order %s), had no record: WATA manages it again (stops, the day's close).",
+		one.ID, nameOf(one.Raw), one.OrderID))
+}
+
+// unanswered finds the purchase that a position came of when its answer never arrived, "" for none: one of the same turbo,
+// of as many or more, that left shortly before the position was opened. Each gives one position.
+func (m *monitor) unanswered(ctx context.Context, one *saxo.Position) (of postgres.Purchase, request string, err error) {
+	at, amount := boughtAt(one), one.Amount.Float()
+	if at == 0 || one.UIC == nil || amount <= 0 {
+		return of, "", nil
+	}
+	var sent []postgres.Unanswered
+	m.aside(func() {
+		sent, err = m.rows.UnansweredPurchases(ctx, pytime.FromTimestamp(at-boughtWithin, time.UTC))
+	})
+	if err != nil {
+		return of, "", err
+	}
+	for _, purchase := range sent {
+		if purchase.UIC == *one.UIC && amount <= purchase.Amount && !m.matched[purchase.ID] && pytime.Timestamp(purchase.RequestedAt) <= at+clocksApart {
+			return purchase.Purchase, purchase.ID, nil
+		}
+	}
+	return of, "", nil
+}
+
+// leaveAlone says once that a position is not WATA's. Whether it is goes on being asked: the row of its purchase may come
+// late, after the database was lost.
+func (m *monitor) leaveAlone(ctx context.Context, one *saxo.Position) {
+	delete(m.lost, one.ID)
+	if m.foreign[one.ID] {
+		return
+	}
+	m.foreign[one.ID] = true
 	m.log.Info(fmt.Sprintf("Position %s at Saxo was not bought by WATA: left alone.", one.ID))
 	m.tellBeside(ctx, fmt.Sprintf("Position %s (%s) at Saxo was not bought by WATA: WATA leaves it alone.", one.ID, nameOf(one.Raw)))
 }

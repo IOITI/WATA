@@ -26,19 +26,25 @@ type balance struct {
 	mu     sync.Mutex
 	power  float64
 	at     time.Time // when it was read, zero for none
+	drops  int       // how many times what was read was told to be of no use: one read across such a moment is not kept
 	moves  int       // how many times orders of the trader's may have moved cash
 	proven int       // moves at the reading that was made with nothing held, plus one; 0 while there is none
 }
 
-// refresh asks Saxo, and keeps the answer.
+// refresh asks Saxo, and keeps the answer, unless a sale or a purchase went while Saxo was asked: it may be of before.
 func (b *balance) refresh(ctx context.Context) (float64, error) {
+	b.mu.Lock()
+	drops := b.drops
+	b.mu.Unlock()
 	power, err := b.read(ctx)
 	if err != nil {
 		return 0, err
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.power, b.at = power, time.Now()
+	if b.drops == drops {
+		b.power, b.at = power, time.Now()
+	}
 	return power, nil
 }
 
@@ -59,6 +65,7 @@ func (b *balance) forget() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.at = time.Time{}
+	b.drops++
 }
 
 // moved says that an order of the trader's goes, or went: no reading stands.
@@ -66,6 +73,7 @@ func (b *balance) moved() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.moves++
+	b.drops++
 	b.proven = 0
 }
 

@@ -112,7 +112,7 @@ func heldIn(answer *pyjson.Object) ([]*pyjson.Object, error) {
 // Positions are those the account holds.
 func (c *Client) Positions(ctx context.Context, account Account) ([]Position, error) {
 	rows, err := c.held(ctx, request{
-		name: "PositionsMe", method: http.MethodGet, path: "openapi/port/v1/positions/me", want: http.StatusOK,
+		name: "PositionsMe", method: http.MethodGet, path: "openapi/port/v1/positions/me",
 		query: pyjson.Obj("ClientKey", account.ClientKey, "AccountKey", account.Key,
 			"FieldGroups", "PositionBase,PositionView,DisplayAndFormat,ExchangeInfo"),
 	})
@@ -122,7 +122,7 @@ func (c *Client) Positions(ctx context.Context, account Account) ([]Position, er
 // ClosedPositions are the last ones Saxo sold, at most top of them after the first skip.
 func (c *Client) ClosedPositions(ctx context.Context, account Account, top, skip int) ([]ClosedPosition, error) {
 	rows, err := c.held(ctx, request{
-		name: "ClosedPositionsMe", method: http.MethodGet, path: "openapi/port/v1/closedpositions/me", want: http.StatusOK,
+		name: "ClosedPositionsMe", method: http.MethodGet, path: "openapi/port/v1/closedpositions/me",
 		query: pyjson.Obj("$top", top, "$skip", skip, "AccountKey", account.Key,
 			"FieldGroups", "ClosedPosition,ClosedPositionDetails,DisplayAndFormat,ExchangeInfo"),
 	})
@@ -139,7 +139,7 @@ type OpenOrder struct {
 // OpenOrders are the account's.
 func (c *Client) OpenOrders(ctx context.Context, account Account) ([]OpenOrder, error) {
 	rows, err := c.list(ctx, request{
-		name: "GetOpenOrdersMe", method: http.MethodGet, path: "openapi/port/v1/orders/me/", want: http.StatusOK,
+		name: "GetOpenOrdersMe", method: http.MethodGet, path: "openapi/port/v1/orders/me/",
 		query: pyjson.Obj("ClientKey", account.ClientKey, "FieldGroups", "DisplayAndFormat"),
 	})
 	return each(rows, openOrderOf), err

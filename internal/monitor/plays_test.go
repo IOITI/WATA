@@ -356,6 +356,11 @@ func (f *floor) Purchases(ctx context.Context, orders []string) (map[string]post
 	return all, nil
 }
 
+// UnansweredPurchases are not Python's, which knows none: the test of theirs has them.
+func (f *floor) UnansweredPurchases(context.Context, time.Time) ([]postgres.Unanswered, error) {
+	return nil, nil
+}
+
 func (f *floor) ReplaceLiveValues(ctx context.Context, values []postgres.LiveValue) error {
 	if err := f.table(ctx, "live"); err != nil {
 		return err

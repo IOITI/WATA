@@ -26,41 +26,42 @@ func (s *Stream) askPositions(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	n, err := s.hold(answer)
+	now, err := heldIn(answer)
 	if err != nil {
 		return err
 	}
-	s.log.Info(fmt.Sprintf("Position subscription created (refId=%s). Snapshot: %d positions.", s.positionsAs, n))
-	s.moved = s.moved || n > 0
+	s.mu.Lock()
+	// An empty list says something once others were held: they were sold meanwhile.
+	some := len(now.keys) > 0 || len(s.held.keys) > 0
+	if s.held = now; some {
+		s.changes++
+	}
+	s.mu.Unlock()
+	s.log.Info(fmt.Sprintf("Position subscription created (refId=%s). Snapshot: %d positions.", s.positionsAs, len(now.keys)))
+	s.moved = s.moved || some
 	s.subscribed = true
 	return nil
 }
 
-// hold takes the positions of a snapshot for those held, whatever was held before, and says how many there are.
-func (s *Stream) hold(answer *pyjson.Object) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.held = told{}
+// heldIn are the positions of a snapshot, which take the place of those held before.
+func heldIn(answer *pyjson.Object) (held told, err error) {
 	positions, err := snapshotOf(answer)
 	if err != nil {
-		return 0, err
+		return held, err
 	}
 	for position, err := range objectsIn(positions) {
 		if err != nil {
-			return 0, err
+			return held, err
 		}
 		if id := position.Get("PositionId"); pyjson.Truthy(id) {
 			key, err := keyOf(id)
 			if err != nil {
-				return 0, err
+				return held, err
 			}
-			s.held.put(key, position)
+			held.put(key, position)
 		}
 	}
-	if len(s.held.keys) > 0 {
-		s.changes++
-	}
-	return len(s.held.keys), nil
+	return held, nil
 }
 
 // snapshotOf is the list of what a subscription is about, as it is when it begins.

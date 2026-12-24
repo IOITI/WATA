@@ -16,7 +16,7 @@ type Account struct {
 }
 
 func whichAccounts() request {
-	return request{name: "AccountsMe", method: http.MethodGet, path: "openapi/port/v1/accounts/me", want: http.StatusOK}
+	return request{name: "AccountsMe", method: http.MethodGet, path: "openapi/port/v1/accounts/me"}
 }
 
 // Accounts are those of the login, what Saxo does not say of one left empty.
@@ -81,7 +81,7 @@ var (
 func (c *Client) Balance(ctx context.Context, account Account) (Balance, error) {
 	balance, err := c.one(ctx, request{
 		name: "AccountBalances", method: http.MethodGet, path: "openapi/port/v1/balances",
-		query: pyjson.Obj("ClientKey", account.ClientKey), want: http.StatusOK,
+		query: pyjson.Obj("ClientKey", account.ClientKey),
 	})
 	return balanceOf(balance), err
 }
@@ -103,7 +103,7 @@ const sessionPath = "openapi/root/v1/sessions/capabilities/"
 
 // Session reads the levels of the login's session. The services share one.
 func (c *Client) Session(ctx context.Context) (Session, error) {
-	session, err := c.one(ctx, request{name: "GetSessionCapabilities", method: http.MethodGet, path: sessionPath, want: http.StatusOK})
+	session, err := c.one(ctx, request{name: "GetSessionCapabilities", method: http.MethodGet, path: sessionPath})
 	return Session{text(session.Get("TradeLevel")), text(session.Get("DataLevel"))}, err
 }
 
@@ -111,7 +111,7 @@ func (c *Client) Session(ctx context.Context) (Session, error) {
 func (c *Client) TakeFullTrading(ctx context.Context) error {
 	_, err := c.ask(ctx, request{
 		name: "PatchSessionCapabilities", method: http.MethodPatch, path: sessionPath,
-		body: pyjson.Obj("TradeLevel", FullTrading), want: http.StatusAccepted, silent: true,
+		body: pyjson.Obj("TradeLevel", FullTrading), silent: true,
 	})
 	return err
 }

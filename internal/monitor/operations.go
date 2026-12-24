@@ -67,7 +67,7 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 		m.main.Warn(fmt.Sprintf("Ignoring a close request for %s that is not fresh: %s", id, when))
 		return m.say(ctx, fmt.Sprintf("Close of position %s requested from the admin was IGNORED: the request was not fresh (sent %s).", id, when))
 	}
-	reason, by := fmt.Sprintf("Explicit Close (position %s)", id), "the admin"
+	reason, by := askedFor(id), "the admin"
 	if pyjson.Truthy(asked.Get("reason")) {
 		reason, by = pytext.Str(asked.Get("reason")), "the trader"
 	}
@@ -81,6 +81,9 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 	}
 	return nil
 }
+
+// askedFor is the reason of a sale that the admin asks.
+func askedFor(id string) string { return fmt.Sprintf("Explicit Close (position %s)", id) }
 
 func (m *monitor) closeNow(ctx context.Context, id, reason string) (closing, error) {
 	m.mu.Lock()

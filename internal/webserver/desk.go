@@ -57,13 +57,13 @@ func newDesk(c *config.Config, open doors, log *slog.Logger, out io.Writer) *des
 	}
 	return &desk{
 		doors: open, form: schema.Webhook(), sources: sources, stated: stated,
-		store: newStore(), taken: &keys{most: keysKept}, ignored: &passedOver{},
+		store: newStore(pytime.Now().UnixMilli()), taken: &keys{most: keysKept}, ignored: &passedOver{},
 		log: log, kept: logging.Named(log, "src.web_server.signal_store"), out: out,
 	}
 }
 
 // handler answers each request. What it could not answer is said in faults, and to its sender as an error of the server's:
-// a body that is no JSON among them, or a signal dated a 30 February.
+// a body that is no JSON among them.
 func (d *desk) handler(faults *slog.Logger) http.Handler {
 	server := web.NewServer(faults, nil)
 	server.Post("/webhook", d.alert)
@@ -110,7 +110,7 @@ func (d *desk) alert(r *http.Request, in *alerted) (any, error) {
 		return pyjson.Obj("status", "ignored", "reason", one.index+" takes the TA engine's signals"), nil
 	}
 	if undated != nil {
-		return nil, undated
+		return d.undated(data)
 	}
 	answer := d.keep(one)
 	d.log.Info(fmt.Sprintf("Received data from %s : %s", hostOf(r), pytext.ReprOf(data)))
@@ -129,17 +129,17 @@ func (d *desk) signal(r *http.Request, _ *struct{}) (any, error) {
 		return refused(http.StatusBadRequest, "Bad Request")
 	}
 	one, undated := signalOf(data, received)
-	if undated == nil && d.ahead(one, data, received) {
+	if undated != nil {
+		return d.undated(data)
+	}
+	if d.ahead(one, data, received) {
 		return refused(http.StatusBadRequest, tooFarAhead)
 	}
 	if key, is := keyOf(r); is {
-		if first := d.taken.claim(key, one.uuid, undated == nil); first != one.uuid {
+		if first := d.taken.claim(key, one.uuid); first != one.uuid {
 			d.log.Info(fmt.Sprintf("Internal signal sent again under its key: taken once, as %s: %s", first, pytext.ReprOf(data)))
 			return pyjson.Obj("status", "success", "signal_uuid", first, "repeated", true), nil
 		}
-	}
-	if undated != nil {
-		return nil, undated
 	}
 	answer := d.keep(one)
 	d.log.Info("Received internal signal: " + pytext.ReprOf(data))
@@ -161,7 +161,7 @@ func (d *desk) rehearsal(r *http.Request, _ *struct{}) (any, error) {
 	_, _ = keyOf(r)
 	one, undated := signalOf(data, received)
 	if undated != nil {
-		return nil, undated
+		return d.undated(data)
 	}
 	d.store.rehearse(one)
 	return pyjson.Obj("status", "warm"), nil
@@ -200,7 +200,7 @@ func written(signals []*signal) []*pyjson.Object {
 }
 
 // read is the signal that a request brings, or what is wrong with it.
-func (d *desk) read(r *http.Request) (data *pyjson.Object, wrong *schema.Error, err error) {
+func (d *desk) read(r *http.Request) (data *pyjson.Object, wrong, err error) {
 	content, err := io.ReadAll(r.Body)
 	if err != nil {
 		return nil, nil, err
@@ -216,7 +216,13 @@ func (d *desk) read(r *http.Request) (data *pyjson.Object, wrong *schema.Error, 
 		}
 		return nil, wrong, nil
 	}
-	return brought.(*pyjson.Object), nil, nil
+	data = brought.(*pyjson.Object)
+	// The form lets through a confidence of NaN, and half of a pair of UTF-16's. No answer can say them: each poll would fail
+	// for as long as such a signal is kept.
+	if _, err := web.JSON(http.StatusOK, data, nil); err != nil {
+		return nil, fmt.Errorf("what no answer could say: %w", err), nil
+	}
+	return data, nil, nil
 }
 
 // signalOf is a signal to keep, made of what was brought. It is given whole beside an error too, which is a moment that no
@@ -230,6 +236,13 @@ func signalOf(data *pyjson.Object, received time.Time) (*signal, error) {
 	var err error
 	one.at, err = pytime.Strptime(one.dated, dated)
 	return one, err
+}
+
+// undated refuses a signal whose moment has the form of one and is on no calendar, a 30 February.
+func (d *desk) undated(data *pyjson.Object) (any, error) {
+	const why = "signal_timestamp is on no calendar"
+	d.log.Warn(fmt.Sprintf("Signal refused: its %s: %s", why, pytext.ReprOf(data)))
+	return refused(http.StatusBadRequest, why)
 }
 
 const tooFarAhead = "signal_timestamp is ahead of the server's clock"

@@ -63,6 +63,7 @@ type answer struct {
 	reason  string
 	headers http.Header
 	body    []byte
+	token   string // the login's, which the request carried
 }
 
 // send sends a request once and gives its answer, or says what became of it (an ask.Unanswered). A request without a body
@@ -285,5 +286,5 @@ func (l *line) carry(request *http.Request) (*answer, error) {
 	if err != nil {
 		return nil, l.cut(request.Context(), err, response, len(body))
 	}
-	return &answer{versionOf(response), response.StatusCode, reasonOf(response), response.Header, body}, nil
+	return &answer{version: versionOf(response), status: response.StatusCode, reason: reasonOf(response), headers: response.Header, body: body}, nil
 }

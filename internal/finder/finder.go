@@ -266,7 +266,12 @@ func (f *Finder) search(ctx context.Context, s Search) (Known, []group, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	none := func(reason string) error { return &NotFound{reason: reason, about: pytext.ReprOf(query)} }
+	// The account's key goes no further than Saxo: a refusal is written in the journal, said on Telegram and shown by health.
+	none := func(reason string) error {
+		about := query.Clone()
+		about.Delete("AccountKey")
+		return &NotFound{reason: reason, about: pytext.ReprOf(about)}
+	}
 	if len(rows) == 0 {
 		return nil, nil, none("No instruments found.")
 	}

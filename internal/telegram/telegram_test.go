@@ -451,3 +451,40 @@ func TestAMessageIsInTheQueueOfTheTelegramService(t *testing.T) {
 		t.Error("the message never came")
 	}
 }
+
+// silent is a queue that takes nothing and says nothing, as RabbitMQ is once it is short of memory or of disk.
+type silent struct {
+	aQueue
+	asked int
+}
+
+func (q *silent) Publish(ctx context.Context, message []byte) error {
+	q.asked++
+	if q.refuses != nil {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return q.aQueue.Publish(ctx, message)
+}
+
+// Whoever says something, the trader first, is not held by a queue that does not answer: Python waits for it with no end.
+func TestAQueueThatDoesNotAnswerHoldsNobody(t *testing.T) {
+	api, asked := botAPI(t, 200, `{"ok": true}`)
+	sender, _ := aSender(t, nil, api, aBot)
+	queue := &silent{aQueue: aQueue{refuses: errors.New("it is short of memory")}}
+	sender.queue = queue
+	from := time.Now()
+	for range 3 {
+		if err := sender.Send(t.Context(), "Position p1 sold"); err != nil {
+			t.Error(err)
+		}
+	}
+	if long := time.Since(from); long < queueWithin || long > queueWithin+2*time.Second || len(*asked) != 3 || queue.asked != 1 {
+		t.Errorf("3 messages take %s, the queue asked %d times and Telegram %d", long, queue.asked, len(*asked))
+	}
+	sender.silent.Store(0) // a minute later
+	queue.refuses = nil
+	if err := sender.Send(t.Context(), "Position p2 sold"); err != nil || len(queue.taken) != 1 || len(*asked) != 3 {
+		t.Errorf("once it answers again, it takes %v (%v)", queue.taken, err)
+	}
+}

@@ -15,8 +15,14 @@ import (
 	"github.com/IOITI/wata/internal/rabbit"
 )
 
-// directly is how long Telegram has to take a message sent to it by the service that has something to say.
-const directly = 10 * time.Second
+const (
+	// directly is how long Telegram has to take a message sent to it by the service that has something to say.
+	directly = 10 * time.Second
+	// queueWithin is how long RabbitMQ has to take one. Short of memory or of disk, it takes none and says nothing: the
+	// trader, which says what it does, would wait with its signals. queueRest is how long it is then left alone.
+	queueWithin = 5 * time.Second
+	queueRest   = time.Minute
+)
 
 // Message is a text as the queue of the telegram service holds it.
 func Message(text string) []byte {
@@ -30,7 +36,8 @@ type Sender struct {
 	config    *config.Config
 	queue     queue
 	log       *slog.Logger
-	connected atomic.Bool // said once
+	connected atomic.Bool  // said once
+	silent    atomic.Int64 // until when the queue is left alone, in nanoseconds since 1970
 }
 
 type queue interface {
@@ -66,20 +73,35 @@ func (s *Sender) sayConnected() {
 
 // Send sends a message. It fails only when neither the queue nor Telegram took it, with what the queue said.
 func (s *Sender) Send(ctx context.Context, text string) error {
-	refused := s.queue.Publish(ctx, Message(text))
+	resting := time.Now().UnixNano() < s.silent.Load()
+	if resting && s.sendDirectly(ctx, text) {
+		return nil
+	}
+	refused := s.publish(ctx, Message(text))
 	if refused == nil {
 		s.sayConnected()
 		s.log.Debug(fmt.Sprintf("Telegram message published (%d chars)", pytext.Len(text)))
 		return nil
 	}
-	if ctx.Err() != nil {
-		return refused // whoever asked waits no more
+	if ctx.Err() != nil || resting {
+		return refused // whoever asked waits no more, or Telegram was asked first
 	}
 	s.log.Warn(fmt.Sprintf("RabbitMQ did not take a Telegram message (%s): sent to Telegram directly.", rabbit.Kind(refused)))
 	if s.sendDirectly(ctx, text) {
 		return nil
 	}
 	return refused
+}
+
+// publish puts a message in the queue, for as long as it may take.
+func (s *Sender) publish(ctx context.Context, message []byte) error {
+	waiting, cancel := context.WithTimeout(ctx, queueWithin)
+	defer cancel()
+	err := s.queue.Publish(waiting, message)
+	if err != nil && ctx.Err() == nil && waiting.Err() != nil {
+		s.silent.Store(time.Now().Add(queueRest).UnixNano())
+	}
+	return err
 }
 
 func (s *Sender) sendDirectly(ctx context.Context, text string) bool {

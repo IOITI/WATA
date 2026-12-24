@@ -747,9 +747,37 @@ def a_message(draw, positions: list, now: datetime) -> str:
 CHOSEN = (996, 707, 453, 491, 361, 242, 720, 81, 307, 1422, 182, 435, 756, 25, 1446, 682, 1184, 1190, 1114, 972)
 
 
+def corrected(play: dict, done: dict) -> bool:
+    """
+    Whether a play shows what the Go does right and the Python wrong (docs/go-port/README.md), which has its own tests in
+    internal/monitor/corrected_test.go: a day's result that is late, whose lateness is taken for the positions'; a position
+    that the stream never told of, which nobody judges while the stream is silent; one sold by a look at Saxo and sold again.
+    """
+    lines = [event[4] for event in done["events"] if event[1] == "log"]
+    if any("today's realized percent from DB (TimeoutError())" in line for line in lines):
+        return True
+    if any("checking the positions through REST" in line for line in lines):
+        sold = [json.loads(event[3])["Uic"] if isinstance(event[3], str) else event[3]["Uic"] for event in done["events"] if event[1:3] == ["asked", "place"]]
+        if len(set(sold)) < len(sold):
+            return True
+    for one in play["positions"]:
+        since = one["row"][0]
+        while since is not None and since < play["lasts"]:
+            told = max((at for at in play["told"] if at <= since), default=None)
+            silent = since - (told or 0) >= 15000
+            if silent and (told is None or told < one["since"]):
+                return True
+            since += 1000
+    return False
+
+
 @answers(MONITOR, "plays", count=len(CHOSEN))
 def plays(draw, count):
-    for number in range(count):
-        one = random.Random(CHOSEN[number]) if number < len(CHOSEN) else draw
+    made, chosen = 0, [random.Random(seed) for seed in CHOSEN]
+    while made < count:
+        one = chosen.pop(0) if chosen else draw
         play = a_play(one, one.randrange(10**9))
-        yield {"in": text(play), "want": text(played(play))}
+        done = played(play)
+        if not corrected(play, done):
+            yield {"in": text(play), "want": text(done)}
+            made += 1

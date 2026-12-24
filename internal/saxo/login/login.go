@@ -40,6 +40,13 @@ const (
 	remindedEvery = 30 * time.Minute
 	// lockLookedFor is how often the lock is tried while another service holds it.
 	lockLookedFor = 20 * time.Millisecond
+	// distrustedEvery is how long a token is used after another was asked for in the place of one Saxo refused: it may refuse
+	// them all for a while.
+	distrustedEvery = time.Minute
+	// writtenEvery is how often tokens that were written nowhere are tried again, and writtenAtLast how long they are at the
+	// service's end.
+	writtenEvery  = 5 * time.Second
+	writtenAtLast = 5 * time.Second
 	// toldWithin is how long RabbitMQ has to take what is said to the operator.
 	toldWithin = 15 * time.Second
 )
@@ -84,9 +91,12 @@ type Login struct {
 	turn   chan struct{} // held by the one that has the lock, or waits for it
 	closed bool          // under the turn
 
-	mu      sync.Mutex
-	held    *tokens // those last read or written: asked for again near their end
-	refused string
+	mu           sync.Mutex
+	held         *tokens // those last read or written: asked for again near their end
+	refused      string
+	distrusted   string    // the token of the requests that Saxo refused before its hour, "" for none
+	distrustedAt time.Time // when one last was
+	unwritten    *tokens   // those that neither the database nor the disk took, nil for none
 }
 
 // New makes a service's login to the environment its configuration names. It asks nothing yet, of Saxo nor of the database.
@@ -157,8 +167,39 @@ func Redirect(c *config.Config, variable func(name string) string) string {
 // no use to any service. None begins after it. The service calls it as it stops.
 func (l *Login) Close() {
 	l.turn <- struct{}{}
+	defer func() { <-l.turn }()
 	l.closed = true
-	<-l.turn
+	if l.isUnwritten() {
+		ctx, cancel := context.WithTimeout(context.Background(), writtenAtLast)
+		defer cancel()
+		if err := l.locked(ctx, l.flushSpool); err != nil || l.isUnwritten() {
+			l.storeLog.Error(fmt.Sprintf("Saxo's last tokens end with this service, written nowhere (%v): someone will have to log in again", err))
+		}
+	}
+}
+
+// Distrust says that Saxo refused a token before its hour, as it does once the login it is of was ended elsewhere. Token then
+// gives another, that another service had or one asked for now, and the same again when there is none. Nothing is done of it
+// within a minute of the last time.
+func (l *Login) Distrust(token string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if token != "" && (l.distrustedAt.IsZero() || time.Since(l.distrustedAt) >= distrustedEvery) {
+		l.distrusted, l.distrustedAt = token, time.Now()
+	}
+}
+
+// distrusts says whether tokens are those Saxo refused before their hour.
+func (l *Login) distrusts(held *tokens) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.distrusted != "" && held != nil && pytext.Str(held.said.Get("access_token")) == l.distrusted
+}
+
+func (l *Login) trustAgain() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.distrusted = ""
 }
 
 // Refused is why Saxo did not renew the login the last time this service asked for it, "" once it did.
@@ -263,8 +304,15 @@ func (l *Login) alone(ctx context.Context, do func(ctx context.Context) error) e
 	}
 	defer func() { <-l.turn }()
 	if l.closed {
-		return errors.New("The login to Saxo is closed: the service is stopping")
+		return errClosed
 	}
+	return l.locked(ctx, do)
+}
+
+var errClosed = errors.New("The login to Saxo is closed: the service is stopping")
+
+// locked does something under the lock. The turn is held.
+func (l *Login) locked(ctx context.Context, do func(ctx context.Context) error) error {
 	lock, err := os.OpenFile(filepath.Join(l.folder, ".token_refresh.lock"), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o666)
 	if err != nil {
 		return err
@@ -298,13 +346,22 @@ func (l *Login) obtain(ctx context.Context) (token string, first bool, err error
 	if token != "" || err != nil {
 		return token, false, err
 	}
+	if l.distrusts(held) {
+		return l.another(ctx, held), false, nil
+	}
 	if held != nil && pyjson.Truthy(held.said.Get("refresh_token")) {
 		over, err := l.over(held, refreshTokenLasts, refreshMargin)
 		if err != nil {
 			return "", false, err
 		}
 		if !over {
-			token, err = l.renew(ctx, held)
+			token, err := l.renew(ctx, held)
+			if errors.Is(err, errRefused) {
+				// Whoever logged in again since is not kept waiting for the end of a token that Saxo takes no more.
+				if given, _ := l.exchange(ctx, held); given != "" {
+					return given, false, nil
+				}
+			}
 			return token, false, err
 		}
 	}
@@ -318,19 +375,40 @@ func (l *Login) obtain(ctx context.Context) (token string, first bool, err error
 	return "", first, err
 }
 
+// another gives a token in the place of one that Saxo refused before its hour: that of a code handed over since, or one
+// renewed; the same again when neither comes.
+func (l *Login) another(ctx context.Context, held *tokens) string {
+	l.log.Warn("Saxo refused the access token before its hour: another is asked for")
+	defer l.trustAgain()
+	token, err := l.exchange(ctx, held)
+	if token == "" && pyjson.Truthy(held.said.Get("refresh_token")) {
+		if over, _ := l.over(held, refreshTokenLasts, refreshMargin); !over {
+			token, err = l.renew(ctx, held)
+		}
+	}
+	if token == "" {
+		l.log.Error(fmt.Sprintf("No other access token than the one Saxo refused (%v): it is tried again", cmp.Or(err, errors.New("no code was handed over"))))
+		return pytext.Str(held.said.Get("access_token"))
+	}
+	return token
+}
+
 // renew has the tokens renewed by Saxo, and keeps them.
 func (l *Login) renew(ctx context.Context, held *tokens) (string, error) {
 	renewed, err := l.server.renew(ctx, pytext.Str(held.said.Get("refresh_token")), l.setRefused)
-	if err != nil {
+	if err != nil && !errors.Is(err, errRefused) {
 		return "", err
 	}
 	if renewed.Len() == 0 {
 		l.noteRefusal(ctx, cmp.Or(l.Refused(), "Saxo refused to renew the login"))
 		l.log.Error("Failed to renew token")
-		return "", errors.New("Failed to renew token")
+		return "", &failure{"Exception", "Failed to renew token", err}
 	}
 	return l.keep(ctx, renewed, held.generation)
 }
+
+// errRefused is that of a token that Saxo takes no more, or gave others for that are lost: asking again is of no use.
+var errRefused = errors.New("refused")
 
 // exchange has the code handed over, if there is one, turned into tokens by Saxo, and keeps them. held are those before,
 // nil for none.

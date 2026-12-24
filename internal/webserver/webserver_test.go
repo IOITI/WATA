@@ -202,6 +202,7 @@ func TestAConversationIsHeldAsPythonHoldsIt(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			desk := opened(t, keys, c.Tokens, sources, log, &said)
 			desk.taken.most = 3
+			desk.store = newStore(0) // as Python counts
 			handler, began := desk.handler(slog.New(slog.DiscardHandler)), time.Now()
 			var asking sync.WaitGroup
 			for i, one := range c.Asked {
@@ -317,6 +318,7 @@ func TestTheNameOfAHostOpensNothing(t *testing.T) {
 
 func TestASignalSentManyTimesAtOnceIsStoredOnce(t *testing.T) {
 	desk := aDesk(t)
+	desk.store = newStore(0)
 	handler := desk.handler(slog.New(slog.DiscardHandler))
 	for _, key := range []string{"rule:1", "rule:2"} {
 		told := make([]*pyjson.Object, 50)
@@ -412,7 +414,7 @@ func TestNoPollMissesASignal(t *testing.T) {
 func TestAPollCutOffIsNotAnswered(t *testing.T) {
 	asking, cutOff := context.WithCancel(t.Context())
 	time.AfterFunc(10*time.Millisecond, cutOff)
-	if found, err := newStore().newer(asking, 0, 20*time.Second); err == nil {
+	if found, err := newStore(0).newer(asking, 0, 20*time.Second); err == nil {
 		t.Errorf("answered: %v", found)
 	}
 }

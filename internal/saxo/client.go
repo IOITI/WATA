@@ -25,6 +25,10 @@ type Tokens interface {
 	Token(ctx context.Context) (string, error)
 }
 
+// distrusting is a login that may be told that Saxo refused a token of its own before its hour: it then gives another, when it
+// can. One that is only read (a shadow's) is not.
+type distrusting interface{ Distrust(token string) }
+
 // Options are what a Client is made of.
 type Options struct {
 	Environment Environment
@@ -38,7 +42,7 @@ type Options struct {
 // Client asks Saxo's OpenAPI for a service. It may be used by several goroutines.
 //
 // A request that Saxo refuses for a limit (429) waits for its reset and is sent once more, the same one: an order keeps its
-// id. Nothing else is ever sent again.
+// id. So is one refused for the login's token (401), once the login gave another. Nothing else is ever sent again.
 type Client struct {
 	environment Environment
 	tokens      Tokens
@@ -134,7 +138,6 @@ type request struct {
 	query  *pyjson.Object // in the order it is written
 	body   *pyjson.Object
 	id     string // an order's own x-request-id
-	want   int    // the one status that says it was done
 	silent bool   // nothing is read of its answer
 }
 
@@ -173,6 +176,10 @@ func (c *Client) ask(ctx context.Context, r request) (any, error) {
 		return nil, err
 	}
 	answered, err := c.exchange(ctx, r)
+	if refusal := (*Refusal)(nil); errors.As(err, &refusal) && refusal.kind == KindLoginRefused && c.hasAnother(ctx, refusal.token) {
+		c.log.ErrorContext(ctx, refusal.logged(r.name))
+		answered, err = c.exchange(ctx, r) // nothing was made of the first: Saxo did not know who asked
+	}
 	if err == nil {
 		return answered, nil
 	}
@@ -180,17 +187,41 @@ func (c *Client) ask(ctx context.Context, r request) (any, error) {
 	switch {
 	case errors.As(err, &refusal):
 		c.log.ErrorContext(ctx, refusal.logged(r.name))
-		if refusal.kind == KindLoginRefused {
-			c.mu.Lock()
-			c.checkedAt = time.Time{} // this token is asked for again before the next request
-			c.mu.Unlock()
-		}
 		return nil, err
 	case ctx.Err() != nil && errors.Is(err, ctx.Err()):
 		return nil, err // whoever asked no longer waits
 	}
 	c.log.ErrorContext(ctx, "Unexpected error in async Saxo request: "+wordsOf(err))
 	return nil, &Failure{Path: r.path, cause: err}
+}
+
+// hasAnother says whether the login gives another token than one that Saxo has just refused, which it is told. The token is
+// asked for again before the next request in any case.
+func (c *Client) hasAnother(ctx context.Context, refused string) bool {
+	c.mu.Lock()
+	c.checkedAt = time.Time{}
+	renewed := c.used != refused
+	c.mu.Unlock()
+	if renewed {
+		return true // while this request was on its way
+	}
+	if _, may := c.tokens.(distrusting); !may {
+		return false
+	}
+	c.Distrust(refused)
+	if err := c.Ready(ctx); err != nil {
+		return false // the login says it itself
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.used != refused
+}
+
+// Distrust tells the login that Saxo refused a token before its hour: the next one asked for is another, when there is one.
+func (c *Client) Distrust(token string) {
+	if login, may := c.tokens.(distrusting); may {
+		login.Distrust(token)
+	}
 }
 
 // exchange sends a request, once more after a 429, and reads its answer.
@@ -213,9 +244,7 @@ func (c *Client) exchange(ctx context.Context, r request) (any, error) {
 		}
 		return nil, err
 	}
-	if err := c.limiter.note(got.headers); err != nil {
-		return nil, err
-	}
+	c.limiter.note(ctx, got.headers)
 	if got.status == http.StatusTooManyRequests {
 		if got, err = c.again(ctx, r, address, got, order); err != nil {
 			return nil, err
@@ -224,7 +253,9 @@ func (c *Client) exchange(ctx context.Context, r request) (any, error) {
 	if got.status >= http.StatusBadRequest {
 		body := got.text()
 		c.sent.ErrorContext(ctx, fmt.Sprintf("AsyncAPI: %s %s → %d %s", r.method, address, got.status, pytext.Head(body, 200)))
-		return nil, refuse(got.status, got.reason, body)
+		refusal := refuse(got.status, got.reason, body)
+		refusal.token = got.token
+		return nil, refusal
 	}
 	read := any(nil)
 	if !r.silent && len(got.body) > 0 {
@@ -232,7 +263,9 @@ func (c *Client) exchange(ctx context.Context, r request) (any, error) {
 			return nil, err
 		}
 	}
-	if got.status != r.want {
+	// Whatever Saxo calls it, it was done: an order said to have failed for it would have no row, and nobody would manage its
+	// position.
+	if got.status/100 != 2 {
 		return nil, fmt.Errorf("%s %s %d", r.path, r.method, got.status)
 	}
 	return read, nil
@@ -259,14 +292,16 @@ func (c *Client) again(ctx context.Context, r request, address string, refused *
 	if err != nil {
 		return nil, err
 	}
-	return got, c.limiter.note(got.headers)
+	c.limiter.note(ctx, got.headers)
+	return got, nil
 }
 
 // send sends a request over a wire, once.
 func (c *Client) send(ctx context.Context, over *wire, r request) (*answer, error) {
 	c.mu.Lock()
-	headers := headersWith(c.used)
+	token := c.used
 	c.mu.Unlock()
+	headers := headersWith(token)
 	if r.id != "" {
 		headers["X-Request-Id"] = []string{r.id}
 	}
@@ -282,7 +317,12 @@ func (c *Client) send(ctx context.Context, over *wire, r request) (*answer, erro
 	if r.query.Len() > 0 {
 		address += "?" + queryText(r.query)
 	}
-	return over.send(ctx, r.method, address, headers, body)
+	got, err := over.send(ctx, r.method, address, headers, body)
+	if err != nil {
+		return nil, err
+	}
+	got.token = token
+	return got, nil
 }
 
 // headersWith are those of every request: httpx's own, and the login's token.

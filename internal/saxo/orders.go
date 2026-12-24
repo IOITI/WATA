@@ -103,7 +103,7 @@ func RequestID() string {
 // tried again is identical. An order held back by a limit leaves again under the same id: it is the same.
 func (c *Client) Place(ctx context.Context, requestID string, order *pyjson.Object) (*pyjson.Object, error) {
 	return c.one(ctx, request{
-		name: "Order", method: http.MethodPost, path: "openapi/trade/v2/orders", body: order, id: requestID, want: http.StatusOK,
+		name: "Order", method: http.MethodPost, path: "openapi/trade/v2/orders", body: order, id: requestID,
 	})
 }
 
@@ -111,7 +111,7 @@ func (c *Client) Place(ctx context.Context, requestID string, order *pyjson.Obje
 func (c *Client) Cancel(ctx context.Context, requestID string, account Account, orderIDs string) (*pyjson.Object, error) {
 	return c.one(ctx, request{
 		name: "CancelOrders", method: http.MethodDelete, path: "openapi/trade/v2/orders/" + orderIDs,
-		query: pyjson.Obj("AccountKey", account.Key), id: requestID, want: http.StatusOK,
+		query: pyjson.Obj("AccountKey", account.Key), id: requestID,
 	})
 }
 

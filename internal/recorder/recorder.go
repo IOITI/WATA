@@ -222,8 +222,11 @@ func (r *recorder) refresh(ctx context.Context) error {
 		r.log.Warn("Looking for turbos to record failed: " + fault.Told(err))
 		found = nil
 	}
-	if err := r.prices.Follow(ctx, r.keep(found, now)); err != nil {
-		return err
+	// Whatever Saxo makes of the subscriptions: the month's tables are there before the bars, those of the quotes it goes on
+	// sending.
+	refused := r.prices.Follow(ctx, r.keep(found, now))
+	if ctx.Err() != nil {
+		return cmp.Or(refused, ctx.Err())
 	}
 	err = r.upkeep(ctx, now)
 	if ctx.Err() != nil {
@@ -234,7 +237,7 @@ func (r *recorder) refresh(ctx context.Context) error {
 		r.log.Warn("Price history upkeep failed: " + words(err))
 	}
 	r.sayUnquoted(now)
-	return nil
+	return refused
 }
 
 // beginDay lets go of the turbos of the day before, once it is over.
@@ -545,8 +548,11 @@ func (r *recorder) watchVolume(ctx context.Context) {
 	}
 	again := "no longer asked for until the recorder restarts (" + section + ".record_volume)."
 	r.mu.Lock()
-	if r.tomorrow { // unless the day changed while Saxo was asked
+	switch {
+	case r.tomorrow:
 		again = "asked for again tomorrow."
+	case r.counts: // the day changed while Saxo was asked
+		again = "asked for again, a new day having begun."
 	}
 	r.mu.Unlock()
 	r.say(ctx, fmt.Sprintf("WATA price recorder: Saxo did not take the subscriptions that ask for the volume for %d min. "+

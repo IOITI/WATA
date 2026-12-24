@@ -245,13 +245,58 @@ func TestManyAskAtOnce(t *testing.T) {
 	}
 }
 
-func TestAnErrorWithoutWordsSaysNone(t *testing.T) {
-	silent := fmt.Errorf("a restart: %w", &ask.Unanswered{Kind: "ReadTimeout"})
-	if got := wordsOf(silent); got != "" {
-		t.Errorf("a Docker that never answers says %q", got)
+// What the Python does wrong and the Go does not (docs/go-port/README.md): this and the two that follow fail on the Python's
+// way.
+func TestADockerThatDoesNotAnswerIsSaidToBeSo(t *testing.T) {
+	for want, silent := range map[string]*ask.Unanswered{
+		"Docker did not answer (ReadTimeout)":                             {Kind: "ReadTimeout"}, // what 150 s without an answer end as, and Python said nothing of
+		"Docker did not answer (ConnectError): No such file or directory": {Kind: "ConnectError", Words: "No such file or directory"},
+	} {
+		if got := wordsOf(fmt.Errorf("a restart: %w", silent)); got != want {
+			t.Errorf("a Docker that never answers says %q, not %q", got, want)
+		}
 	}
 	if got := wordsOf(errors.New("no space left")); got != "no space left" {
 		t.Errorf("another error says %q", got)
+	}
+}
+
+func TestADockerOutOfReachIsNoFailureOfTheServices(t *testing.T) {
+	quiet := slog.New(slog.DiscardHandler)
+	d := newDesk(dockerAt(filepath.Join(t.TempDir(), "none")), token, quiet)
+	handler := d.handler(t.Context(), quiet)
+	const why = "Docker did not answer (ConnectError): "
+	answer := asked(handler, http.MethodGet, "/services")
+	if said := answer.Body.String(); answer.Code != http.StatusOK || strings.Count(said, `"state":"unknown","detail":"`+why) != len(services) {
+		t.Errorf("%d %s", answer.Code, said)
+	}
+	answer = asked(handler, http.MethodPost, "/services/trader/restart")
+	if said := answer.Body.String(); answer.Code != http.StatusServiceUnavailable || !strings.Contains(said, "Docker could not be asked: "+why) || d.isBusy() {
+		t.Errorf("%d %s", answer.Code, said)
+	}
+}
+
+func TestOfTwoRestartsAskedAtOneMomentTheSecondIsRefused(t *testing.T) {
+	looking, goOn := make(chan struct{}), make(chan struct{})
+	d, handler := opened(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		looking <- struct{}{}
+		<-goOn
+		_, _ = fmt.Fprintf(w, `{"Config":{"Image":"wata-base:1","Labels":{"com.docker.compose.service":%q}}}`, strings.Split(r.URL.Path, "/")[3])
+	})
+	first := make(chan int)
+	go func() { first <- asked(handler, http.MethodPost, "/services/telegram/restart").Code }()
+	<-looking
+	second := asked(handler, http.MethodPost, "/services/scheduler/restart")
+	close(goOn)
+	if code := <-first; code != http.StatusAccepted || second.Code != http.StatusConflict || !strings.Contains(second.Body.String(), "telegram is being restarted: one at a time") {
+		t.Errorf("the first is answered %d, the second %d %s", code, second.Code, second.Body)
+	}
+	for limit := time.Now().Add(5 * time.Second); d.isBusy() && time.Now().Before(limit); {
+		time.Sleep(time.Millisecond)
 	}
 }
 

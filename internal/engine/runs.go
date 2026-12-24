@@ -102,13 +102,14 @@ func (e *engine) change(ctx context.Context, run *ruleRun, rule *pine.Program) {
 	case rule.Mode == pine.Off:
 		e.unload(ctx, run)
 		run.rule, run.state, run.detail = rule, off, ""
-	case run.rule.Mode == pine.Off, run.key != rule.RunKey(), run.slot != nil && run.slot != e.slotFor(rule.Mode),
-		run.loaded && readsMore(rule.Reads(false), run.reads):
+	case run.rule.Mode == pine.Off, run.rule.RunKey() != rule.RunKey(), run.slot != nil && run.slot != e.slotFor(rule.Mode),
+		run.loaded && readsMore(rule.Reads(false), run.reads), e.pythons && run.key == "":
 		// On again, another script, another runner, or an alert that its runs leave out: from its history.
 		e.unload(ctx, run)
 		run.begin(rule)
 	default:
-		// Another name, another mode on the same runner, other actions for the alerts it reads: what runs stays.
+		// Another name, another mode on the same runner, other actions for the alerts it reads: what runs stays, and one that
+		// ended its runner is still left alone.
 		run.rule = rule
 	}
 }

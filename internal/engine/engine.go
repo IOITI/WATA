@@ -70,6 +70,10 @@ type engine struct {
 	asking      *ruleRun         // the rule whose script runs, or ran last: what a script asks for is asked by it
 	said        map[string]time.Time
 	rehearsedAt time.Time
+
+	// pythons is set by one test alone, which plays stories that Python told: the shadow rules' runner is then started before
+	// the live rules run, and a rule that ended its runner is run again at the next tick.
+	pythons bool
 }
 
 // ranAs is a rule with what it runs.
@@ -215,6 +219,9 @@ func (e *engine) runAll(ctx context.Context, t *tickMark, due []*ruleRun) error 
 	var shadowUntil time.Time
 	for _, run := range due {
 		at := e.slotOf(run)
+		if at == e.shadow {
+			e.startShadow(ctx, t)
+		}
 		if !at.ready {
 			t.Skipped++
 			continue

@@ -41,6 +41,7 @@ type prices interface {
 	Run(ctx context.Context)
 	Stop(ctx context.Context)
 	Follow(ctx context.Context, wanted []stream.Subscription) error
+	Follows(reference string) bool
 	Subscriptions() (active, wanted int)
 }
 
@@ -82,12 +83,14 @@ type entry struct {
 	known    finder.Known
 	wanted   []stream.Subscription
 	quoted   []quoted
+	context  string // of the stream that last told a price
 }
 
 // quoted are the turbos whose prices come by one subscription, each once, as Saxo last told them.
 type quoted struct {
-	by   string // its reference
-	rows []*pyjson.Object
+	by    string // its reference
+	rows  []*pyjson.Object
+	asked bool // Saxo told them, or refused to: from then on, it tells them or they are left out
 }
 
 func newManager(c *config.Config, from turbos, log *slog.Logger) *manager {
@@ -170,6 +173,9 @@ func (m *manager) refresh(ctx context.Context) error {
 		return nil
 	}
 	if err := m.stream.Follow(ctx, wanted); err != nil {
+		if ctx.Err() == nil {
+			m.areAsked()
+		}
 		return err
 	}
 	m.log.Info(fmt.Sprintf("Watchlist refresh completed: %d/%d entries warm.", warm, len(m.targets)))
@@ -266,11 +272,40 @@ func (m *manager) takePrices(_ context.Context, told stream.Prices) error {
 		at = len(e.quoted)
 		e.quoted = append(e.quoted, quoted{by: told.Of.Reference})
 	}
-	e.quoted[at].rows = told.Rows
-	e.priced = pytime.Now()
+	e.quoted[at].rows, e.quoted[at].asked = told.Rows, true
+	e.priced, e.context = pytime.Now(), told.ContextID
+	m.leaveOut(e)
+	return m.choose(e)
+}
 
+// areAsked says that Saxo was asked for the prices of all the turbos kept: those it does not tell from then on are left out.
+func (m *manager) areAsked() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, e := range m.kept {
+		for i := range e.quoted {
+			e.quoted[i].asked = true
+		}
+	}
+}
+
+// leaveOut drops the turbos of a target whose prices Saxo no longer tells, their subscription having ended without another in
+// its place, and says whether there were some: a turbo is not bought on the quote of long ago. m.mu is held.
+func (m *manager) leaveOut(e *entry) (some bool) {
+	for i, one := range e.quoted {
+		if one.asked && len(one.rows) > 0 && !m.stream.Follows(one.by) {
+			m.log.Warn(fmt.Sprintf("Saxo no longer tells the prices of %s (%s %s): its %d turbo(s) are left out until the next search.",
+				one.by, e.index, e.direction, len(one.rows)))
+			e.quoted[i].rows, some = nil, true
+		}
+	}
+	return some
+}
+
+// choose chooses the turbo to buy of a target among those there are. m.mu is held.
+func (m *manager) choose(e *entry) error {
 	var rows []*pyjson.Object
-	by := finder.Subscribed{ContextID: told.ContextID, References: map[int64]string{}}
+	by := finder.Subscribed{ContextID: e.context, References: map[int64]string{}}
 	for _, some := range e.quoted {
 		for _, row := range some.rows {
 			rows = append(rows, row)
@@ -279,7 +314,7 @@ func (m *manager) takePrices(_ context.Context, told stream.Prices) error {
 			}
 		}
 	}
-	best, err := m.turbos.Choose(m.asks(one), rows, e.known, by)
+	best, err := m.turbos.Choose(m.asks(e.target), rows, e.known, by)
 	if none := (*finder.NotFound)(nil); err != nil && !errors.As(err, &none) {
 		return err
 	}
@@ -299,6 +334,11 @@ func (m *manager) ready(index, underlying string, way direction) *pyjson.Object 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	e := m.of(target{index: index, direction: way})
+	if e != nil && m.leaveOut(e) {
+		if err := m.choose(e); err != nil {
+			e.best = nil
+		}
+	}
 	if e == nil || e.best == nil {
 		return nil
 	}

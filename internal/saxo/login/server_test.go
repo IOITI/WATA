@@ -170,6 +170,9 @@ func TestARenewalIsAskedForAsPythonDoes(t *testing.T) {
 			s := server{address: "http://saxo.test/token", app: made, log: log.With("logger", "src.saxo_authen"), dial: e.dial}
 			refused := ""
 			got, err := s.renew(t.Context(), q.Token, func(why string) { refused = why })
+			if errors.Is(err, errRefused) {
+				err = nil // Python does not tell it apart
+			}
 			forms, waits, before := []string{}, []float64{}, int64(0)
 			for i, one := range e.asked {
 				if forms = append(forms, one.form); i > 0 {

@@ -27,8 +27,8 @@ import (
 const (
 	// pingEvery is how often Capital.com is sent a ping of its own: it closes a stream that sends nothing for ten minutes.
 	pingEvery = 240 * time.Second
-	// longestSilence is how long nothing may come while a market is open. A connection may be dead and not say so: it is
-	// then replaced.
+	// longestSilence is how long nothing may come while a market is open, counted from its opening at the earliest. A
+	// connection may be dead and not say so: it is then replaced.
 	longestSilence = 90 * time.Second
 	// askedAfter is how often, and how long, the other end is asked whether it is still there, by the WebSocket's own pings.
 	askedAfter = 20 * time.Second
@@ -161,7 +161,8 @@ type redirect string
 
 func (r redirect) Error() string { return string(r) }
 
-// securely lets the opening be sent to another address, unless what follows would then be sent in the clear.
+// securely lets the opening be sent to another address, unless what follows, the tokens of the session, would then be sent
+// in the clear, or to somebody else.
 func securely(to *http.Request, before []*http.Request) error {
 	const most = 10
 	if len(before) >= most {
@@ -169,6 +170,9 @@ func securely(to *http.Request, before []*http.Request) error {
 	}
 	if before[0].URL.Scheme == "https" && to.URL.Scheme != "https" {
 		return redirect("cannot follow redirect to non-secure URI " + strings.Replace(to.URL.String(), "http", "ws", 1))
+	}
+	if !isCapitals(to.URL) && !isHere(to.URL) {
+		return redirect("cannot follow redirect to " + to.URL.Hostname() + ", which is not Capital.com's")
 	}
 	return nil
 }
@@ -233,10 +237,16 @@ func (s *Stream) read(ctx, over context.Context, conn *websocket.Conn, session *
 
 // watch keeps Capital.com from closing the connection, and gives up one that is silent while quotes are expected.
 func (s *Stream) watch(over context.Context, conn *websocket.Conn, session *Session, end context.CancelCauseFunc) {
+	var open time.Time // since when a market is; zero while none is
 	silent := func() time.Duration {
+		if !s.expected() {
+			open = time.Time{}
+			return 0
+		}
+		open = cmp.Or(open, time.Now())
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return time.Since(s.heard)
+		return min(time.Since(open), time.Since(s.heard))
 	}
 	for ping := time.Now().Add(pingEvery); ; {
 		if pause.For(over, max(50*time.Millisecond, min(time.Until(ping), longestSilence-silent(), time.Second))) != nil {
@@ -246,7 +256,7 @@ func (s *Stream) watch(over context.Context, conn *websocket.Conn, session *Sess
 			s.say(conn, session, "ping", nil)
 			ping = time.Now().Add(pingEvery)
 		}
-		if long := silent(); long >= longestSilence && s.expected() {
+		if long := silent(); long >= longestSilence {
 			end(fmt.Errorf("nothing received for %d s while the market is open", int(long.Seconds())))
 			return
 		}
@@ -306,11 +316,10 @@ func (s *Stream) take(content []byte, session *Session) error {
 	}
 	destination, status := message.Get("destination"), message.Get("status")
 	if destination == "quote" {
-		quote, whole, err := readQuote(message.Get("payload"))
-		if whole {
+		if quote, whole := readQuote(message.Get("payload")); whole {
 			fault.Guard(s.log, "Recording a quote failed", func() { s.quoted(quote) }) // which must not end the stream
 		}
-		return err
+		return nil
 	}
 	if status != nil && status != "OK" {
 		return s.refused(destination, status, message.Get("payload"), session)
@@ -364,25 +373,23 @@ func (s *Stream) subscribed(message *pyjson.Object) error {
 	return nil
 }
 
-// readQuote reads a quote, which must have both its prices. Its error is that of a time which is no number.
-func readQuote(payload any) (quote Quote, whole bool, err error) {
+// readQuote reads a quote, which must have both its prices. One whose moment is no number has none: Python's stream ended
+// there.
+func readQuote(payload any) (quote Quote, whole bool) {
 	said, _ := payload.(*pyjson.Object)
 	epic, named := said.Get("epic").(string)
 	quote = Quote{Epic: epic, Bid: numberOr(said.Get("bid"), math.NaN()), Ask: numberOr(said.Get("ofr"), math.NaN())}
 	if !named || math.IsNaN(quote.Bid) || math.IsNaN(quote.Ask) {
-		return Quote{}, false, nil
+		return Quote{}, false
 	}
+	const farthest = 1 << 53 // ms, some 285,000 years: past it a number counts them no longer
 	switch at := said.Get("timestamp").(type) {
 	case int64:
 		quote.Quoted = time.UnixMilli(at)
 	case float64:
-		if math.IsNaN(at) {
-			return Quote{}, false, errors.New("cannot convert float NaN to integer")
+		if math.Abs(at) < farthest { // which neither NaN nor an infinity is
+			quote.Quoted = time.UnixMilli(int64(at))
 		}
-		if math.IsInf(at, 0) {
-			return Quote{}, false, errors.New("cannot convert float infinity to integer")
-		}
-		quote.Quoted = time.UnixMilli(int64(at))
 	}
-	return quote, true, nil
+	return quote, true
 }

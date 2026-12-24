@@ -13,12 +13,14 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
+	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/saxo"
 )
 
 // keepsConnection is how long a connection to one of WATA's own servers is kept without a request, theirs and ours: longer
@@ -131,8 +133,11 @@ type inbox struct {
 	// A trader that starts handles no signal received earlier than that before: what is still served then is old, and a
 	// close says nothing of its age.
 	replays float64 // seconds
-	polled  bool    // once
-	seen    recent
+	// bought says why an entry stored before the start is not traded, "" when it is: the trader before may have bought for
+	// it, and ended before it wrote that down. nil when nobody is asked.
+	bought func(signal *pyjson.Object) string
+	polled bool // once
+	seen   recent
 }
 
 func newInbox(c *config.Config, journal *journal, log *slog.Logger) *inbox {
@@ -153,6 +158,13 @@ func (in *inbox) fresh(signals []*pyjson.Object) []*pyjson.Object {
 				pytext.Str(one.Get("action")), pytext.Str(one.Get("indice")), pytext.Str(one.Get("signal_uuid"))))
 			in.journal.record(one, ignored, "Stored before the trader started: not replayed", "", "")
 			continue
+		}
+		if !in.polled && in.bought != nil {
+			if why := in.bought(one); why != "" {
+				in.log.Warn(fmt.Sprintf("Not trading signal %s: %s", id, why))
+				in.journal.record(one, ignored, why, "", "")
+				continue
+			}
 		}
 		fresh = append(fresh, one)
 	}
@@ -207,3 +219,38 @@ func numberAt(c *config.Config, path string, otherwise int64) pynum.Number {
 }
 
 func seconds(long float64) time.Duration { return time.Duration(long * float64(time.Second)) }
+
+// boughtSince is how much earlier than a signal's reception, by Saxo's clock, a position may be said to have been opened that
+// was bought for it.
+const boughtSince = 2 * time.Second
+
+// boughtBefore asks Saxo whether an entry stored before the trader started was traded already: a position opened since it was
+// received, or an order to buy still at work. WATA's rows cannot say it: the trader before may have ended between Saxo's
+// answer and them. While Saxo cannot, the entry is let go: bought twice, it would cost more than missed.
+func (t *trader) boughtBefore(ctx context.Context, signal *pyjson.Object) string {
+	const stored = "Stored before the trader started"
+	if action := signal.Get("action"); action != "long" && action != "short" {
+		return ""
+	}
+	received, _ := momentIn(signal, "received_timestamp") // it is known: the signal is recent enough
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	held, err := t.broker.Positions(ctx)
+	if err == nil {
+		for _, one := range held {
+			if opened, _, err := pytime.Parse(one.OpenedAt); err != nil || !opened.Before(received.Add(-boughtSince)) {
+				return fmt.Sprintf("%s, which bought position %s meanwhile: not traded twice", stored, one.ID)
+			}
+		}
+		var orders []saxo.OpenOrder
+		if orders, err = t.broker.OpenOrders(ctx); err == nil {
+			for _, one := range orders {
+				if one.Side == saxo.Buy {
+					return fmt.Sprintf("%s, whose order %s to buy is still at work: not traded twice", stored, one.ID)
+				}
+			}
+			return ""
+		}
+	}
+	return fmt.Sprintf("%s, and Saxo could not say whether it was traded: %s", stored, broker.Words(err))
+}

@@ -176,6 +176,8 @@ func (t *trader) close(ctx context.Context, action string, signal *pyjson.Object
 		return t.say(ctx, strings.ToUpper(action)+": "+sold)
 	case closing.Failed > 0:
 		note(failed, fmt.Sprintf("No position closed. Errors: %d", closing.Failed))
+	case len(closing.Elsewhere) > 0:
+		note(ignored, soldElsewhere(closing))
 	case len(closing.NotListed) > 0:
 		note(ignored, fmt.Sprintf("Open in WATA's records but not at Saxo: %s (left to the reconciliation)", strings.Join(closing.NotListed, ", ")))
 	default:

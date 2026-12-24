@@ -110,11 +110,18 @@ func dial(ctx context.Context, through dialer, environment saxo.Environment, tok
 	return c, nil
 }
 
+// rejected is a connection that Saxo answered no to.
+type rejected struct{ status int }
+
+func (r *rejected) Error() string {
+	return fmt.Sprintf("server rejected WebSocket connection: HTTP %d", r.status)
+}
+
 // unopened is why a connection did not open, in the words the log always had for it. The library's own hold the address,
 // and the token in it: they go no further.
 func unopened(err error, response *http.Response) error {
 	if response != nil && response.StatusCode != http.StatusSwitchingProtocols {
-		return fmt.Errorf("server rejected WebSocket connection: HTTP %d", response.StatusCode)
+		return &rejected{response.StatusCode}
 	}
 	if response != nil {
 		return errors.Unwrap(err) // it said yes, and not as a WebSocket's server does

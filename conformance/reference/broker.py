@@ -315,6 +315,10 @@ def a_step(draw, held: list[str], order_ids: list[str]) -> dict:
     return step
 
 
+# A close that cannot see what Saxo holds is lost in Python, and handed over in Go: its own test holds that.
+UNREAD = "Failed to get API positions for closure"
+
+
 @answers(BROKER, "plays", count=34)
 def plays(draw, count):
     for number in range(count):
@@ -366,7 +370,9 @@ def plays(draw, count):
         }
         if any(step["do"] == "close" for step in play["steps"]) and "queue" in play["fails"]:
             play["fails"] = []  # a sale that failed is then lost in Python, and handed over in Go: its own test holds that
-        yield {"in": text(play), "want": text(played(play))}
+        want = text(played(play))
+        if UNREAD not in want:
+            yield {"in": text(play), "want": want}
 
 
 @answers(BROKER, "looks", count=30)

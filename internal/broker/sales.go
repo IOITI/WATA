@@ -3,6 +3,7 @@ package broker
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -55,22 +56,34 @@ type Sales struct {
 	Report func(ctx context.Context) error
 	Zone   *time.Location
 	Log    *slog.Logger
+	// Between keeps another service from selling the same position at the same moment, nil for one that sells alone.
+	Between Claims
 
 	mu       sync.Mutex
 	underWay map[string]bool
-	reported pytime.Date // the last day whose report was asked early
+	ended    map[string]bool // those Saxo lists among the closed ones
+	reported pytime.Date     // the last day whose report was asked early
 	booking  program.Background
 }
 
+// Claims are what the services that sell share (postgres.Claims).
+type Claims interface {
+	Take(ctx context.Context, positionID string) (mine bool)
+	Give(positionID string)
+}
+
+// ErrElsewhere is a sale that was not sent, since another service is selling the position.
+var ErrElsewhere = errors.New("another service of WATA is selling it")
+
 func (s *Sales) log() *slog.Logger { return logging.Named(s.Log, "src.trade.async_services") }
 
-// Claim takes a position to sell it: it says no when it is being sold already. Its row says that it is open until its end
+// Claim takes a position to sell it: it says no when it is being sold already, or was. Its row says that it is open until its end
 // is written down, so that only this keeps it from being sold twice. Who took it gives it back (Release) when the sale
 // failed; once Saxo has the order, Book and BookLater do, when they have written how it ended.
 func (s *Sales) Claim(positionID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.underWay[positionID] {
+	if s.underWay[positionID] || s.ended[positionID] {
 		return false
 	}
 	if s.underWay == nil {
@@ -80,11 +93,31 @@ func (s *Sales) Claim(positionID string) bool {
 	return true
 }
 
+// Ended says whether Saxo listed a position among the closed ones as its end was looked for: a list of before may hold it
+// still.
+func (s *Sales) Ended(positionID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ended[positionID]
+}
+
+func (s *Sales) hasEnded(positionID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.ended == nil {
+		s.ended = map[string]bool{}
+	}
+	s.ended[positionID] = true
+}
+
 // Release gives back a position that was taken to be sold.
 func (s *Sales) Release(positionID string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	delete(s.underWay, positionID)
+	s.mu.Unlock()
+	if s.Between != nil {
+		s.Between.Give(positionID)
+	}
 }
 
 // UnderWay says whether a position is being sold, or was and its end is not written down yet.
@@ -98,7 +131,7 @@ func (s *Sales) UnderWay(positionID string) bool {
 // left there would compete with the sale. It gives the trace of the sale, for its end to be marked in.
 //
 // Nothing but a sale that Saxo did not take is an error: anything else said as one would be read as a sale that failed, and
-// the position would be sold a second time. A fault on the way to it is one, as nothing left.
+// the position would be sold a second time. A fault on the way to it is one, as nothing left; so is ErrElsewhere.
 func (s *Sales) Sell(ctx context.Context, p saxo.Position, positionID, direction, reason string) (trace *Trace, err error) {
 	err = fault.Try(func() error {
 		trace, err = s.sell(ctx, p, positionID, direction, reason)
@@ -108,6 +141,9 @@ func (s *Sales) Sell(ctx context.Context, p saxo.Position, positionID, direction
 }
 
 func (s *Sales) sell(ctx context.Context, p saxo.Position, positionID, direction, reason string) (*Trace, error) {
+	if s.Between != nil && !s.Between.Take(ctx, positionID) {
+		return nil, ErrElsewhere
+	}
 	why := Why{Purpose: ToClose, PositionID: positionID, Direction: direction, Reason: reason, Instrument: p.Instrument}
 	if p.Bid.Known {
 		bid := p.Bid.Float()
@@ -177,6 +213,7 @@ func (s *Sales) booked(ctx context.Context, positionID, reason string, trace *Tr
 		s.Broker.records.Keep(trace, nil)
 		return nil
 	}
+	s.hasEnded(positionID)
 	trace.Confirmed("")
 	s.Broker.records.Keep(trace, nil)
 
@@ -295,19 +332,25 @@ type Which struct {
 	But       string // the position to keep: the one just opened
 }
 
+func (w Which) names(one postgres.OpenPosition) bool {
+	return (w.Direction == "" || one.Direction == w.Direction) && (w.But == "" || one.ID != w.But)
+}
+
 // Closing is what came of selling the positions held, in the order it was known.
 type Closing struct {
 	Sold      []string // those whose order Saxo took
 	Failed    int      // the sales that went wrong
 	Unsold    []Unsold // what is still to be sold: the position monitor takes it over
 	NotListed []string // open in WATA's rows and not at Saxo, which the reconciliation settles
+	Elsewhere []string // those another service is selling
+	Unread    error    // why Saxo's positions could not be read: none was sold, and all are Unsold
 }
 
 // Unsold is a position that was to be sold and is still held.
 type Unsold struct{ PositionID, Direction, Reason, Why string }
 
 // Close sells the positions held, for a signal. later returns as soon as Saxo has the orders: how each ended is then
-// written down beside, and does not hold back the order that follows.
+// written down beside, and does not hold back the order that follows. Its error is that nobody knows what WATA manages.
 func (s *Sales) Close(ctx context.Context, which Which, later bool) (*Closing, error) {
 	shown := func(text string) string { return cmp.Or(text, "None") }
 	s.log().Info(fmt.Sprintf("--- Closing positions (filter=%s, exclude=%s, only=None) ---", shown(which.Direction), shown(which.But)))
@@ -319,7 +362,7 @@ func (s *Sales) Close(ctx context.Context, which Which, later bool) (*Closing, e
 	at, err := s.Broker.Positions(ctx)
 	if err != nil {
 		s.log().Error(fmt.Sprintf("Failed to get API positions for closure: %s", err))
-		return nil, err
+		return s.unread(managed, which, reason, err), nil
 	}
 	held := map[string]saxo.Position{}
 	for _, one := range at {
@@ -332,7 +375,7 @@ func (s *Sales) Close(ctx context.Context, which Which, later bool) (*Closing, e
 		what(all)
 	}
 	program.InTurn(managed, AtOnce, func(_ int, one postgres.OpenPosition, onItsWay func()) {
-		if which.Direction != "" && one.Direction != which.Direction || which.But != "" && one.ID == which.But {
+		if !which.names(one) {
 			return
 		}
 		position, there := held[one.ID]
@@ -344,6 +387,17 @@ func (s *Sales) Close(ctx context.Context, which Which, later bool) (*Closing, e
 	})
 	s.log().Info(fmt.Sprintf("Closure done. Initiated=%d, Errors=%d, Not closed=%d, Not listed=%d", len(all.Sold), all.Failed, len(all.Unsold), len(all.NotListed)))
 	return all, nil
+}
+
+// unread is a closing that could not see what Saxo holds: what it was to sell is still to be sold, by whoever tries again.
+func (s *Sales) unread(managed []postgres.OpenPosition, which Which, reason string, err error) *Closing {
+	all := &Closing{Unread: err}
+	for _, one := range managed {
+		if which.names(one) && !s.UnderWay(one.ID) {
+			all.Unsold = append(all.Unsold, Unsold{one.ID, one.Direction, reason, "Saxo's positions could not be read: " + Words(err)})
+		}
+	}
+	return all
 }
 
 // closeOne sells a position that WATA manages and Saxo holds, and notes what came of it.
@@ -361,6 +415,12 @@ func (s *Sales) closeOne(ctx context.Context, held saxo.Position, one Unsold, la
 	}
 	trace, err := s.Sell(saxo.WhenInLine(ctx, onItsWay), held, one.PositionID, one.Direction, one.Reason)
 	onItsWay()
+	if errors.Is(err, ErrElsewhere) {
+		s.Release(one.PositionID)
+		s.log().Info(fmt.Sprintf("Position %s is being sold by another service.", one.PositionID))
+		note(func(c *Closing) { c.Elsewhere = append(c.Elsewhere, one.PositionID) })
+		return
+	}
 	if err != nil {
 		s.Release(one.PositionID)
 		s.log().Error(fmt.Sprintf("Failed closing %s: %s", one.PositionID, err))

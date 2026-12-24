@@ -370,13 +370,14 @@ func TestAResetOfEverything(t *testing.T) {
 		"taken": {
 			"subscribe pos-2", "subscribe long", "unsubscribe pos-2", "subscribe pos-3", "unsubscribe long", "subscribe long",
 		},
-		"refused": {"subscribe pos-2", "subscribe long", "unsubscribe pos-2", "subscribe pos-3", "subscribe pos-3"},
+		// And asked for again, on another connection each time. Python left the positions unfollowed until the connection ended.
+		"refused": {"subscribe pos-2", "subscribe long", "unsubscribe pos-2", "subscribe pos-3", "subscribe pos-3", "subscribe pos-3"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				began, told := time.Now(), []string{}
 				saxoAPI := &desk{does: func(_ context.Context, asked string) error {
-					if name == "refused" && asked == "subscribe pos-3" && time.Since(began) < 5*time.Second {
+					if name == "refused" && asked == "subscribe pos-3" && time.Since(began) < 3*time.Second {
 						return errors.New("not now")
 					}
 					return nil
@@ -385,8 +386,8 @@ func TestAResetOfEverything(t *testing.T) {
 					told = append(told, fmt.Sprint(time.Since(began), " ", len(held)))
 					return nil
 				}},
-					connection{Opens: "yes", Then: []event{{1000, "frame", messageOf("_resetsubscriptions", "{}")}, {5000, "drop", ""}}},
-					connection{Opens: "yes"})
+					connection{Opens: "yes", Then: []event{{1000, "frame", messageOf("_resetsubscriptions", "{}")}}},
+					connection{Opens: "yes"}, connection{Opens: "yes"})
 				if err := s.Follow(t.Context(), []Subscription{{Reference: "long", UICs: []int{211}}}); err != nil {
 					t.Fatal(err)
 				}
@@ -397,7 +398,7 @@ func TestAResetOfEverything(t *testing.T) {
 				}
 				s.Stop(t.Context())
 				over()
-				if want := map[string][]string{"taken": {"0s 1", "1s 1"}, "refused": {"0s 1", "6s 1"}}[name]; !slices.Equal(told, want) {
+				if want := map[string][]string{"taken": {"0s 1", "1s 1"}, "refused": {"0s 1", "4s 1"}}[name]; !slices.Equal(told, want) {
 					t.Errorf("the positions were told %q, not %q", told, want)
 				}
 				if strings.Contains(log.String(), "Error parsing WS frame: not now") != (name == "refused") {

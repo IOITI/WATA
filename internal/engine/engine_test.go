@@ -591,8 +591,33 @@ func TestAShadowRunnerThatEndsCostsTheLiveRulesNothing(t *testing.T) {
 		w.forLive.raises = nil
 		w.after(6)
 		w.is("the live rules' runner", w.forLive.sinceLast(), "append")
-		w.is("the shadow rules'", fmt.Sprint(w.forShadow.sinceLast(), w.forShadow.starts), fmt.Sprint("load bbbbbbbbbbbb, append bbbbbbbbbbbb, load bbbbbbbbbbbb", 2))
+		w.is("the shadow rules'", fmt.Sprint(w.forShadow.sinceLast(), w.forShadow.starts), fmt.Sprint("load bbbbbbbbbbbb, append bbbbbbbbbbbb", 1))
+		w.after(5 * 60 / 10)
+		w.is("the shadow rules', five minutes later", fmt.Sprint(w.forShadow.sinceLast(), w.forShadow.starts), fmt.Sprint("load bbbbbbbbbbbb", 2))
 	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb", "name", "Shadow"))
+}
+
+// What the Python does wrong and the Go does not (docs/go-port/README.md): this fails on the Python's way, and so does the
+// test before it, whose shadow rule was run again at the next tick.
+func TestTheLiveRulesDoNotWaitForTheShadowRulesRunner(t *testing.T) {
+	around(t, func(w *world) {
+		var live, shadow time.Duration
+		began := time.Now()
+		w.forShadow.takes = map[string]time.Duration{"start": 100 * time.Millisecond}
+		w.forLive.asking = func(context.Context) { live = time.Since(began) }
+		w.forShadow.asking = func(context.Context) { shadow = time.Since(began) }
+		w.tick()
+		w.is("after its runner began, a live rule runs", live, time.Duration(0))
+		w.is("a shadow rule", shadow, 100*time.Millisecond)
+		// Gone between two ticks, it is started again at the turn of its first rule too.
+		w.forShadow.running = false
+		w.covered += 10
+		w.until(time.Unix(w.covered, 0).Add(settled))
+		began = time.Now()
+		w.tick()
+		w.is("again, a live rule runs", live, time.Duration(0))
+		w.is("and a shadow rule", shadow, 100*time.Millisecond)
+	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb"))
 }
 
 // The other rules of a runner that ended are not given to it: they would be said to have ended it.
@@ -855,7 +880,7 @@ func TestARunnerThatEndedWithContinuedRunsHoldsNoneUntilTheRestart(t *testing.T)
 		w.tick()
 		w.forLive.ends = map[string]bool{"append": true}
 		w.after(6)
-		w.after(6)
+		w.after(5*60/10 + 1)
 		w.is("why", w.fares["aaaaaaaaaaaa"].Figures.Text("whole"), "its runner ended while it held continued runs, until 2026-10-15T21:15:00+00:00")
 		w.covered = begins.Add(13*time.Hour + 25*time.Minute).Unix()
 		w.after(0)

@@ -358,9 +358,11 @@ func (b *beside) triedAgain() {
 	b.whyAndWhat([]string{position}, []string{order})
 }
 
+// request is one with its answer, the only ones that Python writes: Go writes a purchase as it leaves too
+// (TestAPurchaseIsKnownWithoutItsAnswer).
 func (b *beside) request() postgres.OrderRequest {
 	r := postgres.OrderRequest{
-		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.perhaps(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
+		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.recently(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
 		Purpose: oneOf(b, "open", "close", "close", "stop", ""), PositionID: oneOf(b, "position 1", "position 2", b.id("position"), ""), SignalUUID: oneOf(b, b.id("signal"), ""),
 		Direction: oneOf(b, "long", "short", ""), Reason: oneOf(b, "", "Take-profit hit", "Explicit Close (All)", "é"), Instrument: b.instrument(),
 		AssetType: oneOf(b, "MiniFuture", ""), Side: oneOf(b, "Buy", "Sell", ""), Amount: orNone(b, 5, float64(b.IntN(300))), OrderType: oneOf(b, "Market", ""),

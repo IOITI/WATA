@@ -57,7 +57,10 @@ type store struct {
 	changed chan struct{}
 }
 
-func newStore() *store { return &store{changed: make(chan struct{})} }
+// newStore counts from what it is given: the moment the service starts, in milliseconds. A trader's place is then always before
+// what this start stores. Counted from 0 each time, as Python did, the first signals of a start may have the very numbers that
+// a trader has seen already, and it was never given them.
+func newStore(from int64) *store { return &store{last: from, changed: make(chan struct{})} }
 
 // put stores a signal as the newest of its index, or gives why it does not. One of the moment of the signal kept is
 // stored too: sent again, it is the one that counts.
@@ -109,7 +112,7 @@ func (s *store) all() []*signal {
 }
 
 // newer gives the signals stored after a seq, and waits up to a time for one while there is none. A seq that the store has
-// not reached yet was read before this program started: everything is new then.
+// not reached yet was read of another start, before the machine's clock was set back: everything is new then.
 //
 // It gives nothing only once that time has passed: the trader takes an empty answer that comes sooner for that of a server
 // that cannot wait, and asks at intervals from then on.
@@ -120,7 +123,7 @@ func (s *store) newer(ctx context.Context, after int64, wait time.Duration) ([]*
 		if first && after > s.last {
 			after = 0
 		}
-		last, changed := s.last, s.changed
+		changed := s.changed
 		var found []*signal
 		for _, one := range s.kept {
 			if one.seq > after {
@@ -128,7 +131,7 @@ func (s *store) newer(ctx context.Context, after int64, wait time.Duration) ([]*
 			}
 		}
 		s.mu.Unlock()
-		if last > after || wait <= 0 {
+		if len(found) > 0 || wait <= 0 {
 			return found, nil
 		}
 		select {
@@ -160,9 +163,8 @@ type keys struct {
 type taken struct{ key, uuid string }
 
 // claim gives the uuid that a key stands for: the one given with it when the key is new. It is kept from then on, and
-// before its signal is stored, so that a second request that comes meanwhile is told the same; not when the signal cannot
-// be stored: sent again, it is taken as new.
-func (k *keys) claim(key, uuid string, storable bool) string {
+// before its signal is stored, so that a second request that comes meanwhile is told the same.
+func (k *keys) claim(key, uuid string) string {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if at := slices.IndexFunc(k.taken, func(one taken) bool { return one.key == key }); at >= 0 {
@@ -173,9 +175,6 @@ func (k *keys) claim(key, uuid string, storable bool) string {
 	k.taken = append(k.taken, taken{key, uuid})
 	if len(k.taken) > k.most {
 		k.taken = slices.Delete(k.taken, 0, 1)
-	}
-	if !storable {
-		k.taken = k.taken[:len(k.taken)-1]
 	}
 	return uuid
 }

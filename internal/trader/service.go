@@ -13,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/rabbit"
 	"github.com/IOITI/wata/internal/rules"
 	"github.com/IOITI/wata/internal/saxo"
@@ -42,6 +43,8 @@ type outside struct {
 	say func(ctx context.Context, text string) error
 	// hand gives the position monitor a sale to make, and says whether it was given.
 	hand func(ctx context.Context, positionID, reason string) bool
+	// between keeps the position monitor from selling what the trader sells, nil for a trader that sells nothing for real.
+	between broker.Claims
 }
 
 // exchange is what is asked of Saxo (saxo.Client).
@@ -121,9 +124,11 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 
 	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
 	defer queue.Close()
+	claims := db.Claims()
+	defer claims.Close()
 	return serve(ctx, c, version, outside{
 		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
-		rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger),
+		rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger), between: claims,
 	}, reader.WebTokens(credentials).Internal, db.Beat, log)
 }
 
@@ -166,7 +171,9 @@ func serve(ctx context.Context, c *config.Config, version string, o outside, tok
 		return err
 	}
 	main.Info(fmt.Sprintf("Trader startup complete. Waiting for signals (%s)...", mode))
-	t.run(ctx, signals, newInbox(c, t.journal, t.log))
+	in := newInbox(c, t.journal, t.log)
+	in.bought = func(signal *pyjson.Object) string { return t.boughtBefore(context.WithoutCancel(ctx), signal) }
+	t.run(ctx, signals, in)
 	main.Info(shuttingDown)
 	return nil
 }
@@ -183,7 +190,7 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 		base: log, log: logging.Named(log, mainLog), settings: settings, broker: orders, say: o.say, hand: o.hand, report: report.Send,
 		sales: &broker.Sales{
 			Broker: orders, Tables: o.rows, Say: o.say, Cooldown: settings.entry.Limits.CooldownMinutes, Enough: &enough, Report: report.Send,
-			Zone: settings.entry.Trading, Log: log,
+			Zone: settings.entry.Trading, Log: log, Between: o.between,
 		},
 		balance: &balance{read: orders.SpendingPower, lasts: c.Number("trade.config.buying_power.balance_cache_max_age_seconds", 0)},
 		journal: newJournal(o.rows.RecordDecision, log), reported: map[string]bool{},

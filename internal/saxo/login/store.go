@@ -85,7 +85,7 @@ func (l *Login) open(name string, envelope *pyjson.Object) (*pyjson.Object, erro
 // load gives the newest tokens of the row and of the spool, nil when there are none. The spool's are enough while the
 // database does not answer.
 func (l *Login) load(ctx context.Context) (*tokens, error) {
-	spooled := l.spooled()
+	spooled := l.waiting()
 	row, err := l.row(ctx)
 	if err != nil {
 		if spooled != nil && isUnavailable(err) {
@@ -115,14 +115,19 @@ func (l *Login) row(ctx context.Context) (row postgres.SaxoTokens, err error) {
 	return row, err
 }
 
-// keep stamps the tokens Saxo just gave, writes them over those of a generation, and gives that of the requests.
+// keep stamps the tokens Saxo just gave, writes them over those of a generation, and gives that of the requests. Those that
+// can be written nowhere are used all the same, and written as soon as they can be: the ones before are of no use any more.
 func (l *Login) keep(ctx context.Context, given *pyjson.Object, over int64) (string, error) {
 	given.Set(savedAt, pytime.ISONaive(pytime.Now()))
 	renewed := &tokens{given, over + 1}
-	if err := l.save(ctx, renewed, l.role); err != nil {
-		return "", err
-	}
 	l.hold(renewed)
+	if err := l.save(ctx, renewed, l.role); err != nil {
+		l.storeLog.Error(fmt.Sprintf("The renewed Saxo tokens could be written nowhere (%v): this service alone has them, and tries again", err))
+		if !l.isUnwritten() {
+			go l.writeLater()
+		}
+		l.setUnwritten(renewed)
+	}
 	if !given.Has("access_token") {
 		return "", &failure{kind: "KeyError", words: "'access_token'"}
 	}
@@ -144,17 +149,53 @@ func (l *Login) save(ctx context.Context, t *tokens, by string) error {
 		return err
 	})
 	if err == nil && written {
+		l.setUnwritten(nil)
 		return l.dropSpool()
 	}
-	if err := l.spool(sealed, t.generation); err != nil {
-		return err
+	if unspooled := l.spool(sealed, t.generation); unspooled != nil {
+		return errors.Join(err, unspooled)
 	}
+	l.setUnwritten(nil)
 	if err != nil {
 		l.storeLog.Error(fmt.Sprintf("PostgreSQL could not take the renewed Saxo tokens (%v): kept in the spool file", err))
 	} else {
 		l.storeLog.Error("The Saxo tokens' row changed since it was read: the renewed ones are kept in the spool file")
 	}
 	return nil
+}
+
+func (l *Login) isUnwritten() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.unwritten != nil
+}
+
+func (l *Login) setUnwritten(t *tokens) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.unwritten = t
+}
+
+// writeLater writes the tokens that nothing took once something does.
+func (l *Login) writeLater() {
+	for l.isUnwritten() {
+		time.Sleep(writtenEvery)
+		if err := l.alone(context.Background(), l.flushSpool); errors.Is(err, errClosed) {
+			return
+		}
+	}
+	l.storeLog.Info("The renewed Saxo tokens are written, for the other services too")
+}
+
+// waiting gives the newest of the tokens that the row may not have: those of the spool, and those that were written nowhere.
+func (l *Login) waiting() *tokens {
+	spooled := l.spooled()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.unwritten != nil && (spooled == nil || l.unwritten.generation >= spooled.generation) {
+		return l.unwritten
+	}
+	return spooled
 }
 
 func (l *Login) spoolPath() string { return filepath.Join(l.folder, "token_spool.json") }
@@ -197,17 +238,18 @@ func (l *Login) dropSpool() error {
 	return nil
 }
 
-// flushSpool writes the tokens left in the spool in the row, when they are the newer. The lock is held.
+// flushSpool writes the tokens left in the spool, or here, in the row, when they are the newer. The lock is held.
 func (l *Login) flushSpool(ctx context.Context) error {
-	spooled := l.spooled()
+	spooled := l.waiting()
 	if spooled == nil {
 		return nil
 	}
 	row, err := l.row(ctx)
-	if err != nil {
+	if err != nil && !l.isUnwritten() { // those of this service alone may go in the spool at least
 		return err
 	}
-	if row.Generation >= spooled.generation {
+	if err == nil && row.Generation >= spooled.generation {
+		l.setUnwritten(nil)
 		return l.dropSpool()
 	}
 	return l.save(ctx, spooled, l.role+" (spool)")

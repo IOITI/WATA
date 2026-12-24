@@ -163,6 +163,7 @@ type Refusal struct {
 	read          any    // the same read: an object, or its text when it is none
 	why           string // what Saxo says of it, or HTTP
 	kind, message string
+	token         string // the login's, which the request carried: said nowhere
 }
 
 // refuse reads the answer to a request Saxo did not carry out.

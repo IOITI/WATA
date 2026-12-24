@@ -98,12 +98,12 @@ def logins(draw, count):
 
 
 STREAMS = (
-    "wss://api-streaming-capital.backend-capital.com/", "wss://api-streaming-capital.backend-capital.com", "wss://another.example:8443/a//",
-    "WSS://Upper.example/", "ws://127.0.0.1:4000/", "ws://localhost:4000", "ws://LOCALHOST/", "ws://[::1]:4000/", "ws://127.0.0.2:4000/",
+    "wss://api-streaming-capital.backend-capital.com/", "wss://api-streaming-capital.backend-capital.com", "wss://another.backend-capital.com:8443/a//",
+    "WSS://Upper.Backend-Capital.com/", "ws://127.0.0.1:4000/", "ws://localhost:4000", "ws://LOCALHOST/", "ws://[::1]:4000/", "ws://127.0.0.2:4000/",
     "ws://api-streaming-capital.backend-capital.com/", "ws://127.0.0.1.example/", "ws://user:word@127.0.0.1/", "https://api-streaming-capital.backend-capital.com/",
-    "http://127.0.0.1/", "api-streaming-capital.backend-capital.com", "//api-streaming-capital.backend-capital.com/", "wss:", "wss://", "", "  ", "ws", None, 7,
+    "http://127.0.0.1/", "api-streaming-capital.backend-capital.com", "//api-streaming-capital.backend-capital.com/", "", "  ", "ws", None, 7,
     True, [], {}, ["wss://a.example/"],
-)
+)  # Python takes any host but in the clear, and the Go those of Capital.com alone (internal/capital/corrected_test.go)
 
 
 @answers(CAPITAL, "hosts", count=1)
@@ -448,7 +448,7 @@ def a_message(draw) -> str:
     return json.dumps(said, ensure_ascii=draw.random() < 0.5)
 
 
-ELSEWHERE = ("302 wss://demo.example/again", "301 /again", "308 ws://demo.example/again")  # the last of which is not followed: it is not secure
+ELSEWHERE = ("302 wss://demo.backend-capital.com/again", "301 /again", "308 ws://demo.backend-capital.com/again")  # the last of which is not followed: it is not secure
 
 
 def a_connection(draw) -> dict:
@@ -501,7 +501,7 @@ def streams(draw, count):
             async def logs_in(request):
                 status, headers, body = a_login(draw, len(logins) + 1)
                 if status < 400 and len(headers) == 2:
-                    body = json.dumps({"streamingHost": "wss://demo.example/"})
+                    body = json.dumps({"streamingHost": "wss://demo.backend-capital.com/"})
                 logins.append({"at": now(), "takes": draw.randrange(5, 400), "status": status, "headers": headers, "answer": body})
                 await asyncio.sleep(logins[-1]["takes"] / 1000)
                 return httpx.Response(status, headers=headers, content=body.encode())
@@ -595,6 +595,11 @@ def streams(draw, count):
         # Stopped as it logs in or opens a connection, it goes on until it has: what Go does not wait for.
         if any(entry["at"] + entry["takes"] * 1000 > stops * 1000 for entry in logins) or any(
                 entry["at"] + (10_000_000 if entry["opens"] == "silent" else 0) > stops * 1000 for entry in connections):
+            return None
+        # What the Go does otherwise (internal/capital/corrected_test.go): a silence that began while the markets were closed ends
+        # the Python's stream at their opening, and the Go's 90 s after it; a moment that is no number ends the Python's alone.
+        cut = [entry[0] / 1000 for entry in said if "nothing received for" in entry[2]]
+        if any(ends <= at < ends + 90_000 for at in cut for _, ends in shut) or any("cannot convert float" in entry[2] for entry in said):
             return None
         moments = [entry[0] for entry in heard + said] + [entry["at"] for entry in logins + connections + quotes + looks[:-1]]
         told = [entry[0] for entry in heard if '"ping"' in entry[2]]

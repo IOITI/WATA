@@ -174,7 +174,10 @@ type live struct {
 	ended  chan struct{}
 	active int
 	wanted int
+	gone   []string // the subscriptions that ended, which Python's plays do not show
 }
+
+func (l *live) Follows(reference string) bool { return !slices.Contains(l.gone, reference) }
 
 func (l *live) Run(ctx context.Context) {
 	l.note("run")

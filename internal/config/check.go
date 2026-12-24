@@ -184,13 +184,24 @@ var ruleChecks = map[string]func(*pyjson.Object) error{
 		return err
 	},
 	"risk_management": func(settings *pyjson.Object) error {
-		for _, check := range []func(*pyjson.Object) error{rules.CheckAccountGuard, rules.CheckDayBreakers, rules.CheckEdgeGuard} {
+		for _, check := range []func(*pyjson.Object) error{checkLimits, rules.CheckAccountGuard, rules.CheckDayBreakers, rules.CheckEdgeGuard} {
 			if err := check(settings); err != nil {
 				return err
 			}
 		}
 		return nil
 	},
+}
+
+// checkLimits wants a number of each limit that the checks of an entry go by. Python let a null and a number written as a
+// text through, on which the trader, the position monitor and the scheduler then did not start.
+func checkLimits(settings *pyjson.Object) error {
+	for _, limit := range []string{"cooldown_after_loss_minutes", "max_trades_per_day"} {
+		if _, is := pyjson.Real(settings.Get(limit)); !is && settings.Has(limit) {
+			return errors.New("risk_management." + limit + " must be a number (0: off)")
+		}
+	}
+	return nil
 }
 
 func checkAllowedIndices(settings *pyjson.Object) error {

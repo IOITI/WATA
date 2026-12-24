@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,6 +16,9 @@ import (
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/saxo"
 )
+
+// elsewhereFor is how many seconds a position that another service is selling is left to it.
+const elsewhereFor = 2
 
 // endOfDay is the reason of a sale of what is still held once the day is over.
 const endOfDay = "Explicit Close (End of day)"
@@ -31,7 +35,7 @@ const sent = "Close order sent"
 // once the day is over, or into a US release, is to be sold; a position is judged on the index between two of its quotes;
 // and the sales that are due are tried.
 func (m *monitor) keepFlat(ctx context.Context) {
-	at, now := m.latest, now()
+	at, now := m.latest.but(m.sales.Ended), now()
 	m.endSold(ctx, at)
 	m.judgeBetween(ctx, at, now)
 	over := m.settings.closed(now)
@@ -106,7 +110,7 @@ func (m *monitor) requestClose(ctx context.Context, id, reason string) (closing,
 		return closing{}, err
 	}
 	p := positions(at).of(id)
-	if p == nil {
+	if p == nil || m.sales.Ended(id) {
 		return closing{}, nil
 	}
 	now := now()
@@ -188,6 +192,11 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	switch {
 	case ctx.Err() != nil && err != nil:
 		return nil // cut by the stop, which said so
+	case errors.Is(err, broker.ErrElsewhere): // the trader sells it: it is looked at again shortly, sold or not
+		m.sales.Release(one.id)
+		m.log.Info(fmt.Sprintf("Position %s is being sold by another service.", one.id))
+		one.nextAt = now + elsewhereFor
+		return nil
 	case err != nil:
 		m.sales.Release(one.id)
 		m.log.Error(fmt.Sprintf("Failed to close %s: %s", one.id, fault.Told(err)))

@@ -1,6 +1,7 @@
 package saxo
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -181,26 +182,27 @@ type limiter struct {
 	left, reset int64
 }
 
-// note keeps what an answer says of the minute's requests.
-func (l *limiter) note(headers http.Header) error {
-	left, err := limitHeader(headers, ofSession, "Remaining")
-	if errors.Is(err, errUnsaid) {
-		left, err = requestsAMinute, nil
+// note keeps what an answer says of the minute's requests. What cannot be read of it is said, and nothing more: the answer
+// is there all the same, an order's maybe.
+func (l *limiter) note(ctx context.Context, headers http.Header) {
+	left, wrong := limitHeader(headers, ofSession, "Remaining")
+	if errors.Is(wrong, errUnsaid) {
+		left, wrong = requestsAMinute, nil
 	}
-	if err != nil {
-		return err
-	}
-	reset, err := limitHeader(headers, ofSession, "Reset")
-	if errors.Is(err, errUnsaid) {
-		err = nil
-	}
+	reset, unread := limitHeader(headers, ofSession, "Reset")
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.left = left
-	if err == nil {
-		l.reset = reset
+	if wrong == nil {
+		l.left = left
 	}
-	return err
+	if unread == nil {
+		l.reset = reset
+	} else if errors.Is(unread, errUnsaid) {
+		unread = nil // it stays as it was
+	}
+	if err := cmp.Or(wrong, unread); err != nil {
+		l.log.WarnContext(ctx, fmt.Sprintf("Saxo's limit of the minute cannot be read: %v", err))
+	}
 }
 
 // wait returns when a request may leave. Each that waits looks again when its turn comes: what is left changes with

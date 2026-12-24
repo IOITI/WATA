@@ -105,7 +105,9 @@ type OrderRequest struct {
 	Body, Answer *string // cut to what is kept
 }
 
-// RecordRequest keeps a request, once its answer is known: writing it again changes nothing.
+// RecordRequest keeps a request once its answer is known, which nothing then changes. A purchase is kept as it leaves too,
+// without an answer (AnsweredAt), so that one whose answer nobody was there to read is known all the same: the two may be
+// written in either order.
 func (db *DB) RecordRequest(ctx context.Context, r OrderRequest) error {
 	_, err := db.exec(ctx, `
             INSERT INTO order_request
@@ -114,7 +116,15 @@ func (db *DB) RecordRequest(ctx context.Context, r OrderRequest) error {
                  instrument_currency, buy_sell, amount, order_type, price_seen, outcome, order_id,
                  http_status, error_code, error_message, request_body, response_body)
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
-            ON CONFLICT (request_id) DO NOTHING
+            ON CONFLICT (request_id) DO UPDATE SET
+                answered_at = EXCLUDED.answered_at,
+                outcome = EXCLUDED.outcome,
+                order_id = EXCLUDED.order_id,
+                http_status = EXCLUDED.http_status,
+                error_code = EXCLUDED.error_code,
+                error_message = EXCLUDED.error_message,
+                response_body = EXCLUDED.response_body
+            WHERE order_request.answered_at IS NULL AND EXCLUDED.answered_at IS NOT NULL
             `, r.ID, orNever(r.RequestedAt), orNever(r.AnsweredAt), orNull(r.RecordedBy), orNull(r.Operation), orNull(r.Purpose), orNull(r.PositionID),
 		orNull(r.SignalUUID), orNull(r.Direction), orNull(r.Reason), r.Instrument.UIC, orNull(r.AssetType), r.Instrument.Name, r.Instrument.Symbol,
 		r.Instrument.Currency, orNull(r.Side), r.Amount, orNull(r.OrderType), r.PriceSeen, orNull(r.Outcome), orNull(r.OrderID),
@@ -151,6 +161,29 @@ func (db *DB) SaleReasons(ctx context.Context, positionIDs []string) (map[string
 type Purchase struct {
 	Direction, SignalUUID string
 	RequestedAt           time.Time
+}
+
+// Unanswered is a purchase that Saxo may have made without WATA being told: no answer came, or one that does not say.
+type Unanswered struct {
+	ID string // the request's
+	Purchase
+	UIC    int
+	Amount float64
+}
+
+// UnansweredPurchases are those sent since a moment, in their order.
+func (db *DB) UnansweredPurchases(ctx context.Context, since time.Time) ([]Unanswered, error) {
+	return all(ctx, db, func(row pgx.CollectableRow) (u Unanswered, err error) {
+		err = row.Scan(&u.ID, (*orNull)(&u.Direction), (*orNull)(&u.SignalUUID), &u.RequestedAt, &u.UIC, &u.Amount)
+		return u, err
+	}, `
+            SELECT request_id, action, signal_uuid, requested_at, instrument_uic, amount
+            FROM order_request
+            WHERE purpose = 'open' AND operation = 'place' AND requested_at >= $1
+              AND instrument_uic IS NOT NULL AND amount IS NOT NULL
+              AND (outcome IN ('no_answer', 'error') OR (outcome = 'refused' AND http_status >= 500))
+            ORDER BY requested_at, request_id
+            `, since)
 }
 
 // Purchases are those of the orders that WATA sent to buy and Saxo accepted, by the orders' ids: what a position Saxo lists

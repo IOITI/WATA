@@ -52,7 +52,8 @@ type server struct {
 
 // renew asks for tokens with a refresh token. It gives none when Saxo does not: refused is told why, each time it is, and
 // "" once they came. No answer, or one that says Saxo cannot give them now, is asked for again, twice; a refusal of the
-// token is not. An error is an answer that cannot be read.
+// token is not. (Saxo takes the token once: had it taken the first request whose answer is lost, its tokens are lost too, and
+// asking again costs nothing.) Its error is errRefused when asking again later is of no use either, or the end of ctx.
 func (s *server) renew(ctx context.Context, token string, refused func(why string)) (*pyjson.Object, error) {
 	form := form("grant_type", "refresh_token", "refresh_token", token, "client_id", s.app.key, "client_secret", s.app.secret)
 	for attempt := 0; ; attempt++ {
@@ -63,16 +64,23 @@ func (s *server) renew(ctx context.Context, token string, refused func(why strin
 			refused(why)
 			s.log.Error("Error refreshing the access token: " + why)
 		case given.status == http.StatusCreated:
+			found, err := given.object()
+			if err != nil { // the token sent is of no use any more, and those Saxo gave for it are lost
+				why := fmt.Sprintf("its answer holds no tokens that can be read (%s)", saxo.Kind(err))
+				refused(why)
+				s.log.Error("Saxo renewed the login, but " + why)
+				return nil, errRefused
+			}
 			s.log.Info("Successfully refreshed access token")
 			refused("")
-			return given.object()
+			return found, nil
 		default:
 			// Kept and said: a refusal dropped in silence is a login lapsed that nobody can explain.
 			why := given.refusal(token)
 			refused(why)
 			s.log.Error("Saxo refused to renew the access token: " + why)
 			if !isTransient(given.status) {
-				return nil, nil
+				return nil, errRefused
 			}
 		}
 		if attempt == len(renewalPauses) {

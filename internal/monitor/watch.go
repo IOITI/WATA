@@ -79,7 +79,7 @@ func (m *monitor) turn(failed string, do func()) {
 
 // flatten is what keepFlat does once the stream told what is held.
 func (m *monitor) flatten(ctx context.Context) {
-	if m.told {
+	if m.told || len(m.latest) > 0 {
 		m.keepFlat(ctx)
 	}
 }
@@ -93,18 +93,12 @@ func (m *monitor) watchStream(ctx context.Context) {
 }
 
 func (m *monitor) askInstead(ctx context.Context) error {
-	now, silent, held := now(), 0.0, false
-	if m.told {
-		silent = now - m.updatedAt
+	now := now()
+	silent, err := m.silentAt(ctx, now)
+	if err != nil {
+		return err
 	}
-	if silent >= silentFor && len(m.latest) > 0 && m.settings.hours.Open(time.Now()) {
-		managed, _, err := m.readManaged(ctx)
-		if err != nil {
-			return err
-		}
-		held = slices.ContainsFunc(managed, func(one postgres.OpenPosition) bool { return m.latest.lists(one.ID) })
-	}
-	if !held {
+	if silent < silentFor {
 		if m.silenceSaid {
 			if err := m.tell(ctx, "The position stream brings prices again: the REST checks stop."); err != nil {
 				return err
@@ -130,6 +124,30 @@ func (m *monitor) askInstead(ctx context.Context) error {
 	}
 	return m.tell(ctx, fmt.Sprintf("The position stream (%s) has brought nothing for %d s while positions are open: "+
 		"WATA checks their exits through Saxo's REST API every %d s.", connected, int(silent), int(watchEvery.Seconds())))
+}
+
+// silentAt is for how many seconds the stream has brought nothing while something is held in the hours of the market: since the
+// last list it told or, for a position it never told of, since that was seen to be held.
+func (m *monitor) silentAt(ctx context.Context, now float64) (float64, error) {
+	if now-m.updatedAt < silentFor || !m.settings.hours.Open(time.Now()) {
+		m.heldSince = 0
+		return 0, nil
+	}
+	managed, _, err := m.readManaged(ctx)
+	if err != nil {
+		return 0, err
+	}
+	held := func(one postgres.OpenPosition) bool { return !m.sales.Ended(one.ID) }
+	switch {
+	case slices.ContainsFunc(managed, func(one postgres.OpenPosition) bool { return m.listed[one.ID] && held(one) }):
+		return now - m.updatedAt, nil
+	case !slices.ContainsFunc(managed, held):
+		m.heldSince = 0
+		return 0, nil
+	case m.heldSince == 0:
+		m.heldSince = now
+	}
+	return now - m.heldSince, nil
 }
 
 // publishValues copies the last price and the result of each position held for the admin's pages, beside the looks and

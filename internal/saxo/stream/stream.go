@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -238,13 +240,22 @@ func (s *Stream) open(ctx context.Context) error {
 	}
 	s.log.Info(fmt.Sprintf("Connecting to Saxo WebSocket (contextId=%s) …", s.contextID))
 	conn, err := dial(ctx, s.dial, s.Environment, token, s.contextID, s.last)
+	if no := (*rejected)(nil); errors.As(err, &no) && no.status == http.StatusUnauthorized {
+		s.distrust(token)
+	}
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
+	unheard := s.conn != nil && s.last == nil
 	s.conn = conn
 	s.mu.Unlock()
 	s.log.Info("WebSocket connected.")
+	if unheard {
+		if err := s.leaveAll(ctx); err != nil {
+			return err
+		}
+	}
 	if s.Positions != nil && !s.subscribed {
 		if err := s.askPositions(ctx); err != nil {
 			return err
@@ -263,6 +274,36 @@ func (s *Stream) open(ctx context.Context) error {
 	s.tasks.Go(func() { s.authorise(ctx) })
 	return nil
 }
+
+// leaveAll ends what is followed, for it to be asked for again. Nothing was read of the connection before this one: Saxo
+// cannot be asked to say again what followed the last message read, and what it told of them meanwhile is lost.
+func (s *Stream) leaveAll(ctx context.Context) error {
+	if s.subscribed {
+		s.log.Warn("Nothing was read since the positions were asked for: they are asked for again.")
+		if err := s.leavePositions(ctx); err != nil && ctx.Err() == nil {
+			s.log.Warn(fmt.Sprintf("Failed to delete old subscription: %v", err))
+		}
+	}
+	s.mu.Lock()
+	active := slices.Clone(s.active.keys)
+	s.mu.Unlock()
+	for _, reference := range active {
+		if err := s.leavePrices(ctx, reference); err != nil {
+			return err
+		}
+	}
+	return ctx.Err()
+}
+
+// distrust tells the login that Saxo refused a token of its own, when it may be told.
+func (s *Stream) distrust(token string) {
+	if login, may := s.Client.(interface{ Distrust(token string) }); may {
+		login.Distrust(token)
+	}
+}
+
+// errUnfollowed ends a connection over which the positions are no longer told: the next one asks for them.
+var errUnfollowed = errors.New("Saxo no longer tells the positions: they are asked for again on another connection")
 
 // receive takes what comes over the connection, until its end or Saxo's word that another login is needed.
 func (s *Stream) receive(ctx context.Context) error {
@@ -289,6 +330,10 @@ func (s *Stream) receive(ctx context.Context) error {
 				return ctx.Err()
 			}
 			s.log.Error("Error parsing WS frame: " + fault.Told(err))
+			if s.Positions != nil && !s.subscribed {
+				_ = s.conn.Close()
+				return errUnfollowed
+			}
 		}
 	}
 }
@@ -402,9 +447,9 @@ func (s *Stream) token(ctx context.Context) (string, error) {
 // whose token has lapsed, twenty minutes after it was given.
 func (s *Stream) authorise(ctx context.Context) {
 	for pause.For(ctx, s.AuthoriseEvery) == nil && !s.isLeaving() {
-		err := fault.Try(func() error {
-			token, err := s.token(ctx)
-			if err != nil {
+		token := ""
+		err := fault.Try(func() (err error) {
+			if token, err = s.token(ctx); err != nil {
 				return err
 			}
 			return s.Client.Authorise(ctx, s.contextID, token)
@@ -417,6 +462,9 @@ func (s *Stream) authorise(ctx context.Context) {
 			s.log.Info("WebSocket re-authorised successfully.")
 		case errors.As(err, &refusal):
 			s.log.Warn(fmt.Sprintf("Re-auth returned %d: %s", refusal.Status, pytext.Head(refusal.Body, 200)))
+			if refusal.Status == http.StatusUnauthorized {
+				s.distrust(token) // for the connection that takes the place of this one, once Saxo ends it
+			}
 		default:
 			s.log.Error("Re-auth failed: " + fault.Told(err))
 		}

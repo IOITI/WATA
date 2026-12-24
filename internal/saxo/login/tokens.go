@@ -32,7 +32,7 @@ const (
 
 // fresh is the token of the requests while it may still be used, "" otherwise.
 func (l *Login) fresh(held *tokens) (string, error) {
-	if held == nil || !pyjson.Truthy(held.said.Get("access_token")) {
+	if held == nil || !pyjson.Truthy(held.said.Get("access_token")) || l.distrusts(held) {
 		return "", nil
 	}
 	if over, err := l.over(held, accessTokenLasts, accessMargin); over || err != nil {

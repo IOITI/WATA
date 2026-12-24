@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rabbit"
@@ -82,8 +83,25 @@ func seconds(s reference.Float) time.Duration {
 	return time.Duration(float64(s) * float64(time.Second))
 }
 
-func TestAJobOfEveryDayIsDueWhenPythonsWasButOnceADay(t *testing.T) {
-	twice := 0
+// nextBy is the next minute at which a zone's clocks read an hour, looked for one by one. Those of a night on which they
+// change may read none that is asked for, or read it twice: the calendar says which it is.
+func nextBy(at hour, now time.Time) time.Time {
+	if at.Hour < 4 {
+		for day := pytime.DateOf(now.In(at.zone)); ; day = day.Add(1) {
+			if next := day.Localize(at.Hour, at.Minute, 0, at.zone); next.After(now) {
+				return next.UTC()
+			}
+		}
+	}
+	for next := now.Truncate(time.Minute).Add(time.Minute); ; next = next.Add(time.Minute) {
+		if by := next.In(at.zone); by.Hour() == at.Hour && by.Minute() == at.Minute {
+			return next.UTC()
+		}
+	}
+}
+
+func TestAJobOfEveryDayIsDoneOnceADayAtItsHour(t *testing.T) {
+	wrong := 0
 	reference.Each(t, "turns", func(q struct {
 		Zone, At     string
 		Start, Until time.Time
@@ -102,6 +120,9 @@ func TestAJobOfEveryDayIsDueWhenPythonsWasButOnceADay(t *testing.T) {
 		var got []string
 		now := q.Start
 		for next := at.daily(now, time.Time{}); !next.After(q.Until); next = at.daily(now, next) {
+			if want := nextBy(at, now); !next.Equal(want) {
+				return reference.Different(fmt.Sprintf("%s of %s, after %s", q.At, q.Zone, now), next, want)
+			}
 			if on := next.Add(seconds(q.Late)); on.After(now) {
 				now = on
 			}
@@ -111,28 +132,24 @@ func TestAJobOfEveryDayIsDueWhenPythonsWasButOnceADay(t *testing.T) {
 			got = append(got, next.Format("2006-01-02T15:04"))
 			now = now.Add(seconds(q.Takes))
 		}
-		// The difference made on purpose: on the day before the clocks go back, Python did it again, as much later.
-		var want []string
-		var before time.Time
-		for _, text := range q.Due {
-			due, err := time.Parse("2006-01-02T15:04", text)
-			if err != nil {
-				return err
-			}
-			tomorrow := pytime.DateOf(before.In(zone)).Add(1).Localize(at.Hour, at.Minute, 0, zone)
-			if later := tomorrow.Sub(before) - 24*time.Hour; later > 0 && later <= time.Hour && due.Sub(before) == later {
-				twice++
-				continue
-			}
-			want, before = append(want, text), due
+		if slices.Equal(got, q.Due) {
+			return nil
 		}
-		if !slices.Equal(got, want) {
-			return reference.Different(fmt.Sprintf("%s of %s, from %s", q.At, q.Zone, q.Start), got, want)
+		// Python counted in UTC. Once the clocks change, it was an hour off or did it twice; and an hour that falls on
+		// another day of UTC, it did every other day.
+		clocks := func(t time.Time) int { _, east := t.In(zone).Zone(); return east }
+		change := false
+		for on := q.Start; on.Before(q.Until.Add(48 * time.Hour)); on = on.Add(24 * time.Hour) {
+			change = change || clocks(on) != clocks(q.Start)
 		}
+		if !change && pytime.DateOf(nextBy(at, q.Start)) == pytime.DateOf(nextBy(at, q.Start).In(zone)) {
+			return reference.Different(fmt.Sprintf("%s of %s, from %s", q.At, q.Zone, q.Start), got, q.Due)
+		}
+		wrong++
 		return nil
 	})
-	if twice < 10 && os.Getenv("WATA_REFERENCE") == "" {
-		t.Errorf("Python did it twice %d times: the difference made on purpose is hardly asked", twice)
+	if wrong < 20 && os.Getenv("WATA_REFERENCE") == "" {
+		t.Errorf("Python was wrong %d times: the differences made on purpose are hardly asked", wrong)
 	}
 }
 
@@ -151,11 +168,22 @@ func TestTheServiceStartsAsPythonsDoes(t *testing.T) {
 		var did diary
 		var due []string
 		s, err := newService(c, slog.New(&did))
+		if q.Refused != nil && (strings.HasPrefix(*q.Refused, "Invalid time format") || strings.HasPrefix(*q.Refused, "Rule with type 'day_trading' not found")) {
+			return err // which the Go starts on
+		}
 		if err == nil {
-			jobs := s.agenda()
+			jobs := asPython(s)
 			jobs.plan(q.Start)
-			for _, j := range jobs {
+			for i, j := range jobs {
 				due = append(due, pytime.ISO(j.due))
+				if at := (hour{market.Clock{Hour: 9}, s.trading}); i < 5 && i < len(q.Due) && !j.due.Equal(q.Due[i]) { // which Python has wrong
+					if i == 0 {
+						at.Hour = 22
+					} else if i == 4 {
+						at = s.close
+					}
+					q.Due[i] = nextBy(at, q.Start)
+				}
 			}
 		}
 		var lines, wantDue []string
@@ -174,6 +202,12 @@ func TestTheServiceStartsAsPythonsDoes(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// asPython is a service's agenda without its last job, which Python has not: what RabbitMQ did not take is tried again.
+func asPython(s *service) agenda {
+	jobs := s.agenda()
+	return jobs[:len(jobs)-1]
 }
 
 // next takes the first failure of a list, if there is one.
@@ -241,7 +275,7 @@ func TestTheServiceDoesWhatPythonsDoes(t *testing.T) {
 		did.events = nil // the lines of its start
 		synctest.Test(t, func(t *testing.T) {
 			time.Sleep(time.Until(q.Start))
-			jobs := s.agenda()
+			jobs := asPython(s)
 			jobs.plan(pytime.Now())
 			for {
 				first := slices.MinFunc(jobs, func(one, other *job) int { return one.due.Compare(other.due) }).due
@@ -488,7 +522,7 @@ func TestAServiceStoppedAsItWaitsForItsCredentialsSaysThatItRanAndStopped(t *tes
 	})
 }
 
-func TestAMessageRabbitMQDoesNotTakeIsSaidAndLost(t *testing.T) {
+func TestAMessageRabbitMQDoesNotTakeIsSaid(t *testing.T) {
 	s, did := aService(t, nil)
 	c, err := configured(`{"rabbitmq.hostname": "127.0.0.1:1"}`)
 	if err != nil {

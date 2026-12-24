@@ -32,6 +32,7 @@ type looked struct {
 // the worst results reached. A sale never waits for these, nor for its own bookkeeping.
 func (m *monitor) look(ctx context.Context, at positions) (*looked, error) {
 	now := now()
+	at = at.but(m.sales.Ended)
 	m.endSold(ctx, at)
 	managed, today, err := m.readManaged(ctx)
 	if err != nil {
@@ -58,7 +59,8 @@ func (m *monitor) look(ctx context.Context, at positions) (*looked, error) {
 	return done, ctx.Err()
 }
 
-// lookAtSaxo is a look at the positions as Saxo's REST API gives them, while its stream says nothing.
+// lookAtSaxo is a look at the positions as Saxo's REST API gives them, while its stream says nothing. What it holds then
+// stands for the stream's list, which is of before.
 func (m *monitor) lookAtSaxo(ctx context.Context) (*looked, error) {
 	m.log.Info("--- Checking performance of open positions ---")
 	var managed []postgres.OpenPosition
@@ -79,6 +81,9 @@ func (m *monitor) lookAtSaxo(ctx context.Context) (*looked, error) {
 	if err != nil {
 		m.log.Error("Failed to get API positions: " + err.Error())
 		return &looked{wrong: 1}, nil
+	}
+	if m.silentSince != 0 {
+		m.latest = positions(at).but(func(id string) bool { return positions(at).of(id).Sold() })
 	}
 	return m.look(ctx, at)
 }

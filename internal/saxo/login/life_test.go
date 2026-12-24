@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"testing/synctest"
@@ -88,12 +89,25 @@ type table struct {
 	renewed []written
 	lost    []int
 	done    [][]any
+
+	asPython bool // what Go alone asks is not noted
+
+	mu sync.Mutex // of what is done here, a login writing on its own what it could not write before
+}
+
+// alone does something of a test's with what is here.
+func (d *table) alone(do func()) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	do()
 }
 
 func (d *table) now() float64 { return time.Since(d.begun).Seconds() }
 
 // do does something in it, which is said, unless the database is lost then.
 func (d *table) do(what []any, do func()) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	now := int64(d.now())
 	for ; len(d.renewed) > 0 && d.renewed[0].At <= now; d.renewed = d.renewed[1:] {
 		if d.row != nil {
@@ -181,6 +195,9 @@ func (d *table) NoteSaxoRefusal(_ context.Context, _, refusal string) error {
 }
 
 func (d *table) ClaimSaxoCode(_ context.Context, _, role string) (sealed *pyjson.Object, err error) {
+	if n := len(d.done); d.asPython && n > 0 && slices.Contains(d.done[n-1], "refusal") {
+		return nil, nil // once a renewal is refused, Go alone looks for a code: TestACodeIsTakenOnceARenewalIsRefused
+	}
 	err = d.do([]any{"claim", role}, func() {
 		if d.code != nil && float64(d.code.At) >= d.now()-600 {
 			sealed = d.seal("code", string(pyjson.MustMarshal(pyjson.Obj("code", d.code.Code), pyjson.Style{})))
@@ -250,7 +267,7 @@ func (python life) again(t *testing.T, keys vault.Keys, folder string) error {
 		}
 		return envelope
 	}
-	rows := &table{begun: begun, seal: sealed, codes: slices.Clone(python.Codes), renewed: python.Renewed, lost: python.Lost}
+	rows := &table{begun: begun, seal: sealed, codes: slices.Clone(python.Codes), renewed: python.Renewed, lost: python.Lost, asPython: true}
 	if python.Row != nil {
 		rows.row = &row{generation: python.Row.Generation, sealed: sealed("tokens", python.Row.Tokens)}
 	}

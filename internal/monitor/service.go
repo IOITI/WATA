@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/rabbit"
 	"github.com/IOITI/wata/internal/rules"
 	"github.com/IOITI/wata/internal/saxo"
@@ -29,6 +30,8 @@ const (
 	salesWithin    = 15 * time.Second
 	streamWithin   = 10 * time.Second
 	closuresWithin = 10 * time.Second
+	// askedAtStop is how long the queue has to take what is left to the next start, beside the last rows.
+	askedAtStop = 4 * time.Second
 )
 
 const (
@@ -47,6 +50,8 @@ type outside struct {
 	rows    rows
 	// say sends a message to the operator.
 	say func(ctx context.Context, text string) error
+	// between keeps the trader from selling what the monitor sells, nil for a monitor that sells nothing for real.
+	between broker.Claims
 }
 
 // Run is the position monitor: it watches the positions held and sells them until ctx ends, then lets the sales under way
@@ -117,10 +122,15 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 			m.ping(ctx, address, func(ok bool, detail string) { checks.Report(vault.HeartbeatURL, ok, detail) })
 		}
 	}
+	asks := queue.Publisher(rabbit.Ops) // it connects when it has something to leave
+	defer asks.Close()
+	claims := db.Claims()
+	defer claims.Close()
 	return serve(ctx, c, version, reached{
-		outside: outside{saxo: exchange, account: exchange.Account, rows: db, say: say},
+		outside: outside{saxo: exchange, account: exchange.Account, rows: db, say: say, between: claims},
 		client:  exchange, environment: environment,
 		operations: func(ctx context.Context, take func(body []byte) error) { queue.Consume(ctx, rabbit.Ops, take) },
+		ask:        asks.Publish,
 		index:      queue, beat: db.Beat, ping: ping,
 	}, settings, log)
 }
@@ -130,8 +140,10 @@ type reached struct {
 	outside
 	client      stream.Client // Saxo's, for its stream
 	environment saxo.Environment
-	// operations gives what is asked of the monitor until ctx ends; nil for one that nobody asks anything.
+	// operations gives what is asked of the monitor until ctx ends, and ask puts there what is left to the next start; nil for
+	// one that nobody asks anything.
 	operations func(ctx context.Context, take func(body []byte) error)
+	ask        func(ctx context.Context, message []byte) error
 	index      rabbit.Server // where the index's quotes are followed
 	beat       Beat
 	ping       func(ctx context.Context, m *monitor) // the heartbeat of outside, nil for none
@@ -155,7 +167,7 @@ func serve(ctx context.Context, c *config.Config, version string, r reached, set
 		m.stop(salesWithin)
 		end()
 		loops.Wait()
-		m.finish()
+		m.finish(r.ask)
 	}()
 
 	prices := stream.New(stream.Options{
@@ -238,10 +250,11 @@ func newMonitor(c *config.Config, settings *settings, o outside, log *slog.Logge
 		settings: settings, broker: orders, records: records, rows: o.rows, say: o.say, report: report.Send,
 		sales: &broker.Sales{
 			Broker: orders, Tables: o.rows, Say: o.say, Cooldown: settings.cooldown, Enough: &enough, Report: report.Send,
-			Zone: settings.trading, Log: log,
+			Zone: settings.trading, Log: log, Between: o.between,
 		},
 		results: c.Text("logging.persistant.log_path", "."), main: main, log: logging.Named(log, salesLog),
 		left: make(chan struct{}, 1), watched: map[string]*watched{}, lost: map[string]float64{}, foreign: map[string]bool{},
+		matched: map[string]bool{}, saidSold: map[string]bool{},
 	}
 	if settings.between && settings.epic != "" {
 		m.index = &index{epic: settings.epic, now: now}
@@ -280,8 +293,37 @@ func (m *monitor) followIndex(ctx context.Context, queue rabbit.Server, tried fu
 		})
 }
 
-// finish waits for what is written beside the sales, once nothing is sold any more.
-func (m *monitor) finish() {
+// finish waits for what is written beside the sales, once nothing is sold any more, and leaves in the queue what is still to
+// be sold.
+func (m *monitor) finish(ask func(ctx context.Context, message []byte) error) {
 	m.sales.Wait(closuresWithin)
+	var asking sync.WaitGroup
+	if ask != nil {
+		asking.Go(func() { m.leaveToTheNext(ask) })
+	}
 	m.records.Wait()
+	asking.Wait()
+}
+
+// leaveToTheNext asks the monitor that starts next to go on with the sales that are still to be made, as the trader hands
+// over its own. It does what was asked for a minute: past it the operator is told that it was not done.
+func (m *monitor) leaveToTheNext(ask func(ctx context.Context, message []byte) error) {
+	ctx, cancel := context.WithTimeout(context.Background(), askedAtStop)
+	defer cancel()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, one := range m.intents {
+		if m.sales.Ended(one.id) {
+			continue
+		}
+		message := pyjson.Obj("action", "close_position", "position_id", one.id, "requested_at", time.Now().UTC().Format("2006-01-02T15:04:05Z"))
+		if one.reason != askedFor(one.id) { // which the next one gives it itself
+			message.Set("reason", one.reason)
+		}
+		if err := ask(ctx, pyjson.MustMarshal(message, pyjson.Style{})); err != nil {
+			m.main.Error(fmt.Sprintf("Position %s is still to be sold (%s), and could not be left to the next start: %s", one.id, one.reason, err))
+			continue
+		}
+		m.main.Warn(fmt.Sprintf("Position %s is still to be sold (%s): left to the next start.", one.id, one.reason))
+	}
 }

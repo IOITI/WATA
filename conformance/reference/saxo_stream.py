@@ -164,6 +164,8 @@ class Life:
         self.positions_as, self.wanted, self.known, self.held = "", [], [], []
         self.connections, self.told, self.asked, self.steps = [], [], [], []
         self.stream, self.under_way, self.telling, self.over = None, 0, False, False
+        # It showed what the Go does right and the Python wrong, which the Go's own tests hold (docs/go-port/README.md).
+        self.corrected = False
 
     def now(self):
         return round((self.loop.time() - Hurried.BEGUN) * 1000)
@@ -328,6 +330,9 @@ class Life:
         if self.fails(0.15):
             life["opens"] = self.draw.choice(("refused", "silent", *REFUSALS))
         life["after"] = self.draw.choice((59, 203, 1901)) + self.draw.randrange(20)
+        # What was told since the subscriptions is lost, no message of theirs having been read.
+        self.corrected |= life["opens"] == "yes" and self.stream._last_message_id is None and bool(
+            self.stream._subscription_ready or self.stream._active_info_price_subscriptions)
         self.connections.append(life)
         if life["opens"] == "refused":
             await asyncio.sleep(life["after"] / 1000)
@@ -457,6 +462,24 @@ class Life:
             self.under_way -= what == "follow"
         step["over"] = self.now()
 
+    def listening(self):
+        """The stream, whose faults are noted: positions no longer followed once a reset is refused, a list that empties untold."""
+        reset, subscribe = self.stream._handle_reset, self.stream._create_position_subscription
+
+        async def its_reset(payload):
+            try:
+                await reset(payload)
+            except Exception:
+                self.corrected |= not self.stream._subscription_ready
+                raise
+
+        async def its_subscription():
+            before = len(self.stream._positions)
+            await subscribe()
+            self.corrected |= before > 0 and not self.stream._positions
+
+        self.stream._handle_reset, self.stream._create_position_subscription = its_reset, its_subscription
+
     def watched(self, function):
         """``function``, during which the service is not stopped: what is under way then goes on in one client, not in the other."""
         async def watched(*arguments):
@@ -478,6 +501,7 @@ class Life:
             self, ACCOUNT, CLIENT, self.on_positions if self.kind != "prices" else None, environment, self.token, settings["refresh"], settings["retry"] / 1000,
             settings["retry_at_most"] / 1000, settings["authorise"] / 1000, self.on_prices if self.kind != "positions" else None,
         )
+        self.listening()
         for name in ("_connect_and_subscribe", "_handle_control_message", "_handle_info_price_subscription_update"):
             setattr(stream, name, self.watched(getattr(stream, name)))
         cleaned, asked_again, told, began = stream._cleanup_subscriptions, stream._ask_info_price_resets, stream._handle_info_price_subscription_update, [-1]
@@ -576,5 +600,7 @@ def streams(draw, count):
             continue
         finally:
             loop.close()
+        if life.corrected:
+            continue
         yield lived
         count -= 1

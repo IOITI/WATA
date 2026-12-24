@@ -536,6 +536,7 @@ func TestTheEngineDoesWhatPythonDoes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			e.pythons = true
 			e.version, e.sources, e.log = "0.1", rules.SourcesFrom(sources), slog.New(spoken{whole, "src.ta_engine.engine"})
 			e.programs, e.feed, e.journal, e.tell = around.programs, around, around, around.tell
 			e.hand = &sender{address: settings.WebServer, ask: around.post, read: around.token, log: slog.New(spoken{whole, "src.ta_engine.sender"})}

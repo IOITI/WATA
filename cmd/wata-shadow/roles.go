@@ -93,6 +93,10 @@ func (w watched) Purchases(ctx context.Context, orderIDs []string) (map[string]p
 	return w.live.Purchases(ctx, orderIDs)
 }
 
+func (w watched) UnansweredPurchases(ctx context.Context, since time.Time) ([]postgres.Unanswered, error) {
+	return w.live.UnansweredPurchases(ctx, since)
+}
+
 func (w watched) SaleReasons(ctx context.Context, positionIDs []string) (map[string]string, error) {
 	return w.live.SaleReasons(ctx, positionIDs)
 }

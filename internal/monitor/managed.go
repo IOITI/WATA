@@ -48,11 +48,8 @@ func (m *monitor) readManaged(ctx context.Context) ([]postgres.OpenPosition, *fl
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	switch { // they are waited for together: one that is late has both late
-	case late(unread):
-		unknown = unread
-	case late(unknown):
-		unread = unknown
+	if late(unread) || late(unknown) { // one that is late holds the sales back each time it is asked
+		m.rest()
 	}
 	if unread != nil {
 		m.rest()
