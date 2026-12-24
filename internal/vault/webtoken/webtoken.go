@@ -4,6 +4,7 @@ package webtoken
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -22,7 +23,7 @@ import (
 const (
 	role = "web_server"
 	// loggedAs is the command's name in the web server's log, where all it has to say but its answer goes.
-	loggedAs = "src.web_server.cli"
+	loggedAs = "__main__"
 	// The credentials are waited for that long while the database cannot be read.
 	longestWait = 30 * time.Second
 )
@@ -75,7 +76,8 @@ func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int 
 		return code
 	}
 	if err := answer(ctx, c, log, renew, out); err != nil {
-		if none, is := err.(noToken); is {
+		var none *noToken
+		if errors.As(err, &none) {
 			fmt.Fprintf(out, "Error: %s\n", none)
 			return 1
 		}
@@ -86,7 +88,9 @@ func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int 
 }
 
 // noToken is that the service has none to show.
-type noToken struct{ error }
+type noToken struct{ why string }
+
+func (n *noToken) Error() string { return n.why }
 
 func answer(ctx context.Context, c *config.Config, log *logging.Log, renew bool, out io.Writer) error {
 	again, err := config.Load(c.Path)
@@ -110,7 +114,7 @@ func answer(ctx context.Context, c *config.Config, log *logging.Log, renew bool,
 	if !renew {
 		token, err := tokens.Webhook()
 		if err != nil {
-			return noToken{err}
+			return &noToken{err.Error()}
 		}
 		fmt.Fprintf(out, "TradingView webhook token: %s\n", token)
 		fmt.Fprintln(out, "\nUse it in your webhook URL as a query parameter:")
