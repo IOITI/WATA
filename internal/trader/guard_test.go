@@ -19,7 +19,7 @@ type account struct {
 	pauses  int
 }
 
-func (a *account) RiskState(context.Context) (postgres.RiskState, error)        { return a.state, nil }
+func (a *account) RiskState(context.Context) (postgres.RiskState, error)       { return a.state, nil }
 func (a *account) HighestBalance(context.Context, time.Time) (*float64, error) { return a.written, nil }
 func (a *account) PauseByAccountGuard(_ context.Context, at time.Time) error {
 	a.pauses++
