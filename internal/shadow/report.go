@@ -25,12 +25,14 @@ type Records interface {
 	ShadowNotes(ctx context.Context, from, to time.Time) (said, refused []postgres.ShadowCount, err error)
 	JournalOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Journaled, error)
 	RequestsOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Asked, error)
+	ShadowSawIn(ctx context.Context, from, to time.Time) ([]postgres.Seen, error)
 	RaisedOf(ctx context.Context, schema string, from, to time.Time) ([]postgres.Raised, error)
 }
 
 // Comparison is what the report says of one role.
 type Comparison struct {
 	Compared, Same int
+	Asked          int // live sales asked over the queue, which the shadow does not decide
 	Differences    []Difference
 	Not            map[string]int // what could not be compared, by why
 	Times          []string       // how long things took, each side
@@ -201,8 +203,34 @@ func monitorSales(asked []postgres.Asked) map[string]postgres.Asked {
 // together is how far apart two monitors may decide the same sale: each looks once a second, at its own stream.
 const together = 10 * time.Second
 
+// asked says whether a sale of the live monitor was asked of it over the queue, by the console or by the trader's
+// hand-over, and not decided: its reason is then the asker's, which begins as an explicit close's.
+func asked(sale postgres.Asked) bool {
+	return sale.By == "position_monitor" && strings.HasPrefix(sale.Reason, "Explicit Close")
+}
+
+// neverSaw says whether the shadow's own records show that it watched a position and never had the quote a live sale
+// was decided on: the sale, at work, took the position off its stream first. A sale decided on the index's estimate has
+// no quote of its own, and is compared.
+func neverSaw(saw []postgres.Seen, sale postgres.Asked) bool {
+	if sale.Outcome != "accepted" || sale.Price <= 0 || strings.Contains(sale.Reason, "between quotes") {
+		return false
+	}
+	watched := false
+	for _, q := range saw {
+		if q.PositionID != sale.PositionID {
+			continue
+		}
+		watched = true
+		if math.Abs(q.Bid-sale.Price) < 1e-9 && q.At.After(sale.At.Add(-time.Minute)) && q.At.Before(sale.At.Add(together)) {
+			return false
+		}
+	}
+	return watched
+}
+
 // CompareMonitor sets the sales the shadow decided beside those of the live position monitor.
-func CompareMonitor(liveAsked, shadowAsked []postgres.Asked, usage []postgres.ShadowUsage) Comparison {
+func CompareMonitor(liveAsked, shadowAsked []postgres.Asked, saw []postgres.Seen, usage []postgres.ShadowUsage) Comparison {
 	var c Comparison
 	live, mine := monitorSales(liveAsked), monitorSales(shadowAsked)
 	all := map[string]time.Time{}
@@ -219,8 +247,10 @@ func CompareMonitor(liveAsked, shadowAsked []postgres.Asked, usage []postgres.Sh
 		switch {
 		case !ran(usage, Monitor.Name, all[id]):
 			c.not(notRunning)
-		case sold && strings.HasPrefix(one.Reason, "Explicit Close"):
-			c.not("asked by the admin or the trader over a queue the shadow does not read")
+		case sold && asked(one):
+			c.Asked++
+		case sold && !would && neverSaw(saw, one):
+			c.not("the live sale took the position away before the shadow had the quote that decided it")
 		case sold && !would:
 			c.differ(one.At, what, "sold: "+one.Reason, "not sold")
 		case would && !sold:
@@ -259,7 +289,11 @@ func CompareEngine(live, shadow []postgres.Raised, usage []postgres.ShadowUsage)
 		mine[of(r)] = r
 	}
 	said := func(r postgres.Raised) string {
-		return fmt.Sprintf("%s (%s, %s, confidence %g)", r.Action, r.Mode, handed(r.Outcome), r.Confidence)
+		line := fmt.Sprintf("%s (%s, %s", r.Action, r.Mode, handed(r.Outcome))
+		if r.Confidence >= 0 { // -1 where the script says none
+			line += fmt.Sprintf(", confidence %g", r.Confidence)
+		}
+		return line + ")"
 	}
 	var took, mineTook []time.Duration
 	for _, one := range live {
@@ -307,6 +341,9 @@ func (c Comparison) Write(out io.Writer) {
 	}
 	for _, why := range slices.Sorted(maps.Keys(c.Not)) {
 		fmt.Fprintf(out, "  not compared, %d: %s\n", c.Not[why], why)
+	}
+	if c.Asked > 0 {
+		fmt.Fprintf(out, "  asked, not decided: %d (sales the console or the trader asked over the queue)\n", c.Asked)
 	}
 	for _, line := range c.Times {
 		fmt.Fprintf(out, "  %s\n", line)
@@ -396,7 +433,11 @@ func compare(ctx context.Context, records Records, role Role, from, to time.Time
 		return Comparison{}, err
 	}
 	if role.Name == Monitor.Name {
-		return CompareMonitor(liveAsked, shadowAsked, usage), nil
+		saw, err := records.ShadowSawIn(ctx, from, to)
+		if err != nil {
+			return Comparison{}, err
+		}
+		return CompareMonitor(liveAsked, shadowAsked, saw, usage), nil
 	}
 	live, err := records.JournalOf(ctx, "public", from, to)
 	if err != nil {

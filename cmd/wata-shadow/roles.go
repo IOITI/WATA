@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -102,6 +103,12 @@ func runMonitor(ctx context.Context, b *shadow.Beside) error {
 		return err
 	}
 	defer e.Close()
+	following, done := context.WithCancel(context.WithoutCancel(ctx))
+	var kept sync.WaitGroup
+	results := shadow.FollowResults(b.Config.Text("logging.persistant.log_path", "."))
+	kept.Go(func() { b.KeepSeen(following, results) })
+	defer kept.Wait()
+	defer done()
 	return monitor.Serve(ctx, b.Config, b.Version, monitor.Given{
 		Saxo: e, Account: account, Stream: e, Environment: environment, Rows: watched{b.Own, b.Live}, Say: b.Say,
 		Index: rabbit.FromConfig(b.Config, b.Log.Logger), Beat: b.Own.Beat,

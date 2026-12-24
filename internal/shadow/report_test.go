@@ -89,16 +89,27 @@ func TestTheMonitorsSalesAreCompared(t *testing.T) {
 		sale("same", 1, "Stoploss -8.2% reached", 4.61), sale("reason", 200, "Trailing stop at 20.1%", 6),
 		sale("late", 345, "Takeprofit", 6), sale("bid", 400, "Takeprofit", 6.5), sale("extra", 600, "Stoploss", 4),
 	}
-	c := CompareMonitor(live, mine, running)
+	saw := []postgres.Seen{
+		{PositionID: "gone", Bid: 5.00, At: at(640)}, // watched, never its 4.10
+		{PositionID: "missed", Bid: 6, At: at(99)},   // it had the quote
+		{PositionID: "between", Bid: 5, At: at(700)},
+	}
+	gone := sale("gone", 650, "Stoploss", 4.10)
+	gone.Outcome = "accepted"
+	between := sale("between", 700, "Stoploss; US100 between quotes: 4.10 from 4.20, 3 s", 4.10)
+	between.Outcome = "accepted"
+	live = append(live, gone, between)
+	c := CompareMonitor(live, mine, saw, running)
 	said := shown(c)
-	if c.Same != 1 || len(c.Differences) != 5 {
+	if c.Same != 1 || len(c.Differences) != 6 || c.Asked != 1 {
 		t.Fatalf("%s", said)
 	}
 	for _, want := range []string{
 		"position missed\n      live:   sold: Takeprofit\n      shadow: not sold",
 		"shadow: Trailing stop at 20.1%", "shadow: at 09:05:45", "shadow: on 6.5",
 		"position extra\n      live:   not sold\n      shadow: would sell: Stoploss",
-		"not compared, 1: asked by the admin or the trader over a queue the shadow does not read",
+		"not compared, 1: the live sale took the position away before the shadow had the quote that decided it",
+		"asked, not decided: 1", "position between",
 	} {
 		if !strings.Contains(said, want) {
 			t.Errorf("not said: %q\n%s", want, said)

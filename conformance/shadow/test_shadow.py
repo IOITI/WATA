@@ -250,13 +250,14 @@ def test_a_difference_in_the_trader_is_found(tmp_path, programs, queues):
     assert differences(report) == 1 and "would have bought" in report, report
 
 
-def a_monitors_sale(tmp_path, program, queues, planted: dict | None = None):
+def a_monitors_sale(tmp_path, program, queues, planted: dict | None = None, how: str = "quote"):
     turbos = [Turbo(211, "Long", 23500, 5.00, 5.02), Turbo(212, "Short", 24000, 4.50, 4.52)]
     with world(tmp_path, turbos, queues) as (place, saxo, running):
         os.makedirs(tmp_path / "logs")
         watching = Monitoring(place, saxo, queues, running, str(tmp_path / "logs"))
         held = watching.holds()
         watching.ready(Runtime("python"))
+        [live_stream] = saxo.references("positions")
         shadow = Shadow(place, program, str(tmp_path), running)
         with open(watching.service.config, encoding="utf-8") as live:
             config = json.load(live)
@@ -266,13 +267,24 @@ def a_monitors_sale(tmp_path, program, queues, planted: dict | None = None):
         until(lambda: len(saxo.references("positions")) >= 2, 30)
         watching.clock.shows(NOW + timedelta(minutes=2))
         time.sleep(0.2)  # a Go program's led clock reads its file every 10 ms
-        saxo.filling = False  # the live order rests, so that its position stays on the shadow's stream: Saxo takes a moment too
-        watching.moves(4.1)
-        with contextlib.suppress(AssertionError):
-            until(lambda: place.sql("SELECT 1 FROM shadow_position_monitor.order_request"), 5)
-        [order] = until(lambda: list(saxo.resting), 20)
-        saxo.fills(order)
-        watching.ends(held)
+        if how == "asked":  # over the queue, which the live monitor alone reads
+            watching.asks(action="close_position", position_id=held, requested_at=watching.moment())
+            watching.ends(held)
+        elif how == "unseen":  # a quote the live stream alone is told: the sale takes the position away from the shadow's
+            turbo, position = saxo.turbos[211], saxo.positions[held]
+            turbo.bid, turbo.ask = 4.1, 4.12
+            position["PositionView"].update(saxo._view(turbo, position))
+            saxo.tells((live_stream, {"Data": [{"PositionId": held, "PositionView": position["PositionView"]}]}))
+            watching.ends(held)
+        else:
+            saxo.filling = False  # the live order rests, so that its position stays on the shadow's stream: Saxo takes a moment
+            watching.moves(4.1)
+            with contextlib.suppress(AssertionError):
+                until(lambda: place.sql("SELECT 1 FROM shadow_position_monitor.order_request"), 5)
+            [order] = until(lambda: list(saxo.resting), 20)
+            saxo.fills(order)
+            watching.ends(held)
+        time.sleep(0.5)  # the shadow keeps the quotes it saw five times a second
         assert beside.stop()[0] == 0, beside.output()[-3000:]
         assert watching.service.stop()[0] == 0
         return shadow.report("position_monitor"), asked_to_change(saxo)
@@ -291,7 +303,7 @@ def test_a_difference_in_the_monitor_is_found(tmp_path, programs, queues):
     assert differences(report) == 1 and "would sell" not in report and "not sold" in report, report
 
 
-def test_the_shadow_engine_raises_the_live_engines_signals_and_sends_none(tmp_path, programs, queues):
+def an_engines_two_minutes(tmp_path, program, queues, planted: bool = False) -> str:
     """Two minutes of the feed's bars, a live rule and a shadow one, the real Pine runner in both."""
     if shutil.which("node") is None or not os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")):
         pytest.skip("no Node, or no Pine runner (npm run build:runner in admin_ui)")
@@ -318,23 +330,57 @@ def test_the_shadow_engine_raises_the_live_engines_signals_and_sends_none(tmp_pa
             })
             running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
             live.says("TA Engine startup complete")
-            shadow = Shadow(place, programs, str(tmp_path), running)
-            for folder, _, files in os.walk(rules.folder, topdown=False):
+            shadow = Shadow(place, program, str(tmp_path), running)
+            read = rules.folder
+            if planted:  # the shadow reads the rules as they were, but for what one alert does
+                read = shutil.copytree(rules.folder, os.path.join(place.folder, "ta-planted"))
+                path = os.path.join(read, "rules.json")
+                with open(path, encoding="utf-8") as kept:
+                    changed = kept.read().replace('"action": "short"', '"action": "long"')
+                with open(path, "w", encoding="utf-8") as kept:
+                    kept.write(changed)
+            for folder, _, files in os.walk(read, topdown=False):
                 for one in [*(os.path.join(folder, name) for name in files), folder]:
                     os.chmod(one, 0o555)
                     running.callback(os.chmod, one, 0o755)
             with open(live.config, encoding="utf-8") as written:
                 config = json.load(written)
-            beside = shadow.start("ta_engine", config, None, led, {"WATA_TA_DIR": rules.folder})
+            beside = shadow.start("ta_engine", config, None, led, {"WATA_TA_DIR": read})
             shadow.ready(beside, "TA Engine startup complete")
-            time.sleep(max(0.0, moment("21:15:35").timestamp() - led.now()))
+            time.sleep(max(0.0, moment("21:15:05" if planted else "21:15:35").timestamp() - led.now()))
             assert beside.stop()[0] == 0, beside.output()[-3000:]
             assert live.stop()[0] == 0
             report = shadow.report("ta_engine", day=f"{moment('21:15:00'):%Y-%m-%d}")
             print(report)
-            assert differences(report) == 0 and int(re.search(r"compared (\d+)", report)[1]) >= 5, report
-            sent = [one for one in web.asked if one.path.startswith("/internal/signal")]
-            raised = place.sql("SELECT count(*) AS n FROM public.ta_signal WHERE mode = 'live' AND sent_at IS NOT NULL")
-            assert len(sent) == raised[0]["n"], sent  # the live engine's alone
+            if not planted:
+                assert differences(report) == 0 and int(re.search(r"compared (\d+)", report)[1]) >= 5, report
+                sent = [one for one in web.asked if one.path.startswith("/internal/signal")]
+                raised = place.sql("SELECT count(*) AS n FROM public.ta_signal WHERE mode = 'live' AND sent_at IS NOT NULL")
+                assert len(sent) == raised[0]["n"], sent  # the live engine's alone
+            return report
     finally:
         place.close()
+
+
+
+def test_the_shadow_engine_raises_the_live_engines_signals_and_sends_none(tmp_path, programs, queues):
+    print(an_engines_two_minutes(tmp_path, programs, queues))
+
+
+def test_a_sale_the_live_monitor_was_asked_for_is_no_difference(tmp_path, programs, queues):
+    report, changed = a_monitors_sale(tmp_path, programs, queues, how="asked")
+    print(report)
+    assert differences(report) == 0 and "asked, not decided: 1" in report, report
+    assert changed == ["POST /openapi/trade/v2/orders"], changed
+
+
+def test_a_sale_on_a_quote_the_shadow_never_had_is_not_compared(tmp_path, programs, queues):
+    report = a_monitors_sale(tmp_path, programs, queues, how="unseen")[0]
+    print(report)
+    assert differences(report) == 0 and "not compared, 1: the live sale took the position away" in report, report
+
+
+def test_a_difference_in_the_engine_is_found(tmp_path, programs, queues):
+    report = an_engines_two_minutes(tmp_path, programs, queues, planted=True)
+    print(report)
+    assert differences(report) >= 1 and "live:   short" in report and "shadow: long" in report, report

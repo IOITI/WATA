@@ -89,7 +89,9 @@ func (db *DB) ShadowTables(ctx context.Context) error {
 		CREATE TABLE IF NOT EXISTS shadow.usage (
 		    role TEXT NOT NULL, started_at TIMESTAMPTZ NOT NULL, seen_at TIMESTAMPTZ NOT NULL, requests BIGINT NOT NULL,
 		    waited_ms BIGINT NOT NULL, refused_requests BIGINT NOT NULL, peak_rss_kb BIGINT NOT NULL,
-		    cpu_seconds DOUBLE PRECISION NOT NULL, PRIMARY KEY (role, started_at));`)
+		    cpu_seconds DOUBLE PRECISION NOT NULL, PRIMARY KEY (role, started_at));
+		CREATE TABLE IF NOT EXISTS shadow.seen (position_id TEXT NOT NULL, bid DOUBLE PRECISION NOT NULL, at TIMESTAMPTZ NOT NULL);
+		CREATE INDEX IF NOT EXISTS idx_seen_at ON shadow.seen (at);`)
 	return err
 }
 
@@ -268,4 +270,26 @@ func (db *DB) RaisedOf(ctx context.Context, schema string, from, to time.Time) (
 		return nil, nil
 	}
 	return found, err
+}
+
+// Seen is a quote the shadow's monitor judged a position on.
+type Seen struct {
+	PositionID string
+	Bid        float64
+	At         time.Time
+}
+
+// ShadowSaw keeps them.
+func (db *DB) ShadowSaw(ctx context.Context, quotes []Seen) error {
+	ids, bids, at := make([]string, len(quotes)), make([]float64, len(quotes)), make([]time.Time, len(quotes))
+	for i, q := range quotes {
+		ids[i], bids[i], at[i] = q.PositionID, q.Bid, q.At.UTC()
+	}
+	_, err := db.exec(ctx, "INSERT INTO shadow.seen SELECT * FROM unnest($1::text[], $2::double precision[], $3::timestamptz[])", ids, bids, at)
+	return err
+}
+
+// ShadowSawIn reads those of a period.
+func (db *DB) ShadowSawIn(ctx context.Context, from, to time.Time) ([]Seen, error) {
+	return all(ctx, db, pgx.RowToStructByPos[Seen], "SELECT position_id, bid, at FROM shadow.seen WHERE at >= $1 AND at < $2 ORDER BY at", from, to)
 }
