@@ -60,6 +60,13 @@ func FromTimestamp(seconds float64, zone *time.Location) time.Time {
 	return time.UnixMicro(int64(whole)*1_000_000 + int64(math.RoundToEven(fraction*1e6))).In(zone)
 }
 
+// Modified is datetime.fromtimestamp(os.path.getmtime(path), timezone.utc) of a file whose time Go read: the seconds as
+// Python holds them in a float, then the nearest microsecond. Cutting the nanoseconds off is a microsecond short of it
+// half the time.
+func Modified(written time.Time) time.Time {
+	return FromTimestamp(float64(written.Unix())+float64(written.Nanosecond())*1e-9, time.UTC)
+}
+
 // Timestamp is moment.timestamp(): the seconds since 1970, with the microseconds. Exact until the year 2255.
 func Timestamp(t time.Time) float64 { return float64(t.UnixMicro()) / 1e6 }
 

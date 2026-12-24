@@ -56,7 +56,7 @@ func (p *Pages) config(r *http.Request, _ *struct{}) (any, error) {
 		Set("unknown", catalog.Unknown(loaded.Get("config"))). // a mistake or a leftover, which nothing reads
 		Set("editable", p.Desk.EditingOn).
 		Set("restart_required", p.Restart(r.Context())).
-		Set("modified_at", pytime.FromTimestamp(pytime.Timestamp(modified), modified.UTC().Location())), nil
+		Set("modified_at", pytime.Modified(modified)), nil
 }
 
 // configured is a configuration as the page sends it.
