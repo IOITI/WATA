@@ -2,8 +2,11 @@ package tools
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/admin/daynotes"
 	"github.com/IOITI/wata/internal/admin/endpoint"
@@ -179,4 +182,109 @@ func TestARunIsStudiedInTheTradingTimezone(t *testing.T) {
 	if asked.In("inputs").Get("in_0") != int64(9) {
 		t.Error(asked.Get("inputs"))
 	}
+}
+
+// drawnRun is one finished run as chart_view reads it: its folder, its trades, signals and days.
+type drawnRun struct {
+	Backtests
+	folder               string
+	trades, signals, day []*pyjson.Object
+}
+
+func (d drawnRun) FolderOf(string) (string, error)          { return d.folder, nil }
+func (d drawnRun) Trades(string) ([]*pyjson.Object, error)  { return d.trades, nil }
+func (d drawnRun) Signals(string) ([]*pyjson.Object, error) { return d.signals, nil }
+func (d drawnRun) Days(string) ([]*pyjson.Object, error)    { return d.day, nil }
+
+// A run's day is viewed with what the run ran: its script, libraries and inputs (one changed), on its bars, in its engine
+// day, with the day's trades and the signals that made none. Another script on other bars keeps the run's trades.
+func TestARunsDayIsViewedWithWhatItRan(t *testing.T) {
+	b, _, _ := writing(t)
+	folder := t.TempDir()
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(folder, "sources"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write("sources/s1-v2.pine", "the script")
+	write("sources/l1-v1.pine", "the library")
+	write("status.json", `{"state": "done"}`)
+	write("days.json", `[{"day": "2026-10-14"}]`)
+	write("settings.json", `{"settings": {"timezone": "Europe/Paris", "restart_time": "20:15", "trading_end_hour": 24}}`)
+	write("request.json", `{"kind": "run", "from": "2026-10-13", "to": "2026-10-14", "source": {"kind": "pine", "rule": {
+		"name": "Cross", "script": {"id": "s1", "version": 2}, "libraries": [{"id": "l1", "version": 1, "name": "Maths"}],
+		"inputs": [{"id": "in_0", "value": 12}], "asset": {"provider": "dukascopy", "key": "us100"}, "side": "bid",
+		"bars": {"type": "range", "ticks": 60}, "alerts": [{"title": "Enter Long", "action": "long"}]}}}`)
+	b.research.Backtests = drawnRun{folder: folder,
+		trades: []*pyjson.Object{pyjson.Obj("id", int64(1), "day", "2026-10-13"), pyjson.Obj("id", int64(2), "day", "2026-10-14")},
+		signals: []*pyjson.Object{
+			pyjson.Obj("day", "2026-10-14", "fate", "executed", "action", "short", "decided_at", "2026-10-14T13:00:02Z"),
+			pyjson.Obj("day", "2026-10-14", "fate", "refused", "action", "long", "rule", "day_profit", "reason", "Daily target met",
+				"decided_at", "2026-10-14T14:00:02Z"),
+			pyjson.Obj("day", "2026-10-14", "fate", "unpriced", "action", "long", "arrived_at", "2026-10-14T15:00:00Z"),
+			pyjson.Obj("day", "2026-10-13", "fate", "refused", "action", "long", "decided_at", "2026-10-13T08:00:00Z")},
+		day: []*pyjson.Object{pyjson.Obj("day", "2026-10-14", "regime", pyjson.Obj("day_type", "Mixed"))}}
+	view := func(given *pyjson.Object) *pyjson.Object {
+		t.Helper()
+		b.studied = nil
+		text, _ := b.call("chart_view", given)
+		if len(b.studied) != 1 {
+			t.Fatal("not studied: ", text)
+		}
+		return b.studied[0]
+	}
+	said := func(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{Compact: true})) }
+	on := func() *pyjson.Object { return pyjson.Obj("day", "2026-10-14", "run_id", "20261019-200000-abcdef") }
+
+	asked := view(on().Set("inputs", pyjson.Obj("in_0", int64(20), "in_1", true)))
+	paris := time.FixedZone("", 2*3600)
+	for key, want := range map[string]any{
+		"parts.script.source": "the script",
+		"parts.libraries":     `[{"name":"Maths","id":"l1","version":1,"source":"the library"}]`,
+		"parts.inputs":        `[{"id":"in_0","value":20},{"id":"in_1","value":true}]`,
+		"parts.chart":         `{"asset":{"provider":"dukascopy","key":"us100"},"side":"bid","bars":{"type":"range","ticks":60}}`,
+		"engine":              said([]any{time.Date(2026, 10, 13, 20, 15, 0, 0, time.UTC).Unix(), time.Date(2026, 10, 14, 20, 15, 0, 0, time.UTC).Unix()}),
+		"view":                said([]any{time.Date(2026, 10, 14, 8, 0, 0, 0, paris).Unix(), time.Date(2026, 10, 15, 0, 0, 0, 0, paris).Unix()}),
+		"history_days":        "1",
+		"alerts":              `{"Enter Long":"long"}`,
+		"trades":              `[{"id":2,"day":"2026-10-14"}]`,
+		"signals_by_fate":     `{"executed":1,"refused":1,"unpriced":1}`,
+		"regime":              `{"day_type":"Mixed"}`,
+		"signals": `[{"at":"2026-10-14T14:00:02Z","action":"long","fate":"refused","rule":"day_profit","reason":"Daily target met"},` +
+			`{"at":"2026-10-14T15:00:00Z","action":"long","fate":"unpriced","rule":null,"reason":null}]`,
+	} {
+		var got any = asked
+		for _, part := range strings.Split(key, ".") {
+			got = got.(*pyjson.Object).Get(part)
+		}
+		if text, is := got.(string); is {
+			if text != want {
+				t.Error(key, text)
+			}
+		} else if said(got) != want {
+			t.Error(key, said(got))
+		}
+	}
+
+	another := view(on().Set("bars", "5").Set("source", "s").Set("history_days", int64(3)))
+	if another.Has("parts") || another.Get("source") != "s" || another.Get("bars") != "5" || another.Get("asset") != "dukascopy/us100" ||
+		another.Get("side") != "bid" || another.Get("history_days") != int64(3) || len(another.List("trades")) != 1 {
+		t.Error(said(another))
+	}
+	b.refuses("not one of its days", "chart_view", on().Set("day", "2026-10-20"))
+
+	// The hours asked are the trading timezone's, and a day without a run needs its asset.
+	zoomed := view(pyjson.Obj("day", "2026-10-14", "asset", "capital/US100", "start", "15:30", "end", "16:15"))
+	if want := said([]any{time.Date(2026, 10, 14, 15, 30, 0, 0, paris).Unix(), time.Date(2026, 10, 14, 16, 15, 0, 0, paris).Unix()}); said(zoomed.Get("view")) != want ||
+		zoomed.Get("side") != "bid" || zoomed.Get("bars") != "1" || zoomed.Has("script") || zoomed.Has("source") {
+		t.Error(said(zoomed))
+	}
+	b.refuses("HH:MM", "chart_view", pyjson.Obj("day", "2026-10-14", "asset", "capital/US100", "start", "9h"))
+	b.refuses("end comes after start", "chart_view", pyjson.Obj("day", "2026-10-14", "asset", "capital/US100", "start", "12:00", "end", "12:00"))
+	b.refuses("Name the asset", "chart_view", pyjson.Obj("day", "2026-10-14"))
+	b.refuses("not both", "chart_view", pyjson.Obj("day", "2026-10-14", "asset", "capital/US100", "source", "s", "script_id", "s1"))
 }
