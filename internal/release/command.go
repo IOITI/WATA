@@ -174,8 +174,11 @@ func (h *host) sayPlan(ctx context.Context, a *asked) error {
 	}
 	for _, step := range steps {
 		line := "  " + step.String()
-		if slices.ContainsFunc(languages, func(one running) bool { return one.container == step.Container && one.language == deploy.Go }) {
-			line += " [Go]"
+		for _, one := range languages {
+			if one.container == step.Container {
+				line += map[string]string{deploy.Go: " [Go]", deploy.Both: " [both]"}[one.language]
+				break
+			}
 		}
 		h.say(line)
 	}
@@ -215,9 +218,7 @@ func (h *host) sayConfig(ctx context.Context) (int, error) {
 	code := done
 	for _, u := range uses {
 		line := u.image
-		if u.language == deploy.Go {
-			line += ", in Go"
-		}
+		line += map[string]string{deploy.Go: ", in Go", deploy.Both: ", in both"}[u.language]
 		who := strings.Join(u.containers, ", ")
 		if who == "" {
 			who = "the newest release"

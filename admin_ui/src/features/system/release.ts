@@ -95,7 +95,7 @@ export function changedFiles(entry: ReleaseContainer): string | null {
 export function versionSaid(entry: ReleaseContainer | undefined, newest: string | undefined): string {
   if (!entry) return '—'
   if (entry.kind === 'absent') return 'Not created'
-  const version = `${entry.version ?? 'unknown'}${entry.runtime === 'go' ? ' in Go' : ''}`
+  const version = `${entry.version ?? 'unknown'}${entry.runtime === 'go' ? ' in Go' : entry.runtime === 'both' ? ' in both languages' : ''}`
   if (entry.kind === 'change') return `${version} · waits for ${newest}`
   if (entry.kind === 'optional') return `${version} · ${newest} optional`
   if (newest && entry.version !== newest && entry.kind === 'unchanged') return `${version} · same code as ${newest}`
@@ -138,7 +138,7 @@ export function refusingImages(state: ReleaseState): ReleaseConfigImage[] {
   return (state.status.config?.images ?? []).filter((image) => image.accepted === false)
 }
 
-const LANGUAGE = { python: 'Python', go: 'Go' }
+const LANGUAGE = { python: 'Python', go: 'Go', both: 'both languages' }
 
 /**
  * Whether anything was moved: a container not seen at work stays where it was put, but for a change of language, which

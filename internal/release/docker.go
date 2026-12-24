@@ -360,6 +360,13 @@ func (d *docker) onConfig(image, program string, arguments ...string) command {
 // accepts says whether an image would start on config.json, by the checks of the language it is to run in, and why not. No
 // value of the file is ever said as it is.
 func (d *docker) accepts(ctx context.Context, image, language string) (bool, string, error) {
+	if language == deploy.Both {
+		accepted, said, err := d.accepts(ctx, image, deploy.Python)
+		if err != nil || !accepted {
+			return accepted, said, err
+		}
+		return d.accepts(ctx, image, deploy.Go)
+	}
 	c := d.onConfig(image, "python", "-c", configProbe)
 	if language == deploy.Go {
 		c = d.onConfig(image, "/app/bin/watactl", "check-config", "/app/etc/config.json")

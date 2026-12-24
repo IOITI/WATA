@@ -41,6 +41,8 @@ const (
 const (
 	Python = "python"
 	Go     = "go"
+	// Both is the admin's alone: its Go program in front of its Python one, comparing what they answer.
+	Both = "both"
 )
 
 // LanguageName is how a language is written for people. Python said None of one it does not know.
@@ -50,6 +52,8 @@ func LanguageName(language string) string {
 		return "Python"
 	case Go:
 		return "Go"
+	case Both:
+		return "Python and Go"
 	}
 	return "None"
 }
@@ -178,7 +182,7 @@ func (c *Container) Change() (Change, Reasons) {
 		// Every file differs, being another language's: that is all there is to say.
 		reasons.Language = fmt.Sprintf("it runs %s and its pin says %s: a switch was cut short",
 			LanguageName(c.Runtime), LanguageName(c.Pinned))
-	case c.Current != nil && c.Target == nil && c.Runtime == Go:
+	case c.Current != nil && c.Target == nil && c.Runtime != Python:
 		reasons.Unknown = "this release holds no Go version of it"
 	case c.Current == nil || c.Target == nil:
 		// What it runs cannot be read: changed, rather than left behind unseen.

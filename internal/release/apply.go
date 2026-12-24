@@ -63,7 +63,7 @@ func (h *host) switchTo(ctx context.Context, language, container string, e erran
 	if !slices.Contains(watas(), container) {
 		return nil, refusef("Not a container of WATA's: %s", container)
 	}
-	if language != deploy.Python && language != deploy.Go {
+	if language != deploy.Python && language != deploy.Go && !(language == deploy.Both && container == console) {
 		return nil, refusef("Not a language of WATA's: %s (%s or %s)", language, deploy.Python, deploy.Go)
 	}
 	end, err := h.begin(ctx)
@@ -77,7 +77,7 @@ func (h *host) switchTo(ctx context.Context, language, container string, e erran
 	}
 	c := found.container(container)
 	// The way back is there for one that stopped too: that may be why it is asked for.
-	if c == nil || c.Image == "" || language == deploy.Go && !c.Running {
+	if c == nil || c.Image == "" || language != deploy.Python && !c.Running {
 		return nil, refusef("%s does not run here", container)
 	}
 	if language == c.Runtime && language == c.Pinned {
@@ -90,16 +90,18 @@ func (h *host) switchTo(ctx context.Context, language, container string, e erran
 		return nil, err
 	}
 	if waits {
-		if language == deploy.Go {
+		if language != deploy.Python {
 			return nil, refusef("%s changes %s, which waits for it: apply that first (watadeploy apply --services %s)",
 				found.newest, container, container)
 		}
 		after = c.Image
 	}
-	m := &move{container: container, role: c.Role, state: waiting, before: c.Image, after: after, from: deploy.Go, to: language}
-	if language == deploy.Go {
-		m.from = deploy.Python
+	// The one it runs, or that its pin says when it already runs the one asked for.
+	from := c.Runtime
+	if from == language {
+		from = c.Pinned
 	}
+	m := &move{container: container, role: c.Role, state: waiting, before: c.Image, after: after, from: from, to: language}
 	// Refused here, where the move would hold it back and write that down as one.
 	missing, err := h.withoutGo(ctx, m)
 	if err != nil {
