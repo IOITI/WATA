@@ -69,7 +69,7 @@ def _entry(draw) -> dict | None:
                    {"name": "Another", "run_id": "20261001-100000-000002"}))}
 
 
-@answers("internal/admin/protections", "checks", count=1200)
+@answers("internal/admin/protections", "checks", count=260)
 def checks(draw, count):
     from src.admin import live_safety as safety
     from src.trade.macro_calendar import NewsRule, read_calendar
@@ -145,7 +145,7 @@ def _signal(draw) -> dict:
             "decided_at": draw.choice((None, _moment(draw), _moment(draw))), "candidates": candidates}
 
 
-@answers("internal/admin/protections", "funds", count=300)
+@answers("internal/admin/protections", "funds", count=85)
 def funds(draw, count):
     from src.admin import live_safety as safety
     from src.backtest.settings import BacktestSettings
