@@ -418,3 +418,31 @@ func messageOf(reference, payload string) string {
 	said = append(append(said, reference...), 0, byte(len(payload)), 0, 0, 0)
 	return hex.EncodeToString(append(said, payload...))
 }
+
+// Python cancels the loop that reads at a stop: an old subscription whose removal the stop cut has not failed to be removed.
+func TestAResetCutByTheStopSaysNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		saxoAPI := &desk{}
+		s, log := streaming(t, Options{Client: saxoAPI, Positions: func(context.Context, []saxo.Position) error { return nil }},
+			connection{Opens: "yes", Then: []event{{1000, "frame", messageOf("_resetsubscriptions", "{}")}}})
+		var once sync.Once
+		saxoAPI.does = func(ctx context.Context, asked string) error {
+			cut := false
+			if strings.HasPrefix(asked, "unsubscribe") {
+				once.Do(func() { cut = true })
+			}
+			if !cut {
+				return nil
+			}
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		over := running(t, s)
+		time.Sleep(5 * time.Second)
+		s.Stop(t.Context())
+		over()
+		if strings.Contains(log.String(), "Failed to delete old subscription") {
+			t.Error(log)
+		}
+	})
+}
