@@ -124,7 +124,8 @@ var (
 	seconds   = regexp.MustCompile(`"seconds":[0-9.]+`)
 )
 
-func play(t *testing.T, q playedConversation) (got playedConversation) {
+// overHTTP leaves the requests to go to the API a program built for the tests is led to, rather than answering them here.
+func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversation) {
 	value, err := pyjson.UnmarshalString(q.Script)
 	if err != nil {
 		t.Fatal(err)
@@ -168,7 +169,7 @@ func play(t *testing.T, q playedConversation) (got playedConversation) {
 		replies := asked.Objects("replies")
 		provider, err := claude.New(func(context.Context) (string, error) { return "test-key", nil }, func(string, string) {})
 		must(err)
-		provider.Through(answered(func(request *http.Request) (*http.Response, error) {
+		through := answered(func(request *http.Request) (*http.Response, error) {
 			body, err := io.ReadAll(request.Body)
 			if err != nil {
 				return nil, err
@@ -192,7 +193,10 @@ func play(t *testing.T, q playedConversation) (got playedConversation) {
 			return &http.Response{StatusCode: int(status), Request: request,
 				Header: http.Header{"Content-Type": {kind}, "X-Should-Retry": {"false"}},
 				Body:   io.NopCloser(strings.NewReader(reply.Text("body")))}, nil
-		}))
+		})
+		if !overHTTP {
+			provider.Through(through)
+		}
 
 		asking := asked.Get("opening").(*pyjson.Object)
 		var attached []*pyjson.Object
@@ -289,47 +293,53 @@ func doUnless(run *Run) (outcome Outcome, err error, died bool) {
 	return outcome, err, false
 }
 
-func TestConversationsArePlayedAsPythonPlaysThem(t *testing.T) {
-	reference.Each(t, "conversations", func(q playedConversation) error {
-		got := play(t, q)
-		names := map[string]string{}
-		named := func(text string) string {
-			return pictureID.ReplaceAllStringFunc(text, func(found string) string {
-				if strings.HasPrefix(found, "f00000") {
-					return found
-				}
-				if names[found] == "" {
-					names[found] = "picture" + string(rune('0'+len(names)))
-				}
-				return names[found]
-			})
-		}
-		zero := func(text string) string { return seconds.ReplaceAllString(text, `"seconds":0`) }
-		got.Messages, got.Activity = named(got.Messages), zero(named(got.Activity))
-		got.Meta, got.Artefacts = named(got.Meta), named(got.Artefacts)
-		for i := range got.Published {
-			got.Published[i] = named(got.Published[i])
-		}
-		q.Activity = zero(q.Activity)
-		for _, one := range []struct {
-			what      string
-			got, want string
-		}{
-			{"messages", got.Messages, q.Messages}, {"activity", got.Activity, q.Activity}, {"meta", got.Meta, q.Meta},
-			{"artefacts", got.Artefacts, q.Artefacts}, {"spend", got.Spend, q.Spend},
-			{"published", strings.Join(got.Published, "\n"), strings.Join(q.Published, "\n")},
-			{"bodies", strings.Join(got.Bodies, "\n"), strings.Join(q.Bodies, "\n")},
-		} {
-			if one.got != one.want {
-				i := 0
-				for i < len(one.got) && i < len(one.want) && one.got[i] == one.want[i] {
-					i++
-				}
-				from := max(0, i-150)
-				return fmt.Errorf("%s differs at %d\nGO %q\nPY %q", one.what, i, one.got[from:min(len(one.got), i+200)],
-					one.want[from:min(len(one.want), i+200)])
+// compare plays a conversation and says how what it leaves differs from Python's.
+func compare(t *testing.T, q playedConversation, overHTTP bool) error {
+	got := play(t, q, overHTTP)
+	if overHTTP {
+		got.Bodies, q.Bodies = nil, nil // the stand-in holds them
+	}
+	names := map[string]string{}
+	named := func(text string) string {
+		return pictureID.ReplaceAllStringFunc(text, func(found string) string {
+			if strings.HasPrefix(found, "f00000") {
+				return found
 			}
+			if names[found] == "" {
+				names[found] = "picture" + string(rune('0'+len(names)))
+			}
+			return names[found]
+		})
+	}
+	zero := func(text string) string { return seconds.ReplaceAllString(text, `"seconds":0`) }
+	got.Messages, got.Activity = named(got.Messages), zero(named(got.Activity))
+	got.Meta, got.Artefacts = named(got.Meta), named(got.Artefacts)
+	for i := range got.Published {
+		got.Published[i] = named(got.Published[i])
+	}
+	q.Activity = zero(q.Activity)
+	for _, one := range []struct {
+		what      string
+		got, want string
+	}{
+		{"messages", got.Messages, q.Messages}, {"activity", got.Activity, q.Activity}, {"meta", got.Meta, q.Meta},
+		{"artefacts", got.Artefacts, q.Artefacts}, {"spend", got.Spend, q.Spend},
+		{"published", strings.Join(got.Published, "\n"), strings.Join(q.Published, "\n")},
+		{"bodies", strings.Join(got.Bodies, "\n"), strings.Join(q.Bodies, "\n")},
+	} {
+		if one.got != one.want {
+			i := 0
+			for i < len(one.got) && i < len(one.want) && one.got[i] == one.want[i] {
+				i++
+			}
+			from := max(0, i-150)
+			return fmt.Errorf("%s differs at %d\nGO %q\nPY %q", one.what, i, one.got[from:min(len(one.got), i+200)],
+				one.want[from:min(len(one.want), i+200)])
 		}
-		return nil
-	})
+	}
+	return nil
+}
+
+func TestConversationsArePlayedAsPythonPlaysThem(t *testing.T) {
+	reference.Each(t, "conversations", func(q playedConversation) error { return compare(t, q, false) })
 }

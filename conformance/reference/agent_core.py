@@ -231,7 +231,8 @@ class Dies(BaseException):
     """The admin stopped, in the middle of a request: what the loop catches nothing of."""
 
 
-async def play(script: dict, root: str) -> dict:
+async def play(script: dict, root: str, over=None) -> dict:
+    """``over`` is a stand-in for the API to ask over HTTP (conformance/fakes/anthropic.py), else it is answered here."""
     import anthropic
     import httpx2
 
@@ -266,9 +267,12 @@ async def play(script: dict, root: str) -> dict:
             return httpx2.Response(reply["status"], content=reply["body"].encode(),
                                    headers={"content-type": kind, "x-should-retry": "false"})
 
-        claude._client = lambda key: anthropic.AsyncAnthropic(
-            api_key=key, max_retries=0,
-            http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(answered)))
+        if over is not None:
+            over.says(replies)
+        else:
+            claude._client = lambda key: anthropic.AsyncAnthropic(
+                api_key=key, max_retries=0,
+                http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(answered)))
 
         async def key():
             return "test-key"
