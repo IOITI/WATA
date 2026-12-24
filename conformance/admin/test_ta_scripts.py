@@ -86,7 +86,9 @@ def test_a_script_made_saved_and_removed(bench):
         python, go = (side.browser.delete(f"/api/ta/scripts/{identity(side, name)}") for side in bench.sides)
         assert (python.status_code, python.content) == (go.status_code, go.content), name
         assert python.status_code == status, python.text
-    bench.get("/api/ta/scripts", own=OWN)
+    # The newest first, to the second: two saved in one second on one side only are in another order.
+    python, go = (sorted(side.browser.get("/api/ta/scripts").json()["items"], key=lambda one: one["name"]) for side in bench.sides)
+    assert not compare.differences(python, go, own=OWN)
 
 
 def test_what_is_said_of_a_script(bench):
