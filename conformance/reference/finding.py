@@ -64,7 +64,9 @@ def a_quote(draw, mood):
         quote.update(draw.choice(({"PriceTypeAsk": "NoMarket"}, {"PriceTypeBid": "NoMarket"}, {"MarketState": "Closed"})))
     if mood == "late" or draw.random() < 0.02:
         quote["DelayedByMinutes"] = draw.choice((15, 15, 20, 0, 0.5))
-    if draw.random() < {"bare": 0.95, "half": 0.5}.get(mood, 0.08):
+    if mood in ("no bids", "empty bids"):
+        quote = {key: value for key, value in quote.items() if key != "Bid"} | ({} if mood == "no bids" else {"Bid": None})
+    elif draw.random() < {"bare": 0.95, "half": 0.5}.get(mood, 0.08):
         quote = draw.choice(({key: value for key, value in quote.items() if key != "Bid"}, {**quote, "Bid": None}, {}))
     return quote
 
@@ -93,17 +95,20 @@ def a_failure(draw):
 
 # How the market is in a search, each in its turn: most of the time, something can be bought.
 MOODS = ("open", "bare", "open", "late", "open", "half", "open", "closed", "open", "dear", "none", "open", "bare", "open", "cheap", "open")
+# What is met once in a while, met here for sure by both searches.
+SELDOM = ("no bids", "bids at last", "empty bids", "nothing readable", "no terms", "found again", "nothing listed")
 
 
 def a_script(draw, mood):
     """What Saxo answers to each question, as often as it may be asked: what is asked at once may come in any order."""
-    odd = draw.random() < 0.12
-    found = [a_listed(draw, number, odd) for number in draw.sample(range(1000, 9999), draw.choice((0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 24)))]
+    sure = mood in SELDOM
+    odd = not sure and draw.random() < 0.12
+    found = [a_listed(draw, number, odd) for number in draw.sample(range(1000, 9999), draw.choice((0,) if mood == "nothing listed" else (4, 5) if sure else (0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 24)))]
     if draw.random() < 0.85:
         for row in found:
             if row.get("AssetType"):
                 row["AssetType"] = TYPES[0]
-    if found and draw.random() < 0.05:
+    if mood == "nothing readable" or found and not sure and draw.random() < 0.05:
         found = [{**row, "Description": "NASDAQ 100 Tracker"} for row in found]
 
     def an_answer(rows, failing):
@@ -111,22 +116,22 @@ def a_script(draw, mood):
             kind, text = a_failure(draw)
             return {"body": "", "kind": kind, "text": text, "takes": draw.choice((0, 40, 5000))}
         body = {"Data": rows}
-        if not rows or draw.random() < 0.04:
+        if not rows or not sure and draw.random() < 0.04:
             body = draw.choice(({"Data": []}, {}, None, {"Data": None}))
         return {"body": json.dumps(body), "kind": "", "text": "", "takes": draw.choice((0, 30, 45, 120))}
 
-    script = {"search": [an_answer(found, 0.04) for _ in range(2)]}
-    failing = draw.choice((0, 0, 0, 0.5, 1))
+    script = {"search": [an_answer(found, 0 if sure else 0.04) for _ in range(2)]}
+    failing = 0 if sure else draw.choice((0, 0, 0, 0.5, 1))
     for kind in sorted(set(TYPES)):
         quotes, terms = [], []
-        for _ in range(9):
+        for turn in range(9):
             rows = []
             for row in found:
                 if row.get("AssetType") != kind or row.get("Identifier") is None or draw.random() < 0.03:
                     continue
                 one = {"AssetType": kind, "Identifier": row["Identifier"], "Uic": row["Identifier"] + 50000}
-                if mood != "none" and draw.random() < 0.97:
-                    one["Quote"] = a_quote(draw, mood)
+                if mood != "none" and (sure or draw.random() < 0.97):
+                    one["Quote"] = a_quote(draw, {"bids at last": "no bids" if turn < 2 else "open"}.get(mood, mood))
                 if draw.random() < 0.05:
                     del one["Identifier"]
                 if odd and draw.random() < 0.05:
@@ -139,7 +144,7 @@ def a_script(draw, mood):
             rows = [some_terms(draw, {"Uic": row["Identifier"] + 50000, "AssetType": kind}, odd) for row in found
                     if row.get("AssetType") == kind and row.get("Identifier") is not None]
             draw.shuffle(rows)
-            terms.append(an_answer(rows[:draw.choice((1, 40, 40))], failing / 3))
+            terms.append(an_answer(rows[:draw.choice((1, 40, 40))], 1 if mood == "no terms" else failing / 3))
         script[f"Quote {kind}"], script[f"Terms {kind}"] = quotes, terms
     return script
 
@@ -170,15 +175,20 @@ def a_name(row):
     return [row.get("Symbol"), parsed["name"], parsed["kind"], parsed["buysell"], parsed["price"], parsed["from"]]
 
 
-@answers(FINDER, "searches", count=36)
+@answers(FINDER, "searches", count=27)
 def searches(draw, count):
     """Searches, one after the other: what is asked of Saxo and when, what is found, and what the log says."""
     import src.trade.async_services as services
 
     for number in range(count):
-        settings, script = some_settings(draw), a_script(draw, MOODS[number % len(MOODS)])
+        mood = SELDOM[number] if number < len(SELDOM) else MOODS[number % len(MOODS)]
+        settings, script = some_settings(draw), a_script(draw, mood)
         steps = [{"wait": draw.choice((0, 1000, 2600, 31000)), "what": draw.choice(("find", "find", "candidates")), "direction": draw.choice(("long", "long", "long", "short")),
                   "underlying": json.dumps(draw.choice(("1909050", "1909050", 1909050)))} for _ in range(draw.choice((1, 1, 2, 3)))]
+        if mood in SELDOM:
+            settings |= {"trade.config.turbo_preference.price_range": {"min": 4, "max": 15}, "trade.config.turbo_preference.max_spread_percent": None,
+                         "trade.config.general.retry_config": {"max_retries": 3}, "trade.config.turbo_cache": {"enabled": mood == "found again", "ttl_seconds": 30}}
+            steps = [{**steps[0], "what": what, "wait": wait} for what, wait in (("find", 0), ("candidates", 0), ("find", 2600), ("find", 31000))[:4 if mood == "found again" else 2]]
 
         async def played():
             loop = asyncio.get_running_loop()
