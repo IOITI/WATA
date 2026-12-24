@@ -40,6 +40,11 @@ def _switched_on() -> list[str]:
 def made(place) -> None:
     runs.files(place)
     runs.recorded(place, FIRST, hour=runs.OPENS)
+    agent = os.path.join(place.folder, "var", "lib", "admin", "agent")
+    os.makedirs(agent, exist_ok=True)
+    judged = {"tone": "mixed", "line": "Too few trades", "at": "2026-10-20T21:00:00Z", "conversation": "20261020-210000-abcdef", "request": 1}
+    with open(os.path.join(agent, "verdicts.json"), "w", encoding="utf-8") as file:
+        json.dump({f"run:{runs.told()[1]['of the signals']}": judged, "day:2026-10-13": judged}, file)
 
 
 def _switch_on(place) -> None:
@@ -98,6 +103,9 @@ def test_what_an_evening_asked_for(bench, evening):
         assert runs.nothing_under_way(side)
     there = [sorted(bench._here(side, name) for name in os.listdir(os.path.join(side.place.folder, "var", "lib", "backtests", "runs"))) for side in bench.sides]
     assert there[0] == there[1]
+    _, told = runs.told()
+    assert told["of the signals"] in there[0], "the AI agent gave a verdict on it"
+    assert (told["of the night"] in there[0]) != runs.runs_scripts(), there[0]
 
 
 def test_the_pages(bench, evening):

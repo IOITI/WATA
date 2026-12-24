@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"path/filepath"
+	"strings"
 
 	"github.com/IOITI/wata/internal/admin/autopsy"
 	"github.com/IOITI/wata/internal/admin/backtests"
@@ -11,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/paper"
 	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/history"
+	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -33,6 +36,7 @@ func (c *console) backtests() {
 	}
 	c.evenings = nightly.New(nightly.Options{
 		Runs: c.runs, Requests: c.requests, Config: c.written, Log: c.as("backtest_nightly"), Say: c.telegram.Send,
+		Judged: c.judged,
 	})
 	c.atEnd(c.evenings.Wait)
 
@@ -56,6 +60,18 @@ func (c *console) backtests() {
 		c.behind(c.paper.Keep)
 		c.behind(c.evenings.Keep)
 	}
+}
+
+// judged are the runs that the AI agent gave a verdict on, as its file says: none while it cannot be read.
+func (c *console) judged() ([]string, error) {
+	verdicts, _ := jsonfile.Object(filepath.Join(c.Agent, "verdicts.json"))
+	var ids []string
+	for about := range verdicts.Keys() {
+		if id, is := strings.CutPrefix(about, "run:"); is {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
 }
 
 // theList gives the runs as the Backtests page first lists them.

@@ -384,7 +384,9 @@ def ended(bench, *names: str, seconds: float = 150) -> list[str]:
 def _alone(value, apart: tuple[str, ...]):
     """What a side says without what is its own: the kind of value it is stands for it."""
     if isinstance(value, dict):
-        return {key: type(one).__name__ if key in apart else _at_the_end(one) if key == "error" else _alone(one, apart) for key, one in value.items()}
+        # How far it is, a program says once a second at most: of one that failed, that is when it last did.
+        apart_here = (*apart, "done", "day") if {"phase", "done"} <= value.keys() else apart
+        return {key: type(one).__name__ if key in apart_here else _at_the_end(one) if key == "error" else _alone(one, apart) for key, one in value.items()}
     return [_alone(one, apart) for one in value] if isinstance(value, list) else value
 
 
