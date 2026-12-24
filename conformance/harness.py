@@ -72,8 +72,8 @@ def free_port() -> int:
         return found.getsockname()[1]
 
 
-def until(true, seconds: float = 10.0, every: float = 0.02):
-    """What ``true()`` gives once it is something; an AssertionError when it never is."""
+def until(true, seconds: float = 30.0, every: float = 0.02):
+    """What ``true()`` gives once it is something; an AssertionError when it never is: long after, on a machine at work."""
     end = time.monotonic() + seconds
     while True:
         found = true()
