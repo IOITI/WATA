@@ -124,6 +124,16 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
 - **LuxAlgo.** The console speaks to LuxAlgo's server by a client of its own (`internal/admin/luxalgo/session.go`), not by the
   protocol's library, which loses the order and the form of what it reads; a call that failed on its way is said in Python's
   usual words, whatever broke it.
+- **Position monitor.** From the moment it is told to stop, what the queue asks (a close, the daily report) waits there for the
+  next start, where Python takes it and drops it. A sale that looks at the orders under way then is waited for. A best result
+  reached while its position's row is being read is never lowered.
+- **Backtests in the console.** A run that is just starting is never read as interrupted, and can be stopped; a request that
+  made Python fail is refused in words; the error of a failed run holds no traceback; an answer that comes right after a run is
+  asked may already say that it runs; a remake that could not be settled keeps its state; the paper days made with older code
+  are made again one look later.
+- **AI agent.** The text of an answer of Anthropic that is no JSON is Go's own in the log.
+- **Commands** (`watactl web-token`, `saxo-login`, `admin`, `vault`): their usage is said in Go's words; one line of the web
+  server's log that Python's command wrote by mistake is not written.
 - **Schemas.** What a schema asks that WATA's do not use, some regular expressions among them, is refused aloud.
 
 ## Known limits, copied as they are
@@ -177,4 +187,19 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
 - the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
   that are not UTF-8 stop its page (`src/disk/files.py`);
 - a replay of the signals WATA received fails whole when not one trade it pairs with a real position has both results
-  (`src/backtest/reconciliation.py:161` writes a percentage that is not there).
+  (`src/backtest/reconciliation.py:161` writes a percentage that is not there);
+- **a routine of the AI agent asked by hand at the moment its hour comes may start twice**, two paid tasks
+  (`src/admin/agent_routines.py:351, 467`); one note of the agent for Telegram with a date that cannot be read keeps the others
+  from being told (`src/admin/agent_telegram.py:118`);
+- a rule's change proposed after a script's change that was put in the editor, not saved, fails when it is applied
+  (`src/admin/agent/proposals.py:592`), and range bars written `R²` are a failure, not a refusal (`:126`);
+- two runs on fills measured from WATA's orders may differ, the orders being read without an order
+  (`src/backtest/execution_calibration.py:57`);
+- in the console's backtests (`src/admin/backtests.py`): a turbo measure whose settings cannot be read stays "being measured"
+  (`:604`), a run just started may read as interrupted (`:1443`), a run to make again stopped from its page stays asked
+  (`:1502`), a request kept as a list stops the ones to make again (`:2123`);
+- a computation of the market days asked for while another ends is no longer said to wait (`src/admin/market_days_service.py:560`);
+- `watawebtoken` needs `WATA_CONFIG_PATH` even for its help, and writes that the web server is running in its log
+  (`src/web_server/cli.py:14, 48`); the removal of the credentials' former places never asks whether Capital.com's is there
+  (`src/vault/migrate.py:283`), and a salt made again is readable by all (`:202`); a name of a Claude token may end with a line
+  break (`src/admin/mcp_server/tokens.py:31`).

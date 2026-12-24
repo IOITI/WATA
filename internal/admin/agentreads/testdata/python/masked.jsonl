@@ -1,0 +1,402 @@
+{"text": "AUDIT  1", "want": "AUDIT  1"}
+{"text": "..", "want": ".."}
+{"text": " ip=", "want": " ip="}
+{"text": "1.2.3key ending \u2026ab12; next:.\u2026..2001:db8::192.0.2.1x", "want": "1.2.3key ending \u2026; next:.\u2026..2001:db8::192.0.2.1x"}
+{"text": ":: key ending \u2026ab12; next,];.", "want": "<address> key ending \u2026; next,];."}
+{"text": "AUDIT ff, ending \u2026Zz9fe80::1%eth0[", "want": "AUDIT ff ending \u2026"}
+{"text": ", ]", "want": ", ]"}
+{"text": "1.2.3.4.5std::vector192.0.2.7:8082\u00e9::key ending \u2026ab12; next", "want": "1.2.3.4.5std::vector192.0.2.7:8082\u00e9::key ending \u2026; next"}
+{"text": "1.2.3.4_ (2001:db8::1 ending \u2026", "want": "1.2.3.4_ (<address> ending \u2026"}
+{"text": "ff\u00e92001:db8::1ending \u2026a ba:b:c:d:e:f:a:b", "want": "ff\u00e92001:db8::1ending \u2026a <address>"}
+{"text": "1v1.2.3.4:(/192.0.2.7:8082a:b:c:d:e:f:a:b:c", "want": "1v1.2.3.4:(/<address>:8082a:b:c:d:e:f:a:b:c"}
+{"text": "09:05", "want": "09:05"}
+{"text": "x_1.2.3.4fe80::1%eth00 dead::beef:2001:db8::1", "want": "x_1.2.3.4fe80::1%eth00 dead::beef:2001:db8::1"}
+{"text": "..0ending \u2026a b", "want": "..0ending \u2026a b"}
+{"text": "203.0.113.255.1.2.3.4_09:05::1 1.2.3", "want": "203.0.113.255.1.2.3.4_09:05::1 1.2.3"}
+{"text": "v1.2.3.4a:b:c:d:e:f:a:b192.0.2.7", "want": "v1.2.3.4a:b:c:d:e:f:a:b192.0.2.7"}
+{"text": "2001:db8::11.2.3", "want": "2001:db8::11.2.3"}
+{"text": ", AUDIT 1from ", "want": ", AUDIT 1from "}
+{"text": " 14:30:00::1.2.3.4_", "want": " 14:30:00::1.2.3.4_"}
+{"text": "a:b:c:d:e:f:a:b-..\u00e9::\u00e9192.0.2.7:8082ending \u2026a1b2", "want": "<address>-..\u00e9::\u00e9192.0.2.7:8082ending \u2026a1b2"}
+{"text": "AUDIT fe80::1%eth0/;2001:db8::192.0.2.1a:b:c:d:e:f:a:b:c", "want": "AUDIT <address>%eth0/;2001:db8::192.0.2.1a:b:c:d:e:f:a:b:c"}
+{"text": "1.2.3fe80::1%eth0::, 09:050, ending \u2026Zz9", "want": "1.2.3fe80::1%eth0::, 09:050 ending \u2026"}
+{"text": "std::vector", "want": "std::vector"}
+{"text": "..09:05AUDIT ;::1", "want": "..09:05AUDIT ;<address>"}
+{"text": "999.999.999.999from 1.2.3.4_::1)1.2.3.4_", "want": "999.999.999.999from 1.2.3.4_::1)1.2.3.4_"}
+{"text": ", ]\u00e9[ff-", "want": ", ]\u00e9[ff-"}
+{"text": ";a:b:c:d:e:f:a:bfrom fe80::1%eth0ending \u2026a b/fe80::1%eth0\u2026", "want": ";a:b:c:d:e:f:a:bfrom <address>%eth0ending \u2026a b/<address>%eth0\u2026"}
+{"text": "::ffff:192.0.2.1 ::\u00e9a:b:c:d:e:f:a:b1.2.3.4.5::from 192.0.2.7:8082", "want": "<address> ::\u00e9a:b:c:d:e:f:a:b1.2.3.4.5::from <address>:8082"}
+{"text": "a:b:c:d:e:f:a:b", "want": "<address>"}
+{"text": ", xAUDIT 2001:db8::192.0.2.1::a:b:c:d:e:f:a:b:c", "want": ", xAUDIT <address>::a:b:c:d:e:f:a:b:c"}
+{"text": "ff,::1\u00e9::", "want": "ff,::1\u00e9::"}
+{"text": "ending \u2026a b::ffff:192.0.2.1\u00e9::", "want": "ending \u2026a b::ffff:192.0.2.1\u00e9::"}
+{"text": " 2001:db8::192.0.2.1 dead::beef..::\u00e909:05", "want": " <address> dead::beef..::\u00e909:05"}
+{"text": "from ::AUDIT ending \u2026a1b2", "want": "from ::AUDIT ending \u2026"}
+{"text": "..12001:db8::192.0.2.1", "want": "..12001:db8::192.0.2.1"}
+{"text": "ip=", "want": "ip="}
+{"text": "::::ffff:192.0.2.10v1.2.3.4ending \u2026a1b2xip=a:b:c:d:e:f:a:b:c", "want": "::::ffff:192.0.2.10v1.2.3.4ending \u2026a1b2xip=a:b:c:d:e:f:a:b:c"}
+{"text": "\u2026dead::beef(\u00e9::", "want": "\u2026<address>(\u00e9::"}
+{"text": "a:b:c:d:e:f:a:bending \u2026a1b2a:b:c:d:e:f:a:b:c-", "want": "a:b:c:d:e:f:a:bending \u2026a1b2a:b:c:d:e:f:a:b:c-"}
+{"text": "from 1.2.3\u00e9\u00e9::/ff", "want": "from 1.2.3\u00e9\u00e9::/ff"}
+{"text": "1", "want": "1"}
+{"text": "([ending \u2026a1b22001:DB8:0:0:0:0:2:1", "want": "([ending \u2026a1b22001:DB8:0:0:0:0:2:1"}
+{"text": "v1.2.3.4v1.2.3.41ffa:b:c:d:e:f:a:b::ffff:192.0.2.1", "want": "v1.2.3.4v1.2.3.41ffa:b:c:d:e:f:a:b::ffff:192.0.2.1"}
+{"text": "))1", "want": "))1"}
+{"text": ")", "want": ")"}
+{"text": "\u00e92001:db8::12001:db8::1a:b:c:d:e:f:a:b:cending \u2026a1b2", "want": "\u00e92001:db8::12001:db8::1a:b:c:d:e:f:a:b:cending \u2026a1b2"}
+{"text": "ff14:30:00\u2026ending \u2026a1b21.2.3::1", "want": "ff14:30:00\u2026ending \u2026a1b21.2.3::1"}
+{"text": ":: ", "want": "<address> "}
+{"text": "::1. ending \u2026a1b2", "want": "::1. ending \u2026"}
+{"text": "key ending \u2026ab12; next1.2.3std::vector fe80::1%eth0, ", "want": "key ending \u2026; next1.2.3std::vector <address>%eth0, "}
+{"text": ":", "want": ":"}
+{"text": ";: ending \u2026 ending \u2026192.0.2.7:80822001:db8::192.0.2.1", "want": ";: ending \u2026 ending \u2026"}
+{"text": "[fe80::1%eth0::", "want": "[<address>%eth0::"}
+{"text": "x1203.0.113.255.", "want": "x1203.0.113.255."}
+{"text": "a:b:c:d:e:f:a:bstd::vector", "want": "a:b:c:d:e:f:a:bstd::vector"}
+{"text": ", ending \u2026, ending \u2026Zz9..._1.2.3.4", "want": ", ending \u2026 ending \u2026"}
+{"text": "[fe80::1%eth0999.999.999.999", "want": "[<address>%eth0999.999.999.999"}
+{"text": "1.2.3.4.51.2.31.2.3.4.5]_1.2.3.41", "want": "1.2.3.4.51.2.31.2.3.4.5]_1.2.3.41"}
+{"text": ", 2001:db8::1999.999.999.999a:b:c:d:e:f:a:b:ca:b:c:d:e:f:a:b", "want": ", 2001:db8::1999.999.999.999a:b:c:d:e:f:a:b:ca:b:c:d:e:f:a:b"}
+{"text": ", ending \u2026a b ::", "want": " ending \u2026 b <address>"}
+{"text": "2001:db8::1", "want": "<address>"}
+{"text": "\u20261.2.3.4_", "want": "\u20261.2.3.4_"}
+{"text": "\u00e9\u00e9::from  ending \u2026::ffff:192.0.2.109:05\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "\u00e9\u00e9::from  ending \u2026"}
+{"text": "192.0.2.7:8082x2001:DB8:0:0:0:0:2:1::1.v1.2.3.4key ending \u2026ab12; next2001:db8::1", "want": "<address>:8082x2001:DB8:0:0:0:0:2:1::1.v1.2.3.4key ending \u2026; next2001:db8::1"}
+{"text": "\u00e9::x999.999.999.999::,::ffff:192.0.2.1AUDIT ", "want": "\u00e9::x999.999.999.999::,::ffff:192.0.2.1AUDIT "}
+{"text": "  ending \u2026)1.2.3.4.5999.999.999.99911203.0.113.255.", "want": "  ending \u2026"}
+{"text": "::ffff:192.0.2.1/", "want": "<address>/"}
+{"text": "   )2001:db8::1fe80::1%eth0)2001:DB8:0:0:0:0:2:1", "want": "   )2001:db8::1fe80::1%eth0)<address>"}
+{"text": "192.0.2.7:8082 ending \u2026(--/key ending \u2026ab12; next,", "want": "<address>:8082 ending \u2026 ending \u2026; next,"}
+{"text": "1::ffff:192.0.2.1(ending \u2026a b", "want": "<address>(ending \u2026a b"}
+{"text": "1.2.3.4_]..", "want": "1.2.3.4_].."}
+{"text": "]-", "want": "]-"}
+{"text": " _1.2.3.42001:DB8:0:0:0:0:2:1 , ending \u2026Zz9999.999.999.999std::vector", "want": " _1.2.3.42001:DB8:0:0:0:0:2:1  ending \u2026"}
+{"text": "::x2001:db8::192.0.2.114:30:00[-", "want": "::x2001:db8::192.0.2.114:30:00[-"}
+{"text": "ff", "want": "ff"}
+{"text": "dead::beef, ..\u00e92001:db8::192.0.2.1..std::vector", "want": "<address>, ..\u00e92001:db8::192.0.2.1..std::vector"}
+{"text": "\u00e9::009:05(", "want": "\u00e9::009:05("}
+{"text": "2001:DB8:0:0:0:0:2:1: std::vector", "want": "2001:DB8:0:0:0:0:2:1: std::vector"}
+{"text": "ffa:b:c:d:e:f:a:b:cending \u2026a ba:b:c:d:e:f:a:b. 1.2.3.4_", "want": "ffa:b:c:d:e:f:a:b:cending \u2026a ba:b:c:d:e:f:a:b. 1.2.3.4_"}
+{"text": "1.2.3x 2001:DB8:0:0:0:0:2:1fe80::1%eth0fe80::1%eth0192.0.2.7ip=", "want": "1.2.3x 2001:DB8:0:0:0:0:2:1fe80::1%eth0fe80::1%eth0192.0.2.7ip="}
+{"text": "_1.2.3.4], 1.2.3.4.5AUDIT 999.999.999.999::ffff:192.0.2.1", "want": "_1.2.3.4], 1.2.3.4.5AUDIT <address>::ffff:192.0.2.1"}
+{"text": "\u2026 ", "want": "\u2026 "}
+{"text": ", ending \u2026Zz9std::vector, ", "want": " ending \u2026, "}
+{"text": ", ending \u2026Zz9", "want": " ending \u2026"}
+{"text": "192.0.2.72001:db8::1192.0.2.7ending \u2026a1b20", "want": "192.0.2.72001:db8::1192.0.2.7ending \u2026a1b20"}
+{"text": "/2001:DB8:0:0:0:0:2:109:05192.0.2.7/1999.999.999.999::", "want": "/2001:DB8:0:0:0:0:2:109:05192.0.2.7/1999.999.999.999::"}
+{"text": "::\u2026_1.2.3.4203.0.113.255., ending \u2026Zz9,, ending \u2026Zz9\u00e9", "want": "<address>\u2026_1.2.3.4203.0.113.255. ending \u2026, ending \u2026"}
+{"text": "192.0.2.7:8082ip=:.ending \u2026a1b209:05", "want": "<address>:8082ip=:.ending \u2026a1b209:05"}
+{"text": "\u2026", "want": "\u2026"}
+{"text": "..2001:db8::1, 2001:db8::192.0.2.1ip=((1.2.3.4_", "want": "..2001:db8::1, 2001:db8::192.0.2.1ip=((1.2.3.4_"}
+{"text": "::1, ending \u2026Zz91.2.3.4_ending \u2026a bdead::beeffe80::1%eth0, ending \u2026Zz9", "want": "<address> ending \u2026 \u2026a bdead::beeffe80::1%eth0 ending \u2026"}
+{"text": "key ending \u2026ab12; next1.2.3", "want": "key ending \u2026; next1.2.3"}
+{"text": "x ending \u2026std::vector ending \u2026v1.2.3.4key ending \u2026ab12; next192.0.2.7", "want": "x ending \u2026 ending \u2026 ending \u2026; next192.0.2.7"}
+{"text": "\u00e9::a:b:c:d:e:f:a:b", "want": "\u00e9::a:b:c:d:e:f:a:b"}
+{"text": "ending \u2026a b\u00e9::)", "want": "ending \u2026a b\u00e9::)"}
+{"text": "]a:b:c:d:e:f:a:b(.", "want": "]<address>(."}
+{"text": "v1.2.3.4\u00e9::", "want": "v1.2.3.4\u00e9::"}
+{"text": "1.2.32001:DB8:0:0:0:0:2:1dead::beef1ip=\u00e9::, ending \u2026Zz9dead::beef", "want": "1.2.32001:DB8:0:0:0:0:2:1dead::beef1ip=\u00e9:: ending \u2026"}
+{"text": " /192.0.2.72001:db8::192.0.2.1a:b:c:d:e:f:a:bff", "want": " /192.0.2.72001:db8::192.0.2.1a:b:c:d:e:f:a:bff"}
+{"text": "key ending \u2026ab12; next", "want": "key ending \u2026; next"}
+{"text": "::\u00e9, ending \u2026Zz9ip=", "want": "::\u00e9 ending \u2026"}
+{"text": "[\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "[<address>"}
+{"text": "::ffff:192.0.2.1, ending \u2026Zz914:30:00;; \u00e9::", "want": "<address> ending \u2026;; \u00e9::"}
+{"text": "dead::beef", "want": "<address>"}
+{"text": "1.2.3.4_fe80::1%eth0from ::1\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.1192.0.2.7:80822001:DB8:0:0:0:0:2:1", "want": "1.2.3.4_fe80::1%eth0from ::1\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.1192.0.2.7:80822001:DB8:0:0:0:0:2:1"}
+{"text": "192.0.2.7:808209:05;]  ending \u2026", "want": "<address>:808209:05;]  ending \u2026"}
+{"text": "::1(fe80::1%eth00ff2001:db8::1192.0.2.7:8082", "want": "<address>(<address>%eth00ff2001:db8::1192.0.2.7:8082"}
+{"text": "/;192.0.2.7:8082", "want": "/;<address>:8082"}
+{"text": "2001:db8::1, ending \u2026Zz9", "want": "<address> ending \u2026"}
+{"text": "0;2001:DB8:0:0:0:0:2:1", "want": "0;<address>"}
+{"text": " ending \u2026a:b:c:d:e:f:a:b:cending \u2026a1b2/]std::vector::ffff:192.0.2.12001:DB8:0:0:0:0:2:1", "want": " ending \u2026 \u2026a1b2/]std::vector::ffff:192.0.2.12001:DB8:0:0:0:0:2:1"}
+{"text": " ending \u2026a:b:c:d:e:f:a:b:c2001:db8::1[AUDIT ", "want": " ending \u2026 "}
+{"text": ", ending \u2026Zz9;", "want": " ending \u2026;"}
+{"text": "ending \u2026a1b2from ]", "want": "ending \u2026a1b2from ]"}
+{"text": "-\u2026ending \u2026a1b2dead::beef\u0661\u0662\u0663.\u0661.\u0661.\u06610-(", "want": "-\u2026ending \u2026a1b2dead::beef\u0661\u0662\u0663.\u0661.\u0661.\u06610-("}
+{"text": "2001:db8::192.0.2.1a:b:c:d:e:f:a:b\u00e902001:db8::192.0.2.1 v1.2.3.4", "want": "2001:db8::192.0.2.1a:b:c:d:e:f:a:b\u00e902001:db8::192.0.2.1 v1.2.3.4"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u06611.2.3.4_", "want": "\u0661\u0662\u0663.\u0661.\u0661.\u06611.2.3.4_"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661v1.2.3.4", "want": "\u0661\u0662\u0663.\u0661.\u0661.\u0661v1.2.3.4"}
+{"text": "1.2.3.4_", "want": "1.2.3.4_"}
+{"text": ";..1", "want": ";..1"}
+{"text": "::\u00e9key ending \u2026ab12; next014:30:00192.0.2.7:8082,a:b:c:d:e:f:a:b:c", "want": "::\u00e9key ending \u2026; next014:30:00192.0.2.7:8082,a:b:c:d:e:f:a:b:c"}
+{"text": "/", "want": "/"}
+{"text": "\u2026., /", "want": "\u2026., /"}
+{"text": " 192.0.2.7\u00e9::\u00e9key ending \u2026ab12; next", "want": " 192.0.2.7\u00e9::\u00e9key ending \u2026; next"}
+{"text": "\u2026(0", "want": "\u2026(0"}
+{"text": ")\u00e9::/ending \u2026a1b2\u2026, ", "want": ")\u00e9::/ending \u2026a1b2\u2026, "}
+{"text": "\u00e9::x", "want": "\u00e9::x"}
+{"text": "2001:db8::1ip=AUDIT ::::1999.999.999.999", "want": "2001:db8::1ip=AUDIT ::::1999.999.999.999"}
+{"text": "ff ][", "want": "ff ]["}
+{"text": "\u2026[", "want": "\u2026["}
+{"text": "a:b:c:d:e:f:a:b:cAUDIT AUDIT  ending \u2026,09:05/", "want": "a:b:c:d:e:f:a:b:cAUDIT AUDIT  ending \u2026,09:05/"}
+{"text": ", ", "want": ", "}
+{"text": ")0 \u2026)a:b:c:d:e:f:a:b:c", "want": ")0 \u2026)a:b:c:d:e:f:a:b:c"}
+{"text": "key ending \u2026ab12; nextstd::vectora:b:c:d:e:f:a:b:c", "want": "key ending \u2026; nextstd::vectora:b:c:d:e:f:a:b:c"}
+{"text": " \u00e9a:b:c:d:e:f:a:b09:05::", "want": " \u00e9a:b:c:d:e:f:a:b09:05::"}
+{"text": " ", "want": " "}
+{"text": "1.2.3.4_2001:db8::1203.0.113.255. ", "want": "1.2.3.4_2001:db8::1203.0.113.255. "}
+{"text": "-::11 \u00e9\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "-<address> \u00e9\u0661\u0662\u0663.\u0661.\u0661.\u0661"}
+{"text": ", ,\u2026ip=_1.2.3.4203.0.113.255.", "want": ", ,\u2026ip=_1.2.3.4203.0.113.255."}
+{"text": "ff ", "want": "ff "}
+{"text": "\u00e9::\u00e9::1.2.3ff", "want": "\u00e9::\u00e9::1.2.3ff"}
+{"text": "2001:db8::192.0.2.1AUDIT ending \u2026a b..\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "2001:db8::192.0.2.1AUDIT ending \u2026 b..\u0661\u0662\u0663.\u0661.\u0661.\u0661"}
+{"text": "\u00e9", "want": "\u00e9"}
+{"text": "::  [2001:db8::192.0.2.1ending \u2026a1b2", "want": "<address>  [2001:db8::192.0.2.1ending \u2026a1b2"}
+{"text": ",::11", "want": ",<address>"}
+{"text": "192.0.2.7ending \u2026a b::\u00e9", "want": "192.0.2.7ending \u2026a b::\u00e9"}
+{"text": "1.2.3.4.5", "want": "1.2.3.4.5"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.1 ", "want": "\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.1 "}
+{"text": "1\u0661\u0662\u0663.\u0661.\u0661.\u0661\u2026-", "want": "1\u0661\u0662\u0663.\u0661.\u0661.\u0661\u2026-"}
+{"text": "a:b:c:d:e:f:a:b:c ::ffff:192.0.2.1AUDIT ", "want": "a:b:c:d:e:f:a:b:c ::ffff:192.0.2.1AUDIT "}
+{"text": "/ v1.2.3.4\u00e92001:DB8:0:0:0:0:2:12001:db8::1ff1.2.3", "want": "/ v1.2.3.4\u00e92001:DB8:0:0:0:0:2:12001:db8::1ff1.2.3"}
+{"text": "from ", "want": "from "}
+{"text": "ip=::\u00e9[ending \u2026a b/", "want": "ip=::\u00e9[ending \u2026a b/"}
+{"text": "ff203.0.113.255.key ending \u2026ab12; next_1.2.3.4", "want": "ff203.0.113.255.key ending \u2026; next_1.2.3.4"}
+{"text": "::1", "want": "<address>"}
+{"text": "2001:db8::192.0.2.1x(\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "2001:db8::192.0.2.1x(<address>"}
+{"text": "v1.2.3.4a:b:c:d:e:f:a:b:c ending \u2026ending \u2026a1b2, ", "want": "v1.2.3.4a:b:c:d:e:f:a:b:c ending \u2026 \u2026a1b2, "}
+{"text": "v1.2.3.42001:db8::192.0.2.1,a:b:c:d:e:f:a:b", "want": "v1.2.3.42001:db8::192.0.2.1,<address>"}
+{"text": "ending \u2026a1b2]std::vector_1.2.3.409:05x\u0661\u0662\u0663.\u0661.\u0661.\u0661\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "ending \u2026a1b2]std::vector_1.2.3.409:05x\u0661\u0662\u0663.\u0661.\u0661.\u0661\u0661\u0662\u0663.\u0661.\u0661.\u0661"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "<address>"}
+{"text": "2001:DB8:0:0:0:0:2:1:dead::beef)-AUDIT ..\u2026", "want": "2001:DB8:0:0:0:0:2:1:dead::beef)-AUDIT ..\u2026"}
+{"text": "0(v1.2.3.4:1.2.3.4.51.2.3.4_dead::beef", "want": "0(v1.2.3.4:1.2.3.4.51.2.3.4_dead::beef"}
+{"text": "a:b:c:d:e:f:a:b:c192.0.2.7\u00e9::2001:db8::192.0.2.1ip=", "want": "a:b:c:d:e:f:a:b:c192.0.2.7\u00e9::2001:db8::192.0.2.1ip="}
+{"text": "[999.999.999.999.192.0.2.7)999.999.999.999std::vector", "want": "[999.999.999.999.192.0.2.7)999.999.999.999std::vector"}
+{"text": "::1192.0.2.7\u00e9::\u0661\u0662\u0663.\u0661.\u0661.\u06611std::vector, ", "want": "::1192.0.2.7\u00e9::\u0661\u0662\u0663.\u0661.\u0661.\u06611std::vector, "}
+{"text": "\u00e9::-", "want": "\u00e9::-"}
+{"text": "from key ending \u2026ab12; next::\u00e9.2001:db8::1:: ending \u2026 ", "want": "from key ending \u2026; next::\u00e9.2001:db8::1:: ending \u2026 "}
+{"text": " 1.2.3a:b:c:d:e:f:a:b  \u00e9, 1.2.3", "want": " 1.2.3a:b:c:d:e:f:a:b  \u00e9, 1.2.3"}
+{"text": " ::", "want": " <address>"}
+{"text": "203.0.113.255.[::ffff:192.0.2.12001:DB8:0:0:0:0:2:1/,std::vector", "want": "203.0.113.255.[::ffff:192.0.2.12001:DB8:0:0:0:0:2:1/,std::vector"}
+{"text": "1.2.3.4.5 ending \u20262001:db8::192.0.2.1", "want": "1.2.3.4.5 ending \u2026"}
+{"text": "[;, ending \u2026a bip=1.2.3.4.5", "want": "[; ending \u2026 bip=1.2.3.4.5"}
+{"text": "ending \u2026a1b2\u0661\u0662\u0663.\u0661.\u0661.\u0661 ::ffff:192.0.2.1\u0661\u0662\u0663.\u0661.\u0661.\u0661_1.2.3.4ending \u2026a1b22001:db8::1", "want": "ending \u2026a1b2\u0661\u0662\u0663.\u0661.\u0661.\u0661 ::ffff:192.0.2.1\u0661\u0662\u0663.\u0661.\u0661.\u0661_1.2.3.4ending \u2026a1b22001:db8::1"}
+{"text": "1.2.3.4.5ending \u2026a1b2 AUDIT 1.2.3.4_", "want": "1.2.3.4.5ending \u2026a1b2 AUDIT 1.2.3.4_"}
+{"text": "203.0.113.255.dead::beef1.2.3[a:b:c:d:e:f:a:b2001:DB8:0:0:0:0:2:1", "want": "203.0.113.255.dead::beef1.2.3[a:b:c:d:e:f:a:b2001:DB8:0:0:0:0:2:1"}
+{"text": "1.2.3192.0.2.7:8082, [fe80::1%eth0", "want": "1.2.3192.0.2.7:8082, [<address>%eth0"}
+{"text": "::1[", "want": "<address>["}
+{"text": "ip=ending \u2026a1b2::ffff:192.0.2.12001:db8::192.0.2.1 -;", "want": "ip=ending \u2026a1b2::ffff:192.0.2.12001:db8::192.0.2.1 -;"}
+{"text": "/2001:db8::192.0.2.1dead::beefv1.2.3.4999.999.999.999..::\u00e9", "want": "/2001:db8::192.0.2.1dead::beefv1.2.3.4999.999.999.999..::\u00e9"}
+{"text": "\u2026::\u00e9..x999.999.999.9991.2.3\u0661\u0662\u0663.\u0661.\u0661.\u0661::1", "want": "\u2026::\u00e9..x999.999.999.9991.2.3\u0661\u0662\u0663.\u0661.\u0661.\u0661::1"}
+{"text": "14:30:00 ending \u2026from ", "want": "14:30:00 ending \u2026 "}
+{"text": "2001:db8::192.0.2.1:ip=/09:05fe80::1%eth0std::vector", "want": "<address>:ip=/09:05fe80::1%eth0std::vector"}
+{"text": "ip=::ff2001:DB8:0:0:0:0:2:1", "want": "ip=::ff2001:DB8:0:0:0:0:2:1"}
+{"text": "2001:db8::12001:db8::1", "want": "2001:db8::12001:db8::1"}
+{"text": "1.2.3std::vector0 ending \u2026ending \u2026a1b201.2.3std::vector", "want": "1.2.3std::vector0 ending \u2026 \u2026a1b201.2.3std::vector"}
+{"text": "::ffff:192.0.2.1, ending \u2026a1b2ending \u2026a b)from \u00e9::std::vector", "want": "<address> ending \u2026 \u2026a b)from \u00e9::std::vector"}
+{"text": "ip=from ", "want": "ip=from "}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "<address>"}
+{"text": "ending \u2026a1b2::1fe80::1%eth0 xfe80::1%eth0203.0.113.255.\u00e9", "want": "ending \u2026a1b2::1fe80::1%eth0 xfe80::1%eth0203.0.113.255.\u00e9"}
+{"text": "2001:db8::1", "want": "<address>"}
+{"text": "from ip=\u2026v1.2.3.4999.999.999.999", "want": "from ip=\u2026v1.2.3.4999.999.999.999"}
+{"text": ", ending \u2026Zz9AUDIT fe80::1%eth0ending \u2026a b::;)::1", "want": " ending \u2026 <address>%eth0ending \u2026a <address>;)<address>"}
+{"text": "0a:b:c:d:e:f:a:b:c, 14:30:00 ", "want": "0a:b:c:d:e:f:a:b:c, 14:30:00 "}
+{"text": "._1.2.3.4x]", "want": "._1.2.3.4x]"}
+{"text": "\u2026AUDIT ", "want": "\u2026AUDIT "}
+{"text": "v1.2.3.4key ending \u2026ab12; nextdead::beef", "want": "v1.2.3.4key ending \u2026; nextdead::beef"}
+{"text": "0::\u00e9", "want": "0::\u00e9"}
+{"text": ", ending \u2026Zz9\u2026", "want": " ending \u2026"}
+{"text": "ending \u2026a1b2-from  ", "want": "ending \u2026a1b2-from  "}
+{"text": "::1", "want": "<address>"}
+{"text": "a:b:c:d:e:f:a:b:c", "want": "a:b:c:d:e:f:a:b:c"}
+{"text": "\u00e92001:db8::192.0.2.1,  /::ffff:192.0.2.1192.0.2.7\u2026", "want": "\u00e92001:db8::192.0.2.1,  /::ffff:192.0.2.1192.0.2.7\u2026"}
+{"text": "v1.2.3.4::\u00e92001:db8::192.0.2.1", "want": "v1.2.3.4::\u00e92001:db8::192.0.2.1"}
+{"text": "dead::beefff192.0.2.7dead::beef::1::,", "want": "dead::beefff192.0.2.7dead::beef::1::,"}
+{"text": "::\u00e91.2.3\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "::\u00e91.2.3\u0661\u0662\u0663.\u0661.\u0661.\u0661"}
+{"text": ")2001:DB8:0:0:0:0:2:1AUDIT /ending \u2026a1b2", "want": ")2001:DB8:0:0:0:0:2:1AUDIT /ending \u2026a1b2"}
+{"text": ";", "want": ";"}
+{"text": "std::vectorkey ending \u2026ab12; next2001:db8::192.0.2.1", "want": "std::vectorkey ending \u2026; next2001:db8::192.0.2.1"}
+{"text": "a:b:c:d:e:f:a:b:c1.2.3.4.52001:db8::1.", "want": "a:b:c:d:e:f:a:b:c1.2.3.4.52001:db8::1."}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661 ending \u2026, 1.2.3.4.5", "want": "<address> ending \u2026, 1.2.3.4.5"}
+{"text": "v1.2.3.4, ending \u2026Zz9 :,999.999.999.999", "want": "v1.2.3.4 ending \u2026 :,<address>"}
+{"text": "\u00e9[0 ", "want": "\u00e9[0 "}
+{"text": "203.0.113.255.0\u00e9::", "want": "203.0.113.255.0\u00e9::"}
+{"text": "v1.2.3.4std::vectorfe80::1%eth0192.0.2.7:8082.\u0661\u0662\u0663.\u0661.\u0661.\u0661x", "want": "v1.2.3.4std::vectorfe80::1%eth0192.0.2.7:8082.\u0661\u0662\u0663.\u0661.\u0661.\u0661x"}
+{"text": "x\u00e9999.999.999.999..)1203.0.113.255.", "want": "x\u00e9999.999.999.999..)1203.0.113.255."}
+{"text": "1.2.3.4.5 , ending \u2026Zz9a:b:c:d:e:f:a:b192.0.2.7:808201", "want": "1.2.3.4.5  ending \u2026"}
+{"text": "::11.2.3.4_)::ffff:192.0.2.1\u00e9::.::1", "want": "::11.2.3.4_)::ffff:192.0.2.1\u00e9::.::1"}
+{"text": "/ ending \u20261.2.3.4_ ending \u2026203.0.113.255.", "want": "/ ending \u2026 ending \u2026"}
+{"text": "1.2.3.4_", "want": "1.2.3.4_"}
+{"text": "1.2.3 a:b:c:d:e:f:a:b:c::AUDIT .", "want": "1.2.3 a:b:c:d:e:f:a:b:c::AUDIT ."}
+{"text": "[_1.2.3.4192.0.2.7)ending \u2026a ba:b:c:d:e:f:a:b:cstd::vector", "want": "[_1.2.3.4192.0.2.7)ending \u2026a ba:b:c:d:e:f:a:b:cstd::vector"}
+{"text": "ff", "want": "ff"}
+{"text": "1.2.3.4_a:b:c:d:e:f:a:b:..", "want": "1.2.3.4_a:b:c:d:e:f:a:b:.."}
+{"text": "\u00e9::_1.2.3.41", "want": "\u00e9::_1.2.3.41"}
+{"text": "/, )2001:DB8:0:0:0:0:2:1.fe80::1%eth0", "want": "/, )2001:DB8:0:0:0:0:2:1.fe80::1%eth0"}
+{"text": "ending \u2026a b ::ffff:192.0.2.1192.0.2.709:05", "want": "ending \u2026a b ::ffff:192.0.2.1192.0.2.709:05"}
+{"text": "...1.2.3ending \u2026a b09:05", "want": "...1.2.3ending \u2026a b09:05"}
+{"text": "1.2.3.4_ff09:05", "want": "1.2.3.4_ff09:05"}
+{"text": ")::ffff:192.0.2.1192.0.2.7:8082", "want": ")::ffff:192.0.2.1192.0.2.7:8082"}
+{"text": " AUDIT ", "want": " AUDIT "}
+{"text": "192.0.2.72001:DB8:0:0:0:0:2:1::.", "want": "192.0.2.72001:DB8:0:0:0:0:2:1::."}
+{"text": "2001:db8::1 ::ffff:192.0.2.1from ::ffff:192.0.2.1 ", "want": "<address> ::ffff:192.0.2.1from <address> "}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "<address>"}
+{"text": "]", "want": "]"}
+{"text": "ff, ending \u2026Zz9ending \u2026a b)\u20261.2.3.4.51ff", "want": "ff ending \u2026 \u2026a b)\u20261.2.3.4.51ff"}
+{"text": "a:b:c:d:e:f:a:b:c  ending \u2026 192.0.2.7", "want": "a:b:c:d:e:f:a:b:c  ending \u2026 <address>"}
+{"text": "key ending \u2026ab12; next1.2.3.4_09:05std::vector", "want": "key ending \u2026; next1.2.3.4_09:05std::vector"}
+{"text": "\u00e9::192.0.2.7ending \u2026a1b2999.999.999.999::ffff:192.0.2.1", "want": "\u00e9::192.0.2.7ending \u2026a1b2999.999.999.999::ffff:192.0.2.1"}
+{"text": "09:052001:DB8:0:0:0:0:2:1::\u00e92001:db8::1, ending \u2026Zz9 , ", "want": "09:052001:DB8:0:0:0:0:2:1::\u00e92001:db8::1 ending \u2026 , "}
+{"text": "a:b:c:d:e:f:a:bstd::vector", "want": "a:b:c:d:e:f:a:bstd::vector"}
+{"text": "2001:db8::1/::ffff:192.0.2.1 ", "want": "<address>/<address> "}
+{"text": "v1.2.3.4::AUDIT from ip=", "want": "v1.2.3.4::AUDIT from ip="}
+{"text": ":dead::beef:x;AUDIT ;:", "want": ":dead::beef:x;AUDIT ;:"}
+{"text": "..", "want": ".."}
+{"text": "fe80::1%eth0", "want": "<address>%eth0"}
+{"text": "999.999.999.999 ", "want": "<address> "}
+{"text": "2001:DB8:0:0:0:0:2:1a:b:c:d:e:f:a:b::\u2026 ", "want": "2001:DB8:0:0:0:0:2:1a:b:c:d:e:f:a:b::\u2026 "}
+{"text": "\u00e9ip=1.2.3.4_ ending \u2026ending \u2026a1b2", "want": "\u00e9ip=1.2.3.4_ ending \u2026 \u2026a1b2"}
+{"text": "0", "want": "0"}
+{"text": "-ip=", "want": "-ip="}
+{"text": "\u00e9dead::beef2001:db8::11.2.3ff-", "want": "\u00e9dead::beef2001:db8::11.2.3ff-"}
+{"text": " ]from a:b:c:d:e:f:a:b:c", "want": " ]from a:b:c:d:e:f:a:b:c"}
+{"text": "\u00e9", "want": "\u00e9"}
+{"text": "\u00e9 ending \u2026_1.2.3.4, ending \u2026Zz9std::vector2001:db8::192.0.2.1\u00e9::ff", "want": "\u00e9 ending \u2026 ending \u2026"}
+{"text": ".from ::\u00e9 09:05a:b:c:d:e:f:a:b:c/192.0.2.7", "want": ".from ::\u00e9 09:05a:b:c:d:e:f:a:b:c/<address>"}
+{"text": "ff", "want": "ff"}
+{"text": ", ending \u2026Zz9a:b:c:d:e:f:a:b:c", "want": " ending \u2026"}
+{"text": "999.999.999.999, ", "want": "<address>, "}
+{"text": "/ff\u2026: [", "want": "/ff\u2026: ["}
+{"text": "\u20260", "want": "\u20260"}
+{"text": " ending \u2026:dead::beefkey ending \u2026ab12; nextv1.2.3.4,key ending \u2026ab12; next_1.2.3.4", "want": " ending \u2026 ending \u2026; nextv1.2.3.4,key ending \u2026; next_1.2.3.4"}
+{"text": "\u00e9::2001:db8::192.0.2.1\u00e9::,", "want": "\u00e9::2001:db8::192.0.2.1\u00e9::,"}
+{"text": "-14:30:00a:b:c:d:e:f:a:b", "want": "-14:30:00a:b:c:d:e:f:a:b"}
+{"text": "\u00e9::v1.2.3.4., ....09:05", "want": "\u00e9::v1.2.3.4., ....09:05"}
+{"text": "]2001:DB8:0:0:0:0:2:1\u00e9_1.2.3.4_1.2.3.4", "want": "]2001:DB8:0:0:0:0:2:1\u00e9_1.2.3.4_1.2.3.4"}
+{"text": "fe80::1%eth02001:db8::192.0.2.1 dead::beef", "want": "<address>%eth02001:db8::192.0.2.1 <address>"}
+{"text": " key ending \u2026ab12; nexta:b:c:d:e:f:a:b, ending \u2026Zz9/(", "want": " key ending \u2026; nexta:b:c:d:e:f:a:b ending \u2026"}
+{"text": ".", "want": "."}
+{"text": "AUDIT 09:05\u00e9::1 ", "want": "AUDIT 09:05\u00e9::1 "}
+{"text": "_1.2.3.4", "want": "_1.2.3.4"}
+{"text": "\u00e9ip=::\u00e9203.0.113.255., ending \u2026Zz91.2.3.4_", "want": "\u00e9ip=::\u00e9203.0.113.255. ending \u2026"}
+{"text": "/14:30:00", "want": "/14:30:00"}
+{"text": "[)  key ending \u2026ab12; next\u00e9::x", "want": "[)  key ending \u2026; next\u00e9::x"}
+{"text": "(](", "want": "(]("}
+{"text": "..2001:db8::192.0.2.1", "want": "..2001:db8::192.0.2.1"}
+{"text": "from \u0661\u0662\u0663.\u0661.\u0661.\u06611\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.109:05dead::beef1.2.3.4.5", "want": "from \u0661\u0662\u0663.\u0661.\u0661.\u06611\u0661\u0662\u0663.\u0661.\u0661.\u06612001:db8::192.0.2.109:05dead::beef1.2.3.4.5"}
+{"text": "::1", "want": "<address>"}
+{"text": ", ", "want": ", "}
+{"text": ")\u0661\u0662\u0663.\u0661.\u0661.\u066109:05", "want": ")<address>:05"}
+{"text": ".999.999.999.999192.0.2.7:8082", "want": ".999.999.999.999192.0.2.7:8082"}
+{"text": "2001:db8::192.0.2.11.2.3.4_ending \u2026a1b22001:DB8:0:0:0:0:2:10", "want": "2001:db8::192.0.2.11.2.3.4_ending \u2026a1b22001:DB8:0:0:0:0:2:10"}
+{"text": "])ending \u2026a1b2999.999.999.999\u2026", "want": "])ending \u2026a1b2999.999.999.999\u2026"}
+{"text": "2001:db8::192.0.2.10a:b:c:d:e:f:a:b:c)1.2.3/0", "want": "2001:db8::192.0.2.10a:b:c:d:e:f:a:b:c)1.2.3/0"}
+{"text": "09:05x,;", "want": "09:05x,;"}
+{"text": "1.2.3.4.5std::vector", "want": "1.2.3.4.5std::vector"}
+{"text": "114:30:00192.0.2.72001:DB8:0:0:0:0:2:11.2.3.4_192.0.2.7:8082", "want": "114:30:00192.0.2.72001:DB8:0:0:0:0:2:11.2.3.4_192.0.2.7:8082"}
+{"text": "1.2.3.4_ 999.999.999.999:::ffff:192.0.2.1014:30:00", "want": "1.2.3.4_ <address>:::ffff:192.0.2.1014:30:00"}
+{"text": "ending \u2026a1b2192.0.2.71999.999.999.999", "want": "ending \u2026a1b2192.0.2.71999.999.999.999"}
+{"text": "::::ffff:192.0.2.1, ending \u2026Zz92001:db8::1", "want": "::::ffff:192.0.2.1 ending \u2026"}
+{"text": "ff ", "want": "ff "}
+{"text": "\u2026ending \u2026a1b2::std::vector), (, ending \u2026Zz9", "want": "\u2026ending \u2026a1b2::std::vector), ( ending \u2026"}
+{"text": " ending \u2026::11.2.3.4_key ending \u2026ab12; next ending \u2026::\u00e91.2.3.4_ ", "want": " ending \u2026 ending \u2026; next ending \u2026 "}
+{"text": "999.999.999.999, ending \u2026Zz9/", "want": "<address> ending \u2026"}
+{"text": "999.999.999.999]0AUDIT ::1::ffff:192.0.2.11(", "want": "<address>]0AUDIT ::1::ffff:192.0.2.11("}
+{"text": "/", "want": "/"}
+{"text": "fe80::1%eth01.2.3.4_", "want": "<address>%eth01.2.3.4_"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661-key ending \u2026ab12; next", "want": "<address>-key ending \u2026; next"}
+{"text": "1.2.3.4_1.2.3.4.5999.999.999.999.:::ffff:192.0.2.1(", "want": "1.2.3.4_1.2.3.4.5999.999.999.999.:::ffff:192.0.2.1("}
+{"text": "1.2.3.4.5v1.2.3.4, ::1", "want": "1.2.3.4.5v1.2.3.4, <address>"}
+{"text": ",a:b:c:d:e:f:a:b", "want": ",<address>"}
+{"text": "203.0.113.255...dead::beef", "want": "203.0.113.255...dead::beef"}
+{"text": "key ending \u2026ab12; next", "want": "key ending \u2026; next"}
+{"text": "0std::vector::..::ffff:192.0.2.1, ", "want": "0std::vector::..::ffff:192.0.2.1, "}
+{"text": "::\u00e9::std::vector999.999.999.999", "want": "::\u00e9::std::vector999.999.999.999"}
+{"text": " ending \u2026::ffff:192.0.2.1 ending \u2026\u00e9::\u00e9\u00e9 ending \u2026_1.2.3.4", "want": " ending \u2026 ending \u2026 ending \u2026"}
+{"text": ".., ending \u2026Zz9a:b:c:d:e:f:a:b(::\u00e9 ending \u2026", "want": ".. ending \u2026 ending \u2026"}
+{"text": "\u00e9, 1.2.3.4.5, ending \u2026Zz9-]AUDIT .", "want": "\u00e9, 1.2.3.4.5 ending \u2026 ."}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661192.0.2.7:8082", "want": "\u0661\u0662\u0663.\u0661.\u0661.\u0661192.0.2.7:8082"}
+{"text": "1.2.3a:b:c:d:e:f:a:b:cAUDIT ;1", "want": "1.2.3a:b:c:d:e:f:a:b:cAUDIT ;1"}
+{"text": "ending \u2026a1b2ip=-", "want": "ending \u2026a1b2ip=-"}
+{"text": ", ending \u2026Zz9a:b:c:d:e:f:a:bstd::vector1.2.3.4.5", "want": " ending \u2026"}
+{"text": "]a:b:c:d:e:f:a:b:c,_1.2.3.4ending \u2026a b::1::ffff:192.0.2.1::ffff:192.0.2.1", "want": "]a:b:c:d:e:f:a:b:c,_1.2.3.4ending \u2026a b::1::ffff:192.0.2.1::ffff:192.0.2.1"}
+{"text": "\u2026..\u00e9::ending \u2026a1b2, 2001:DB8:0:0:0:0:2:1x", "want": "\u2026..\u00e9::ending \u2026a1b2, 2001:DB8:0:0:0:0:2:1x"}
+{"text": "\u00e9ip=203.0.113.255.x,/ending \u2026a1b2", "want": "\u00e9ip=203.0.113.255.x,/ending \u2026a1b2"}
+{"text": "14:30:00::\u00e9", "want": "14:30:00::\u00e9"}
+{"text": ",  (a:b:c:d:e:f:a:b/", "want": ",  (<address>/"}
+{"text": ", ending \u2026Zz92001:DB8:0:0:0:0:2:1x", "want": " ending \u2026"}
+{"text": "14:30:0011.2.314:30:00:;/", "want": "14:30:0011.2.314:30:00:;/"}
+{"text": "\u00e9 999.999.999.999AUDIT a:b:c:d:e:f:a:b:c", "want": "\u00e9 999.999.999.999AUDIT a:b:c:d:e:f:a:b:c"}
+{"text": " ending \u20261.2.3.4.5\u2026ending \u2026a b/0", "want": " ending \u2026 \u2026a b/0"}
+{"text": "\u20261.2.3", "want": "\u20261.2.3"}
+{"text": "14:30:00", "want": "14:30:00"}
+{"text": "[;2001:db8::192.0.2.1;", "want": "[;<address>;"}
+{"text": "\u00e9::\u0661\u0662\u0663.\u0661.\u0661.\u0661[2001:db8::192.0.2.1fe80::1%eth0", "want": "\u00e9::\u0661\u0662\u0663.\u0661.\u0661.\u0661[2001:db8::192.0.2.1fe80::1%eth0"}
+{"text": "14:30:00::1[1.2.32001:db8::192.0.2.1", "want": "<address>[1.2.32001:db8::192.0.2.1"}
+{"text": "key ending \u2026ab12; next.ending \u2026a1b201.2.3fe80::1%eth0\u00e9x", "want": "key ending \u2026; next.ending \u2026a1b201.2.3fe80::1%eth0\u00e9x"}
+{"text": "2001:db8::192.0.2.1, _1.2.3.42001:DB8:0:0:0:0:2:1", "want": "<address>, _1.2.3.42001:DB8:0:0:0:0:2:1"}
+{"text": "14:30:00:999.999.999.999", "want": "14:30:00:999.999.999.999"}
+{"text": "::1a:b:c:d:e:f:a:b:c192.0.2.7:8082 ( _1.2.3.4::ffff:192.0.2.1", "want": "::1a:b:c:d:e:f:a:b:c192.0.2.7:8082 ( _1.2.3.4::ffff:192.0.2.1"}
+{"text": "192.0.2.7:8082x09:05,999.999.999.99909:05203.0.113.255.from ", "want": "<address>:8082x09:05,999.999.999.99909:05203.0.113.255.from "}
+{"text": "]203.0.113.255.1", "want": "]203.0.113.255.1"}
+{"text": "ip=::  ", "want": "ip=<address>  "}
+{"text": "09:05from  ending \u2026a:b:c:d:e:f:a:b::\u00e9", "want": "09:05from  ending \u2026"}
+{"text": "v1.2.3.4..v1.2.3.42001:db8::192.0.2.1", "want": "v1.2.3.4..v1.2.3.42001:db8::192.0.2.1"}
+{"text": ";std::vector, ending \u2026Zz914:30:00192.0.2.7:..a:b:c:d:e:f:a:b:c", "want": ";std::vector ending \u2026"}
+{"text": "2001:db8::12001:db8::1.x999.999.999.999203.0.113.255. ", "want": "2001:db8::12001:db8::1.x999.999.999.999203.0.113.255. "}
+{"text": "\u00e9from  ff:, [\u00e9::", "want": "\u00e9from  ff:, [\u00e9::"}
+{"text": "ff999.999.999.999::ffff:192.0.2.1::1", "want": "ff999.999.999.999::ffff:192.0.2.1::1"}
+{"text": "1.2.3.4.5;ff\u0661\u0662\u0663.\u0661.\u0661.\u0661-ending \u2026a b,::\u00e9", "want": "1.2.3.4.5;ff\u0661\u0662\u0663.\u0661.\u0661.\u0661-ending \u2026a b,::\u00e9"}
+{"text": "14:30:00", "want": "14:30:00"}
+{"text": "key ending \u2026ab12; next", "want": "key ending \u2026; next"}
+{"text": "AUDIT [", "want": "AUDIT ["}
+{"text": "203.0.113.255.\u2026;..1(", "want": "203.0.113.255.\u2026;..1("}
+{"text": "key ending \u2026ab12; next::\u00e9std::vector(  ..key ending \u2026ab12; next", "want": "key ending \u2026; next::\u00e9std::vector(  ..key ending \u2026; next"}
+{"text": "[1.2.3.4_", "want": "[1.2.3.4_"}
+{"text": "999.999.999.999]\u2026", "want": "<address>]\u2026"}
+{"text": "1]1v1.2.3.4a:b:c:d:e:f:a:bff", "want": "1]1v1.2.3.4a:b:c:d:e:f:a:bff"}
+{"text": " ,AUDIT  ending \u2026a b", "want": " ,AUDIT  ending \u2026 b"}
+{"text": "\u00e9::[::1.2.3.4_::\u00e9", "want": "\u00e9::[::1.2.3.4_::\u00e9"}
+{"text": "2001:db8::1, ending \u2026Zz9ip=1.2.32001:db8::1\u00e9::./", "want": "<address> ending \u2026"}
+{"text": "2001:DB8:0:0:0:0:2:1(\u2026203.0.113.255.( /", "want": "<address>(\u2026203.0.113.255.( /"}
+{"text": ",999.999.999.999\u0661\u0662\u0663.\u0661.\u0661.\u0661\u00e9::key ending \u2026ab12; next1", "want": ",999.999.999.999\u0661\u0662\u0663.\u0661.\u0661.\u0661\u00e9::key ending \u2026; next1"}
+{"text": "/::ffff:192.0.2.11.2.3.4.5", "want": "/::ffff:192.0.2.11.2.3.4.5"}
+{"text": "01.2.3.4_192.0.2.7\u00e9::v1.2.3.4", "want": "01.2.3.4_192.0.2.7\u00e9::v1.2.3.4"}
+{"text": "::192.0.2.7)", "want": "<address>)"}
+{"text": "::1_1.2.3.4203.0.113.255.", "want": "::1_1.2.3.4203.0.113.255."}
+{"text": "\u2026_1.2.3.4v1.2.3.4/\u00e909:05key ending \u2026ab12; next192.0.2.7:8082", "want": "\u2026_1.2.3.4v1.2.3.4/\u00e909:05key ending \u2026; next192.0.2.7:8082"}
+{"text": "_1.2.3.414:30:00", "want": "_1.2.3.414:30:00"}
+{"text": ", ending \u2026Zz909:05, ending \u2026Zz9 key ending \u2026ab12; next0", "want": " ending \u2026 ending \u2026 key ending \u2026; next0"}
+{"text": "key ending \u2026ab12; next::ffff:192.0.2.1", "want": "key ending \u2026; next::ffff:192.0.2.1"}
+{"text": "]", "want": "]"}
+{"text": "ending \u2026a1b2]", "want": "ending \u2026a1b2]"}
+{"text": " ending \u2026key ending \u2026ab12; next\u0661\u0662\u0663.\u0661.\u0661.\u0661192.0.2.7:8082\u00e9::14:30:00::ffff:192.0.2.1key ending \u2026ab12; next", "want": " ending \u2026 ending \u2026; next\u0661\u0662\u0663.\u0661.\u0661.\u0661192.0.2.7:8082\u00e9::14:30:00::ffff:192.0.2.1key ending \u2026; next"}
+{"text": "ff\u00e9::", "want": "ff\u00e9::"}
+{"text": "\u00e9192.0.2.7fe80::1%eth0;:, ending \u2026Zz9", "want": "\u00e9192.0.2.7fe80::1%eth0;: ending \u2026"}
+{"text": ";::ffff:192.0.2.1 999.999.999.999-", "want": ";<address> <address>-"}
+{"text": "\u00e9:: 1::ffff:192.0.2.1 x,\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "\u00e9:: <address> x,<address>"}
+{"text": "fe80::1%eth0\u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "<address>%eth0\u0661\u0662\u0663.\u0661.\u0661.\u0661"}
+{"text": "-..999.999.999.999", "want": "-..999.999.999.999"}
+{"text": ", ending \u2026Zz92001:DB8:0:0:0:0:2:1\u00e9:::ffff:192.0.2.1", "want": " ending \u2026"}
+{"text": "/dead::beef999.999.999.999::ffff:192.0.2.1::", "want": "/dead::beef999.999.999.999::ffff:192.0.2.1::"}
+{"text": "/dead::beef[)", "want": "/<address>[)"}
+{"text": "1.2.3_1.2.3.42001:DB8:0:0:0:0:2:1::\u00e9, ::1];", "want": "1.2.3_1.2.3.42001:DB8:0:0:0:0:2:1::\u00e9, <address>];"}
+{"text": "192.0.2.7:8082..192.0.2.7/1.2.3", "want": "<address>:8082..192.0.2.7/1.2.3"}
+{"text": "\u00e9]1.2.3", "want": "\u00e9]1.2.3"}
+{"text": "2001:db8::1from :192.0.2.7", "want": "2001:db8::1from :192.0.2.7"}
+{"text": "09:05192.0.2.7ending \u2026a bxdead::beef.., ", "want": "09:05192.0.2.7ending \u2026a bxdead::beef.., "}
+{"text": "key ending \u2026ab12; next:\u00e9::2001:db8::1AUDIT ", "want": "key ending \u2026; next:\u00e9::2001:db8::1AUDIT "}
+{"text": "from std::vector1.2.3.4.5\u00e9192.0.2.7:80822001:db8::1 14:30:00", "want": "from std::vector1.2.3.4.5\u00e9192.0.2.7:80822001:db8::1 14:30:00"}
+{"text": "192.0.2.7(2001:db8::1", "want": "<address>(<address>"}
+{"text": "\u2026", "want": "\u2026"}
+{"text": "\u0661\u0662\u0663.\u0661.\u0661.\u0661, ending \u2026Zz9)_1.2.3.4key ending \u2026ab12; next\u2026ending \u2026a b", "want": "<address> ending \u2026 ending \u2026; next\u2026ending \u2026a b"}
+{"text": "a:b:c:d:e:f:a:b\u2026", "want": "<address>\u2026"}
+{"text": ".., ending \u2026Zz9::11.2.3.4_", "want": ".. ending \u2026"}
+{"text": "::\u00e9-", "want": "::\u00e9-"}
+{"text": "..09:05/, ending \u2026Zz92001:DB8:0:0:0:0:2:1", "want": "..09:05/ ending \u2026"}
+{"text": "key ending \u2026ab12; nextdead::beef", "want": "key ending \u2026; nextdead::beef"}
+{"text": "192.0.2.7192.0.2.7  ending \u20260ip=", "want": "192.0.2.7192.0.2.7  ending \u2026"}
+{"text": " ending \u2026a b..ff999.999.999.999", "want": " ending \u2026 b..ff999.999.999.999"}
+{"text": "::1dead::beef:fe80::1%eth0;1.2.3ff_1.2.3.4", "want": "::1dead::beef:fe80::1%eth0;1.2.3ff_1.2.3.4"}
+{"text": "1.2.3.4.5from 1.2.3.4_2001:db8::11.2.3.4_key ending \u2026ab12; next/", "want": "1.2.3.4.5from 1.2.3.4_2001:db8::11.2.3.4_key ending \u2026; next/"}
+{"text": " / [", "want": " / ["}
+{"text": ", 2001:db8::1]", "want": ", <address>]"}
+{"text": "a:b:c:d:e:f:a:b:c2001:db8::1:x", "want": "a:b:c:d:e:f:a:b:c2001:db8::1:x"}
+{"text": "1.2.3.4.500from 14:30:00ff", "want": "1.2.3.4.500from 14:30:00ff"}
+{"text": "from ending \u2026a b1.2.3.4.5;09:05from  ", "want": "from ending \u2026 b1.2.3.4.5;09:05from  "}
+{"text": " \u00e9::11.2.3.4_", "want": " \u00e9::11.2.3.4_"}
+{"text": "v1.2.3.41.2.3", "want": "v1.2.3.41.2.3"}
+{"text": "x \u0661\u0662\u0663.\u0661.\u0661.\u0661", "want": "x <address>"}
+{"text": "192.0.2.7:8082ending \u2026a b._1.2.3.4;", "want": "<address>:8082ending \u2026a b._1.2.3.4;"}
+{"log": {"service": "trader", "exists": true, "entries": [{"message": "from 192.0.2.7", "level": "INFO"}, {"\u00e9": 1}, {"message": null}, {"message": ""}]}, "want_log": "{\"service\": \"trader\", \"exists\": true, \"entries\": [{\"message\": \"from <address>\", \"level\": \"INFO\"}, {\"\u00e9\": 1, \"message\": \"\"}, {\"message\": \"\"}, {\"message\": \"\"}]}"}
+{"log": {"exists": false}, "want_log": "{\"exists\": false, \"entries\": []}"}
