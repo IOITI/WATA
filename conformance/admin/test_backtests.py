@@ -311,6 +311,29 @@ def test_every_page_of_the_runs_made(bench, really):
     runs.same_folder(bench, "configurations")
 
 
+def test_what_other_pages_read_of_the_runs(bench, really):
+    """What each configuration made on each kind of day, on the Market days' pages; the runner's answers, which the Disk page cleans."""
+    runs.kinds_known(bench)
+    for page in ("", "?by=gap", "?by=before", f"/days/{WEEK}", f"/days/{WEEK}?every=true", f"/days/{LAST}?every=true&real=false", "/calibration", "/today"):
+        runs.page_of_its_own(bench, f"{MARKET_DAYS}{page}")
+    shown = bench.python.ask("GET", f"{MARKET_DAYS}/days/{WEEK}?every=true").text
+    assert any(run in shown for run in bench.python.own.values()), shown[:2000]
+
+    def answers() -> list[tuple]:
+        found = []
+        for side in bench.sides:
+            item = next(one for one in side.ask("GET", "/api/system/disk/cleanups").json()["items"] if one["id"] == "signal_cache")
+            found.append((list(item), item["files"], bool(item["bytes"]), item["available"], item["why_not"]))
+        return found
+
+    before = answers()
+    assert before[0] == before[1] and bool(before[0][1]) == runs.runs_scripts(), before
+    done = [side.ask("POST", "/api/system/disk/cleanups/signal_cache") for side in bench.sides]
+    assert done[0].status_code == done[1].status_code and list(done[0].json()) == list(done[1].json()), [one.text for one in done]
+    after = answers()
+    assert after[0] == after[1] and not after[0][1], after
+
+
 def test_what_is_made_again(bench, told, really):
     """A run made with older code, whose days nobody recorded: made again, and folded under the new one."""
     answer = bench.post(f"{RUNS}/remake", {"runs": [told["fixed"], told["raised"]]}, status=202, own=TIMES).json()
@@ -344,26 +367,3 @@ def test_one_that_waits_is_stopped(bench, told, really):
         for name in names[:2]:
             side.ask("POST", f"{RUNS}/<{name}>/cancel")  # refused of one that is over
     bench.ask("POST", f"{RUNS}/<stopped>/cancel")
-
-
-def test_what_other_pages_read_of_the_runs(bench, really):
-    """What each configuration made on each kind of day, on the Market days' pages; the runner's answers, which the Disk page cleans."""
-    runs.kinds_known(bench)
-    for page in ("", "?by=gap", "?by=before", f"/days/{WEEK}", f"/days/{WEEK}?every=true", f"/days/{LAST}?every=true&real=false", "/calibration", "/today"):
-        runs.page_of_its_own(bench, f"{MARKET_DAYS}{page}")
-    shown = bench.python.ask("GET", f"{MARKET_DAYS}/days/{WEEK}?every=true").text
-    assert any(run in shown for run in bench.python.own.values()), shown[:2000]
-
-    def answers() -> list[tuple]:
-        found = []
-        for side in bench.sides:
-            item = next(one for one in side.ask("GET", "/api/system/disk/cleanups").json()["items"] if one["id"] == "signal_cache")
-            found.append((list(item), item["files"], bool(item["bytes"]), item["available"], item["why_not"]))
-        return found
-
-    before = answers()
-    assert before[0] == before[1] and bool(before[0][1]) == runs.runs_scripts(), before
-    done = [side.ask("POST", "/api/system/disk/cleanups/signal_cache") for side in bench.sides]
-    assert done[0].status_code == done[1].status_code and list(done[0].json()) == list(done[1].json()), [one.text for one in done]
-    after = answers()
-    assert after[0] == after[1] and not after[0][1], after
