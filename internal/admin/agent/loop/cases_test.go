@@ -163,3 +163,16 @@ func TestACallThatFailedKeepsNoPicture(t *testing.T) {
 		t.Error(meta.List("pictures"), err)
 	}
 }
+
+// A page that stopped reading holds nobody up, and is told to read the conversation again.
+func TestAPageThatStoppedReadingIsToldToReadAgain(t *testing.T) {
+	var hub Hub
+	events, stop := hub.Follow("c")
+	defer stop()
+	for range streamQueue + 1 {
+		hub.Send("c", pyjson.Obj("type", "delta"))
+	}
+	if len(events) != 1 || (<-events).Get("type") != "changed" {
+		t.Fatal(len(events))
+	}
+}
