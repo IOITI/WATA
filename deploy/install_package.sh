@@ -194,7 +194,7 @@ cat << 'EOF' > /usr/local/bin/watadeploy
 #!/bin/bash
 set -euo pipefail
 # watadeploy status | plan | apply [--services a,b] [--force] | rollback [container...] | runtime [container go|python]
-#            | full | check-config | prune
+#            | runtime backtests go|python|both | full | check-config | prune
 APP_BASE="/app/wata"
 VERSION_DIR="$APP_BASE/$(cat "$APP_BASE/VERSION")"
 cd "$VERSION_DIR"

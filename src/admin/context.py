@@ -165,6 +165,8 @@ class AdminContext:
     edge_watch: Any = None
     # What kind of day each session of the index was, and how the backtests did on each (src/admin/market_days_service.py).
     market_days: Any = None
+    # Each run and each study made again by the Go beside the Python (src/admin/go_beside.py).
+    go_beside: Any = None
     # The prices fetched from Dukascopy, read as files for the Data pages (src/admin/data.py).
     history: Any = None
     # The live prices of the Capital.com feed, for the charts that follow them (src/admin/live_prices.py).
@@ -346,7 +348,7 @@ def build_context(config_manager) -> AdminContext:
     from src.admin.backtests import BacktestService
     from src.admin.config_editor import ConfigEditor
     from src.admin.data import PriceHistory
-    from src.admin.downloads import HistoryDownloads, config_hours
+    from src.admin.downloads import HistoryDownloads, config_hours, may_be_trading
     from src.admin.live_prices import LivePrices, rabbitmq_source
     from src.admin.mcp_server.calls import CallLog
     from src.admin.mcp_server.pause import McpPause
@@ -362,6 +364,7 @@ def build_context(config_manager) -> AdminContext:
     from src.admin.ta_rules import RuleStore
     from src.admin.saxo import AdminSaxo
     from src.admin.script_details import ScriptDetails
+    from src.admin.go_beside import BOTH, GoBeside, language, launcher
     from src.admin.script_origins import ScriptOrigins
     from src.admin.services import WataServices
     from src.admin.ta_scripts import ScriptStore
@@ -379,6 +382,8 @@ def build_context(config_manager) -> AdminContext:
         legacy_state=os.path.join(settings.backtests_path, "_fetch"),
     )
     ta_scripts = ScriptStore(settings.ta_path)
+    # The language the backtests and the studies are made in (WATA_RUNTIME_BACKTESTS): Python unless it says otherwise.
+    made_in = language()
     backtests = BacktestService(
         root=settings.backtests_path,
         prices_root=settings.price_history_path,
@@ -389,6 +394,7 @@ def build_context(config_manager) -> AdminContext:
         max_queued=settings.backtests_max_queued,
         max_period_days=settings.backtests_max_period_days,
         signal_cache_bytes=settings.backtests_signal_cache_mb * 1024 * 1024,
+        launcher=launcher(made_in),
     )
 
     postgres_config = config_manager.get_config_value("postgresql", {})
@@ -436,7 +442,7 @@ def build_context(config_manager) -> AdminContext:
         # The runner's answers the backtests keep: a study and a run of the same days share them.
         signal_cache=os.path.join(settings.backtests_path, SIGNAL_CACHE_FOLDER),
         memory_mb=settings.mcp_limits.study_memory_mb, timeout_seconds=settings.mcp_limits.study_timeout_seconds,
-        minutes_per_hour=settings.mcp_limits.study_minutes_per_hour,
+        minutes_per_hour=settings.mcp_limits.study_minutes_per_hour, launcher=launcher(made_in),
     )
 
     ctx = AdminContext(
@@ -537,6 +543,12 @@ def build_context(config_manager) -> AdminContext:
     )
     # A run's days get their shape, size and gap from here as it starts: the run types nothing itself.
     backtests.provide_day_kinds(ctx.market_days.kinds_between, ctx.market_days.typing_digest)
+
+    if made_in == BOTH:
+        ctx.go_beside = GoBeside(
+            backtests=backtests, studies=studies,
+            closed=lambda: not may_be_trading(config_hours(settings.config_path), time.time()),
+        )
 
     ctx.disk_cleanups = DiskCleanups(disk=ctx.disk, release=ctx.release, backtests=backtests, studies=studies)
     # The live trades and the rules' paper trades judged against their reference; its guard pauses entries through
