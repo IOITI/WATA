@@ -1,0 +1,60 @@
+{"names": ["web_server", "web_server", "admin", "trader"], "want": ["web_server", "trader", "admin"]}
+{"names": ["capital_feed", "trader", "admin", "telegram", "position_monitor", "trader", "web_server"], "want": ["web_server", "telegram", "capital_feed", "position_monitor", "trader", "admin"]}
+{"names": ["capital_feed", "trader", ""], "error": "ValueError: Not WATA services: "}
+{"names": ["price_recorder", "admin", "telegram", "price_recorder", "watchlist_manager", "trader", "ta_engine", "postgres"], "error": "ValueError: Not WATA services: postgres"}
+{"names": ["watchlist_manager", "admin", "scheduler", "scheduler"], "want": ["watchlist_manager", "scheduler", "admin"]}
+{"names": ["price_recorder", "price_recorder", "position_monitor", "web_server"], "want": ["web_server", "price_recorder", "position_monitor"]}
+{"names": ["trader"], "want": ["trader"]}
+{"names": ["watchlist_manager", "capital_feed", "price_recorder", "web_server", "web_server"], "want": ["web_server", "watchlist_manager", "price_recorder", "capital_feed"]}
+{"names": ["capital_feed", "price_recorder"], "want": ["price_recorder", "capital_feed"]}
+{"names": ["scheduler", "watchlist_manager", "price_recorder", "ta_engine", "admin"], "want": ["watchlist_manager", "price_recorder", "ta_engine", "scheduler", "admin"]}
+{"names": ["capital_feed"], "want": ["capital_feed"]}
+{"names": ["capital_feed", "price_recorder", "ta_engine"], "want": ["price_recorder", "capital_feed", "ta_engine"]}
+{"names": ["admin", "telegram", "admin1", "postgres"], "error": "ValueError: Not WATA services: admin1, postgres"}
+{"names": ["admin"], "want": ["admin"]}
+{"names": ["ta_engine", "price_recorder", "web_server", "admin", "capital_feed"], "want": ["web_server", "price_recorder", "capital_feed", "ta_engine", "admin"]}
+{"names": ["trader", "capital_feed", "price_recorder"], "want": ["price_recorder", "capital_feed", "trader"]}
+{"names": ["ta_engine", "price_recorder", "scheduler", "capital_feed", "ta_engine", "price_recorder", "trader"], "want": ["price_recorder", "capital_feed", "ta_engine", "scheduler", "trader"]}
+{"names": ["position_monitor", "capital_feed", "capital_feed", "trader", "telegram", "scheduler"], "want": ["telegram", "capital_feed", "scheduler", "position_monitor", "trader"]}
+{"names": ["trader", "scheduler", "ta_engine", "capital_feed", "price_recorder", "telegram"], "want": ["telegram", "price_recorder", "capital_feed", "ta_engine", "scheduler", "trader"]}
+{"names": ["ta_engine", "capital_feed", "watchlist_manager", "admin", "ta_engine"], "want": ["watchlist_manager", "capital_feed", "ta_engine", "admin"]}
+{"names": ["web_server", "ta_engine", "position_monitor", "capital_feed", "position_monitor"], "want": ["web_server", "capital_feed", "ta_engine", "position_monitor"]}
+{"names": ["position_monitor", "price_recorder"], "want": ["price_recorder", "position_monitor"]}
+{"names": ["watchlist_manager", "admin", "admin"], "want": ["watchlist_manager", "admin"]}
+{"names": ["ta_engine"], "want": ["ta_engine"]}
+{"names": ["position_monitor", "capital_feed", "admin", "scheduler", "admin", "price_recorder"], "want": ["price_recorder", "capital_feed", "scheduler", "position_monitor", "admin"]}
+{"names": ["trader", "capital_feed"], "want": ["capital_feed", "trader"]}
+{"names": ["telegram", "scheduler", "trader", "telegram", "telegram", "web_server", "web_server"], "want": ["web_server", "telegram", "scheduler", "trader"]}
+{"names": ["capital_feed", "web_server", "ta_engine"], "want": ["web_server", "capital_feed", "ta_engine"]}
+{"names": ["watchlist_manager", "web_server", "watchlist_manager", "scheduler", "capital_feed"], "want": ["web_server", "watchlist_manager", "capital_feed", "scheduler"]}
+{"names": ["web_server", "capital_feed", "trader", "price_recorder", "admin", "trader", "scheduler", "admin1", "admin1", "admin1"], "error": "ValueError: Not WATA services: admin1"}
+{"names": ["ta_engine", "watchlist_manager", "price_recorder", "watchlist_manager"], "want": ["watchlist_manager", "price_recorder", "ta_engine"]}
+{"names": [], "want": []}
+{"names": [], "want": []}
+{"names": [], "want": []}
+{"names": ["admin", "scheduler", "price_recorder", "trader", "admin", "admin1", "Trader", ""], "error": "ValueError: Not WATA services: , Trader, admin1"}
+{"names": [], "want": []}
+{"names": ["scheduler", "ta_engine", "telegram"], "want": ["telegram", "ta_engine", "scheduler"]}
+{"names": ["trader", "trader", "web_server", "price_recorder", "capital_feed", "web_server"], "want": ["web_server", "price_recorder", "capital_feed", "trader"]}
+{"names": ["admin", "capital_feed", "scheduler", "price_recorder", "web_server"], "want": ["web_server", "price_recorder", "capital_feed", "scheduler", "admin"]}
+{"names": ["telegram", "ta_engine"], "want": ["telegram", "ta_engine"]}
+{"names": ["admin", "watchlist_manager", "web_server", "watchlist_manager"], "want": ["web_server", "watchlist_manager", "admin"]}
+{"names": ["ta_engine", "price_recorder", "ta_engine", "watchlist_manager", "ta_engine", "position_monitor"], "want": ["watchlist_manager", "price_recorder", "ta_engine", "position_monitor"]}
+{"names": ["ta_engine", "ta_engine", "watchlist_manager", "price_recorder", "scheduler", "trader", "trader"], "want": ["watchlist_manager", "price_recorder", "ta_engine", "scheduler", "trader"]}
+{"names": [], "want": []}
+{"names": [], "want": []}
+{"names": ["price_recorder", "telegram", "web_server"], "want": ["web_server", "telegram", "price_recorder"]}
+{"names": ["trader", "position_monitor", "web_server", "capital_feed", "ta_engine"], "want": ["web_server", "capital_feed", "ta_engine", "position_monitor", "trader"]}
+{"names": ["scheduler", "scheduler", "position_monitor", "capital_feed", "watchlist_manager", "Trader"], "error": "ValueError: Not WATA services: Trader"}
+{"names": ["ta_engine", "watchlist_manager", "watchlist_manager", "position_monitor", "watchlist_manager", ""], "error": "ValueError: Not WATA services: "}
+{"names": ["capital_feed", "trader"], "want": ["capital_feed", "trader"]}
+{"names": ["scheduler"], "want": ["scheduler"]}
+{"names": ["ta_engine", "admin", "scheduler", "capital_feed"], "want": ["capital_feed", "ta_engine", "scheduler", "admin"]}
+{"names": ["trader", "watchlist_manager", "trader", "watchlist_manager"], "want": ["watchlist_manager", "trader"]}
+{"names": ["scheduler", "price_recorder"], "want": ["price_recorder", "scheduler"]}
+{"names": ["admin", "web_server", "admin", "watchlist_manager", "trader"], "want": ["web_server", "watchlist_manager", "trader", "admin"]}
+{"names": ["admin", "web_server", "trader", "ta_engine", "position_monitor", "scheduler"], "want": ["web_server", "ta_engine", "scheduler", "position_monitor", "trader", "admin"]}
+{"names": ["scheduler"], "want": ["scheduler"]}
+{"names": ["position_monitor", "capital_feed", "ta_engine", "web_server", "ta_engine"], "want": ["web_server", "capital_feed", "ta_engine", "position_monitor"]}
+{"names": ["ta_engine", "telegram", "watchlist_manager", "ta_engine", "price_recorder", "postgres", "admin1"], "error": "ValueError: Not WATA services: admin1, postgres"}
+{"names": ["capital_feed", "capital_feed", "trader"], "want": ["capital_feed", "trader"]}

@@ -27,6 +27,8 @@ import (
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/releases"
+	"github.com/IOITI/wata/internal/admin/restarts"
 	"github.com/IOITI/wata/internal/admin/services"
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
@@ -86,6 +88,8 @@ type console struct {
 	nightly        *nightly.Backtests
 	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	guards         *restarts.Guards  // what holds a restart back, and a deploy
+	releases       *releases.Releases
 	library        *luxalgo.Pages
 
 	parts []routed
@@ -151,6 +155,8 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.storage()
+	one.restarting()
+	one.releasing()
 	one.researchFiles()
 	one.acting()
 	one.configuration()

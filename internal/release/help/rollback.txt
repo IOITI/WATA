@@ -1,0 +1,8 @@
+usage: watadeploy rollback [-h] [--force] [containers ...]
+
+positional arguments:
+  containers
+
+options:
+  -h, --help  show this help message and exit
+  --force
