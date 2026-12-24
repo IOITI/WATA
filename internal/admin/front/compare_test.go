@@ -49,6 +49,50 @@ func TestAFaultInTheComparingCostsOneComparison(t *testing.T) {
 	})
 }
 
+// steady is a Go console that answers one thing.
+type steady struct{ says string }
+
+func (s steady) Caller(r *http.Request) string                 { return remoteOf(r) }
+func (s steady) Follow(context.Context)                        {}
+func (s steady) Close()                                        {}
+func (s steady) Answer(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, s.says) }
+
+// A difference is said once the Python says its answer again: not when it moves, nor when it answers no more.
+func TestADifferenceIsConfirmedByThePython(t *testing.T) {
+	for name, c := range map[string]struct {
+		then                     []string // what the Python answers next, "" for a refusal
+		same, different, dropped int64
+	}{
+		"said again":           {[]string{`{"signals": 1}`, `{"signals": 1}`}, 0, 1, 0},
+		"the Go was only late": {[]string{`{"signals": 2}`}, 1, 0, 0},
+		"it moves":             {[]string{`{"signals": 3}`, `{"signals": 4}`}, 0, 0, 1},
+		"refused since":        {[]string{""}, 0, 0, 1},
+		"refused at the end":   {[]string{`{"signals": 1}`, ""}, 0, 0, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			asks := 0
+			python := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				says := c.then[asks]
+				if asks++; says == "" {
+					w.WriteHeader(http.StatusServiceUnavailable)
+				}
+				_, _ = io.WriteString(w, says)
+			}))
+			defer python.Close()
+			made := &comparing{look: steady{`{"signals": 2}`}, queue: make(chan asked, waiting), log: slog.New(slog.DiscardHandler)}
+			made.found = openFindings(t.TempDir(), time.Now, made.log)
+			made.line(read{path: "/api/journal"}, httptest.NewRequest(http.MethodGet, "/api/journal", nil), answered(`{"signals": 1}`))
+			made.compare(t.Context(), python.Listener.Addr().String(), <-made.queue)
+			if of := made.found.reads["/api/journal"]; of == nil || of.same != c.same || of.different != c.different || of.dropped != c.dropped {
+				t.Errorf("%+v", of)
+			}
+			if int64(len(made.found.parted)) != c.different || asks != len(c.then) {
+				t.Errorf("%d differences written, the Python asked %d times more", len(made.found.parted), asks)
+			}
+		})
+	}
+}
+
 func answered(body string) *answer {
 	given := &answer{started: time.Now()}
 	given.body.WriteString(body)

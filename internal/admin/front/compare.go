@@ -162,29 +162,40 @@ func (c *comparing) compare(ctx context.Context, python string, one asked) {
 		return
 	}
 	found, parts, took := c.against(ctx, one, theirs)
-	moving := false
+	certain := true
 	if parts {
-		if again, ok := c.askAgain(ctx, python, one); ok {
-			if found, parts, took = c.against(ctx, one, again); parts {
-				// The Python's answer may itself move there while the two are read, a request under way say.
-				if last, ok := c.askAgain(ctx, python, one); ok {
-					moved, differs := differ(again, last, one.read.out)
-					moving = differs && moved.where == found.where
-				}
-			}
-		}
-	}
-	if moving {
-		c.found.dropped(one.read.path)
-		return
+		found, parts, took, certain = c.again(ctx, python, one)
 	}
 	if ctx.Err() != nil {
+		return
+	}
+	if !certain {
+		c.found.dropped(one.read.path)
 		return
 	}
 	path, _, _ := strings.Cut(one.target, "?")
 	if first := c.found.note(one.read.path, path, found, parts, one.took, took); first {
 		c.log.Warn("Compared: GET " + one.read.path + " differs (wata-admin --compared says where)")
 	}
+}
+
+// again compares once more what parted, with what the Python answers now. It is certain only while the Python still answers,
+// and the same there: what the two read may move between them, a request under way or a file that was just broken.
+func (c *comparing) again(ctx context.Context, python string, one asked) (found parting, parts bool, took time.Duration, certain bool) {
+	now, ok := c.askAgain(ctx, python, one)
+	if !ok {
+		return found, false, 0, false
+	}
+	found, parts, took = c.against(ctx, one, now)
+	if !parts {
+		return found, false, took, true
+	}
+	last, ok := c.askAgain(ctx, python, one)
+	if !ok {
+		return found, true, took, false
+	}
+	moved, differs := differ(now, last, one.read.out)
+	return found, true, took, !differs || moved.where != found.where
 }
 
 // against compares the Python's answer with what the Go console answers now.
