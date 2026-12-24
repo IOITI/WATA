@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from conformance.fakes import docker_command
 from conformance.fakes.docker_command import INFRASTRUCTURE, Docker, Fault
 from conformance.harness import ROOT
+from conformance.here import held_here
 
 OLD, NEW, NEXT = "0.59.1", "0.61.0", "0.62.0"
 OLDER = ("0.58.0", "0.52.1")
@@ -176,7 +177,8 @@ class Watadeploy:
     """
     The command in both languages: the Go is started anew each time, and the Python forked from a driver that read it once.
     What they print goes to two files, or to a reader that has gone for a name that is empty. ``deaf``, they are started with
-    Ctrl+C ignored, as a script starts what it runs in its background.
+    Ctrl+C ignored, as a script starts what it runs in its background. Both are held to this machine, and the stand-in for
+    Docker with them, which each command is told of by name.
     """
 
     SECONDS = 60
@@ -188,8 +190,8 @@ class Watadeploy:
         driver = os.path.join(ROOT, "conformance", "drivers", "watadeploy.py")
         around = {"PATH": os.environ["PATH"], "TZ": "UTC", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",
                   "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))}
-        self._python = subprocess.Popen([sys.executable, "-W", "ignore", driver], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        text=True, env=around, start_new_session=True)
+        self._python = subprocess.Popen(held_here([sys.executable, "-W", "ignore", driver]), stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, text=True, env=around, start_new_session=True)
 
     def close(self) -> None:
         self._python.stdin.close()
@@ -209,7 +211,7 @@ class Watadeploy:
         return int(code)
 
     def go(self, words: list[str], folder: str, environment: dict, out: str, wrong: str, deaf: bool) -> int:
-        command = [*(("/bin/sh", "-c", 'trap "" INT; exec "$@"', "sh") if deaf else ()), self._go, *words]
+        command = held_here([*(("/bin/sh", "-c", 'trap "" INT; exec "$@"', "sh") if deaf else ()), self._go, *words])
         printed = []
         for name in (out, wrong):
             if name:
