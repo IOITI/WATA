@@ -24,13 +24,13 @@ import (
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
-	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/research/experiments"
+	"github.com/IOITI/wata/internal/telegram"
 )
 
 const (
@@ -96,7 +96,7 @@ type Checks struct {
 	working sync.Mutex
 	// writing is held while the file is read, changed and written again.
 	writing sync.Mutex
-	telling sync.WaitGroup
+	telling telegram.Lines
 }
 
 func (c *Checks) prepare() {
@@ -481,17 +481,9 @@ func (c *Checks) add(id string, entry *pyjson.Object) error {
 
 // tell says a line on Telegram without making anyone wait for it.
 func (c *Checks) tell(line string) {
-	if c.Notify == nil || line == "" {
-		return
+	if c.Notify != nil && line != "" {
+		c.telling.Say(c.Log, "A forward check's line could not be said on Telegram", time.Minute, line, c.Notify)
 	}
-	const unsaid = "A forward check's line could not be said on Telegram"
-	c.telling.Go(fault.Guarded(c.Log, unsaid, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-		defer cancel()
-		if err := c.Notify(ctx, line); err != nil {
-			c.Log.Warn(unsaid + ": " + err.Error())
-		}
-	}))
 }
 
 // Wait waits for what is being said on Telegram.

@@ -87,7 +87,7 @@ func (c *Checker) add(slug string) bool {
 	return true
 }
 
-// Ask puts slugs in the queue, each once.
+// Ask puts slugs in the queue, each once. Its answer is where they stand then: the lock keeps them from being taken before.
 func (c *Checker) Ask(slugs []string) (*pyjson.Object, error) {
 	if !c.Available() {
 		return nil, refuse.NotPossiblef("The checks need the Pine studies, which this admin does not run")
@@ -100,14 +100,14 @@ func (c *Checker) Ask(slugs []string) (*pyjson.Object, error) {
 	}
 	added := 0
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	for _, slug := range asked {
 		if c.add(slug) {
 			added++
 		}
 	}
-	c.mu.Unlock()
 	c.woken()
-	return c.State().Set("added", added), nil
+	return c.state().Set("added", added), nil
 }
 
 // Noticed takes a source the admin read whole elsewhere: it is checked when it is not as kept.
@@ -175,6 +175,10 @@ func (c *Checker) thisHour() int {
 func (c *Checker) State() *pyjson.Object {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.state()
+}
+
+func (c *Checker) state() *pyjson.Object {
 	queued := []any{}
 	for _, slug := range c.queue {
 		queued = append(queued, slug)

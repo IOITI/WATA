@@ -27,12 +27,12 @@ import (
 	"github.com/IOITI/wata/internal/admin/configurations"
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
-	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/telegram"
 )
 
 const (
@@ -63,7 +63,7 @@ type Backtests struct {
 	// settling is held while what ended is settled, and from a run asked for until its ask is kept: the run may end
 	// meanwhile.
 	settling sync.Mutex
-	telling  sync.WaitGroup
+	telling  telegram.Lines
 
 	mu sync.Mutex
 	// asking are the configurations whose nightly run is being asked for, its signals read meanwhile: never twice at once.
@@ -471,17 +471,9 @@ func (b *Backtests) replace(one *group, run *listed, last *pyjson.Object, all []
 
 // say says something on Telegram without waiting for it.
 func (b *Backtests) say(text string) {
-	if text == "" || b.Say == nil {
-		return
+	if text != "" && b.Say != nil {
+		b.telling.Say(b.Log, "A nightly backtest's line could not be said on Telegram", sayWithin, text, b.Say)
 	}
-	const unsaid = "A nightly backtest's line could not be said on Telegram"
-	b.telling.Go(fault.Guarded(b.Log, unsaid, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), sayWithin)
-		defer cancel()
-		if err := b.Say(ctx, text); err != nil {
-			b.Log.Warn(unsaid + ": " + err.Error())
-		}
-	}))
 }
 
 // saidOf is what the end of a nightly run says on Telegram, "" for one that was stopped.

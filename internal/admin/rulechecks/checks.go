@@ -459,21 +459,23 @@ func (c *Checks) Summaries(ctx context.Context) (*pyjson.Object, error) {
 }
 
 // Ask asks for a run test: of a saved version (about {"script"}), a rule as it runs ({"rule"}) or a LuxAlgo source
-// ({"luxalgo"}, its text). Each waits once, 20 at most; it gives the state since.
+// ({"luxalgo"}, its text). Each waits once, 20 at most; it gives where they stand then: the lock keeps the one asked from
+// being taken before.
 func (c *Checks) Ask(about, settings *pyjson.Object, text string) (*pyjson.Object, error) {
 	if !c.Available() {
 		return nil, refuse.NotPossiblef("The run test is a Pine study, which this admin does not run")
 	}
 	key := string(pyjson.MustMarshal([]any{about, settings}, pyjson.Style{SortKeys: true}))
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if err := c.enqueue(&job{key: key, about: about, settings: settings, text: text, askedAt: c.stamp()}); err != nil {
 		return nil, err
 	}
-	return c.State(), nil
+	return c.state(), nil
 }
 
+// enqueue has a run test wait, once. The caller holds the lock.
 func (c *Checks) enqueue(asked *job) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.tests.has(asked.key) || (c.testing != nil && c.testing.key == asked.key) {
 		return nil
 	}
@@ -496,6 +498,10 @@ func (c *Checks) doneThisHour() int {
 func (c *Checks) State() *pyjson.Object {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.state()
+}
+
+func (c *Checks) state() *pyjson.Object {
 	queued := []any{}
 	for _, key := range c.tests.keys {
 		one := c.tests.items[key]

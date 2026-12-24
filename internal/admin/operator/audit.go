@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
+	"github.com/IOITI/wata/internal/telegram"
 )
 
 const (
@@ -36,7 +36,7 @@ type Trail struct {
 	Tell func(ctx context.Context, text string) error
 
 	writing sync.Mutex
-	telling sync.WaitGroup
+	telling telegram.Lines
 }
 
 // Add records something done from an address. It never fails: what it cannot write in the file is still in the log and
@@ -46,18 +46,9 @@ func (t *Trail) Add(from, action, detail string) {
 	if err := t.append(from, action, detail); err != nil {
 		t.Log.Error(fmt.Sprintf("Unable to write the audit entry to %s: %s", t.Path, err))
 	}
-	if t.Tell == nil {
-		return
+	if t.Tell != nil {
+		t.telling.Say(t.Log, "Unable to send the admin notification to Telegram", tellWithin, announced(from, action, detail), t.Tell)
 	}
-	text := announced(from, action, detail)
-	const unsaid = "Unable to send the admin notification to Telegram"
-	t.telling.Go(fault.Guarded(t.Log, unsaid, func() {
-		ctx, cancel := context.WithTimeout(context.Background(), tellWithin)
-		defer cancel()
-		if err := t.Tell(ctx, text); err != nil {
-			t.Log.Warn(unsaid + ": " + err.Error())
-		}
-	}))
 }
 
 // Keep writes something done in the file alone, with no line of the log and nothing on Telegram: what is done on the

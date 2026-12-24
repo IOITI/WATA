@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -120,28 +121,31 @@ func TestAVerdictIsSaidOnce(t *testing.T) {
 	e.now = e.now.AddDate(0, 0, 30)
 	_, run := e.catchUp()
 	e.finish(run, []any{"done", 1.0, -900.0, 3.0})
-	said := 0
+	var said []string
 	e.made()
 	e.checks.Log = slog.New(slog.DiscardHandler)
-	e.checks.Notify = func(context.Context, string) error { said++; return nil }
-	settle := func() int {
-		said = 0
+	e.checks.Notify = func(_ context.Context, line string) error { said = append(said, line); return nil }
+	settle := func() (ends []bool) { // of each line said, whether it is the end's
+		said = nil
 		if _, err := e.checks.Settle(); err != nil {
 			t.Fatal(err)
 		}
 		e.checks.Wait()
-		return said
+		for _, line := range said {
+			ends = append(ends, strings.Contains(line, "' ended ("))
+		}
+		return ends
 	}
-	if got := settle(); got != 2 || e.entry().Get("why") != "broken" {
-		t.Fatal("the verdict and the end:", got, e.entry().Get("why"))
+	if got := settle(); !slices.Equal(got, []bool{false, true}) || e.entry().Get("why") != "broken" {
+		t.Fatalf("the verdict, then the end: %q, %v", said, e.entry().Get("why"))
 	}
 	if _, err := e.checks.change(e.id, func(entry *pyjson.Object) {
 		entry.Set("state", Active).In("last").Set("settled", false)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if got := settle(); got != 1 {
-		t.Error("the same verdict judged again, said:", got, "lines, want the end alone")
+	if got := settle(); !slices.Equal(got, []bool{true}) {
+		t.Errorf("the same verdict judged again, said %q, want the end alone", said)
 	}
 }
 

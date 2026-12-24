@@ -173,20 +173,26 @@ func (r *Runs) Cancel(id string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := r.cancel(run); err != nil {
-		return nil, err
-	}
-	return r.Get(id)
-}
-
-func (r *Runs) cancel(run folder) error {
 	if withdrawn, err := r.withdraw(run); withdrawn {
 		if old := run.request().Text("remade_from"); old != "" {
 			// It is not made again, and what waits for it is told: in Python it stays asked for good.
 			r.settleRemake(run.id(), old, Cancelled, "")
 		}
-		return err
+		if err != nil {
+			return nil, err
+		}
+		return r.Get(id)
 	}
+	// One being made says that it is cancelled once its program has ended: what it is until then is read before that is told.
+	is, err := r.Get(id)
+	if err := r.stop(run); err != nil {
+		return nil, err
+	}
+	return is, err
+}
+
+// stop has the program of a run being made end.
+func (r *Runs) stop(run folder) error {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
 	one := r.line.beingMade(run.id())
