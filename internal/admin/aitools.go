@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/luxalgo"
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/queue"
+	"github.com/IOITI/wata/internal/admin/releases"
 	"github.com/IOITI/wata/internal/admin/toolbox"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/pine"
@@ -98,8 +99,7 @@ func (c *console) agentTools(made *proposals.Proposals, kept *memory.Store, scri
 	return all, nil
 }
 
-// agentReads is what the agent reads of the console itself. What waits to be deployed is not read: this console has no
-// Release page yet.
+// agentReads is what the agent reads of the console itself.
 func (c *console) agentReads() *tools.OpsReads {
 	sources := agentreads.Sources{
 		Health:   func(ctx context.Context) (*pyjson.Object, error) { return c.health.Object(c.health.Look(ctx)) },
@@ -114,7 +114,8 @@ func (c *console) agentReads() *tools.OpsReads {
 			}
 			return entries, nil
 		},
-		Engine: c.monitor.EngineNow,
+		Engine:  c.monitor.EngineNow,
+		Release: releaseReads{c.releasePages},
 	}
 	if c.AI.ReadsLogs {
 		sources.Log = func(service string, lines int, level, contains string) (*pyjson.Object, error) {
@@ -123,4 +124,23 @@ func (c *console) agentReads() *tools.OpsReads {
 		}
 	}
 	return agentreads.Reads(sources)
+}
+
+// releaseReads is the Release page as the agent reads it.
+type releaseReads struct{ pages *releases.Pages }
+
+func (r releaseReads) Status(context.Context) (*pyjson.Object, error) { return r.pages.Status(), nil }
+func (r releaseReads) Waiting(status *pyjson.Object) *pyjson.Object   { return releases.Waiting(status) }
+func (r releaseReads) Applying(status *pyjson.Object) *pyjson.Object  { return r.pages.Applying(status) }
+
+func (r releaseReads) Held(ctx context.Context, status *pyjson.Object) (map[string]string, error) {
+	held, _, err := r.pages.Held(ctx, status)
+	if err != nil {
+		return nil, err
+	}
+	why := map[string]string{}
+	for name, value := range held.All() {
+		why[name], _ = value.(string)
+	}
+	return why, nil
 }

@@ -1,0 +1,5 @@
+usage: watadeploy prune [-h] [--keep KEEP]
+
+options:
+  -h, --help   show this help message and exit
+  --keep KEEP

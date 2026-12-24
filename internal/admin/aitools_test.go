@@ -30,7 +30,7 @@ func TestTheAgentIsGivenItsTools(t *testing.T) {
 		offered[tool.Text("name")] = true
 	}
 	for _, name := range []string{"backtest_start", "propose_action", "ops_health", "ops_logs", "ops_engine",
-		"ops_trading_now", "ops_changes", "luxalgo_known", "set_verdict", "describe_script"} {
+		"ops_trading_now", "ops_changes", "ops_release", "luxalgo_known", "set_verdict", "describe_script"} {
 		if !offered[name] {
 			t.Errorf("%s is not offered", name)
 		}

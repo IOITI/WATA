@@ -1,0 +1,11 @@
+usage: watadeploy runtime [-h] [--force] [--no-dump]
+                          [container] [{python,go,both}]
+
+positional arguments:
+  container
+  {python,go,both}
+
+options:
+  -h, --help        show this help message and exit
+  --force           whatever holds it back (said in the history)
+  --no-dump         no dump of the database before

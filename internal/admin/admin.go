@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/agent/claude"
+	"github.com/IOITI/wata/internal/admin/agent/conversations"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/book"
 	"github.com/IOITI/wata/internal/admin/credentials"
@@ -30,6 +31,8 @@ import (
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/admin/releases"
+	"github.com/IOITI/wata/internal/admin/restarts"
 	"github.com/IOITI/wata/internal/admin/services"
 	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/admin/storage"
@@ -90,6 +93,11 @@ type console struct {
 	nightly        *nightly.Backtests
 	rules          *signalrules.Pages
 	shelf          *indicators.Pages // the Indicators, which LuxAlgo's Library fills
+	guards         *restarts.Guards  // what holds a restart back, and a deploy
+	releases       *releases.Releases
+	releasePages   *releases.Pages
+	plans          *restarts.Plans
+	agent          *conversations.Agent // nil while it is off
 	library        *luxalgo.Pages
 	dashboard      *trading.Pages
 	monitor        *enginemonitor.Pages
@@ -159,6 +167,8 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.trading()
 	one.system()
 	one.storage()
+	one.restarting()
+	one.releasing()
 	one.researchFiles()
 	one.acting()
 	one.configuration()

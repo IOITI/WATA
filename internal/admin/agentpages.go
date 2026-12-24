@@ -52,6 +52,7 @@ func (c *console) agentPages() error {
 			return err
 		}
 		scripts := pine.NewScripts(c.Scripts)
+		c.agent = agent
 		agentPages.Agent, agentPages.Teller = agent, told
 		agentPages.Scripts, agentPages.Rules = scripts, pine.NewRules(scripts)
 		memoryPages.Titles = func(context.Context) (map[string]any, error) { return agent.Titles() }

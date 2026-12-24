@@ -134,6 +134,7 @@ func unixNow() float64 { return pytime.Timestamp(time.Now()) }
 func (c *console) triage(jobs initiative.Jobs, rules *pine.Rules) func(context.Context) {
 	watched := &initiative.Triage{
 		Jobs: jobs, Log: c.as("agent_triage"), Prompt: prompts.Triage,
+		Busy: func() bool { return c.releases.Applying(c.releases.Status()).Len() > 0 || c.plans.Busy() },
 		PausedByGuard: func(ctx context.Context) (bool, error) {
 			state, err := c.reader.RiskState(ctx)
 			return !state.PausedByAccountGuard.IsZero(), err

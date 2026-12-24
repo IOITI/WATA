@@ -17,8 +17,6 @@ SETTINGS = {"admin.ai_agent.enabled": True, "admin.config_edit_enabled": True, "
 FOLDER = "/app/var/lib/admin/agent"
 # What counts time, or is told of by a clock of each side's own.
 NEAR = ("seconds",)
-# The Go console has no Release page yet, so it offers no ops_release: the digest of a conversation's tools is its own.
-OWN = ("digest",)
 NOWHERE = "c0000000000000000"
 
 
@@ -39,7 +37,7 @@ def both(bench, name, path, body, status=201):
         assert answer.status_code == status, f"{side.name} {path}: {answer.status_code} {answer.text}\n{side.service.output()[-3000:]}"
         side.own[name] = answer.json()["id"]
         found.append(compare.read(bench._here(side, answer.text)))
-    different = compare.differences(*found, near=NEAR, own=OWN)
+    different = compare.differences(*found, near=NEAR)
     assert not different, f"{path}:\n  " + "\n  ".join(different[:30])
 
 
@@ -87,23 +85,23 @@ def test_a_conversation(bench):
     both(bench, "one", "/api/agent/conversations", {"prompt": "What did the last run say?"})
     over(bench, "one")
     one = "/api/agent/conversations/<one>"
-    bench.get(one, near=NEAR, own=OWN)
-    bench.get(f"{one}/context", near=NEAR, own=OWN + ("count",))
-    bench.get("/api/agent/conversations", near=NEAR, own=OWN)
-    bench.get("/api/agent", near=NEAR, own=OWN)
+    bench.get(one, near=NEAR)
+    bench.get(f"{one}/context", near=NEAR)
+    bench.get("/api/agent/conversations", near=NEAR)
+    bench.get("/api/agent", near=NEAR)
     both_sent = [side.anthropic.messages()[-1].json for side in bench.sides]
     assert both_sent[0]["messages"] == both_sent[1]["messages"]
     assert both_sent[0]["system"] == both_sent[1]["system"]
-    assert [tool for tool in both_sent[0]["tools"] if tool["name"] != "ops_release"] == both_sent[1]["tools"]
-    bench.ask("PATCH", one, json={"title": "A name é"}, status=200, near=NEAR, own=OWN)
+    assert both_sent[0]["tools"] == both_sent[1]["tools"]
+    bench.ask("PATCH", one, json={"title": "A name é"}, status=200, near=NEAR)
     bench.ask("PATCH", one, json={"title": ""})
     bench.ask("POST", f"{one}/feedback", json={"request": 0, "value": "like"})
     bench.ask("POST", f"{one}/feedback", json={"request": 9, "value": "like"})
     bench.ask("POST", f"{one}/stop")
     bench.ask("POST", f"{one}/retry")
-    bench.ask("POST", f"{one}/requests", json={"prompt": "And the one before?", "effort": "low"}, near=NEAR, own=OWN)
+    bench.ask("POST", f"{one}/requests", json={"prompt": "And the one before?", "effort": "low"}, near=NEAR)
     over(bench, "one")
-    bench.get(one, near=NEAR, own=OWN)
+    bench.get(one, near=NEAR)
     bench.ask("POST", f"{one}/task/stop")
     bench.ask("POST", f"{one}/task/answer", json={"answer": "yes"})
     bench.ask("POST", f"{one}/proposals/p00000000/apply", json={})
@@ -123,24 +121,24 @@ def test_a_file(bench):
         assert answers[0].status_code == answers[1].status_code and answers[0].json() == answers[1].json(), [a.text for a in answers]
     both(bench, "two", "/api/agent/conversations", {"prompt": "Read it.", "attach": [{"kind": "file", "id": "<file>"}]})
     over(bench, "two")
-    bench.get("/api/agent/conversations/<two>", near=NEAR, own=OWN)
+    bench.get("/api/agent/conversations/<two>", near=NEAR)
     bench.get("/api/agent/conversations/<two>/files/<file>")
     bench.get("/api/agent/conversations/<two>/files/f0000000000", status=404)
 
 
 def test_the_pause_and_the_tasks(bench):
-    bench.post("/api/agent/pause", near=NEAR, own=OWN)
+    bench.post("/api/agent/pause", near=NEAR)
     bench.post("/api/agent/conversations", {"prompt": "Why?"}, status=409)
-    bench.post("/api/agent/resume", near=NEAR, own=OWN)
+    bench.post("/api/agent/resume", near=NEAR)
     both(bench, "task", "/api/agent/tasks", {"goal": "Find one.", "budget": {"usd": 0.5, "backtests": 1, "hours": 1}})
     for side in bench.sides:
         until(lambda: side.ask("GET", "/api/agent/conversations/<task>").json()["task"]["state"] != "working", 60)
-    bench.get("/api/agent/conversations/<task>", near=NEAR, own=OWN + ("deadline",))
-    bench.get("/api/agent/artefacts", near=NEAR, own=OWN)
+    bench.get("/api/agent/conversations/<task>", near=NEAR, own=("deadline",))
+    bench.get("/api/agent/artefacts", near=NEAR)
 
 
 def test_what_is_removed(bench):
     for name in ("one", "two", "task"):
         bench.ask("DELETE", f"/api/agent/conversations/<{name}>", status=204)
-    bench.get("/api/agent/conversations", near=NEAR, own=OWN)
-    bench.get("/api/agent", near=NEAR, own=OWN)
+    bench.get("/api/agent/conversations", near=NEAR)
+    bench.get("/api/agent", near=NEAR)
