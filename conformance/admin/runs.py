@@ -270,7 +270,8 @@ def _traded(place, days: list[markets.Day]) -> None:
     _insert(place, "order_execution", "order_id purpose position_id sent_at accepted_at confirmed_at outcome recorded_by", orders)
     _insert(place, "order_request", "request_id requested_at answered_at recorded_by operation purpose position_id outcome error_code", requests)
     # The orders are measured in the order the database gives them, which is the same on both once both know their tables.
-    place.sql("ANALYZE")
+    # Python reads the orders in no order, so in that of the database's plan: left to itself, autovacuum changes one side's alone.
+    place.sql("VACUUM ANALYZE")
 
 
 def _insert(place, table: str, columns: str, rows: list[tuple]) -> None:

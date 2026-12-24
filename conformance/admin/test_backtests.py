@@ -14,11 +14,13 @@ import pytest
 
 from conformance.admin import runs
 from conformance.admin.runs import PAGES, RUNS
+from conformance.admin.test_endpoint import call, tokens  # noqa: F401 (the fixture)
 from conformance.admin.world import NOW
 from conformance.reference.console_runs import OTHER_RULE, RULE
 
 SETTINGS = {
     "trade.config.capital_feed": {"enabled": True, "instruments": [{"epic": "US100", "label": "us100"}]},
+    "admin.mcp_enabled": True,
     "webserver.app_secret": "one of the bench's own",  # Python's programs warn of the default one, in what a failed run says
 }
 WEEK = runs.a_week(NOW.date())
@@ -322,6 +324,18 @@ def test_what_other_pages_read_of_the_runs(bench, really):
             runs.page_of_its_own(bench, f"{MARKET_DAYS}{page}{query}")
     shown = bench.python.ask("GET", f"{MARKET_DAYS}/days/{WEEK}?every=true").text
     assert any(run in shown for run in bench.python.own.values()), shown[:2000]
+    # And what Claude reads of them, through its endpoint.
+    chosen = [one.removeprefix("configurations=") for one in made]
+    for more in ({"configurations": chosen[:1]}, {"configurations": chosen, "window": "us"}, {"configurations": chosen, "real": False}):
+        call(bench, "market_days", more)
+        call(bench, "market_days", {"part": "table", "by": "before", **more})
+        for day in (WEEK, LAST):
+            call(bench, "market_days", {"part": "session", "day": day.isoformat(), **more})
+    for more in ({}, {"window": "us"}):
+        call(bench, "day_map", {"part": "kind", **more})
+        for day in (WEEK, LAST):
+            call(bench, "day_map", {"day": day.isoformat(), **more})
+            call(bench, "day_map", {"part": "similar", "day": day.isoformat(), **more})
 
     def answers() -> list[tuple]:
         found = []

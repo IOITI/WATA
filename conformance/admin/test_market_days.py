@@ -11,10 +11,11 @@ import math
 import os
 import time
 
+from conformance.admin.test_endpoint import call, tokens  # noqa: F401 (the fixture)
 from conformance.admin.world import NOW
 from src.price_recorder.export import COLUMNS
 
-SETTINGS = {"trade.config.capital_feed": {"enabled": True}, "admin.backtests_enabled": False}
+SETTINGS = {"trade.config.capital_feed": {"enabled": True}, "admin.backtests_enabled": False, "admin.mcp_enabled": True}
 
 
 def weekdays(count: int, before: datetime.date) -> list[datetime.date]:
@@ -151,6 +152,43 @@ def test_the_pages(bench):
     bench.get(f"{ROOT}/notes")
 
 
+def test_what_claude_reads_of_them(bench):
+    """The same sessions through the two tools of the MCP endpoint. Its lock box is not known here: the journal goes with the backtests."""
+    computed(bench)
+    overview = bench.get(ROOT).json()
+    days = [CAPITAL_DAYS[0], CAPITAL_DAYS[6], CAPITAL_DAYS[9], CAPITAL_DAYS[14], LOCKED, CAPITAL_DAYS[-1]]
+    days = [day.isoformat() for day in days] + [HISTORY_DAYS[2].isoformat()]
+    windows, assets = [w["name"] for w in overview["windows"]], [a["ref"] for a in overview["assets"]]
+    period = {"start_day": CAPITAL_DAYS[3].isoformat(), "end_day": CAPITAL_DAYS[12].isoformat()}
+    for more in ({}, period, {"releases": "with"}, {"releases": "without", "kinds": ["PPI", "FOMC"]}, {"real": False},
+                 {"releases": "some"}, {"kinds": ["ABC"]}, {"asset": "saxo/1"}, {"start_day": "2020-01-01", "end_day": "2020-01-31"}):
+        call(bench, "market_days", more)
+    for by in (*overview["views"], "day"):
+        call(bench, "market_days", {"part": "table", "by": by})
+    for asset in (*assets, "capital/NONE"):
+        call(bench, "market_days", {"asset": asset})
+        call(bench, "market_days", {"part": "today", "asset": asset})
+        call(bench, "day_map", {"part": "kind", "asset": asset})
+    for window in (*windows, "none_such"):
+        call(bench, "market_days", {"window": window, **period})
+        call(bench, "market_days", {"part": "table", "by": "gap", "window": window})
+        call(bench, "market_days", {"part": "session", "day": days[3], "window": window})
+        call(bench, "day_map", {"day": days[3], "window": window})
+        call(bench, "day_map", {"part": "similar", "day": days[3], "window": window})
+        call(bench, "day_map", {"part": "kind", "window": window, **period})
+    for day in (*days, "2020-01-06"):
+        call(bench, "market_days", {"part": "session", "day": day})
+        call(bench, "market_days", {"part": "session", "day": day, "asset": assets[-1]})
+        call(bench, "day_map", {"day": day})
+        call(bench, "day_map", {"part": "similar", "day": day})
+    for kind in ({"shape": "trend"}, {"shape": "range", "size": "quiet"}, {"gap": "up"}, {"before": "trend"}, {"shape": "square"}):
+        call(bench, "day_map", {"part": "kind", **kind})
+    for part in ("session", "nothing"):
+        call(bench, "market_days", {"part": part}, refused=True)
+    for part in ("day", "similar", "nothing"):
+        call(bench, "day_map", {"part": part}, refused=True)
+
+
 def test_what_is_refused(bench):
     computed(bench)
     for query, status in (
@@ -202,6 +240,23 @@ def test_settings_and_recompute(bench):
     bench.ask("POST", f"{ROOT}/recompute", status=202)
     computed(bench)
     bench.same_files(FILES)
+
+
+def test_what_claude_notes_of_a_day(bench):
+    computed(bench)
+    first, day = CAPITAL_DAYS[0].isoformat(), CAPITAL_DAYS[14].isoformat()
+    for number, note in enumerate(({"day": first, "text": "It went back and forth."},
+                                   {"day": day, "text": "Its first half hour gave it all.", "window": "us"},
+                                   {"day": day, "text": "And nothing after.", "causes": ["other", "whipsaw"]})):
+        call(bench, "day_map_note", {"causes": ["other"], **note}, takes=f"note{number}", key="kept.id", refused=False)
+    for note in ({"day": "2020-01-06"}, {"day": CAPITAL_DAYS[4].isoformat(), "window": "early late"}, {"day": first, "causes": ["none such"]}, {"day": first, "causes": []},
+                 {"day": first, "text": ""}, {"day": first, "window": "none_such"}):
+        call(bench, "day_map_note", {"causes": ["other"], "text": "Never kept.", **note}, refused=True)
+    for more in ({}, {"offset": 2}, {"offset": 9}, {"cause": "other"}, {"day": day}, {"start_day": first, "end_day": first}, {"cause": "none such"}):
+        call(bench, "day_map", {"part": "notes", **more})
+    call(bench, "day_map", {"day": day})
+    call(bench, "day_map", {"part": "similar", "day": first})
+    bench.get(f"{ROOT}/notes?day={day}")
 
 
 def test_files_that_cannot_be_read(bench):
