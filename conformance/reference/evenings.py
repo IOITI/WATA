@@ -195,3 +195,59 @@ def results(draw, count):
         day = date(2026, 1, 1) + timedelta(days=draw.randrange(800))
         yield {"trades": _text(trades), "results": _text(found), "path": _text(path), "day": day.isoformat(),
                "next": next_weekday(day).isoformat()}
+
+
+@answers("internal/admin/forward", "due", count=400)
+def due(draw, count):
+    """Which checks ask for their run tonight: their days, the lock box, what became of the run of before."""
+    import os
+    import tempfile
+    from types import SimpleNamespace
+
+    from src.admin.forward_checks import ForwardChecks
+
+    hours = {"trade": {"rules": [{"rule_type": "market_hours", "rule_config": {
+        "trading_start_hour": 8, "trading_end_hour": 22, "risky_trading_start_hour": 21, "risky_trading_start_minute": 54}}]}}
+    with tempfile.TemporaryDirectory() as folder:
+        config = os.path.join(folder, "config.json")
+        with open(config, "w", encoding="utf-8") as written:
+            json.dump(hours, written)
+        for _ in range(count):
+            now = datetime(2026, 12, 14, tzinfo=timezone.utc) + timedelta(seconds=draw.randrange(20 * 86400))
+
+            def day():
+                return (date(2026, 12, 1) + timedelta(days=draw.randrange(35))).isoformat()
+
+            box = None if draw.random() < 0.6 else {"from": day(), "to": draw.choice((None, day()))}
+            if box and box["to"] and box["to"] < box["from"]:
+                box["from"], box["to"] = box["to"], box["from"]
+            states, checks = {}, {}
+            for number in range(draw.choice((0, 1, 3, 6))):
+                run = f"20261201-100000-{number:06x}"
+                state = draw.choice((None, "queued", "running", "failed", "cancelled", "done", "interrupted"))
+                if state:
+                    states[run] = state
+                last = draw.choice((None, {}, {
+                    "to": draw.choice((day(), (now.date() - timedelta(days=draw.choice((0, 1, 2, 3)))).isoformat())),
+                    "run": draw.choice((run, run, None)), "asked_at": draw.choice((None, _moment(draw)))}))
+                checks[f"f{number:08x}"] = {"id": f"f{number:08x}", "start": day(),
+                                            "state": draw.choice(("active", "active", "active", "ended")), "last": last}
+            backtests = SimpleNamespace(
+                journal=SimpleNamespace(lockbox=lambda: box and {
+                    "from": date.fromisoformat(box["from"]), "to": box["to"] and date.fromisoformat(box["to"])}),
+                on_finished=lambda hook: None,
+                state=lambda run: {"state": states[run]} if run in states else _unknown(run))
+            service = ForwardChecks(root=folder, backtests=backtests, queries=None, config_path=config,
+                                    clock=lambda: now.timestamp())
+            os.makedirs(os.path.dirname(service._path()), exist_ok=True)
+            with open(service._path(), "w", encoding="utf-8") as written:
+                json.dump({"checks": checks}, written)
+            yield {"now": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "config": _text(hours), "box": _text(box),
+                   "states": _text(states), "checks": _text({"checks": checks}),
+                   "due": [entry["id"] for entry in service.due()]}
+
+
+def _unknown(run):
+    from src.admin.backtests import UnknownRun
+
+    raise UnknownRun(run)
