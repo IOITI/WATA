@@ -11,6 +11,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import urllib.parse
@@ -22,11 +23,13 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes import clock
 from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
+from conformance.fakes.scripted import Answer, Scripted
 from conformance.harness import ROOT, Place, Runtime, Service, until
 from conformance.here import held_here
 from conformance.queues import DURABLE, Queues
 from conformance.services.test_position_monitor import NOW, QUICK, Monitoring
 from conformance.services.test_saxo import Login
+from conformance.services.test_ta_engine import DIGITS, Feed, Rules, engine, moment
 from conformance.services.test_trader import INDEX, TOKEN, Trading
 
 DAY = f"{NOW:%Y-%m-%d}"
@@ -110,16 +113,17 @@ class Shadow:
         os.symlink(os.path.join(self.place.keys, role), os.path.join(keys, "own"))
         os.symlink(os.path.join(self.place.keys, "public"), os.path.join(keys, "public"))
         return {"PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "WATA_CONFIG_PATH": path, "WATA_KEYS_DIR": keys,
-                "WATA_SHADOW_DSN": self.dsn, "WATA_SHADOW_DIR": os.path.join(self.folder, f"own-{role}"), **saxo.environment, **led.environment}
+                "WATA_SHADOW_DSN": self.dsn, "WATA_SHADOW_DIR": os.path.join(self.folder, f"own-{role}"), **(saxo.environment if saxo else {}), **led.environment}
 
-    def start(self, role: str, config: dict, saxo, led) -> Service:
+    def start(self, role: str, config: dict, saxo, led, environment: dict | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
-        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor"}[role]
+        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
-                held_here([self.program, "run", role]), env=self.environment(role, config, saxo, led), stdin=subprocess.DEVNULL,
+                held_here([self.program, "run", role]), env={**self.environment(role, config, saxo, led), **(environment or {})}, cwd=ROOT,
+                stdin=subprocess.DEVNULL,
                 stdout=written, stderr=subprocess.STDOUT)
         self.running.callback(lambda: service.process.poll() is None and (service.process.kill(), service.process.wait()))
         return service
@@ -132,8 +136,8 @@ class Shadow:
         until(said, 30)
         return service
 
-    def report(self, role: str) -> str:
-        return subprocess.run(held_here([self.program, "report", "--day", DAY, "--role", role]), check=True, capture_output=True,
+    def report(self, role: str, day: str = DAY) -> str:
+        return subprocess.run(held_here([self.program, "report", "--day", day, "--role", role]), check=True, capture_output=True,
                               text=True, env={"PATH": os.environ["PATH"], "WATA_SHADOW_DSN": self.dsn}).stdout
 
 
@@ -285,3 +289,52 @@ def test_a_difference_in_the_monitor_is_found(tmp_path, programs, queues):
     report = a_monitors_sale(tmp_path, programs, queues, planted={"trade.config.position_management.performance_thresholds.stoploss_percent": -40})[0]
     print(report)
     assert differences(report) == 1 and "would sell" not in report and "not sold" in report, report
+
+
+def test_the_shadow_engine_raises_the_live_engines_signals_and_sends_none(tmp_path, programs, queues):
+    """Two minutes of the feed's bars, a live rule and a shadow one, the real Pine runner in both."""
+    if shutil.which("node") is None or not os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")):
+        pytest.skip("no Node, or no Pine runner (npm run build:runner in admin_ui)")
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        with contextlib.ExitStack() as running, Scripted(lambda _: Answer(200, {"status": "success", "signal_uuid": str(uuid.uuid4())})) as web:
+            place.tables()
+            place.seal("internal.token", {"token": TOKEN})
+            place.seal("telegram.bot", {"token": "123456:made-up", "chat_id": "4242"})
+            led = clock.Clock(place.folder, moment("21:13:39"))
+            rules = Rules(os.path.join(place.folder, "ta"))
+            digits = rules.script("Digits", DIGITS)
+            rules.add("Live", digits, "live")
+            rules.add("In shadow", digits, bars={"type": "time", "timeframe": "20S"})
+            feed = Feed(place, led, "21:11:00")
+            running.callback(feed.close)
+            feed.writes("21:13:30")
+            feed.follows()
+            live = engine(place, Runtime("python"), {
+                "enabled": True, "history_days": 0, "restart_time": "21:15", "run_timeout_seconds": 5,
+            }, {**led.environment, "WATA_TA_DIR": rules.folder}, {
+                "trade.rules.allowed_indices.indice_ids": {"us100": "1"}, "trade.config.signal_sources": {"us100": "engine"},
+                "trade.config.signal_polling.service_url": web.address,
+            })
+            running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+            live.says("TA Engine startup complete")
+            shadow = Shadow(place, programs, str(tmp_path), running)
+            for folder, _, files in os.walk(rules.folder, topdown=False):
+                for one in [*(os.path.join(folder, name) for name in files), folder]:
+                    os.chmod(one, 0o555)
+                    running.callback(os.chmod, one, 0o755)
+            with open(live.config, encoding="utf-8") as written:
+                config = json.load(written)
+            beside = shadow.start("ta_engine", config, None, led, {"WATA_TA_DIR": rules.folder})
+            shadow.ready(beside, "TA Engine startup complete")
+            time.sleep(max(0.0, moment("21:15:35").timestamp() - led.now()))
+            assert beside.stop()[0] == 0, beside.output()[-3000:]
+            assert live.stop()[0] == 0
+            report = shadow.report("ta_engine", day=f"{moment('21:15:00'):%Y-%m-%d}")
+            print(report)
+            assert differences(report) == 0 and int(re.search(r"compared (\d+)", report)[1]) >= 5, report
+            sent = [one for one in web.asked if one.path.startswith("/internal/signal")]
+            raised = place.sql("SELECT count(*) AS n FROM public.ta_signal WHERE mode = 'live' AND sent_at IS NOT NULL")
+            assert len(sent) == raised[0]["n"], sent  # the live engine's alone
+    finally:
+        place.close()
