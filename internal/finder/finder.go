@@ -309,7 +309,7 @@ func (f *Finder) quotes(ctx context.Context, s Search, groups []group) ([]*pyjso
 		if err != nil {
 			return nil, err
 		}
-		if len(rows) > 0 && slices.ContainsFunc(rows, f.wants) {
+		if slices.ContainsFunc(rows, f.wants) {
 			return rows, nil
 		}
 		quoted, without := 0, 0
@@ -346,6 +346,9 @@ func (f *Finder) wants(row *pyjson.Object) bool {
 	now := saxo.PricesOf(row)
 	return now.Open() && f.wanted.InRange(now.Bid)
 }
+
+// InBand says whether a bid is one the operator buys turbos at.
+func (f *Finder) InBand(bid float64) bool { return f.wanted.InRange(bid) }
 
 // withTerms gives rows with how each turbo is traded beside its quote. What Saxo does not say, or refuses, is left out.
 func (f *Finder) withTerms(ctx context.Context, s Search, rows []*pyjson.Object, groups []group) ([]*pyjson.Object, error) {

@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [path for path in (ROOT, os.path.join(ROOT, "src")) if path not in sys.path]
 
 from conformance import markets  # noqa: E402
+from conformance.here import held_here  # noqa: E402
 
 EPIC, INDEX = "US100", 1
 KINDS = ("journal", "raised", "sweep", "stress", "noise", "modelled", "model_check", "measured", "long", "long_sweep", "pine", "pine_sweep")
@@ -378,7 +379,7 @@ def by_python(runs: list[Backtest]) -> None:
     asked = [{"config": one.config, "arguments": ["--run", copied(one, "python"), *one.arguments]} for one in runs]
     # As in the containers: a clock in UTC, and no configuration but what a run is given.
     around = {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
-    subprocess.run([sys.executable, "-m", "conformance.backtests", "--python"], input=json.dumps(asked), text=True, cwd=ROOT, check=True,
+    subprocess.run(held_here([sys.executable, "-m", "conformance.backtests", "--python"]), input=json.dumps(asked), text=True, cwd=ROOT, check=True,
                    env={**around, "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))})
 
 
@@ -404,7 +405,7 @@ def by_go(program: str, runs: list[Backtest]) -> None:
         folder, around = copied(one, "go"), {key: value for key, value in os.environ.items() if key != "WATA_CONFIG_PATH"}
         if one.config:
             around["WATA_CONFIG_PATH"] = one.config
-        done = subprocess.run([program, "--run", folder, *one.arguments], capture_output=True, text=True, env={**around, "TZ": "UTC"})
+        done = subprocess.run(held_here([program, "--run", folder, *one.arguments]), capture_output=True, text=True, env={**around, "TZ": "UTC"})
         _said(folder, done.returncode, done.stdout, done.stderr)
 
 

@@ -7,13 +7,13 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// volumeFields is what a subscription asks for to be told what was traded.
-const volumeFields = "PriceInfoDetails"
+// VolumeFields is what a subscription asks for to be told what was traded.
+const VolumeFields = "PriceInfoDetails"
 
-// volumeIn is what Saxo counts as traded today on an instrument, in a row of its prices. Not every instrument has one: an
+// VolumeIn is what Saxo counts as traded today on an instrument, in a row of its prices. Not every instrument has one: an
 // index never does, and a turbo quoted by its issuer alone may not.
-func volumeIn(row *pyjson.Object) (float64, bool) {
-	said, _ := row.Get(volumeFields).(*pyjson.Object)
+func VolumeIn(row *pyjson.Object) (float64, bool) {
+	said, _ := row.Get(VolumeFields).(*pyjson.Object)
 	volume, is := pyjson.Number(said.Get("Volume"))
 	return volume, is && !math.IsInf(volume, 0) && !math.IsNaN(volume) && volume >= 0
 }

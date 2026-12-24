@@ -1,0 +1,92 @@
+{"method": "GET", "path": "openapi/port/v1/closedpositions/", "refused": "The probe does not ask Saxo for GET openapi/port/v1/closedpositions/"}
+{"method": "DELETE", "path": "openapi/trade/v2/orders", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v2/orders"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/list/", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/list/"}
+{"method": "DELETE", "path": "openapi/port/v1/closedpositions", "refused": "The probe does not ask Saxo for DELETE openapi/port/v1/closedpositions"}
+{"method": "PUT", "path": "openapi/trade/v1/infoprices/subscriptions/../../v2/orders", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/infoprices/subscriptions/../../v2/orders"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1"}
+{"method": "POST", "path": "openapi/trade/v2/orders/precheck", "refused": "The probe does not ask Saxo for POST openapi/trade/v2/orders/precheck"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/subscriptions/a b/c"}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c/", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/infoprices/subscriptions/a b/c/"}
+{"method": "PATCH", "path": "openapi/root/v1/sessions/capabilities", "refused": "The probe does not ask Saxo for PATCH openapi/root/v1/sessions/capabilities"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions", "refused": ""}
+{"method": "DELETE", "path": "openapi/ref/v1/instruments/details/", "refused": "The probe does not ask Saxo for DELETE openapi/ref/v1/instruments/details/"}
+{"method": "GET", "path": "openapi/trade/v2/orders", "refused": "The probe does not ask Saxo for GET openapi/trade/v2/orders"}
+{"method": "PATCH", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835"}
+{"method": "POST", "path": "openapi/port/v1/positions/me/", "refused": "The probe does not ask Saxo for POST openapi/port/v1/positions/me/"}
+{"method": "DELETE", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835/", "refused": ""}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/list/", "refused": ""}
+{"method": "PATCH", "path": "openapi/trade/v2/orders/5001", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v2/orders/5001"}
+{"method": "DELETE", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut", "refused": "The probe does not ask Saxo for DELETE openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1/", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1/"}
+{"method": "PUT", "path": "openapi/ref/v1/instruments/details/", "refused": "The probe does not ask Saxo for PUT openapi/ref/v1/instruments/details/"}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/subscriptions/../../v2/orders/", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/infoprices/subscriptions/../../v2/orders/"}
+{"method": "DELETE", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/", "refused": "The probe does not ask Saxo for DELETE openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/list", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/list"}
+{"method": "PATCH", "path": "openapi/port/v1/positions/me", "refused": "The probe does not ask Saxo for PATCH openapi/port/v1/positions/me"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/subscriptions/", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/subscriptions/"}
+{"method": "PUT", "path": "openapi/trade/v1/prices/subscriptions", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/prices/subscriptions"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c/", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/infoprices/subscriptions/a b/c/"}
+{"method": "POST", "path": "openapi/ref/v1/instruments/", "refused": "The probe does not ask Saxo for POST openapi/ref/v1/instruments/"}
+{"method": "PUT", "path": "openapi/trade/v1/infoprices/list", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/infoprices/list"}
+{"method": "POST", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835"}
+{"method": "GET", "path": "openapi/port/v1/accounts/me", "refused": ""}
+{"method": "GET", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut", "refused": "The probe does not ask Saxo for GET openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut"}
+{"method": "POST", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/"}
+{"method": "PATCH", "path": "openapi/trade/v1/prices/subscriptions/", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/prices/subscriptions/"}
+{"method": "POST", "path": "openapi/root/v1/sessions/capabilities", "refused": "The probe does not ask Saxo for POST openapi/root/v1/sessions/capabilities"}
+{"method": "PUT", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835"}
+{"method": "PATCH", "path": "openapi/trade/v2/orders/", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v2/orders/"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c/", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/subscriptions/a b/c/"}
+{"method": "PUT", "path": "openapi/port/v1/closedpositions/", "refused": "The probe does not ask Saxo for PUT openapi/port/v1/closedpositions/"}
+{"method": "POST", "path": "openapi/port/v1/accounts/me", "refused": "The probe does not ask Saxo for POST openapi/port/v1/accounts/me"}
+{"method": "DELETE", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835", "refused": ""}
+{"method": "PUT", "path": "openapi/ref/v1/instruments/details", "refused": "The probe does not ask Saxo for PUT openapi/ref/v1/instruments/details"}
+{"method": "DELETE", "path": "openapi/root/v1/sessions/capabilities", "refused": "The probe does not ask Saxo for DELETE openapi/root/v1/sessions/capabilities"}
+{"method": "PATCH", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835/", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835/"}
+{"method": "POST", "path": "openapi/trade/v2/orders", "refused": "The probe does not ask Saxo for POST openapi/trade/v2/orders"}
+{"method": "PATCH", "path": "openapi/ref/v1/instruments", "refused": "The probe does not ask Saxo for PATCH openapi/ref/v1/instruments"}
+{"method": "GET", "path": "openapi/ref/v1/instruments/details", "refused": ""}
+{"method": "PATCH", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut", "refused": "The probe does not ask Saxo for PATCH openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut"}
+{"method": "GET", "path": "openapi/trade/v1/prices/subscriptions", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/prices/subscriptions"}
+{"method": "PATCH", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/", "refused": "The probe does not ask Saxo for PATCH openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/"}
+{"method": "PUT", "path": "openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1/", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1/"}
+{"method": "GET", "path": "openapi/trade/v2/orders/", "refused": "The probe does not ask Saxo for GET openapi/trade/v2/orders/"}
+{"method": "PATCH", "path": "openapi/port/v1/positions/me/", "refused": "The probe does not ask Saxo for PATCH openapi/port/v1/positions/me/"}
+{"method": "PUT", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/", "refused": "The probe does not ask Saxo for PUT openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut/"}
+{"method": "DELETE", "path": "openapi/ref/v1/instruments", "refused": "The probe does not ask Saxo for DELETE openapi/ref/v1/instruments"}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/subscriptions/", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/infoprices/subscriptions/"}
+{"method": "GET", "path": "openapi/ref/v1/instruments/details/", "refused": ""}
+{"method": "PUT", "path": "openapi/port/v1/closedpositions", "refused": "The probe does not ask Saxo for PUT openapi/port/v1/closedpositions"}
+{"method": "PUT", "path": "openapi/trade/v2/orders/precheck", "refused": "The probe does not ask Saxo for PUT openapi/trade/v2/orders/precheck"}
+{"method": "POST", "path": "openapi/ref/v1/instruments/details", "refused": "The probe does not ask Saxo for POST openapi/ref/v1/instruments/details"}
+{"method": "GET", "path": "openapi/port/v1/closedpositions", "refused": "The probe does not ask Saxo for GET openapi/port/v1/closedpositions"}
+{"method": "DELETE", "path": "openapi/trade/v2/orders/precheck/", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v2/orders/precheck/"}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1"}
+{"method": "PUT", "path": "openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut", "refused": "The probe does not ask Saxo for PUT openapi/ref/v1/instruments/details/61025835/WarrantOpenEndKnockOut"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/list/", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/infoprices/list/"}
+{"method": "DELETE", "path": "openapi/trade/v2/orders/precheck", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v2/orders/precheck"}
+{"method": "PATCH", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/infoprices/subscriptions/a b/c"}
+{"method": "PATCH", "path": "openapi/port/v1/accounts/me", "refused": "The probe does not ask Saxo for PATCH openapi/port/v1/accounts/me"}
+{"method": "PUT", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835/", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/px-61025835/"}
+{"method": "GET", "path": "openapi/trade/v1/infoprices/subscriptions", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/infoprices/subscriptions"}
+{"method": "PUT", "path": "openapi/trade/v1/infoprices/subscriptions/a b/c", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/infoprices/subscriptions/a b/c"}
+{"method": "PATCH", "path": "openapi/trade/v1/infoprices/list", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/infoprices/list"}
+{"method": "GET", "path": "openapi/trade/v2/orders/5001/", "refused": "The probe does not ask Saxo for GET openapi/trade/v2/orders/5001/"}
+{"method": "PUT", "path": "openapi/trade/v1/infoprices/subscriptions", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/infoprices/subscriptions"}
+{"method": "PUT", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f"}
+{"method": "DELETE", "path": "openapi/ref/v1/instruments/", "refused": "The probe does not ask Saxo for DELETE openapi/ref/v1/instruments/"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/subscriptions/../../v2/orders", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/subscriptions/../../v2/orders"}
+{"method": "PUT", "path": "openapi/port/v1/positions/me", "refused": "The probe does not ask Saxo for PUT openapi/port/v1/positions/me"}
+{"method": "PATCH", "path": "openapi/trade/v1/prices/subscriptions", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/prices/subscriptions"}
+{"method": "DELETE", "path": "openapi/root/v1/sessions/capabilities/", "refused": "The probe does not ask Saxo for DELETE openapi/root/v1/sessions/capabilities/"}
+{"method": "PUT", "path": "openapi/trade/v2/orders/", "refused": "The probe does not ask Saxo for PUT openapi/trade/v2/orders/"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions/../../v2/orders", "refused": "The probe does not ask Saxo for POST openapi/trade/v1/infoprices/subscriptions/../../v2/orders"}
+{"method": "PATCH", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/"}
+{"method": "GET", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/", "refused": "The probe does not ask Saxo for GET openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/"}
+{"method": "POST", "path": "openapi/trade/v1/infoprices/subscriptions/", "refused": ""}
+{"method": "PATCH", "path": "openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1", "refused": "The probe does not ask Saxo for PATCH openapi/trade/v1/infoprices/subscriptions/probe-0a1b2c3d4e5f/info-1"}
+{"method": "DELETE", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f"}
+{"method": "DELETE", "path": "openapi/trade/v1/infoprices/subscriptions/../../v2/orders/", "refused": "The probe does not ask Saxo for DELETE openapi/trade/v1/infoprices/subscriptions/../../v2/orders/"}
+{"method": "PUT", "path": "openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/", "refused": "The probe does not ask Saxo for PUT openapi/trade/v1/prices/subscriptions/probe-0a1b2c3d4e5f/"}
+{"method": "POST", "path": "openapi/trade/v1/prices/subscriptions", "refused": ""}
+{"method": "POST", "path": "x/openapi/trade/v1/prices/subscriptions", "refused": "The probe does not ask Saxo for POST x/openapi/trade/v1/prices/subscriptions"}

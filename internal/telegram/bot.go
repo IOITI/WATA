@@ -52,7 +52,7 @@ func FromConfig(c *config.Config) (Bot, bool) {
 
 // BotOf is a bot by its token, and the chat it writes to.
 func BotOf(token string, chat any) Bot {
-	bot := Bot{Token: token, Chat: chat}
+	bot := Bot{Token: token, Chat: chat, API: unled}
 	if given := os.Getenv(StandIn); here(given) {
 		bot.API = given
 	}

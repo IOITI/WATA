@@ -84,7 +84,28 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
   itself; a message that could not be sent is tried first; a redirect is not followed; a message nested too deep is dropped
   and said.
 - **Orders.** A sale that failed is handed over to the position monitor even when Telegram's queue refuses to say so: Python
-  loses it, and what else that closing had left to sell.
+  loses it, and what else that closing had left to sell. An order that an error left alone, and whose cancellation Saxo does
+  not answer, is written down as unanswered; Python writes the first error there, as Saxo's answer.
+- **Trader.** Told to stop while it starts, it ends well. A connection to the database is checked before each use.
+- **Asking over HTTP.** An answer that did not come in time is said by its kind (`ReadTimeout`), where Python's lines say
+  nothing.
+- **Saxo.** A connection that Saxo closed while it was kept is replaced, where Python fails the request; a stream told to stop
+  ends at once (Python may wait 30 s); a failure of TLS, of the compression or of a login's code is said in Go's words; the
+  tokens read from the database are masked in the logs too.
+- **Capital.com's feed.** A failure of TLS or of the WebSocket's opening is said in Go's words; told to stop while it has
+  nothing to do, it ends well; a failed start is not said a second time on Telegram. An answer lost on a kept connection may
+  be asked for twice (reads alone).
+- **Watchlist manager and price recorder.** Told to stop, both end well; a watchlist manager that could not start ends with 1
+  (uvicorn: 3). Of what Saxo has never been seen to send (a quote or a type that is null, a UIC written as a text), some is
+  read otherwise. The recorder's commands (`watactl prices …`) end with 130 at Ctrl-C, clean what a refusal says of its
+  secrets, and take none of argparse's shorthands.
+- **TA engine.** With nothing to run, it stops well when it is told to. A signal that the web server took with an answer of
+  another shape is said to be sent, without its identifier, where Python's tick fails. The commands (`watactl ta-…`) say
+  their usage in their own words, and `{"error": …}` where Python shows a traceback.
+- **Dukascopy.** A day's file in another compression than Dukascopy's own is refused; the files written hold the same bytes
+  once read, compressed otherwise.
+- **Disk page and research export.** The export's files hold the same rows, compressed otherwise. A number of days to keep
+  written `true` by hand is read as the usual one.
 - **Pine.** A request given up stops the runner; what the system or a broken day file refuses is said in Go's words; a range
   in digits of another script is refused.
 - **Studies.** The words on a picture are in another typeface, so its boxes may be a few pixels off.
@@ -114,4 +135,29 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
   script counts one warning several times; a study's days begin at the engine's default hour, not at the configured one;
 - a script kept with Windows line ends never matches its fingerprint (`src/admin/ta_scripts.py`);
 - some names are taken with a line end after them (patterns that end with `$`);
-- a backtest of the journal whose trades pair only with positions without a result fails at its end.
+- a backtest of the journal whose trades pair only with positions without a result fails at its end;
+- **the account's key can leave the server**: when Saxo's search gives no turbo, the refusal holds what was asked, the key with
+  it, and the trader writes it in the journal and says it on Telegram (`src/trade/async_services.py:741-750, 837-850`,
+  `src/trader/__init__.py:476-480`);
+- an order that Saxo took is said to have failed when its answer has another status than 200, or a limit's header that cannot
+  be read (`src/saxo_openapi/async_client.py:132-139`); an order's row then never exists;
+- a login's renewal that got no answer is asked again with the same refresh token, which Saxo takes once
+  (`src/saxo_authen/__init__.py:389-397`); new tokens are lost when Saxo's answer is no JSON or cannot be written anywhere;
+- in Saxo's stream (`src/saxo_streaming/client.py`), a connection that ends cuts the sale that its last message began, a
+  position subscription refused after a reset is not asked for again until the next connection, and an empty new list of
+  positions is told to nobody;
+- the Capital.com feed takes any address Capital.com gives for its stream, breaks its stream on a moment that is no number, and
+  cuts one that was silent for 90 s at the market's opening (`src/capital_feed/client.py`);
+- **a failed search for turbos puts the account's key, in clear, in the watchlist manager's `/healthz`**, which the console
+  reads (`src/watchlist_manager/manager.py:138, 198`); a turbo whose subscription ended stays a candidate until the next
+  search (`:301`);
+- a price recorder whose request for the volume Saxo refuses at its first search puts off the month's tables, and the bars
+  of its last moments could not be written on the first day of a month (`src/price_recorder/recorder.py:170`); it says that
+  the volume is not asked for before a restart, though a midnight at the wrong moment asks for it (`:348`);
+- a signal rule whose script ends its runner should be left alone for five minutes, and is run again at the next tick, the
+  other rules of that runner loading again each time (`src/ta_engine/engine.py:476, 566-577`); a shadow rules' runner that
+  starts again holds that tick's live rules up, about 0.1 s (`:376`);
+- a library asked for its check as a signal rule is not refused, and a script whose name holds letters beyond Latin-1 cannot
+  be downloaded (`src/admin/routers/ta.py`);
+- the size of a price list asked as `inf` is a failure, not a refusal (`src/admin/routers/data.py:1013`); samples of the disk
+  that are not UTF-8 stop its page (`src/disk/files.py`).

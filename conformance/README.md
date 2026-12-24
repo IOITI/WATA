@@ -71,11 +71,18 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   was asked. Telegram's Bot API is one (`fakes/telegram.py`): `WATA_TELEGRAM_API` leads both languages to it (the Go takes
   an address of its own machine alone).
 - `fakes/clock.py` makes any hour of any day come when a test wants it: `clock.shows(moment)`, for a service started with
-  `clock.environment` by the runtime of the fixture `led`. What lasts a second still lasts one.
+  `clock.environment` by the runtime of the fixture `led`. What lasts a second still lasts one, and `clock.now()` is the
+  hour the service reads then.
 - `fakes/docker.py` is Docker's Engine at a socket, and never the real one.
 - `fakes/saxo.py` is a Saxo with one account and the turbos a test gives it: its login, its REST API and its streams. The
   Python is led to it by `run_python.py`. The Go is only when it is built with the tag `conformance`, as `conftest.py` does,
   and then never reaches Saxo; a program that is shipped has no variable that could send an order elsewhere.
+- `services/test_ta_engine.py` lives two minutes with two engines, on the real Pine runner: the test writes the feed's rows
+  as the hours go, and is the web server. What an engine sent, wrote and logged is kept as `services/ta_engine.txt`, which
+  both languages are held to; `WATA_KEEP=1 pytest conformance/services/test_ta_engine.py --runtime python` writes it again
+  after a change of the test or of the Python. `WATA_TA_DIR` names the folder of the scripts and of the rules.
+- `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up
+  folder, whatever `--runtime` says, and compares their files, their answers and their exit codes.
 - `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of
   Saxo (`services/test_saxo.py`), in the place of a service (`Place.start("trader", program="saxo")`). A driver in Go
   exists for the tag `conformance` alone.
