@@ -38,7 +38,7 @@ func (c *console) marketDays() {
 	if c.BacktestsOn {
 		options.Runs = c.runs
 		// Each with every run of it: a day is read from the newest that tested it.
-		options.Configurations = func(context.Context) (*pyjson.Object, error) { return c.evenings.Configurations(true) }
+		options.Configurations = func(context.Context) (*pyjson.Object, error) { return c.nightly.Configurations(true) }
 	}
 	service := marketdays.New(options)
 	if c.BacktestsOn {
