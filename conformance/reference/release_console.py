@@ -190,6 +190,9 @@ def a_step(draw) -> dict:
     if draw.random() < 0.5:
         step |= {"before": "wata-base:0.59.1", "after": draw.choice(("wata-base:0.61.0", "host:5000/wata-base:0.61.0", "0.61.0", "", None)),
                  "runtime_before": draw.choice(("python", "go", "ruby", None)), "runtime_after": draw.choice(("python", "go", "", None))}
+    if draw.random() < 0.45:
+        step |= {"after": draw.choice(("wata-base:0.61.0", "wata-base:0.61.0", "", None)), "backtests_before": draw.choice(("python", "python", "go", "both", "", None)),
+                 "backtests_after": draw.choice(("python", "go", "both", "both", "ruby", "", None))}
     if draw.random() < 0.1:
         del step[draw.choice(list(step))]
     return step

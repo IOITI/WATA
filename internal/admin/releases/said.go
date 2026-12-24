@@ -17,7 +17,7 @@ var (
 		"ready": "at work", "not_ready": "not seen at work", "failed": "did not stay up", "rolled_back": "put back",
 		"held": "held back", "skipped": "not applied", "waiting": "waiting",
 	}
-	languages = map[string]string{"python": "Python", "go": "Go"}
+	languages = map[string]string{"python": "Python", "go": "Go", "both": "Python and Go"}
 )
 
 // asker is who had something done.
@@ -63,15 +63,20 @@ func outcome(record *pyjson.Object) string {
 	return strings.Join(lines, "\n")
 }
 
-// moved says that a container runs in the other language, or that it does not: a change of language is of one alone.
+// moved says that a container runs in the other language, or the console's backtests in another, or that it does not: a
+// change of language is of one alone.
 func moved(step *pyjson.Object, is bool) string {
-	from, to := cmp.Or(languages[step.Text("runtime_before")], "?"), cmp.Or(languages[step.Text("runtime_after")], "?")
-	image := step.Text("after")
-	container, on := pytext.Str(step.Get("container")), " from "+from+" to "+to+", on "+image[strings.LastIndex(image, ":")+1:]
-	if is {
-		return "🚀 WATA: " + container + " moved" + on
+	what, name := "runtime", pytext.Str(step.Get("container"))
+	if pyjson.Truthy(step.Get("backtests_after")) {
+		what, name = "backtests", "the backtests"
 	}
-	return "⚠️ WATA: " + container + " not moved" + on
+	from, to := cmp.Or(languages[step.Text(what+"_before")], "?"), cmp.Or(languages[step.Text(what+"_after")], "?")
+	image := step.Text("after")
+	on := " from " + from + " to " + to + ", on " + image[strings.LastIndex(image, ":")+1:]
+	if is {
+		return "🚀 WATA: " + name + " moved" + on
+	}
+	return "⚠️ WATA: " + name + " not moved" + on
 }
 
 // cleanup is the message for a cleanup that ended.

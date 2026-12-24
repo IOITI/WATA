@@ -104,6 +104,25 @@ func TestAnApplyThatWentSilentIsOverAndSaidSoOnce(t *testing.T) {
 	}
 }
 
+// A change of language is said by what changed: a container's service, or what makes the console's backtests.
+func TestAChangeOfLanguageIsSaidByWhatChanged(t *testing.T) {
+	for _, c := range []struct {
+		state string
+		step  []any
+		want  string
+	}{
+		{"ready", []any{"backtests_before", "python", "backtests_after", "both"}, "🚀 WATA: the backtests moved from Python to Python and Go, on 0.59.1, by watadeploy"},
+		{"rolled_back", []any{"backtests_before", "both", "backtests_after", "go"}, "⚠️ WATA: the backtests not moved from Python and Go to Go, on 0.59.1, by watadeploy"},
+		{"ready", []any{"runtime_before", "python", "runtime_after", "go"}, "🚀 WATA: admin1 moved from Python to Go, on 0.59.1, by watadeploy"},
+	} {
+		step := pyjson.Obj(append([]any{"container", "admin1", "state", c.state, "after", "wata-base:0.59.1"}, c.step...)...)
+		said, _, _ := strings.Cut(outcome(pyjson.Obj("kind", "runtime", "by", "watadeploy", "steps", []any{step})), "\n")
+		if said != c.want {
+			t.Errorf("%q, for %q", said, c.want)
+		}
+	}
+}
+
 func TestWhatWaitsIsSaidOnceADayAfterTheClose(t *testing.T) {
 	s := serve(t)
 	if err := os.WriteFile(s.ConfigPath, []byte(hours), 0o600); err != nil {
