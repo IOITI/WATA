@@ -365,3 +365,17 @@ func TestTheCheckerStops(t *testing.T) {
 		t.Fatal("it went on")
 	}
 }
+
+func TestSignedInIsSaidAndAToolWithoutASchemaLeftOut(t *testing.T) {
+	sign, _ := (&account{}).signIn(t)
+	signedIn(t, sign)
+	if status, err := sign.Status(t.Context()); err != nil || status.Get("signed_in") != true {
+		t.Fatal(status, err)
+	}
+	stand := newStandIn(t)
+	stand.serve(append(listingOf([]string{listFamilies}), pyjson.Obj("name", "library_search")), answering(`{}`))
+	tools, err := stand.client(quiet, nil).Tools(t.Context())
+	if err != nil || tools.Len() != 1 {
+		t.Fatal(tools, err)
+	}
+}
