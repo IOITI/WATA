@@ -16,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/vault"
 )
@@ -126,14 +127,12 @@ func read(out, wrong io.Writer) (*server, error) {
 	if !set {
 		return nil, errors.New("KeyError: 'WATA_CONFIG_PATH'")
 	}
-	c, err := config.Load(path)
+	log := logging.OnTerminal(wrong, "%(message)s")
+	c, err := program.LoadConfig(path, log.Logger)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", config.KindOf(err), err)
 	}
-	for _, warning := range c.Warnings {
-		fmt.Fprintln(wrong, warning)
-	}
-	return &server{config: c, log: logging.OnTerminal(wrong, "%(message)s"), out: out}, nil
+	return &server{config: c, log: log, out: out}, nil
 }
 
 func (s *server) database() (*postgres.DB, error) {

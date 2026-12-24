@@ -205,3 +205,11 @@ func (db *DB) AddSaxoTokens(ctx context.Context, environment string, t RenewedTo
                 `, environment, string(sealed), orNever(t.AccessEndsAt), orNever(t.RefreshEndsAt), orNull(t.By))
 	return err
 }
+
+// SaxoTokensKept says whether an environment's row holds tokens. It fails while there is no table: PostgreSQL reads the
+// whole statement before it looks at either side, as Python's purge found.
+func (db *DB) SaxoTokensKept(ctx context.Context, environment string) (bool, error) {
+	kept, _, err := one(ctx, db, pgx.RowTo[bool], "SELECT to_regclass('saxo_token') IS NOT NULL AND EXISTS "+
+		"(SELECT 1 FROM saxo_token WHERE environment = $1 AND sealed IS NOT NULL)", environment)
+	return kept, err
+}

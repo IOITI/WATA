@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -58,6 +59,9 @@ func exportSaxo(ctx context.Context, out, wrong io.Writer) error {
 		return err
 	}
 	if exists(path) || !reader.Keys.HasPrivate() {
+		if err := s.fileReady(folder); err != nil {
+			return err
+		}
 		s.say("The token file is there already: the services read it.")
 		return nil
 	}
@@ -103,13 +107,34 @@ func exportSaxo(ctx context.Context, out, wrong io.Writer) error {
 	return nil
 }
 
+// fileReady is what the login by file does before anything else: it takes config.json's app secret, and makes the salt
+// that is missing. After the purge there is no such secret, and the export fails here.
+func (s *server) fileReady(folder string) error {
+	app := s.config.Section("authentication.saxo.app_config_object")
+	if !app.Has("AppSecret") {
+		return errors.New("KeyError: 'AppSecret'")
+	}
+	saltPath := filepath.Join(folder, ".key_salt")
+	if exists(saltPath) {
+		return nil
+	}
+	if err := makeSalt(saltPath, 0o600); err != nil {
+		return err
+	}
+	return os.Chmod(saltPath, 0o600)
+}
+
+func makeSalt(path string, mode os.FileMode) error {
+	salt := make([]byte, 16)
+	rand.Read(salt)
+	return os.WriteFile(path, salt, mode)
+}
+
 // write writes the token file: aside, then renamed, so that no service reads it half-written.
 func write(path, secret string, tokens *pyjson.Object) error {
 	saltPath := filepath.Join(filepath.Dir(path), ".key_salt")
 	if !exists(saltPath) { // the purge removed it
-		salt := make([]byte, 16)
-		rand.Read(salt)
-		if err := os.WriteFile(saltPath, salt, 0o666); err != nil { //nolint:gosec // as Python makes it
+		if err := makeSalt(saltPath, 0o666); err != nil { // as Python makes it
 			return err
 		}
 	}

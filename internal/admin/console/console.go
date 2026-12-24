@@ -17,9 +17,9 @@ import (
 	"github.com/IOITI/wata/internal/admin/mcptokens"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/refuse"
-	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/program/terminal"
 	"github.com/IOITI/wata/internal/pytext"
@@ -140,12 +140,9 @@ func whole(text string) (int, error) {
 }
 
 func (c *console) do(ctx context.Context, path string, want asked) error {
-	settings, err := config.Load(path)
+	settings, err := program.LoadConfig(path, c.log.Logger)
 	if err != nil {
 		return err
-	}
-	for _, warning := range settings.Warnings {
-		logging.Named(c.log.Logger, "src.configuration").Warn(warning)
 	}
 	own, err := admin.SettingsFrom(settings)
 	if err != nil {

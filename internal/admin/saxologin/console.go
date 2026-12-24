@@ -94,12 +94,9 @@ func (c *console) said(err error) (kind, said string) {
 }
 
 func (c *console) login(ctx context.Context, path string) error {
-	settings, err := config.Load(path)
+	settings, err := program.LoadConfig(path, c.log.Logger)
 	if err != nil {
 		return classed{config.KindOf(err), err}
-	}
-	for _, warning := range settings.Warnings {
-		logging.Named(c.log.Logger, "src.configuration").Warn(warning)
 	}
 	tokens, is := settings.Value("authentication.persistant.token_path").(string)
 	if !is {

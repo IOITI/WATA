@@ -43,10 +43,7 @@ func (a *Asker) Secret(ctx context.Context) (string, error) {
 		fmt.Fprintln(a.Wrong, "Warning: Password input may be echoed.")
 		restore = func() {}
 	}
-	defer func() {
-		restore()
-		fmt.Fprintln(after)
-	}()
+	defer restore()
 
 	type read struct {
 		line string
@@ -61,6 +58,9 @@ func (a *Asker) Secret(ctx context.Context) (string, error) {
 	case <-ctx.Done():
 		return "", ctx.Err()
 	case got := <-done:
+		if got.err == nil {
+			fmt.Fprintln(after) // where the line typed, and not seen, would have ended
+		}
 		return got.line, got.err
 	}
 }

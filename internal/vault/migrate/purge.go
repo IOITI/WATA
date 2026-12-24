@@ -146,11 +146,11 @@ func (s *server) purge(ctx context.Context, db *postgres.DB) error {
 		return fmt.Errorf("%s: %w", postgres.Kind(err), err)
 	}
 	missing := slices.DeleteFunc(slices.Clone(names), func(name string) bool { _, there := rows[name]; return there })
-	tokens, err := db.SaxoTokens(ctx, environment)
+	kept, err := db.SaxoTokensKept(ctx, environment)
 	if err != nil {
 		return fmt.Errorf("%s: %w", postgres.Kind(err), err)
 	}
-	if tokens.Sealed == nil {
+	if !kept {
 		missing = append(missing, "saxo."+environment+".tokens")
 	}
 	if len(missing) > 0 {

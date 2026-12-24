@@ -50,13 +50,10 @@ func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int 
 		fmt.Fprintln(wrong, "TypeError: stat: path should be string, bytes, os.PathLike or integer, not NoneType")
 		return 1
 	}
-	c, err := config.Load(path)
+	c, err := program.LoadConfig(path, logging.OnTerminal(wrong, "%(message)s").Logger)
 	if err != nil {
 		fmt.Fprintf(wrong, "%s: %s\n", config.KindOf(err), (&logging.Secrets{}).Redact(err.Error()))
 		return 1
-	}
-	for _, warning := range c.Warnings {
-		fmt.Fprintln(wrong, warning)
 	}
 	log, err := logging.Open(c, "wata-api")
 	if err != nil {
@@ -93,12 +90,9 @@ type noToken struct{ why string }
 func (n *noToken) Error() string { return n.why }
 
 func answer(ctx context.Context, c *config.Config, log *logging.Log, renew bool, out io.Writer) error {
-	again, err := config.Load(c.Path)
+	again, err := program.LoadConfig(c.Path, log.Logger)
 	if err != nil {
 		return fmt.Errorf("%s: %w", config.KindOf(err), err)
-	}
-	for _, warning := range again.Warnings {
-		logging.Named(log.Logger, "src.configuration").Warn(warning)
 	}
 	db, err := postgres.Occasional(again, log.Logger)
 	if err != nil {
