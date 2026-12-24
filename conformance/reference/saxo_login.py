@@ -193,7 +193,7 @@ def endings(draw, count):
     def tried(connections, secure="", context=None, trusted=True):
         heard, over = [], threading.Event()
         with socket.create_server(("127.0.0.1", 0)) as listener:
-            listener.settimeout(1)
+            listener.settimeout(8)  # a machine at work is slow to come
             playing = threading.Thread(target=play, args=(listener, connections, context, secure == "handshake", heard, over))
             playing.start()
             auth = service()

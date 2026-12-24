@@ -183,27 +183,28 @@ func (r *Runs) Cancel(id string) (*pyjson.Object, error) {
 		}
 		return r.Get(id)
 	}
-	// One being made says that it is cancelled once its program has ended: what it is until then is read before that is told.
-	is, err := r.Get(id)
-	if err := r.stop(run); err != nil {
+	stood, err := r.stop(run)
+	if err != nil {
 		return nil, err
 	}
-	return is, err
+	return r.whole(run, stood), nil
 }
 
-// stop has the program of a run being made end.
-func (r *Runs) stop(run folder) error {
+// stop has the program of a run being made end, and gives how the run stood then: it says that it is cancelled once that
+// has ended.
+func (r *Runs) stop(run folder) (standing, error) {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
 	one := r.line.beingMade(run.id())
 	if one == nil {
-		return refuse.NotPossiblef("Only a backtest that is waiting or running can be stopped")
+		return standing{}, refuse.NotPossiblef("Only a backtest that is waiting or running can be stopped")
 	}
+	stood := r.line.standing(run)
 	one.cancelled = true
 	if one.program != nil {
 		one.program.Terminate()
 	}
-	return nil
+	return stood, nil
 }
 
 // withdraw cancels a run that waits: false when it waits no more.
