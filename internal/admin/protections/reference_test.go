@@ -1,6 +1,7 @@
 package protections
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -128,4 +129,35 @@ func TestPythonBuysTheSame(t *testing.T) {
 		}
 		return same(t, "check "+asked, fundsCheck(whatIf), c.Check)
 	})
+}
+
+// The page lists the checks in one order, whichever could be read.
+func TestTheChecksComeInThePagesOrder(t *testing.T) {
+	listed := ordered(map[string]*pyjson.Object{
+		"telegram":      telegram(true, true),
+		"paused":        pausedCheck(time.Time{}, false, false, time.UTC),
+		"signal_source": notRead("signal_source", "Signal source", errors.New("the web server did not answer")),
+	})
+	ids := []string{}
+	for _, one := range listed {
+		ids = append(ids, one.Text("id"))
+	}
+	if got := written(ids); got != `["signal_source", "paused", "telegram"]` {
+		t.Fatal(got)
+	}
+	want := `{"id": "signal_source", "label": "Signal source", "state": "open", ` +
+		`"detail": "Not read: the web server did not answer", "link": null}`
+	if got := written(listed[0]); got != want {
+		t.Fatal(got)
+	}
+}
+
+// A session below the full level that nobody asked to raise is left open, and leads to the setting that would ask.
+func TestALowerSessionNotAskedForLeadsToTheSetting(t *testing.T) {
+	said := saxoCheck(pyjson.Obj("where", "database", "has_token", true, "refresh_token_expired", false),
+		pyjson.Obj("trade_level", "OrdersOnly"), false)
+	want := `{"config": {"group": "saxo", "path": "trade.config.saxo_session.full_trading_level"}}`
+	if said.Text("state") != open || written(said.Get("link")) != want {
+		t.Fatal(written(said))
+	}
 }
