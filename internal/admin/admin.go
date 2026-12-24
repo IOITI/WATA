@@ -125,6 +125,9 @@ type console struct {
 	claudesResearch *tools.Research
 	agentResearch   agenttools.Research
 
+	// looking is a console that only shows: none of its work goes on, it writes nothing and asks no service.
+	looking bool
+
 	parts []routed
 	work  []func(context.Context)
 	ends  []func() // what is closed at the end, the last first
@@ -149,8 +152,13 @@ func Service(listen string) program.Service {
 }
 
 // open makes the console, every part of it. The database may be down: the parts say so to whoever asks.
-func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, err error) {
-	one := &console{Settings: settings, config: c, log: log, version: program.Version(), hub: events.NewHub()}
+func open(c *config.Config, settings *Settings, log *logging.Log) (*console, error) {
+	return build(c, settings, log, false)
+}
+
+// build makes the console that serves, or the one that only looks.
+func build(c *config.Config, settings *Settings, log *logging.Log, looking bool) (_ *console, err error) {
+	one := &console{Settings: settings, config: c, log: log, version: program.Version(), hub: events.NewHub(), looking: looking}
 	defer func() {
 		if err != nil {
 			one.close()
@@ -160,13 +168,17 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 		return nil, err
 	}
 	one.atEnd(one.reader.Close)
-	if one.writer, err = postgres.Occasional(c, log.Logger); err != nil {
+	writing := postgres.Occasional
+	if looking {
+		writing = func(c *config.Config, log *slog.Logger) (*postgres.DB, error) { return postgres.ForLooking(c, 1, log) }
+	}
+	if one.writer, err = writing(c, log.Logger); err != nil {
 		return nil, err
 	}
 	one.atEnd(one.writer.Close)
 	one.credentials = program.Credentials(role, one.reader, c, log)
 	one.vault = &credentials.Vault{Rows: one.reader, Writer: one.writer, Reader: one.credentials, Feed: one.feedsState}
-	one.services = services.New(c, one.internalToken, one.as("services"))
+	one.services = services.New(c, one.internalToken, one.as("services"), one.asking()...)
 	one.atEnd(one.services.Close)
 	one.telegram = telegram.NewSender(c, log.Logger)
 	one.atEnd(one.telegram.Close)

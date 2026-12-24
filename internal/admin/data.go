@@ -30,7 +30,9 @@ func (c *console) data() {
 		Config:  c.written,
 	}
 	// The switch and the days settled, kept there by the former backtester.
-	fetching.Adopt(filepath.Join(c.Backtests, "_fetch"))
+	if !c.looking {
+		fetching.Adopt(filepath.Join(c.Backtests, "_fetch"))
+	}
 	c.atEnd(fetching.Close)
 
 	broker := rabbit.FromConfig(c.config, slog.New(slog.DiscardHandler))

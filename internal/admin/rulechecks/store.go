@@ -29,6 +29,9 @@ var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}\n?$`)
 
 // Store is the reports kept in a Technical Analysis folder.
 type Store struct {
+	// LooksOnly keeps nothing: for a console that only shows.
+	LooksOnly bool
+
 	folder string
 	mu     sync.Mutex // held over writes, and the index
 }
@@ -64,6 +67,9 @@ func (s *Store) write(path string, value any) error {
 
 // Put keeps a report under its digest, and prunes the oldest beyond those kept.
 func (s *Store) Put(entry *pyjson.Object) error {
+	if s.LooksOnly {
+		return nil
+	}
 	path, valid := s.path(entry.Text("digest"))
 	if !valid {
 		return os.ErrInvalid

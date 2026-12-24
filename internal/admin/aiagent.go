@@ -39,6 +39,9 @@ func (c *console) claudeAPI() (*claude.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.looking {
+		made.Through(nothingAsked{})
+	}
 	c.claude = made
 	return made, nil
 }

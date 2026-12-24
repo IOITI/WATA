@@ -62,11 +62,13 @@ const (
 
 // Options are what the service is made with.
 type Options struct {
-	Folder string // the backtests': the runs, the days on paper, what was measured of the turbos
-	Prices string // the price history's: Dukascopy's days
-	Config string // WATA's configuration, read again at each request
-	Data   string // where a run reads the recorded turbos: "database", the configuration's, or "files:<folder>"
-	Node   string // the program that runs the Pine scripts
+	// LooksOnly keeps a console that only shows from writing what a read would otherwise keep.
+	LooksOnly bool
+	Folder    string // the backtests': the runs, the days on paper, what was measured of the turbos
+	Prices    string // the price history's: Dukascopy's days
+	Config    string // WATA's configuration, read again at each request
+	Data      string // where a run reads the recorded turbos: "database", the configuration's, or "files:<folder>"
+	Node      string // the program that runs the Pine scripts
 	// Code is the digest of the code a run made now is made with (Digest): one made with another is stale.
 	Code    string
 	Scripts *pine.Scripts

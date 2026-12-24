@@ -25,7 +25,8 @@ func (c *console) backtests() {
 	scripts := pine.NewScripts(c.Scripts)
 	rules := pine.NewRules(scripts)
 	c.runs = backtests.New(backtests.Options{
-		Folder: c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: scripts, Code: backtests.Digest(program.Root()),
+		LooksOnly: c.looking,
+		Folder:    c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: scripts, Code: backtests.Digest(program.Root()),
 		Workers: c.Workers, Queued: c.Queued, Longest: c.Longest, AnswersKept: new(int64(c.AnswersKept) << 20),
 		Log: c.as("backtests"), Publish: c.hub.Publish,
 	})
