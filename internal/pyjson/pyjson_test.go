@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -151,6 +152,18 @@ func TestWhatGoGives(t *testing.T) {
 		if _, is := Kept(one); is {
 			t.Errorf("%v is taken for a number", one)
 		}
+	}
+}
+
+func TestAValueMadeIsReadAsItsTextIs(t *testing.T) {
+	made := Obj("whole", 7, "real", 7.0, "kept", []any{pynum.Whole(-15), pynum.Real(-15)}, "texts", []string{"é"}, "days", []int{1, 2}, "wide", []int64{1 << 40},
+		"none", (*Object)(nil), "empty", []string(nil), "inside", []*Object{Obj("n", 3, "is", true)}, "text", "a")
+	read, err := Unmarshal(MustMarshal(made, Style{}))
+	if err != nil || !reflect.DeepEqual(AsRead(made), read) || !reflect.DeepEqual(AsRead(read), read) {
+		t.Errorf("%#v, not %#v: %v", AsRead(made), read, err)
+	}
+	if _, is := made.Get("whole").(int); !is {
+		t.Error("the value itself was changed")
 	}
 }
 

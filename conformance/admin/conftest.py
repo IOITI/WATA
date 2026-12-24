@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from conformance.admin import everywhere
 from conformance.admin.bench import Bench
 from conformance.conftest import needed
 from conformance.harness import ROOT, go_program
@@ -28,10 +29,13 @@ def programs(request, tmp_path_factory) -> str:
 def bench(request, programs, tmp_path_factory):
     """
     Both admins for the module's tests, signed in. SETTINGS there are what its configuration has of its own, by dotted
-    path; made(place) there is what it puts in the made-up WATA besides.
+    path; made(place) there is what it puts in the made-up WATA besides. Every page is asked of that world first, and what
+    differs is said once the module's own tests are done.
     """
     one = Bench(str(tmp_path_factory.mktemp("bench")), needed("WATA_TEST_POSTGRES_DSN"), programs, request.module)
     try:
-        yield one.sign_in()
+        parted = everywhere.parted(one.sign_in())
+        yield one
     finally:
         one.close()
+    assert not parted, "pages of this world no test asked for:\n" + "\n".join(parted)

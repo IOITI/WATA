@@ -6,6 +6,7 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/schema/pattern"
 )
@@ -64,12 +65,13 @@ var ofDrafts = sync.OnceValue(func() map[draft]*Schema {
 	return all
 })
 
-// Check is nil for a value that follows the schema. It fails with an *Error, the one that tells the most among what is
-// wrong with the value, or with an *Unusable when the schema could not be followed to its end.
+// Check is nil for a value, read from JSON or made of what pyjson writes, that follows the schema. It fails with an *Error,
+// the one that tells the most among what is wrong with the value, or with an *Unusable when the schema could not be
+// followed to its end.
 func (s *Schema) Check(value any) error {
 	var most *Error
 	var highest rank
-	if err := s.walk(value, func(e *Error) error {
+	if err := s.walk(pyjson.AsRead(value), func(e *Error) error {
 		r, err := e.rank()
 		if err == nil && (most == nil || r.compare(highest) > 0) {
 			most, highest = e, r

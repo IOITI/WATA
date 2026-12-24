@@ -103,6 +103,36 @@ func IsInt(value any) bool {
 	return false
 }
 
+// AsRead is the value as reading its text would give it: its whole numbers are int64, its lists hold anything.
+func AsRead(value any) any {
+	switch v := value.(type) {
+	case int:
+		return int64(v)
+	case pynum.Number:
+		if v.IsWhole() {
+			return int64(v.Float())
+		}
+		return v.Float()
+	case *Object:
+		if v == nil {
+			return nil
+		}
+		read := &Object{}
+		for key, member := range v.All() {
+			read.Set(key, AsRead(member))
+		}
+		return read
+	}
+	if list, is := members(value); is {
+		read := make([]any, len(list))
+		for i, member := range list {
+			read[i] = AsRead(member)
+		}
+		return read
+	}
+	return value
+}
+
 // TypeName is type(value).__name__.
 func TypeName(value any) string {
 	switch value.(type) {

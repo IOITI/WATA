@@ -99,6 +99,27 @@ func TestASignalIsWhatWATATakes(t *testing.T) {
 	})
 }
 
+// The console calls tools itself, with whole numbers and lists of its own kinds.
+func TestAValueTheCodeMadeIsCheckedAsOneRead(t *testing.T) {
+	contents, err := document(`{"properties": {"limit": {"type": "integer", "maximum": 500}, "hours": {"type": "number"}, "runs": {"type": "array", "maxItems": 2}}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := Read(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Check(pyjson.Obj("limit", 200, "hours", 2, "runs", []string{"a", "b"})); err != nil {
+		t.Error(err)
+	}
+	if err := s.Check(pyjson.Obj("limit", 501)); err == nil || err.Error() == "" {
+		t.Error("a number over its most is let through")
+	}
+	if err := s.Check(pyjson.Obj("runs", []string{"a", "b", "c"})); err == nil {
+		t.Error("a list too long is let through")
+	}
+}
+
 func TestAReferenceIsNeverFollowedOutsideTheSchema(t *testing.T) {
 	for _, outside := range []string{"http://watchlist_manager1:8081/watchlist/best", "file:///etc/passwd", "https://elsewhere.example/x"} {
 		s, err := Read(pyjson.Obj("type", "object", "properties", pyjson.Obj("slug", pyjson.Obj("$ref", outside))))
