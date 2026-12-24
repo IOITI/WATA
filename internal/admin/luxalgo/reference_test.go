@@ -3,6 +3,7 @@ package luxalgo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -61,7 +62,7 @@ func (o outcome) differs(asked, text string, err error) error {
 	case err == nil && o.Text != nil && *o.Text == text:
 		return nil
 	case o.Error != "" && err != nil && err.Error() == o.Error:
-		said, _ = err.(*Refusal) //nolint:errorlint // the very one
+		errors.As(err, &said)
 		if said != nil && said.Unknown == o.Unknown {
 			return nil
 		}
