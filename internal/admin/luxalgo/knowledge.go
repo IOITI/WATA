@@ -99,7 +99,7 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 		if _, seen := taken[slug]; !seen {
 			touched = append(touched, slug)
 		}
-		taken[slug] = append(taken[slug], pyjson.Obj("id", id, "name", script.Name, "made_by", orNull(script.MadeBy),
+		taken[slug] = append(taken[slug], pyjson.Obj("id", id, "name", script.Name, "made_by", pyjson.TextOrNull(script.MadeBy),
 			"version", script.Version, "taken_at", origin.Get("taken_at"), "by", origin.Get("by")))
 		ids[slug] = append(ids[slug], id)
 	}
@@ -235,17 +235,10 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 				}
 			}
 			rules = append(rules, pyjson.Obj("id", rule.ID, "name", rule.Name, "mode", string(rule.Mode),
-				"made_by", orNull(rule.MadeBy), "script_id", rule.Script.ID, "verdict", short(said.Get("rule:"+rule.ID)),
+				"made_by", pyjson.TextOrNull(rule.MadeBy), "script_id", rule.Script.ID, "verdict", short(said.Get("rule:"+rule.ID)),
 				"paper", pyjson.Obj("days", len(days), "outside", outside, "last", last)))
 		}
 		entry.Set("rules", rules)
 	}
 	return answer, nil
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }

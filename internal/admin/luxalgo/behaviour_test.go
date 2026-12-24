@@ -258,7 +258,7 @@ func checkerOf(t *testing.T, study *studies, sources given) (*Checker, *[]time.D
 	checker := NewChecker(NewStore(t.TempDir()), client, study, nil, "no/runner", quiet)
 	checker.LuxAlgo = sources
 	paused := &[]time.Duration{}
-	checker.pause = func(_ context.Context, long time.Duration) { *paused = append(*paused, long) }
+	checker.pause = func(_ context.Context, long time.Duration) error { *paused = append(*paused, long); return nil }
 	return checker, paused
 }
 
@@ -310,11 +310,12 @@ func TestACheckThatCannotBeMadeWaits(t *testing.T) {
 			t.Fatal(err)
 		}
 		next, _ := checker.next()
-		checker.pause = func(context.Context, time.Duration) {
+		checker.pause = func(context.Context, time.Duration) error {
 			*paused = append(*paused, retryAfter)
 			if state := checker.State(); state.Get("checking") != slug || !slices.Equal(checker.queue, []string{slug}) {
 				t.Error("while it waits:", state, checker.queue)
 			}
+			return nil
 		}
 		checker.one(t.Context(), next)
 		checker.queue = nil

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/research/rulecheck"
@@ -51,7 +52,7 @@ type Checker struct {
 
 	pinets func() *string // the PineTS a check would run on now; nil when it cannot be told, which keeps every entry
 	now    func() float64
-	pause  func(context.Context, time.Duration)
+	pause  func(context.Context, time.Duration) error
 	wake   chan struct{}
 
 	mu       sync.Mutex
@@ -64,14 +65,7 @@ type Checker struct {
 func NewChecker(store *Store, luxalgo *Client, studies Studies, rules RuleChecks, runner string, log *slog.Logger) *Checker {
 	pinets := &runnerPineTS{path: runner}
 	return &Checker{Store: store, LuxAlgo: luxalgo, Studies: studies, Rules: rules, Log: log, pinets: pinets.read,
-		now: luxalgo.now, pause: pause, wake: make(chan struct{}, 1)}
-}
-
-func pause(ctx context.Context, long time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(long):
-	}
+		now: luxalgo.now, pause: pause.For, wake: make(chan struct{}, 1)}
 }
 
 // Available says whether checks can be made: they are Pine studies.
@@ -251,7 +245,7 @@ func (c *Checker) Run(ctx context.Context) {
 		case slug != "":
 			c.one(ctx, slug)
 		case wait > 0:
-			c.pause(ctx, wait)
+			_ = c.pause(ctx, wait)
 		default:
 			select {
 			case <-ctx.Done():
@@ -285,7 +279,7 @@ func (c *Checker) one(ctx context.Context, slug string) {
 	switch {
 	case waits:
 		c.Log.Info("The check of LuxAlgo's " + slug + " waits: " + err.Error())
-		c.pause(ctx, retryAfter)
+		_ = c.pause(ctx, retryAfter)
 	case err != nil && ctx.Err() == nil:
 		c.Log.Error("The check of LuxAlgo's "+slug+" failed", "error", err)
 	}
