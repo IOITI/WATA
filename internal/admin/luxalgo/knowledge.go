@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/IOITI/wata/internal/admin/indicators"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -32,9 +31,9 @@ type Summaries interface {
 
 // Knowledge is what WATA knows of LuxAlgo's indicators, read from the admin's own files alone: nothing here asks LuxAlgo.
 type Knowledge struct {
-	Scripts *pine.Scripts
-	Rules   *pine.Rules
-	Origins *indicators.Origins
+	Scripts interface{ All() []pine.Script }
+	Rules   interface{ Load() (pine.Loaded, error) }
+	Origins interface{ All() *pyjson.Object }
 	Compat  *Store
 	Checks  Summaries
 	Agent   string    // the agent's folder, for its verdicts

@@ -38,8 +38,8 @@ func (r Reads) Source(ctx context.Context, slug string) (*pyjson.Object, error) 
 
 // Keep records that a script came from this indicator, and gives it LuxAlgo's write-up.
 func (r Reads) Keep(ctx context.Context, script string, found *pyjson.Object, by string) (*pyjson.Object, error) {
-	origin := r.Pages.Knowledge.Origins.LuxAlgoOrigin(found, by)
-	if err := r.Pages.Knowledge.Origins.Record(script, origin); err != nil {
+	origin := r.Pages.Origins.LuxAlgoOrigin(found, by)
+	if err := r.Pages.Origins.Record(script, origin); err != nil {
 		return nil, err
 	}
 	r.Pages.withDetails(ctx, script, found.Text("slug"), by, r.Pages.Log)

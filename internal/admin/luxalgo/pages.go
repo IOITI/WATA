@@ -3,6 +3,7 @@ package luxalgo
 import (
 	"cmp"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -43,6 +44,7 @@ type Pages struct {
 	Checker   *Checker
 	Knowledge Knowledge
 	Scripts   *pine.Scripts
+	Origins   *indicators.Origins
 	Details   *indicators.Details
 	Checks    *rulechecks.Checks
 	Desk      *operator.Desk
@@ -81,7 +83,8 @@ func (p *Pages) client() (*Client, error) {
 
 // answered says a refusal of LuxAlgo's as the pages take it: a 404 when their address names nothing LuxAlgo has.
 func answered(err error) error {
-	if said, is := err.(*Refusal); is {
+	var said *Refusal
+	if errors.As(err, &said) {
 		if said.Unknown {
 			return refuse.NotFoundf("%s", said.Words)
 		}
@@ -311,7 +314,7 @@ func (p *Pages) take(r *http.Request, in *taking) (any, error) {
 	if said := found.Text("owner"); said != "" {
 		owner = ", © " + said
 	}
-	origin := p.Knowledge.Origins.LuxAlgoOrigin(found, "operator")
+	origin := p.Origins.LuxAlgoOrigin(found, "operator")
 	description := pytext.Head("LuxAlgo's "+name+", from its Library ("+origin.Text("url")+"): "+found.Text("licence")+owner+".", 500)
 	if in.Body.Name != nil {
 		name = cmp.Or(*in.Body.Name, name)
@@ -320,7 +323,7 @@ func (p *Pages) take(r *http.Request, in *taking) (any, error) {
 	if err != nil {
 		return nil, indicators.Refused(err)
 	}
-	if err := p.Knowledge.Origins.Record(script.ID, origin); err != nil {
+	if err := p.Origins.Record(script.ID, origin); err != nil {
 		return nil, err
 	}
 	if p.Checks != nil && string(script.Kind) != "library" {

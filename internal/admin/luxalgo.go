@@ -12,7 +12,7 @@ import (
 func (c *console) luxalgo() {
 	scripts := c.shelf.Shelf.Scripts
 	pages := &luxalgo.Pages{
-		Scripts: scripts, Details: c.shelf.Shelf.Details, Checks: c.shelf.Checks, Desk: c.desk, Log: c.as("routers.luxalgo"),
+		Scripts: scripts, Origins: c.shelf.Shelf.Origins, Details: c.shelf.Shelf.Details, Checks: c.shelf.Checks, Desk: c.desk, Log: c.as("routers.luxalgo"),
 		Knowledge: luxalgo.Knowledge{
 			Scripts: scripts, Rules: c.shelf.Rules, Origins: c.shelf.Shelf.Origins, Compat: luxalgo.NewStore(c.Scripts),
 			Checks: luxalgo.SummariesOf(c.shelf.Checks), Agent: c.Agent,
