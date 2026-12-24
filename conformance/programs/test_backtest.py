@@ -134,7 +134,8 @@ def test_a_run_of_the_admin_is_made_again_by_the_go(programs, tmp_path, monkeypa
     asyncio.run(scenario())
     [line] = go_beside.compared(beside.root)
     assert (line["id"], line["same"], line["again"], line["differences"]) == (run_id, True, False, [])
-    assert line["seconds"]["python"] and line["seconds"]["go"]
+    # The Python's in whole seconds, the Go's in tenths: a run this small may take less than either can show.
+    assert line["seconds"].keys() == {"python", "go"} and all(took is not None and 0 <= took < 100 for took in line["seconds"].values())
 
 
 def test_a_folder_without_a_run_is_refused_alike(program, tmp_path):
