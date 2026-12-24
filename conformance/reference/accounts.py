@@ -130,6 +130,97 @@ def traded(draw, settings, days, samples, seed, held):
     return account, asked
 
 
+def gap_day(zone, *, until=1800, moves=(), quotes=(), holes=(), unheard=()):
+    """
+    A day from 14:00 by the run's clock: the index at 25,000 and one long turbo of level 24,000 quoted 8.70, each changed
+    at the seconds said. ``holes``: from and until, the turbo not quoted. ``unheard``: the recorder not listening.
+    """
+    day = date(2026, 12, 10)  # the CPI is at 14:30 in Paris
+    start, end = markets.day_bounds(day, zone)
+    opens = start + 14 * 3600
+    index, bars, level, bid = [], [], 25_000.0, 8.7
+    moves, quotes = dict(moves), dict(quotes)
+    for second in range(0, until, markets.STEP):
+        level = moves.get(second, level)
+        standing, bid = bid, quotes.get(second, bid)
+        ts = opens + second
+        index.append((ts, level, level, level, level, level + 1.4, level + 1.4, level + 1.4, level + 1.4, 9))
+        if not any(begins <= second < ends for begins, ends in holes):
+            opened = standing if second not in quotes else bid
+            bars.append((ts, opened, max(opened, bid), min(opened, bid), bid, round(opened + 0.02, 3), round(bid + 0.02, 3), 0))
+    listened = {opens + second for second in range(0, until, markets.STEP) if not any(begins <= second < ends for begins, ends in unheard)}
+    turbo = markets.Turbo(1, "long", 24_000.0, "T1:xpar", "Issuer A", bars)
+    return markets.Day(day, start, end, index, [turbo], listened, [opens + second for second in range(0, until, markets.STEP)])
+
+
+def gap_cases():
+    """What the made-up days seldom do, one at a time: each with its settings, its day, its signals and WATA's measures."""
+    from src.backtest.settings import BacktestSettings
+
+    base = BacktestSettings(
+        trading_start_hour=0, trading_end_hour=24, risky_start_hour=23, risky_start_minute=50, max_signal_age_seconds=3600, stoploss_percent=-5,
+        max_profit_percent=60, day_profit_target=90, max_day_loss=-99, turbo_min_price=0, turbo_max_price=30, capital=1000.0, order_seconds=1,
+        close_position_time="21:55", index_epic="US100", stop_fill="worst", fill_price="next",
+    )
+    between = dataclasses.replace(base, index_between_quotes=True)
+    changed = {100: 8.71}  # the last quote before the holes below
+    long = ((15, "long"),)
+    zone = base.timezone
+    for dropped in (150, 250):  # within 90 s of the last quote, and past it
+        yield between, gap_day(zone, quotes=changed, holes=((110, 600),), moves={dropped: 24_900.0}), long, None
+    flat = dataclasses.replace(base, news_window=True, news_flatten_minutes_before=5)
+    yield flat, gap_day(zone, until=2400, holes=((1200, 2100),)), long, None
+    yield dataclasses.replace(base, trading_start_hour=14, trading_end_hour=15), gap_day(zone, until=3600, unheard=((600, 900),)), long, None
+    waiting = dataclasses.replace(between, wait_for_fresh_quote=True)
+    yield waiting, gap_day(zone, moves={30: 24_900.0}, quotes={400: 8.71}), long, None
+    guarded = dataclasses.replace(base, capital=100.0, stoploss_percent=-99, pause_after_drawdown_percent=35)
+    yield guarded, gap_day(zone, quotes={200: 3.0}), long + ((300, "short"),), None
+    # Measures from before those against the quote at the fill: an order is drawn against the quote standing when it left.
+    samples = {"order_seconds": [12.0] * 10, "slippage_buy": [0.01] * 12, "slippage_sell": [0.02] * 11}
+    measured = dataclasses.replace(base, execution="measured", stoploss_percent=-99)
+    rising = {second: round(8.7 + second / 1000, 3) for second in range(0, 600, 10)}
+    yield measured, gap_day(zone, quotes=rising), long + ((300, "close-long"),), samples
+    short_of = dataclasses.replace(measured, capital=100.0, funds_retry_percent=4.0, funds_retries=2)
+    yield short_of, gap_day(zone, quotes={30: 9.0}), long, samples | {"slippage_buy": [1.5] * 12}
+
+
+def gap_account(settings, day, signals, samples):
+    from src.backtest.clock import TradingClock
+    from src.backtest.execution import fills_for
+    from src.backtest.simulator import SignalEvent, Simulator
+
+    account = Simulator(settings, TradingClock(settings.timezone), fills=fills_for(settings, samples, "1:run"))
+    events = [SignalEvent(id=number + 1, source="pine", action=action, arrived_at=float(day.moments[0] + second), alert_at=float(day.moments[0] + second),
+                          indice="us100", confidence=None, detail={}) for number, (second, action) in enumerate(signals)]
+    account.run_day(recorded_day(day, True, True), events)
+    account.finish()
+    return account, {
+        "day": day.day.isoformat(), "start": day.start, "end": day.end, "index": short(day.index), "with_index": True, "with_asset": True,
+        "listened": short(sorted(day.listened)), "turbos": turbos_asked(day),
+        "events": [{"id": one.id, "action": one.action, "arrived": one.arrived_at, "alert": one.alert_at, "indice": one.indice,
+                    "confidence": one.confidence, "detail": json.dumps(one.detail)} for one in events],
+    }
+
+
+def answered(settings, samples, seed, asked, account):
+    for trade in account.trades:
+        trade |= {"minutes_after_open": 0, "session_part": ""}  # the run's to say
+    for record in account.days:
+        record |= {"strategy_bars": None, "regime": None}
+    measured = {name: [float(one) for one in values] for name, values in (samples or {}).items()}
+    return {"settings": differing(settings), "samples": measured, "seed": seed, "days": asked,
+            "signals": [json.dumps(one) for one in account.signals], "trades": [json.dumps(one) for one in account.trades],
+            "kept": [json.dumps(one) for one in account.days]}
+
+
+@answers(SIMULATED, "gaps", count=1)
+def gaps(draw, count):
+    """Holes, a release, a part of a day, measures of before: the cases of WATA's own tests, whatever the seed."""
+    for settings, day, signals, samples in gap_cases():
+        account, asked = gap_account(settings, day, signals, samples)
+        yield answered(settings, samples, "1:run", [asked], account)
+
+
 @answers(SIMULATED, "account", count=5)
 def account(draw, count):
     for number in range(count):
@@ -164,14 +255,7 @@ def account(draw, count):
         samples = some_samples(draw) if settings.execution == "measured" else None
         seed = f"{draw.randint(1, 5)}:run"
         kept, asked = traded(draw, settings, days, samples, seed, held)
-        for trade in kept.trades:
-            trade |= {"minutes_after_open": 0, "session_part": ""}  # the run's to say
-        for record in kept.days:
-            record |= {"strategy_bars": None, "regime": None}
-        measured = {name: [float(one) for one in values] for name, values in (samples or {}).items()}
-        yield {"settings": differing(settings), "samples": measured, "seed": seed, "days": asked,
-               "signals": [json.dumps(one) for one in kept.signals], "trades": [json.dumps(one) for one in kept.trades],
-               "kept": [json.dumps(one) for one in kept.days]}
+        yield answered(settings, samples, seed, asked, kept)
 
 
 @answers(SIMULATED, "store", count=60)

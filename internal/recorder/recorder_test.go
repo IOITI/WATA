@@ -407,3 +407,58 @@ func TestARecorderLivesAsPythons(t *testing.T) {
 		return err
 	})
 }
+
+// A total that could not be written waits, unless a newer one came meanwhile; an instrument that left and is found again
+// has a new total, even the same.
+func TestTheTotalsKeptForLater(t *testing.T) {
+	a, b := key{uic: 1}, key{uic: 2}
+	var v volumes
+	all := func(key) bool { return true }
+	at := time.Unix(100, 0)
+	v.note(a, 100, at)
+	v.note(b, 5, at)
+	taken := v.take(all)
+	v.note(a, 140, at)
+	v.giveBack(taken)
+	if got := v.take(all); got[a].total != 140 || got[b].total != 5 || len(got) != 2 {
+		t.Errorf("waiting: %v", got)
+	}
+	v.retain(func(of key) bool { return of == b })
+	v.note(a, 140, at)
+	v.note(b, 5, at)
+	if got := v.take(all); got[a].total != 140 || len(got) != 1 {
+		t.Errorf("found again: %v", got)
+	}
+}
+
+// The turbos are not quoted overnight: at the open, the silence is counted from there and not from the evening before.
+func TestTheMorningIsNotCountedFromTheEveningBefore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		settings, err := history.RecorderFrom(configured(t, objectOf(t, `{"trade.config.price_recorder": {"enabled": true, "alert_after_seconds": 300},
+			"trade.config.general.timezone": "Europe/Paris",
+			"trade.rules": [{"rule_type": "market_hours", "rule_config": {"trading_start_hour": 8, "trading_end_hour": 22}}]}`)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var told []string
+		r := newRecorder(settings, nil, slog.New(slog.DiscardHandler))
+		r.tell = func(_ context.Context, text string) error { told = append(told, text); return nil }
+		heard := func(clock string, want int) {
+			t.Helper()
+			at, err := time.Parse(time.RFC3339, clock)
+			if err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(time.Until(at))
+			r.beHeard(t.Context())
+			if len(told) != want {
+				t.Errorf("at %s: told %v, want %d message(s)", clock, told, want)
+			}
+		}
+		heard("2026-10-12T21:59:00+02:00", 0)
+		heard("2026-10-13T03:00:00+02:00", 0)
+		heard("2026-10-13T08:00:00+02:00", 0)
+		heard("2026-10-13T08:04:50+02:00", 0)
+		heard("2026-10-13T08:05:00+02:00", 1)
+	})
+}

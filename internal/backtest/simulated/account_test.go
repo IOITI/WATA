@@ -63,7 +63,13 @@ func compared[T interface{ Object() *pyjson.Object }](what string, got []T, want
 	return nil
 }
 
-func TestAnAccountTradesAsPythons(t *testing.T) {
+func TestAnAccountTradesAsPythons(t *testing.T) { tradesAsPythons(t, "account") }
+
+// What the made-up days seldom reach: holes, a release inside one, a part of a day, the measures of before.
+func TestAnAccountBearsGapsAsPythons(t *testing.T) { tradesAsPythons(t, "gaps") }
+
+func tradesAsPythons(t *testing.T, name string) {
+	t.Helper()
 	type question struct {
 		Settings string                      `json:"settings"`
 		Samples  map[string]reference.Floats `json:"samples"`
@@ -74,7 +80,7 @@ func TestAnAccountTradesAsPythons(t *testing.T) {
 		Kept     []string                    `json:"kept"`
 	}
 	fates := map[string]int{}
-	reference.Each(t, "account", func(c question) error {
+	reference.Each(t, name, func(c question) error {
 		file, err := object(c.Settings)
 		if err != nil {
 			return err

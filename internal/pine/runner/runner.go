@@ -134,6 +134,8 @@ type Runner struct {
 	child    *child // nil while it is stopped
 	versions Versions
 	starts   int
+
+	stopFirst func(pid int) // asks the kernel to stop a program first
 }
 
 // New makes a runner of a command, not started.
@@ -141,7 +143,7 @@ func New(command []string, options Options) *Runner {
 	if options.StartTimeout == 0 {
 		options.StartTimeout = 15 * time.Second
 	}
-	return &Runner{command: command, options: options, log: logging.Named(options.Log, "src.ta_engine.runner"), turn: make(chan struct{}, 1)}
+	return &Runner{command: command, options: options, log: logging.Named(options.Log, "src.ta_engine.runner"), turn: make(chan struct{}, 1), stopFirst: process.Kernel{}.StopFirst}
 }
 
 // Start starts the runner, again if it runs. It runs until it is stopped, or ctx ends.
@@ -160,7 +162,7 @@ func (r *Runner) Start(ctx context.Context) (Versions, error) {
 		return Versions{}, err
 	}
 	if r.options.FirstStopped {
-		process.Kernel{}.StopFirst(started.cmd.Process.Pid)
+		r.stopFirst(started.cmd.Process.Pid)
 	}
 	hello, err := r.request(ctx, pyjson.Obj("op", "hello"), r.options.StartTimeout)
 	if err != nil {
