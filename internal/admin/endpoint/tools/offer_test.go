@@ -3,6 +3,7 @@ package tools
 import (
 	"testing"
 
+	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/reference"
 )
@@ -12,6 +13,7 @@ import (
 func TestTheOfferIsThePythons(t *testing.T) {
 	type question struct {
 		Offer string `json:"offer"`
+		Tools string `json:"tools"`
 	}
 	reference.Each(t, "offer", func(c question) error {
 		want, err := pyjson.UnmarshalString(c.Offer)
@@ -26,6 +28,30 @@ func TestTheOfferIsThePythons(t *testing.T) {
 		if written(got) != written(want) {
 			return reference.Different("the offer (make offer.json again)", "another", "today's")
 		}
+		listed := written(Offer().List())
+		if wanted, err := pyjson.UnmarshalString(c.Tools); err != nil {
+			return err
+		} else if listed != written(wanted) {
+			return reference.Different("the tools as they are listed", "toolbox's, in the wire's order", "Python's")
+		}
 		return nil
 	})
+}
+
+// Every tool listed has its function, and no function is of a tool that is not listed.
+func TestEveryListedToolHasItsFunction(t *testing.T) {
+	server := NewServer(&Research{}, &endpoint.Runner{})
+	listed := map[string]bool{}
+	for _, tool := range Offer().Tools {
+		name := tool.Text("name")
+		listed[name] = true
+		if !server.Has(name) {
+			t.Errorf("the tool %s has no function", name)
+		}
+	}
+	for name := range server.tools {
+		if !listed[name] {
+			t.Errorf("the function %s is of no listed tool", name)
+		}
+	}
 }

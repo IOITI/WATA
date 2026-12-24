@@ -56,7 +56,7 @@ def shortened(heard: dict) -> dict:
 
 
 def offer() -> dict:
-    """The server's list of tools, its instructions and its prompt, as a client is given them."""
+    """The server's instructions and its prompt, and its list of tools as a client is given it."""
     from src.admin.mcp_server.instructions import INSTRUCTIONS, RESEARCH_PROMPT
 
     with client() as http:
@@ -78,7 +78,10 @@ def offer() -> dict:
 
 @answers(TOOLS, "offer", count=1)
 def offered(draw: random.Random, count: int):
-    yield {"offer": json.dumps(offer(), ensure_ascii=False, separators=(",", ":"))}
+    said = offer()
+    listed = said.pop("tools")
+    written = lambda of: json.dumps(of, ensure_ascii=False, separators=(",", ":"))
+    yield {"offer": written(said), "tools": written(listed)}
 
 
 # What may stand where an argument of each kind is asked: what a client should send, and what it should not.

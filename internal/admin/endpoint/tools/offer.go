@@ -4,15 +4,17 @@ package tools
 
 import (
 	_ "embed"
+	"slices"
 	"sync"
 
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
+	"github.com/IOITI/wata/internal/admin/toolbox"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// offer.json is the server's list of tools, its instructions and its prompt, as the Python writes them: made again by
-// conformance/reference/endpoint.py, and held to it by a test. A tool's description and schema are part of what an AI
-// agent's conversation was begun with, so they are copied and never written again.
+// offer.json is what the server says of itself, its instructions and its prompt, as the Python writes them: made again by
+// conformance/reference/endpoint.py, and held to it by a test. The list of its tools is package toolbox's, which the AI
+// agent reads too.
 //
 //go:embed offer.json
 var offerText []byte
@@ -24,6 +26,23 @@ type Offered struct {
 	Tools                     []*pyjson.Object // each as it is listed, in the order they are listed
 }
 
+// onTheWire is a tool as tools/list writes it: its own keys and its annotations' in the order of their names, its
+// schema as the server holds it.
+func onTheWire(tool *pyjson.Object) *pyjson.Object {
+	byName := func(object *pyjson.Object) *pyjson.Object {
+		ordered := &pyjson.Object{}
+		for _, key := range slices.Sorted(object.Keys()) {
+			ordered.Set(key, object.Get(key))
+		}
+		return ordered
+	}
+	written := byName(tool)
+	if annotations := written.In("annotations"); annotations != nil {
+		written.Set("annotations", byName(annotations))
+	}
+	return written
+}
+
 // Offer reads it. What it gives is shared: nothing of it may be changed.
 var Offer = sync.OnceValue(func() *Offered {
 	read, err := pyjson.Unmarshal(offerText)
@@ -31,7 +50,14 @@ var Offer = sync.OnceValue(func() *Offered {
 		panic("tools: offer.json is no JSON: " + err.Error()) // the file is built in
 	}
 	o := read.(*pyjson.Object)
-	offered := &Offered{Name: o.Text("name"), Title: o.Text("title"), Instructions: o.Text("instructions"), Tools: o.Objects("tools")}
+	offered := &Offered{Name: o.Text("name"), Title: o.Text("title"), Instructions: o.Text("instructions")}
+	listed, err := toolbox.Listed()
+	if err != nil {
+		panic("tools: the list of tools does not read: " + err.Error()) // the file is built in
+	}
+	for _, one := range listed {
+		offered.Tools = append(offered.Tools, onTheWire(one))
+	}
 	for _, one := range o.Objects("prompts") {
 		offered.Prompts = append(offered.Prompts, protocol.Prompt{
 			Name: one.Text("name"), Title: one.Text("title"), Description: one.Text("description"), Text: one.Text("text"),
