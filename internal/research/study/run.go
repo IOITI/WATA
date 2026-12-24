@@ -4,7 +4,6 @@ import (
 	"context"
 	"math"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/IOITI/wata/internal/backtest/recorded"
@@ -62,30 +61,17 @@ func periodOf(request *pyjson.Object, first, last pytime.Date) (replay.Span, err
 	return replay.Span{Start: start, End: end}, nil
 }
 
-// restartMinute reads a restart time, HH:MM, as the replay does.
+// restartMinute is a restart time, HH:MM, in minutes after midnight.
 func restartMinute(restart any) (int, error) {
 	text, is := restart.(string)
 	if !is {
-		return 0, &crash{refuse("'%s' object is not subscriptable", pyjson.TypeName(restart))}
+		return 0, refused("A restart time is a time of day, HH:MM (UTC), given as a text")
 	}
-	part := func(from, to int) (int, error) {
-		piece := pytext.Head(text, to)
-		piece = piece[len(pytext.Head(piece, from)):]
-		number, err := strconv.Atoi(pytext.Strip(piece))
-		if err != nil {
-			return 0, refuse("invalid literal for int() with base 10: %s", pytext.Repr(piece))
-		}
-		return number, nil
-	}
-	hours, err := part(0, 2)
+	minute, err := pine.RestartMinute(text)
 	if err != nil {
-		return 0, err
+		return 0, refused(err.Error())
 	}
-	minutes, err := part(3, 5)
-	if err != nil {
-		return 0, err
-	}
-	return hours*60 + minutes, nil
+	return minute, nil
 }
 
 // engineDays are the days of the engine that cover a stretch of time.

@@ -41,7 +41,7 @@ import (
 
 const folder = "memory"
 
-var named = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,59}\n?$`)
+var named = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,59}$`)
 
 // The bounds of the memory, as its page says them.
 const (

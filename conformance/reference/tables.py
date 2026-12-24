@@ -10,7 +10,7 @@ import os
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 
-from conformance.reference import answers, raised
+from conformance.reference import a_gauss, answers, raised
 from conformance.reference.credentials import a_key, drawn, pem
 from conformance.reference.moments import WRITTEN, a_day_said, a_moment, spoilt
 
@@ -47,7 +47,7 @@ def stood(draw, count):
 
     drawn = [
         [
-            draw.choice((round(draw.gauss(0, 6), 2), round(draw.gauss(0, 6), 2), draw.gauss(0, 6), 0.0, None, -100.0, 0.5, 1e-9))
+            draw.choice((round(draw.gauss(0, 6), 2), round(draw.gauss(0, 6), 2), a_gauss(draw, 0, 6), 0.0, None, -100.0, 0.5, 1e-9))
             for _ in range(draw.choice((0, 1, 1, 2, 3, 5, 9, 40)))
         ]
         for _ in range(count)

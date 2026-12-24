@@ -461,7 +461,7 @@ func sessionSaid(r reader, day string, results bool) (*string, error) {
 	parsed, err := pyjson.UnmarshalString(read.Text)
 	found, is := parsed.(*pyjson.Object)
 	if err != nil || !is {
-		return &read.Text, nil
+		return &read.Text, nil //nolint:nilerr // shared as it is told
 	}
 	said := only(found, sessionShared)
 	said.Set("figures", only(found.In("figures"), sessionFigures))

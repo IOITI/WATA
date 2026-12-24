@@ -50,7 +50,7 @@ const (
 
 var (
 	suffixes = []string{".csv", ".tsv", ".pine", ".txt", ".json", ".md"}
-	fileID   = regexp.MustCompile(`^f[0-9a-f]{10}\n?$`)
+	fileID   = regexp.MustCompile(`^f[0-9a-f]{10}$`)
 	control  = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 )
 

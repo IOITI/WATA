@@ -55,7 +55,7 @@ PATHS = (
     "/api/v1/confirms/abc", "/api/v1/history/activity", "/api/v1/watchlists", "/api/v1/marketnavigation", "/api/v1/clientsentiment", "/api/v1/time",
     "/api/v1/session/encryptionKey", "/api/v1/markets/us100", "/api/v1/markets/US100/x", "/api/v1/markets/", "/api/v1/prices", "/api/v1/prices/",
     "/api/v2/markets", "", "/", "/api/v1/markets/US100?x=1", "/api/v1/markets/" + "A" * 64, "/api/v1/markets/" + "A" * 65, "/api/v1/markets/_US100",
-    "/api/v1/session\n", "/api/v1/markets/US100\n", "/api/v1/session\n\n", "\n/api/v1/session", "//api/v1/session", "/api/v1/markets/../positions",
+    "/api/v1/session\n\n", "\n/api/v1/session", "//api/v1/session", "/api/v1/markets/../positions",
     "/api/v1/markets/É", "/API/V1/SESSION", "/api/v1/sessions", "x/api/v1/ping",
 )
 
@@ -670,7 +670,7 @@ LISTED = (
     {"epic": "US100", "label": "us100"}, {"epic": "DE40", "label": "de40"}, {"epic": "OIL_CRUDE", "label": "oil-crude_1"}, {"epic": "BRK.B", "label": "9"},
     {"epic": "A" * 64, "label": "b" * 32}, {"epic": "US100", "label": "again"}, {"epic": "GOLD", "label": "us100"}, {"epic": "us100", "label": "us100"},
     {"epic": "US 100", "label": "us100"}, {"epic": "A" * 65, "label": "a"}, {"epic": "FR40", "label": "FR40"}, {"epic": "FR40", "label": "f" * 33}, {"epic": "FR40"},
-    {"label": "us100"}, {"epic": 7, "label": "x"}, {"epic": "FR40", "label": None}, "US100", None, {}, {"epic": "UK100\n", "label": "uk100\n"},
+    {"label": "us100"}, {"epic": 7, "label": "x"}, {"epic": "FR40", "label": None}, "US100", None, {},
 )
 TWICE = ([LISTED[0], LISTED[1], LISTED[5]], [LISTED[0], LISTED[6]])  # an epic, then a label
 

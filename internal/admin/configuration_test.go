@@ -127,7 +127,7 @@ func TestTheConfigurationIsEditedAsPythonEditsIt(t *testing.T) {
 		}
 		file := decoded(example)
 		edited(t, file, c.Around)
-		sent := file
+		var sent *pyjson.Object
 		if c.Kind != "restore" {
 			sent = byTheBrowser(editor.Masked(file)).(*pyjson.Object)
 		} else {
@@ -517,5 +517,23 @@ func TestTheCatalogAndTheEditorSayTheSame(t *testing.T) {
 	}
 	if bounded < 50 {
 		t.Errorf("only %d bounds asked", bounded)
+	}
+}
+
+// What the Python does wrong and the Go does not (docs/go-port/README.md): rules it cannot read are none live to it, and
+// their engine is restarted in the middle of the day.
+func TestSignalRulesThatCannotBeReadAreNotSaidToBeNone(t *testing.T) {
+	folder := t.TempDir()
+	c := &console{Settings: &Settings{Scripts: folder}}
+	if live, read := c.liveRules(); live != 0 || !read {
+		t.Errorf("before the first rule: %d, %v", live, read)
+	}
+	for text, want := range map[string]int{`{"rules": [{"mode": "live", "indice": "us100"}, {"mode": "shadow"}]}`: 1, `{"rules": []}`: 0, `{"rules": [`: -1, "": -1, "[]": -1, `{"rules": null}`: -1} {
+		if err := os.WriteFile(filepath.Join(folder, "rules.json"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if live, read := c.liveRules(); read != (want >= 0) || read && live != want {
+			t.Errorf("%s: %d live, %v", text, live, read)
+		}
 	}
 }

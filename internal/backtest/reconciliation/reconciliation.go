@@ -6,7 +6,6 @@ package reconciliation
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -269,14 +268,14 @@ func (r *Report) summary() *pyjson.Object {
 }
 
 // Headline is what the run's summary keeps of it: the figures, and what they say.
-func (r *Report) Headline() (*pyjson.Object, error) {
+func (r *Report) Headline() *pyjson.Object {
 	sentence := "No backtest trade could be set beside a real position of the same signal."
-	if found := r.figures; len(r.pairs) > 0 {
-		if found.total == nil {
-			// None of the positions WATA closed says what it made: Python fails to write a number that is not there, and the
-			// run with it.
-			return nil, errors.New("unsupported format string passed to NoneType.__format__")
-		}
+	switch found := r.figures; {
+	case len(r.pairs) == 0:
+	case found.total == nil:
+		sentence = fmt.Sprintf("%d trades set beside WATA's positions of the same signals: none of these positions says what it made, "+
+			"so the results cannot be compared; the same exit %s %% of the time.", len(r.pairs), pynum.Fixed(*found.sameExit, 0))
+	default:
 		sentence = fmt.Sprintf(
 			"%d trades set beside WATA's positions of the same signals: the backtest made %s %% where WATA made %s %%, "+
 				"%s points a trade in the middle; the same exit %s %% of the time.",
@@ -284,7 +283,7 @@ func (r *Report) Headline() (*pyjson.Object, error) {
 			pynum.Fixed(*found.sameExit, 0),
 		)
 	}
-	return r.summary().Set("sentence", sentence), nil
+	return r.summary().Set("sentence", sentence)
 }
 
 func count(is bool) int {

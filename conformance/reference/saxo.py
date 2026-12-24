@@ -5,7 +5,7 @@ import contextlib
 import json
 import logging
 
-from conformance.reference import answers, raised
+from conformance.reference import answers, gzipped, raised
 
 TEXT = "internal/pytext"
 SAXO = "internal/saxo"
@@ -711,9 +711,7 @@ def sized(body, head=OK, headers="", size=None):
 
 
 def zipped(body, times=1):
-    import gzip
-
-    return zipped(gzip.compress(body.encode("latin-1"), mtime=0).decode("latin-1"), times - 1) if times else body
+    return zipped(gzipped(body.encode("latin-1")).decode("latin-1"), times - 1) if times else body
 
 
 def deflated(body, raw=False):

@@ -116,7 +116,7 @@ func TestTheProbeIsAskedOneThing(t *testing.T) {
 	}{
 		{nil, 2, "one of the arguments --search --epic is required"},
 		{[]string{"--search", "a", "--epic", "US100"}, 2, "and one only"},
-		{[]string{"--epic", "US100", "--environment", "paper"}, 2, "argument --environment: invalid choice: 'paper' (choose from demo, live)"},
+		{[]string{"--epic", "US100", "--environment", "paper"}, 2, "argument --environment: invalid choice: 'paper' (choose from 'demo', 'live')"},
 		{[]string{"--epic", "US100", "more"}, 2, "unrecognized arguments: more"},
 		{[]string{"--epic", "US100", "--minutes", "long"}, 2, `invalid value "long" for flag -minutes`},
 		{[]string{"--help"}, 0, "either --search or --epic"},

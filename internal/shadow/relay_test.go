@@ -25,7 +25,7 @@ func TestTheRelayOnlyReadsTheLiveWebServer(t *testing.T) {
 			<-r.Context().Done()
 			return
 		}
-		io.WriteString(w, signal)
+		_, _ = io.WriteString(w, signal)
 	}))
 	defer live.Close()
 	shadow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -33,10 +33,10 @@ func TestTheRelayOnlyReadsTheLiveWebServer(t *testing.T) {
 		given = append(given, r.Method+" "+r.URL.Path)
 		mu.Unlock()
 		if r.Method == http.MethodPost {
-			io.WriteString(w, `{}`)
+			_, _ = io.WriteString(w, `{}`)
 			return
 		}
-		io.WriteString(w, strings.Replace(signal, `"a"`, `"b"`, 1))
+		_, _ = io.WriteString(w, strings.Replace(signal, `"a"`, `"b"`, 1))
 	}))
 	defer shadow.Close()
 	ctx, stop := context.WithCancel(context.Background())

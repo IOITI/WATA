@@ -30,7 +30,7 @@ const (
 	keptRuns = 10 // each routine's last runs
 )
 
-var routineID = regexp.MustCompile(`^r[0-9a-f]{8}\n?$`)
+var routineID = regexp.MustCompile(`^r[0-9a-f]{8}$`)
 
 // Autopilot is the one kind of routine besides a goal on a schedule: it works the research queue.
 const Autopilot = "autopilot"

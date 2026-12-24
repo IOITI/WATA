@@ -44,10 +44,10 @@ const (
 
 var (
 	// The end of the line after a name or an id is taken with it, as Python's $ takes it.
-	presentedForm = regexp.MustCompile(`^wata_mcp_([0-9a-f]{8})_([A-Za-z0-9_-]{43})\n?$`)
-	nameForm      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}\n?$`)
-	idForm        = regexp.MustCompile(`^[0-9a-f]{8}\n?$`)
-	digestForm    = regexp.MustCompile(`^[0-9a-f]{64}\n?$`)
+	presentedForm = regexp.MustCompile(`^wata_mcp_([0-9a-f]{8})_([A-Za-z0-9_-]{43})$`)
+	nameForm      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+	idForm        = regexp.MustCompile(`^[0-9a-f]{8}$`)
+	digestForm    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
 // Rows is where the tokens are kept.

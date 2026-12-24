@@ -29,8 +29,6 @@
 {"method": "GET", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": ""}
 {"method": "GET", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for GET /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "GET", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for GET /api/v1/markets/_US100"}
-{"method": "GET", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for GET /api/v1/session\n"}
-{"method": "GET", "path": "/api/v1/markets/US100\n", "refused": ""}
 {"method": "GET", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for GET /api/v1/session\n\n"}
 {"method": "GET", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for GET \n/api/v1/session"}
 {"method": "GET", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for GET //api/v1/session"}
@@ -70,8 +68,6 @@
 {"method": "POST", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for POST /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "POST", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for POST /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "POST", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for POST /api/v1/markets/_US100"}
-{"method": "POST", "path": "/api/v1/session\n", "refused": ""}
-{"method": "POST", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for POST /api/v1/markets/US100\n"}
 {"method": "POST", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for POST /api/v1/session\n\n"}
 {"method": "POST", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for POST \n/api/v1/session"}
 {"method": "POST", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for POST //api/v1/session"}
@@ -111,8 +107,6 @@
 {"method": "PUT", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for PUT /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "PUT", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for PUT /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "PUT", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for PUT /api/v1/markets/_US100"}
-{"method": "PUT", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for PUT /api/v1/session\n"}
-{"method": "PUT", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for PUT /api/v1/markets/US100\n"}
 {"method": "PUT", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for PUT /api/v1/session\n\n"}
 {"method": "PUT", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for PUT \n/api/v1/session"}
 {"method": "PUT", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for PUT //api/v1/session"}
@@ -152,8 +146,6 @@
 {"method": "DELETE", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for DELETE /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "DELETE", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for DELETE /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "DELETE", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for DELETE /api/v1/markets/_US100"}
-{"method": "DELETE", "path": "/api/v1/session\n", "refused": ""}
-{"method": "DELETE", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for DELETE /api/v1/markets/US100\n"}
 {"method": "DELETE", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for DELETE /api/v1/session\n\n"}
 {"method": "DELETE", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for DELETE \n/api/v1/session"}
 {"method": "DELETE", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for DELETE //api/v1/session"}
@@ -193,8 +185,6 @@
 {"method": "PATCH", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for PATCH /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "PATCH", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for PATCH /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "PATCH", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for PATCH /api/v1/markets/_US100"}
-{"method": "PATCH", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for PATCH /api/v1/session\n"}
-{"method": "PATCH", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for PATCH /api/v1/markets/US100\n"}
 {"method": "PATCH", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for PATCH /api/v1/session\n\n"}
 {"method": "PATCH", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for PATCH \n/api/v1/session"}
 {"method": "PATCH", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for PATCH //api/v1/session"}
@@ -234,8 +224,6 @@
 {"method": "HEAD", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for HEAD /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "HEAD", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for HEAD /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "HEAD", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for HEAD /api/v1/markets/_US100"}
-{"method": "HEAD", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for HEAD /api/v1/session\n"}
-{"method": "HEAD", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for HEAD /api/v1/markets/US100\n"}
 {"method": "HEAD", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for HEAD /api/v1/session\n\n"}
 {"method": "HEAD", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for HEAD \n/api/v1/session"}
 {"method": "HEAD", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for HEAD //api/v1/session"}
@@ -275,8 +263,6 @@
 {"method": "get", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for get /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "get", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for get /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "get", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for get /api/v1/markets/_US100"}
-{"method": "get", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for get /api/v1/session\n"}
-{"method": "get", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for get /api/v1/markets/US100\n"}
 {"method": "get", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for get /api/v1/session\n\n"}
 {"method": "get", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for get \n/api/v1/session"}
 {"method": "get", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for get //api/v1/session"}
@@ -316,8 +302,6 @@
 {"method": "", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for  /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "", "path": "/api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refused": "The Capital.com feed does not ask for  /api/v1/markets/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 {"method": "", "path": "/api/v1/markets/_US100", "refused": "The Capital.com feed does not ask for  /api/v1/markets/_US100"}
-{"method": "", "path": "/api/v1/session\n", "refused": "The Capital.com feed does not ask for  /api/v1/session\n"}
-{"method": "", "path": "/api/v1/markets/US100\n", "refused": "The Capital.com feed does not ask for  /api/v1/markets/US100\n"}
 {"method": "", "path": "/api/v1/session\n\n", "refused": "The Capital.com feed does not ask for  /api/v1/session\n\n"}
 {"method": "", "path": "\n/api/v1/session", "refused": "The Capital.com feed does not ask for  \n/api/v1/session"}
 {"method": "", "path": "//api/v1/session", "refused": "The Capital.com feed does not ask for  //api/v1/session"}

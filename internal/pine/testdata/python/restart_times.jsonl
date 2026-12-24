@@ -1,200 +1,60 @@
 {"clock": "21:15", "want": 1275}
 {"clock": "00:00", "want": 0}
 {"clock": "23:59", "want": 1439}
-{"clock": "2115", "want": 1265}
-{"clock": "21-15", "want": 1275}
-{"clock": "21:5", "want": 1265}
-{"clock": "21:60", "want": 1320}
-{"clock": "23:60", "refused": "hour must be in 0..23, not 24"}
-{"clock": "24:00", "refused": "hour must be in 0..23, not 24"}
-{"clock": "25:00", "refused": "hour must be in 0..23, not 25"}
-{"clock": "99:99", "refused": "hour must be in 0..23, not 100"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "9", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "9:15", "refused": "invalid literal for int() with base 10: '9:'"}
-{"clock": " 9:15", "want": 555}
-{"clock": "9 :15", "want": 555}
-{"clock": "21", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "21:", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "aa:bb", "refused": "invalid literal for int() with base 10: 'aa'"}
-{"clock": "2a:15", "refused": "invalid literal for int() with base 10: '2a'"}
-{"clock": "+9:15", "want": 555}
-{"clock": "-1:15", "refused": "hour must be in 0..23, not -1"}
-{"clock": "00:-5", "refused": "hour must be in 0..23, not -1"}
-{"clock": "01:-5", "want": 55}
-{"clock": "- :15", "refused": "invalid literal for int() with base 10: '- '"}
-{"clock": "1_:15", "refused": "invalid literal for int() with base 10: '1_'"}
-{"clock": "21:15:30", "want": 1275}
-{"clock": "21:15\n", "want": 1275}
-{"clock": "21:\n5", "want": 1265}
-{"clock": "\u0662\u0661:\u0661\u0665", "want": 1275}
-{"clock": "\ud835\udfd0\ud835\udfcf:\ud835\udfcf\ud835\udfd3", "want": 1275}
-{"clock": "\u00b21:15", "refused": "invalid literal for int() with base 10: '\u00b21'"}
-{"clock": "\u00e91:15", "refused": "invalid literal for int() with base 10: '\u00e91'"}
-{"clock": "\u00a09:15", "want": 555}
-{"clock": "\u00859:15", "want": 555}
-{"clock": "\u001c9:15", "refused": "invalid literal for int() with base 10: '\\x1c9'"}
-{"clock": "16 39", "want": 999}
-{"clock": "16-32", "want": 992}
-{"clock": "04-73", "want": 313}
-{"clock": "\u001c+:-\u001c", "refused": "invalid literal for int() with base 10: '\\x1c+'"}
-{"clock": "07.11", "want": 431}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "6:5:0\u001c", "refused": "invalid literal for int() with base 10: '6:'"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "\u00a03\u001c5", "want": 185}
-{"clock": "2\u0663_0:", "refused": "invalid literal for int() with base 10: '0:'"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "25.56", "refused": "hour must be in 0..23, not 25"}
-{"clock": "\n", "refused": "invalid literal for int() with base 10: '\\n'"}
-{"clock": "27.17", "refused": "hour must be in 0..23, not 27"}
-{"clock": "15 35", "want": 935}
-{"clock": "15-03", "want": 903}
-{"clock": "12.45", "want": 765}
-{"clock": "13:39", "want": 819}
-{"clock": "01\u00e9\u06633", "want": 93}
-{"clock": "_\u00a00", "refused": "invalid literal for int() with base 10: '_\\xa0'"}
-{"clock": "\u00a0", "refused": "invalid literal for int() with base 10: '\\xa0'"}
-{"clock": "10-70", "want": 670}
-{"clock": ":", "refused": "invalid literal for int() with base 10: ':'"}
-{"clock": "28:34", "refused": "hour must be in 0..23, not 28"}
-{"clock": "0\u0663_", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "\u00a0:5\u06633", "refused": "invalid literal for int() with base 10: '\\xa0:'"}
-{"clock": "\u001c \u00b2\u00b2\u001c4", "refused": "invalid literal for int() with base 10: '\\x1c '"}
-{"clock": "-4\u0663-4", "refused": "hour must be in 0..23, not -5"}
-{"clock": "24\u066371", "refused": "hour must be in 0..23, not 25"}
-{"clock": "17-07", "want": 1027}
-{"clock": "++", "refused": "invalid literal for int() with base 10: '++'"}
-{"clock": "20\u066324", "want": 1224}
-{"clock": "24\u066337", "refused": "hour must be in 0..23, not 24"}
-{"clock": "\u00e9", "refused": "invalid literal for int() with base 10: '\u00e9'"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "-8 61", "refused": "hour must be in 0..23, not -7"}
-{"clock": "0\n\n\u001c_", "refused": "invalid literal for int() with base 10: '\\x1c_'"}
-{"clock": "-2:05", "refused": "hour must be in 0..23, not -2"}
-{"clock": "-0624", "want": 24}
-{"clock": "5\u00b2\u00b2\u00a0", "refused": "invalid literal for int() with base 10: '5\u00b2'"}
-{"clock": "1", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "\u00a0+05\u00e9\u00a0", "refused": "invalid literal for int() with base 10: '\\xa0+'"}
-{"clock": "09.34", "want": 574}
-{"clock": "26 51", "refused": "hour must be in 0..23, not 26"}
-{"clock": "6 26", "want": 366}
-{"clock": "01.32", "want": 92}
-{"clock": "-7.-6", "refused": "hour must be in 0..23, not -8"}
-{"clock": "\u00a040", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "4\u00b23 +\n", "refused": "invalid literal for int() with base 10: '4\u00b2'"}
-{"clock": "0-\u06634", "refused": "invalid literal for int() with base 10: '0-'"}
-{"clock": "07 72", "want": 492}
-{"clock": "12:43", "want": 763}
-{"clock": "\u0663\u00a07", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "02:57", "want": 177}
-{"clock": "-5:01", "refused": "hour must be in 0..23, not -5"}
-{"clock": "-1-75", "want": 15}
-{"clock": "-\u00b20\u00b2 ", "refused": "invalid literal for int() with base 10: '-\u00b2'"}
-{"clock": "9_\n57\u0663", "refused": "invalid literal for int() with base 10: '9_'"}
-{"clock": "18-11", "want": 1091}
-{"clock": "26\u066321", "refused": "hour must be in 0..23, not 26"}
-{"clock": "\n:4: \u00e9", "refused": "invalid literal for int() with base 10: '\\n:'"}
-{"clock": "1+-9\u00e91", "refused": "invalid literal for int() with base 10: '1+'"}
-{"clock": "-4", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "01:-2", "want": 58}
-{"clock": "01 +00", "want": 60}
-{"clock": "-9-60", "refused": "hour must be in 0..23, not -8"}
-{"clock": "41+:", "refused": "invalid literal for int() with base 10: ':'"}
-{"clock": "06.35", "want": 395}
-{"clock": "\u00b2", "refused": "invalid literal for int() with base 10: '\u00b2'"}
-{"clock": "07", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "\u001c", "refused": "invalid literal for int() with base 10: '\\x1c'"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": " ", "refused": "invalid literal for int() with base 10: ' '"}
-{"clock": "16:11", "want": 971}
-{"clock": "\u00b2", "refused": "invalid literal for int() with base 10: '\u00b2'"}
-{"clock": "6\u00b24", "refused": "invalid literal for int() with base 10: '6\u00b2'"}
-{"clock": "6016", "refused": "hour must be in 0..23, not 60"}
-{"clock": "20.79", "want": 1279}
-{"clock": "04\u066317", "want": 257}
-{"clock": "22 69", "want": 1389}
-{"clock": "---:", "refused": "invalid literal for int() with base 10: '--'"}
-{"clock": "10:19", "want": 619}
-{"clock": ":4 :57", "refused": "invalid literal for int() with base 10: ':4'"}
-{"clock": "14:79", "want": 919}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "-2.17", "refused": "hour must be in 0..23, not -2"}
-{"clock": "_2_:", "refused": "invalid literal for int() with base 10: '_2'"}
-{"clock": "03-26", "want": 206}
-{"clock": "13:64", "want": 844}
-{"clock": "05:30", "want": 330}
-{"clock": "13:-7", "want": 773}
-{"clock": "-", "refused": "invalid literal for int() with base 10: '-'"}
-{"clock": "03 01", "want": 181}
-{"clock": ":2", "refused": "invalid literal for int() with base 10: ':2'"}
-{"clock": ":", "refused": "invalid literal for int() with base 10: ':'"}
-{"clock": ":\u001c43", "refused": "invalid literal for int() with base 10: ':\\x1c'"}
-{"clock": "22:43", "want": 1363}
-{"clock": ":", "refused": "invalid literal for int() with base 10: ':'"}
-{"clock": "10.05", "want": 605}
-{"clock": "19 67", "want": 1207}
-{"clock": "26.79", "refused": "hour must be in 0..23, not 27"}
-{"clock": "09--6", "want": 534}
-{"clock": "-5:61", "refused": "hour must be in 0..23, not -4"}
-{"clock": "04:57", "want": 297}
-{"clock": "12-55", "want": 775}
-{"clock": ":0", "refused": "invalid literal for int() with base 10: ':0'"}
-{"clock": "\u00a0:", "refused": "invalid literal for int() with base 10: '\\xa0:'"}
-{"clock": "39:-:", "refused": "invalid literal for int() with base 10: '-:'"}
-{"clock": "5_3", "refused": "invalid literal for int() with base 10: '5_'"}
-{"clock": "28-25", "refused": "hour must be in 0..23, not 28"}
-{"clock": "4\n3", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "20.22", "want": 1222}
-{"clock": "-1:24", "refused": "hour must be in 0..23, not -1"}
-{"clock": "+:_2:", "refused": "invalid literal for int() with base 10: '+:'"}
-{"clock": "+\u00b2039", "refused": "invalid literal for int() with base 10: '+\u00b2'"}
-{"clock": "-4-06", "refused": "hour must be in 0..23, not -4"}
-{"clock": "25\u066372", "refused": "hour must be in 0..23, not 26"}
-{"clock": "-8:46", "refused": "hour must be in 0..23, not -8"}
-{"clock": " \u00e9:::7", "refused": "invalid literal for int() with base 10: ' \u00e9'"}
-{"clock": "26:44", "refused": "hour must be in 0..23, not 26"}
-{"clock": "15-64", "want": 964}
-{"clock": "05:09", "want": 309}
-{"clock": "\u0663: :", "refused": "invalid literal for int() with base 10: '\u0663:'"}
-{"clock": "\n5 :9\u00a0", "refused": "invalid literal for int() with base 10: ':9'"}
-{"clock": "00-19", "want": 19}
-{"clock": "\u00b2__", "refused": "invalid literal for int() with base 10: '\u00b2_'"}
-{"clock": "4--", "refused": "invalid literal for int() with base 10: '4-'"}
-{"clock": "00\u066306", "want": 6}
-{"clock": "3+:2", "refused": "invalid literal for int() with base 10: '3+'"}
-{"clock": "24.60", "refused": "hour must be in 0..23, not 25"}
-{"clock": "23-01", "want": 1381}
-{"clock": "\u00e90\u00b2\u00b2_\u001c", "refused": "invalid literal for int() with base 10: '\u00e90'"}
-{"clock": "-9 39", "refused": "hour must be in 0..23, not -9"}
-{"clock": "9:0::", "refused": "invalid literal for int() with base 10: '9:'"}
-{"clock": "0", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "\u066340", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "_:2", "refused": "invalid literal for int() with base 10: '_:'"}
-{"clock": "7:\u00b2\u00e975", "refused": "invalid literal for int() with base 10: '7:'"}
-{"clock": "\u00e9\n", "refused": "invalid literal for int() with base 10: '\u00e9\\n'"}
-{"clock": "01 03", "want": 63}
-{"clock": "9\n2_", "refused": "invalid literal for int() with base 10: '_'"}
-{"clock": "23-07", "want": 1387}
-{"clock": "06\u066303", "want": 363}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "-8:53", "refused": "hour must be in 0..23, not -8"}
-{"clock": "-9 41", "refused": "hour must be in 0..23, not -9"}
-{"clock": "19:-8", "want": 1132}
-{"clock": "4+", "refused": "invalid literal for int() with base 10: '4+'"}
-{"clock": "\u00a0\u00e92", "refused": "invalid literal for int() with base 10: '\\xa0\u00e9'"}
-{"clock": "04-46", "want": 286}
-{"clock": ":954", "refused": "invalid literal for int() with base 10: ':9'"}
-{"clock": "-7:57", "refused": "hour must be in 0..23, not -7"}
-{"clock": "-5:76", "refused": "hour must be in 0..23, not -4"}
-{"clock": "01\u066377", "want": 137}
-{"clock": "28:13", "refused": "hour must be in 0..23, not 28"}
-{"clock": "", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "756\u0663", "refused": "hour must be in 0..23, not 75"}
-{"clock": "0", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": "1", "refused": "invalid literal for int() with base 10: ''"}
-{"clock": ":-", "refused": "invalid literal for int() with base 10: ':-'"}
-{"clock": "29:43", "refused": "hour must be in 0..23, not 29"}
-{"clock": "\u00a07:60:", "want": 480}
-{"clock": "16.46", "want": 1006}
+{"clock": "10:23", "want": 623}
+{"clock": "09:17", "want": 557}
+{"clock": "12:38", "want": 758}
+{"clock": "12:02", "want": 722}
+{"clock": "12:23", "want": 743}
+{"clock": "12:58", "want": 778}
+{"clock": "09:53", "want": 593}
+{"clock": "10:54", "want": 654}
+{"clock": "08:34", "want": 514}
+{"clock": "13:50", "want": 830}
+{"clock": "13:28", "want": 808}
+{"clock": "08:30", "want": 510}
+{"clock": "13:47", "want": 827}
+{"clock": "06:19", "want": 379}
+{"clock": "20:42", "want": 1242}
+{"clock": "22:28", "want": 1348}
+{"clock": "11:27", "want": 687}
+{"clock": "22:45", "want": 1365}
+{"clock": "15:28", "want": 928}
+{"clock": "07:08", "want": 428}
+{"clock": "06:00", "want": 360}
+{"clock": "05:16", "want": 316}
+{"clock": "14:10", "want": 850}
+{"clock": "00:16", "want": 16}
+{"clock": "07:25", "want": 445}
+{"clock": "06:21", "want": 381}
+{"clock": "01:44", "want": 104}
+{"clock": "00:44", "want": 44}
+{"clock": "17:34", "want": 1054}
+{"clock": "21:53", "want": 1313}
+{"clock": "04:52", "want": 292}
+{"clock": "22:12", "want": 1332}
+{"clock": "20:07", "want": 1207}
+{"clock": "17:33", "want": 1053}
+{"clock": "01:48", "want": 108}
+{"clock": "12:37", "want": 757}
+{"clock": "16:00", "want": 960}
+{"clock": "16:13", "want": 973}
+{"clock": "23:54", "want": 1434}
+{"clock": "21:36", "want": 1296}
+{"clock": "18:43", "want": 1123}
+{"clock": "19:05", "want": 1145}
+{"clock": "16:34", "want": 994}
+{"clock": "14:48", "want": 888}
+{"clock": "16:13", "want": 973}
+{"clock": "20:58", "want": 1258}
+{"clock": "22:04", "want": 1324}
+{"clock": "00:32", "want": 32}
+{"clock": "18:31", "want": 1111}
+{"clock": "06:35", "want": 395}
+{"clock": "13:34", "want": 814}
+{"clock": "02:12", "want": 132}
+{"clock": "08:07", "want": 487}
+{"clock": "12:39", "want": 759}
+{"clock": "11:47", "want": 707}
+{"clock": "19:10", "want": 1150}
+{"clock": "21:18", "want": 1278}

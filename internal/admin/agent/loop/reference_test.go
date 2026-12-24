@@ -283,7 +283,7 @@ var errDies = errors.New("the admin stopped")
 func doUnless(run *Run) (outcome Outcome, err error, died bool) {
 	defer func() {
 		if found := recover(); found != nil {
-			if found != errDies {
+			if err, is := found.(error); !is || !errors.Is(err, errDies) {
 				panic(found)
 			}
 			died = true

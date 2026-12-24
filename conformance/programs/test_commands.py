@@ -27,6 +27,7 @@ import pytest
 
 from conformance.harness import ROOT
 from conformance.here import held_here
+from conformance.words import of_the_image
 
 DSN = os.environ.get("WATA_TEST_POSTGRES_DSN", "")
 pytestmark = pytest.mark.skipif(not DSN, reason="WATA_TEST_POSTGRES_DSN names no database that can be thrown away")
@@ -203,7 +204,7 @@ def said(text: str) -> str:
 def run(server: Server, language: str, watactl: str, role: str, words: list[str], typed: str = "") -> tuple:
     ran = subprocess.run(command(language, watactl, words), cwd=ROOT, env=server.environment(role), input=typed, capture_output=True,
                          text=True, timeout=60, start_new_session=True)  # no terminal: what is typed is the input
-    return ran.returncode, said(ran.stdout), said(ran.stderr), ran.stdout
+    return ran.returncode, of_the_image(said(ran.stdout)), of_the_image(said(ran.stderr)), ran.stdout
 
 
 def both(server: Server, watactl: str, scenario, **made) -> None:
@@ -246,14 +247,19 @@ def test_migrate_then_purge_then_export(server, watactl):
 
     def scenario(language):
         vault = lambda role, *words: run(server, language, watactl, role, ["vault", *words])[:3]  # noqa: E731
-        steps = [vault("admin", "migrate", "--purge-old")[:2], vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
+        code, refused, _ = vault("admin", "migrate", "--purge-old")
+        # The Go asks for Capital.com's login too, whose lines of .env the purge says to delete.
+        assert ("capital.login, " in refused) == (language == "go")
+        steps = [(code, refused.replace("capital.login, ", "")), vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
                  vault("admin", "migrate"), rows(), shown(server.files()), vault("admin", "migrate"), rows()]
         server.write("etc/config.json.bak-20261201", open(server.config_path, encoding="utf-8").read())
         server.write("etc/.config.candidate-abc", "{")
         os.chmod(server.config_path, 0o600)
         steps += [vault("admin", "migrate", "--purge-old"), shown(server.files()), vault("trader", "export-saxo")]
         data = server.cipher("var/lib/saxo_auth/.key_salt", APP_SECRET).decrypt(server.files()["var/lib/saxo_auth/token.json"][1])
-        steps += [data, shown(server.files()), vault("trader", "export-saxo")[:2]]  # config.json holds no app secret any more
+        written, salt = shown(server.files()), "var/lib/saxo_auth/.key_salt"
+        assert (written.pop(salt)[0] == 0o600) == (language == "go")  # Python's may be read by all
+        steps += [data, written, vault("trader", "export-saxo")[:2]]  # config.json holds no app secret any more
         sql("DELETE FROM saxo_token", schema=server.schema)
         os.remove(f"{server.folder}/var/lib/saxo_auth/token.json")
         steps.append(vault("trader", "export-saxo"))
@@ -295,7 +301,10 @@ def test_web_token(server, watactl, keys):
             mode, content = server.files()["var/lib/web/token.json"]
             steps += [mode, server.cipher("var/lib/web/.webserver_key_salt", "a made-up secret of the web server").decrypt(content).decode() == token]
         log = open(f"{server.folder}/var/log/wata-api/wata-api.log", encoding="utf-8").read()
-        steps.append([line.split(" - ", 1)[1] for line in log.split("\n") if " - " in line])
+        lines = [line.split(" - ", 1)[1] for line in log.split("\n") if " - " in line]
+        running = [line for line in lines if line.endswith("WATA Web-server API is running")]
+        assert bool(running) == (language == "python")  # which writes it of a command
+        steps.append([line for line in lines if line not in running])
         steps.append(ask("--what")[0])
         return steps
 

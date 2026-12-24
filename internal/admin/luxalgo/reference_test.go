@@ -316,7 +316,6 @@ func TestWhatTheAuthorisationServerAnswers(t *testing.T) {
 type ids struct {
 	scripts []pine.Script
 	rules   []pine.Rule
-	origins *pyjson.Object
 }
 
 func (i ids) All() []pine.Script         { return i.scripts }

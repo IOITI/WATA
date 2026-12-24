@@ -183,8 +183,10 @@ def values(draw, count):
             yield {"text": text, "repr": repr(value), "str": str(value)}
 
 
-# Every letter that has a capital or a small form.
-CASED = [chr(c) for c in range(0x20000) if not chr(c) == chr(c).lower() == chr(c).upper() == chr(c).casefold()]
+# The letters with a capital or a small form that came after 3.12's Unicode, 15.0: the draws are the same whichever asks.
+LATER = {*range(0x10D50, 0x10D86), 0x1C89, 0x1C8A, 0xA7CB, 0xA7CC, 0xA7CD, 0xA7DA, 0xA7DB, 0xA7DC, 0x019B, 0x0264}
+# Every other letter that has one.
+CASED = [chr(c) for c in range(0x20000) if c not in LATER and not chr(c) == chr(c).lower() == chr(c).upper() == chr(c).casefold()]
 AROUND_SIGMA = ("Σ", "Σ", "Σ", "Α", "α", "σ", "ς", " ", "1", ".", "'", "\u0301", "-", "I", "İ", "\u00ad", ":", "_")
 
 

@@ -25,7 +25,7 @@ const (
 	mostKept     = 2000
 )
 
-var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}\n?$`)
+var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // Store is the reports kept in a Technical Analysis folder.
 type Store struct {

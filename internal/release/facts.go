@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -126,7 +126,7 @@ func (h *host) define(ctx context.Context, version string, files []string) (*pyj
 	case errors.Is(err, context.Canceled), isOSError(err):
 		return nil, err
 	case err != nil:
-		return nil, nil
+		return nil, nil //nolint:nilerr // compose could not resolve them
 	}
 	all, _ := value.(*pyjson.Object)
 	if defined := all.In("services"); defined != nil {
@@ -281,22 +281,16 @@ func (h *host) situation(ctx context.Context, now time.Time, running *pyjson.Obj
 	if count, err := strconv.Atoi(answer); err == nil && isDigits(answer) {
 		found.PositionsOpen = &count
 	}
-	at := pytime.Timestamp(now)
 	if config.Len() > 0 {
-		if found.MarketOpen, err = deploy.MayTrade(config, at, market.Days()); err != nil {
-			return nil, nil, err
-		}
+		found.Hours(config, pytime.Timestamp(now), market.Days())
 	}
-	if found.LiveRules, err = h.liveRules(config); err != nil {
-		return nil, nil, err
+	var read bool
+	found.LiveRules, read = h.liveRules(config)
+	found.RulesUnread = !read
+	if found.AgentRequests, read = h.agentRequests(config); !read && holds[console] == "" {
+		holds[console] = "the AI agent's requests cannot be read"
 	}
-	if config.Len() > 0 {
-		if found.SchedulerJobNear, err = deploy.SchedulerJobNear(config, at); err != nil {
-			return nil, nil, err
-		}
-	}
-	found.AgentRequests, err = h.agentRequests(config)
-	return found, holds, err
+	return found, holds, nil
 }
 
 // monitored is what the position monitor's heartbeat says of the positions, when it still beats.
@@ -321,64 +315,58 @@ func (h *host) monitored(ctx context.Context, now time.Time, found *deploy.Situa
 	return found.Monitored(figures)
 }
 
-// liveRules counts the signal rules that are live, in the console's file.
-func (h *host) liveRules(config *pyjson.Object) (int, error) {
-	folder, err := h.consoleFolder(config, "ta_path", "/app/var/lib/admin/ta")
+// liveRules counts the signal rules that are live, in the console's file, and says whether it could be read: before the first
+// rule is made, there is none.
+func (h *host) liveRules(config *pyjson.Object) (live int, read bool) {
+	folder, is := h.consoleFolder(config, "ta_path", "/app/var/lib/admin/ta")
+	if !is {
+		return 0, false
+	}
+	path := filepath.Join(folder, "rules.json")
+	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+		return 0, true
+	}
+	file, err := objectIn(path, false)
 	if err != nil {
-		return 0, err
+		return 0, false
 	}
-	file, err := objectIn(filepath.Join(folder, "rules.json"), false)
-	if err != nil {
-		return 0, err
-	}
-	live := 0
-	for _, rule := range file.Objects("rules") {
-		if rule.Get("mode") == "live" {
-			live++
-		}
-	}
-	return live, nil
+	return deploy.LiveRules(file)
 }
 
-// agentRequests counts those of the AI agent that it takes up again after a restart.
-func (h *host) agentRequests(config *pyjson.Object) (int, error) {
-	folder, err := h.consoleFolder(config, "agent_path", "/app/var/lib/admin/agent")
-	if err != nil {
-		return 0, err
+// agentRequests counts those of the AI agent that it takes up again after a restart, and says whether they could be read.
+func (h *host) agentRequests(config *pyjson.Object) (requests int, read bool) {
+	folder, is := h.consoleFolder(config, "agent_path", "/app/var/lib/admin/agent")
+	if !is {
+		return 0, false
 	}
 	folder = filepath.Join(folder, "conversations")
 	conversations, _ := os.ReadDir(folder) // none yet
-	requests := 0
 	for _, conversation := range conversations {
 		meta, err := objectIn(filepath.Join(folder, conversation.Name(), "meta.json"), false)
 		if err != nil {
-			return 0, err
+			return 0, false
 		}
 		switch meta.Get("status") {
 		case "queued", "running", "waiting":
 			requests++
 		}
 	}
-	return requests, nil
+	return requests, true
 }
 
-// consoleFolder is, on the server, a folder that the console's settings name (admin.persistant).
-func (h *host) consoleFolder(config *pyjson.Object, key, usual string) (string, error) {
+// consoleFolder is, on the server, a folder that the console's settings name (admin.persistant). It is false when they name
+// something else than a folder.
+func (h *host) consoleFolder(config *pyjson.Object, key, usual string) (string, bool) {
 	settings, err := deploy.Part(config, "admin")
 	if err == nil {
 		settings, err = deploy.Part(settings, "persistant")
 	}
 	if err != nil {
-		return "", err
+		return "", false
 	}
 	if !settings.Has(key) {
-		return h.at.onHost(usual), nil
+		return h.at.onHost(usual), true
 	}
 	path, is := settings.Get(key).(string)
-	if !is {
-		return "", &deploy.Crash{
-			Kind: "AttributeError", Said: fmt.Sprintf("'%s' object has no attribute 'startswith'", pyjson.TypeName(settings.Get(key))),
-		}
-	}
-	return h.at.onHost(path), nil
+	return h.at.onHost(path), is
 }

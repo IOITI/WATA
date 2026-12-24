@@ -137,7 +137,7 @@ func refusedf(said string) error { return &Refused{said} }
 // words is an error of a store's, as the sentence a refusal gives the agent.
 func words(err error) error { return refusedf(err.Error()) }
 
-var proposalID = regexp.MustCompile(`^p[0-9a-f]{8}\n?$`)
+var proposalID = regexp.MustCompile(`^p[0-9a-f]{8}$`)
 
 func (p *Proposals) stamp(after time.Duration) string {
 	now := time.Now

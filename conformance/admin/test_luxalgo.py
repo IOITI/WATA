@@ -88,7 +88,7 @@ def begun(bench, origin=None) -> dict:
 
 
 def landed(bench, states, **query):
-    return bench.ask("POST", "/api/luxalgo/sign-in/pasted", each=lambda side: {"json": {
+    return bench.ask("POST", "/api/luxalgo/sign-in/pasted", own=("expires_at",), each=lambda side: {"json": {
         "address": side.service.url + "/api/luxalgo/callback?" + urllib.parse.urlencode({"state": states[side], **query})}})
 
 

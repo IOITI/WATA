@@ -209,14 +209,12 @@ func (s *SignIn) prune() {
 	}
 }
 
-// anOrigin says whether text is the address of a page's site: a scheme and a host, with no path. As Python's, it takes
-// a line's end after one.
+// anOrigin says whether text is the address of a page's site: a scheme and a host, with no path.
 func anOrigin(text string) bool {
 	rest, is := strings.CutPrefix(text, "http://")
 	if !is {
 		rest, is = strings.CutPrefix(text, "https://")
 	}
-	rest = strings.TrimSuffix(rest, "\n")
 	return is && rest != "" && !strings.ContainsFunc(rest, func(r rune) bool {
 		return pytext.IsSpace(r) || r == '/' || r == '?' || r == '#'
 	})

@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
+	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -152,5 +155,42 @@ func TestALibraryIsKnownByOnePackage(t *testing.T) {
 				t.Errorf("%s imports %s: a library is named here with the package that uses it", one.ImportPath, imported)
 			}
 		}
+	}
+}
+
+// A name, an id or a day with a line break after it is none: Python's $ lets one through, and it then went into a path, a
+// message or a line of a log. Only what is looked for in a text of others may end so.
+func TestNoPatternTakesALineBreakAfterAName(t *testing.T) {
+	allowed := map[string]string{
+		"internal/message/turbo.go":           "a turbo's description, as Saxo writes it",
+		"internal/admin/editor/merge.go":      "keys that are held back from an edit, all the more",
+		"internal/schema/pattern/writer.go":   "Python's patterns, written as Go's",
+		"internal/schema/pattern/pattern.go":  "Python's patterns, written as Go's",
+		"internal/admin/endpoint/pydantic.go": "Python's patterns, written as Go's",
+	}
+	root := filepath.Join("..", "..")
+	looked := 0
+	for _, folder := range []string{"cmd", "internal"} {
+		err := filepath.WalkDir(filepath.Join(root, folder), func(at string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || !strings.HasSuffix(at, ".go") || strings.HasSuffix(at, "_test.go") {
+				return err
+			}
+			name, err := filepath.Rel(root, at)
+			if err != nil {
+				return err
+			}
+			text, err := os.ReadFile(at)
+			looked++
+			if strings.Contains(string(text), `\n?$`) && allowed[filepath.ToSlash(name)] == "" {
+				t.Errorf("%s: a pattern takes a line break after what it describes", name)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if looked < 500 {
+		t.Errorf("only %d files were looked at", looked)
 	}
 }

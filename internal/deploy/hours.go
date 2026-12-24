@@ -22,15 +22,12 @@ func Moment(text string) (time.Time, bool) {
 	}
 	text = strings.ReplaceAll(text, "Z", "+00:00")
 	if head, rest, found := strings.Cut(text, "."); found {
-		// Six digits of the fraction are kept. Those of what follows it are counted with them, as they always were: an
-		// offset other than UTC's is lost, and nothing WATA reads has one.
-		digits := strings.Map(func(r rune) rune {
-			if r < '0' || r > '9' {
-				return -1
-			}
-			return r
-		}, rest)
-		text = head + "." + digits[:min(6, len(digits))] + pytext.Tail(rest, pytext.Len(rest)-len(digits))
+		// Six digits of the fraction are kept, and the offset that follows it whole.
+		offset := strings.TrimLeft(rest, "0123456789")
+		if digits := strings.TrimSuffix(rest, offset); digits != "" || offset == "" {
+			head += "." + digits[:min(6, len(digits))]
+		}
+		text = head + offset
 	}
 	moment, _, err := pytime.Parse(text)
 	return moment, err == nil
@@ -232,16 +229,12 @@ func nameOfTheZone(config *pyjson.Object) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	const usual = "Europe/Paris"
-	if !settings.Has("general") {
-		return usual, nil
-	}
-	general, is := settings.Get("general").(*pyjson.Object)
-	if !is {
-		return nil, NoObject(settings.Get("general"))
+	general, err := Part(settings, "general")
+	if err != nil {
+		return nil, err
 	}
 	if !general.Has("timezone") {
-		return usual, nil
+		return "Europe/Paris", nil
 	}
 	return general.Get("timezone"), nil
 }

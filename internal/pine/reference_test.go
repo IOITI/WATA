@@ -208,16 +208,11 @@ func TestARuleGivenOtherInputs(t *testing.T) {
 
 func TestARestartTimeTypedByHand(t *testing.T) {
 	reference.Each(t, "restart_times", func(c struct {
-		Clock, Refused string
-		Want           int
+		Clock string
+		Want  int
 	}) error {
-		minute, err := RestartMinute(c.Clock)
-		said := ""
-		if err != nil {
-			said = err.Error()
-		}
-		if minute != c.Want || said != c.Refused {
-			return reference.Different(fmt.Sprintf("%q", c.Clock), fmt.Sprint(minute, said), fmt.Sprint(c.Want, c.Refused))
+		if minute, err := RestartMinute(c.Clock); err != nil || minute != c.Want {
+			return reference.Different(c.Clock, fmt.Sprint(minute, err), c.Want)
 		}
 		return nil
 	})

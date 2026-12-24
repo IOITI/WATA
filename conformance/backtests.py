@@ -436,6 +436,8 @@ def differences(one: Backtest) -> list[str]:
                 texts.append(in_file.read())
         if name == "summary.json":
             texts = [without_its_maker(text) for text in texts]
+        if name == "progress.json":  # what the runner held, which Linux alone says, is its own at each run
+            texts = [re.sub(r'"runner_peak_mb":[0-9.]+', '"runner_peak_mb":<some>', text) for text in texts]
         if name == "said.json":
             texts = [_as_said(text).replace(folder, "/run") for text, folder in zip(texts, folders)]
         if texts[0] != texts[1]:

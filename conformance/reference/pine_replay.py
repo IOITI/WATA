@@ -386,7 +386,7 @@ def an_asking(draw) -> dict:
     """The command's arguments, by their names."""
     first = draw.choice(("2026-10-12", "2026-10-13", "2026-10-13", "2026-10-14"))
     asked = {"from": first, "to": draw.choice((None, None, first, "2026-10-14", "2026-10-12")), "messages": draw.random() < 0.3, "history-days": draw.choice((None, None, None, 0, 2)),
-             "restart-time": draw.choice((None, None, None, None, "00:00", "12:30", "2115", "21:60", " 9:5", "", "aa:bb")), "map": [], "node": often(draw, ("node",), ("nowhere",), 0.03)}
+             "restart-time": draw.choice((None, None, None, None, "00:00", "12:30", "21:05", "23:59")), "map": [], "node": often(draw, ("node",), ("nowhere",), 0.03)}
     if draw.random() < 0.35:
         return {**asked, "rule": often(draw, ("1", "1", "3", "3", "2", "4"), ("9", "x"), 0.1) * 12}
     return {

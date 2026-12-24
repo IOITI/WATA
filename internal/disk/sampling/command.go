@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/IOITI/wata/internal/disk"
+	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -89,7 +90,7 @@ func arguments(given []string) (command, base string, asked bool, err error) {
 			unknown = append(unknown, one)
 		case command == "":
 			if one != "now" && one != "show" {
-				return "", "", false, fmt.Errorf("argument command: invalid choice: %s (choose from now, show)", pytext.Repr(one))
+				return "", "", false, errors.New(argparse.WrongChoice("command", one, "now", "show"))
 			}
 			command = one
 		default:

@@ -195,7 +195,7 @@ func (r *Rules) sources(rule *Rule) ([]string, error) {
 		} else if err != nil {
 			return nil, err
 		}
-		if digest(source) != pin.SHA256 {
+		if digest(source) != pin.SHA256 && !r.scripts.isKept(pin) {
 			return nil, invalid("The %s of %s changed on disk since the rule was saved", what, pytext.Repr(rule.Name))
 		}
 		sources[i] = source

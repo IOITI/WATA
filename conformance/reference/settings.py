@@ -48,7 +48,7 @@ CHANGES = {
 # The same of a rule's own settings, by its type.
 RULES = {
     "allowed_indices": {"indice_ids": [{"us100": "1"}]},
-    "market_closed_dates": {"market_closed_dates": [["04/07/2026"], ["4/7/2026"], ["04/07/2026", 5], ["2026-07-04"], ["04/07/2026\n"]]},
+    "market_closed_dates": {"market_closed_dates": [["04/07/2026"], ["4/7/2026"], ["04/07/2026", 5], ["2026-07-04"]]},
     "day_trading": {"percent_profit_wanted_per_days": [1.5, 100.5, 2], "max_day_loss_percent": [-25, -100.0, -101.0, 0.0],
                     "dont_enter_trade_if_day_profit_is_more_than": [1.5], "close_position_time": ["21:55", "9:05", "24:00", "21:5", "21h55"]},
     "signal_validation": {"max_signal_age_seconds": [60]},

@@ -44,13 +44,14 @@ func purged(configuration any) bool {
 	return found
 }
 
-// needed are the credentials the services cannot do without once the former places are cleared. Capital.com's login is
-// never among them: its former place is .env, which the purge does not clear, and which is not looked at here.
-func needed(environment string) []string {
+// needed are the credentials the services cannot do without once the former places are cleared. Capital.com's login is among
+// them where its lines are in .env, which the purge says to delete: a server that does not use its feed has none.
+func needed(environment string, former *vault.Reader) []string {
 	var names []string
 	for _, one := range vault.Catalog {
 		switch {
-		case one.Name == vault.HeartbeatURL || one.Name == vault.AnthropicAPI || one.SignedIn || one.Name == vault.CapitalLogin:
+		case one.Name == vault.HeartbeatURL || one.Name == vault.AnthropicAPI || one.SignedIn:
+		case one.Name == vault.CapitalLogin && former.Former(vault.CapitalLogin) == nil:
 		case strings.HasPrefix(one.Name, "saxo.") && one.Name != "saxo."+environment+".app":
 		default:
 			names = append(names, one.Name)
@@ -138,9 +139,9 @@ func named(folder, start string) ([]string, error) {
 	return paths, nil
 }
 
-func (s *server) purge(ctx context.Context, db *postgres.DB) error {
+func (s *server) purge(ctx context.Context, db *postgres.DB, former *vault.Reader) error {
 	environment := s.environment()
-	names := needed(environment)
+	names := needed(environment, former)
 	rows, err := db.SealedCredentials(ctx, names)
 	if err != nil {
 		return fmt.Errorf("%s: %w", postgres.Kind(err), err)

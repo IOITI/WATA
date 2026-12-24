@@ -24,7 +24,8 @@ func startChild(port int) (*child, error) {
 	for i, word := range words {
 		words[i] = strings.ReplaceAll(word, "{port}", strconv.Itoa(port))
 	}
-	command := exec.Command(words[0], words[1:]...) //nolint:gosec // WATA's own program
+	// It is ended by hand, whatever becomes of who starts it.
+	command := exec.CommandContext(context.Background(), words[0], words[1:]...) //nolint:gosec // WATA's own program
 	command.Env = append(os.Environ(), Behind+"="+strconv.Itoa(port))
 	command.Stdout, command.Stderr = os.Stdout, os.Stderr
 	if err := command.Start(); err != nil {

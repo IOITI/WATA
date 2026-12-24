@@ -1,354 +1,347 @@
 {"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
-{"text": "SAXO_12345678901.ask\n", "want": null}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007\n", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R7"]}
+{"text": "SAXO_12345678901.ask ", "want": null}
+{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007 ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R7"]}
 {"text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R.R0.R0", "want": null}
 {"text": "\u00a0CAPITAL_us100.ask.ASK.r007", "want": ["capital/US100.ASK", "ask", 7, "CAPITAL_US100.ASK.ASK.R7"]}
-{"text": "CAPITAL_Us.100_A.ask.ask\n", "want": ["capital/US.100_A.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK"]}
+{"text": "CAPITAL_Us.100_A.ask.ask ", "want": ["capital/US.100_A.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK"]}
 {"text": " CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "SAXO_12345678901.ask.a\u017fK\n", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask.a\u017fK ", "want": null}
 {"text": "CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
 {"text": "\u00a0CAPITAL_EURUSD.ASK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
-{"text": "\u00a0CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "A:B:SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "\u017faxo_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.BID.R\u0663", "want": null}
-{"text": "A:B:DUKASCOPY_us100.r007\n", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
+{"text": "A:B:DUKASCOPY_us100.r007 ", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60.R1", "want": null}
 {"text": "CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": " \u017faxo_us100\n", "want": null}
-{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60 ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60"]}
-{"text": "OANDA_a-b_c.a\u017fK ", "want": null}
+{"text": "CAPITAL:\u017faxo_us100 ", "want": null}
+{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60"]}
+{"text": "OANDA_a-b_c.a\u017fK:", "want": null}
 {"text": "A:B:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": "A:B:SAXO_12.ask.r007.ask", "want": null}
 {"text": "Saxo_1a.a\u017fK", "want": null}
 {"text": "\u00a0DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "CAPITAL:OANDA_\u0130\n", "want": null}
-{"text": "CAPITAL:\u017faxo_1a ", "want": null}
+{"text": "CAPITAL:OANDA_\u0130 ", "want": null}
+{"text": "CAPITAL:\u017faxo_1a:", "want": null}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
 {"text": " SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "CAP\u0131TAL_012", "want": ["capital/012", "bid", 0, "CAPITAL_012"]}
-{"text": "CAPITAL:CAP\u0131TAL_012 ", "want": ["capital/012", "bid", 0, "CAPITAL_012"]}
+{"text": "CAPITAL:CAP\u0131TAL_012:", "want": null}
 {"text": "\u00a0CAPITAL_Us.100_A.a\u017fK.R60", "want": ["capital/US.100_A", "ask", 60, "CAPITAL_US.100_A.ASK.R60"]}
-{"text": "CAPITAL:OANDA_Us.100_A", "want": null}
+{"text": "CAPITAL:CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": "US100.R000000.a\u017fK.a\u017fK:", "want": null}
-{"text": " SAXO_7.ASK.ask", "want": null}
-{"text": " CAPITAL_US100.r007\n", "want": ["capital/US100", "bid", 7, "CAPITAL_US100.R7"]}
-{"text": "CAPITAL:DUKASCOPY_a-b_c.R60.ASK.R1\n", "want": null}
+{"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": " CAPITAL_US100.r007 ", "want": ["capital/US100", "bid", 7, "CAPITAL_US100.R7"]}
+{"text": "CAPITAL:DUKASCOPY_a-b_c.R60.ASK.R1 ", "want": null}
 {"text": "SAXO_12345678901.r007.R1.R1", "want": null}
-{"text": "\u00a0capital_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "A:B:us100", "want": null}
 {"text": " DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "capital_.ASK.ASK ", "want": null}
+{"text": "capital_.ASK.ASK:", "want": null}
 {"text": " DUKASCOPY_us100.a\u017fK.R60", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
-{"text": "CAPITAL_US100.ask\n", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": "CAPITAL:SAXO_12.R60\n", "want": ["saxo/12", "bid", 60, "SAXO_12.R60"]}
+{"text": "CAPITAL_US100.ask ", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": "CAPITAL:SAXO_12.R60 ", "want": ["saxo/12", "bid", 60, "SAXO_12.R60"]}
 {"text": "DUKASCOPY_us100.a\u017fK.a\u017fK.ASK", "want": null}
 {"text": "\u00a0CAP\u0131TAL_\u0663.R\u0663.BID.R0:", "want": null}
 {"text": "A:B:SAXO_12345678901", "want": null}
-{"text": "CAPITAL:CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "CAPITAL:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": "A:B:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": "CAPITAL_Us.100_A.a\u017fK", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
-{"text": "CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "CAPITAL_Us.100_A.R1.ask.R1", "want": ["capital/US.100_A.R1", "ask", 1, "CAPITAL_US.100_A.R1.ASK.R1"]}
-{"text": " SAXO_1234567890.R60", "want": ["saxo/1234567890", "bid", 60, "SAXO_1234567890.R60"]}
-{"text": "CAPITAL:Saxo_1234567890.R1 ", "want": ["saxo/1234567890", "bid", 1, "SAXO_1234567890.R1"]}
-{"text": "\u00a0CAPITAL_EURUSD.ask\n", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
+{"text": "Capital_EURUSD.R\u0663", "want": null}
+{"text": "A:B:DUKASCOPY_us100.ask.R1.a\u017fK ", "want": null}
+{"text": "\u0663:", "want": null}
+{"text": "CAPITAL:DUKASCOPY_US100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "\u00a0CAPITAL_EURUSD.ask ", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
 {"text": "CAPITAL:CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "CAPITAL:DUKASCOPY_US100.ASK\n", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "CAPITAL:DUKASCOPY_US100.ASK ", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": " DUKASCOPYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": null}
-{"text": "\u00a0DUKASCOPY_us100.ask.a\u017fK\n", "want": null}
-{"text": "\u00a0SAXO_12 ", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": " SAXO1a.ASK ", "want": null}
-{"text": " \u017faxo_\n", "want": null}
+{"text": "\u00a0DUKASCOPY_us100.ask.a\u017fK ", "want": null}
+{"text": "\u00a0SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
+{"text": " SAXO1a.ASK:", "want": null}
+{"text": " \u017faxo_ ", "want": null}
 {"text": "CAPITAL:SAXO_7.R60", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
-{"text": "\u00a0CAPITAL_US100.R60.R60", "want": ["capital/US100.R60", "bid", 60, "CAPITAL_US100.R60.R60"]}
-{"text": "A:B:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": " DUKASCOPY_us100.a\u017fK.ASK ", "want": null}
-{"text": "Dukascopy_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK ", "want": null}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
+{"text": " SAXO_1234567890 ", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
+{"text": "Dukascopy_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK:", "want": null}
 {"text": "\u00a0CAPITAL_EURUSD.R1.ASK.a\u017fK", "want": ["capital/EURUSD.R1.ASK", "ask", 0, "CAPITAL_EURUSD.R1.ASK.ASK"]}
-{"text": " saxo_012 ", "want": null}
-{"text": "CAPITAL:OANDA_\n.R\u0663", "want": null}
-{"text": "DUKASCOPYus100", "want": null}
-{"text": "CAPITAL:SAXO_7.R1.R60", "want": null}
-{"text": "\u00a0SAXO_12345678901.r007.R1.ASK", "want": null}
-{"text": "dukascopy_\n.R60", "want": null}
-{"text": "CAPITAL:DUKASCOPY_us100.r007", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
-{"text": "A:B:SAXO_7.ASK.ASK", "want": null}
-{"text": "-a", "want": null}
-{"text": " CAPITAL_EURUSD ", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "CAPITAL_US100.R1\n", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
+{"text": " saxo_012:", "want": null}
+{"text": "CAPITAL:OANDA_.R\u0663.ASK", "want": null}
+{"text": "CAPITAL:CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "CAPITAL:CAPITAL_Us.100_A.r007.r007", "want": ["capital/US.100_A.R007", "bid", 7, "CAPITAL_US.100_A.R007.R7"]}
+{"text": "SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
+{"text": "CAP\u0131TAL_012", "want": ["capital/012", "bid", 0, "CAPITAL_012"]}
+{"text": "\u00a0DUKASCOPY_us100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "\u00a0SAXO1234567890.R000000.ask.R", "want": null}
+{"text": "saxo_12.R60.R1.ask", "want": null}
+{"text": " CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "CAPITAL_US100.R1 ", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
 {"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "CAPITAL:CAP\u0131TAL_EURUSD.R000000.R60.ASK", "want": ["capital/EURUSD.R000000", "ask", 60, "CAPITAL_EURUSD.R000000.ASK.R60"]}
+{"text": "CAPITAL_us100.R60.ask.ASK", "want": ["capital/US100.R60.ASK", "ask", 0, "CAPITAL_US100.R60.ASK.ASK"]}
 {"text": "CAPITAL:DUKASCOPY_US100.r007.ASK.r007", "want": null}
-{"text": "\u00a0DUKASCOPY_a-b_c.r007", "want": ["dukascopy/a-b_c", "bid", 7, "DUKASCOPY_A-B_C.R7"]}
-{"text": "\u00a0CAPITAL_us100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": " CAPITAL_us100.ask.R60.ask\n", "want": ["capital/US100.ASK", "ask", 60, "CAPITAL_US100.ASK.ASK.R60"]}
-{"text": "SAXO_12.R60", "want": ["saxo/12", "bid", 60, "SAXO_12.R60"]}
-{"text": " SAXO_7.R1.R1 ", "want": null}
+{"text": "DUKASCOPY_a-b_c.ASK.ask", "want": null}
+{"text": "CAPITAL_US100.R60.r007.ask", "want": ["capital/US100.R60", "ask", 7, "CAPITAL_US100.R60.ASK.R7"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007.ask.a\u017fK", "want": null}
+{"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R7"]}
 {"text": " DUKASCOPY_US100.ask", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007\n", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R7"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007 ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R7"]}
 {"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60"]}
 {"text": "A:B:OANDA_12", "want": null}
-{"text": "SAXO_1234567890\n", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "SAXO_1234567890 ", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "A:B:CAP\u0131TAL_us100.R0.a\u017fK\n", "want": null}
+{"text": "CAPITAL_US100.R60.ask ", "want": ["capital/US100", "ask", 60, "CAPITAL_US100.ASK.R60"]}
 {"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60.r007", "want": null}
 {"text": "OANDA_.R", "want": null}
 {"text": "dukascopy_us100.ASK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
-{"text": "CAPITALus100.\n ", "want": null}
-{"text": "CAPITAL_US100.ask", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": "CAPITAL:1234567890\n\n", "want": null}
-{"text": "CAPITALAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n", "want": null}
-{"text": "OANDA_\u0663.R1", "want": null}
-{"text": "CAPITAL:CAPITAL_EURUSD\n", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "CAPITALus100..R\u0663", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "CAPITAL:1234567890.R000000", "want": null}
+{"text": "CAPITAL_EURUSD.ASK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
+{"text": "CAPITAL_Us.100_A.a\u017fK", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
+{"text": "CAPITAL:CAPITAL_EURUSD ", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
 {"text": "\u00a0CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " CAPITAL_US100.R60.r007", "want": ["capital/US100.R60", "bid", 7, "CAPITAL_US100.R60.R7"]}
-{"text": "DUKASCOPY-a", "want": null}
-{"text": "12\n.ask\n", "want": null}
-{"text": "SAXO_7.r007\n", "want": ["saxo/7", "bid", 7, "SAXO_7.R7"]}
-{"text": "\u00a0DUKASCOPY_US100.R1", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
-{"text": "CAPITAL:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": "A:B:OANDA_012", "want": null}
+{"text": " CAPITAL_US100.R60.r007 ", "want": ["capital/US100.R60", "bid", 7, "CAPITAL_US100.R60.R7"]}
+{"text": "CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "12.ask.ask.R", "want": null}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60"]}
+{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007.r007", "want": null}
+{"text": "A:B:Capital_\u0131", "want": ["capital/I", "bid", 0, "CAPITAL_I"]}
 {"text": "A:B:OANDA_12.R000000.r007.BID:", "want": null}
-{"text": "SAXO_12345678901.ASK", "want": null}
-{"text": " OANDA_.ASK ", "want": null}
-{"text": "SAXO_7.ASK", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": " CAPITAL_EURUSD.a\u017fK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
-{"text": "CAP\u0131TAL_12.a\u017fK.a\u017fK.BID", "want": ["capital/12.ASK.ASK.BID", "bid", 0, "CAPITAL_12.ASK.ASK.BID"]}
+{"text": "\u017faxo_12.R\u0663.a\u017fK.BID ", "want": null}
+{"text": "CAPITAL:DUKASCOPY_a-b_c.a\u017fK", "want": ["dukascopy/a-b_c", "ask", 0, "DUKASCOPY_A-B_C.ASK"]}
+{"text": "\u00a0Dukascopy_-a.r007 ", "want": null}
+{"text": "DUKASCOPY_US100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "DUKASCOPY_us100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
-{"text": "CAP\u0131TAL_.R1 ", "want": null}
-{"text": "\u00a0DUKASCOPY_us100.r007.R60.ASK\n", "want": null}
-{"text": "\u00a0SAXO_12345678901 ", "want": null}
-{"text": "SAXO_1234567890.a\u017fK.ASK ", "want": null}
+{"text": "CAPITAL_EURUSD.a\u017fK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
+{"text": "\u00a0DUKASCOPY_us100.r007.R60.ASK ", "want": null}
+{"text": "\u00a0SAXO_12345678901", "want": null}
+{"text": "SAXO_1234567890.a\u017fK.ASK", "want": null}
 {"text": "A:B:US100", "want": null}
-{"text": "CAP\u0131TAL_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.a\u017fK ", "want": null}
+{"text": "CAP\u0131TAL_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.a\u017fK:", "want": null}
 {"text": "A:B:DUKASCOPY_US100.R1.r007.a\u017fK", "want": null}
 {"text": "\u00a0DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": "CAPITAL:SAXO_12345678901", "want": null}
 {"text": "A:B:CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "CAPITAL:CAPITAL_US100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "SAXO_7.R60.a\u017fK ", "want": ["saxo/7", "ask", 60, "SAXO_7.ASK.R60"]}
-{"text": "CAPITAL:SAXO_12\n", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
+{"text": "CAPITAL:CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "SAXO_7.R60.a\u017fK", "want": ["saxo/7", "ask", 60, "SAXO_7.ASK.R60"]}
+{"text": "CAPITAL:SAXO_12 ", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
 {"text": "CAPITAL_Us.100_A.a\u017fK.R60.a\u017fK", "want": ["capital/US.100_A.ASK", "ask", 60, "CAPITAL_US.100_A.ASK.ASK.R60"]}
 {"text": "DUKASCOPY_us100.a\u017fK.a\u017fK.r007", "want": null}
-{"text": "A:B:SAXO_7.R1.a\u017fK.ASK ", "want": null}
-{"text": "dukascopy_US100\n", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "A:B:SAXO_7.R1.a\u017fK.ASK", "want": null}
+{"text": "dukascopy_US100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": "\u00a0CAPITAL_us100.ask.ASK", "want": ["capital/US100.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK"]}
 {"text": "\u00a0SAXO_7.ASK", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": "SAXO\u0663\n", "want": null}
+{"text": "CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": " \u017faxo_.r007:", "want": null}
-{"text": "CAP\u0131TAL_1a.R1.R0 ", "want": null}
-{"text": "\u00a0CAPITAL_EURUSD.a\u017fK.R60.R1 ", "want": ["capital/EURUSD.ASK.R60", "bid", 1, "CAPITAL_EURUSD.ASK.R60.R1"]}
-{"text": "CAPITAL_A ", "want": ["capital/A", "bid", 0, "CAPITAL_A"]}
+{"text": " capital_US100\u00e9.R0:", "want": null}
+{"text": "\u00a0CAPITAL_EURUSD.a\u017fK.R60.R1", "want": ["capital/EURUSD.ASK.R60", "bid", 1, "CAPITAL_EURUSD.ASK.R60.R1"]}
+{"text": "CAPITAL_A:", "want": null}
 {"text": " OANDA_7", "want": null}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60.a\u017fK\n", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R60"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60.a\u017fK ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R60"]}
 {"text": "\u00a0SAXO_12.r007.R1.r007", "want": null}
-{"text": "SAXO_7.a\u017fK.R1", "want": ["saxo/7", "ask", 1, "SAXO_7.ASK.R1"]}
-{"text": "A:B:SAXO_12345678901.a\u017fK.ask.ASK", "want": null}
-{"text": "CAPITAL_us100.r007.ASK.ASK", "want": ["capital/US100.R007.ASK", "ask", 0, "CAPITAL_US100.R007.ASK.ASK"]}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "CAPITAL:CAPITAL_Us.100_A\n", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "A:B:SAXO_12345678901.R60.ask", "want": null}
-{"text": "CAPITAL_US100.R60", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
-{"text": "A:B:CAPITALEURUSD", "want": null}
-{"text": " OANDA_12:", "want": null}
-{"text": "CAPITAL:DUKASCOPY_a-b_c.R60.R1.R1 ", "want": null}
-{"text": " SAXO_12345678901.r007.R1.R1\n", "want": null}
-{"text": "DUKASCOPY_a-b_c ", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
-{"text": "A:B:DUKASCOPY_US100.r007.R60.R60 ", "want": null}
-{"text": "CAPITAL_Us.100_A.a\u017fK.a\u017fK.ask", "want": ["capital/US.100_A.ASK.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK.ASK"]}
-{"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "\u00a0CAP\u0131TAL_EURUSD ", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "DUKASCOPY_a-b_c.R1.R60.R1 ", "want": null}
+{"text": "SAXO_7 ", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
+{"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "A:B:capital_EURUSD.ask:", "want": null}
+{"text": "SAXO_12345678901.R1.a\u017fK ", "want": null}
+{"text": " SAXO_1234567890.ASK ", "want": ["saxo/1234567890", "ask", 0, "SAXO_1234567890.ASK"]}
+{"text": "A:B:\u017faxo_EURUSD:", "want": null}
+{"text": "CAPITAL:CAP\u0131TAL_12 ", "want": ["capital/12", "bid", 0, "CAPITAL_12"]}
+{"text": "\u00a0OANDA_\u0131.R1234567.R1234567.r007 ", "want": null}
+{"text": "CAPITAL:SAXO_7.R60 ", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
+{"text": "\u00a0SAXO_12345678901.R1", "want": null}
+{"text": "DUKASCOPY_a-b_c.ask.R1.ASK", "want": null}
+{"text": "CAPITAL:DUKASCOPY_US100.a\u017fK ", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
+{"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "\u00a0CAP\u0131TAL_EURUSD:", "want": null}
 {"text": "CAPITAL:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": " CAP\u0131TAL_\u0131.r007.a\u017fK.ask", "want": ["capital/I.R007.ASK", "ask", 0, "CAPITAL_I.R007.ASK.ASK"]}
+{"text": "\u00a0\u017faxo_\u0131.r007.a\u017fK.ask", "want": null}
 {"text": "DUKASCOPY_US100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK\n", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
-{"text": "CAPITAL:CAPITAL_EURUSD.R1\n", "want": ["capital/EURUSD", "bid", 1, "CAPITAL_EURUSD.R1"]}
-{"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": " SAXO12345678901.R ", "want": null}
-{"text": "\u00a0SAXO_1234567890.R1.R1 ", "want": null}
+{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
+{"text": "CAPITAL:CAPITAL_EURUSD.R1 ", "want": ["capital/EURUSD", "bid", 1, "CAPITAL_EURUSD.R1"]}
+{"text": "A:B:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": " SAXO12345678901.R:", "want": null}
+{"text": "\u00a0SAXO_1234567890.R1.R1", "want": null}
 {"text": "\u00a0CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "\u017faxo_.ask", "want": null}
-{"text": "DUKASCOPY_a-b_c.ASK.ask.r007 ", "want": null}
+{"text": "DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "DUKASCOPY_a-b_c.ASK.ask.r007", "want": null}
 {"text": "DUKASCOPY_us100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": "CAP\u0131TAL_", "want": null}
 {"text": "A:B:CAPITAL_US100.R60.R1.R1", "want": ["capital/US100.R60.R1", "bid", 1, "CAPITAL_US100.R60.R1.R1"]}
-{"text": "A:B:SAXO_12345678901.R1", "want": null}
+{"text": "CAPITAL:SAXO_12345678901.R1", "want": null}
 {"text": "DUKASCOPY_US100.a\u017fK.r007.ask", "want": null}
 {"text": "CAPITAL:CAPITAL_EURUSD.ASK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
-{"text": "CAPITAL:SAXO_12345678901.a\u017fK ", "want": null}
+{"text": "CAPITAL:SAXO_12345678901.a\u017fK", "want": null}
 {"text": " CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "us100:", "want": null}
-{"text": "CAPITAL:Saxo_7.a\u017fK", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
+{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "us100", "want": null}
+{"text": "A:B:CAPITAL_us100.ask", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
 {"text": " \u017faxo_\u0131", "want": null}
-{"text": "DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "\u00a0DUKASCOPY_us100.ask.ask.ASK", "want": null}
-{"text": "DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "DUKASCOPY_us100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "\u00a012345678901.R60.a\u017fK.ask ", "want": null}
+{"text": "CAPITAL:DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
 {"text": "A:B:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": " CAPITAL_Us.100_A.R60.a\u017fK.ASK ", "want": ["capital/US.100_A.R60.ASK", "ask", 0, "CAPITAL_US.100_A.R60.ASK.ASK"]}
-{"text": "\u00a0DUKASCOPY_us100.R1\n", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
+{"text": " SAXO_12345678901.ASK", "want": null}
+{"text": "\u00a0DUKASCOPY_us100.R1 ", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
 {"text": "CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": "CAPITAL_EURUSD.R60.r007.R60", "want": ["capital/EURUSD.R60.R007", "bid", 60, "CAPITAL_EURUSD.R60.R007.R60"]}
-{"text": "CAPITAL:CAPITAL_us100.a\u017fK.ASK ", "want": ["capital/US100.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK"]}
+{"text": "CAPITAL:CAPITAL_us100.a\u017fK.ASK", "want": ["capital/US100.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK"]}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "A:B:\u017faxo_US100\u00e9.R000000.ask.R1\n", "want": null}
-{"text": "SAXO_12345678901.r007", "want": null}
-{"text": "DUKASCOPY\u0149", "want": null}
-{"text": "A:B:SAXO_7.a\u017fK\n", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": "A:B:CAPITAL_Us.100_A.R1.R1.r007", "want": ["capital/US.100_A.R1.R1", "bid", 7, "CAPITAL_US.100_A.R1.R1.R7"]}
-{"text": " CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "CAPITAL:SAXO_1234567890 ", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": " Saxo_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": "SAXO_1234567890.R60 ", "want": ["saxo/1234567890", "bid", 60, "SAXO_1234567890.R60"]}
-{"text": "\u017faxo_us100..R60\n", "want": null}
-{"text": "CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": " SAXO_12345678901.a\u017fK.ask\n", "want": null}
-{"text": "SAXO12345678901.a\u017fK.ask.R0 ", "want": null}
+{"text": " CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "DUKASCOPY_US100.r007.R60.a\u017fK", "want": null}
+{"text": "A:B:CAPITAL_US100.R60.ASK.ask", "want": ["capital/US100.R60.ASK", "ask", 0, "CAPITAL_US100.R60.ASK.ASK"]}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": " DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "\u00a0Dukascopy_\u0130..R\u0663", "want": null}
+{"text": "CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "saxo_1234567890:", "want": null}
+{"text": "CAPITALEURUSD.R0", "want": null}
+{"text": "1a:", "want": null}
+{"text": "CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": " DUKASCOPY_a-b_c ", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "SAXO12345678901.a\u017fK.ask.R0:", "want": null}
 {"text": "A:B:SAXO_12.ask.ask.ASK", "want": null}
-{"text": "CAPITAL_us100.R1", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
-{"text": " DUKASCOPY_US100.ask.a\u017fK ", "want": null}
+{"text": "CAPITAL_us100.R1 ", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
+{"text": "CAPITAL:SAXO_12.ask.a\u017fK", "want": null}
 {"text": "\u00a0SAXO_7.ask", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": "DUKASCOPY_US100.a\u017fK ", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
-{"text": "DUKASCOPY_us100.r007.R60.ASK ", "want": null}
+{"text": "DUKASCOPY_US100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "DUKASCOPY_us100.r007.R60.ASK", "want": null}
 {"text": "DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "CAPITAL:CAPITAL_us100\n", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "CAPITAL:CAPITAL_us100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": "A:B:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": "\u00a0CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": " CAPITAL_US100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": "A:B:CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " DUKASCOPY_a-b_c.r007.R1\n", "want": null}
-{"text": "CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "SAXO_12.ask", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
-{"text": "\u00a0OANDA__A.R000000.a\u017fK\n", "want": null}
-{"text": "A:B:CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "DUKASCOPY\u0130.R000000.R0", "want": null}
-{"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "CAPITAL_EURUSD.R1", "want": ["capital/EURUSD", "bid", 1, "CAPITAL_EURUSD.R1"]}
-{"text": "\u00a0saxo_012.ask.BID.ask ", "want": null}
+{"text": "OANDA_", "want": null}
+{"text": "CAPITAL:OANDA_.a\u017fK.ask.BID ", "want": null}
+{"text": "SAXO_12345678901 ", "want": null}
+{"text": "capital_US100\u00e9.R60:", "want": null}
+{"text": "CAPITAL_US100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "SAXO_12345678901", "want": null}
+{"text": "\u00a0saxo_012.ask", "want": null}
+{"text": "CAPITAL:SAXO\u0663.ask", "want": null}
+{"text": "SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
+{"text": "\u00a0saxo_012.ask.BID.ask:", "want": null}
 {"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.R60", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R60"]}
-{"text": "Dukascopy_\u0130", "want": null}
-{"text": "OANDA_12\n", "want": null}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
-{"text": "DUKASCOPY_a-b_c.a\u017fK.R60", "want": ["dukascopy/a-b_c", "ask", 60, "DUKASCOPY_A-B_C.ASK.R60"]}
-{"text": " DUKASCOPY_us100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
-{"text": "\u00a0SAXO_12345678901.ask", "want": null}
-{"text": "A:B:DUKASCOPY_US100.R1.ask\n", "want": ["dukascopy/us100", "ask", 1, "DUKASCOPY_US100.ASK.R1"]}
+{"text": "CAPITAL_us100.R1", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
+{"text": "\u00a0CAP\u0131TAL_12345678901.R:", "want": null}
+{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.ask.a\u017fK", "want": null}
+{"text": "DUKASCOPY_a-b_c.R60 ", "want": ["dukascopy/a-b_c", "bid", 60, "DUKASCOPY_A-B_C.R60"]}
+{"text": " CAPITAL_us100.R60", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
+{"text": "CAPITAL:CAPITAL_US100.R1.ask ", "want": ["capital/US100", "ask", 1, "CAPITAL_US100.ASK.R1"]}
 {"text": "SAXO_12.a\u017fK", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
-{"text": "DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
-{"text": "\u00a0saxo_7.ASK\n", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
+{"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
+{"text": "\u00a0saxo_7.ASK ", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
 {"text": "CAPITAL:\u017faxo_\u0663.BID:", "want": null}
-{"text": "SAXO_1234567890.ask.R1", "want": ["saxo/1234567890", "ask", 1, "SAXO_1234567890.ASK.R1"]}
+{"text": "\u00a0SAXO_1234567890.ask.R1", "want": ["saxo/1234567890", "ask", 1, "SAXO_1234567890.ASK.R1"]}
 {"text": " SAXO_7.R60", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
-{"text": "A:B:Saxo_1a ", "want": null}
-{"text": " CAPITAL_us100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": " CAPITAL_US100.ASK.a\u017fK ", "want": ["capital/US100.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK"]}
+{"text": "\u00a0SAXO_1234567890.ASK", "want": ["saxo/1234567890", "ask", 0, "SAXO_1234567890.ASK"]}
 {"text": "SAXO_12345678901.r007.r007.ASK", "want": null}
-{"text": "saxo_1234567890.R:", "want": null}
-{"text": "A:B:CAP\u0131TAL_\u0663:", "want": null}
-{"text": "A:B:CAPITAL_Us.100_A.ask.r007.r007", "want": ["capital/US.100_A.ASK.R007", "bid", 7, "CAPITAL_US.100_A.ASK.R007.R7"]}
-{"text": " SAXO_7.r007.R1\n", "want": null}
-{"text": "saxo_\u0663 ", "want": null}
-{"text": "DUKASCOPY_US100.r007.R60", "want": null}
-{"text": "\u00a0DUKASCOPY_a-b_c.r007", "want": ["dukascopy/a-b_c", "bid", 7, "DUKASCOPY_A-B_C.R7"]}
-{"text": "\u00a0SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": "\u017faxo_012.ask\n\n", "want": null}
-{"text": "SAXO_1234567890.a\u017fK", "want": ["saxo/1234567890", "ask", 0, "SAXO_1234567890.ASK"]}
-{"text": " CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " Capital__A ", "want": null}
-{"text": "\u00a0\u017faxo_\u0663:", "want": null}
-{"text": "DUKASCOPY_us100.r007", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
-{"text": " OANDA_12345678901.R60\n", "want": null}
-{"text": "CAPITAL:SAXO_1234567890.R1", "want": ["saxo/1234567890", "bid", 1, "SAXO_1234567890.R1"]}
-{"text": " SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
+{"text": "OANDA_\u0149.R.R1234567.ask", "want": null}
+{"text": "DUKASCOPY_US100.R1 ", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
+{"text": "SAXO\u0663.R0", "want": null}
+{"text": "A:B:SAXO_12345678901.ASK.r007.ASK", "want": null}
+{"text": "CAPITAL:CAP\u0131TAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "SAXO_7.R1.a\u017fK", "want": ["saxo/7", "ask", 1, "SAXO_7.ASK.R1"]}
+{"text": "CAPITAL:CAP\u0131TAL_12", "want": ["capital/12", "bid", 0, "CAPITAL_12"]}
+{"text": "\u017faxo_012.ask.R1.R ", "want": null}
+{"text": "DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "a-b_c", "want": null}
+{"text": " \u017faxo_us100.R\u0663.R60 ", "want": null}
+{"text": " DUKASCOPY_us100.a\u017fK.R60.ask", "want": null}
+{"text": "CAPITAL:DUKASCOPY_a-b_c.R1.R60", "want": null}
+{"text": " OANDA_\u0130 ", "want": null}
+{"text": "OANDA_1a.R1.r007", "want": null}
 {"text": "CAPITAL:DUKASCOPY_a-b_c.ASK", "want": ["dukascopy/a-b_c", "ask", 0, "DUKASCOPY_A-B_C.ASK"]}
 {"text": " DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": " SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
-{"text": "saxo_012.R", "want": null}
-{"text": "Saxo_7.R1234567.R1234567:", "want": null}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "CAPITAL:CAPITAL_EURUSD ", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "SAXO_1234567890.a\u017fK.a\u017fK.ASK", "want": null}
+{"text": "SAXO_7.ask.r007.ask", "want": null}
+{"text": "US100\u00e9.R1234567.BID ", "want": null}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "CAPITAL:CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
 {"text": "CAPITAL:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "CAPITAL_EURUSD\n", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": "\u017faxo_us100.ask ", "want": null}
-{"text": "\u00a0CAPITALUs.100_A.R1234567.R000000\n", "want": null}
-{"text": "SAXO_12.r007\n", "want": ["saxo/12", "bid", 7, "SAXO_12.R7"]}
+{"text": "CAPITAL_Us.100_A.r007.ask.ask", "want": ["capital/US.100_A.R007.ASK", "ask", 0, "CAPITAL_US.100_A.R007.ASK.ASK"]}
+{"text": "CAPITAL:Capital__A.ask", "want": null}
+{"text": "CAPITAL_us100.r007.R60 ", "want": ["capital/US100.R007", "bid", 60, "CAPITAL_US100.R007.R60"]}
+{"text": "SAXO_12.r007 ", "want": ["saxo/12", "bid", 7, "SAXO_12.R7"]}
 {"text": "capital__A.R1234567", "want": null}
-{"text": "us100\n.R0", "want": null}
-{"text": "A:B:CAPITAL_us100.r007\n", "want": ["capital/US100", "bid", 7, "CAPITAL_US100.R7"]}
-{"text": "CAPITAL_EURUSD.ASK.ask", "want": ["capital/EURUSD.ASK", "ask", 0, "CAPITAL_EURUSD.ASK.ASK"]}
-{"text": "CAPITAL:saxo_12.BID ", "want": null}
-{"text": "CAPITAL:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": "CAPITAL_Us.100_A.ASK", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
-{"text": "CAPITAL:CAP\u0131TAL_12.a\u017fK", "want": ["capital/12", "ask", 0, "CAPITAL_12.ASK"]}
-{"text": "CAPITAL_us100.ask\n", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": " CAPITAL_Us.100_A.ASK.ask.ASK", "want": ["capital/US.100_A.ASK.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK.ASK"]}
-{"text": "saxo_1234567890.ask.ASK.:", "want": null}
-{"text": "A:B:SAXO_12345678901", "want": null}
-{"text": "CAPITAL_US100.ask\n", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": "DUKASCOPY_US100.ask.ASK", "want": null}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007.r007", "want": null}
-{"text": "dukascopy_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK\n.r007 ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R7"]}
-{"text": "CAPITAL:SAXO_7.a\u017fK.r007", "want": ["saxo/7", "ask", 7, "SAXO_7.ASK.R7"]}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
-{"text": "CAPITAL:CAPITAL_EURUSD.ask.R60", "want": ["capital/EURUSD", "ask", 60, "CAPITAL_EURUSD.ASK.R60"]}
-{"text": "\u00a0SAXO_12345678901.a\u017fK\n", "want": null}
-{"text": " Capital_.R000000.ask.R\u0663\n", "want": null}
-{"text": "\u00a07.\n.R1234567", "want": null}
-{"text": "CAPITAL:CAPITAL_us100.r007.a\u017fK ", "want": ["capital/US100", "ask", 7, "CAPITAL_US100.ASK.R7"]}
+{"text": "us100.R0.r007", "want": null}
+{"text": "SAXO_7.R60.ASK ", "want": ["saxo/7", "ask", 60, "SAXO_7.ASK.R60"]}
+{"text": "\u00a0CAP\u0131TAL_\u0130", "want": null}
+{"text": "CAPITAL:DUKASCOPY_US100.r007.ASK ", "want": ["dukascopy/us100", "ask", 7, "DUKASCOPY_US100.ASK.R7"]}
+{"text": "A:B:SAXO_12345678901.r007", "want": null}
+{"text": "\u00a0Saxo_7.BID", "want": null}
+{"text": "A:B:OANDA_us100", "want": null}
+{"text": "Saxo_12345678901.R1234567.r007", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "A:B:DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "A:B:12.R000000.a\u017fK.a\u017fK", "want": null}
+{"text": " Dukascopy_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask.ask.ASK:", "want": null}
+{"text": "CAPITAL:CAP\u0131TAL_EURUSD.R000000.R\u0663:", "want": null}
+{"text": "SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
+{"text": "\u00a0CAPITAL_EURUSD.R1.R1", "want": ["capital/EURUSD.R1", "bid", 1, "CAPITAL_EURUSD.R1.R1"]}
+{"text": "CAPITAL:DUKASCOPY_a-b_c.ASK.a\u017fK", "want": null}
+{"text": "CAPITAL_EURUSD.ask.R60", "want": ["capital/EURUSD", "ask", 60, "CAPITAL_EURUSD.ASK.R60"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "\u017faxo_-a.ASK", "want": null}
+{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": " DUKASCOPY_us100.r007.a\u017fK.ASK", "want": null}
+{"text": "CAPITAL:DUKASCOPY_us100.r007.a\u017fK", "want": ["dukascopy/us100", "ask", 7, "DUKASCOPY_US100.ASK.R7"]}
 {"text": "A:B:DUKASCOPYa-b_c.R000000..R", "want": null}
 {"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": "CAPITAL_Us.100_A.r007.a\u017fK.ASK", "want": ["capital/US.100_A.R007.ASK", "ask", 0, "CAPITAL_US.100_A.R007.ASK.ASK"]}
 {"text": "Dukascopy_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
 {"text": "\u00a0SAXO_7.R60.ASK", "want": ["saxo/7", "ask", 60, "SAXO_7.ASK.R60"]}
-{"text": "SAXO_12345678901", "want": null}
-{"text": "\u00a0CAPITAL_us100.r007.ask", "want": ["capital/US100", "ask", 7, "CAPITAL_US100.ASK.R7"]}
-{"text": "A:B:DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": " OANDA_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": null}
+{"text": "CAPITAL:SAXO_1234567890.a\u017fK", "want": ["saxo/1234567890", "ask", 0, "SAXO_1234567890.ASK"]}
+{"text": "A:B:CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": "-a", "want": null}
 {"text": "DUKASCOPY_a-b_c.R60.ask", "want": ["dukascopy/a-b_c", "ask", 60, "DUKASCOPY_A-B_C.ASK.R60"]}
-{"text": "\u00a01a.r007.BID", "want": null}
+{"text": "CAPITAL:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.r007.BID", "want": null}
 {"text": "CAP\u0131TAL_US100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
-{"text": "CAPITAL_us100.R60\n", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
+{"text": "CAPITAL_us100.R60 ", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
 {"text": "capital__A.R0.R60.ask", "want": null}
-{"text": "CAPITAL:CAPITAL_us100.ASK.R60\n", "want": ["capital/US100", "ask", 60, "CAPITAL_US100.ASK.R60"]}
+{"text": "CAPITAL:CAPITAL_us100.ASK.R60 ", "want": ["capital/US100", "ask", 60, "CAPITAL_US100.ASK.R60"]}
 {"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
 {"text": "OANDA_EURUSD", "want": null}
-{"text": "CAPITAL:\u0131.r007.ask:", "want": null}
-{"text": "A:B:CAP\u0131TAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "CAPITAL:\u0131.r007.ask", "want": null}
+{"text": "A:B:CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": "CAPITAL:DUKASCOPY_a-b_c.R1", "want": ["dukascopy/a-b_c", "bid", 1, "DUKASCOPY_A-B_C.R1"]}
-{"text": " CAPITAL_Us.100_A.a\u017fK ", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
-{"text": "SAXO_12345678901", "want": null}
-{"text": " CAP\u0131TAL_\u0149.", "want": null}
-{"text": " CAPITAL_us100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": " CAPITAL_Us.100_A.a\u017fK", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
+{"text": "SAXO_12345678901 ", "want": null}
+{"text": " CAPITAL_Us.100_A.a\u017fK", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
+{"text": "\u00a0DUKASCOPY_us100.ASK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": "CAPITAL:CAPITAL_Us.100_A.ask", "want": ["capital/US.100_A", "ask", 0, "CAPITAL_US.100_A.ASK"]}
 {"text": "SAXO_7.ask", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": "A:B:CAP\u0131TAL_US100.\n.R60", "want": ["capital/US100.\n", "bid", 60, "CAPITAL_US100.\n.R60"]}
-{"text": "CAPITAL_us100\n", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": " CAPITAL_EURUSD\n", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "SAXO_7.ask.a\u017fK.ASK\n", "want": null}
-{"text": "CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
-{"text": "A:B:SAXO_1234567890.r007 ", "want": ["saxo/1234567890", "bid", 7, "SAXO_1234567890.R7"]}
-{"text": "DUKASCOPY_us100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "A:B:CAPITAL_US100.ask.ask.ASK ", "want": ["capital/US100.ASK.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK.ASK"]}
+{"text": "CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "DUKASCOPY_US100.R1", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
+{"text": "DUKASCOPY_US100.ask", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "CAPITAL_Us.100_A.a\u017fK.R1.a\u017fK", "want": ["capital/US.100_A.ASK", "ask", 1, "CAPITAL_US.100_A.ASK.ASK.R1"]}
+{"text": "DUKASCOPY_us100.r007", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
+{"text": "DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": "A:B:DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": "CAPITAL_EURUSD.a\u017fK ", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
-{"text": "\n.R60:", "want": null}
-{"text": "\u00a0Saxo_012", "want": null}
-{"text": "CAPITAL:CAPITALUS100.BID..R1 ", "want": null}
+{"text": "CAPITAL_EURUSD.a\u017fK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
+{"text": ".R60.BID", "want": null}
+{"text": "\u00a0CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
+{"text": "CAPITAL:CAPITALUS100.BID..R1:", "want": null}
 {"text": "CAPITAL:SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
-{"text": "A:B:SAXO_1234567890 ", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "A:B:SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "CAPITAL_US100.R1", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
-{"text": "DUKASCOPY_a-b_c\n", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "DUKASCOPY_a-b_c ", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
 {"text": " CAPITAL_Us.100_A.a\u017fK.ask.R1", "want": ["capital/US.100_A.ASK", "ask", 1, "CAPITAL_US.100_A.ASK.ASK.R1"]}
 {"text": "SAXO_1234567890.R1.r007", "want": null}
 {"text": "\u00a0DUKASCOPY_a-b_c.a\u017fK", "want": ["dukascopy/a-b_c", "ask", 0, "DUKASCOPY_A-B_C.ASK"]}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK.R1 ", "want": null}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
-{"text": " DUKASCOPY_US100.ask.R60 ", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK.R1", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
+{"text": " DUKASCOPY_US100.ask.R60", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
 {"text": " \u017faxo_EURUSD.R1234567.R0.a\u017fK", "want": null}
 {"text": "A:B:12.a\u017fK.BID.a\u017fK", "want": null}
 {"text": "SAXO_1234567890.ask.R60", "want": ["saxo/1234567890", "ask", 60, "SAXO_1234567890.ASK.R60"]}
 {"text": "DUKASCOPY_a-b_c.R60", "want": ["dukascopy/a-b_c", "bid", 60, "DUKASCOPY_A-B_C.R60"]}
-{"text": "A:B:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask\n.ASK", "want": null}
-{"text": "A:B:SAXO12.R0", "want": null}
+{"text": "A:B:CAPITAL_us100.ASK.ASK.a\u017fK", "want": ["capital/US100.ASK.ASK", "ask", 0, "CAPITAL_US100.ASK.ASK.ASK"]}
+{"text": "CAPITAL:DUKASCOPY_US100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
 {"text": "DUKASCOPY_US100.a\u017fK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": "CAPITAL:CAPITALus100.R60", "want": null}
 {"text": "CAPITAL:dukascopy_a-b_c.R1.r007", "want": null}
@@ -357,144 +350,151 @@
 {"text": "CAPITAL_EURUSD.ASK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
 {"text": "CAPITAL_us100.ASK.R1", "want": ["capital/US100", "ask", 1, "CAPITAL_US100.ASK.R1"]}
 {"text": "Saxo_12.ASK.R1.R60", "want": null}
-{"text": "DUKASCOPY_a-b_c.r007 ", "want": ["dukascopy/a-b_c", "bid", 7, "DUKASCOPY_A-B_C.R7"]}
+{"text": "DUKASCOPY_a-b_c.r007", "want": ["dukascopy/a-b_c", "bid", 7, "DUKASCOPY_A-B_C.R7"]}
 {"text": "CAPITAL:a-b_c.R1", "want": null}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask.R1.R60", "want": null}
-{"text": " Saxo_7.R1\n", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
+{"text": " Saxo_7.R1 ", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
 {"text": "\u00a0SAXO_12345678901", "want": null}
-{"text": "A:B:012.\n", "want": null}
-{"text": "CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "A:B:012. ", "want": null}
+{"text": "CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
 {"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK.ASK", "want": null}
-{"text": "CAPITAL:CAPITAL_EURUSD.R1", "want": ["capital/EURUSD", "bid", 1, "CAPITAL_EURUSD.R1"]}
+{"text": "CAPITAL:CAPITAL_EURUSD.R1 ", "want": ["capital/EURUSD", "bid", 1, "CAPITAL_EURUSD.R1"]}
 {"text": "SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
-{"text": " SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": " DUKASCOPY_us100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
-{"text": " Capital_\u0131.R1.R1", "want": ["capital/I.R1", "bid", 1, "CAPITAL_I.R1.R1"]}
-{"text": "CAPITAL:CAPITAL\u0131.R ", "want": null}
-{"text": "A:B:OANDA_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R1234567.\n", "want": null}
+{"text": "\u00a0DUKASCOPY_us100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "Dukascopy_\u0130", "want": null}
+{"text": "OANDA_\u0130.R1", "want": null}
+{"text": "CAPITAL:CAPITAL\u0131.R:", "want": null}
+{"text": "A:B:OANDA_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R1234567. ", "want": null}
 {"text": "saxo_7.R\u0663", "want": null}
 {"text": " CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "OANDA_7.BID ", "want": null}
+{"text": "OANDA_7.BID:", "want": null}
 {"text": "A:B:DUKASCOPY_US100.ASK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": "SAXO_12345678901", "want": null}
 {"text": "A:B:CAPITAL_EURUSD.ASK", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
 {"text": "A:B:SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
 {"text": "\u00a0OANDA_\u0131.r007.r007.a\u017fK", "want": null}
-{"text": "CAPITAL:CAPITAL_EURUSD.r007 ", "want": ["capital/EURUSD", "bid", 7, "CAPITAL_EURUSD.R7"]}
+{"text": "CAPITAL:CAPITAL_EURUSD.r007", "want": ["capital/EURUSD", "bid", 7, "CAPITAL_EURUSD.R7"]}
 {"text": "CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
 {"text": " \u017faxo_.R60", "want": null}
 {"text": "A:B:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
 {"text": " OANDA_us100.ASK", "want": null}
 {"text": " SAXO_12345678901", "want": null}
 {"text": "CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "CAPITAL_US100.ask.ASK.R1\n", "want": ["capital/US100.ASK", "ask", 1, "CAPITAL_US100.ASK.ASK.R1"]}
+{"text": "CAPITAL_US100.ask.ASK.R1 ", "want": ["capital/US100.ASK", "ask", 1, "CAPITAL_US100.ASK.ASK.R1"]}
 {"text": "SAXO_7.R1.r007", "want": null}
-{"text": "A:B:DUKASCOPY_us100.r007\n", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
-{"text": "\u00a0Capital_us100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "A:B:DUKASCOPY_us100.r007 ", "want": ["dukascopy/us100", "bid", 7, "DUKASCOPY_US100.R7"]}
+{"text": "\u00a0Capital_us100:", "want": null}
 {"text": "\u00a0SAXO_12345678901.ASK", "want": null}
-{"text": "\u017faxo_us100. ", "want": null}
-{"text": "CAPITAL:SAXO_1234567890.a\u017fK.r007", "want": ["saxo/1234567890", "ask", 7, "SAXO_1234567890.ASK.R7"]}
-{"text": "SAXO_12.ASK.R1 ", "want": ["saxo/12", "ask", 1, "SAXO_12.ASK.R1"]}
-{"text": "SAXO_12.r007.ASK.ASK", "want": null}
+{"text": "CAPITAL_US100.r007", "want": ["capital/US100", "bid", 7, "CAPITAL_US100.R7"]}
+{"text": "SAXO_7.R1.R1", "want": null}
+{"text": "CAPITAL:DUKASCOPY_US100.r007.R1.R60", "want": null}
+{"text": "A:B:US100", "want": null}
 {"text": "saxo_12345678901.R60", "want": null}
 {"text": " SAXO_12.ASK", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
-{"text": "\u00a0SAXO_7.R60 ", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
+{"text": "\u00a0SAXO_7.R60", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
 {"text": "SAXO_7.a\u017fK.R1.r007", "want": null}
 {"text": "DUKASCOPY_US100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
-{"text": "SAXO_7.ASK.a\u017fK.r007 ", "want": null}
+{"text": "SAXO_7.ASK.a\u017fK.r007", "want": null}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R1", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 1, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R1"]}
-{"text": "Capital_US100\u00e9.R0 ", "want": null}
+{"text": "Capital_US100\u00e9.R0:", "want": null}
 {"text": " capital_us100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
 {"text": "CAPITAL:saxo_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
 {"text": "CAPITAL:CAPITAL_us100.r007.ask", "want": ["capital/US100", "ask", 7, "CAPITAL_US100.ASK.R7"]}
 {"text": "SAXO_12.ask", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
-{"text": "CAPITAL_us100.R1.R1", "want": ["capital/US100.R1", "bid", 1, "CAPITAL_US100.R1.R1"]}
-{"text": "SAXO_12.R60", "want": ["saxo/12", "bid", 60, "SAXO_12.R60"]}
-{"text": "CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
-{"text": "CAPITAL_Us.100_A.r007", "want": ["capital/US.100_A", "bid", 7, "CAPITAL_US.100_A.R7"]}
-{"text": " DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "CAPITAL:CAPITAL_EURUSD.a\u017fK.a\u017fK", "want": ["capital/EURUSD.ASK", "ask", 0, "CAPITAL_EURUSD.ASK.ASK"]}
+{"text": "A:B:CAPITAL_US100.ASK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": "A:B:CAPITAL_us100.R60", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
+{"text": "\u00a0\u017faxo_us100", "want": null}
 {"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
 {"text": "SAXO_12345678901.r007.a\u017fK", "want": null}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "\u00a0DUKASCOPY_US100.R60 ", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
+{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "\u00a0DUKASCOPY_US100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
 {"text": "\u017faxo_\u0663.R000000", "want": null}
 {"text": "CAPITAL_US100.R1", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
 {"text": "DUKASCOPY_a-b_c.R60", "want": ["dukascopy/a-b_c", "bid", 60, "DUKASCOPY_A-B_C.R60"]}
 {"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "CAPITAL:CAPITAL_EURUSD.R1.ASK", "want": ["capital/EURUSD", "ask", 1, "CAPITAL_EURUSD.ASK.R1"]}
-{"text": "A:B:Dukascopy_a-b_c.R1234567.R000000.R000000:", "want": null}
-{"text": "DUKASCOPY_us100.ask.r007.a\u017fK\n", "want": null}
-{"text": "SAXO_7.r007.a\u017fK.R1\n", "want": null}
-{"text": "CAPITAL:CAPITAL_US100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "CAPITAL:OANDA_US100\u00e9", "want": null}
-{"text": "DUKASCOPY_us100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
-{"text": "CAPITAL:DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60.a\u017fK", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R60"]}
-{"text": "\u00a0CAPITAL_Us.100_A.r007.R1.R1", "want": ["capital/US.100_A.R007.R1", "bid", 1, "CAPITAL_US.100_A.R007.R1.R1"]}
-{"text": "A:B:SAXO_12.ASK", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
-{"text": "CAPITAL:DUKASCOPY_a-b_c\n", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
-{"text": "A:B:\u017faxo_us100", "want": null}
-{"text": "\u00a0CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "CAPITAL:DUKASCOPY_a-b_c.R1.ASK", "want": ["dukascopy/a-b_c", "ask", 1, "DUKASCOPY_A-B_C.ASK.R1"]}
+{"text": "A:B:Dukascopy_a-b_c.R1234567.R000000.R000000 ", "want": null}
+{"text": "SAXO_1234567890.a\u017fK.R60", "want": ["saxo/1234567890", "ask", 60, "SAXO_1234567890.ASK.R60"]}
+{"text": "DUKASCOPY\u0149 ", "want": null}
+{"text": "CAP\u0131TAL_12345678901.R:", "want": null}
+{"text": "SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
+{"text": "SAXO_12345678901", "want": null}
+{"text": "CAPITAL:\u017faxo_\u0663.ask", "want": null}
+{"text": "A:B:DUKASCOPY_US100.ASK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "DUKASCOPY_us100.ASK", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
+{"text": "SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "CAPITAL:DUKASCOPY_us100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": "CAPITAL:CAPITAL_us100", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "A:B:SAXO_7.R1", "want": ["saxo/7", "bid", 1, "SAXO_7.R1"]}
-{"text": "CAPITAL:DUKASCOPY\u0149.R000000\n", "want": null}
-{"text": "A:B:CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
-{"text": "CAPITAL_us100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R1.R60.ASK", "want": null}
+{"text": " SAXO_12345678901 ", "want": null}
+{"text": "CAPITAL:CAPITAL_us100.a\u017fK", "want": ["capital/US100", "ask", 0, "CAPITAL_US100.ASK"]}
+{"text": "CAPITALEURUSD:", "want": null}
 {"text": "CAPITAL:CAPITAL_US100.R1.ASK.R60", "want": ["capital/US100.R1", "ask", 60, "CAPITAL_US100.R1.ASK.R60"]}
 {"text": "capital_US100\u00e9", "want": null}
 {"text": "DUKASCOPY_US100.ASK.a\u017fK", "want": null}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
-{"text": "CAPITAL:DUKASCOPY_a-b_c.a\u017fK.ask", "want": null}
-{"text": "CAPITAL:a-b_c.R000000.R.ASK\n", "want": null}
-{"text": "DUKASCOPY_us100.R60 ", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK"]}
+{"text": "CAPITAL:DUKASCOPY_a-b_c", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "CAPITAL:a-b_c.R000000.R.ASK ", "want": null}
+{"text": "DUKASCOPY_us100.R60", "want": ["dukascopy/us100", "bid", 60, "DUKASCOPY_US100.R60"]}
 {"text": "\u017faxo_.r007", "want": null}
 {"text": "saxo_\u0663", "want": null}
 {"text": "CAPITAL:DUKASCOPY_US100.R60.R60.ASK", "want": null}
-{"text": "\u00a0us100 ", "want": null}
-{"text": "\u00a0OANDA_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask:", "want": null}
-{"text": " CAP\u0131TAL__A\n ", "want": null}
-{"text": "CAPITAL:dukascopy_us100.R.R0.ASK", "want": null}
-{"text": "\u017faxo_1234567890:", "want": null}
-{"text": "\u00a0Dukascopy_a-b_c.R", "want": null}
-{"text": "A:B:SAXO_12345678901.r007.ask ", "want": null}
-{"text": "CAPITAL:SAXO_7.ask.a\u017fK ", "want": null}
+{"text": "\u00a0us100:", "want": null}
+{"text": "\u00a0OANDA_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ask", "want": null}
+{"text": " \u017faxo_\u0131.R1.a\u017fK", "want": null}
+{"text": "CAPITAL:CAPITAL_US100.R1.R60.ASK", "want": ["capital/US100.R1", "ask", 60, "CAPITAL_US100.R1.ASK.R60"]}
+{"text": "\u017faxo_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": "\u00a0DUKASCOPY_us100.R1", "want": ["dukascopy/us100", "bid", 1, "DUKASCOPY_US100.R1"]}
+{"text": "A:B:SAXO_12345678901.r007.ask", "want": null}
+{"text": "CAPITAL:SAXO_7.ask.a\u017fK", "want": null}
 {"text": "CAPITAL:DUKASCOPY_us100.ask", "want": ["dukascopy/us100", "ask", 0, "DUKASCOPY_US100.ASK"]}
 {"text": "CAPITAL:SAXO_12345678901.ASK.ASK.R60", "want": null}
 {"text": "\u00a0CAPITAL_US100.R1.R1.ask", "want": ["capital/US100.R1", "ask", 1, "CAPITAL_US100.R1.ASK.R1"]}
 {"text": "A:B:SAXO_7.a\u017fK", "want": ["saxo/7", "ask", 0, "SAXO_7.ASK"]}
-{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.ask.R1", "want": null}
+{"text": "A:B:SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
 {"text": "SAXO_7.a\u017fK.r007.R1", "want": null}
-{"text": "saxo_\u0663\n\n\n ", "want": null}
-{"text": " SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": "CAPITAL:CAPITAL_US100.r007.R1.ASK", "want": ["capital/US100.R007", "ask", 1, "CAPITAL_US100.R007.ASK.R1"]}
-{"text": "CAPITAL_us100.R60", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
-{"text": "CAPITAL:OANDA_\u0131.BID.BID.R000000", "want": null}
+{"text": "saxo_\u0663.R1234567.R\u0663.R1 ", "want": null}
+{"text": "CAP\u0131TAL_\u0663.R\u0663", "want": null}
+{"text": "\u00a0SAXO_12", "want": ["saxo/12", "bid", 0, "SAXO_12"]}
+{"text": "DUKASCOPY_a-b_c.R1", "want": ["dukascopy/a-b_c", "bid", 1, "DUKASCOPY_A-B_C.R1"]}
+{"text": "A:B:CAPITAL_EURUSD.R1.R1.R60", "want": ["capital/EURUSD.R1.R1", "bid", 60, "CAPITAL_EURUSD.R1.R1.R60"]}
 {"text": "SAXO_1234567890.r007", "want": ["saxo/1234567890", "bid", 7, "SAXO_1234567890.R7"]}
-{"text": "CAPITAL:\u017faxo_Us.100_A ", "want": null}
-{"text": "CAPITAL_us100\n", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
-{"text": "A:B:CAPITAL_Us.100_A.ask.ask\n", "want": ["capital/US.100_A.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK"]}
-{"text": "A:B:DUKASCOPY\u0130:", "want": null}
-{"text": "CAPITAL:DUKASCOPY_a-b_c.ASK", "want": ["dukascopy/a-b_c", "ask", 0, "DUKASCOPY_A-B_C.ASK"]}
-{"text": "A:B:CAPITAL_us100.a\u017fK.a\u017fK.R1", "want": ["capital/US100.ASK", "ask", 1, "CAPITAL_US100.ASK.ASK.R1"]}
-{"text": "\u00a0CAPITAL_us100.R60", "want": ["capital/US100", "bid", 60, "CAPITAL_US100.R60"]}
-{"text": "\u00a0\u017faxo_-a", "want": null}
-{"text": "CAP\u0131TAL_ ", "want": null}
+{"text": "CAPITAL:\u017faxo_Us.100_A:", "want": null}
+{"text": "CAPITAL_us100 ", "want": ["capital/US100", "bid", 0, "CAPITAL_US100"]}
+{"text": "A:B:CAPITAL_Us.100_A.ask.ask ", "want": ["capital/US.100_A.ASK", "ask", 0, "CAPITAL_US.100_A.ASK.ASK"]}
+{"text": "A:B:DUKASCOPY\u0130 ", "want": null}
+{"text": " SAXO_12.ASK", "want": ["saxo/12", "ask", 0, "SAXO_12.ASK"]}
+{"text": "CAP\u0131TAL_12:", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 60, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.R60"]}
+{"text": "CAPITAL_us100.R1", "want": ["capital/US100", "bid", 1, "CAPITAL_US100.R1"]}
+{"text": "CAPITAL:CAPITAL_EURUSD", "want": ["capital/EURUSD", "bid", 0, "CAPITAL_EURUSD"]}
 {"text": "A:B:OANDA_\u0149.R1234567.ASK.", "want": null}
-{"text": "DUKASCOPY_a-b_c\n", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
-{"text": "DUKASCOPY_US100.R1.R1.ASK\n", "want": null}
+{"text": "DUKASCOPY_a-b_c ", "want": ["dukascopy/a-b_c", "bid", 0, "DUKASCOPY_A-B_C"]}
+{"text": "DUKASCOPY_US100.R1.R1.ASK ", "want": null}
 {"text": "A:B:CAPITAL_Us.100_A.ASK.R1", "want": ["capital/US.100_A", "ask", 1, "CAPITAL_US.100_A.ASK.R1"]}
 {"text": "\u00a0DUKASCOPY_us100.R60.ASK", "want": ["dukascopy/us100", "ask", 60, "DUKASCOPY_US100.ASK.R60"]}
-{"text": " capital_\u0131 ", "want": ["capital/I", "bid", 0, "CAPITAL_I"]}
-{"text": "OANDA_US100.R.R60 ", "want": null}
-{"text": "SAXO_1234567890 ", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
-{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
-{"text": "\u00a0SAXO_7.R60\n", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
+{"text": " capital_\u0131:", "want": null}
+{"text": "OANDA_US100.R.R60:", "want": null}
+{"text": "SAXO_1234567890", "want": ["saxo/1234567890", "bid", 0, "SAXO_1234567890"]}
+{"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bid", 0, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}
+{"text": "\u00a0SAXO_7.R60 ", "want": ["saxo/7", "bid", 60, "SAXO_7.R60"]}
 {"text": "\u00a0DUKASCOPY_a-b_c.R60", "want": ["dukascopy/a-b_c", "bid", 60, "DUKASCOPY_A-B_C.R60"]}
 {"text": " OANDA_012", "want": null}
 {"text": "\u00a0CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
-{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK\n", "want": null}
+{"text": "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK ", "want": null}
 {"text": "\u00a0DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
 {"text": " DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.r007", "want": ["dukascopy/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ask", 7, "DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ASK.R7"]}
-{"text": "SAXO_7", "want": ["saxo/7", "bid", 0, "SAXO_7"]}
-{"text": "DUKASCOPY_us100.a\u017fK.ask.a\u017fK", "want": null}
-{"text": " CAPITAL_EURUSD.ASK.ask.ASK\n", "want": ["capital/EURUSD.ASK.ASK", "ask", 0, "CAPITAL_EURUSD.ASK.ASK.ASK"]}
+{"text": "SAXO_1234567890.R1", "want": ["saxo/1234567890", "bid", 1, "SAXO_1234567890.R1"]}
+{"text": "CAPITAL_EURUSD.ask", "want": ["capital/EURUSD", "ask", 0, "CAPITAL_EURUSD.ASK"]}
+{"text": "DUKASCOPY_us100 ", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "SAXO_12345678901.a\u017fK.ASK", "want": null}
+{"text": "capital_US100\u00e9.R1234567:", "want": null}
+{"text": "\u00a0DUKASCOPY_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.a\u017fK.ASK", "want": null}
+{"text": "A:B:OANDA_us100.a\u017fK.R1:", "want": null}
+{"text": "CAPITAL_Us.100_A ", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}
+{"text": "CAPITAL:SAXO_12.R1.R60.R60 ", "want": null}
+{"text": "\u00a0CAPITAL_US100.ask.ASK.R60", "want": ["capital/US100.ASK", "ask", 60, "CAPITAL_US100.ASK.ASK.R60"]}
+{"text": "CAPITAL:CAP\u0131TAL_US100.R1234567.R60.R\u0663", "want": null}
+{"text": "DUKASCOPY_US100", "want": ["dukascopy/us100", "bid", 0, "DUKASCOPY_US100"]}
+{"text": "CAPITAL_Us.100_A", "want": ["capital/US.100_A", "bid", 0, "CAPITAL_US.100_A"]}

@@ -454,9 +454,13 @@ class Life:
     # ── a step ──
 
     def tree(self):
-        """Every file of the backtests' folder: their digest, or their texts."""
+        """
+        Every file of the backtests' folder: their digest, or their texts. The runner's answers are told by their size alone: read
+        here, they would be those read last, on Linux, and others would be taken for the oldest.
+        """
         base = Path(self.root, "backtests")
-        files = {str(path.relative_to(base)): path.read_bytes() for path in sorted(base.rglob("*")) if path.is_file()} if base.is_dir() else {}
+        files = {str(path.relative_to(base)): f"{path.stat().st_size} bytes".encode() if "_signal_cache" in path.parts else path.read_bytes()
+                 for path in sorted(base.rglob("*")) if path.is_file()} if base.is_dir() else {}
         if WHOLE:
             return {path: files[path].decode() for path in sorted(files)}
         whole = hashlib.sha256()

@@ -42,13 +42,13 @@ var (
 	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo}
 )
 
-// As Python's patterns read them: \d is any digit, and $ lets a last line end through.
+// As Python's patterns read them, \d being any digit, but for a last line end, which its $ lets through.
 var (
-	reviewID = regexp.MustCompile(`^[0-9a-f]{8}\n?$`)
-	dayForm  = regexp.MustCompile(`^\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}\n?$`)
-	moment   = regexp.MustCompile(`^\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2} \p{Nd}{2}:\p{Nd}{2}\n?$`)
-	healthID = regexp.MustCompile(`^[a-z_]{2,32}\n?$`)
-	slugForm = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,120}\n?$`)
+	reviewID = regexp.MustCompile(`^[0-9a-f]{8}$`)
+	dayForm  = regexp.MustCompile(`^\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}$`)
+	moment   = regexp.MustCompile(`^\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2} \p{Nd}{2}:\p{Nd}{2}$`)
+	healthID = regexp.MustCompile(`^[a-z_]{2,32}$`)
+	slugForm = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,120}$`)
 	linked   = regexp.MustCompile(`\[([^\[\]\n]{1,200})\]\([^()\s\p{Z}\x0b\x1c-\x1f\x{85}]{1,300}\)`)
 )
 

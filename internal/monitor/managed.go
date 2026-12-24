@@ -151,5 +151,5 @@ func (m *monitor) write(ctx context.Context, all *unsaved, what string, keep fun
 		written = append(written, one)
 		all.saved(one)
 	}
-	return written, nil
+	return written, nil //nolint:nilerr // one that failed was given back above
 }

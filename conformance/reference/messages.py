@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timedelta, timezone
 
-from conformance.reference import answers, heard
+from conformance.reference import a_gauss, answers, heard
 
 MESSAGE = "internal/message"
 
@@ -199,7 +199,7 @@ def sections(draw, count):
 
 
 def a_percent(draw):
-    return draw.choice((None, 0.0, -0.0, -100.0, -130.5) + (round(draw.uniform(-15, 15), 2), draw.gauss(0.5, 6), round(draw.uniform(-3, 3), 4), draw.randint(-9, 9)) * 9)
+    return draw.choice((None, 0.0, -0.0, -100.0, -130.5) + (round(draw.uniform(-15, 15), 2), a_gauss(draw, 0.5, 6), round(draw.uniform(-3, 3), 4), draw.randint(-9, 9)) * 9)
 
 
 def a_history(draw) -> dict:

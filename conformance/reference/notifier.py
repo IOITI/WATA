@@ -8,7 +8,7 @@ import json
 import logging
 import types
 
-from conformance.reference import answers
+from conformance.reference import a_gauss, answers
 from conformance.reference.telegram import TEXTS, Answer, a_value
 
 NOTIFIER, BOT = "internal/notifier", "internal/notifier/bot"
@@ -136,7 +136,7 @@ def a_text(draw):
 
 
 def a_result(draw):
-    return draw.choice((None, 0.0, -0.0, 0.005, -0.004, 1.99, -100.0, 12345.678, round(draw.gauss(0, 3), 2), draw.gauss(0, 3)))
+    return draw.choice((None, 0.0, -0.0, 0.005, -0.004, 1.99, -100.0, 12345.678, round(draw.gauss(0, 3), 2), a_gauss(draw, 0, 3)))
 
 
 class Database:
@@ -206,7 +206,7 @@ class Database:
             return [[self.alive(), draw.choice((0, 1, 2, 42))]] if draw.random() < 0.9 else []
         if name == "positions":
             return [[f"78292200{n:02}", maybe(draw.choice(("long", "short", "LONG", "")), 0.95), maybe(a_text(draw)), maybe(draw.choice((0, 1, 220))),
-                     maybe(abs(draw.gauss(5, 3))), maybe(self.ago(), 0.95), a_result(draw), maybe(abs(draw.gauss(5, 3))), a_result(draw), maybe(self.alive(), 0.9)]
+                     maybe(abs(a_gauss(draw, 5, 3))), maybe(self.ago(), 0.95), a_result(draw), maybe(abs(a_gauss(draw, 5, 3))), a_result(draw), maybe(self.alive(), 0.9)]
                     for n in range(draw.choice((0, 0, 1, 1, 2, 3)))]
         if name == "worst":
             return [[position, draw.choice((-0.8, 0.0, -0.0, -12.345))] for position in self.asked["worst"][0] if draw.random() < 0.8]

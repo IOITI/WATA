@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -52,11 +53,16 @@ type Situation struct {
 	// row yet counts.
 	PositionsListed int
 	// CloseIntents are the positions whose sale is still being tried.
-	CloseIntents     []string
-	MarketOpen       bool
-	LiveRules        int
-	BacktestsRunning int
-	StudyRunning     bool
+	CloseIntents []string
+	MarketOpen   bool
+	LiveRules    int
+	// RulesUnread says that the signal rules are there and could not be read: one of them may be live.
+	RulesUnread bool
+	// HoursUnread and JobsUnread are why nothing could be made of WATA's hours, or of those of the scheduler's jobs, in the
+	// configuration, "" otherwise.
+	HoursUnread, JobsUnread string
+	BacktestsRunning        int
+	StudyRunning            bool
 	// SchedulerJobNear is the scheduler's job that is due, said ("the close of the day at 15:55 (America/New_York)"), or "".
 	SchedulerJobNear string
 	// AgentRequests are the AI agent's, waiting or worked on: taken up again after a restart, a study or a wait cut short.
@@ -83,14 +89,49 @@ func (s *Situation) Monitored(figures *pyjson.Object) error {
 	return err
 }
 
+// LiveRules counts the signal rules that are live in their file, and says whether it is one.
+func LiveRules(file *pyjson.Object) (live int, read bool) {
+	rules, is := file.Get("rules").([]any)
+	if !is {
+		return 0, false
+	}
+	for _, one := range rules {
+		rule, is := one.(*pyjson.Object)
+		if !is {
+			return 0, false
+		}
+		if rule.Get("mode") == "live" {
+			live++
+		}
+	}
+	return live, true
+}
+
+// Hours takes into the situation what the configuration says of a moment: whether WATA may trade then, and which of the
+// scheduler's jobs is near. What nothing can be made of holds back what it would have, and is said: a configuration written
+// oddly ends neither a deploy nor a page of the console.
+func (s *Situation) Hours(config *pyjson.Object, now float64, days *market.DaysCalendar) {
+	open, err := MayTrade(config, now, days)
+	if s.MarketOpen = open; err != nil {
+		s.MarketOpen, s.HoursUnread = true, err.Error()
+	}
+	if s.SchedulerJobNear, err = SchedulerJobNear(config, now); err != nil {
+		s.JobsUnread = err.Error()
+	}
+}
+
 // Object is the situation as the pages read it.
 func (s *Situation) Object() *pyjson.Object {
+	var live any = s.LiveRules
+	if s.RulesUnread {
+		live = nil
+	}
 	return pyjson.Obj(
 		"positions_open", pyjson.OrNull(s.PositionsOpen),
 		"positions_listed", s.PositionsListed,
 		"close_intents", s.CloseIntents,
 		"market_open", s.MarketOpen,
-		"live_rules", s.LiveRules,
+		"live_rules", live,
 		"backtests_running", s.BacktestsRunning,
 		"study_running", s.StudyRunning,
 		"scheduler_job_near", pyjson.TextOrNull(s.SchedulerJobNear),
@@ -98,7 +139,13 @@ func (s *Situation) Object() *pyjson.Object {
 	)
 }
 
-const marketOpen = "the market is open by WATA's hours"
+// open says that the market is, by WATA's hours or for want of them.
+func (s *Situation) open() string {
+	if s.HoursUnread != "" {
+		return "the market is taken for open, WATA's hours being unreadable in the configuration (" + s.HoursUnread + ")"
+	}
+	return "the market is open by WATA's hours"
+}
 
 // HoldsRestart is why a service should not be restarted now, "" when nothing holds it back. A restart that is forced goes ahead
 // all the same, and the audit says so.
@@ -109,7 +156,7 @@ func (s *Situation) HoldsRestart(service string) string { return strings.Join(s.
 func (s *Situation) HoldsDeploy(service string) string {
 	reasons := s.held(service)
 	if records(service) && s.MarketOpen {
-		reasons = append(reasons, marketOpen+", and the bars it would miss are never fetched again")
+		reasons = append(reasons, s.open()+", and the bars it would miss are never fetched again")
 	}
 	return strings.Join(reasons, "; ")
 }
@@ -127,7 +174,7 @@ func (s *Situation) held(service string) []string {
 			reasons = append(reasons, Count(open, "position")+" open")
 		}
 		if s.MarketOpen {
-			reasons = append(reasons, marketOpen)
+			reasons = append(reasons, s.open())
 		}
 	}
 	switch service {
@@ -140,9 +187,15 @@ func (s *Situation) held(service string) []string {
 		if s.SchedulerJobNear != "" {
 			reasons = append(reasons, fmt.Sprintf("%s is within %d minutes", s.SchedulerJobNear, int(jobMargin.Minutes())))
 		}
+		if s.JobsUnread != "" {
+			reasons = append(reasons, "the hours of its jobs cannot be read in the configuration ("+s.JobsUnread+"): one may be near")
+		}
 	case "ta_engine":
 		if s.LiveRules > 0 && s.MarketOpen {
 			reasons = append(reasons, Count(s.LiveRules, "live rule")+" with the market open: a signal could be missed")
+		}
+		if s.RulesUnread && s.MarketOpen {
+			reasons = append(reasons, "the signal rules cannot be read, with the market open: one may be live")
 		}
 	case "admin":
 		if s.BacktestsRunning > 0 {

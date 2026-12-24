@@ -134,7 +134,7 @@ func (s *Session) judged(ctx context.Context, about string) (why string, err err
 		}
 		found, err := config.LuxAlgo.Indicator(ctx, thing)
 		if err != nil {
-			return "LuxAlgo could not be asked whether it has " + thing + ": " + err.Error(), nil
+			return "LuxAlgo could not be asked whether it has " + thing + ": " + err.Error(), nil //nolint:nilerr // told to the agent
 		}
 		if found == nil {
 			return "LuxAlgo's Library has no indicator " + thing, nil

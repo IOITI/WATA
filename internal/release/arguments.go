@@ -2,13 +2,13 @@ package release
 
 import (
 	"embed"
-	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -117,7 +117,7 @@ func (f form) fill(words []string) (*filled, error) {
 					taken = len(said)
 				}
 				if choices := left[0].choices; choices != nil && !slices.Contains(choices, said[0]) {
-					return nil, misuse{f.of, wrongChoice(left[0].name, said[0], choices)}
+					return nil, misuse{f.of, argparse.WrongChoice(left[0].name, said[0], choices...)}
 				}
 				found.words[left[0].name] = said[:taken]
 				said = said[taken:]
@@ -151,10 +151,6 @@ func (f form) fill(words []string) (*filled, error) {
 		}
 	}
 	return found, nil
-}
-
-func wrongChoice(name, word string, choices []string) string {
-	return fmt.Sprintf("argument %s: invalid choice: %s (choose from %s)", name, pytext.Repr(word), strings.Join(choices, ", "))
 }
 
 // commands are watadeploy's, in the order that it says them.
@@ -208,7 +204,7 @@ func read(line []string) (*asked, error) {
 		for _, command := range commands {
 			names = append(names, command.of)
 		}
-		return nil, misuse{whole.of, wrongChoice("command", line[at], names)}
+		return nil, misuse{whole.of, argparse.WrongChoice("command", line[at], names...)}
 	}
 	command := commands[which]
 	rest, err := command.fill(line[at+1:])

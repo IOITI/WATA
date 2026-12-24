@@ -489,7 +489,7 @@ func (r *Research) pineRuleCheck(ctx context.Context, a *pyjson.Object) (any, er
 	return compacted(saidRuleCheck(report)), nil
 }
 
-var clockPattern = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d\n?$`)
+var clockPattern = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
 // tradingHours are a run's, and the timezone they are read in, as its settings say them.
 func (r *Research) tradingHours(settings *pyjson.Object) (zone string, start, end int) {

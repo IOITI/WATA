@@ -18,8 +18,8 @@ type Signal struct {
 
 // A line break at the end passes, as it did.
 var (
-	stored = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\n?$`)
-	raised = regexp.MustCompile(`^engine-([1-9][0-9]{0,17})\n?$`)
+	stored = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	raised = regexp.MustCompile(`^engine-([1-9][0-9]{0,17})$`)
 	resent = regexp.MustCompile(`Sent at attempt ([0-9]+)`)
 )
 

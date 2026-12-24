@@ -36,8 +36,8 @@ var allowed = []struct {
 	{"GET", whole(pricesPath + "/" + anEpic)},
 }
 
-// whole is what a whole text must be. A line that ends it is let through, as Python's own $ does.
-func whole(pattern string) *regexp.Regexp { return regexp.MustCompile(`^` + pattern + `\n?$`) }
+// whole is what a whole text must be.
+func whole(pattern string) *regexp.Regexp { return regexp.MustCompile(`^` + pattern + `$`) }
 
 // check refuses what may not be asked.
 func check(method, path string) error {

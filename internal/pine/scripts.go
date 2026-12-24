@@ -28,7 +28,7 @@ const (
 	maxWorkspaceBytes = 1024 * 1024
 )
 
-var workspacePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\n?$`)
+var workspacePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
 // Script is a Pine script, as WATA keeps it.
 type Script struct {
@@ -223,6 +223,17 @@ func (s *Scripts) Source(id string, version int) (string, error) {
 	return linesEnded.Replace(string(content)), nil
 }
 
+// isKept says whether a pin is of a version as its file holds it: one kept with Windows line ends was given the fingerprint
+// of those, and is the script it was.
+func (s *Scripts) isKept(pin Pin) bool {
+	folder, err := s.at(pin.ID)
+	if err != nil {
+		return false
+	}
+	content, err := os.ReadFile(filepath.Join(folder, versionFile(pin.Version)))
+	return err == nil && digest(string(content)) == pin.SHA256
+}
+
 func versionFile(version int) string { return fmt.Sprintf("v%04d.pine", version) }
 
 var linesEnded = strings.NewReplacer("\r\n", "\n", "\r", "\n")
@@ -321,8 +332,9 @@ type Draft struct {
 	WrittenBy string
 }
 
-// Create keeps a new script.
+// Create keeps a new script, its lines ended as those read back are: its size and its fingerprint are of what is read.
 func (s *Scripts) Create(draft Draft) (Script, error) {
+	draft.Source = linesEnded.Replace(draft.Source)
 	name, err := checkName(draft.Name)
 	if err != nil {
 		return Script{}, err
@@ -391,6 +403,9 @@ type Change struct {
 // Save changes a script: a source that differs makes a new version of it. base is the version the change was made on:
 // when another was saved meanwhile, the change is refused rather than that one lost.
 func (s *Scripts) Save(id string, base int, change Change) (Script, error) {
+	if change.Source != nil {
+		change.Source = new(linesEnded.Replace(*change.Source))
+	}
 	err := s.Hold(func() error {
 		meta, err := s.meta(id)
 		if err != nil {

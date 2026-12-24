@@ -188,7 +188,7 @@ def results(rng, count):
         tool = rng.choice(["library_search", "library_get_indicator", "journal_add_trade", "propfirms_get", "quant_save"])
         served = [tool] if rng.random() < 0.93 else []
         result, structured = a_result(rng), rng.random() < 0.5
-        given = rng.choice([{}, {"slug": "a-slug"}, {"slug": "No Slug"}, {"slug": "end\n"}, {"limit": 5, "context": "mine"},
+        given = rng.choice([{}, {"slug": "a-slug"}, {"slug": "No Slug"}, {"limit": 5, "context": "mine"},
                             {"limit": "five"}, {"slug": "é"}, {"slug": "a", "limit": 3}])
         asked = []
         client = client_of(a_listing(served), result, asked)

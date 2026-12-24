@@ -212,8 +212,8 @@ func checkAllowedIndices(settings *pyjson.Object) error {
 }
 
 var (
-	closedDate = regexp.MustCompile(`^\p{Nd}{2}/\p{Nd}{2}/\p{Nd}{4}\n?$`)
-	closeTime  = regexp.MustCompile(`^([01]?[0-9]|2[0-3]):[0-5][0-9]\n?$`)
+	closedDate = regexp.MustCompile(`^\p{Nd}{2}/\p{Nd}{2}/\p{Nd}{4}$`)
+	closeTime  = regexp.MustCompile(`^([01]?[0-9]|2[0-3]):[0-5][0-9]$`)
 )
 
 // notAText is Python's refusal of a value handed to a pattern that is no text.

@@ -22,7 +22,7 @@ const (
 const kept = 3
 
 var (
-	versionName = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)\n?$`)
+	versionName = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
 	// keptWhy are why watadeploy keeps a release.
 	keptWhy = []string{"newest", "pinned", "created", "rollback"}
 )

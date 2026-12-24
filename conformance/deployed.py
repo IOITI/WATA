@@ -23,6 +23,7 @@ from conformance.fakes import docker_command
 from conformance.fakes.docker_command import INFRASTRUCTURE, Docker, Fault
 from conformance.harness import ROOT
 from conformance.here import held_here
+from conformance.words import of_the_image
 
 OLD, NEW, NEXT = "0.59.1", "0.61.0", "0.62.0"
 OLDER = ("0.58.0", "0.52.1")
@@ -331,8 +332,9 @@ class Servers:
         heard = True
         for call in theirs.calls:
             heard = call["hangups"] = heard and call["hangups"]
-        same(words, "what it says", f"{theirs.out}{theirs.wrong}and ends with {theirs.code}", f"{ours.out}{ours.wrong}and ends with {ours.code}")
-        same(words, "where it says it", theirs.wrong, ours.wrong)
+        told = [(of_the_image(done.out), of_the_image(done.wrong), done.code) for done in found]
+        same(words, "what it says", *(f"{out}{wrong}and ends with {code}" for out, wrong, code in told))
+        same(words, "where it says it", *(wrong for _, wrong, _ in told))
         if calls:
             same(words, "what it asks of Docker", *("\n".join(json.dumps(call) for call in done.calls) for done in (theirs, ours)))
         self.files, left = (side.left() for side in self.sides)

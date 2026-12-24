@@ -87,7 +87,7 @@ func TestWhatWaitsForTheDaysCloseDoesNotWaitOnAHoliday(t *testing.T) {
 }
 
 func TestAConfigurationNobodyCouldReadIsNoAnswer(t *testing.T) {
-	config := configuration(t, `{"trade": {"config": {"general": null}, "rules": [{"rule_type": "market_hours", "rule_config": `+parisHours+`}]}}`)
+	config := configuration(t, `{"trade": {"config": {"general": "abc"}, "rules": [{"rule_type": "market_hours", "rule_config": `+parisHours+`}]}}`)
 	var crash *Crash
 	if open, err := MayTrade(config, 0, market.Days()); !errors.As(err, &crash) || crash.Kind != "AttributeError" || open {
 		t.Errorf("read all the same: %v, %v", open, err)

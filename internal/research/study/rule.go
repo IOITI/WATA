@@ -33,7 +33,6 @@ const (
 	usualBars  = "1"
 	// What is said at most: the first differences, the warnings.
 	mostDifferences = 10
-	mostWarnings    = 10
 )
 
 // ruleOf is the rule a run test runs, and what it is run with: a rule as it runs (its own pins and settings), a saved
@@ -369,9 +368,7 @@ func (s *Study) test(ctx context.Context, request *pyjson.Object, program *pine.
 		}
 		for _, warning := range ran.RuntimeWarnings {
 			object, _ := warning.(*pyjson.Object)
-			if message := object.Get("message"); pyjson.Truthy(message) && len(tested.Warnings) < mostWarnings {
-				tested.Warnings = append(tested.Warnings, message)
-			}
+			tested.Warn(object.Get("message"))
 		}
 		alerted := map[int64]bool{}
 		closedAlerted := map[int64]bool{}

@@ -50,7 +50,7 @@ type Requests struct {
 }
 
 // ruleID is how a signal rule is named.
-var ruleID = regexp.MustCompile(`^[0-9a-f]{12}\n?$`)
+var ruleID = regexp.MustCompile(`^[0-9a-f]{12}$`)
 
 var errNoRule = refuse.Invalidf("The signals a rule raised are named by the rule")
 

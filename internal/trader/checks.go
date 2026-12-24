@@ -161,7 +161,7 @@ func (c *checks) dayResult(ctx context.Context, e *entry) error {
 	percent, err := c.rows.PercentToday(ctx)
 	if err != nil {
 		e.log.Error("Error checking daily profit: " + err.Error())
-		return nil
+		return nil //nolint:nilerr // said, and the entry goes on
 	}
 	no := c.rules.DayResult(percent)
 	if no != nil && no.Rule == rules.DayLoss {

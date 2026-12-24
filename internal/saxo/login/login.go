@@ -172,7 +172,8 @@ func (l *Login) Close() {
 	if l.isUnwritten() {
 		ctx, cancel := context.WithTimeout(context.Background(), writtenAtLast)
 		defer cancel()
-		if err := l.locked(ctx, l.flushSpool); err != nil || l.isUnwritten() {
+		// Unlike a renewal's, which is written whatever its caller's end, this one has no longer than that.
+		if err := l.locked(ctx, func(context.Context) error { return l.flushSpool(ctx) }); err != nil || l.isUnwritten() {
 			l.storeLog.Error(fmt.Sprintf("Saxo's last tokens end with this service, written nowhere (%v): someone will have to log in again", err))
 		}
 	}
@@ -339,7 +340,8 @@ func (l *Login) locked(ctx context.Context, do func(ctx context.Context) error) 
 // or that of a code handed over. It gives none when the login has lapsed: first says that this call found it out before any
 // other.
 func (l *Login) obtain(ctx context.Context) (token string, first bool, err error) {
-	if err := l.flushSpool(ctx); err != nil && !isUnavailable(err) {
+	// Tokens that nothing takes are good for requests all the same.
+	if err := l.flushSpool(ctx); err != nil && !isUnavailable(err) && !l.isUnwritten() {
 		return "", false, err
 	}
 	held, token, err := l.read(ctx)

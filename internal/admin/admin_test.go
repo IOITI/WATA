@@ -2,7 +2,6 @@ package admin
 
 import (
 	"fmt"
-	"io"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -98,7 +97,7 @@ func TestTheConsoleHasPythonsRoutes(t *testing.T) {
 
 func TestTheFilesOfTheConsole(t *testing.T) {
 	_, handler := made(t, nil)
-	get := func(path string, headers ...string) *http.Response {
+	get := func(path string, headers ...string) *httptest.ResponseRecorder {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 		request.URL.Path = path
 		for i := 0; i+1 < len(headers); i += 2 {
@@ -106,7 +105,7 @@ func TestTheFilesOfTheConsole(t *testing.T) {
 		}
 		answer := httptest.NewRecorder()
 		handler.ServeHTTP(answer, request)
-		return answer.Result()
+		return answer
 	}
 	for _, c := range []struct {
 		path, body, kind, kept, policy string
@@ -132,18 +131,18 @@ func TestTheFilesOfTheConsole(t *testing.T) {
 		{"/api/signals", `{"detail":"Not authenticated"}`, "application/json", "no-store", pagePolicy, 401},
 	} {
 		answer := get(c.path)
-		body, _ := io.ReadAll(answer.Body)
-		got := []string{string(body), answer.Header.Get("Content-Type"), answer.Header.Get("Cache-Control"), answer.Header.Get("Content-Security-Policy")}
-		if want := []string{c.body, c.kind, c.kept, c.policy}; answer.StatusCode != c.status || !slices.Equal(got, want) {
-			t.Errorf("%q: %d %q\n want %d %q", c.path, answer.StatusCode, got, c.status, want)
+		said := answer.Header()
+		got := []string{answer.Body.String(), said.Get("Content-Type"), said.Get("Cache-Control"), said.Get("Content-Security-Policy")}
+		if want := []string{c.body, c.kind, c.kept, c.policy}; answer.Code != c.status || !slices.Equal(got, want) {
+			t.Errorf("%q: %d %q\n want %d %q", c.path, answer.Code, got, c.status, want)
 		}
-		if answer.Header.Get("X-Frame-Options") != "DENY" || answer.Header.Get("X-Content-Type-Options") != "nosniff" || answer.Header.Get("Referrer-Policy") != "no-referrer" {
-			t.Errorf("%q: %v", c.path, answer.Header)
+		if said.Get("X-Frame-Options") != "DENY" || said.Get("X-Content-Type-Options") != "nosniff" || said.Get("Referrer-Policy") != "no-referrer" {
+			t.Errorf("%q: %v", c.path, said)
 		}
 	}
 	first := get("/")
-	if again := get("/", "If-None-Match", first.Header.Get("ETag")); again.StatusCode != http.StatusNotModified {
-		t.Errorf("the page asked again: %d", again.StatusCode)
+	if again := get("/", "If-None-Match", first.Header().Get("ETag")); again.Code != http.StatusNotModified {
+		t.Errorf("the page asked again: %d", again.Code)
 	}
 }
 

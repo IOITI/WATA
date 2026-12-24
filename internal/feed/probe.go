@@ -18,8 +18,8 @@ import (
 	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
+	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pynum"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -110,7 +110,7 @@ func askedOf(arguments []string, wrong io.Writer) (question, error) {
 	case (q.search == "") == (q.epic == ""):
 		err = errors.New("one of the arguments --search --epic is required, and one only")
 	case !slices.Contains(capital.Environments, q.environment):
-		err = fmt.Errorf("argument --environment: invalid choice: %s (choose from %s)", pytext.Repr(q.environment), strings.Join(capital.Environments, ", "))
+		err = errors.New(argparse.WrongChoice("--environment", q.environment, capital.Environments...))
 	}
 	if err != nil {
 		fmt.Fprintln(wrong, err)

@@ -54,7 +54,10 @@ type Releases struct {
 	Log     *slog.Logger
 	Now     func() time.Time // the clock when nil
 
-	seen time.Time // when the status was last written, at the last look
+	// What follows is the looks' alone.
+	seen      time.Time      // when the status was last written, at the last look
+	again     time.Time      // before which nothing is told: Telegram did not take the last of it
+	unwritten *pyjson.Object // what was announced and could not be written down; nil once it is
 }
 
 // Here is where watadeploy writes its status, and the folder where the console leaves it its requests.

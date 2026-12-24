@@ -44,7 +44,7 @@ type Actions struct {
 }
 
 // named is <conversation>/<proposal>, as the card names it.
-var named = regexp.MustCompile(`^(\p{Nd}{8}-\p{Nd}{6}-[0-9a-f]{6})/(p[0-9a-f]{8})\n?$`)
+var named = regexp.MustCompile(`^(\p{Nd}{8}-\p{Nd}{6}-[0-9a-f]{6})/(p[0-9a-f]{8})$`)
 
 // Pending is the proposal an action applies, or nil when the action is the page's own.
 func (a *Actions) Pending(name *string, kind string) (*Action, error) {

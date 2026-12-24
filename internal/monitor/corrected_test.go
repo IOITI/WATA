@@ -297,3 +297,38 @@ func TestAPositionTheStreamNeverToldOfIsSoldAtTheDaysClose(t *testing.T) {
 		}
 	})
 }
+
+// stillOpen are rows that nothing closes.
+type stillOpen struct {
+	*desk
+	open []postgres.OpenPosition
+}
+
+func (s stillOpen) OpenPositions(context.Context) ([]postgres.OpenPosition, error) {
+	return s.open, nil
+}
+
+// A position that is sold is held no more, though its row is still open: a silent stream is no alarm for it.
+func TestAPositionSoldAndNotYetWrittenAsksForNoCheckOfASilentStream(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+		open, err := d.OpenPositions(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.m.rows = stillOpen{d, open}
+		d.told(t.Context())
+		d.bid("5001", 4)
+		for range 120 {
+			d.locked(func() { d.m.flatten(t.Context()); d.m.watchStream(t.Context()) })
+			time.Sleep(time.Second)
+		}
+		d.m.silentSince, d.m.silenceSaid = 0, false
+		for range 7 {
+			d.locked(func() { d.m.watchStream(t.Context()) })
+			time.Sleep(5 * time.Second)
+		}
+		if len(d.ordered()) != 1 || !d.m.sales.Ended("5001") || d.m.silentSince != 0 || said(d, "has brought nothing") != 0 {
+			t.Errorf("the silence is counted since %v, and this is said: %v", d.m.silentSince, d.Told("said"))
+		}
+	})
+}

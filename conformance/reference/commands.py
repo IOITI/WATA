@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from conformance.reference import answers
+from conformance.words import of_the_image
 
 
 def _parsed(parser: argparse.ArgumentParser, line: list[str]) -> dict:
@@ -21,7 +22,7 @@ def _parsed(parser: argparse.ArgumentParser, line: list[str]) -> dict:
             found = parser.parse_args(line)
     except SystemExit as end:
         said = wrong.getvalue()
-        return {"code": end.code, "said": said.split(": error: ", 1)[1].rstrip("\n") if ": error: " in said else ""}
+        return {"code": end.code, "said": of_the_image(said.split(": error: ", 1)[1].rstrip("\n")) if ": error: " in said else ""}
     return {"code": -1, "said": "", "values": {name: value for name, value in vars(found).items() if value is not None and value is not False}}
 
 
@@ -156,7 +157,7 @@ def whole(draw, count):
 def _entry(draw, ids):
     good = {"id": draw.choice(ids), "name": draw.choice(["claude", "a-1", "claude"]), "sha256": "a" * 64, "created_at": "2026-01-02T03:04:05Z",
             "expires_at": "2026-02-02T03:04:05Z", "revoked_at": draw.choice([None, "2026-01-03T00:00:00Z"])}
-    bad = {"id": ["0123", "0123ABCD", 1, None, "0123abcd\n"], "name": ["", "A", "-a", "a" * 41, "a" * 40, 1, None, "a b", "a\n"],
+    bad = {"id": ["0123", "0123ABCD", 1, None], "name": ["", "A", "-a", "a" * 41, "a" * 40, 1, None, "a b"],
            "sha256": ["a" * 63, "A" * 64, None, 3], "created_at": ["", "2026-13-01T00:00:00Z", None, 5, "2026-01-02 03:04:05"],
            "expires_at": ["x", None], "revoked_at": ["x", 0, ""]}
     if draw.random() < 0.6:

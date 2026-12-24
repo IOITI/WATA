@@ -61,7 +61,7 @@ var purposes = map[string]string{
 }
 
 // SLUG is what LuxAlgo names its indicators, concepts and families by. As Python's, it takes a line's end after one.
-var slugForm = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,120}\n?$`)
+var slugForm = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,120}$`)
 
 // Slug says whether text is one.
 func Slug(text string) bool { return slugForm.MatchString(text) }

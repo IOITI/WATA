@@ -69,10 +69,10 @@ var SeenWindows = map[string]int{"all": -1, "30d": 30, "7d": 7, "today": 0}
 var IndexAssetTypes = []string{"StockIndex", "CfdOnIndex"}
 
 var (
-	saxoKey = regexp.MustCompile(`^[1-9][0-9]{0,9}\n?$`)
+	saxoKey = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 	// Capital.com's name of an instrument, as the feed accepts it.
-	capitalKey   = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}\n?$`)
-	labelPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}\n?$`)
+	capitalKey   = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}$`)
+	labelPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 )
 
 // Ref names an asset on the pages: its provider and its key there.

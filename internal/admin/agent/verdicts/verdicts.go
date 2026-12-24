@@ -33,7 +33,7 @@ const (
 )
 
 // A LuxAlgo indicator is named by its slug, up to 121 characters.
-var about = regexp.MustCompile(`^(run|rule|day|position|luxalgo):([A-Za-z0-9_.-]{1,121})\n?$`)
+var about = regexp.MustCompile(`^(run|rule|day|position|luxalgo):([A-Za-z0-9_.-]{1,121})$`)
 
 // IsAbout says whether a text names a thing a verdict may be on: run:<id>, rule:<id>, day:<date>...
 func IsAbout(text string) bool { return about.MatchString(text) }

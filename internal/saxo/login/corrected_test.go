@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/vault"
@@ -223,6 +224,64 @@ func TestTokensThatCanBeWrittenNowhereAreUsedAndWrittenLater(t *testing.T) {
 		l.Close()
 		if lines := strings.Join(l.said(), "\n"); !strings.Contains(lines, "someone will have to log in again") {
 			t.Error(lines)
+		}
+		time.Sleep(writtenEvery)
+	})
+}
+
+// The row put back from a dump, of a generation long past, and the disk full: nothing takes the tokens, which are renewed
+// all the same once their hour is over.
+func TestTokensThatNothingTakesAreRenewedAllTheSame(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := lives(t, 20*time.Minute, gives("1"), gives("2"))
+		for n := range 4 {
+			l.rows.lost = append(l.rows.lost, n+2)
+		}
+		if err := os.Mkdir(filepath.Join(l.folder, "token_spool.json.tmp"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		l.is(t, "first", "access-1")
+		l.rows.alone(func() { l.rows.lost, l.rows.row.generation = nil, 3 })
+		time.Sleep(20 * time.Minute)
+		l.is(t, "over a row of long before", "access-2")
+		if !l.isUnwritten() || len(l.saxo.asked) != 2 || !strings.Contains(l.saxo.asked[1].form, "refresh_token=refresh-1") {
+			t.Errorf("something took them, or Saxo was asked %v", l.saxo.asked)
+		}
+		l.Close()
+		time.Sleep(writtenEvery)
+	})
+}
+
+// stuck is a database that takes a question and never answers it.
+type stuck struct{ Rows }
+
+func (stuck) SaxoTokens(ctx context.Context, _ string) (postgres.SaxoTokens, error) {
+	<-ctx.Done()
+	return postgres.SaxoTokens{}, ctx.Err()
+}
+
+func (stuck) RenewSaxoTokens(ctx context.Context, _ string, _ int64, _ postgres.RenewedTokens) (bool, error) {
+	<-ctx.Done()
+	return false, ctx.Err()
+}
+
+func TestAStopWaitsForADatabaseThatDoesNotAnswerNoLongerThanItSays(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := lives(t, 20*time.Minute, gives("1"))
+		l.rows.lost = []int{2, 3, 4}
+		aside := filepath.Join(l.folder, "token_spool.json.tmp")
+		if err := os.Mkdir(aside, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		l.is(t, "first", "access-1")
+		l.rows.alone(func() { l.Login.rows = stuck{l.rows} })
+		if err := os.Remove(aside); err != nil {
+			t.Fatal(err)
+		}
+		begun := time.Now()
+		l.Close()
+		if took := time.Since(begun); took != writtenAtLast || l.isUnwritten() || l.spooled() == nil {
+			t.Errorf("the stop took %s, and the tokens are kept nowhere: %v", took, l.isUnwritten())
 		}
 		time.Sleep(writtenEvery)
 	})

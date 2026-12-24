@@ -25,6 +25,7 @@ import contextlib
 import dataclasses
 import datetime
 import importlib
+import gzip
 import json
 import logging
 import os
@@ -188,6 +189,17 @@ def difference(name: str, path: str, lines: list[str]) -> str:
 def is_the_reference() -> bool:
     """Whether this Python is the one the services run on."""
     return sys.version_info[:2] >= (3, 14) and platform.system() == "Linux" and platform.machine() == "x86_64"
+
+
+def a_gauss(draw: random.Random, mean: float, spread: float) -> float:
+    """One of a bell, rounded: it is made of a logarithm and a cosine, whose last digit is the C library's own."""
+    return round(draw.gauss(mean, spread), 9)
+
+
+def gzipped(content: bytes) -> bytes:
+    """As gzip writes it, but for the system it says it was written on, which zlib does not say alike everywhere."""
+    written = gzip.compress(content, mtime=0)
+    return written[:9] + b"\xff" + written[10:]
 
 
 def raised(function: Callable, *arguments):

@@ -301,7 +301,7 @@ func (e *Editor) backups() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := regexp.MustCompile(`^` + regexp.QuoteMeta(filepath.Base(e.Path)) + `\.bak-\d{8}-\d{6}\n?$`)
+	a := regexp.MustCompile(`^` + regexp.QuoteMeta(filepath.Base(e.Path)) + `\.bak-\d{8}-\d{6}$`)
 	var names []string
 	for _, one := range entries {
 		if a.MatchString(one.Name()) {

@@ -208,9 +208,7 @@ func (r *run) runReport(madeWith *pyjson.Object) (*pyjson.Object, error) {
 	}
 	var reconciled any
 	if beside != nil {
-		if reconciled, err = beside.Headline(); err != nil {
-			return nil, err
-		}
+		reconciled = beside.Headline()
 	}
 	entered := 0
 	for _, day := range days {

@@ -36,7 +36,7 @@ const (
 )
 
 var (
-	scriptID         = regexp.MustCompile(`^[0-9a-f]{12}\n?$`)
+	scriptID         = regexp.MustCompile(`^[0-9a-f]{12}$`)
 	luxAlgoImagePath = regexp.MustCompile(`(?i)^/library/[A-Za-z0-9/_.-]{1,200}\.(?:png|jpe?g|webp|gif)$`)
 	control          = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 )
@@ -196,7 +196,7 @@ func (d *Details) Picture(id string) (path, kind string, err error) {
 	}
 	path = filepath.Join(folder, filepath.Base(picture.Text("file")))
 	if found, err := os.Stat(path); err != nil || !found.Mode().IsRegular() {
-		return "", "", nil
+		return "", "", nil //nolint:nilerr // a picture that is gone is none
 	}
 	return path, picture.Text("type"), nil
 }

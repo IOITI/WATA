@@ -63,9 +63,9 @@ var dayFiles = []struct{ kind, folder string }{
 
 // A name may end with a line feed, which Python's $ passes over.
 var (
-	dayFile       = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})\.csv\.gz\n?$`)
-	dumpFile      = regexp.MustCompile(`^wata-(\d{4}-\d{2}-\d{2})(-full)?\.dump\n?$`)
-	versionFolder = regexp.MustCompile(`^\d+\.\d+\.\d+\n?$`)
+	dayFile       = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})\.csv\.gz$`)
+	dumpFile      = regexp.MustCompile(`^wata-(\d{4}-\d{2}-\d{2})(-full)?\.dump$`)
+	versionFolder = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 	dockerSize    = regexp.MustCompile(`^[\s\x1c-\x1f\x{85}\p{Z}]*([\d.]+)[\s\x1c-\x1f\x{85}\p{Z}]*([kKmMgGtTpP]i?)?B`)
 	cacheSaid     = regexp.MustCompile(`^(Shared|Total):\s*(\S+)\s*$`)
 )
@@ -539,7 +539,7 @@ func (c *Collector) dockerDF(ctx context.Context) (*pyjson.Object, error) {
 	}
 	shared, total, err := buildCacheShared(du)
 	if err != nil || shared == nil || total == nil || found.Get("build_cache") == nil {
-		return found, nil
+		return found, nil //nolint:nilerr // the total as before
 	}
 	all, _ := total.(int64)
 	part, _ := shared.(int64)

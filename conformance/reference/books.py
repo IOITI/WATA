@@ -70,7 +70,8 @@ def ways(draw, count):
         }
         parts = {"engine": engine, "journal": journal, "run": draw.choice((None, {"tick_at": START, "outcome": "done", "milliseconds": 3})), "orders": draw.choice(([], [{"order_id": "o1"}])), "requests": draw.choice(([], [{"request_id": "r1"}])), "sold_for_it": draw.choice(([], [{"request_id": "r2"}]))}
         yield {"parts": text(parts), "answer": text(trace_answer(parts))}
-    for address in (uuid, "engine-1", "engine-0", "engine-01", "engine-999999999999999999", "engine-1000000000000000000", "engine-1\n", f"{uuid}\n", uuid.upper(), "", "engine-", "engine-+1", "engine-１"):
+    # None ends with a line break, which the Go refuses: its own test holds it (docs/go-port/README.md).
+    for address in (uuid, "engine-1", "engine-0", "engine-01", "engine-999999999999999999", "engine-1000000000000000000", uuid.upper(), "", "engine-", "engine-+1", "engine-１"):
         yield {"address": address, "of": text(ref_of(address))}
 
 

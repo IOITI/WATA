@@ -25,10 +25,13 @@ type Database interface {
 	Objects(ctx context.Context, sql string, arguments ...any) ([]*pyjson.Object, error)
 }
 
+// The signals and the orders come in the order of their moments: what is measured on them is drawn from in that order, and
+// two runs of one day must draw the same.
 const signalsSQL = `
 SELECT signal_timestamp, received_timestamp, decided_at, outcome, position_id
 FROM signal_journal
 WHERE decided_at >= $1 AND decided_at < $2 AND action IN ('long', 'short')
+ORDER BY decided_at, signal_uuid
 `
 
 const ordersSQL = `
@@ -37,6 +40,7 @@ SELECT e.order_id, e.purpose, e.position_id, e.sent_at, e.accepted_at, e.outcome
 FROM order_execution e
 LEFT JOIN turbo_data_position p ON p.position_id = e.position_id
 WHERE e.sent_at >= $1 AND e.sent_at < $2 AND e.purpose IN ('open', 'close')
+ORDER BY e.sent_at, e.order_id
 `
 
 // QuotesSQL asks for the quote standing when each order left, as a backtest reads it: the open of its turbo's bar that

@@ -88,7 +88,9 @@ func TestALineIsReadAsArgparseReadsIt(t *testing.T) {
 		code, ends := asked.read(c.Line, check, &out, &wrong)
 		got, want := "", c.Read
 		if ends {
-			got, want = fmt.Sprintf("%d\n%s\n%s", code, &out, &wrong), fmt.Sprintf("%d\n%s\n%s", c.Code, c.Out, c.Err)
+			// Where the lines of a usage are cut is each version's of argparse.
+			words := func(text string) string { return strings.Join(strings.Fields(text), " ") }
+			got, want = fmt.Sprintf("%d\n%s\n%s", code, words(out.String()), words(wrong.String())), fmt.Sprintf("%d\n%s\n%s", c.Code, c.Out, c.Err)
 		} else {
 			got = jsonOf(read())
 		}

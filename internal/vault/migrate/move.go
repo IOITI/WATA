@@ -51,10 +51,14 @@ func migrate(ctx context.Context, dryRun, purgeOld bool, out, wrong io.Writer) e
 	if err := db.Ping(ctx); err != nil {
 		return fmt.Errorf("%s: %w", postgres.Kind(err), err)
 	}
-	keys := vault.Keys{Folder: keysFolder()}
-	if purgeOld {
-		return s.purge(ctx, db)
+	former := &vault.Reader{
+		Config: s.config, Secrets: s.log.Secrets, Log: s.log.Logger,
+		Environment: func(name string) string { return variables[name] },
 	}
+	if purgeOld {
+		return s.purge(ctx, db, former)
+	}
+	keys := vault.Keys{Folder: keysFolder()}
 	public, err := keys.Public()
 	if err != nil {
 		return err
@@ -73,10 +77,6 @@ func migrate(ctx context.Context, dryRun, purgeOld bool, out, wrong io.Writer) e
 		s.say("Dry run: nothing is written.")
 	} else {
 		s.say("Writing what PostgreSQL does not have yet:")
-	}
-	former := &vault.Reader{
-		Config: s.config, Secrets: s.log.Secrets, Log: s.log.Logger,
-		Environment: func(name string) string { return variables[name] },
 	}
 	if err := s.credentials(ctx, db, former, keys, dryRun); err != nil {
 		return err

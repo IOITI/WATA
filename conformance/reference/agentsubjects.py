@@ -38,9 +38,10 @@ def a_service(root: str, **around):
 
 # ── what a conversation is about ──
 
+# None ends with a line break, which the Go refuses: its own tests hold it (docs/go-port/README.md).
 MORE_SUBJECTS = (
-    {}, {"kind": "day", "id": 5}, {"kind": "day", "id": f"{DAY}\n"}, {"kind": "day", "id": "2026-13-45"}, {"kind": "luxalgo", "id": "long\n"}, {"kind": "luxalgo", "id": "a" * 122},
-    {"kind": "incident", "id": "trader", "at": f"{DAY} 10:00\n"}, {"kind": "incident", "id": "trader", "at": None}, {"kind": "incident", "id": "Trader", "at": f"{DAY} 10:00"},
+    {}, {"kind": "day", "id": 5}, {"kind": "day", "id": "2026-13-45"}, {"kind": "luxalgo", "id": "a" * 122},
+    {"kind": "incident", "id": "trader", "at": None}, {"kind": "incident", "id": "Trader", "at": f"{DAY} 10:00"},
     {"kind": "signal", "id": "u1", "day": "x"}, {"kind": "signal", "id": "u1", "day": 5}, {"kind": "signal", "id": "u1", "day": "2026-11-30"},
     {"kind": "script", "id": "s1", "version": 3}, {"kind": "script", "id": "s1", "version": 0}, {"kind": "script", "id": "s1", "version": "2"},
     {"kind": "script", "id": "s1", "version": 2.0}, {"kind": "script", "id": "s9"}, {"kind": "run", "id": "r9"}, {"kind": "run", "id": "r9", "day": DAY}, {"kind": "run", "id": "r1", "day": 5},
@@ -237,8 +238,8 @@ def shared(draw: random.Random, count: int):
             found = asyncio.run(service._shared(session, subject, 2))
             text, pictures = found if isinstance(found, tuple) else (found, [])
             files = {}
-            for folder, _, names in os.walk(root) if subject["kind"] in ("draft", "briefing") else ():
-                for name in names:
+            for folder, _, names in sorted(os.walk(root)) if subject["kind"] in ("draft", "briefing") else ():
+                for name in sorted(names):
                     with open(os.path.join(folder, name), encoding="utf-8", newline="") as in_file:
                         files[os.path.relpath(os.path.join(folder, name), root)] = in_file.read().replace(LINES, "<lines>")
             yield {"subject": said(subject), "offered": list(offered), "paper": said(paper) if backtests else None, "files": files, "calls": session.calls, "text": short(text),

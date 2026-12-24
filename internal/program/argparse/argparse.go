@@ -150,7 +150,7 @@ func (p Parser) word(word string, chosen *bool, unknown *[]string) error {
 	case p.Argument == "" || *chosen:
 		*unknown = append(*unknown, word)
 	case !slices.Contains(p.Choices, word):
-		return fmt.Errorf("argument %s: invalid choice: %s (choose from %s)", p.Argument, pytext.Repr(word), strings.Join(p.Choices, ", "))
+		return errors.New(WrongChoice(p.Argument, word, p.Choices...))
 	default:
 		*chosen = true
 	}
@@ -189,4 +189,14 @@ func (p Parser) isOption(word string) bool {
 	name, _, _ := strings.Cut(word, "=")
 	option, err := p.named(name, word)
 	return option != nil || err != nil || strings.HasPrefix(word, "-h") || !strings.Contains(word, " ") && !underZero.MatchString(word)
+}
+
+// WrongChoice is what argparse says of a word that is none of an argument's choices, in the image's Python and in the
+// server's own.
+func WrongChoice(argument, word string, choices ...string) string {
+	quoted := make([]string, len(choices))
+	for i, choice := range choices {
+		quoted[i] = pytext.Repr(choice)
+	}
+	return fmt.Sprintf("argument %s: invalid choice: %s (choose from %s)", argument, pytext.Repr(word), strings.Join(quoted, ", "))
 }

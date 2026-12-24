@@ -195,7 +195,7 @@ func TestAPositionThatWasLostGetsTheRowOfItsPurchase(t *testing.T) {
 		row, err := rowOf(&held, direction)
 		if err != nil || c.Raises != "" {
 			if err == nil || err.Error() != c.Raises {
-				return fmt.Errorf("%v, Python says %q", err, c.Raises)
+				return reference.Different("a row", err, c.Raises)
 			}
 			return nil
 		}

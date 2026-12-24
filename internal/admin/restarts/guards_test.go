@@ -78,7 +78,8 @@ func TestTheSituationIsReadFromWhatTheConsoleSees(t *testing.T) {
 	trying := pyjson.Obj("positions_listed", 2, "close_intents", []any{pyjson.Obj("position_id", 5001)})
 	busy := func(g *Guards) {
 		g.Positions = func(context.Context) ([]*pyjson.Object, error) { return make([]*pyjson.Object, 1), nil }
-		g.Beats, g.LiveRules, g.Backtests, g.Requests = monitored(program.SilentAfter, trying), one(2), one(3), one(4)
+		g.Beats, g.Backtests, g.Requests = monitored(program.SilentAfter, trying), one(3), one(4)
+		g.LiveRules = func() (int, bool) { return 2, true }
 		g.Study = func() bool { return true }
 	}
 	at(t, "2026-10-23 10:00", hours, busy, `{"positions_open": 1, "positions_listed": 2, "close_intents": ["5001"], "market_open": true, `+
@@ -119,9 +120,7 @@ func TestAnUnreadableDatabaseHoldsTheTradingPath(t *testing.T) {
 	})
 }
 
-func TestAConfigurationNobodyWritesIsNoAnswer(t *testing.T) {
-	at(t, "2026-10-24 10:00", "[1]", nil, "raised 'list' object has no attribute 'get'")
-	at(t, "2026-10-24 10:00", `{"trade": [1]}`, nil, "raised 'list' object has no attribute 'get'")
+func TestAHeartbeatNobodyWritesIsNoAnswer(t *testing.T) {
 	at(t, "2026-10-24 10:00", hours, func(g *Guards) { g.Beats = monitored(0, pyjson.Obj("close_intents", []any{"5001"})) },
 		"raised 'str' object has no attribute 'get'")
 }

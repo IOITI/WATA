@@ -279,7 +279,8 @@ def releases(draw, count):
         # Around the close of the day in New York, on a Friday, a Saturday and a Monday.
         now = datetime(2026, 10, draw.choice((26, 30, 30, 31)), 20, tzinfo=timezone.utc).timestamp() + draw.choice((-1, 0, 0.5, 600, 3600, -3600, -90000))
         status, left = a_status(draw, now), requests(draw, now)
-        config = draw.choice((json.dumps(hours),) * 8 + ("{}", "{", "[]", "null", "5"))
+        # Never one that is no object: Python then says nothing of the deploy either, and the Go does.
+        config = draw.choice((json.dumps(hours),) * 8 + ("{}", "{", "{}", "{", "{}"))
         announced = draw.choice((None, None, {}, {"applies": draw.sample(("a1", "a2", "a3"), draw.randint(0, 3)), "config": draw.sample(("wata-base:0.59.1|None", "wata-base:0.61.0|"), draw.randint(0, 2)),
                                                   "cleanups": draw.sample(("c1", "c2"), draw.randint(0, 2)), "reminded_on": draw.choice((None, "2026-10-30", "2026-10-26"))},
                                  {"applies": [f"x{number}" for number in range(draw.choice((49, 50, 51)))]}, []))

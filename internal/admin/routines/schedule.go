@@ -17,7 +17,7 @@ const (
 	Week       = "week"        // a weekday (0 Monday) at HH:MM of the trading timezone
 )
 
-var clockTime = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)\n?$`)
+var clockTime = regexp.MustCompile(`^([01]\d|2[0-3]):([0-5]\d)$`)
 
 // whole is a number that is an integer and no boolean.
 func whole(value any) (int64, bool) {

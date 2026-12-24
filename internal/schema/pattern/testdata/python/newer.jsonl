@@ -1,0 +1,10 @@
+{"pattern": "a\\z", "kind": "", "texts": [["", false], ["a", true], ["a\n", false], ["ab", false], ["z", false]]}
+{"pattern": "^\\z", "kind": "", "texts": [["", true], ["a", false], ["a\n", false], ["ab", false], ["z", false]]}
+{"pattern": "\\z*", "kind": "PatternError", "texts": []}
+{"pattern": "[\\z]", "kind": "PatternError", "texts": []}
+{"pattern": "\\B", "kind": "", "texts": [["", true], ["a", false], ["a\n", true], ["ab", true], ["z", false]]}
+{"pattern": "^\\B$", "kind": "", "texts": [["", true], ["a", false], ["a\n", false], ["ab", false], ["z", false]]}
+{"pattern": "a\\B", "kind": "", "texts": [["", false], ["a", false], ["a\n", false], ["ab", true], ["z", false]]}
+{"pattern": "(?t)a", "kind": "PatternError", "texts": []}
+{"pattern": "(?t:a)", "kind": "PatternError", "texts": []}
+{"pattern": "\\Z", "kind": "", "texts": [["", true], ["a", true], ["a\n", true], ["ab", true], ["z", true]]}

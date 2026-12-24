@@ -183,7 +183,8 @@ func TestAMessageTelegramDidNotTakeIsLogged(t *testing.T) {
 		if took := time.Since(start); took != tellWithin || len(s.said) != 2 {
 			t.Errorf("%d messages were tried in %s", len(s.said), took)
 		}
-		for _, line := range []string{`msg="Could not say on Telegram what the deploy did: "`, `msg="Could not say on Telegram what the deploy did: refused"`} {
+		const said = `msg="Could not say on Telegram what the deploy did, which is tried again: `
+		for _, line := range []string{said + `"`, said + `refused"`} {
 			if !strings.Contains(s.log.String(), line) {
 				t.Errorf("the log lacks %s: %s", line, s.log.String())
 			}
@@ -199,8 +200,8 @@ func TestAMessageTelegramDidNotTakeIsLogged(t *testing.T) {
 func TestTheConsoleLooksEveryFiveSecondsWhateverItFinds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := serve(t)
-		s.says(t, `{`+waits+`}`)
-		if err := os.WriteFile(s.ConfigPath, []byte("[]"), 0o600); err != nil {
+		s.says(t, `{`+waits+`, "last": {"id": "a", "done": true, "finished_at": "2026-10-30T23:00:00+00:00"}}`)
+		if err := os.WriteFile(s.Folder, nil, 0o600); err != nil { // a file where the folder goes: nothing can be remembered
 			t.Fatal(err)
 		}
 		ctx, stop := context.WithCancel(t.Context())
@@ -209,10 +210,10 @@ func TestTheConsoleLooksEveryFiveSecondsWhateverItFinds(t *testing.T) {
 		time.Sleep(11 * time.Second)
 		stop()
 		<-ended
-		if got := strings.Count(s.log.String(), `msg="Could not read the release's status: 'list' object has no attribute 'get'"`); got != 3 {
+		if got := strings.Count(s.log.String(), `msg="Could not read the release's status: mkdir `); got != 3 {
 			t.Errorf("%d looks in eleven seconds: %s", got, s.log.String())
 		}
-		if len(s.said) > 0 || len(s.published) != 1 {
+		if len(s.said) != 1 || len(s.published) != 1 {
 			t.Errorf("said %q, published %q", s.said, s.published)
 		}
 	})
@@ -227,10 +228,21 @@ func TestARequestThatCannotBeWrittenIsNotGivenAsAsked(t *testing.T) {
 	if _, err := s.Ask([]string{"trader1"}, false, "x"); err == nil || refuse.Is(err, refuse.NotPossible) {
 		t.Errorf("a request that is nowhere is said to be asked: %v", err)
 	}
-	// Nor is what could not be remembered said: it would be again at each look.
+	// What was said and could not be written down is not said again at each look, but once it can be, it is.
 	s.says(t, `{"newest": "0.61.0", "last": {"id": "a", "done": true, "finished_at": "2026-10-30T23:00:00+00:00"}}`)
-	if err := s.look(t.Context()); err == nil || len(s.said) > 0 {
+	for range 3 {
+		if err := s.look(t.Context()); err == nil || len(s.said) != 1 {
+			t.Errorf("%v, and this is said: %q", err, s.said)
+		}
+	}
+	if err := os.Remove(s.Folder); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.look(t.Context()); err != nil || len(s.said) != 1 {
 		t.Errorf("%v, and this is said: %q", err, s.said)
+	}
+	if kept, err := os.ReadFile(filepath.Join(s.Folder, "announced.json")); err != nil || !strings.Contains(string(kept), `"applies": ["a"]`) {
+		t.Errorf("remembered: %s, %v", kept, err)
 	}
 }
 

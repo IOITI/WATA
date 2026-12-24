@@ -15,7 +15,6 @@ package tools
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -206,7 +205,7 @@ func New(config Config) (*Tools, error) {
 		t.readOnly[name] = pyjson.Truthy(tool.In("annotations").Get("readOnlyHint"))
 	}
 	if len(missing) > 0 {
-		return nil, errors.New(fmt.Sprintf("The research tools lack %s", strings.Join(missing, ", ")))
+		return nil, fmt.Errorf("The research tools lack %s", strings.Join(missing, ", ")) //nolint:staticcheck // the sentence of the Python
 	}
 	t.definitions = append(t.definitions, k.own...)
 	if config.Actions {

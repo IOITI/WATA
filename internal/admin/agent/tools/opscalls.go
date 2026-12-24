@@ -76,7 +76,7 @@ func (s *Session) ops(ctx context.Context, name string, arguments *pyjson.Object
 		found, err := read(ctx)
 		if err != nil {
 			// The database or a file out of reach: said as a refusal the agent can work around.
-			return refused(pytext.Head(name+" could not be read now: "+err.Error(), 500)), nil
+			return refused(pytext.Head(name+" could not be read now: "+err.Error(), 500)), nil //nolint:nilerr // told to the agent
 		}
 		return fittedAnswer(name, found)
 	}

@@ -20,19 +20,15 @@ type Guards struct {
 	// Positions are those open. While the database cannot say, nothing that trades is restarted.
 	Positions func(ctx context.Context) ([]*pyjson.Object, error)
 	Beats     func(ctx context.Context) (map[string]health.Beat, error)
-	LiveRules func() int  // the signal rules that are live
-	Backtests func() int  // those under way
-	Study     func() bool // whether a Pine study runs
-	Requests  func() int  // the AI agent's under way
+	LiveRules func() (live int, read bool) // the signal rules that are live, and whether they could be read
+	Backtests func() int                   // those under way
+	Study     func() bool                  // whether a Pine study runs
+	Requests  func() int                   // the AI agent's under way
 }
 
 // Situation is how it all is now.
 func (g *Guards) Situation(ctx context.Context) (*deploy.Situation, error) {
 	now, found := time.Now(), &deploy.Situation{MarketOpen: true}
-	config, err := g.config()
-	if err != nil {
-		return nil, err
-	}
 	if positions, err := g.Positions(ctx); err == nil {
 		open := len(positions)
 		found.PositionsOpen = &open
@@ -47,17 +43,17 @@ func (g *Guards) Situation(ctx context.Context) (*deploy.Situation, error) {
 			return nil, err
 		}
 	}
-	found.LiveRules, found.BacktestsRunning, found.AgentRequests = many(g.LiveRules), many(g.Backtests), many(g.Requests)
+	if g.LiveRules != nil {
+		live, read := g.LiveRules()
+		found.LiveRules, found.RulesUnread = live, !read
+	}
+	found.BacktestsRunning, found.AgentRequests = many(g.Backtests), many(g.Requests)
 	found.StudyRunning = g.Study != nil && g.Study()
-	if config.Len() == 0 {
-		return found, nil
+	// One that cannot be read, or holds nothing, leaves the market open.
+	if config, err := jsonfile.Object(g.ConfigPath); err == nil && config.Len() > 0 {
+		found.Hours(config, pytime.Timestamp(now), market.Days())
 	}
-	at := pytime.Timestamp(now)
-	if found.MarketOpen, err = deploy.MayTrade(config, at, market.Days()); err != nil {
-		return nil, err
-	}
-	found.SchedulerJobNear, err = deploy.SchedulerJobNear(config, at)
-	return found, err
+	return found, nil
 }
 
 func many(count func() int) int {
@@ -65,17 +61,4 @@ func many(count func() int) int {
 		return 0
 	}
 	return count()
-}
-
-// config is the configuration as it is on the disk, nil when it cannot be read or holds nothing.
-func (g *Guards) config() (*pyjson.Object, error) {
-	value, err := jsonfile.Read(g.ConfigPath)
-	if err != nil || !pyjson.Truthy(value) {
-		return nil, nil //nolint:nilerr // the market is then taken for open
-	}
-	config, is := value.(*pyjson.Object)
-	if !is {
-		return nil, deploy.NoObject(value)
-	}
-	return config, nil
 }

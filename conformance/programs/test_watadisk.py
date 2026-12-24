@@ -19,6 +19,7 @@ import pytest
 
 from conformance.harness import ROOT
 from conformance.here import held_here
+from conformance.words import of_the_image
 
 GB = 1_000_000_000
 NOW = datetime.now(timezone.utc)
@@ -198,7 +199,7 @@ def scene(tmp_path, program, language: str, arrange, arguments, docker: list, en
     traceback = "Traceback" in done.stderr
     with open(f"{place}/victim") as victim:
         untouched = victim.read()
-    return {"code": done.returncode, "out": said(done.stdout), "err": "an error" if traceback or done.stderr.startswith("watadisk: [") else said(done.stderr),
+    return {"code": done.returncode, "out": said(done.stdout), "err": "an error" if traceback or done.stderr.startswith("watadisk: [") else of_the_image(said(done.stderr)),
             "asked": asked, "own": kept(f"{place}/wata/var/disk"), "readers": kept(f"{place}/wata/var/lib/disk"), "victim": untouched}
 
 

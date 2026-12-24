@@ -17,7 +17,7 @@ import tempfile
 import zlib
 from datetime import datetime, timedelta, timezone
 
-from conformance.reference import answers
+from conformance.reference import answers, gzipped
 from conformance.reference.hurried import Inline, hurried
 
 FEED = "internal/feed"
@@ -368,7 +368,7 @@ INSTRUMENTS = (["US100", "us100"], ["DE40", "de40"], ["OIL_CRUDE", "oil-crude"])
 
 
 def member(text: str) -> bytes:
-    return gzip.compress(text.encode(), compresslevel=6, mtime=0)
+    return gzipped(text.encode())
 
 
 def a_file(path: str, content: bytes) -> dict:

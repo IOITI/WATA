@@ -100,7 +100,7 @@ func (r *Relay) Run(ctx context.Context) error {
 			r.hand(ctx, one)
 		}
 	}
-	return nil
+	return nil //nolint:nilerr // it ends once it is told to
 }
 
 func seqOf(signal *pyjson.Object) int64 {

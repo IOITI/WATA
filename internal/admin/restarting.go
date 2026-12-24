@@ -23,7 +23,7 @@ func (c *console) restarting() {
 			return open, err
 		},
 		Beats:     beats,
-		LiveRules: func() int { return len(c.liveIndices()) },
+		LiveRules: c.liveRules,
 		// All three are made after this.
 		Backtests: func() int { return c.runs.UnderWay() },
 		Study:     func() bool { return c.studies.Busy() },

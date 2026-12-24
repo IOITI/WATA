@@ -86,7 +86,7 @@ func TestThePurgeAsksForWhatPythonAsksFor(t *testing.T) {
 		Names       []string
 	},
 	) error {
-		if got := needed(c.Environment); !slices.Equal(got, c.Names) {
+		if got := needed(c.Environment, over(nil)); !slices.Equal(got, c.Names) { // which Python asks as without the lines of .env
 			return reference.Different(c.Environment, got, c.Names)
 		}
 		return nil

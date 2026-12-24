@@ -8,7 +8,7 @@ An answer is held as the text a run writes in its files: the order of the keys, 
 import json
 from datetime import date, timedelta
 
-from conformance.reference import answers, heard
+from conformance.reference import a_gauss, answers, heard
 
 TRADES = "internal/trades"
 ROBUSTNESS = "internal/backtest/robustness"
@@ -230,14 +230,14 @@ def deflated(draw, count):
             days = [mean + 2 * spread] * 4 + [mean - spread / 2] * 16
         trials = draw.choice((0, 1, 1, 2, 3, 20, 64, 500, 100_000, -4))
         if draw.random() < 0.05:  # a chance a hair under what is not taken for luck
-            days, trials = [draw.gauss(0, 1) for _ in range(40)], 1
+            days, trials = [a_gauss(draw, 0, 1) for _ in range(40)], 1
             while (deflated_sharpe(days, trials) or {"probability": 0})["probability"] < 0.946:
                 days = [percent + 0.01 for percent in days]
         others = draw.choice((None, [], [0.1], [None, 0.2], [0.3, 0.3, 0.3], [draw.choice((None, draw.uniform(-0.6, 0.6))) for _ in range(draw.randint(2, 20))]))
         yield deflated_asked(days, trials, others)
 
 
-@answers(ROBUSTNESS, "chance", count=150)
+@answers(ROBUSTNESS, "chance", count=150, image=True)
 def chance(draw, count):
     """
     The deflated ratio itself and the best of so many trials, before they are rounded: its own logarithms and powers are the C

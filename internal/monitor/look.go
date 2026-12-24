@@ -80,7 +80,7 @@ func (m *monitor) lookAtSaxo(ctx context.Context) (*looked, error) {
 	}
 	if err != nil {
 		m.log.Error("Failed to get API positions: " + err.Error())
-		return &looked{wrong: 1}, nil
+		return &looked{wrong: 1}, nil //nolint:nilerr // said, and counted in what is told of the look
 	}
 	if m.silentSince != 0 {
 		m.latest = positions(at).but(func(id string) bool { return positions(at).of(id).Sold() })

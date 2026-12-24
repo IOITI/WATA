@@ -20,6 +20,8 @@ import (
 const (
 	lookEvery  = 5 * time.Second
 	tellWithin = 10 * time.Second
+	// tellAgain is how long what Telegram did not take waits before it is said again.
+	tellAgain = time.Minute
 	// mostRemembered is how many announcements of a kind are remembered.
 	mostRemembered = 50
 	// stillNews is how old an outcome may be for a console that has announced nothing yet: it has nothing to say of an old one.
@@ -50,102 +52,134 @@ func (r *Releases) look(ctx context.Context) error {
 		r.seen = written
 		r.Publish("release", pyjson.Obj("applying", r.Applying(status).Len() > 0, "last", status.In("last").Get("id")))
 	}
-	config, err := r.config()
+	config, err := jsonfile.Object(r.ConfigPath)
 	if err != nil {
+		config = &pyjson.Object{} // its hours are then not known, and nothing is reminded
+	}
+	return r.announce(ctx, status, config)
+}
+
+// announce says on Telegram what is news in a status, each thing once. What Telegram did not take is news again a little later,
+// with whatever has come since.
+func (r *Releases) announce(ctx context.Context, status, config *pyjson.Object) error {
+	if r.now().Before(r.again) {
+		return nil
+	}
+	path := filepath.Join(r.Folder, "announced.json")
+	announced := r.unwritten
+	if announced == nil {
+		var err error
+		if announced, err = jsonfile.Object(path); err != nil {
+			announced = nil // before the first
+		}
+	}
+	found := r.news(status, config, announced)
+	for _, one := range found.messages {
+		if !r.tell(ctx, one.text) {
+			one.forget()
+			r.again = r.now().Add(tellAgain)
+		}
+	}
+	now := found.object()
+	if r.unwritten == nil && sameAs(now, announced) {
+		return nil
+	}
+	if err := r.write(path, now); err != nil {
+		r.unwritten = now // it was said: not again at each look
 		return err
 	}
-	messages, err := r.news(status, config)
-	if err != nil {
-		return err
-	}
-	for _, message := range messages {
-		r.tell(ctx, message)
-	}
+	r.unwritten = nil
 	return nil
 }
 
-func (r *Releases) tell(ctx context.Context, message string) {
+func sameAs(now, announced *pyjson.Object) bool {
+	for key, value := range now.All() {
+		if !pyjson.Equal(value, announced.Get(key)) {
+			return false
+		}
+	}
+	return true
+}
+
+// tell says a message on Telegram, and whether it was taken.
+func (r *Releases) tell(ctx context.Context, message string) bool {
 	if r.Notify == nil {
-		return
+		return true
 	}
 	telling, cancel := context.WithTimeout(ctx, tellWithin)
 	defer cancel()
-	if err := r.Notify(telling, message); err != nil && ctx.Err() == nil {
+	err := r.Notify(telling, message)
+	if err != nil && ctx.Err() == nil {
 		_, why := logging.Words(err)
-		r.Log.Warn("Could not say on Telegram what the deploy did: " + why)
+		r.Log.Warn("Could not say on Telegram what the deploy did, which is tried again: " + why)
 	}
+	return err == nil
 }
 
-// config is the configuration as it is on the disk, empty when it cannot be read.
-func (r *Releases) config() (*pyjson.Object, error) {
-	value, err := jsonfile.Read(r.ConfigPath)
-	if err != nil {
-		return &pyjson.Object{}, nil //nolint:nilerr // its hours are then not known, and nothing is reminded
-	}
-	config, is := value.(*pyjson.Object)
-	if !is {
-		return nil, deploy.NoObject(value)
-	}
-	return config, nil
+// news is what there is to say, and what will be remembered once it is.
+type news struct {
+	messages                  []message
+	applies, config, cleanups *said
+	reminded                  any // the day on which what waits was last said
 }
 
-// news is what is to be said now, once, by the status as it is. It is remembered as said.
-func (r *Releases) news(status, config *pyjson.Object) ([]string, error) {
-	path := filepath.Join(r.Folder, "announced.json")
-	announced, err := jsonfile.Object(path)
-	if err != nil {
-		announced = nil
-	}
+// message is one of them. When it was not taken, it is forgotten: it is then still to be said.
+type message struct {
+	text   string
+	forget func()
+}
+
+func (n *news) say(text string, forget func()) {
+	n.messages = append(n.messages, message{text, forget})
+}
+
+func (n *news) object() *pyjson.Object {
+	return pyjson.Obj("applies", n.applies.newest(), "config", n.config.newest(), "cleanups", n.cleanups.newest(), "reminded_on", n.reminded)
+}
+
+// news is what is to be said of a status, by what was announced before.
+func (r *Releases) news(status, config, announced *pyjson.Object) *news {
 	recent := func(record *pyjson.Object) bool {
 		return announced.Len() > 0 || record.Text("finished_at") >= r.ago(stillNews)
 	}
-	var messages []string
-	applies, refusals, cleanups := remembered(announced, "applies"), remembered(announced, "config"), remembered(announced, "cleanups")
-
-	if last := status.In("last"); pyjson.Truthy(last.Get("done")) && applies.first(last.Get("id")) && recent(last) {
-		messages = append(messages, outcome(last))
+	n := &news{
+		applies: remembered(announced, "applies"), config: remembered(announced, "config"), cleanups: remembered(announced, "cleanups"),
+		reminded: announced.Get("reminded_on"),
 	}
-	if apply := status.In("applying"); !pyjson.Truthy(apply.Get("done")) && r.Applying(status) == nil && applies.first(apply.Get("id")) {
+	if last := status.In("last"); pyjson.Truthy(last.Get("done")) && n.applies.first(last.Get("id")) && recent(last) {
+		n.say(outcome(last), n.applies.without(last.Get("id")))
+	}
+	if apply := status.In("applying"); !pyjson.Truthy(apply.Get("done")) && r.Applying(status) == nil && n.applies.first(apply.Get("id")) {
 		// watadeploy's next command closes it under the same id: it is said once.
-		messages = append(messages, fmt.Sprintf(
-			"⚠️ WATA: what %s was applying (%s) stopped without a word: watadeploy status on the server says what runs",
-			asker(apply), pytext.Str(apply.Get("version"))))
+		n.say(fmt.Sprintf("⚠️ WATA: what %s was applying (%s) stopped without a word: watadeploy status on the server says what runs",
+			asker(apply), pytext.Str(apply.Get("version"))), n.applies.without(apply.Get("id")))
 	}
-	if last := status.In("cleanup"); cleanups.first(last.Get("id")) && recent(last) {
-		messages = append(messages, cleanup(last))
+	if last := status.In("cleanup"); n.cleanups.first(last.Get("id")) && recent(last) {
+		n.say(cleanup(last), n.cleanups.without(last.Get("id")))
 	}
 	for _, image := range status.In("config").Objects("images") {
 		name, detail := pytext.Str(image.Get("image")), pytext.Str(image.Get("detail"))
-		if image.Get("accepted") != false || !refusals.first(name+"|"+detail) {
+		if image.Get("accepted") != false || !n.config.first(name+"|"+detail) {
 			continue
 		}
 		users := "the newest release"
 		if containers := texts(image.List("containers")); len(containers) > 0 {
 			users = strings.Join(containers, ", ")
 		}
-		messages = append(messages, fmt.Sprintf(
-			"⚠️ WATA: %s on %s would not start on config.json as it is (%s): apply %s to it before it restarts",
-			users, name, detail, pytext.Str(status.Get("newest"))))
+		n.say(fmt.Sprintf("⚠️ WATA: %s on %s would not start on config.json as it is (%s): apply %s to it before it restarts",
+			users, name, detail, pytext.Str(status.Get("newest"))), n.config.without(name+"|"+detail))
 	}
-	reminded := announced.Get("reminded_on")
 	waiting := names(Waiting(status))
 	day, err := deploy.ClosedDay(config, pytime.Timestamp(r.now()))
 	if err != nil {
-		return nil, err
+		day = "" // the hours are not known: nothing is reminded
 	}
-	if len(waiting) > 0 && day != "" && reminded != day {
-		messages = append(messages, fmt.Sprintf(
-			"🕗 WATA %s waits for %s: apply it from the System page, or with watadeploy apply on the server",
-			pytext.Str(status.Get("newest")), strings.Join(waiting, ", ")))
-		reminded = day
+	if before := n.reminded; len(waiting) > 0 && day != "" && before != day {
+		n.reminded = day
+		n.say(fmt.Sprintf("🕗 WATA %s waits for %s: apply it from the System page, or with watadeploy apply on the server",
+			pytext.Str(status.Get("newest")), strings.Join(waiting, ", ")), func() { n.reminded = before })
 	}
-	now := pyjson.Obj("applies", applies.newest(), "config", refusals.newest(), "cleanups", cleanups.newest(), "reminded_on", reminded)
-	for key, value := range now.All() {
-		if !pyjson.Equal(value, announced.Get(key)) {
-			return messages, r.write(path, now)
-		}
-	}
-	return messages, nil
+	return n
 }
 
 // said are the names of what was announced already, of one kind, the oldest first.
@@ -162,6 +196,11 @@ func (s *said) first(name any) bool {
 	}
 	s.names = append(s.names, name)
 	return true
+}
+
+// without gives what forgets a name again.
+func (s *said) without(name any) func() {
+	return func() { s.names = slices.DeleteFunc(s.names, func(one any) bool { return pyjson.Equal(one, name) }) }
 }
 
 func (s *said) newest() []any {

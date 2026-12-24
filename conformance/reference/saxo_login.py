@@ -156,7 +156,8 @@ ENDINGS = {
     "no gzip": [(JSON + 'Content-Encoding: gzip\r\nContent-Length: 8\r\n\r\n{"a": 1}', "closes")],
     "sent elsewhere": [(GONE, "closes"), (WHOLE, "closes")],
     "sent elsewhere with its form": [(GONE.replace("302 Found", "307 Temporary Redirect"), "closes"), (WHOLE, "closes")],
-    "sent elsewhere for ever": [(GONE, "closes")] * 32,
+    # Said to be the last answer of its connection: a client that would use it again may see its end, or not, by a hair.
+    "sent elsewhere for ever": [(GONE.replace("Content-Length", "Connection: close\r\nContent-Length"), "closes")] * 32,
 }
 
 

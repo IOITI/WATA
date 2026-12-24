@@ -209,12 +209,8 @@ func (c *Client) hasAnother(ctx context.Context, refused string) bool {
 		return false
 	}
 	c.Distrust(refused)
-	if err := c.Ready(ctx); err != nil {
-		return false // the login says it itself
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.used != refused
+	token, _, err := c.Token(ctx) // of the login itself: another request may just have been told that the one refused is good
+	return err == nil && token != refused
 }
 
 // Distrust tells the login that Saxo refused a token before its hour: the next one asked for is another, when there is one.

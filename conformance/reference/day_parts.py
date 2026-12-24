@@ -103,7 +103,7 @@ def written(root: str, name: str, content) -> None:
 
 def tree(root: str) -> dict:
     found = {}
-    for folder, _, names in os.walk(root):
+    for folder, _, names in sorted(os.walk(root)):
         for name in sorted(names):
             path = os.path.join(folder, name)
             with open(path, encoding="utf-8") as source:
@@ -153,8 +153,8 @@ def parts(draw, count):
             written(ta, "rules.history.jsonl", "".join(json.dumps(line) + "\n" for line in a_history(draw, rule)))
             if draw.random() < 0.08:  # a script whose version, or itself, is gone
                 gone = os.path.join(ta, "scripts") if os.path.isdir(os.path.join(ta, "scripts")) else ta
-                for folder, _, names in os.walk(gone):
-                    for name in names:
+                for folder, _, names in sorted(os.walk(gone)):
+                    for name in sorted(names):
                         if name.endswith(".pine") and rule["script"]["id"] in folder and draw.random() < 0.7:
                             os.remove(os.path.join(folder, name))
             files = tree(root)

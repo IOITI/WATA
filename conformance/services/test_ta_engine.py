@@ -322,7 +322,8 @@ def engine(place: Place, runtime, settings: dict, environment: dict, changes: di
 
 def runners(service: Service) -> dict[int, int]:
     """The process of each of its runners, by its heap."""
-    listed = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, check=True).stdout
+    # -ww: each line whole, which Linux's own cuts at a terminal's width.
+    listed = subprocess.run(["ps", "-axwwo", "pid=,ppid=,command="], capture_output=True, text=True, check=True).stdout
     found = re.findall(r"^ *(\d+) +(\d+) .*--max-old-space-size=(\d+) ", listed, re.MULTILINE)
     return {int(heap): int(pid) for pid, parent, heap in found if int(parent) == service.process.pid}
 

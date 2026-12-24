@@ -124,7 +124,8 @@ def searches(draw, count):
     for pattern in REAL:
         ascii_alone = "\\b" in pattern
         yield {"pattern": json.dumps(pattern), "ascii": ascii_alone, "texts": [[json.dumps(text), re.search(pattern, text) is not None] for text in CLOSE]}
-    cases = [chr(at) for at in range(0x80, 0x3000) if chr(at).lower() != chr(at).upper()]
+    later = (0x019B, 0x0264, 0x1C89, 0x1C8A)  # which 3.12's Unicode, 15.0, gives no capital: drawn, they would part the two
+    cases = [chr(at) for at in range(0x80, 0x3000) if at not in later and chr(at).lower() != chr(at).upper()]
     for letter in "ikszIKSZ":
         found = [other for other in cases if re.search(f"(?i){letter}", other)]
         yield {"pattern": json.dumps(f"(?i){letter}"), "ascii": False, "texts": [[json.dumps(other), other in found] for other in (*found, *draw.sample(cases, 12))]}

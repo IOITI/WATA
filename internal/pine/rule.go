@@ -52,9 +52,9 @@ const (
 )
 
 var (
-	idPattern       = regexp.MustCompile(`^[0-9a-f]{12}\n?$`)
-	inputPattern    = regexp.MustCompile(`^in_([0-9]{1,4})\n?$`)
-	variablePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,79}\n?$`)
+	idPattern       = regexp.MustCompile(`^[0-9a-f]{12}$`)
+	inputPattern    = regexp.MustCompile(`^in_([0-9]{1,4})$`)
+	variablePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,79}$`)
 )
 
 // Rule is a signal rule: a version of a script run on the bars of an asset with inputs of its own, and what the alerts of

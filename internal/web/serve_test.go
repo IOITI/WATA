@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -180,7 +181,10 @@ func TestAnAnswerIsCutOffOnceTheServiceMayWaitNoLonger(t *testing.T) {
 	<-begun
 	server.stop()
 	select {
-	case <-over:
+	case err := <-over:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("it was cut by %v", err)
+		}
 	case <-time.After(5 * time.Second):
 		t.Error("it was still answered long after its time")
 	}

@@ -19,6 +19,7 @@ from conformance.reference import answers
 from conformance.reference.finding import EXCHANGE, Wanted, a_failure
 from conformance.reference.recording_prices import raising
 from conformance.reference.saxo import ACCOUNT, Hurried, replaced
+from conformance.words import on_one_line
 
 PRICES = "internal/recorder/prices"
 TURBO, WARRANT, FUTURE = "WarrantOpenEndKnockOut", "WarrantKnockOut", "MiniFuture"
@@ -92,7 +93,7 @@ def lines(draw, count):
                                    for one, value in vars(commands[name].parse_arguments(list(line))).items()})
             except SystemExit as ended:
                 code = ended.code
-        yield {"command": name, "line": list(line), "code": code, "out": out.getvalue(), "err": err.getvalue(), "read": read}
+        yield {"command": name, "line": list(line), "code": code, "out": on_one_line(out.getvalue()), "err": on_one_line(err.getvalue()), "read": read}
 
 
 @answers(PRICES, "bounds", count=60)

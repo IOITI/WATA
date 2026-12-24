@@ -167,7 +167,8 @@ func (s situation) asked() *Situation {
 		near = *s.SchedulerJobNear
 	}
 	return &Situation{
-		s.PositionsOpen, s.PositionsListed, s.CloseIntents, s.MarketOpen, s.LiveRules, s.BacktestsRunning, s.StudyRunning, near, s.AgentRequests,
+		PositionsOpen: s.PositionsOpen, PositionsListed: s.PositionsListed, CloseIntents: s.CloseIntents, MarketOpen: s.MarketOpen,
+		LiveRules: s.LiveRules, BacktestsRunning: s.BacktestsRunning, StudyRunning: s.StudyRunning, SchedulerJobNear: near, AgentRequests: s.AgentRequests,
 	}
 }
 

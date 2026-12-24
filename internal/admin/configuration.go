@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"path/filepath"
 	"slices"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pine"
@@ -66,6 +69,18 @@ func (c *console) liveIndices() []string {
 		}
 	}
 	return live
+}
+
+// liveRules counts those that are live, and says whether they could be read. Before the first rule is made, there is none.
+func (c *console) liveRules() (live int, read bool) {
+	file, err := jsonfile.Object(filepath.Join(c.Scripts, "rules.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, true
+	}
+	if err != nil {
+		return 0, false
+	}
+	return deploy.LiveRules(file)
 }
 
 // feedsState is what the Capital.com feed last wrote of itself, nil when it never ran.

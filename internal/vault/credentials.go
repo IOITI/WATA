@@ -110,7 +110,7 @@ var Catalog = []Credential{
 			part("api_key", "API key", true, `^`+visible+`{8,128}$`, "the key as Capital.com shows it once, without spaces"),
 			part("identifier", "Login", false, `^`+visible+`{3,254}$`,
 				"the email (or login) of the account, without spaces").most(254),
-			part("password", "Key's password", true, `^.{1,128}\n?$`, "the password chosen for the key, not the account's"),
+			part("password", "Key's password", true, `^.{1,128}$`, "the password chosen for the key, not the account's"),
 		},
 		Fingerprint: "api_key",
 		OldPlace:    ".env (CAPITAL_API_KEY, CAPITAL_IDENTIFIER, CAPITAL_PASSWORD)",

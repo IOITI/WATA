@@ -39,16 +39,15 @@ var feeds = []struct {
 }{
 	{Capital, "CAPITAL_", epicPattern},
 	{Dukascopy, "DUKASCOPY_", labelPattern},
-	{Saxo, "SAXO_", regexp.MustCompile(`^[1-9][0-9]{0,9}\n?$`)},
+	{Saxo, "SAXO_", regexp.MustCompile(`^[1-9][0-9]{0,9}$`)},
 }
 
-// These patterns, and the others of this package that end with \n?$, take a line break after what they describe, as
-// Python's $ does.
+// Python's $ also takes a line break after what these patterns, and the others of this package, describe.
 var (
-	epicPattern  = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}\n?$`)
-	labelPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}\n?$`)
-	askEnding    = regexp.MustCompile(`(?i)\.ASK\n?$`)
-	rangeEnding  = regexp.MustCompile(`(?i)\.R([0-9]{1,6})\n?$`)
+	epicPattern  = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}$`)
+	labelPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
+	askEnding    = regexp.MustCompile(`(?i)\.ASK$`)
+	rangeEnding  = regexp.MustCompile(`(?i)\.R([0-9]{1,6})$`)
 )
 
 func (t Ticker) String() string {

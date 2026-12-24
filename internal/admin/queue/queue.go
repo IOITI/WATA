@@ -39,7 +39,7 @@ import (
 
 const file = "research_queue.json"
 
-var itemID = regexp.MustCompile(`^q[0-9a-f]{8}\n?$`)
+var itemID = regexp.MustCompile(`^q[0-9a-f]{8}$`)
 
 // The states of a hypothesis.
 const (

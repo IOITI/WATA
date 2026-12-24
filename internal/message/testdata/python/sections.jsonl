@@ -1,0 +1,120 @@
+{"text": "  a\n", "want": "--- X ---\na\n"}
+{"text": "\u001c  \t\u200b   ", "want": "--- X ---\n\u001c  \t\u200b   "}
+{"text": "\r\n\u2003\u2003\u000b\u0085 \u0085\n  \u00a0\u2003  ", "want": "--- X ---\n\n\n"}
+{"text": "\r\t\u001c \n\r", "want": "--- X ---\n\n"}
+{"text": "\u2003\ra\n\u000b\u00e9 \n", "want": "--- X ---\n\u2003\ra\n\u000b\u00e9 \n"}
+{"text": "\u00a0\u2003a  \t\u000b\u2003\r\n\n\r\u001c\u2003", "want": "--- X ---\n\u00a0\u2003a  \t\u000b\u2003\r\n\n"}
+{"text": "\f", "want": "--- X ---\n"}
+{"text": "a\f\n\u000b", "want": "--- X ---\na\f\n"}
+{"text": "\n", "want": "--- X ---\n\n"}
+{"text": "\n", "want": "--- X ---\n\n"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\u000b\f\f\f\u200b\t\u2003 \u200b \r\n\u000b\u00a0\u2028", "want": "--- X ---\n\u000b\f\f\f\u200b\t\u2003 \u200b \r\n"}
+{"text": "\r\u2003\n\n\n\n\u001c\u2028\r\r\u2028", "want": "--- X ---\n\n\n\n\n"}
+{"text": "\n\u00e9\u2003\f\r\n\r\u001c", "want": "--- X ---\n\n\u00e9\u2003\f\r\n"}
+{"text": "\r\n\u00e9 \t\u00e9\u00e9\n\u200b\u2003  \u0085\u2003", "want": "--- X ---\n\n\u00e9 \t\u00e9\u00e9\n\u200b\u2003  \u0085\u2003"}
+{"text": "\r   \u0085\n\r\n\u2028\u200b\r\u00e9a", "want": "--- X ---\n\n\n\u2028\u200b\r\u00e9a"}
+{"text": "\u0085\u200b\n\u200b\n\u00a0\t  ", "want": "--- X ---\n\u0085\u200b\n\u200b\n"}
+{"text": "\t\u0085a\u00e9\u00e9\n\u00a0\f\r", "want": "--- X ---\n\u0085a\u00e9\u00e9\n"}
+{"text": "\r\n\u00e9", "want": "--- X ---\n\n\u00e9"}
+{"text": "\r\n\t\u001c\u0085\u200b\n\u001c\u00a0\t\u0085\u000b", "want": "--- X ---\n\n\u001c\u0085\u200b\n"}
+{"text": "\u00e9\u0085\n\u001c\r\u00a0\u200b\r\na\u0085\t\r\u000b", "want": "--- X ---\n\u00e9\u0085\n\u001c\r\u00a0\u200b\r\na\u0085\t\r\u000b"}
+{"text": "\u000b\n   \f\n\t", "want": "--- X ---\n\n\n"}
+{"text": "\r\n\r\n\u00a0\u200b\r\t\u200b", "want": "--- X ---\n\n\n\u00a0\u200b\r\t\u200b"}
+{"text": "\f\n\u00e9\r\n", "want": "--- X ---\n\n\u00e9\r\n"}
+{"text": "\u0085\u200b\u2028\n\r\n\n\u2028\u2003\u000b\u2028\u00a0  ", "want": "--- X ---\n\u0085\u200b\u2028\n\n\n"}
+{"text": "\u001c\u00a0\n\t\r\u2003\u00e9\n  a", "want": "--- X ---\n\n\t\r\u2003\u00e9\n  a"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\u200b\u0085\u00a0\t \u00e9\r\n\t", "want": "--- X ---\n\u200b\u0085\u00a0\t \u00e9\r\n"}
+{"text": "\u200b", "want": "--- X ---\n\u200b"}
+{"text": "\t\f\u2028\r\n\u2003\u0085\u200b\u00a0 \r\r\u0085\u00a0", "want": "--- X ---\n\n\u2003\u0085\u200b\u00a0 \r\r\u0085\u00a0"}
+{"text": "\na\u001ca\u00e9\n\u2003\t ", "want": "--- X ---\n\na\u001ca\u00e9\n"}
+{"text": "\u2028", "want": "--- X ---\n"}
+{"text": "\u001c\n\u000b\t\u00a0\r\u2028", "want": "--- X ---\n\n"}
+{"text": "\u000b\u000b\u000b\u2003\r\n", "want": "--- X ---\n\n"}
+{"text": "   \t\u200b\n ", "want": "--- X ---\n\u200b\n"}
+{"text": "\u0085\n  \u00e9\u2028\u000b\f", "want": "--- X ---\n\n\u00e9\u2028\u000b\f"}
+{"text": "\na", "want": "--- X ---\n\na"}
+{"text": "\n", "want": "--- X ---\n\n"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\na\u2003\u0085\u0085\u200b\u00a0\u0085", "want": "--- X ---\n\na\u2003\u0085\u0085\u200b\u00a0\u0085"}
+{"text": "\u001c\n\r \n\u2003\n\u2003\t\u0085\r\n\u000b\u00e9\t", "want": "--- X ---\n\n\n\n\n\u000b\u00e9\t"}
+{"text": "\u2003\r\na \u001c\u2003\t\u00a0", "want": "--- X ---\n\na \u001c\u2003\t\u00a0"}
+{"text": " \u0085\t\u2028\n\n\u0085\r", "want": "--- X ---\n\n\n"}
+{"text": "\t \n\u2003", "want": "--- X ---\n\n"}
+{"text": "a\u2028\t\u001c\u2003\n\f\u00a0\r\u00a0", "want": "--- X ---\na\u2028\t\u001c\u2003\n"}
+{"text": " \u000b\na\u00e9\n\r  \u001c\u001c\n\u2003", "want": "--- X ---\n\na\u00e9\n\n"}
+{"text": "a\u200b", "want": "--- X ---\na\u200b"}
+{"text": "\u001c", "want": "--- X ---\n"}
+{"text": "\n\u200b\r\n ", "want": "--- X ---\n\n\u200b\r\n"}
+{"text": " \u2003\f\r\n  ", "want": "--- X ---\n\n"}
+{"text": "\r\u001c\u000b", "want": "--- X ---\n"}
+{"text": "\u2003\u001c", "want": "--- X ---\n"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "a\u2028\u0085\u00e9a\r\n\ta\u000b\u001c", "want": "--- X ---\na\u2028\u0085\u00e9a\r\n\ta\u000b\u001c"}
+{"text": "\u000b\r\n ", "want": "--- X ---\n\n"}
+{"text": "\n\n\u001c\n\u00a0\u00e9\u001c\n\u001c\n\u0085\n", "want": "--- X ---\n\n\n\n\u00a0\u00e9\u001c\n\n\n"}
+{"text": "\r\n\t\n\u200b\u001c\n\u0085\n", "want": "--- X ---\n\n\n\u200b\u001c\n\n"}
+{"text": "  \r\n\u00a0\u00a0\r\n\n\u2003\f\u2028", "want": "--- X ---\n\n\n\n"}
+{"text": "\n\u00e9a\u200b", "want": "--- X ---\n\n\u00e9a\u200b"}
+{"text": "\f", "want": "--- X ---\n"}
+{"text": "\u00a0\u00a0\r\n\r\n\u0085\n\f\n\u0085\u2028\u00a0 \n", "want": "--- X ---\n\n\n\n\n\n"}
+{"text": "\u0085\r\n\u00a0\u001c\n", "want": "--- X ---\n\n\n"}
+{"text": "a\t\t\u0085\t\t\u001c\f", "want": "--- X ---\na\t\t\u0085\t\t\u001c\f"}
+{"text": "\n\u0085a\u2028\u2028\f\f\u200b\u00e9\r\n", "want": "--- X ---\n\n\u0085a\u2028\u2028\f\f\u200b\u00e9\r\n"}
+{"text": "\f\u2003\r\t\n  \n", "want": "--- X ---\n\n\n"}
+{"text": "\r\t\u00e9 \u2028\u00e9\t\t\u00e9", "want": "--- X ---\n\r\t\u00e9 \u2028\u00e9\t\t\u00e9"}
+{"text": "  \u0085\t\u200b\t\u0085\u00a0\u0085\u00a0\u000b\u0085\t\u2003", "want": "--- X ---\n\u0085\t\u200b\t\u0085\u00a0\u0085\u00a0\u000b\u0085\t\u2003"}
+{"text": "\u000b\u2028\u0085  \u2028\u200b\u2003\u200b\u200b\t\u2028\n\u001c\r\n", "want": "--- X ---\n\u000b\u2028\u0085  \u2028\u200b\u2003\u200b\u200b\t\u2028\n\n"}
+{"text": "\f\u00e9", "want": "--- X ---\n\f\u00e9"}
+{"text": "\u200b\u000b\t\r\n\u200b\n\r\n  \f", "want": "--- X ---\n\u200b\u000b\t\r\n\u200b\n\n"}
+{"text": "a\u200b a\u00e9\r\u00e9\u2003\n\u000b\r\n", "want": "--- X ---\na\u200b a\u00e9\r\u00e9\u2003\n\n"}
+{"text": "\u200b \r\n", "want": "--- X ---\n\u200b \r\n"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\u0085\u2003\f\u00e9\t", "want": "--- X ---\n\u0085\u2003\f\u00e9\t"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\u00a0\u0085", "want": "--- X ---\n"}
+{"text": "\u000b\n\t \u2028\r\n\u0085  \r\n\r\n    \n", "want": "--- X ---\n\n\n\n\n\n"}
+{"text": "\u001c\u001c\n", "want": "--- X ---\n\n"}
+{"text": "\r\u00a0\f\u00a0", "want": "--- X ---\n"}
+{"text": "\n\u00a0", "want": "--- X ---\n\n"}
+{"text": "\u000b\u001c\u2003\u00a0 ", "want": "--- X ---\n"}
+{"text": "\u2003\r\u200b\u00e9\u2003 \u0085\u001c\t\u00e9\u000b\u00a0a\n", "want": "--- X ---\n\u2003\r\u200b\u00e9\u2003 \u0085\u001c\t\u00e9\u000b\u00a0a\n"}
+{"text": "\f\u0085\u2028\u00e9 \u200b\n\t", "want": "--- X ---\n\f\u0085\u2028\u00e9 \u200b\n"}
+{"text": "\u200b\t\u00e9\f\u2003a\n\u00a0\r\u0085", "want": "--- X ---\n\u200b\t\u00e9\f\u2003a\n"}
+{"text": "\r\n\u2003\na\na", "want": "--- X ---\n\n\na\na"}
+{"text": "   \fa\na\u000b", "want": "--- X ---\n   \fa\na\u000b"}
+{"text": "\f\n\t\u00e9\u200b\r\n\n\u2003\na\r\n\r    ", "want": "--- X ---\n\n\t\u00e9\u200b\r\n\n\na\r\n"}
+{"text": "  \u00a0a\u0085\u2028", "want": "--- X ---\n\u00a0a\u0085\u2028"}
+{"text": "\u2028\u200b \n\u2028a\n\u2028\n\n", "want": "--- X ---\n\u2028\u200b \n\u2028a\n\n\n"}
+{"text": "\f\r\n\u2003\t\u000b\n\f", "want": "--- X ---\n\n\n"}
+{"text": "\u001c\r\n\r\n\u0085\n\f\n \f\n\n\u2028\u00a0", "want": "--- X ---\n\n\n\n\n\n\n"}
+{"text": "\n  \n\u200b\u200b\n\u2028", "want": "--- X ---\n\n\n\u200b\u200b\n"}
+{"text": "\u00a0\f\na  \u001c", "want": "--- X ---\n\na  \u001c"}
+{"text": "\u0085\u00e9\u200ba\n\u2003\n  ", "want": "--- X ---\n\u0085\u00e9\u200ba\n\n"}
+{"text": "\r\n\u0085\u00e9\t\u200b\u2028\u0085\u2028\n\n ", "want": "--- X ---\n\n\u0085\u00e9\t\u200b\u2028\u0085\u2028\n\n"}
+{"text": "", "want": "--- X ---\n"}
+{"text": "\u000b\u200b  ", "want": "--- X ---\n\u000b\u200b  "}
+{"text": " \r\u00a0\u0085a  \r\na  \u2028", "want": "--- X ---\n \r\u00a0\u0085a  \r\na  \u2028"}
+{"text": "\u200b\u2028\f", "want": "--- X ---\n\u200b\u2028\f"}
+{"text": "\t\r\f", "want": "--- X ---\n"}
+{"text": "\r\u200b\n\u2028\u00e9", "want": "--- X ---\n\r\u200b\n\u2028\u00e9"}
+{"text": "\u2003\n\u001c\r\n", "want": "--- X ---\n\n\n"}
+{"text": "\u0085\u00a0\f", "want": "--- X ---\n"}
+{"text": "\u000b\u001c\n\n\u0085\u0085a \n\n", "want": "--- X ---\n\n\n\u0085\u0085a \n\n"}
+{"text": "  \u00a0\u001c\u200b\u200b\na", "want": "--- X ---\n  \u00a0\u001c\u200b\u200b\na"}
+{"text": "\r\na\u00a0", "want": "--- X ---\n\na\u00a0"}
+{"text": " \n  \n\n\ta", "want": "--- X ---\n\n\n\na"}
+{"text": "\n\u2003a\t \n\t\u2003\u00e9\t\u2028\n\u00a0\r", "want": "--- X ---\n\n\u2003a\t \n\t\u2003\u00e9\t\u2028\n"}
+{"text": "\u2003\r\n\u00e9", "want": "--- X ---\n\n\u00e9"}
+{"text": "a\u0085\f\n\u000b\n\n", "want": "--- X ---\na\u0085\f\n\n\n"}
+{"text": "\u00e9\n", "want": "--- X ---\n\u00e9\n"}
+{"text": "\n ", "want": "--- X ---\n\n"}
+{"text": "\f\u000b\u200b\u000b\r\n\u001c\n", "want": "--- X ---\n\f\u000b\u200b\u000b\r\n\n"}
+{"text": "\r\u2028\u00a0\u2028", "want": "--- X ---\n"}
+{"text": "\u00e9\n\t\r\u2028\n\u001c\n\n\f\u2003\n", "want": "--- X ---\n\u00e9\n\n\n\n\n"}
+{"text": "\r\n\r\r\n\n\u2028\u000b\u000ba\u00a0\n\r\n", "want": "--- X ---\n\n\n\n\u2028\u000b\u000ba\u00a0\n\n"}
+{"text": "\u2028\r\u200b\u2003\u00a0\r\n   \n\u0085\t\n \u00e9", "want": "--- X ---\n\u2028\r\u200b\u2003\u00a0\r\n\n\n \u00e9"}
+{"text": "\u00a0\r\n", "want": "--- X ---\n\n"}
+{"text": "\n\u2003", "want": "--- X ---\n\n"}
+{"text": "\u00a0\r\u200b\u00a0  \u2028", "want": "--- X ---\n\u00a0\r\u200b\u00a0  \u2028"}

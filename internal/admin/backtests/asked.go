@@ -481,9 +481,9 @@ var assetKeys = map[string]struct {
 	key  *regexp.Regexp
 	none string
 }{
-	pine.Capital:   {regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}\n?$`), "No Capital.com instrument %s"},
-	pine.Dukascopy: {regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}\n?$`), "No Dukascopy history %s"},
-	pine.Saxo:      {regexp.MustCompile(`^[1-9][0-9]{0,9}\n?$`), "No recorded instrument %s"},
+	pine.Capital:   {regexp.MustCompile(`^[A-Z0-9][A-Z0-9_.]{0,63}$`), "No Capital.com instrument %s"},
+	pine.Dukascopy: {regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`), "No Dukascopy history %s"},
+	pine.Saxo:      {regexp.MustCompile(`^[1-9][0-9]{0,9}$`), "No recorded instrument %s"},
 }
 
 // checkAsset reads the asset a strategy runs on, or a run's days are drawn on.

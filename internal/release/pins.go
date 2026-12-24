@@ -37,8 +37,9 @@ func (p pins) image(container string) string { return p.Text(imageVariable(conta
 
 // language is the one a container is pinned to: Python, the compose file's own, unless it says another.
 func (p pins) language(container string) string {
-	if variable := languageVariable(container); p.Has(variable) {
-		return p.Text(variable)
+	// One that is empty says nothing, to compose either.
+	if language := p.Text(languageVariable(container)); language != "" {
+		return language
 	}
 	return deploy.Python
 }

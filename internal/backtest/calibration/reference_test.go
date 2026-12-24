@@ -124,11 +124,13 @@ func TestWhatWATAsOrdersTookAndCostIsWhatPythonFinds(t *testing.T) {
 	}
 }
 
+// But for the order of the signals and of the orders, which Python leaves to the database.
 func TestTheDatabaseIsAskedInPythonsWords(t *testing.T) {
+	ordered := map[string]string{"signals": "ORDER BY decided_at, signal_uuid\n", "orders": "ORDER BY e.sent_at, e.order_id\n"}
 	reference.Each(t, "statements", func(c map[string]string) error {
 		for _, one := range tables {
-			if strings.TrimSpace(one.sql) == "" || one.sql != c[one.name] {
-				return reference.Different("the question of the "+one.name, one.sql, c[one.name])
+			if want := c[one.name] + ordered[one.name]; strings.TrimSpace(one.sql) == "" || one.sql != want {
+				return reference.Different("the question of the "+one.name, one.sql, want)
 			}
 		}
 		return nil

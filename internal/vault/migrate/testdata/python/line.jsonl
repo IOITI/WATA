@@ -1,252 +1,252 @@
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": ["--r=1", "keygen", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["", "--ro", "-x", "keygen"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "--ro", "-x", "keygen"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "--r=1", "-3", "\u00e9"], "code": 2, "said": "unrecognized arguments: -3 \u00e9"}
-{"line": ["other", "", "--root=/k", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["\u00e9", "--r=1"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["-3", "\u00e9", "-x"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["other", "", "--root=/k", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["\u00e9", "--r=1"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["-3", "\u00e9", "-x"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "-h", "--r=1", "\u00e9"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "keygen", "-x"], "code": 2, "said": "unrecognized arguments: -x"}
 {"line": ["--ro", "/keys"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["--root=/k", "-x", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["--root=/k", "-x", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["-3", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": ["--ro", "--root", "other"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen", "-x"], "code": 2, "said": "unrecognized arguments: -x"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--what"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "--root=/k", "", "-3"], "code": 2, "said": "unrecognized arguments:  -3"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-x"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root", "migrate"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "-x", "-h", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["migrate", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["-3", "-x", "-h", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["migrate", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["-x", "-x", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["-x", "-x", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "a'b"], "code": 2, "said": "unrecognized arguments: a'b"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--ro"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["migrate", "-x", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "-x", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro", "/keys", "-h", "--root=/k"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-x", "keygen"], "code": 2, "said": "unrecognized arguments: -x"}
-{"line": ["--r=1", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["migrate", "/keys"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["-x", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["other", "-3", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["/keys", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["\u00e9", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["--r=1", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["migrate", "/keys"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["-x", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["other", "-3", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["/keys", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["\u00e9", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": ["keygen", "-h", "-h", "-x"], "code": 0, "said": ""}
-{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "/keys", "a'b"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--what", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["--what", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "keygen", "\u00e9", "--root=/k"], "code": 0, "said": ""}
-{"line": ["/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-h", "--root=/k", "keygen", "-h"], "code": 0, "said": ""}
 {"line": ["--r=1", "-h"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "--r=1", "/keys"], "code": 2, "said": "unrecognized arguments: /keys"}
-{"line": ["--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["other", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["other", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--what"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--what", "--root", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--ro", "-x"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "-3"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "-x", "keygen", "keygen"], "code": 2, "said": "unrecognized arguments: -x keygen keygen"}
 {"line": ["--root=/k", "--root", "/keys"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "a'b", "keygen", "-3"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "migrate", "--what", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["/keys", "--root", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["/keys", "keygen", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["other", "migrate", "--what", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["/keys", "--root", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["/keys", "keygen", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "a'b", "a'b"], "code": 2, "said": "unrecognized arguments: a'b a'b"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root", "other", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["--root", "other", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["-x", "--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["", "--ro", "--root=/k", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["--what", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["", "--ro", "--root=/k", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["--what", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["keygen", "/keys", "\u00e9", "keygen"], "code": 2, "said": "unrecognized arguments: /keys \u00e9 keygen"}
-{"line": ["--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "keygen", "--root"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["other", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--what", "migrate", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "keygen", "--root"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["other", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--what", "migrate", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--r=1", "-3", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["--what", "other", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--r=1", "-3", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["--what", "other", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "keygen", "a'b"], "code": 2, "said": "unrecognized arguments: keygen a'b"}
 {"line": ["-h", "migrate"], "code": 0, "said": ""}
-{"line": ["a'b", "migrate", "-x"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "migrate", "-x"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "a'b", "--root"], "code": 0, "said": ""}
 {"line": ["-x"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "--root", "-x"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "--what", "keygen", "migrate"], "code": 0, "said": ""}
 {"line": ["--r=1", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b", "--what", "", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["migrate", "keygen", "-h", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["a'b", "--what", "", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["migrate", "keygen", "-h", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "keygen", "a'b", "other"], "code": 0, "said": ""}
 {"line": ["--r=1", "--root=/k"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "-x", "--r=1", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "-x", "--r=1", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "--r=1", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "--r=1", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["-h", "migrate"], "code": 0, "said": ""}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-h", "-h"], "code": 0, "said": ""}
-{"line": ["-3", "--r=1", "a'b", "-h"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["a'b", "", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["-3", "--r=1", "a'b", "-h"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["a'b", "", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root=/k", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["/keys", "keygen", "", ""], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["--root=/k", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["/keys", "keygen", "", ""], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "--what", "a'b"], "code": 2, "said": "unrecognized arguments: --what a'b"}
 {"line": ["keygen", "keygen"], "code": 2, "said": "unrecognized arguments: keygen"}
 {"line": ["--what", "--r=1", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--what", "--root", "--r=1"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["other", "--what", "-x"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "--what", "-x"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen", "-h", "-3"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro", ""], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["migrate", "/keys", "keygen", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "/keys", "keygen", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--ro", "other", "-x", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen", "keygen", "migrate", "keygen"], "code": 2, "said": "unrecognized arguments: keygen migrate keygen"}
 {"line": ["keygen", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["a'b", "--root=/k", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["a'b", "--root=/k", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["\u00e9", ""], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["-x", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["\u00e9", ""], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["-x", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--ro", "--r=1", "other", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--root", "--root=/k", "--what"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--r=1", "-x"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "-h", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["other", "", "migrate", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["a'b", "keygen", "keygen", "-x"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["migrate", "-h", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["other", "", "migrate", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["a'b", "keygen", "keygen", "-x"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "--r=1", "--r=1", "--root=/k"], "code": 0, "said": ""}
-{"line": ["other", "other", "--what", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "other", "--what", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["-3", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["migrate", "other", "--ro", "-3"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["other", "--root", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["/keys", "\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["-3", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["migrate", "other", "--ro", "-3"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["other", "--root", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["/keys", "\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["-x", "\u00e9", "--root=/k", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["", "keygen", "migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["-x", "\u00e9", "--root=/k", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["", "keygen", "migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--what"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "--root"], "code": 0, "said": ""}
-{"line": ["", "a'b", "keygen", "--r=1"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "a'b", "keygen", "--r=1"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root", "--what", "--root=/k", "-h"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["--what", "-x", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["--what", "-x", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["keygen", "-x", "keygen"], "code": 2, "said": "unrecognized arguments: -x keygen"}
 {"line": ["keygen", "migrate", "--r=1", "--root=/k"], "code": 2, "said": "unrecognized arguments: migrate"}
-{"line": ["\u00e9", "--root=/k", "--ro", "keygen"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9", "--root=/k", "--ro", "keygen"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--r=1", "-h"], "code": 0, "said": ""}
-{"line": ["--root=/k", "other", "--what", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["other", "/keys"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--root=/k", "other", "--what", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["other", "/keys"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen", "--root=/k", "", "-x"], "code": 2, "said": "unrecognized arguments:  -x"}
 {"line": ["--ro", "--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["", "-3", "migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "-3", "migrate", "a'b"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "other"], "code": 2, "said": "unrecognized arguments: other"}
-{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["-3", "-x", ""], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["-3", "-x", ""], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b", "-x", "--what", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "-x", "--what", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "/keys", "-h", "--root"], "code": 0, "said": ""}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["-3", "-x"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["-3", "-x"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "-x", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["\u00e9", "migrate", "--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["--root=/k", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["migrate", "-x", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["\u00e9", "migrate", "--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["--root=/k", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root=/k", "-3", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["--root=/k", "-3", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--r=1", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "--r=1", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root", ""], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "-3", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "-3", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "-3", "", "/keys"], "code": 2, "said": "unrecognized arguments: -3  /keys"}
 {"line": ["--ro", "--ro", "keygen"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["\u00e9", "migrate", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["a'b", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["/keys", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["\u00e9", "migrate", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["a'b", "/keys", "-3"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["/keys", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["--r=1", "--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "\u00e9", "--root=/k"], "code": 2, "said": "unrecognized arguments: \u00e9"}
 {"line": ["keygen", "a'b", "/keys"], "code": 2, "said": "unrecognized arguments: a'b /keys"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "migrate", "other"], "code": 2, "said": "unrecognized arguments: migrate other"}
 {"line": ["--root", "--what", "-3"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["-3", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["other", "--r=1", "--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["-3", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["other", "--r=1", "--r=1", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "\u00e9"], "code": 2, "said": "unrecognized arguments: \u00e9"}
-{"line": ["--root", "\u00e9", "-3", "-h"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["--root", "\u00e9", "-3", "-h"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["keygen", "--ro", "/keys", "/keys"], "code": 2, "said": "unrecognized arguments: /keys"}
-{"line": ["\u00e9", "--root"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9", "--root"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "-h"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "-h"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--root", "--root", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
@@ -255,106 +255,106 @@
 {"line": ["keygen", "/keys", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "--ro", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "--ro", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "--root", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "--root", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--r=1", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["--ro", "a'b", "a'b", "migrate"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--r=1", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["--ro", "a'b", "a'b", "migrate"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
-{"line": ["-x", "/keys", "-h"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["-x", "/keys", "-h"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["--root=/k", "migrate", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["--root=/k", "migrate", "other"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["keygen", "other", "a'b", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--what", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-x", "/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["-x", "/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
-{"line": ["", "", "-3", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["--r=1", "--root=/k", "other", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["", "", "-3", "other"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["--r=1", "--root=/k", "other", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["-h", "-x", "-x"], "code": 0, "said": ""}
-{"line": ["other", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "other"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "other"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--root", "--root", "/keys", "keygen"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["--root=/k", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["/keys", "--what", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["/keys", "--root=/k", "--r=1"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["-3", "-3", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["--root=/k", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["/keys", "--what", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["/keys", "--root=/k", "--r=1"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["-3", "-3", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["keygen", "migrate"], "code": 2, "said": "unrecognized arguments: migrate"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "other", "--root=/k", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "other", "--root=/k", "a'b"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["migrate", "a'b", "a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other", "\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["/keys", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["migrate", "a'b", "a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other", "\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--ro", "--r=1", "-h", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "--r=1"], "code": -1, "said": "", "values": {"command": "keygen", "root": "1"}}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["", "--r=1", "", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["", "--r=1", "", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
 {"line": ["keygen", "-x"], "code": 2, "said": "unrecognized arguments: -x"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["-x", "-3", "-x", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-x", "-3", "-x", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-x", "a'b", "--root", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["-x", "a'b", "--root", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "-x", "keygen", "/keys"], "code": 2, "said": "unrecognized arguments: -x keygen /keys"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "migrate", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["migrate", "a'b", "--ro"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["migrate", "a'b", "--ro"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["-x"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "-h", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["", "other", "a'b", "migrate"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "-h", "keygen", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["", "other", "a'b", "migrate"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["-x"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--root", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other", "--root=/k", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["/keys", "--ro", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["migrate", "--root", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other", "--root=/k", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["/keys", "--ro", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "keygen", "keygen", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["\u00e9", "migrate", "-3", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9", "migrate", "-3", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["a'b", "migrate", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "migrate", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["/keys", "other", "\u00e9", "migrate"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["other", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["/keys", "other", "\u00e9", "migrate"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["--root", "\u00e9", "-h"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--r=1", "-3", "--r=1", "a'b"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--r=1", "-3", "--r=1", "a'b"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--root=/k", "--what", "--r=1", "-x"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro", "--what", "-x", "a'b"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--what"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["\u00e9", "-h", "\u00e9", "other"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["\u00e9", "-h", "\u00e9", "other"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-x", "keygen"], "code": 2, "said": "unrecognized arguments: -x"}
-{"line": ["-3", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["keygen", "other", "migrate", "--what"], "code": 2, "said": "unrecognized arguments: other migrate --what"}
 {"line": ["--r=1", "--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", "other"], "code": 2, "said": "unrecognized arguments: other"}
-{"line": ["a'b", "-3", "\u00e9", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["/keys", "-3", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["a'b", "-3", "\u00e9", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["/keys", "-3", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["-h", "keygen", "keygen"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
@@ -362,47 +362,47 @@
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root", "-h", "--root", "-x"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen", "a'b", "-x", "--r=1"], "code": 2, "said": "unrecognized arguments: a'b -x"}
-{"line": ["--what", "", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["--what", "", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["a'b", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["keygen", "other", "--ro", "\u00e9"], "code": 2, "said": "unrecognized arguments: other"}
-{"line": ["--what", "\u00e9", "/keys"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["--what", "\u00e9", "/keys"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["-h", "--ro", "migrate", "--ro"], "code": 0, "said": ""}
-{"line": ["/keys", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["migrate", "other", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["/keys", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["migrate", "other", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["keygen", "/keys"], "code": 2, "said": "unrecognized arguments: /keys"}
 {"line": ["keygen", "keygen"], "code": 2, "said": "unrecognized arguments: keygen"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--what", "\u00e9", "/keys", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["\u00e9", "-h", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["--what", "\u00e9", "/keys", "-h"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["\u00e9", "-h", "\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--root", "--what", "--ro", "--r=1"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["\u00e9", "--what"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--root", "--root=/k", "-x", ""], "code": 2, "said": "argument --root: expected one argument"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["-x", "--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "--root", "-x", "keygen"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["-h", "-x", "--r=1"], "code": 0, "said": ""}
 {"line": ["--root", "--r=1", "--root=/k"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["-3", "a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["\u00e9", "/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["-3", "a'b", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["\u00e9", "/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "a'b"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "a'b"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["-x", "-h"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["other", "keygen", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--r=1", "--what", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["other", "keygen", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--r=1", "--what", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "other", "other", "-3"], "code": 2, "said": "unrecognized arguments: other other -3"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--ro", "--root", "--what"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--root", "-h", "-3"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen", "", "other"], "code": 2, "said": "unrecognized arguments:  other"}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["other", "migrate"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["other", "migrate"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root", "", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["--root", "", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "a'b", "keygen", "/keys"], "code": 2, "said": "unrecognized arguments: a'b keygen /keys"}
 {"line": ["--what", "--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "a'b", "", "keygen"], "code": 0, "said": ""}
@@ -412,189 +412,189 @@
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["", "keygen"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "keygen"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "other", "--root", "-h"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "other", "--root", "-h"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["-x", "--root", "-x", "-h"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "-h"], "code": 0, "said": ""}
 {"line": ["-h", "--root"], "code": 0, "said": ""}
 {"line": ["--root", "other"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["-3", "\u00e9", "keygen", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["-3", "\u00e9", "keygen", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["a'b", "a'b", "", "other"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["", "--ro", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["a'b", "a'b", "", "other"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["", "--ro", "/keys"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["-x", "--r=1", "--r=1"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "/keys", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "/keys", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--r=1", "migrate", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["--r=1", "migrate", "--what"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "other", "--root=/k"], "code": 2, "said": "unrecognized arguments: other"}
-{"line": ["a'b", "--root=/k", "keygen", "-h"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "--root=/k", "keygen", "-h"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-h", "a'b", "keygen"], "code": 0, "said": ""}
-{"line": ["/keys", "a'b", ""], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "a'b", ""], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["--ro", "keygen", "keygen"], "code": -1, "said": "", "values": {"command": "keygen", "root": "keygen"}}
-{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--ro", "other"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "\u00e9", "--ro", "migrate"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["-x", "migrate", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other", "--ro", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "\u00e9", "--ro", "migrate"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["-x", "migrate", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other", "--ro", "-h"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root", "\u00e9", "keygen"], "code": -1, "said": "", "values": {"command": "keygen", "root": "\u00e9"}}
 {"line": ["--root", "keygen"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "-h", "--root", "--what"], "code": 0, "said": ""}
-{"line": ["other", "-x"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["migrate", "-3"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["-3", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["--what", "--what", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["other", "-x"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["migrate", "-3"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["-3", "/keys"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["--what", "--what", "/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["--r=1", "--ro"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["a'b", "--r=1"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "--r=1"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root", "migrate", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["--root", "migrate", ""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "-h", "keygen"], "code": 0, "said": ""}
-{"line": ["a'b", "other", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["a'b", "other", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["--root", "-h"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["-x", "--what"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "-h", "-h", "--root"], "code": 0, "said": ""}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--ro", "-h", "other", "--r=1"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "keygen", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["a'b", ""], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["other", "keygen", "-3"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["a'b", ""], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--root=/k", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--root=/k", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-x", "-x"], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["--what", "-x", "a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["--what", "-x", "a'b", "\u00e9"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h"], "code": 0, "said": ""}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-x", "migrate", "--root", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["-x", "migrate", "--root", "--root=/k"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["-h", "other", "--root"], "code": 0, "said": ""}
 {"line": ["--root", "--r=1", "/keys", "-x"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "--what", "-h", "-h"], "code": 0, "said": ""}
-{"line": ["-x", "other", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["-x", "other", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["--root=/k", "migrate", "--root"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["other", "-3", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["--root=/k", "migrate", "--root"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["other", "-3", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["-h"], "code": 0, "said": ""}
-{"line": ["other", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen", "-h", "--r=1"], "code": 0, "said": ""}
 {"line": ["--ro", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen", "--ro", "a'b", "--root"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["a'b", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["a'b", ""], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["a'b", "-3", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["--what", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["a'b", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["a'b", ""], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["a'b", "-3", "-3", "--what"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["--what", "-3", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--ro", "-h", "other"], "code": 2, "said": "argument --root: expected one argument"}
-{"line": ["/keys", "", "other", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["a'b", "keygen", "a'b", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
-{"line": ["--what", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["/keys", "", "other", "--what"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["a'b", "keygen", "a'b", "/keys"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
+{"line": ["--what", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "--root=/k", "other", "--what"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["a'b", "--root=/k", "\u00e9", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["-3", "--root=/k", "other", "--what"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["a'b", "--root=/k", "\u00e9", "a'b"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["-x"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["", "-h"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "-h"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["-x", "-h"], "code": 0, "said": ""}
-{"line": ["--what", "a'b", "a'b", "other"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["--what", "a'b", "a'b", "other"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["keygen", ""], "code": 2, "said": "unrecognized arguments: "}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["/keys"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
 {"line": ["keygen", "migrate", "-h"], "code": 0, "said": ""}
-{"line": ["-x", "--r=1", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["-x", "--r=1", "other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["keygen", ""], "code": 2, "said": "unrecognized arguments: "}
 {"line": ["-x", "--r=1", "keygen", "--r=1"], "code": 2, "said": "unrecognized arguments: -x"}
-{"line": ["other", "/keys"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--r=1", "a'b", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["other", "/keys"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--r=1", "a'b", "--root=/k"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": ["-x", "-h", "\u00e9"], "code": 0, "said": ""}
-{"line": ["-3", "--r=1"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "--r=1"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["-3", "keygen", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["-3", "keygen", "--ro"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--r=1", "--r=1", "keygen"], "code": -1, "said": "", "values": {"command": "keygen", "root": "1"}}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["--r=1", "\u00e9", "a'b"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["--r=1", "migrate", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["a'b", "migrate", "migrate", "--ro"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from keygen)"}
+{"line": ["other"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["--r=1", "\u00e9", "a'b"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["", "-x"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["--r=1", "migrate", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["a'b", "migrate", "migrate", "--ro"], "code": 2, "said": "argument command: invalid choice: \"a'b\" (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--r=1", "--root=/k", "-h"], "code": 0, "said": ""}
-{"line": ["other", "migrate", "--root", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["other", "", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "migrate", "--root", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["other", "", "\u00e9", "keygen"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
+{"line": ["\u00e9"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
 {"line": ["--root=/k"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["-h", "keygen", "keygen"], "code": 0, "said": ""}
-{"line": ["\u00e9", "-x"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["other", "", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
-{"line": ["--what", "migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["\u00e9", "--root"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["--what", "", "a'b", "--ro"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["\u00e9", "-x"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["other", "", "\u00e9"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": ["/keys", "keygen"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}
+{"line": ["--what", "migrate", "--r=1"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["\u00e9", "--root"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["--what", "", "a'b", "--ro"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": ["--r=1"], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["--root=/k", "keygen", "-h"], "code": 0, "said": ""}
 {"line": ["-x", "-h"], "code": 0, "said": ""}
 {"line": ["--ro", "keygen", "--root"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
+{"line": ["other", "", ""], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen", ""], "code": 2, "said": "unrecognized arguments: "}
 {"line": ["--r=1", "keygen", "/keys", "migrate"], "code": 2, "said": "unrecognized arguments: /keys migrate"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": ["keygen"], "code": -1, "said": "", "values": {"command": "keygen"}}
-{"line": ["", "--ro", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["", "--ro", "--root=/k"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["\u00e9", "--r=1"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from keygen)"}
-{"line": ["-3", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["migrate", "keygen", "--what", ""], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": ["\u00e9", "--r=1"], "code": 2, "said": "argument command: invalid choice: '\u00e9' (choose from 'keygen')"}
+{"line": ["-3", "keygen"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["migrate", "keygen", "--what", ""], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["", "keygen", "migrate"], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": ["keygen", "--ro", "a'b", "-x"], "code": 2, "said": "unrecognized arguments: -x"}
 {"line": ["-h", "--ro"], "code": 0, "said": ""}
-{"line": ["migrate", "--r=1", "-h", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
-{"line": ["-3", "keygen", "a'b"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
-{"line": ["--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from keygen)"}
+{"line": ["migrate", "--r=1", "-h", "keygen"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
+{"line": ["-3", "keygen", "a'b"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
+{"line": ["--root=/k", "-3"], "code": 2, "said": "argument command: invalid choice: '-3' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["other", "-h", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from keygen)"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
-{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from keygen)"}
+{"line": ["other", "-h", "--ro"], "code": 2, "said": "argument command: invalid choice: 'other' (choose from 'keygen')"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
+{"line": ["migrate"], "code": 2, "said": "argument command: invalid choice: 'migrate' (choose from 'keygen')"}
 {"line": ["--ro", "--root=/k", "--what"], "code": 2, "said": "argument --root: expected one argument"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from keygen)"}
+{"line": [""], "code": 2, "said": "argument command: invalid choice: '' (choose from 'keygen')"}
 {"line": [], "code": 2, "said": "the following arguments are required: command"}
-{"line": ["/keys", "a'b", "keygen", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from keygen)"}
+{"line": ["/keys", "a'b", "keygen", "other"], "code": 2, "said": "argument command: invalid choice: '/keys' (choose from 'keygen')"}

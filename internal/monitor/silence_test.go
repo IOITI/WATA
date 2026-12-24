@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/IOITI/wata/internal/postgres"
 )
 
 // A stream that brings nothing while positions are held is heard of once it has lasted a minute, once, and once again when
@@ -41,13 +39,16 @@ func TestASilentStreamIsSaidOnceAndSoIsItsEnd(t *testing.T) {
 	})
 }
 
-func TestAPositionWithoutARowAsksForNoCheckOfASilentStream(t *testing.T) {
+// A position whose row is closed is held no more, though the stream still lists it: nothing is to be checked for it.
+func TestAClosedPositionAsksForNoCheckOfASilentStream(t *testing.T) {
 	led(t, 1, `[]`, func(t *testing.T, d *desk) {
 		d.told(t.Context())
-		d.floor.ended["5001"] = true                                               // its row is closed, the stream still lists it
-		d.floor.adopted = []postgres.OpenPosition{{ID: "5999", Direction: "long"}} // and a row of one it does not list
+		d.floor.ended["5001"] = true
 		time.Sleep(2 * time.Minute)
-		d.locked(func() { d.m.watchStream(t.Context()) })
+		for range 7 {
+			d.locked(func() { d.m.watchStream(t.Context()) })
+			time.Sleep(5 * time.Second)
+		}
 		if d.m.silentSince != 0 || len(d.Told("said")) != 0 {
 			t.Error(d.Told("said"))
 		}

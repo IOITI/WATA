@@ -44,10 +44,18 @@ options:
 // Command does what the arguments ask, and gives the exit code: 0 once said, 1 when there is no token to say, 2 when it
 // is not asked as above.
 func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int {
-	// The configuration is read before the line: without one, even -h says why it cannot be read.
+	renew := false
+	line := parser
+	line.Options = []argparse.Option{
+		{Name: "--display", Set: func([]string) error { return nil }},
+		{Name: "--new", Set: func([]string) error { renew = true; return nil }},
+	}
+	if code, ends := line.Parse(arguments, out, wrong); ends {
+		return code
+	}
 	path := os.Getenv("WATA_CONFIG_PATH")
 	if path == "" {
-		fmt.Fprintln(wrong, "TypeError: stat: path should be string, bytes, os.PathLike or integer, not NoneType")
+		fmt.Fprintln(wrong, "WATA_CONFIG_PATH environment variable is not set")
 		return 1
 	}
 	c, err := program.LoadConfig(path, logging.OnTerminal(wrong, "%(message)s").Logger)
@@ -61,17 +69,6 @@ func Command(ctx context.Context, arguments []string, out, wrong io.Writer) int 
 		return 1
 	}
 	defer log.Close()
-	log.Info("WATA Web-server API is running")
-
-	renew := false
-	line := parser
-	line.Options = []argparse.Option{
-		{Name: "--display", Set: func([]string) error { return nil }},
-		{Name: "--new", Set: func([]string) error { renew = true; return nil }},
-	}
-	if code, ends := line.Parse(arguments, out, wrong); ends {
-		return code
-	}
 	if err := answer(ctx, c, log, renew, out); err != nil {
 		var none *noToken
 		if errors.As(err, &none) {

@@ -19,4 +19,3 @@
 {"name": "ENOTEMPTY", "kind": "OSError", "text": "[Errno N] Directory not empty"}
 {"name": "ENETUNREACH", "kind": "OSError", "text": "[Errno N] Network is unreachable"}
 {"name": "EHOSTUNREACH", "kind": "OSError", "text": "[Errno N] No route to host"}
-{"name": "EXDEV", "kind": "OSError", "text": "[Errno N] Cross-device link"}

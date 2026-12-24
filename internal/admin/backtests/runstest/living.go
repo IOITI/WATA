@@ -255,8 +255,15 @@ func (l *Living) tree() map[string]string {
 		if err != nil || entry.IsDir() {
 			return err
 		}
-		content, err := os.ReadFile(path)
 		name, _ := filepath.Rel(base, path)
+		if strings.Contains(name, "_signal_cache") { // told by its size: read here, it would be the one read last, on Linux
+			about, err := entry.Info()
+			if err == nil {
+				files[name] = fmt.Sprintf("%d bytes", about.Size())
+			}
+			return err
+		}
+		content, err := os.ReadFile(path)
 		files[name] = string(content)
 		return err
 	})

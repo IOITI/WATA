@@ -52,7 +52,7 @@ func TestTheEnvFileIsReadAndNothingOfItRun(t *testing.T) {
 }
 
 func TestWhatThePurgeAsksForBeforeItClearsAnything(t *testing.T) {
-	got := needed("simulation")
+	got := needed("simulation", over(nil))
 	want := []string{vault.TelegramBot, vault.WebhookToken, vault.InternalToken, "saxo.simulation.app"}
 	slices.Sort(got)
 	slices.Sort(want)

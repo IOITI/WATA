@@ -227,7 +227,8 @@ func TestASessionRunsAsPythonsDoes(t *testing.T) {
 		options := Options{
 			Command: command, Lean: c.Lean, Messages: c.Messages, Timeout: 20 * time.Second, Log: slog.New(slog.DiscardHandler),
 			Before: func(start time.Time, bars int, peak *float64) error {
-				if known := runtime.GOOS == "linux"; (peak != nil) != known || known && *peak <= 0 {
+				// Linux alone says it, of a runner that has not ended.
+				if known, first := runtime.GOOS == "linux", len(told) == 0; peak != nil && (!known || *peak <= 0) || peak == nil && known && first {
 					return fmt.Errorf("the most memory it held: %v", peak)
 				}
 				told = append(told, []any{start.Unix(), bars})

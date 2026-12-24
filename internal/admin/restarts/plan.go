@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/catalog"
+	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pause"
@@ -142,7 +143,7 @@ func (p *Plans) Start(services []string, forced bool, by string) (*pyjson.Object
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.stop != nil {
-		return nil, errors.New("A restart is already under way: one at a time")
+		return nil, refuse.NotPossiblef("A restart is already under way: one at a time")
 	}
 	begun := &plan{forced: forced, by: by, started: pytime.Now()}
 	for _, service := range wanted {

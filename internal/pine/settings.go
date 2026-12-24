@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -158,36 +157,11 @@ func isClock(text string) bool {
 	return errors.Join(hourErr, minuteErr) == nil && hour < 24 && minute < 60
 }
 
-// RestartMinute is a restart time, HH:MM in UTC, in minutes after midnight. It is read as Python reads it, by the places of
-// its characters alone: 2115 is 21:05, and 21:60 is 22:00. The configuration's is checked before; one typed by hand is not.
+// RestartMinute is a restart time, HH:MM in UTC, in minutes after midnight. The configuration's is checked as it is read; one
+// typed by hand is checked here.
 func RestartMinute(clock string) (int, error) {
-	characters := []rune(clock)
-	hours, err := integer(characters[:min(2, len(characters))])
-	if err != nil {
-		return 0, err
+	if !isClock(clock) {
+		return 0, fmt.Errorf("A restart time is a time of day, HH:MM (UTC), not %s", pytext.Repr(clock))
 	}
-	minutes, err := integer(characters[min(3, len(characters)):min(5, len(characters))])
-	if err != nil {
-		return 0, err
-	}
-	minute := hours*60 + minutes
-	if hour := pynum.FloorDivInt(int64(minute), 60); hour < 0 || hour > 23 {
-		return 0, fmt.Errorf("hour must be in 0..23, not %d", hour)
-	}
-	return minute, nil
-}
-
-// integer reads a few characters as Python's int() does: figures of any script, a sign before them, spaces around.
-func integer(characters []rune) (int, error) {
-	number, sign := strings.TrimSpace(string(characters)), 1
-	if rest, negative := strings.CutPrefix(number, "-"); negative {
-		number, sign = rest, -1
-	} else {
-		number = strings.TrimPrefix(number, "+")
-	}
-	if !isFigures(number) {
-		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", pytext.Repr(string(characters)))
-	}
-	value, err := strconv.Atoi(figures(number))
-	return sign * value, err
+	return 60*(10*int(clock[0]-'0')+int(clock[1]-'0')) + 10*int(clock[3]-'0') + int(clock[4]-'0'), nil
 }

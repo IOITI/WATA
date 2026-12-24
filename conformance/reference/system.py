@@ -11,7 +11,7 @@ PACKAGE = "internal/pytext"
 # Those whose words are the same in Linux's C library and in macOS's. The numbers are not, nor asked.
 NAMED = (
     "ENOENT", "EEXIST", "EISDIR", "ENOTDIR", "EACCES", "EPERM", "EAGAIN", "EINTR", "ECHILD", "ESRCH", "EPIPE", "ECONNREFUSED",
-    "ECONNRESET", "EINVAL", "EIO", "EMFILE", "ENOSPC", "EROFS", "ENOTEMPTY", "ENETUNREACH", "EHOSTUNREACH", "EXDEV",
+    "ECONNRESET", "EINVAL", "EIO", "EMFILE", "ENOSPC", "EROFS", "ENOTEMPTY", "ENETUNREACH", "EHOSTUNREACH",
 )
 
 DOES = {

@@ -194,7 +194,7 @@ func ReleaseNow(status *pyjson.Object, held map[string]string, waiting, applying
 			if entry == nil {
 				entry = &pyjson.Object{}
 			}
-			var why any = entry.Get("held")
+			why := entry.Get("held")
 			if held[name] != "" {
 				why = held[name]
 			}

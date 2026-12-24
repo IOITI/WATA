@@ -1,6 +1,7 @@
 package releases
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"os"
@@ -131,12 +132,13 @@ func TestWhatTheConsoleMakesOfAStatus(t *testing.T) {
 			return reference.Different("what waits by "+c.Status, written(made), c.Made)
 		}
 
-		config, err := r.config()
-		var messages []string
-		if err == nil {
-			messages, err = r.news(r.Status(), config)
+		messages := []string{}
+		r.Publish = func(string, *pyjson.Object) {}
+		r.Notify = func(_ context.Context, text string) error { messages = append(messages, text); return nil }
+		if err := r.look(t.Context()); err != nil {
+			return err
 		}
-		if got := written(answer(messages, err)); got != c.News {
+		if got := written(answer(messages, nil)); got != c.News {
 			return reference.Different("the news of "+c.Status, got, c.News)
 		}
 		after, err := os.ReadFile(filepath.Join(folder, "announced.json"))

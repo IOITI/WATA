@@ -90,6 +90,16 @@ type Tested struct {
 	Seconds     *float64 // that it took
 }
 
+const mostWarnings = 10 // of those the runs were ended with
+
+// Warn keeps what a run was ended with, once however many of the runs say it.
+func (t *Tested) Warn(message any) {
+	told := slices.ContainsFunc(t.Warnings, func(one any) bool { return pyjson.Equal(one, message) })
+	if pyjson.Truthy(message) && !told && len(t.Warnings) < mostWarnings {
+		t.Warnings = append(t.Warnings, message)
+	}
+}
+
 // Object is the test as a report keeps it.
 func (t *Tested) Object() *pyjson.Object {
 	days := list(t.Days, func(d Run) any {

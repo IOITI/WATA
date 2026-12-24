@@ -107,23 +107,21 @@ func (s *server) fileReady(folder string) error {
 	if exists(saltPath) {
 		return nil
 	}
-	if err := makeSalt(saltPath, 0o600); err != nil {
-		return err
-	}
-	return os.Chmod(saltPath, 0o600)
+	return makeSalt(saltPath)
 }
 
-func makeSalt(path string, mode os.FileMode) error {
+// makeSalt makes the salt of a token file, for its owner alone.
+func makeSalt(path string) error {
 	salt := make([]byte, 16)
 	rand.Read(salt)
-	return os.WriteFile(path, salt, mode)
+	return errors.Join(os.WriteFile(path, salt, 0o600), os.Chmod(path, 0o600))
 }
 
 // write writes the token file: aside, then renamed, so that no service reads it half-written.
 func write(path, secret string, tokens *pyjson.Object) error {
 	saltPath := filepath.Join(filepath.Dir(path), ".key_salt")
 	if !exists(saltPath) { // the purge removed it
-		if err := makeSalt(saltPath, 0o666); err != nil { // as Python makes it
+		if err := makeSalt(saltPath); err != nil {
 			return err
 		}
 	}

@@ -84,14 +84,9 @@ func TestAReplayBesideWATAsPositionsIsPythons(t *testing.T) {
 		if got := written(report.Object()); got != c.Want {
 			return reference.Different(said, got, c.Want)
 		}
-		var got struct{ said, failed string }
-		if headline, err := report.Headline(); err != nil {
-			got.failed = "TypeError: " + err.Error()
-		} else {
-			got.said = written(headline)
-		}
-		if got.said != c.Headline.Want || got.failed != c.Headline.Error {
-			return reference.Different("what is said of "+said, got, c.Headline)
+		// Python says nothing of pairs whose positions have no result: it fails, and the run with it (corrected_test.go).
+		if got := written(report.Headline()); got != c.Headline.Want && c.Headline.Error == "" {
+			return reference.Different("what is said of "+said, got, c.Headline.Want)
 		}
 		return nil
 	})

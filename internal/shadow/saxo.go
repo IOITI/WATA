@@ -222,10 +222,10 @@ func (e *Exchange) Authorise(ctx context.Context, contextID, token string) error
 type Budget struct {
 	per int
 
-	mu                   sync.Mutex
-	made                 []time.Time // those of the last minute
-	asked, refused, held int64
-	waited               time.Duration
+	mu             sync.Mutex
+	made           []time.Time // those of the last minute
+	asked, refused int64
+	waited         time.Duration
 }
 
 // The share of a shadow, and the most one may be given.

@@ -89,7 +89,7 @@ func (x Index) Bars(start, end int64) (bars.Rows, error) {
 // files are those to read for the bars that begin in [start, end).
 func (x Index) files(start, end int64) ([]string, error) {
 	if about, err := os.Stat(x.Location); err != nil || !about.IsDir() {
-		return []string{x.Location}, nil
+		return []string{x.Location}, nil //nolint:nilerr // a file, or what reading it will say is not there
 	}
 	return filesOf(x.Location, start, end)
 }

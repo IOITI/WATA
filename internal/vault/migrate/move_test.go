@@ -36,7 +36,7 @@ func TestEachCredentialIsMovedOnceAndThePurgeWaitsForThemAll(t *testing.T) {
 		Environment: func(name string) string { return map[string]string{"WATA_HEARTBEAT_URL": "http://not-https/x"}[name] },
 	}
 	before, _ := os.ReadFile(s.config.Path)
-	if err := s.purge(ctx, db); err == nil || !strings.Contains(said.String(), "not in PostgreSQL yet") {
+	if err := s.purge(ctx, db, former); err == nil || !strings.Contains(said.String(), "not in PostgreSQL yet") {
 		t.Fatal("purged before anything was moved:", err, said)
 	}
 	if after, _ := os.ReadFile(s.config.Path); string(after) != string(before) || !exists(tokenFile) {
@@ -89,7 +89,7 @@ func TestEachCredentialIsMovedOnceAndThePurgeWaitsForThemAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	said.Reset()
-	err = s.purge(ctx, db)
+	err = s.purge(ctx, db, former)
 	if after, _ := os.ReadFile(s.config.Path); err == nil || !strings.Contains(said.String(), "would be refused") || string(after) != string(refused) {
 		t.Error("a file nobody takes was purged:", err, said)
 	}

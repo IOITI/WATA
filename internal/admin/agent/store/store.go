@@ -55,8 +55,8 @@ var (
 	ErrUnknown = errors.New("no such conversation")
 
 	// The patterns end as Python's "$" does: before a last line break too.
-	conversationID = regexp.MustCompile(`^\d{8}-\d{6}-[0-9a-f]{6}\n?$`)
-	fileID         = regexp.MustCompile(`^f[0-9a-f]{10}\n?$`)
+	conversationID = regexp.MustCompile(`^\d{8}-\d{6}-[0-9a-f]{6}$`)
+	fileID         = regexp.MustCompile(`^f[0-9a-f]{10}$`)
 
 	line  = pyjson.Style{Compact: true, Unicode: true}
 	whole = pyjson.Style{Indent: 1, Unicode: true}

@@ -182,8 +182,7 @@ func (f *Field) checked(value any) (any, error) {
 		}
 		return value, nil
 	case Time:
-		// Python's $ also stands before a line break that ends the text.
-		if text, is := value.(string); !is || !timeOfDay.MatchString(strings.TrimSuffix(text, "\n")) {
+		if text, is := value.(string); !is || !timeOfDay.MatchString(text) {
 			return nil, fmt.Errorf("'%s' is a time of day, HH:MM", f.Label)
 		}
 		return value, nil
