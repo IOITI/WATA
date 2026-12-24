@@ -52,6 +52,11 @@ type Place struct {
 
 // Print answers as the command does, in JSON on out or, when it is refused, on wrong, and gives its exit code.
 func (a Asked) Print(ctx context.Context, find func() (*Place, error), out, wrong io.Writer) int {
+	return a.print(ctx, find, a.Replay, out, wrong)
+}
+
+// print is Print for whatever answers what is asked.
+func (a Asked) print(ctx context.Context, find func() (*Place, error), answer func(context.Context, *Place) (*pyjson.Object, error), out, wrong io.Writer) int {
 	for _, mapping := range a.Map {
 		_, action, is := cutLast(mapping, "=")
 		if !is || !slices.Contains(pine.Actions, pine.Action(pytext.Strip(action))) {
@@ -66,7 +71,7 @@ func (a Asked) Print(ctx context.Context, find func() (*Place, error), out, wron
 	place, err := find()
 	var found *pyjson.Object
 	if err == nil {
-		found, err = a.Replay(ctx, place)
+		found, err = answer(ctx, place)
 	}
 	if err != nil {
 		fmt.Fprintf(wrong, "%s\n", pyjson.MustMarshal(pyjson.Obj("error", err.Error()), pyjson.Style{}))
@@ -79,34 +84,51 @@ func (a Asked) Print(ctx context.Context, find func() (*Place, error), out, wron
 	return 0
 }
 
+// ready is what is asked, found and checked: all it takes to run it.
+type ready struct {
+	rules       *pine.Rules
+	program     *pine.Program
+	prices      *history.Assets // to be closed
+	historyDays int
+	restartTime string // HH:MM in UTC
+	restart     int    // the minute of the day it is
+	command     []string
+}
+
+// prepare finds the rule, or makes one of the script, and gives the runner a heap of so many megabytes.
+func (a Asked) prepare(place *Place, heap int) (*ready, error) {
+	r := &ready{rules: pine.NewRules(place.Scripts)}
+	rule, err := a.rule(r.rules, place.Scripts)
+	if err != nil {
+		return nil, err
+	}
+	if r.program, err = r.rules.Program(rule); err != nil {
+		return nil, err
+	}
+	r.historyDays = *cmp.Or(a.HistoryDays, rule.HistoryDays, &place.Engine.HistoryDays)
+	r.restartTime = *cmp.Or(a.RestartTime, &place.Engine.RestartTime)
+	if r.prices, err = place.Prices(rule.Asset.Provider); err != nil {
+		return nil, err
+	}
+	if r.restart, err = pine.RestartMinute(r.restartTime); err == nil {
+		r.command, err = Command(place.Node, place.Runner, heap)
+	}
+	if err != nil {
+		r.prices.Close()
+		return nil, err
+	}
+	return r, nil
+}
+
 // Replay says what the rule, or the script, would have raised on the days asked. A script that fails on its bars is an
 // answer too, which says where.
 func (a Asked) Replay(ctx context.Context, place *Place) (*pyjson.Object, error) {
-	rules := pine.NewRules(place.Scripts)
-	rule, err := a.rule(rules, place.Scripts)
+	r, err := a.prepare(place, Heap)
 	if err != nil {
 		return nil, err
 	}
-	program, err := rules.Program(rule)
-	if err != nil {
-		return nil, err
-	}
-	historyDays := *cmp.Or(a.HistoryDays, rule.HistoryDays, &place.Engine.HistoryDays)
-	restartTime := *cmp.Or(a.RestartTime, &place.Engine.RestartTime)
-	prices, err := place.Prices(rule.Asset.Provider)
-	if err != nil {
-		return nil, err
-	}
-	defer prices.Close()
-	restart, err := pine.RestartMinute(restartTime)
-	if err != nil {
-		return nil, err
-	}
-	command, err := Command(place.Node, place.Runner, Heap)
-	if err != nil {
-		return nil, err
-	}
-	session, err := New(program, prices, Options{Command: command, HistoryDays: historyDays, Messages: a.Messages, Log: place.Log})
+	defer r.prices.Close()
+	session, err := New(r.program, r.prices, Options{Command: r.command, HistoryDays: r.historyDays, Messages: a.Messages, Log: place.Log})
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +140,7 @@ func (a Asked) Replay(ctx context.Context, place *Place) (*pyjson.Object, error)
 	midnight := func(day pytime.Date) int64 { return day.At(0, 0, 0, time.UTC).Unix() }
 	within := Span{midnight(a.First), midnight(cmp.Or(a.Last, a.First).Add(1))}
 	days, alerts, warnings, signals := []any{}, []any{}, []string{}, 0
-	for _, span := range EngineDays(within, restart) {
+	for _, span := range EngineDays(within, r.restart) {
 		day, err := session.Run(ctx, span, &within)
 		if failed := (*runner.Failed)(nil); errors.As(err, &failed) {
 			return pyjson.Obj("error", failed.Error(), "where", failed.Said), nil
@@ -145,6 +167,7 @@ func (a Asked) Replay(ctx context.Context, place *Place) (*pyjson.Object, error)
 		}
 	}
 
+	rule := r.program.Rule
 	libraries := make([]any, len(rule.Libraries))
 	for i, pin := range rule.Libraries {
 		libraries[i] = pyjson.Obj("name", pin.Name, "version", pin.Version)
@@ -154,7 +177,7 @@ func (a Asked) Replay(ctx context.Context, place *Place) (*pyjson.Object, error)
 			"id", rule.ID, "name", rule.Name, "asset", rule.Asset.String(), "side", string(rule.Side), "bars", rule.Bars.Label(),
 			"indice", rule.Indice, "script", pyjson.Obj("id", rule.Script.ID, "version", rule.Script.Version), "libraries", libraries,
 		),
-		"engine", pyjson.Obj("history_days", historyDays, "restart_time", restartTime, "runner", session.Versions().Object()),
+		"engine", pyjson.Obj("history_days", r.historyDays, "restart_time", r.restartTime, "runner", session.Versions().Object()),
 		"days", days, "warnings", warnings, "alerts", alerts, "signals", signals,
 	), nil
 }
