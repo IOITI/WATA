@@ -420,7 +420,9 @@ def test_what_it_says_of_itself(monitoring, led):
         assert (shown["position_id"], shown["bid"], shown["performance_percent"]) == (held, 5.0, -0.4)
         monitoring.service.says("Exits judged on US100")
         monitoring.index(24000)
-        [beat] = until(lambda: monitoring.place.sql("SELECT * FROM service_heartbeat WHERE service = $1 AND figures->>'positions_listed' = '1'", ROLE), 30)
+        # The first beat may have been written before the quote came.
+        [beat] = until(lambda: monitoring.place.sql("SELECT * FROM service_heartbeat WHERE service = $1 AND figures->>'positions_listed' = '1' "
+                                                    "AND figures->'index_between_quotes'->>'received' = '1'", ROLE), 30)
         figures = json.loads(beat["figures"])
         [ping] = until(lambda: watcher.asked, 70)
         [check] = until(lambda: monitoring.place.sql("SELECT * FROM credential_check WHERE name = 'heartbeat.url'"))
