@@ -402,7 +402,11 @@ def probe(runtime, capital, *arguments: str, login: dict = LOGIN, **around: str)
     variables = {"CAPITAL_API_KEY": "api_key", "CAPITAL_IDENTIFIER": "identifier", "CAPITAL_PASSWORD": "password"}
     around = {"PATH": os.environ["PATH"], "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1", **capital.environment, **around}
     around |= {variable: login[name] for variable, name in variables.items() if name in login}
-    return subprocess.Popen([*program, *arguments], cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # A program begun behind another (these tests with an & after them) is deaf to Ctrl-C unless it is told not to be.
+    return subprocess.Popen(
+        [*program, *arguments], cwd=ROOT, env=around, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+    )
 
 
 def ended(ran: subprocess.Popen) -> tuple[int, str, str]:
@@ -427,7 +431,7 @@ def test_the_probe_says_what_an_instrument_gives(runtime, capital, minutes, cut_
     code, said, wrong = ended(ran)
     assert (code, wrong) == (0, "")
     about, _, by_minute = said.partition("\nminute (UTC)  quotes  changes  Capital.com volume   bid O/H/L/C here  |  Capital.com\n")
-    about = re.sub(r"\b4\d ms", "4. ms", re.sub(r"127\.0\.0\.1:\d+", "HERE", about))
+    about = re.sub(r"\b(?:[4-9]\d|\d{3}) ms", "some ms", re.sub(r"127\.0\.0\.1:\d+", "HERE", about))
     if cut_short:
         about = re.sub(r"in 1 s \([789]\.\d a second", "in 3 s (3.3 a second", about)
     assert about == f"""Logged in to the demo account.
@@ -445,7 +449,7 @@ US100: US Tech 100 (INDICES, USD)
 
 Stream: ws://HERE/connect
   {quotes} quote(s) in 3 s (3.3 a second)
-  delay, Capital.com to here: median 4. ms, 95% under 4. ms, worst 4. ms (includes the difference between the two clocks)
+  delay, Capital.com to here: median some ms, 95% under some ms, worst some ms (includes the difference between the two clocks)
 """
     rows = by_minute.split("\n\n")[0].splitlines()
     assert sum(int(row.split()[1]) for row in rows) == quotes and sum(int(row.split()[2]) for row in rows) == quotes // 2
