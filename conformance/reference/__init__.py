@@ -7,6 +7,7 @@ the Go tests read (``internal/reference``). A float is written as ``float.hex()`
 
     python -m conformance.reference write [name...]    the answers the repository keeps
     python -m conformance.reference check              made again, and compared with those kept
+    python -m conformance.reference build              what the Go programs hold of them, written again (BUILT)
     python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
                                                        many more of them, for one run of the Go tests:
                                                        WATA_REFERENCE=/tmp/answers go test ./internal/...
@@ -149,6 +150,25 @@ def write(path: str, lines: list[str]) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="ascii") as out:
         out.write("".join(f"{text}\n" for text in lines))
+
+
+# What the Go programs hold of Python's, each a file beside the code that reads it: the question whose answer it is, and
+# which part of it. A test of that package holds the two to the same.
+BUILT = {
+    "internal/admin/toolbox/tools.json": ("listed", "json"),
+    "internal/admin/agent/tools/definitions.json": ("pieces", "json"),
+    "internal/admin/endpoint/tools/offer.json": ("offer", "offer"),
+}
+
+
+def build() -> None:
+    """Writes those files again from the answers kept."""
+    for path, (name, part) in BUILT.items():
+        path = os.path.join(ROOT, path)
+        with open(os.path.join(os.path.dirname(path), "testdata", "python", f"{name}.jsonl"), encoding="ascii") as kept:
+            said = json.loads(json.loads(kept.readline())[part])
+        with open(path, "w", encoding="utf-8") as out:
+            out.write(json.dumps(said, ensure_ascii=False, indent=1) + "\n")
 
 
 def difference(name: str, path: str, lines: list[str]) -> str:

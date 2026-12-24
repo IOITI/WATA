@@ -3,17 +3,20 @@ import os
 import sys
 
 from conformance.here import stay_here
-from conformance.reference import SEED, difference, is_the_reference, lines_of, load, write
+from conformance.reference import SEED, build, difference, is_the_reference, lines_of, load, write
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m conformance.reference", description="Python's answers, for the Go tests.")
-    parser.add_argument("action", choices=("write", "check", "list"))
+    parser.add_argument("action", choices=("write", "check", "list", "build"))
     parser.add_argument("names", nargs="*", help="round, internal/pynum... (all of them by default)")
     parser.add_argument("--to", help="a folder, instead of the packages' test data")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--scale", type=float, default=1.0, help="how many times more questions")
     arguments = parser.parse_args(argv)
+    if arguments.action == "build":
+        build()
+        return 0
 
     subjects = [
         subject for subject in load()

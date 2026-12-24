@@ -109,8 +109,12 @@ watashadow down                                 # before the next install, whose
 - JSON is read as UTF-8 alone, where Python also guesses UTF-16; a date read by a format, with the figures 0 to 9 alone,
   where Python takes those of every script; and an offset from UTC, to the second, where Python keeps its millionths.
 
+- Two notices that Python logs when a table's old rows could not be removed, and its DEBUG lines about each look at the
+  positions and each message of the queue, are not written.
+
 What Python crashes on, Go says in words of its own, or goes on from: a file kept that is no object, a row without a price, a
-request that lacks a part. No line of a Go log is followed by a traceback. Service by service:
+request that lacks a part. A fault nobody foresaw costs its turn, as an exception does in Python's loops: the loop goes on, and
+the log says it with where it happened (`internal/fault`). No other line of a Go log is followed by a stack. Service by service:
 
 - **Web server.** 400 for a request without `Host` or with a bad `%`; no `server` header; none of FastAPI's own pages
   (`/docs`, `/redoc`, `/openapi.json`).
@@ -175,7 +179,29 @@ They were there before the port and are the operator's to decide on, not the por
 - a balance read just before a sale can be kept after it, until the next reading (30 s);
 - a sale waiting for its turn when the position monitor is told to stop may still leave.
 
+What can cost money, found by the review of what trades, the most likely first. None of them is the Go's own:
+- **a close that finds Saxo's positions unreadable is lost**: a close signal, the sale before an entry or the one after a
+  refused entry is said to have failed, and nobody tries it again (`src/trade/async_services.py:2581`). The position stays until
+  its stop, the next signal or the day's close. To hand it over to the position monitor would be enough;
+- **a purchase that Saxo made without its answer arriving is never managed**: kept as `no_answer`, without an order's number, it
+  is not found again when the position is seen, which is then "not bought by WATA" and left alone
+  (`src/database/postgres.py:1175`, `src/trade/async_services.py:2525`): no stop, no sale at the day's close until the operator
+  acts, who is told of both. The same when the database is lost between the order and its row;
+- **a token that Saxo refuses before its hour is kept** until two minutes before its end (`src/saxo_authen/__init__.py:454`):
+  up to 18 minutes without an order, even once someone has logged in again;
+- **RabbitMQ that is short of memory or of disk holds the trader**: it takes no message and answers nothing, and a message
+  has no time limit (`src/mq_telegram/async_tools.py:57`). The trader, saying its trade, then handles no other signal, a close
+  included, until RabbitMQ is itself again; the position monitor's looks by REST wait the same way;
+- **a position sold by a look by REST is sold again 20 s later while the stream stays silent**, since the stream's last list
+  still holds it. Saxo refuses that order, unless the trader bought the same turbo again meanwhile;
+- a trader that ends between Saxo's acceptance and the position's row, and is back within 10 s of the signal, buys a second time
+  (`src/trader/__init__.py:713`); the Go starts sooner, which makes it likelier.
+
 Faults of the Python found while it was read, copied too. A fix goes in both languages, once the operator wants it:
+- the body of the console's sign-in, which anyone may send, is read whatever its size (`src/admin/routers/session.py:50`);
+- a request to the AI agent that failed and is tried again counts what it had cost twice in its conversation
+  (`src/admin/agent/loop.py:137`, `service.py:334`): a research task may end for its budget with money left. The month's budget is
+  right;
 - a signal whose confidence is not a number is stored by the web server, and each poll then fails until a newer signal; a
   signal dated 30 February is a failure, not a refusal;
 - the control service answers a failure when Docker cannot be reached, two restarts asked at one moment both go, and one

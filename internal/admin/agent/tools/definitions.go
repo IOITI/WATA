@@ -1,9 +1,7 @@
 package tools
 
 import (
-	"bytes"
 	_ "embed" // the definitions are a file
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,11 +9,11 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// The agent's own definitions, taken from the Python as they are (conformance/reference/agenttools.py): never written
-// again by hand, since they hash into each conversation.
+// The agent's own definitions, taken from the Python as they are (python -m conformance.reference build, held to it by a
+// test): never written by hand, since they hash into each conversation.
 //
-//go:embed testdata/python/pieces.jsonl
-var pieces []byte
+//go:embed definitions.json
+var definitions []byte
 
 // kit is what the definitions are made of.
 type kit struct {
@@ -27,13 +25,7 @@ type kit struct {
 }
 
 func readKit() (*kit, error) {
-	var kept struct {
-		JSON string `json:"json"`
-	}
-	if err := json.Unmarshal(bytes.TrimSpace(pieces), &kept); err != nil {
-		return nil, err
-	}
-	read, err := pyjson.UnmarshalString(kept.JSON)
+	read, err := pyjson.Unmarshal(definitions)
 	if err != nil {
 		return nil, err
 	}

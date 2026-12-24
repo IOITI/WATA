@@ -11,6 +11,25 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
+func TestTheDefinitionsBuiltInAreThePythons(t *testing.T) {
+	reference.Each(t, "pieces", func(c struct {
+		JSON string `json:"json"`
+	}) error {
+		want, err := pyjson.UnmarshalString(c.JSON)
+		if err != nil {
+			return err
+		}
+		got, err := pyjson.Unmarshal(definitions)
+		if err != nil {
+			return err
+		}
+		if string(pyjson.MustMarshal(got, pyjson.Style{})) != string(pyjson.MustMarshal(want, pyjson.Style{})) {
+			return reference.Different("the definitions (python -m conformance.reference build)", "others", "today's")
+		}
+		return nil
+	})
+}
+
 func TestTheListIsPythonsByteForByte(t *testing.T) {
 	reference.Each(t, "definitions", func(c struct {
 		State  json.RawMessage `json:"state"`

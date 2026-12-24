@@ -26,7 +26,7 @@ func TestTheOfferIsThePythons(t *testing.T) {
 		}
 		written := func(v any) string { return string(pyjson.MustMarshal(v, pyjson.Style{Compact: true, Unicode: true})) }
 		if written(got) != written(want) {
-			return reference.Different("the offer (make offer.json again)", "another", "today's")
+			return reference.Different("the offer (python -m conformance.reference build)", "another", "today's")
 		}
 		listed := written(Offer().List())
 		if wanted, err := pyjson.UnmarshalString(c.Tools); err != nil {
