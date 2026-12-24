@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/history/fetch"
@@ -585,7 +586,7 @@ func (d *Downloads) marketOpen(now float64) bool {
 	if err != nil {
 		return true
 	}
-	return MarketOpen(config, time.UnixMicro(int64(now*1e6)))
+	return hours.MarketOpen(config, time.UnixMicro(int64(now*1e6)))
 }
 
 // missing are the days of the last so many that are not whole yet, oldest first. Today is left to tomorrow.
@@ -694,7 +695,7 @@ func (d *Downloads) afterFetch(state string, report *pyjson.Object, label string
 	keeper := d.object("keeper.json")
 	var days []any
 	if report != nil {
-		days, _ = report.Get("days").([]any)
+		days = report.List("days")
 	}
 	settled := &pyjson.Object{}
 	if kept, is := keeper.Get("settled").(*pyjson.Object); is {

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/IOITI/wata/internal/admin/daykind"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -274,7 +275,7 @@ func (s *Service) KindsBetween(ctx context.Context, first, last pytime.Date) (*p
 	if len(typed) == 0 {
 		return nil, nil
 	}
-	spans, err := s.spans(first.Add(-1), last.Add(1), found.windows, tradingTimezone(config))
+	spans, err := s.spans(first.Add(-1), last.Add(1), found.windows, hours.Timezone(config))
 	if err != nil {
 		return nil, err
 	}

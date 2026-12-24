@@ -110,8 +110,8 @@ func DayBlocks(days, trades []*pyjson.Object) [][]float64 {
 // per trade, with the drag of compounding (spread squared over 200, the reference's spread) added back, so that it
 // compares with an arithmetic mean. False without a repetition that traded.
 func randomMean(baseline *pyjson.Object, spread float64) (float64, bool) {
-	totals, _ := baseline.Get("totals").([]any)
-	trades, _ := baseline.Get("trades").([]any)
+	totals := baseline.List("totals")
+	trades := baseline.List("trades")
 	var means []float64
 	for i := range min(len(totals), len(trades)) {
 		total, has := pyjson.Real(totals[i])

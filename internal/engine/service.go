@@ -177,6 +177,9 @@ func internalToken(ctx context.Context, credentials *vault.Reader) (string, erro
 // over says that the service ends, and what it could not start without: in the log, and to the operator once there is a way
 // to.
 func over(ctx context.Context, log *slog.Logger, operator *telegram.Sender, err error) error {
+	if ctx.Err() != nil {
+		err = nil // asked to stop, whatever that cut short: Python says nothing of a stop while it starts
+	}
 	if err != nil {
 		log.Log(ctx, logging.LevelCritical, "Unhandled startup error: "+err.Error())
 	}

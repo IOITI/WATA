@@ -145,7 +145,7 @@ func Redirect(c *config.Config, variable func(name string) string) string {
 	if set := pytext.Strip(variable("SAXO_REDIRECT_URL")); set != "" {
 		return set
 	}
-	redirects, _ := c.Section("authentication.saxo.app_config_object").Get("RedirectUrls").([]any)
+	redirects := c.Section("authentication.saxo.app_config_object").List("RedirectUrls")
 	if len(redirects) == 0 || redirects[0] == nil {
 		return ""
 	}

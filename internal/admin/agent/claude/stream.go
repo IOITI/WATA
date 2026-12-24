@@ -132,7 +132,7 @@ func (a *answer) add(event *pyjson.Object) (*pyjson.Object, error) {
 		if block == nil {
 			return nil, &namedError{"AttributeError", nil}
 		}
-		content, _ := a.message.Get("content").([]any)
+		content := a.message.List("content")
 		a.message.Set("content", append(content, block))
 		if block.Get("type") == "fallback" {
 			a.message.Set("model", within(block, "to").Get("model"))
@@ -148,7 +148,7 @@ func (a *answer) add(event *pyjson.Object) (*pyjson.Object, error) {
 }
 
 func (a *answer) delta(event *pyjson.Object) (*pyjson.Object, error) {
-	content, _ := a.message.Get("content").([]any)
+	content := a.message.List("content")
 	index, whole := pyjson.Whole(event.Get("index"))
 	if !whole || index < 0 || index >= int64(len(content)) {
 		return nil, &namedError{"IndexError", errors.New("list index out of range")}
@@ -183,7 +183,7 @@ func (a *answer) delta(event *pyjson.Object) (*pyjson.Object, error) {
 		told = pyjson.Obj("kind", "input", "index", event.Get("index"), "length", pytext.Len(piece))
 	case "citations_delta":
 		if of == "text" {
-			citations, _ := block.Get("citations").([]any)
+			citations := block.List("citations")
 			block.Set("citations", append(citations, delta.Get("citation")))
 		}
 	case "thinking_delta":

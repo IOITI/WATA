@@ -191,6 +191,7 @@ class Watadeploy:
         driver = os.path.join(ROOT, "conformance", "drivers", "watadeploy.py")
         around = {"PATH": os.environ["PATH"], "TZ": "UTC", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",
                   "PYTHONPATH": os.pathsep.join((ROOT, os.path.join(ROOT, "src")))}
+        signal.signal(signal.SIGHUP, signal.SIG_DFL)  # nohup leaves it ignored, by all that is started from here
         self._python = subprocess.Popen(held_here([sys.executable, "-W", "ignore", driver]), stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, text=True, env=around, start_new_session=True)
 

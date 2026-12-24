@@ -155,6 +155,9 @@ func (s Server) Publisher(queue Queue) *Publisher {
 
 // Publish puts a message in the queue: nil once RabbitMQ has it. ctx says how long that may take.
 func (p *Publisher) Publish(ctx context.Context, message []byte) error {
+	if err := ctx.Err(); err != nil { // a select picks any of what is ready: the message would leave one time in two
+		return err
+	}
 	select {
 	case p.turn <- struct{}{}:
 	case <-ctx.Done():

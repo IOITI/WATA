@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/daykind"
 	"github.com/IOITI/wata/internal/admin/dayresults"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -297,7 +298,7 @@ func (s *Service) Overview(ctx context.Context, q Asked) (*pyjson.Object, error)
 		listed = append(listed, liveRules...)
 	}
 	listed = append(listed, taken...)
-	t := trading{found.windows, found.digest(), tradingTimezone(config)}
+	t := trading{found.windows, found.digest(), hours.Timezone(config)}
 	results, err := s.resultsBy(ctx, listed, t, false)
 	if err != nil {
 		return nil, err

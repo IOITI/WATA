@@ -384,7 +384,7 @@ func readPin(object *pyjson.Object) Pin {
 // each goes through the objects of a list.
 func each(object *pyjson.Object, key string) iter.Seq[*pyjson.Object] {
 	return func(yield func(*pyjson.Object) bool) {
-		list, _ := object.Get(key).([]any)
+		list := object.List(key)
 		for _, one := range list {
 			if found, is := one.(*pyjson.Object); is && !yield(found) {
 				return

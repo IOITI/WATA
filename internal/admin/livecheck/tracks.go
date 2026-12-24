@@ -290,7 +290,7 @@ func simulatedTrade(trade *pyjson.Object, key string) *Trade {
 		text, _ := reason.(string)
 		group = trades.ExitGroup(text)
 	}
-	flags, _ := trade.Get("flags").([]any)
+	flags := trade.List("flags")
 	return &Trade{
 		Key: key, ID: trade.Get("id"), Direction: trade.Get("direction"), UIC: turbo.Get("uic"),
 		Description: turbo.Get("description"), DecidedAt: iso(bought.Get("decided_at")),

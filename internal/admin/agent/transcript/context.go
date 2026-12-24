@@ -221,7 +221,7 @@ func LastCall(lines []*pyjson.Object) *pyjson.Object {
 			clearedUses += count(edit, "cleared_tool_uses")
 		}
 		var dropped *pyjson.Object
-		changes, _ := line.Get("input_transformations").([]any)
+		changes := line.List("input_transformations")
 		for _, change := range Blocks(changes) {
 			if change.Get("type") != "thinking_dropped" {
 				continue

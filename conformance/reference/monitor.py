@@ -131,7 +131,14 @@ class Floor(traders.Floor):
 
     async def answered(self, kind: str, about, make, within=(1, 20)):
         draw = random.Random(f"{self.play['seed']} {self.at} {kind} {text(about)}")
-        answer = {"after": draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH / 1000}
+        after = draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH
+        if self.at >= (self.play["late"] or self.at + 1):
+            after += 3000
+        if kind == "closed" and about == 50:
+            # How a sale ended is looked for beside what sold it, and both go on by tenths of a second: a little later each
+            # time, its closure is never written at the very moment at which a look reads the rows, whose order would be chance.
+            after += 0.07
+        answer = {"after": round(after / 1000, 6)}
         if draw.random() < self.play["wrong"]:
             if draw.random() < 0.35:
                 answer["silent"], answer["words"] = draw.choice(SILENCES)
@@ -661,6 +668,8 @@ def a_play(draw, number: int) -> dict:
     themes = set(draw.sample(("exits", "exits", "refused", "elsewhere", "lost", "silent", "asked", "asked", "tables", "index", "bought"), draw.choice((1, 2, 2, 3, 4))))
     if "tables" in themes:
         themes.add(draw.choice(("lost", "elsewhere", "elsewhere", "silent", "exits")))
+    if "asked" in themes and draw.random() < 0.6:  # a close that is asked for, and that does not go through at once
+        themes.add("refused")
     if draw.random() < 0.03:
         themes = {"stuck", "exits"}
     moment = draw.choice(("usual", "usual", "usual", "evening", "release"))
@@ -683,7 +692,7 @@ def a_play(draw, number: int) -> dict:
     positions = [a_position(draw, one, begun, themes) for one in range(draw.choice((1, 1, 2, 2, 3, 5)))]
     asked = []
     if "asked" in themes:
-        for one, at in enumerate(draw.sample((400, 400, 2400, 7100, 9900, 13300, 14100), draw.choice((1, 2, 2)))):
+        for one, at in enumerate(draw.sample((400, 400, 2400, 2500, 7100, 9900, 13300, 14100), draw.choice((1, 2, 3, 4)))):
             asked.append([at + 80 + one, a_message(draw, positions, begun + timedelta(milliseconds=at))])
         asked.sort()
     held = {"performance_thresholds": draw.choice((
@@ -709,22 +718,25 @@ def a_play(draw, number: int) -> dict:
             name, since = draw.choice(TABLES + likely), draw.choice((8, 4008, 11008, 22008))
             how = draw.choice((None, 1300) if name.startswith(("keep", "best")) else (None, None, 300, 1300))
             tables.append([since, since + draw.choice((2000, 9000, 26000, 90000, 90000)), name, how])
+    late = lasts + 8000 - draw.choice((350, 950, 1750, 2650)) if draw.random() < 0.5 else None
+    if late:  # what is asked from then on is still waited for at the end, which cuts it
+        tables += [[late, lasts + 9000, name, 3000] for name in draw.sample(TABLES, 5)]
     return {
         "seed": number, "begins": begins, "rules": rules, "set": settings, "positions": positions, "index": index, "told": told, "asked": asked,
         "cut": [[silent[0] + 8, silent[1] + 8]] if silent[1] and draw.random() < 0.5 else [], "lasts": lasts,
         "wrong": draw.choice((0.1, 0.35)) if "refused" in themes else draw.choice((0, 0, 0, 0.03)),
         "fills": draw.choice(([0], [0, 100, 700], [2600, 4500, 26000], [26000, 0])), "tables": tables,
-        "today": draw.choice((0.0, 0.0, -3.2, 1.3, 0.45)), "says": draw.choice((0, 0, 300)), "fails": [],
+        "today": draw.choice((0.0, 0.0, -3.2, 1.3, 0.45)), "says": draw.choice((0, 0, 300)), "fails": [], "late": late,
     }
 
 
 def a_message(draw, positions: list, now: datetime) -> str:
     """What the queue brings: mostly a position to sell."""
-    asked = now - timedelta(seconds=draw.choice((0, 2, 2, 59, 61, -3)))
+    asked = now - timedelta(seconds=draw.choice((0, 1, 2, 2, 5, 30, 59, 61, -3)))
     of = draw.choice([one["one"]["PositionId"] for one in positions] * 6 + ["5999", None, 5001])
     return draw.choice((
         *(json.dumps({"action": "close_position", "position_id": of, "requested_at": asked.isoformat(), **reason})
-          for reason in ({}, {}, {}, {"reason": "Explicit Close (All)"}, {"reason": ""})),
+          for reason in ({},) * 7 + ({"reason": "Explicit Close (All)"},) * 3 + ({"reason": ""},)),
         json.dumps({"action": "close_position", "position_id": of, "requested_at": draw.choice((f"{asked:%Y-%m-%dT%H:%M:%S}Z", f"{asked:%Y-%m-%dT%H:%M:%S}", "é", None))}),
         json.dumps({"action": "daily_stats"}), *(json.dumps({"action": "check_positions_on_saxo_api"}),) * 3, json.dumps({"action": draw.choice(("dance", None))}),
         "{no"))

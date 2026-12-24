@@ -114,7 +114,7 @@ func UnreadBy(id string, writers []string) []string {
 // CostOf is what an answer cost, in dollars: per model of its iterations when a fallback answered part of it.
 func CostOf(usage *pyjson.Object, id string) float64 {
 	var costs []float64
-	iterations, _ := usage.Get("iterations").([]any)
+	iterations := usage.List("iterations")
 	for _, value := range iterations {
 		if entry, is := value.(*pyjson.Object); is && entry.Has("input_tokens") {
 			of := entry.Text("model")

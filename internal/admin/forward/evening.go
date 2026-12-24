@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/downloads"
 	"github.com/IOITI/wata/internal/admin/edgewatch"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -58,11 +58,11 @@ func (c *Checks) dayOver(now time.Time) (pytime.Date, *pyjson.Object, error) {
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	hours, err := downloads.TradingHours(config)
+	trading, err := hours.Of(config)
 	if err != nil {
 		return pytime.Date{}, nil, err
 	}
-	return hours.DayOver(now), config, nil
+	return trading.DayOver(now), config, nil
 }
 
 // due are the active checks whose run is to be asked tonight: their window holds a day, no run of theirs covers it, and
@@ -140,7 +140,7 @@ func (c *Checks) ask(ctx context.Context, entry *pyjson.Object, now time.Time) (
 	}
 	id := text(entry, "id")
 	made, err := func() (*pyjson.Object, error) {
-		zone, err := downloads.TradingZone(config)
+		zone, err := hours.Zone(config)
 		if err != nil {
 			return nil, err
 		}
@@ -186,7 +186,7 @@ func (c *Checks) CatchUp(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if downloads.MarketOpen(config, now) || !c.Runs.Idle() {
+	if hours.MarketOpen(config, now) || !c.Runs.Idle() {
 		return false, nil
 	}
 	if c.NightlyDue != nil {
@@ -323,7 +323,7 @@ func (c *Checks) settleRun(entry *pyjson.Object, run string, state backtests.Sta
 			kept.Set(day, percent)
 		}
 		found.Set("champion", kept)
-		history, _ := found.Get("history").([]any)
+		history := found.List("history")
 		history = append([]any{line}, history...)
 		found.Set("history", history[:min(len(history), historyLines)])
 		markSettled(found)

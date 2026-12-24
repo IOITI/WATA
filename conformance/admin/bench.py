@@ -114,10 +114,10 @@ class Bench:
 
     # ── asking both ──
 
-    def ask(self, method: str, path: str, *, own=(), near=(), status: int | None = None, each=None, **request) -> httpx.Response:
+    def ask(self, method: str, path: str, *, own=(), near=(), status: int | tuple[int, ...] | None = None, each=None, **request) -> httpx.Response:
         """
         Both asked, their answers compared; Python's is given. ``own`` and ``near`` are compare.differences's; ``status`` is
-        what the test takes the answer to be, so that it never compares two refusals by mistake; ``each`` gives what a side is
+        what the test takes the answer to be, or may be, so that it never compares two refusals by mistake; ``each`` gives what a side is
         asked with of its own, the revision of its file say.
         """
         python, go = (side.ask(method, path, **request, **(each(side) if each else {})) for side in self.sides)
@@ -133,7 +133,8 @@ class Bench:
         elif python.content != go.content:
             found.append(f"the body: Go {go.content[:300]!r}, Python {python.content[:300]!r}")
         assert not found, f"{method} {path}:\n  " + "\n  ".join(found[:30])
-        assert status is None or python.status_code == status, f"{method} {path}: {python.status_code} {python.text[:500]}"
+        taken = (status,) if isinstance(status, int) else status
+        assert taken is None or python.status_code in taken, f"{method} {path}: {python.status_code} {python.text[:500]}"
         return python
 
     @staticmethod

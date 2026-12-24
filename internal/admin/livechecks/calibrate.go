@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/backtests"
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/livecheck"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/calibration"
@@ -250,7 +250,7 @@ func (c *Checks) CatchUp(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	now := c.now()
-	if downloads.MarketOpen(config, now) || !c.Runs.Idle() {
+	if hours.MarketOpen(config, now) || !c.Runs.Idle() {
 		return false, nil
 	}
 	if c.NightlyDue != nil {

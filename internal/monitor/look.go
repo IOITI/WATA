@@ -46,13 +46,16 @@ func (m *monitor) look(ctx context.Context, at positions) (*looked, error) {
 		if p := at.of(one.ID); p != nil && !m.sales.UnderWay(one.ID) {
 			m.judge(ctx, one, p, today, now)
 		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 	}
 	done := &looked{}
 	done.tried, done.wrong = m.sellDue(ctx, at, now)
 	best, failed := m.save(ctx)
 	done.best = best
 	done.wrong += failed
-	return done, nil
+	return done, ctx.Err()
 }
 
 // lookAtSaxo is a look at the positions as Saxo's REST API gives them, while its stream says nothing.
@@ -106,6 +109,9 @@ func (m *monitor) judge(ctx context.Context, one postgres.OpenPosition, p *saxo.
 	}
 
 	best := m.bestOf(ctx, one.ID)
+	if ctx.Err() != nil {
+		return // cut by the stop: a loss noted now would be one of a sale that never leaves
+	}
 	w = m.watching(one.ID)
 	if best != nil && reached > *best {
 		w.best = &reached

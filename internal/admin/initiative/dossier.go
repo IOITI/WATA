@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/teller"
 	"github.com/IOITI/wata/internal/pine"
@@ -63,7 +63,7 @@ func (d *Dossiers) CatchUp(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if downloads.MarketOpen(config, now) {
+	if hours.MarketOpen(config, now) {
 		return "", nil
 	}
 	rules, err := d.Rules()

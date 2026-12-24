@@ -54,7 +54,7 @@ func (b *buyer) placeStop(ctx context.Context, p *purchase) (id string, price fl
 	if err != nil {
 		return "", 0, err
 	}
-	taken, _ := details.Get("SupportedOrderTypes").([]any)
+	taken := details.List("SupportedOrderTypes")
 	if !slices.Contains(taken, any(b.stop.kind)) {
 		return "", 0, &odd{"ValueError", fmt.Sprintf("%s orders are not supported on this instrument (supported: %s)", b.stop.kind, pytext.ReprOf(taken))}
 	}

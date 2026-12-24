@@ -44,7 +44,7 @@ func TestTheAgentIsGivenItsTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The console has no database and no log here: what it reads of itself is said, never a failure of the call.
-	for name, part := range map[string]string{"status": noResearchYet, "ops_health": `"services"`, "ops_changes": `"changes"`} {
+	for name, part := range map[string]string{"status": `"server"`, "ops_health": `"services"`, "ops_changes": `"changes"`} {
 		answer, err := session.Call(t.Context(), name, pyjson.Obj(), 1, func(string) {}, func() bool { return false })
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

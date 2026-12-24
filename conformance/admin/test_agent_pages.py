@@ -1,7 +1,7 @@
 """
 The AI agent's pages: a conversation from its question to its removal, a task, the tasks shared with Claude and what is
-refused. Each side asks a stand-in of the Claude API of its own, which answers both alike and calls no tool: the Go
-console has no research tools yet.
+refused. Each side asks a stand-in of the Claude API of its own, which answers both alike and calls no tool: those that
+do are test_endpoint_agent's.
 """
 
 import json

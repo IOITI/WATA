@@ -454,8 +454,75 @@ jobs:
       with:
         go-version-file: go.mod
 
-    - name: Set up Node.js
+    # The same on the Go's side.
+    - name: The Go on them
       if: matrix.python-version == '3.14'
+      env:
+        WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
+        WATA_TEST_RABBITMQ: wata:wata@localhost
+        WATA_TEST_REQUIRE_LIVE: '1'
+      run: go test -count=1 ./internal/...
+
+  # The two languages looked at from outside (conformance/README.md): each service in Python, then in Go; the console, the
+  # programs it starts and the server's own, both side by side. Each part has a database and a queue of its own.
+  side-by-side:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+        - conformance/services --runtime python
+        - conformance/services --runtime go
+        - conformance/admin
+        - conformance/programs conformance/test_agent_core.py
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wata
+          POSTGRES_PASSWORD: wata
+          POSTGRES_DB: wata
+        ports:
+        - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wata"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:3-management
+        env:
+          RABBITMQ_DEFAULT_USER: wata
+          RABBITMQ_DEFAULT_PASS: wata
+        ports:
+        - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install --only-binary=:all: -r requirements.txt
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
         node-version-file: admin_ui/.nvmrc
@@ -464,23 +531,15 @@ jobs:
 
     # What the backtests and the studies run the Pine scripts with, whichever language they are in.
     - name: Build the Pine runner and the checker
-      if: matrix.python-version == '3.14'
       working-directory: admin_ui
       run: npm ci && npm run build:runner && npm run build:checker
 
-    # The same on the Go's side, then each service looked at from outside, in Python then in Go (conformance/services), and
-    # what is compared side by side: the console, the programs it starts.
-    - name: The Go on them, and each service in either language
-      if: matrix.python-version == '3.14'
+    - name: ${{ matrix.part }}
       env:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
         WATA_TEST_REQUIRE_LIVE: '1'
-      run: |
-        go test -count=1 ./internal/...
-        PYTHONPATH=./:src/ pytest conformance/services --runtime python
-        PYTHONPATH=./:src/ pytest conformance/services --runtime go
-        PYTHONPATH=./:src/ pytest conformance/admin conformance/programs
+      run: PYTHONPATH=./:src/ pytest ${{ matrix.part }}
 
   admin-ui:
     runs-on: ubuntu-latest

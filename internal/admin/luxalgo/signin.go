@@ -157,7 +157,7 @@ func (s *SignIn) checkServer(ctx context.Context) error {
 			changed = append(changed, one[0])
 		}
 	}
-	methods, _ := said.Get("code_challenge_methods_supported").([]any)
+	methods := said.List("code_challenge_methods_supported")
 	proven := false
 	for _, method := range methods {
 		proven = proven || method == "S256"

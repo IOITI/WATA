@@ -10,9 +10,10 @@ func (o *Object) In(key string) *Object {
 	return held
 }
 
-// List is the list that a key holds, nil when it holds none.
+// List is the list that a key holds, nil when it holds none. One that was made here of texts, numbers or objects is given as
+// one that was read is.
 func (o *Object) List(key string) []any {
-	held, _ := o.Get(key).([]any)
+	held, _ := members(o.Get(key))
 	return held
 }
 

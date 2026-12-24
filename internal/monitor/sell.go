@@ -114,6 +114,9 @@ func (m *monitor) requestClose(ctx context.Context, id, reason string) (closing,
 		return closing{pending: true}, nil // a sale of it is on its way, or waits for its next try
 	}
 	tried := m.attempt(ctx, decided, p, now, func() {})
+	if ctx.Err() != nil {
+		return closing{}, ctx.Err()
+	}
 	if tried != nil && tried.status == sent {
 		return closing{sold: true}, nil
 	}
@@ -170,7 +173,11 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	defer m.inHand.Done()
 	if one.attempts > 0 || one.taken || !one.urgent {
 		onItsWay() // these looks do not wait for one another
-		if working := m.atWork(ctx, p); len(working) > 0 {
+		working := m.atWork(ctx, p)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if len(working) > 0 {
 			m.sales.Release(one.id)
 			m.failed(ctx, one, fmt.Sprintf("A sale is still working at Saxo (order %s): waiting for it to be filled", strings.Join(working, ", ")), now)
 			return &outcome{one.id, "Waiting for a working sale", false}

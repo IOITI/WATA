@@ -16,7 +16,7 @@ from conformance.reference.console_lives import AGENT, Teller, from_a_rule
 from conformance.reference.console_requests import Asking, Database
 from conformance.reference.console_runs import CROSS_ID, OTHER_RULE, RULE, a_told, a_world, given_rows, pick, played
 
-PAPER, NIGHTLY, HOURS = "internal/admin/paper", "internal/admin/nightly", "internal/admin/downloads"
+PAPER, NIGHTLY, HOURS = "internal/admin/paper", "internal/admin/nightly", "internal/admin/hours"
 THIRD_RULE, FOURTH_RULE = "c0c0c0c0c0c0", "d1d1d1d1d1d1"
 PARIS = ZoneInfo("Europe/Paris")
 

@@ -68,9 +68,14 @@ func (db *DB) KeepStop(ctx context.Context, positionID, orderID string) error {
 	return err
 }
 
-// KeepBest writes the best result a position reached, in percent of what it cost.
+// KeepBest writes the best result a position reached, in percent of what it cost. The database keeps the higher: of two
+// written at once, the one that comes last may be the older.
 func (db *DB) KeepBest(ctx context.Context, positionID string, percent float64) error {
-	_, err := db.exec(ctx, "UPDATE turbo_data_position SET position_max_performance_percent = $1 WHERE position_id = $2", percent, positionID)
+	_, err := db.exec(ctx, `
+            UPDATE turbo_data_position
+            SET position_max_performance_percent = GREATEST(position_max_performance_percent, $1::double precision)
+            WHERE position_id = $2
+            `, percent, positionID)
 	return err
 }
 

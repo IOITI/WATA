@@ -25,7 +25,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/configurations"
-	"github.com/IOITI/wata/internal/admin/downloads"
+	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -121,7 +121,7 @@ func (b *Backtests) CatchUp(ctx context.Context) (asked bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	if downloads.MarketOpen(config, b.Runs.Now()) || b.asksNow("") || b.Runs.OperatorWaiting() > 0 {
+	if hours.MarketOpen(config, b.Runs.Now()) || b.asksNow("") || b.Runs.OperatorWaiting() > 0 {
 		return false, nil
 	}
 	index := b.Runs.Configurations.Index()
@@ -196,12 +196,12 @@ func (b *Backtests) evening() (evening, error) {
 	if err != nil {
 		return evening{}, err
 	}
-	hours, err := downloads.TradingHours(config)
+	trading, err := hours.Of(config)
 	if err != nil {
 		return evening{}, err
 	}
 	now := b.Runs.Now()
-	return evening{day: hours.DayOver(now), open: hours.Hold(now), today: pytime.DateOf(now.In(hours.Zone))}, nil
+	return evening{day: trading.DayOver(now), open: trading.Hold(now), today: pytime.DateOf(now.In(trading.Zone))}, nil
 }
 
 // mostDays is how many days a nightly run covers at most: a year, held to the longest period of a run.
@@ -335,7 +335,7 @@ func (b *Backtests) ask(ctx context.Context, one *group, day pytime.Date, byHand
 	if err != nil {
 		return false, err
 	}
-	zone, err := downloads.TradingZone(config)
+	zone, err := hours.Zone(config)
 	if err != nil {
 		return false, err
 	}

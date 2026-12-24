@@ -89,7 +89,7 @@ func checkModel(t *testing.T, c modelCase) error {
 	if got := text(kept.Object()); got != text(model.Object()) {
 		return fmt.Errorf("%s: read back as %s", c.In, got)
 	}
-	none, _ := in.Get("none").([]any)
+	none := in.List("none")
 	for i, track := range objects(in.Get("tracks")) {
 		against := kept
 		if i < len(none) && none[i] == true {

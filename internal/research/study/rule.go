@@ -145,7 +145,7 @@ func (s *Study) ruleDaysOf(ctx context.Context, request *pyjson.Object, program 
 		}
 		wanted = asked
 	}
-	avoid, _ := request.Get("avoid").([]any)
+	avoid := request.List("avoid")
 	var chosen []testDay
 	for _, span := range slices.Backward(spans) {
 		if span.End > now {

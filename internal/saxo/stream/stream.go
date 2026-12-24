@@ -374,7 +374,7 @@ func (s *Stream) reset(ctx context.Context, said *pyjson.Object) error {
 		if meant {
 			s.log.Warn("Resetting position subscription (requested by server).")
 			s.sayMoved() // it is not kept waiting for the answers
-			if err := s.leavePositions(ctx); err != nil {
+			if err := s.leavePositions(ctx); err != nil && ctx.Err() == nil {
 				s.log.Warn(fmt.Sprintf("Failed to delete old subscription: %v", err))
 			}
 			if err := s.askPositions(ctx); err != nil {

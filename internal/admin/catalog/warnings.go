@@ -116,6 +116,6 @@ func feedOf(config *pyjson.Object) *pyjson.Object {
 
 // indicesOf are those the trader takes, by the rule that says so.
 func indicesOf(config *pyjson.Object) *pyjson.Object {
-	list, _ := objectAt(config, "trade").Get("rules").([]any)
+	list := objectAt(config, "trade").List("rules")
 	return objectAt(objectAt(ruleOf(list, "allowed_indices"), "rule_config"), "indice_ids")
 }

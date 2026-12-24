@@ -106,8 +106,8 @@ func (j *Journal) Experiments() ([]*Experiment, error) {
 		place, known := places[key]
 		switch {
 		case kind == "opened":
-			motivated, _ := event.Get("motivated_by").([]any)
-			criteria, _ := event.Get("criteria").([]any)
+			motivated := event.List("motivated_by")
+			criteria := event.List("criteria")
 			opened := &Experiment{
 				ID: key, Title: r.text("title"), Hypothesis: r.text("hypothesis"), Family: r.text("family"),
 				Plan: event.Get("plan"), MadeBy: event.Get("made_by"), MadeVia: event.Get("made_via"), Task: event.Get("task"),

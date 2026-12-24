@@ -246,19 +246,39 @@ func TestWhatFailsOnceSaxoTookASaleHasNoOtherSent(t *testing.T) {
 	}
 }
 
+func TestAPositionIsSoldHoweverSaxoDescribesIt(t *testing.T) {
+	for _, shown := range []any{[]any{"not what Saxo documents"}, "a text", nil, pyjson.Obj("Description", 7, "Symbol", nil)} {
+		led(t, 1, `[]`, func(t *testing.T, d *desk) {
+			d.positions[0].In("one").Set("DisplayAndFormat", shown)
+			d.bid("5001", 4)
+			d.told(t.Context())
+			time.Sleep(10 * time.Second)
+			if closed := d.Told("closure"); len(d.ordered()) != 1 || len(closed) != 1 {
+				t.Errorf("described as %v, it has %d orders and %d ends written", shown, len(d.ordered()), len(closed))
+			}
+		})
+	}
+}
+
 func TestAPositionThatWasNotSoldMayBeSoldAgain(t *testing.T) {
 	for name, is := range map[string]struct {
 		set    func(d *desk)
+		said   string
 		orders int // in all, once it may be sold again
 	}{
-		"its order is refused":            {func(d *desk) { d.refuses = 1 }, 2},
-		"another sale is at work":         {func(d *desk) { d.resting = []any{pyjson.Obj("OrderId", "8000", "Uic", 5001, "BuySell", "Sell")} }, 1},
-		"its order was taken, in silence": {func(d *desk) { d.fills, d.unlisted = time.Minute, true }, 2},
+		"its order is refused": {func(d *desk) { d.refuses = 1 }, "'errors_count': 1, 'closed_position_ids': [], 'pending': True", 2},
+		"another sale is at work": {func(d *desk) { d.resting = []any{pyjson.Obj("OrderId", "8000", "Uic", 5001, "BuySell", "Sell")} },
+			"'errors_count': 1, 'closed_position_ids': [], 'pending': True", 1},
+		"its order was taken, in silence": {func(d *desk) { d.fills, d.unlisted = time.Minute, true },
+			"'closed_initiated_count': 1, 'errors_count': 0, 'closed_position_ids': ['5001'], 'pending': False", 2},
 	} {
 		led(t, 1, `[]`, func(t *testing.T, d *desk) {
 			is.set(d)
 			d.told(t.Context())
 			d.m.operation(t.Context(), d.closes("5001"))
+			if lines := strings.Join(d.Told("log"), "\n"); !strings.Contains(lines, is.said) {
+				t.Errorf("%s, and this is said of it:\n%s", name, lines)
+			}
 			time.Sleep(10 * time.Second) // the end of a sale is looked for in the first 7.5
 			if d.m.sales.UnderWay("5001") {
 				t.Errorf("%s: it is held as being sold, and nobody can sell it any more", name)
@@ -300,6 +320,37 @@ func TestTheTriesOfASaleAreSpacedWhateverIsSeenMeanwhile(t *testing.T) {
 	})
 }
 
+func TestASaleThatFailsForLongIsTriedSoonerOnceThePriceMoves(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) { // from a price that may be older than the purchase, on which nothing else is decided
+		d.positions[0].In("one").In("PositionBase").Set("ExecutionTimeOpen", "2026-11-18T14:09:55.000000Z")
+		d.refuses, d.takes["place"] = 1000, 10*time.Millisecond
+		d.told(t.Context())
+		d.m.operation(t.Context(), d.closes("5001"))
+		tried := func(seconds int) int {
+			before := len(d.ordered())
+			for n := range seconds {
+				time.Sleep(time.Second)
+				d.told(t.Context())
+				d.locked(func() { d.m.flatten(t.Context()) })
+				if len(d.ordered()) > before {
+					return n + 1
+				}
+			}
+			return 0
+		}
+		for time.Since(d.Begun) < 11*time.Minute {
+			tried(100)
+		}
+		if after := tried(100); after < 55 {
+			t.Errorf("after eleven minutes it is tried again after %d s", after)
+		}
+		d.bid("5001", 5.01)
+		if after := tried(100); after == 0 || after > 16 {
+			t.Errorf("once its price moved, it is tried again after %d s", after)
+		}
+	})
+}
+
 func TestAnExitIsDecidedOnce(t *testing.T) {
 	led(t, 1, `[[0, 1000, "best", 300]]`, func(t *testing.T, d *desk) {
 		d.fills, d.unlisted = time.Minute, true
@@ -327,6 +378,11 @@ func TestNothingIsWaitedForBetweenTwoQuotes(t *testing.T) {
 		price(23880)
 		d.locked(func() {
 			began := time.Now()
+			d.m.sales.Claim("5001")
+			if d.m.judgeBetween(t.Context(), d.m.latest, now()); d.m.intents.of("5001") != nil {
+				t.Error("a position that is being sold is decided on again")
+			}
+			d.m.sales.Release("5001")
 			d.m.judgeBetween(t.Context(), d.m.latest, now())
 			if decided := d.m.intents.of("5001"); decided == nil || !strings.Contains(decided.reason, "US100 between quotes") || time.Since(began) != 0 {
 				t.Errorf("after %s, its sale is %+v", time.Since(began), decided)
@@ -383,7 +439,8 @@ func TestAPositionThatLeavesWhileAnotherIsSettledIsSettledToo(t *testing.T) {
 }
 
 func TestAResultReachedWhileAnotherIsWrittenIsWrittenAfterIt(t *testing.T) {
-	led(t, 1, `[[0, 50, "keep best", 300]]`, func(t *testing.T, d *desk) { // slow for the first alone
+	// The first is long to write, and the next one is not taken: it is still to be written once the first is.
+	led(t, 1, `[[0, 50, "keep best", 300], [50, 200, "keep best", null]]`, func(t *testing.T, d *desk) {
 		var both sync.WaitGroup
 		d.bid("5001", 5.2)
 		both.Go(func() { d.told(t.Context()) })
@@ -391,6 +448,8 @@ func TestAResultReachedWhileAnotherIsWrittenIsWrittenAfterIt(t *testing.T) {
 		d.bid("5001", 5.3)
 		both.Go(func() { d.told(t.Context()) })
 		both.Wait()
+		time.Sleep(6 * time.Second)
+		d.told(t.Context())
 		if kept := strings.Join(d.Told("best"), " "); kept != `["best", "5001", 4.0] ["best", "5001", 6.0]` {
 			t.Errorf("the best results written are %s", kept)
 		}
@@ -469,6 +528,72 @@ func TestAStopWaitsForASaleThatIsStillLookedAt(t *testing.T) {
 }
 
 // Python's periodic reconciliation ends for good there.
+// A task of Python's is ended where it waits. What followed here would be decided without what was waited for: a loss
+// noted of a sale that never leaves, a sale of WATA's said to be somebody else's.
+func TestNothingFollowsAWaitThatTheStopCuts(t *testing.T) {
+	const long = 3 * time.Second
+	sold := func(ctx context.Context, d *desk) { // both by somebody else, at a loss
+		d.told(ctx)
+		for _, id := range []string{"5001", "5002"} {
+			d.bid(id, 4)
+			d.leaves(id)
+		}
+	}
+	look := func(ctx context.Context, d *desk) { d.told(ctx) }
+	ask := func(ctx context.Context, d *desk) { d.m.operation(ctx, d.closes("5001")) }
+	settled := func(ctx context.Context, d *desk) { d.locked(func() { d.m.closeSold(ctx, ids{}) }) }
+	for name, is := range map[string]struct {
+		tables string
+		set    func(ctx context.Context, d *desk)
+		waits  func(ctx context.Context, d *desk)
+	}{
+		"the best result is read": {`[[0, 90000, "best", 60000]]`, func(_ context.Context, d *desk) { d.bid("5001", 4); d.bid("5002", 4) }, look},
+		"it is written":           {`[[0, 90000, "keep best", 60000]]`, func(_ context.Context, d *desk) { d.bid("5001", 5.5); d.bid("5002", 4.9) }, look},
+		"the order is sent":       {`[]`, func(_ context.Context, d *desk) { d.takes["place"] = long }, ask},
+		"the orders are read":     {`[]`, func(_ context.Context, d *desk) { d.takes["orders"] = long }, ask},
+		"the reasons are read":    {`[[0, 90000, "reasons", 60000]]`, sold, settled},
+		"the loss is noted":       {`[[0, 90000, "loss", 60000]]`, sold, settled},
+		"the purchase of a lost one is looked for": {`[[0, 90000, "purchases", 60000]]`, func(ctx context.Context, d *desk) {
+			d.positions[1].Set("row", []any{nil, nil, false})
+			d.told(ctx)
+			d.locked(func() { d.m.reconcile(ctx) })
+			time.Sleep(time.Minute)
+		}, func(ctx context.Context, d *desk) { d.locked(func() { d.m.reconcile(ctx) }) }},
+		"the operator is told": {`[[0, 90000, "closure", null]]`, func(ctx context.Context, d *desk) {
+			sold(ctx, d)
+			say := d.m.say
+			d.m.say = func(ctx context.Context, text string) error {
+				if strings.HasPrefix(text, "CRITICAL") && !pause(ctx, long) {
+					return ctx.Err()
+				}
+				return say(ctx, text)
+			}
+		}, settled},
+	} {
+		led(t, 2, is.tables, func(t *testing.T, d *desk) {
+			is.set(t.Context(), d)
+			seen := func() (all []string) {
+				for _, kind := range []string{"log", "said", "loss", "closure", "best", "worst"} {
+					all = append(all, d.Told(kind)...)
+				}
+				return append(all, d.ordered()...)
+			}
+			working, end := context.WithCancel(t.Context())
+			defer end()
+			var over sync.WaitGroup
+			over.Go(func() { is.waits(working, d) })
+			time.Sleep(500 * time.Millisecond)
+			before := seen()
+			end()
+			over.Wait()
+			time.Sleep(10 * time.Second)
+			if after := seen(); !slices.Equal(after, before) {
+				t.Errorf("cut while %s, it goes on: from\n%s\nto\n%s", name, strings.Join(before, "\n"), strings.Join(after, "\n"))
+			}
+		})
+	}
+}
+
 func TestAMessageThatCannotBeSentEndsNothing(t *testing.T) {
 	led(t, 1, `[[0, 1000, "closure", null]]`, func(t *testing.T, d *desk) {
 		var lost atomic.Bool

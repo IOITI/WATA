@@ -204,6 +204,9 @@ func (t *Teller) tellQuestions(ctx context.Context) ([]string, error) {
 		}
 		message = t.redact(message + "\n\nThe task waits for your answer, in " + ended("AI agent \u203a "+title))
 		if err := t.notify(ctx, message); err != nil {
+			if ctx.Err() != nil {
+				return sent, ctx.Err() // stopped: it is said at the next start
+			}
 			t.log.Warn(fmt.Sprintf("The question of %s could not be said on Telegram: %v", conversation, err))
 			continue
 		}
@@ -247,6 +250,9 @@ func (t *Teller) tellNotes(ctx context.Context) ([]string, error) {
 		}
 		said = t.redact(said)
 		if err := t.notify(ctx, said); err != nil {
+			if ctx.Err() != nil {
+				break // stopped: it is said at the next start
+			}
 			t.log.Warn(fmt.Sprintf("The AI agent's note on %s could not be said on Telegram: %v",
 				pytext.Str(note.Get("conversation")), err))
 			continue

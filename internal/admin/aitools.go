@@ -21,20 +21,6 @@ import (
 
 // What the AI agent may call and what it proposes, made of what the console has.
 
-// noResearch stands for the MCP endpoint until it is served by this console: its tools are listed, and each answers
-// that it cannot be called.
-type noResearch struct{}
-
-const noResearchYet = "The research tools are not in this console yet"
-
-func (noResearch) Call(context.Context, string, string, *pyjson.Object) (tools.Result, error) {
-	return tools.Result{Text: noResearchYet, IsError: true}, nil
-}
-
-func (noResearch) Wait(context.Context, string, string, string, int) (tools.Result, bool, error) {
-	return tools.Result{Text: noResearchYet, IsError: true}, false, nil
-}
-
 // liveRuns are the backtests as the proposals rest on them.
 type liveRuns struct{ c *console }
 
@@ -75,7 +61,7 @@ func (c *console) agentTools(made *proposals.Proposals, kept *memory.Store, scri
 		return nil, err
 	}
 	config := tools.Config{
-		Listed: listed, Research: noResearch{}, Proposals: made, Position: c.position, Ops: c.agentReads(),
+		Listed: listed, Research: c.agentResearch, Proposals: made, Position: c.position, Ops: c.agentReads(),
 		Verdicts: verdicts.New(c.Agent), Actions: c.AI.Actions, Rules: rules, Scripts: scripts,
 		Details: c.shelf.Shelf.Details, Hypothesis: queue.CheckedItem, Redact: c.log.Secrets.Redact,
 	}

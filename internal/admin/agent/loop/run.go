@@ -371,6 +371,10 @@ func (r *Run) open(ctx context.Context, session Session) error {
 			continue
 		}
 		text, pictures, err := opening.Shared(ctx, session, entry, r.Request)
+		// A read the stop cut says it was not made: kept, the request would be taken up with that in its opening.
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if err != nil {
 			return err
 		}
@@ -420,7 +424,7 @@ func (r *Run) keepPicture(png []byte, title any, tool string, call any) (*pyjson
 	if err != nil {
 		return nil, err
 	}
-	pictures, _ := meta.Get("pictures").([]any)
+	pictures := meta.List("pictures")
 	if _, err := r.Store.UpdateMeta(r.Conversation, pyjson.Obj("pictures", append(pictures, entry))); err != nil {
 		return nil, err
 	}

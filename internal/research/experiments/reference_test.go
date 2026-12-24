@@ -155,7 +155,7 @@ func scenario(given *pyjson.Object) (any, error) {
 		panic(op)
 	}
 	said := []any{}
-	ops, _ := given.Get("ops").([]any)
+	ops := given.List("ops")
 	for _, entry := range ops {
 		op := entry.([]any)
 		at, _ := pyjson.Number(op[0])
@@ -195,7 +195,7 @@ func TestFamiliesAreToldApartAsPythonDoes(t *testing.T) {
 	asked(t, "families", func(_ string, given any) (any, error) {
 		g := given.(*pyjson.Object)
 		var families []string
-		list, _ := g.Get("families").([]any)
+		list := g.List("families")
 		for _, name := range list {
 			families = append(families, text(name))
 		}

@@ -29,12 +29,11 @@ func Truthy(value any) bool {
 		return v != 0
 	case pynum.Number:
 		return v.Float() != 0
-	case []any:
-		return len(v) > 0
 	case *Object:
 		return v.Len() > 0
 	}
-	return true
+	list, is := members(value)
+	return !is || len(list) > 0
 }
 
 // Number is the value as a float64 when it is a number, whole or not, and no bool.

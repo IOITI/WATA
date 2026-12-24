@@ -156,7 +156,7 @@ func (s *Stage) Given(ctx context.Context, path string, answer *pyjson.Object) (
 	saxo.InLine(ctx)
 	after, _ := pyjson.Real(answer.Get("after"))
 	select {
-	case <-time.After(time.Duration(math.Round(after*1000)) * time.Millisecond):
+	case <-time.After(time.Duration(math.Round(after*1e6)) * time.Microsecond):
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}

@@ -440,7 +440,7 @@ func (s *Scripts) Save(id string, base int, change Change) (Script, error) {
 			if err := write(filepath.Join(folder, versionFile(number)), []byte(*change.Source)); err != nil {
 				return err
 			}
-			versions, _ := meta.Get("versions").([]any)
+			versions := meta.List("versions")
 			updated.Set("version", number)
 			updated.Set("versions", append(slices.Clone(versions), s.newVersion(number, *change.Source, change.MadeBy).Object()))
 		}

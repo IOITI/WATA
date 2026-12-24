@@ -124,9 +124,11 @@ request that lacks a part. No line of a Go log is followed by a traceback. Servi
 - **LuxAlgo.** The console speaks to LuxAlgo's server by a client of its own (`internal/admin/luxalgo/session.go`), not by the
   protocol's library, which loses the order and the form of what it reads; a call that failed on its way is said in Python's
   usual words, whatever broke it.
-- **Position monitor.** From the moment it is told to stop, what the queue asks (a close, the daily report) waits there for the
-  next start, where Python takes it and drops it. A sale that looks at the orders under way then is waited for. A best result
-  reached while its position's row is being read is never lowered.
+- **Position monitor.** Told to stop, it waits for a sale under way, one it still looks into too, and leaves what the queue asks
+  (a close, the daily report) there for the next start, where Python takes it and drops it; a close waits so for 60 s at most. When
+  the stream ends by itself, the sales under way are waited for. A message that cannot be sent does not end the periodic
+  reconciliation; a best result read or written late lowers no newer one; the index's quotes are asked for again every 5 s when
+  they could not be followed; a message of the queue that is no object is said and taken.
 - **Backtests in the console.** A run that is just starting is never read as interrupted, and can be stopped; a request that
   made Python fail is refused in words; the error of a failed run holds no traceback; an answer that comes right after a run is
   asked may already say that it runs; a remake that could not be settled keeps its state; the paper days made with older code
@@ -170,7 +172,12 @@ Faults of the Python found while it was read, copied too. A fix goes in both lan
   be read (`src/saxo_openapi/async_client.py:132-139`); an order's row then never exists;
 - a login's renewal that got no answer is asked again with the same refresh token, which Saxo takes once
   (`src/saxo_authen/__init__.py:389-397`); new tokens are lost when Saxo's answer is no JSON or cannot be written anywhere;
-- in Saxo's stream (`src/saxo_streaming/client.py`), a connection that ends cuts the sale that its last message began, a
+- in the position monitor (`src/trade/async_services.py`): when the row of a closed position cannot be written, its loss and its
+  message are made once more at the next pass (`:2462`); of two positions bought by one order that were lost, one is taken back at
+  each pass (`:2517`), and one whose row is refused stops the others (`:2529`); a day's result slow to be read makes the look at the
+  positions count as late (`:1895`);
+- in Saxo's stream (`src/saxo_streaming/client.py`), a connection that ends cuts the sale that its last message began, one that comes back before it heard anything loses what was told
+  meanwhile until the next look by REST, a
   position subscription refused after a reset is not asked for again until the next connection, and an empty new list of
   positions is told to nobody;
 - the Capital.com feed takes any address Capital.com gives for its stream, breaks its stream on a moment that is no number, and

@@ -359,7 +359,7 @@ func (s *Service) paperDays() *pyjson.Object {
 	found := &pyjson.Object{}
 	for rule, entry := range s.Runs.Paper(false).In("rules").All() {
 		of, _ := entry.(*pyjson.Object)
-		days, _ := of.Get("days").([]any)
+		days := of.List("days")
 		if days == nil {
 			if typed, is := of.Get("days").([]*pyjson.Object); is {
 				found.Set(rule, typed)

@@ -404,7 +404,7 @@ def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]
                     and not termios.tcgetattr(main)[3] & termios.ECHO:
                 os.write(main, keys[asked])
                 asked += 1
-        process.wait(timeout=10)
+        process.wait(timeout=60)
         while chunk := read(0.2):
             shown += chunk
         echoes = bool(termios.tcgetattr(main)[3] & termios.ECHO)

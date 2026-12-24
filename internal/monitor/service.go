@@ -241,7 +241,7 @@ func newMonitor(c *config.Config, settings *settings, o outside, log *slog.Logge
 			Zone: settings.trading, Log: log,
 		},
 		results: c.Text("logging.persistant.log_path", "."), main: main, log: logging.Named(log, salesLog),
-		left: make(chan struct{}, 1), saving: make(chan struct{}, 1), watched: map[string]*watched{}, lost: map[string]float64{}, foreign: map[string]bool{},
+		left: make(chan struct{}, 1), watched: map[string]*watched{}, lost: map[string]float64{}, foreign: map[string]bool{},
 	}
 	if settings.between && settings.epic != "" {
 		m.index = &index{epic: settings.epic, now: now}

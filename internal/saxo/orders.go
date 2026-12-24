@@ -123,7 +123,7 @@ func StopID(answer *pyjson.Object) string {
 	if id := OrderID(answer); id != "" {
 		return id
 	}
-	orders, _ := answer.Get("Orders").([]any)
+	orders := answer.List("Orders")
 	for _, one := range orders {
 		order, _ := one.(*pyjson.Object)
 		if id := OrderID(order); id != "" {

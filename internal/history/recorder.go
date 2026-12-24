@@ -132,7 +132,7 @@ func (r *Recorder) readHours(c *config.Config) (err error) {
 	starts, from := pyjson.Whole(hours.Get("trading_start_hour"))
 	ends, to := pyjson.Whole(hours.Get("trading_end_hour"))
 	r.starts, r.ends, r.always = starts, ends, !from || !to
-	r.closed, _ = c.Rule("market_closed_dates").Get("market_closed_dates").([]any)
+	r.closed = c.Rule("market_closed_dates").List("market_closed_dates")
 	return nil
 }
 

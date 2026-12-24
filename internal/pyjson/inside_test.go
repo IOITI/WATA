@@ -21,3 +21,21 @@ func TestAValueIsLookedForInside(t *testing.T) {
 		t.Errorf("found %v", got)
 	}
 }
+
+// A list made in Go is read back as one that came from a file: what one part writes, another reads.
+func TestAListMadeHereIsReadAsOneThatWasRead(t *testing.T) {
+	inner := Obj("a", 1)
+	o := Obj("texts", []string{"x"}, "objects", []*Object{inner}, "none", []string{}, "any", []any{"y"}, "text", "z")
+	if list := o.List("texts"); len(list) != 1 || list[0] != "x" {
+		t.Errorf("texts are read as %v", list)
+	}
+	if list := o.Objects("objects"); len(list) != 1 || list[0] != inner {
+		t.Errorf("objects are read as %v", list)
+	}
+	if o.List("text") != nil || len(o.List("any")) != 1 {
+		t.Error("a text is no list, and a list is itself")
+	}
+	if Truthy(o.Get("none")) || !Truthy(o.Get("texts")) {
+		t.Error("an empty list is not true, one that holds something is")
+	}
+}

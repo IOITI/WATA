@@ -99,7 +99,7 @@ func body(params *pyjson.Object, order []string) ([]byte, string, error) {
 		}
 	}
 	var betas []string
-	listed, _ := params.Get("betas").([]any)
+	listed := params.List("betas")
 	for _, beta := range listed {
 		betas = append(betas, pytext.Str(beta))
 	}

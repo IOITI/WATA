@@ -438,7 +438,7 @@ func (r *playedRunner) request(ctx context.Context, message *pyjson.Object) (*py
 	if err != nil {
 		return nil, err
 	}
-	asks, _ := reply.Get("asks").([]any)
+	asks := reply.List("asks")
 	for _, one := range asks {
 		given := one.(*pyjson.Object)
 		asked := runner.Ask{Ticker: given.Text("ticker"), Timeframe: given.Text("timeframe")}

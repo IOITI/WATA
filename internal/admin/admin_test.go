@@ -20,11 +20,6 @@ import (
 	"github.com/IOITI/wata/internal/web"
 )
 
-// notYet are the routes that are still Python's alone, by how they begin.
-var notYet = []string{
-	"/api/mcp", "/api/research",
-}
-
 // unsaid are those that Python leaves out of what it says of itself.
 var unsaid = []string{"GET /api/healthz", "GET /api/luxalgo/callback", "GET /api/saxo/callback", "GET /assets/{path:path}", "GET /{path:path}"}
 
@@ -83,26 +78,16 @@ func TestTheConsoleHasPythonsRoutes(t *testing.T) {
 	for _, route := range server.Described() {
 		described[fmt.Sprintf("%s %s", route.Get("method"), route.Get("path"))] = string(pyjson.MustMarshal(route, pyjson.Style{SortKeys: true, Unicode: true}))
 	}
-	late := func(name string) bool {
-		_, path, _ := strings.Cut(name, " ")
-		return slices.ContainsFunc(notYet, func(start string) bool { return strings.HasPrefix(path, start) })
-	}
-	missing := 0
 	reference.Each(t, "routes", func(c struct {
 		Route     string `json:"route"`
 		Described string `json:"described"`
 	}) error {
-		if described[c.Route] == "" && late(c.Route) {
-			missing++
-			return nil
-		}
 		if described[c.Route] != c.Described {
 			return reference.Different(c.Route, described[c.Route], c.Described)
 		}
 		delete(described, c.Route)
 		return nil
 	})
-	t.Logf("%d routes are still Python's alone", missing)
 	maps.DeleteFunc(described, func(name, _ string) bool { return slices.Contains(unsaid, name) })
 	if !t.Failed() && len(described) > 0 {
 		t.Errorf("Python has no such routes: %v", slices.Sorted(maps.Keys(described)))

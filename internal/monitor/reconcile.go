@@ -80,7 +80,11 @@ func (m *monitor) reconcile(ctx context.Context) {
 		} else {
 			mine := at.but(func(id string) bool { return at.of(id).Sold() })
 			m.dropSold(ctx, idsOf(mine))
-			if err := m.adopt(ctx, mine); err != nil && ctx.Err() == nil {
+			err := m.adopt(ctx, mine)
+			if ctx.Err() != nil {
+				return
+			}
+			if err != nil {
 				m.main.Error("Looking for positions WATA lost failed: " + err.Error())
 			}
 			held = idsOf(at)
@@ -166,7 +170,11 @@ func (m *monitor) closeSold(ctx context.Context, held ids) {
 			continue
 		}
 		m.main.Log(ctx, logging.LevelCritical, fmt.Sprintf("SYNC ERROR: Failed DB update for Pos %s: %s", one.id, err))
-		if err := m.tell(ctx, fmt.Sprintf("CRITICAL SYNC ERROR: Failed DB update for Pos %s: %s", one.id, err)); err != nil {
+		err = m.tell(ctx, fmt.Sprintf("CRITICAL SYNC ERROR: Failed DB update for Pos %s: %s", one.id, err))
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
 			m.main.Error("The operator could not be told: " + err.Error())
 		}
 	}
@@ -220,6 +228,9 @@ func (m *monitor) soldElsewhere(ctx context.Context, held ids) ([]ended, error) 
 	reasons := m.saleReasons(ctx, slices.DeleteFunc(slices.Clone(gone), func(id string) bool { _, is := closed[id]; return !is }))
 	var all []ended
 	for _, id := range gone {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		one, is := closed[id]
 		if !is {
 			m.log.Warn(fmt.Sprintf("ANOMALY: %s open in DB, not in API open or closed.", id))
@@ -238,6 +249,9 @@ func (m *monitor) soldElsewhere(ctx context.Context, held ids) ([]ended, error) 
 			if *end.Percent < 0 { // a stop left at Saxo, for one: no position is opened for a while either
 				m.aside(func() { m.sales.Lost(ctx) })
 			}
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
 		if !ours {
 			if err := m.tell(ctx, fmt.Sprintf("SYNC CLOSE: %s (%s)\nPerf: %s%%", id, nameOf(one.Raw), percent)); err != nil {

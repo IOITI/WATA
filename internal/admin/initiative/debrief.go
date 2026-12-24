@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/book"
-	"github.com/IOITI/wata/internal/admin/downloads"
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/teller"
@@ -73,13 +72,14 @@ func (d *Debrief) CatchUp(ctx context.Context) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	if downloads.MarketOpen(config, now) {
+	if hours.MarketOpen(config, now) {
 		return nil, nil
 	}
-	last, err := hours.DebriefedDay(config, now)
+	trading, err := hours.Of(config)
 	if err != nil {
 		return nil, err
 	}
+	last := trading.DayOver(now)
 	day := last.String()
 	days := d.file.read()
 	entry := days.In(day)

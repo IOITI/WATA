@@ -213,7 +213,7 @@ func monitorLine(monitor postgres.Heartbeat, at clock) string {
 		return "Position monitor: DOWN, last heartbeat " + at.ago(monitor.At)
 	}
 	seen := monitor.Figures
-	if sales, _ := seen.Get("close_intents").([]any); len(sales) > 0 {
+	if sales := seen.List("close_intents"); len(sales) > 0 {
 		first, _ := sales[0].(*pyjson.Object)
 		attempts, _ := pyjson.Whole(first.Get("attempts"))
 		line := fmt.Sprintf("Position monitor: WARNING, selling a position since %s (%s)",

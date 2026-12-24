@@ -163,7 +163,7 @@ func (s *Session) run(ctx context.Context, day Span, within *Span, detail bool) 
 	}
 	if detail {
 		found.Series, _ = answer.Said.Get("series").(*pyjson.Object)
-		found.RuntimeWarnings, _ = answer.Said.Get("runtimeWarnings").([]any)
+		found.RuntimeWarnings = answer.Said.List("runtimeWarnings")
 	}
 	found.Warnings, found.Milliseconds = answer.Warnings, new(answer.Milliseconds)
 	found.Alerts = s.alerts(answer, found, within, s.options.Messages)

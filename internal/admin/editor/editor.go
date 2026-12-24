@@ -173,8 +173,9 @@ func (c *candidate) changes() []catalog.Change {
 	return catalog.Changes(Masked(c.before.config), Masked(c.config))
 }
 
-func objects(changes []catalog.Change) []*pyjson.Object {
-	all := make([]*pyjson.Object, len(changes))
+// As a list read back from JSON, so that what takes a preview or a save in this process reads it (pyjson's List).
+func objects(changes []catalog.Change) []any {
+	all := make([]any, len(changes))
 	for i, one := range changes {
 		all[i] = one.Object()
 	}

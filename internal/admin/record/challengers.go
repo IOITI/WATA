@@ -156,11 +156,11 @@ func Seed(checkID any) int64 {
 func Board(checks []*pyjson.Object, championDays []any) []any {
 	found := []any{}
 	for _, check := range checks {
-		days, _ := check.Get("days").([]any)
+		days := check.List("days")
 		if len(days) == 0 {
 			continue
 		}
-		champion, _ := check.Get("champion").([]any)
+		champion := check.List("champion")
 		if len(champion) == 0 {
 			champion = championDays
 		}

@@ -129,11 +129,6 @@ func (all *unsaved) forget(gone func(id string) bool) {
 // save writes the best and the worst results that the tables do not have yet, and gives the best ones it wrote. What a
 // table did not take is written with the next look. failed is how many did not go.
 func (m *monitor) save(ctx context.Context) (best []result, failed int) {
-	if len(m.best) == 0 && len(m.worst) == 0 {
-		return nil, 0
-	}
-	m.aside(func() { m.saving <- struct{}{} })
-	defer func() { <-m.saving }()
 	best, err := m.write(ctx, &m.best, "max-perf", m.rows.KeepBest)
 	if err != nil {
 		failed++
@@ -146,7 +141,7 @@ func (m *monitor) save(ctx context.Context) (best []result, failed int) {
 
 func (m *monitor) write(ctx context.Context, all *unsaved, what string, keep func(ctx context.Context, id string, percent float64) error) (written []result, err error) {
 	for _, one := range slices.Clone(*all) {
-		if m.resting() {
+		if m.resting() || ctx.Err() != nil {
 			break
 		}
 		if err := m.ofTables(ctx, func(ctx context.Context) error { return keep(ctx, one.id, one.percent) }); err != nil {

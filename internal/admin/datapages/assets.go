@@ -266,6 +266,21 @@ func (p *Pages) bars(r *http.Request, in *struct {
 
 // BarsOf are the bars of an asset over whole days, of an interval that is served, as the pages are given them.
 func (p *Pages) BarsOf(ctx context.Context, provider, key string, from, to *pytime.Date, interval int64) (*pyjson.Object, error) {
+	return p.BarsWithin(ctx, provider, key, from, to, interval, bars.MostBars)
+}
+
+// RecordedAssets are the instruments the price recorder kept, the last quoted first, so many at most, as their rows.
+func (p *Pages) RecordedAssets(ctx context.Context, most int) ([]*pyjson.Object, error) {
+	return p.queries().priceAssets(ctx, most, nil, nil)
+}
+
+// CapitalAssets are the instruments of the Capital.com feed, as their rows.
+func (p *Pages) CapitalAssets(ctx context.Context) ([]*pyjson.Object, error) {
+	return p.queries().capitalAssets(ctx, nil)
+}
+
+// BarsWithin is BarsOf with a limit of its own: more bars than most are refused.
+func (p *Pages) BarsWithin(ctx context.Context, provider, key string, from, to *pytime.Date, interval int64, most int) (*pyjson.Object, error) {
 	provider, err := providers.Checked(provider)
 	if err != nil {
 		return nil, err
@@ -285,18 +300,21 @@ func (p *Pages) BarsOf(ctx context.Context, provider, key string, from, to *pyti
 	var rows []any
 	var through any
 	if provider == providers.Dukascopy {
+		if p.History == nil {
+			return nil, refuse.NotPossiblef("The Dukascopy history is not available")
+		}
 		label, _ := instrument.Get("key").(string)
 		read, err := p.History.Rows(label, asked.start, asked.end)
 		if err != nil {
 			return nil, err
 		}
-		joined, err := bars.Join(read, interval, bars.MostBars+1)
+		joined, err := bars.Join(read, interval, most+1)
 		if err != nil {
 			return nil, err
 		}
 		rows = joinedRows(joined)
 	} else {
-		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), asked.start, asked.end, interval, bars.MostBars+1)
+		read, err := p.queries().chartBars(ctx, provider, instrument.Get("id"), asked.start, asked.end, interval, most+1)
 		if err != nil {
 			return nil, err
 		}
@@ -305,9 +323,9 @@ func (p *Pages) BarsOf(ctx context.Context, provider, key string, from, to *pyti
 		}
 		rows = tableRows(read)
 	}
-	if len(rows) > bars.MostBars {
+	if len(rows) > most {
 		return nil, refuse.Invalidf("More than %d bars in this period at %d seconds: choose a longer interval or a shorter period",
-			bars.MostBars, interval)
+			most, interval)
 	}
 	// The rows are written last, as the Python writes them.
 	return pyjson.Obj("instrument", instrument, "from", asked.first, "to", asked.last, "timezone", p.Zone.String(),

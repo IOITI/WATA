@@ -242,7 +242,7 @@ func randomMedian(baseline *pyjson.Object) any {
 	if baseline == nil {
 		return nil
 	}
-	all, _ := baseline.Get("totals").([]any)
+	all := baseline.List("totals")
 	var totals []any
 	for _, total := range all {
 		if _, is := pyjson.Real(total); is {

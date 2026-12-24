@@ -74,7 +74,7 @@ func notRead(id, label string, err error) *pyjson.Object {
 
 // ruleConfig are a trading rule's settings in the configuration, as they are written; nil when the rule is not there.
 func ruleConfig(config *pyjson.Object, kind string) any {
-	entries, _ := config.In("trade").Get("rules").([]any)
+	entries := config.In("trade").List("rules")
 	for _, entry := range entries {
 		rule, is := entry.(*pyjson.Object)
 		if is && rule.Get("rule_type") == kind {
@@ -462,7 +462,7 @@ func EntriesOf(trades, signals []*pyjson.Object) []Entry {
 			continue
 		}
 		var chosen *pyjson.Object
-		candidates, _ := signal.Get("candidates").([]any)
+		candidates := signal.List("candidates")
 		for _, one := range candidates {
 			if candidate, is := one.(*pyjson.Object); is && pyjson.Truthy(candidate.Get("chosen")) {
 				chosen = candidate
@@ -481,7 +481,7 @@ func sortByTime(entries []Entry) {
 	slices.SortStableFunc(entries, func(a, b Entry) int { return cmp.Compare(a.At, b.At) })
 }
 
-func centsUp(value float64) float64 { return math.Ceil(value*100-1e-9) / 100 }
+func centsUp(value float64) float64 { return math.Ceil(float64(value*100)-1e-9) / 100 }
 
 // FundsWhatIf is what the account's value buys under the live settings: the dearest ask it pays at full scale, and of
 // the entries how many it buys now, how many without the safety turbos, and the value that buys all of them and most of

@@ -189,7 +189,7 @@ func CapitalStatus(asset *pyjson.Object, state *health.Sign, now time.Time) stri
 	case "disabled", "no_credentials", "invalid_config":
 		return Ended
 	}
-	instruments, _ := state.Figures.Get("instruments").([]any)
+	instruments := state.Figures.List("instruments")
 	for _, one := range instruments {
 		if followed, is := one.(*pyjson.Object); is && pyjson.Equal(followed.Get("epic"), asset.Get("epic")) {
 			return Recording

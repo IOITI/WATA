@@ -47,6 +47,7 @@ func Serve(ctx context.Context, handler http.Handler, how Serving) error {
 func serve(ctx context.Context, listener net.Listener, handler http.Handler, how Serving) error {
 	asked, cutOff := context.WithCancel(context.WithoutCancel(ctx))
 	defer cutOff()
+	served := context.WithValue(asked, servedKey{}, asked)
 	var inHand sync.WaitGroup
 	server := &http.Server{
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +58,7 @@ func serve(ctx context.Context, listener net.Listener, handler http.Handler, how
 			}
 			handler.ServeHTTP(w, r)
 		}),
-		BaseContext:       func(net.Listener) context.Context { return asked },
+		BaseContext:       func(net.Listener) context.Context { return served },
 		IdleTimeout:       cmp.Or(how.Idle, usualIdle),
 		ReadHeaderTimeout: headerWithin,
 		ErrorLog:          slog.NewLogLogger(how.Log.Handler(), slog.LevelDebug), // a caller's faults
@@ -87,6 +88,21 @@ func serve(ctx context.Context, listener net.Listener, handler http.Handler, how
 		how.Log.Warn("Requests were still being answered as the service stopped")
 	}
 	return nil
+}
+
+type servedKey struct{} // of the context that ends when the requests in hand are cut off
+
+// whole is the context that a request is answered with. It goes on though who asked has left, as Python's answers do: a phone
+// that loses its connection leaves nothing half done (a close asked for, a setting saved and not yet written down). It ends
+// once the answer is given, or when the requests in hand are cut off.
+func whole(ctx context.Context) (context.Context, context.CancelFunc) {
+	answering, end := context.WithCancel(context.WithoutCancel(ctx))
+	served, is := ctx.Value(servedKey{}).(context.Context)
+	if !is {
+		return answering, end
+	}
+	stop := context.AfterFunc(served, end)
+	return answering, func() { stop(); end() }
 }
 
 // noted says a request on a line as its answer begins.
