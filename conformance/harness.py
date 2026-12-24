@@ -295,6 +295,9 @@ class Place:
     def close(self) -> None:
         for service in self.services:
             if service.process.poll() is None:
+                if "GOCOVERDIR" in os.environ:  # what it ran is written as it ends by itself
+                    with contextlib.suppress(AssertionError):
+                        service.stop()
                 service.process.kill()
                 service.process.wait()
         self.sql(f'DROP SCHEMA "{self.schema}" CASCADE')

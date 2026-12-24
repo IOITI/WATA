@@ -85,10 +85,26 @@ ROOT = "/api/market-days"
 FILES = "/app/var/lib/backtests/market_days"
 
 
+def kept_whole(side) -> bool:
+    folder, kept = side.place.folder + FILES.removeprefix("/app") + "/features", set()
+    for name in os.listdir(folder) if os.path.isdir(folder) else ():
+        if name.endswith(".json"):
+            with open(os.path.join(folder, name), encoding="utf-8") as file:
+                found = json.load(file)["sessions"]
+            kept |= set(found) if isinstance(found, dict) else {day.isoformat() for day in HISTORY_DAYS + CAPITAL_DAYS}
+    return kept >= {day.isoformat() for day in HISTORY_DAYS + CAPITAL_DAYS}
+
+
 def computed(bench) -> None:
-    """Both have computed every session there is to compute: each does so behind its pages, a few at a time."""
+    """
+    Both have computed every session there is to compute: each does so behind its pages, a few at a time. No page is read before
+    their files say so: the session under way is kept a minute as it was first read, measured against the last one computed then.
+    """
     until = time.monotonic() + 90
     for side in bench.sides:
+        while not kept_whole(side):
+            assert time.monotonic() < until, f"{side.name}: {side.service.output()[-3000:]}"
+            time.sleep(0.2)
         while True:
             answer = side.browser.get(ROOT)
             assert answer.status_code == 200, f"{side.name}: {answer.status_code} {answer.text[:500]}\n{side.service.output()[-3000:]}"
@@ -197,7 +213,7 @@ def test_files_that_cannot_be_read(bench):
                 with open(os.path.join(features, name), "w", encoding="utf-8") as file:
                     file.write('{"sessions": []}')
     bench.get(ROOT, status=503)
-    bench.get(f"{ROOT}/today")
+    bench.ask("GET", f"{ROOT}/today")  # read from that file while a session is under way
     bench.get(f"{ROOT}?asset=dukascopy/us100")
     for side in bench.sides:
         with open(side.place.folder + FILES.removeprefix("/app") + "/settings.json", "w", encoding="utf-8") as file:

@@ -53,7 +53,7 @@ def test_a_run_is_set_against_funded_challenges(bench, ids):
         answers[bench.ask("POST", f"{RUNS}/{id}/propfirms", own=("asked_at",), **({} if body is None else {"json": body})).status_code].append(id)
         bench.get(f"{RUNS}/{id}/propfirms", status=None, own=("asked_at",))
 
-    for id in ids:
+    for id in (*ids, "20260101-000000-abcdef"):  # the last is no run
         ask(id, {})
     checked = answers[200][:]
     for body in SENT:
