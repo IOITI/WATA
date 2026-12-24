@@ -46,8 +46,8 @@ func (c *console) evenings() {
 	if c.BacktestsOn {
 		c.health.EdgeWatch = watch.Health
 		c.rules.Edge = edgeOf(watch)
-		live.Follow()
 		ahead.Follow()
+		live.Follow()
 		c.behind(watch.Keep)
 		c.behind(live.Keep)
 		c.behind(ahead.Keep)
