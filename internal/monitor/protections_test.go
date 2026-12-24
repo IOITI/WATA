@@ -246,6 +246,20 @@ func TestWhatFailsOnceSaxoTookASaleHasNoOtherSent(t *testing.T) {
 	}
 }
 
+func TestAPositionIsSoldHoweverSaxoDescribesIt(t *testing.T) {
+	for _, shown := range []any{[]any{"not what Saxo documents"}, "a text", nil, pyjson.Obj("Description", 7, "Symbol", nil)} {
+		led(t, 1, `[]`, func(t *testing.T, d *desk) {
+			d.positions[0].In("one").Set("DisplayAndFormat", shown)
+			d.bid("5001", 4)
+			d.told(t.Context())
+			time.Sleep(10 * time.Second)
+			if closed := d.Told("closure"); len(d.ordered()) != 1 || len(closed) != 1 {
+				t.Errorf("described as %v, it has %d orders and %d ends written", shown, len(d.ordered()), len(closed))
+			}
+		})
+	}
+}
+
 func TestAPositionThatWasNotSoldMayBeSoldAgain(t *testing.T) {
 	for name, is := range map[string]struct {
 		set    func(d *desk)
