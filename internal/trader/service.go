@@ -100,8 +100,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
-	settings, err := settingsOf(c)
-	if err != nil {
+	if _, err := settingsOf(c); err != nil {
 		return err
 	}
 	lines, wrong := rules.Lines(c.Text("trade.config.general.timezone", "Europe/Paris"), c.Rule("risk_management"))
@@ -122,15 +121,28 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 
 	queue := rabbit.FromConfig(c, log.Logger).Publisher(rabbit.Ops)
 	defer queue.Close()
-	list := newWatchlist(c)
-	defer list.client.Close()
-	t, err := newTrader(c, settings, outside{
+	return serve(ctx, c, version, outside{
 		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
-		watchlist: list, rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger),
-	}, log.Logger)
+		rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger),
+	}, reader.WebTokens(credentials).Internal, db.Beat, log)
+}
+
+// serve runs the trader over what it reaches, until ctx ends.
+func serve(ctx context.Context, c *config.Config, version string, o outside, token func() (string, error),
+	beat Beat, log *logging.Log) error {
+	main := logging.Named(log.Logger, mainLog)
+	settings, err := settingsOf(c)
 	if err != nil {
 		return err
 	}
+	list := newWatchlist(c)
+	defer list.client.Close()
+	o.watchlist = list
+	t, err := newTrader(c, settings, o, log.Logger)
+	if err != nil {
+		return err
+	}
+	say := o.say
 	defer t.finish()
 
 	var beside sync.WaitGroup
@@ -138,13 +150,13 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	between, end := context.WithCancel(context.WithoutCancel(ctx)) // a signal in hand at the stop is finished first
 	defer end()
 	beside.Go(func() {
-		program.Heartbeat{Service: role, Version: version, Figures: t.watch.figures, Write: db.Beat, Log: log.Logger}.Run(between)
+		program.Heartbeat{Service: role, Version: version, Figures: t.watch.figures, Write: beat, Log: log.Logger}.Run(between)
 	})
 	if every := c.Number("trade.config.general.keep_warm_interval_seconds", 30); every > 0 {
 		beside.Go(func() { t.keepReady(between, seconds(every)) })
 	}
 
-	signals := newPoller(c, reader.WebTokens(credentials).Internal, log.Logger)
+	signals := newPoller(c, token, log.Logger)
 	defer signals.client.Close()
 	mode := fmt.Sprintf("polling every %sms", signals.every)
 	if signals.holds.Float() > 0 {

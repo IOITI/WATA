@@ -54,18 +54,25 @@ func Service(listen string) program.Service {
 		}
 		defer exchange.Close()
 
-		m := newManager(c, finder.New(c, exchange, exchange.Account, log.Logger), log.Logger)
 		following := exchange.Streamed(c, log.Logger)
-		following.RefreshEvery, following.Prices = time.Duration(c.Whole("trade.config.general.streaming.refresh_rate_ms", 1000))*time.Millisecond, m.takePrices
-		m.stream = stream.New(following)
-		faults := log.ForDocker()
-		return m.run(ctx, func() error {
-			defer own.Info("--- Shutting down WATA Watchlist Manager ---")
-			return web.Serve(ctx, m.handler(faults), web.Serving{
-				Address: cmp.Or(listen, addressOf(c)), Idle: idle, Seen: os.Stdout, Clean: log.Secrets.Redact, Log: faults,
-			})
-		})
+		return serve(ctx, c, listen, Given{Turbos: finder.New(c, exchange, exchange.Account, log.Logger), Stream: following}, log)
 	}
+}
+
+// serve keeps the turbos ready and answers those who ask for them.
+func serve(ctx context.Context, c *config.Config, listen string, g Given, log *logging.Log) error {
+	own := logging.Named(log.Logger, "__main__")
+	m := newManager(c, g.Turbos, log.Logger)
+	following := g.Stream
+	following.RefreshEvery, following.Prices = time.Duration(c.Whole("trade.config.general.streaming.refresh_rate_ms", 1000))*time.Millisecond, m.takePrices
+	m.stream = stream.New(following)
+	faults := log.ForDocker()
+	return m.run(ctx, func() error {
+		defer own.Info("--- Shutting down WATA Watchlist Manager ---")
+		return web.Serve(ctx, m.handler(faults), web.Serving{
+			Address: cmp.Or(listen, addressOf(c)), Idle: idle, Seen: os.Stdout, Clean: log.Secrets.Redact, Log: faults,
+		})
+	})
 }
 
 func addressOf(c *config.Config) string {
