@@ -12,13 +12,12 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-import pika
 import pytest
 
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
 from conformance.fakes.saxo import ACCOUNT, CLIENT, CONNECT, KEY, SECRET, Saxo, Turbo, refused
-from conformance.fakes.scripted import CUT, Answer
+from conformance.fakes.scripted import CUT, Answer, Scripted
 from conformance.harness import until
 from conformance.queues import DURABLE, Queues
 from conformance.services.test_saxo import Login
@@ -27,6 +26,7 @@ ROLE = "position_monitor"
 NOW = datetime(2026, 11, 18, 14, 10, tzinfo=timezone.utc)  # a Wednesday, in the hours of the market
 ORDER, ORDERS, POSITIONS = "POST /openapi/trade/v2/orders", "GET /openapi/port/v1/orders", "GET /openapi/port/v1/positions"
 CLOSED = "GET /openapi/port/v1/closedpositions"
+ON_THE_INDEX = {"trade.config.position_management.index_between_quotes": True, "trade.config.capital_feed.enabled": True}
 QUICK = {"trade.config.general.streaming.reconcile_interval_seconds": 1, "trade.config.general.streaming.live_value_interval_seconds": 0.3,
          "trade.config.general.streaming.reconnect_delay_seconds": 0.2}
 
@@ -54,12 +54,12 @@ class Monitoring:
                 direction, number, turbo.ask, 20 * turbo.ask, opened, f"7{number}", turbo.shown["Description"], uic)
         return number
 
-    def start(self, runtime, changes: dict | None = None, at: datetime = NOW):
+    def start(self, runtime, changes: dict | None = None, at: datetime = NOW, environment: dict | None = None):
         self.clock, self._moment = Clock(self.folder, at), at
         login = Login(self.place)
         login.forget()
         login.put(self.saxo.login(), ago=(datetime.now(timezone.utc) - at).total_seconds())
-        self.service = self.place.start(ROLE, runtime=runtime, environment={**self.clock.environment, **self.saxo.environment}, changes={
+        self.service = self.place.start(ROLE, runtime=runtime, environment={**self.clock.environment, **self.saxo.environment, **(environment or {})}, changes={
             "logging.persistant.log_path": self.folder, "trade.config.general.retry_config": {"max_retries": 3, "retry_sleep_seconds": 0.2}, **QUICK, **(changes or {})})
         self._running.callback(self._ended)
         return self.service
@@ -69,9 +69,9 @@ class Monitoring:
             self.service.process.kill()
             self.service.process.wait()
 
-    def ready(self, runtime, changes: dict | None = None, at: datetime = NOW):
+    def ready(self, runtime, *settings, **named):
         """Started, and following the positions."""
-        self.start(runtime, changes, at).says("Position Monitor startup complete")
+        self.start(runtime, *settings, **named).says("Position Monitor startup complete")
         until(lambda: self.saxo.connected() and self.saxo.references("positions"))
         return self
 
@@ -96,10 +96,10 @@ class Monitoring:
     def moment(self, ago: float = 0) -> str:
         return f"{datetime.fromtimestamp(self.clock.now() - ago, timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
 
-    def figures(self) -> dict:
-        """What it last said of itself."""
-        [row] = self.place.sql("SELECT * FROM service_heartbeat WHERE service = $1", ROLE)
-        return json.loads(row["figures"])
+    def index(self, price: float) -> None:
+        """The index's price, as the Capital.com feed sends it."""
+        quote = {"type": "quote", "ref": "capital/US100", "bid": price - 0.5, "ask": price + 0.5, "rx": self.clock.now() * 1000}
+        self.queues.tell("wata.prices", "capital.US100.quote", json.dumps(quote).encode())
 
 
 @pytest.fixture(scope="module")
@@ -355,9 +355,10 @@ def test_a_database_that_is_lost(monitoring, led):
         monitoring.ready(led, {"postgresql.dsn": address})
         monitoring.service.says(f"Pos {other}")
         way.close()
+        monitoring.service.says("Could not publish the live position values: ")
         monitoring.moves(4.1)  # sold all the same
         until(lambda: held not in monitoring.saxo.positions)
-        monitoring.service.says("using the last known ones.")
+        monitoring.service.says("Could not read open positions from DB")
         way.open()
         assert monitoring.ends(held, 30)["position_close_price"] == 4.1
         monitoring.moves(3.5, 212)
@@ -377,25 +378,14 @@ def test_the_report_of_the_day(monitoring, led):
 
 def test_a_position_is_judged_on_the_index_between_two_quotes(monitoring, led):
     held = monitoring.holds()
-    monitoring.ready(led, {"trade.config.position_management.index_between_quotes": True, "trade.config.capital_feed.enabled": True})
+    monitoring.ready(led, ON_THE_INDEX)
     monitoring.service.says("Exits judged on US100 between Saxo's quotes.")
     monitoring.service.says(f"Pos {held}")
-    login, _, host = needed("WATA_TEST_RABBITMQ").rpartition("@")
-    settings = pika.ConnectionParameters(host=host.partition(":")[0], port=int(host.partition(":")[2]), credentials=pika.PlainCredentials(*login.split(":")))
-    with contextlib.closing(pika.BlockingConnection(settings)) as connection:
-        channel = connection.channel()
-
-        def index(price: float):
-            quote = {"type": "quote", "ref": "capital/US100", "bid": price - 0.5, "ask": price + 0.5, "rx": monitoring.clock.now() * 1000}
-            channel.basic_publish("wata.prices", "capital.US100.quote", json.dumps(quote).encode())
-
-        index(24000)
-        until(lambda: (known := monitoring.figures()["index_between_quotes"]) and known["received"] or index(24000), 25)
-        index(24000)
-        time.sleep(0.2)
-        monitoring.moves(5.01)
-        monitoring.service.says("Bid=5.0100")
-        until(lambda: index(23890) or monitoring.saxo.of(ORDER), every=0.3)
+    monitoring.index(24000)
+    time.sleep(0.3)
+    monitoring.moves(5.01)
+    monitoring.service.says("Bid=5.0100")
+    until(lambda: monitoring.index(23890) or monitoring.saxo.of(ORDER), every=0.3)
     row = monitoring.ends(held)
     assert re.fullmatch(r"Performance \(Stoploss \(-15%\) hit at -19.04%; US100 between quotes: 4.064 from 5.01, \d+ s\)", row["position_close_reason"]), row
 
@@ -404,6 +394,8 @@ def test_another_login_that_saxo_asks_for_ends_it(monitoring, led):
     monitoring.holds()
     monitoring.ready(led)
     monitoring.saxo.tells(("_disconnect", [{"ReferenceId": "_disconnect"}]))
+    monitoring.service.says("Received _disconnect from Saxo")
+    monitoring.moves(5.01)  # it leaves at the next message
     assert monitoring.service.process.wait(20) == 0  # Docker starts it again
     assert "__main__: --- Shutting down WATA Position Monitor ---" in monitoring.service.lines("INFO")
 
@@ -419,11 +411,25 @@ def test_a_saxo_that_does_not_answer_stops_the_start(monitoring, led):
 
 
 def test_what_it_says_of_itself(monitoring, led):
+    """It takes a minute, the time that the watcher outside waits for the first word."""
     held = monitoring.holds()
-    monitoring.ready(led)
-    figures = until(lambda: monitoring.place.sql("SELECT * FROM service_heartbeat") and (told := monitoring.figures())["positions_listed"] and told, 30)
+    monitoring.place.sql("DELETE FROM credential_check")
+    with Scripted(lambda _: Answer(301, headers={"Location": "/elsewhere"})) as watcher:
+        monitoring.ready(led, ON_THE_INDEX, environment={"WATA_HEARTBEAT_URL": f"{watcher.address}/ping/made-up-secret"})
+        [shown] = until(lambda: monitoring.place.sql("SELECT * FROM position_live_value"))
+        assert (shown["position_id"], shown["bid"], shown["performance_percent"]) == (held, 5.0, -0.4)
+        monitoring.service.says("Exits judged on US100")
+        monitoring.index(24000)
+        [beat] = until(lambda: monitoring.place.sql("SELECT * FROM service_heartbeat WHERE service = $1 AND figures->>'positions_listed' = '1'", ROLE), 30)
+        figures = json.loads(beat["figures"])
+        [ping] = until(lambda: watcher.asked, 70)
+        [check] = until(lambda: monitoring.place.sql("SELECT * FROM credential_check WHERE name = 'heartbeat.url'"))
+    assert (ping.method, ping.path, ping.body) == ("GET", "/ping/made-up-secret", b"")
+    assert (check["role"], check["ok"], check["detail"]) == (ROLE, True, "Answered 301")
+    assert "made-up-secret" not in monitoring.service.output() + "".join(monitoring.service.lines("INFO", "WARNING", "ERROR"))
     for moment in ("last_message_at", "last_update_at"):
         assert re.fullmatch(r"2026-11-18T14:1\d:\d\d\.\d+\+00:00", figures.pop(moment))
-    assert figures == {"stream_connected": True, "positions_listed": 1, "rest_fallback_since": None, "close_intents": [], "index_between_quotes": None}
-    [shown] = until(lambda: monitoring.place.sql("SELECT * FROM position_live_value"))
-    assert (shown["position_id"], shown["bid"], shown["performance_percent"]) == (held, 5.0, -0.4)
+    index = figures.pop("index_between_quotes")
+    assert re.fullmatch(r"2026-11-18T14:1\d:\d\d\.\d+\+00:00", index.pop("quote_at"))
+    assert (figures, index) == ({"stream_connected": True, "positions_listed": 1, "rest_fallback_since": None, "close_intents": []},
+                                {"epic": "US100", "in_trading_hours": True, "received": 1})
