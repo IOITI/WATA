@@ -497,6 +497,9 @@ func TestSignalsAreTradedAsPythonTradesThem(t *testing.T) {
 			time.Sleep(time.Until(begins))
 			f := newFloor(t, play, want)
 			differs = f.Differs(atWork(t, f, folder), want)
+			// A purchase that fails on the balance leaves its search for a turbo running, as Python's gather does: it ends
+			// before the bubble does.
+			time.Sleep(time.Hour)
 		})
 		return differs
 	})
