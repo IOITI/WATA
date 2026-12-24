@@ -95,6 +95,7 @@ class Shadow:
 
     def __init__(self, place, program: str, folder: str, running):
         self.place, self.program, self.folder, self.running = place, program, folder, running
+        self.given: dict[str, dict] = {}  # the environment each role was started in
         printed = subprocess.run(held_here([program, "setup", "--print-sql"]), check=True, capture_output=True, text=True).stdout
         place.whole("DROP ROLE IF EXISTS wata_shadow")
         place.on_a_connection(lambda connection: connection.execute(printed.replace(":password", "'made-up'")))
@@ -124,8 +125,9 @@ class Shadow:
         os.makedirs(keys)
         os.symlink(os.path.join(self.place.keys, role), os.path.join(keys, "own"))
         os.symlink(os.path.join(self.place.keys, "public"), os.path.join(keys, "public"))
-        return {"PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "WATA_CONFIG_PATH": path, "WATA_KEYS_DIR": keys,
+        self.given[role] = {"PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "WATA_CONFIG_PATH": path, "WATA_KEYS_DIR": keys,
                 "WATA_SHADOW_DSN": self.dsn, "WATA_SHADOW_DIR": os.path.join(self.folder, f"own-{role}"), **(saxo.environment if saxo else {}), **led.environment}
+        return self.given[role]
 
     def start(self, role: str, config: dict, saxo, led, environment: dict | None = None, logs: str | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
@@ -317,6 +319,16 @@ def test_a_difference_in_the_monitor_is_found(tmp_path, programs, queues):
     assert differences(report) == 1 and "would sell" not in report and "not sold" in report, report
 
 
+def after_the_close(program, shadow: Shadow, led, folder: str) -> str:
+    """The same day, worked through once it is over, on what the two left in the database and by no engine running."""
+    led.shows(NOW + timedelta(days=1))
+    environment = {**shadow.given["ta_engine"], "WATA_TA_DIR": folder}
+    command = held_here([program, "run", "ta_engine", "--after-close", "--day", f"{moment('21:15:00'):%Y-%m-%d}"])
+    ran = subprocess.run(command, env=environment, cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert ran.returncode == 0, ran.stderr[-3000:]
+    return ran.stdout
+
+
 def an_engines_two_minutes(tmp_path, program, queues, planted: bool = False) -> str:
     """Two minutes of the feed's bars, a live rule and a shadow one, the real Pine runner in both."""
     if shutil.which("node") is None or not os.path.exists(os.path.join(ROOT, "src", "ta_engine", "runner", "runner.mjs")):
@@ -332,6 +344,11 @@ def an_engines_two_minutes(tmp_path, program, queues, planted: bool = False) -> 
             digits = rules.script("Digits", DIGITS)
             rules.add("Live", digits, "live")
             rules.add("In shadow", digits, bars={"type": "time", "timeframe": "20S"})
+            path = os.path.join(rules.folder, "rules.json")
+            with open(path, encoding="utf-8") as kept:  # as rules made before the day, whenever this runs
+                made = kept.read().replace(f"{datetime.now(timezone.utc):%Y-%m-%d}T", "2026-09-01T")
+            with open(path, "w", encoding="utf-8") as kept:
+                kept.write(made)
             feed = Feed(place, led, "21:11:00")
             running.callback(feed.close)
             feed.writes("21:13:30")
@@ -366,7 +383,15 @@ def an_engines_two_minutes(tmp_path, program, queues, planted: bool = False) -> 
             live.stop()
             report = shadow.report("ta_engine", day=f"{moment('21:15:00'):%Y-%m-%d}")
             print(report)
+            tables = "SELECT count(*) AS n FROM public.ta_signal"
+            before = place.sql(tables)[0]["n"]
+            later = after_the_close(program, shadow, led, read)
+            print(later)
+            assert place.sql(tables)[0]["n"] == before  # nothing is journaled by it
+            if planted:
+                assert differences(later) >= 1 and "live:   short" in later and "shadow: long" in later, later
             if not planted:
+                assert differences(later) == 0 and int(re.search(r"compared (\d+)", later)[1]) >= 5, later
                 assert differences(report) == 0 and int(re.search(r"compared (\d+)", report)[1]) >= 5, report
                 sent = [one for one in web.asked if one.path.startswith("/internal/signal")]
                 raised = place.sql("SELECT count(*) AS n FROM public.ta_signal WHERE mode = 'live' AND sent_at IS NOT NULL")

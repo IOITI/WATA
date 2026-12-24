@@ -33,7 +33,7 @@ var roles = map[string]struct {
 	"service_control":   {role: shadow.Control, run: runControl},
 }
 
-const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager|price_recorder|scheduler|service_control> | replay capital_feed [--day YYYY-MM-DD] | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
+const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager|price_recorder|scheduler|service_control> | run ta_engine --after-close [--day YYYY-MM-DD] | replay capital_feed [--day YYYY-MM-DD] | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -52,6 +52,8 @@ func command(ctx context.Context, args []string) error {
 			return fmt.Errorf("no role %q runs as a shadow. %s", args[1], usage)
 		}
 		return run(ctx, one.role, one.run, one.reads)
+	case len(args) >= 3 && args[0] == "run" && args[1] == "ta_engine" && args[2] == "--after-close":
+		return afterClose(ctx, args[3:], os.Stdout)
 	case len(args) >= 2 && args[0] == "replay" && args[1] == "capital_feed":
 		return replay(ctx, args[2:], os.Stdout)
 	case len(args) >= 1 && args[0] == "report":

@@ -368,3 +368,8 @@ func (db *DB) ShadowPriceTimes(ctx context.Context, schema string, from, to time
 	return all(ctx, db, pgx.RowTo[time.Time], fmt.Sprintf(
 		"SELECT ts FROM %s.price_recorder_coverage WHERE feed_ok AND ts >= $1 AND ts < $2 ORDER BY ts", schema), from, to)
 }
+
+// ShadowTickTimes are the moments of the live engine's ticks in a period, which are kept a few days.
+func (db *DB) ShadowTickTimes(ctx context.Context, from, to time.Time) ([]time.Time, error) {
+	return all(ctx, db, pgx.RowTo[time.Time], "SELECT tick_at FROM public.ta_engine_tick WHERE tick_at >= $1 AND tick_at < $2 ORDER BY tick_at", from, to)
+}
