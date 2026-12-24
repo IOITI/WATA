@@ -394,9 +394,10 @@ func (l *Login) sayLapsed(ctx context.Context, first bool) error {
 	return nil
 }
 
-// tell tells the operator something, and says whether it could.
+// tell tells the operator something, and says whether it could. The table says already that it is said: whoever asked for
+// a token may wait no more.
 func (l *Login) tell(ctx context.Context, text string) bool {
-	ctx, cancel := context.WithTimeout(ctx, toldWithin)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), toldWithin)
 	defer cancel()
 	if err := l.say(ctx, text); err != nil {
 		l.log.Error(fmt.Sprintf("Failed to send Telegram notification: %v", err))

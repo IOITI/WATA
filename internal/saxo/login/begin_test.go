@@ -182,6 +182,24 @@ func (l lapsing) SaxoLogin(context.Context, string) (postgres.SaxoLogin, bool, e
 	return postgres.SaxoLogin{RefreshEndsAt: l.ends}, !l.ends.IsZero(), nil
 }
 
+func TestALapseFoundAsTheServiceStopsIsSaid(t *testing.T) {
+	o, _ := options(aView(t, "trader"), &table{})
+	var said []string
+	o.Say = func(ctx context.Context, text string) error {
+		said = append(said, text)
+		return ctx.Err()
+	}
+	l, err := New(settled(t, "live", t.TempDir(), nil), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, leave := context.WithCancel(t.Context())
+	leave()
+	if err := l.sayLapsed(ctx, true); err != nil || len(said) != 1 || !l.tell(ctx, "again") {
+		t.Errorf("it says %q: %v", said, err)
+	}
+}
+
 func TestWhenALoginLapses(t *testing.T) {
 	keys, folder := aView(t, "trader"), t.TempDir()
 	for _, ends := range []time.Time{{}, time.Date(2026, 12, 22, 9, 30, 0, 0, time.UTC)} {
