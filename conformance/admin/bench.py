@@ -25,6 +25,8 @@ from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Runtime, until
 from conformance.queues import Queues
 
+# What the Python console was asked, and the status it gave: a whole run must reach every route (test_whole.py).
+ASKED: set[tuple[str, str, int]] = set()
 COMPARED_HEADERS = (
     "content-type", "cache-control", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy",
     "location", "content-disposition", "retry-after", "www-authenticate", "allow", "vary", "content-encoding",
@@ -58,7 +60,9 @@ class Side:
         except BaseException:
             self.close()
             raise
-        self.browser = httpx.Client(base_url=self.service.url, headers={"Origin": self.service.url}, timeout=30)
+        hooks = {"response": [lambda answer: ASKED.add((answer.request.method, answer.request.url.path, answer.status_code))]}
+        self.browser = httpx.Client(base_url=self.service.url, headers={"Origin": self.service.url}, timeout=30,
+                                    event_hooks=hooks if self.name == "python" else {})
 
     def sign_in(self) -> None:
         answer = self.browser.post("/api/session", json={"password": world.PASSWORD})

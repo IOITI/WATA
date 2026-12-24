@@ -11,7 +11,7 @@ import time
 import pytest
 
 from conformance.admin import compare, ta
-from conformance.harness import ROOT, go_program
+from conformance.harness import ROOT, go_program, until
 
 SETTINGS = {
     "admin.backtests_enabled": False,
@@ -39,8 +39,8 @@ def study_program(programs) -> None:
 
 def waited(side, path: str) -> dict:
     """The report once no run test waits or runs."""
-    until = time.monotonic() + 150
-    while time.monotonic() < until:
+    end = time.monotonic() + 150
+    while time.monotonic() < end:
         answer = side.browser.get(path).json()
         state = answer["state"]
         if not state.get("queued") and not state.get("testing"):
@@ -64,9 +64,11 @@ def same(python: dict, go: dict) -> None:
 def test_what_is_read_of_a_source(bench):
     for side in bench.sides:
         side.identity = {one["name"]: one["id"] for one in side.browser.get("/api/ta/scripts").json()["items"]}
+    read = lambda side, name: side.browser.get(f"/api/ta/scripts/{side.identity[name]}/versions/1/rule-check").json()  # noqa: E731
+    for side in bench.sides:  # what the pages asked for meanwhile is read first
+        until(lambda: not read(side, "Cross")["state"]["checking"], 60, 0.2)
     for name in ("Cross", "Luxe", "Maths", "Spare"):
-        python, go = (side.browser.get(f"/api/ta/scripts/{side.identity[name]}/versions/1/rule-check").json() for side in bench.sides)
-        same(python, go)
+        same(*(read(side, name) for side in bench.sides))
     bench.get(f"/api/ta/rules/{ta.rule_id(bench.python, 'ready')}/rule-check", own=OWN, near=NEAR)
     bench.get(f"/api/ta/rules/{ta.rule_id(bench.python, 'edited')}/rule-check", status=None, own=OWN, near=NEAR)
 

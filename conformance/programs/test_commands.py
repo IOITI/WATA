@@ -15,6 +15,7 @@ import os
 import re
 import select
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -388,8 +389,13 @@ def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]
     """The password asked on a terminal of its own, each of ``keys`` typed once it is asked for: the exit code, what the
     terminal showed, and whether what is typed is shown again afterwards."""
     main, other = os.openpty()
+
+    def on_it() -> None:
+        signal.signal(signal.SIGINT, signal.SIG_DFL)  # a shell turns it off for what it starts in the background, these tests say
+        os.login_tty(0)
+
     process = subprocess.Popen(command(language, watactl, ["admin", "--set-password"]), cwd=ROOT, env=server.environment("admin"),
-                               stdin=other, stdout=other, stderr=other, preexec_fn=lambda: os.login_tty(0), close_fds=True)
+                               stdin=other, stdout=other, stderr=other, preexec_fn=on_it, close_fds=True)
     shown, asked = b"", 0
 
     def read(until: float) -> bytes:
