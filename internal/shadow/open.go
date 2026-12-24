@@ -41,6 +41,7 @@ var (
 		"price_instrument", "price_bar_10s", "price_recorder_coverage", "price_volume",
 	}}
 	Scheduler = Role{Name: "scheduler", Log: "wata-scheduler", live: true}
+	Control   = Role{Name: "service_control", Log: "wata-service-control", live: true}
 	Web       = Role{Name: "web_server", Log: "wata-api", live: true}
 	Watchlist = Role{Name: "watchlist_manager", Log: "wata-watchlist-manager", live: true}
 	Engine    = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{

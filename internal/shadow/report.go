@@ -370,7 +370,7 @@ func (c Comparison) Write(out io.Writer) {
 }
 
 // Roles are those the report knows, in its order.
-var Roles = []Role{Trader, Monitor, Engine, Web, Watchlist, Recorder, Scheduler}
+var Roles = []Role{Trader, Monitor, Engine, Web, Watchlist, Recorder, Scheduler, Control}
 
 // Report prints the day, a day of UTC, of one role or of all.
 func Report(ctx context.Context, out io.Writer, records Records, day time.Time, only string) error {

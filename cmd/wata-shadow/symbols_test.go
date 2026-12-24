@@ -28,7 +28,7 @@ var forbidden = []string{
 	`rabbit\.Server\.(Consume|Publisher)`,
 	`telegram\.\(\*Sender\)\.`,
 	`postgres\.\(\*DB\)\.(CreateTables|RenewSaxoTokens|ClaimSaxoCode|HandOverSaxoCode|SaxoLoginLapsed|SealCredential|RecordCheck)$`,
-	`internal/control\.`,
+	`internal/control\.(\(\*docker\)\.restart|\(\*desk\)\.(restart|carryOut|handler|mayRestart)|Run)`,
 	`capital\.(\(\*Client\)|\(\*Stream\)|NewClient|NewStream)`, // a session of Capital.com could end the feed's
 	`internal/feed\.`,
 	`internal/(notifier|admin|release)\.`,
@@ -76,7 +76,7 @@ func TestTheProgramCannotOrderRenewNorSpeak(t *testing.T) {
 		}
 	}
 	// The same reading finds what it must: without this a change of the toolchain could leave the test seeing nothing.
-	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `recorder\.Serve$`, `scheduler\.Serve$`, `saxo/login\.Borrowed$`} {
+	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `recorder\.Serve$`, `scheduler\.Serve$`, `control\.States$`, `saxo/login\.Borrowed$`} {
 		if len(found(names, there)) == 0 {
 			t.Errorf("%s is not among the symbols: the test reads them wrong", there)
 		}

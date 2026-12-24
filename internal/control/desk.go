@@ -60,9 +60,14 @@ func (d *desk) fromTheConsole(r *http.Request) error {
 }
 
 func (d *desk) all(r *http.Request, _ *struct{}) (any, error) {
+	return d.states(r.Context())
+}
+
+// states is what the console is told of each container.
+func (d *desk) states(ctx context.Context) (*pyjson.Object, error) {
 	found := make([]*pyjson.Object, len(services))
 	for i, s := range services {
-		container, err := d.docker.look(r.Context(), s)
+		container, err := d.docker.look(ctx, s)
 		found[i] = s.said(container)
 		if refused, is := errors.AsType[refusal](err); is {
 			found[i] = pyjson.Obj("service", s.id, "container", s.container, "state", "unknown", "detail", refused.Error())

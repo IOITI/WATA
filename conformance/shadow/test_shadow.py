@@ -25,6 +25,7 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes import clock
 from conformance.fakes.capital import Capital, market
+from conformance.fakes.docker import Docker, container
 from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
 from conformance.fakes.scripted import Answer, Scripted
 from conformance.fakes.telegram import Telegram
@@ -35,6 +36,7 @@ from conformance.services import test_price_recorder as recorder
 from conformance.services.test_price_recorder import Market, Recorder
 from conformance.services.test_position_monitor import NOW, QUICK, Monitoring
 from conformance.services.test_saxo import Login
+from conformance.services.test_service_control import SERVICES, around
 from conformance.services.test_ta_engine import DIGITS, Feed, Rules, engine, moment
 from conformance.services.test_trader import INDEX, TOKEN, Trading
 
@@ -128,7 +130,7 @@ class Shadow:
     def start(self, role: str, config: dict, saxo, led, environment: dict | None = None, logs: str | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
         application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api", "price_recorder": "wata-price-recorder",
-                       "scheduler": "wata-scheduler",
+                       "scheduler": "wata-scheduler", "service_control": "wata-service-control",
                        "watchlist_manager": "wata-watchlist-manager"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
@@ -640,3 +642,51 @@ def test_a_difference_in_the_scheduler_is_found(tmp_path, programs, queues):
     report = the_schedulers(tmp_path, programs, queues, planted={"trade.rules.day_trading.close_position_time": "18:30"})
     print(report)
     assert differences(report) == 1 and "close-position" in report and "shadow: nothing" in report, report
+
+
+def the_control_services(tmp_path, program, queues, planted: bool = False):
+    """The live control service and the shadow look at one made-up Docker, or the shadow at another."""
+    place = OwnDatabase(str(tmp_path / "app"))
+    names = [*SERVICES.values(), "postgres", "service_control1"]
+    try:
+        place.tables()
+        with contextlib.ExitStack() as running, Docker(names) as docker, Docker(names) as other:
+            if planted:
+                other.containers["trader1"] = container("trader1", Status="exited", Running=False)
+            environment = around(place, docker.address)
+            live = place.start("service_control", runtime=Runtime("python"), environment=environment).listening()
+            running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+            with open(live.config, encoding="utf-8") as written:
+                config = json.load(written)
+            shadow = Shadow(place, program, str(tmp_path), running)
+            docker.asked.clear()
+            looked = other if planted else docker
+            beside = shadow.start("service_control", config, None, clock.Clock(place.folder, NOW),
+                                  {**environment, "WATA_CONTROL_DOCKER_SOCKET": looked.address, "WATA_SHADOW_CONTROL_URL": live.url})
+
+            def rows() -> int:
+                assert beside.process.poll() is None, beside.output()[-3000:] + beside.log[-3000:]
+                try:
+                    return place.sql("SELECT count(*) AS n FROM shadow.compared")[0]["n"]
+                except Exception:  # the shadow has not made its table yet
+                    return 0
+
+            until(lambda: rows() >= len(SERVICES), 30)
+            assert beside.stop()[0] == 0, beside.output()[-3000:]
+            live.stop()
+            assert {one.method for one in [*docker.asked, *other.asked]} == {"GET"}, "a restart was asked"
+            return shadow.report("service_control")
+    finally:
+        place.close()
+
+
+def test_the_shadow_control_service_says_of_the_containers_what_the_live_one_says(tmp_path, programs, queues):
+    report = the_control_services(tmp_path, programs, queues)
+    print(report)
+    assert differences(report) == 0 and f"compared {len(SERVICES)}, the same {len(SERVICES)}" in report, report
+
+
+def test_a_difference_in_the_control_service_is_found(tmp_path, programs, queues):
+    report = the_control_services(tmp_path, programs, queues, planted=True)
+    print(report)
+    assert differences(report) == 1 and "container of trader" in report and "state=exited" in report, report
