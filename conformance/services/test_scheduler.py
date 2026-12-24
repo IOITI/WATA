@@ -116,12 +116,12 @@ def test_the_jobs_of_a_day(living, queues, tmp_path):
     time.sleep(2)
     assert web.asked == []
     clock.shows(at(day, "12:55:00", NEW_YORK))  # as long before the early close as 15:55 is before 16:00
-    until(lambda: len(web.asked) == 1)
+    until(lambda: len(web.asked) == 1 == service.log.count("Sent internal signal"))  # its line is of that minute too
     clock.shows(at(day, "12:56:30", NEW_YORK))  # it looks once more, and does not send it twice
     time.sleep(2)
     assert len(web.asked) == 1
     clock.shows(at(day, "15:54:59", NEW_YORK))
-    until(lambda: len(web.asked) == 2)
+    until(lambda: len(web.asked) == 2 == service.log.count("Sent internal signal"))
     clock.shows(at(day, "21:59:59", PARIS))
     service.says("Send message to channel trading-ops")
     code, took = service.stop()
@@ -189,6 +189,7 @@ def test_a_daily_job_is_done_once_on_the_saturday_before_the_clocks_go_back(runt
             clock.shows(moment - timedelta(seconds=1))
             if comes:
                 until(lambda: service.log.count(line) > before)
+                time.sleep(1)  # it reckons the job's next time once it is over: of the clock then, not of the one it is given next
             else:
                 time.sleep(2.5)
     due = [report for report, comes in reports.items() if comes]

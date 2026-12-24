@@ -6,6 +6,8 @@ import re
 
 # A moment both wrote as they were asked is not the same to the millisecond.
 CLOSE = 5.0
+# The two are made one after the other: what each wrote then is as far apart as making one takes, on a machine at work.
+MADE_APART = 30.0
 
 
 class Written(str):
@@ -36,7 +38,7 @@ def _just_now(python: str, go: str) -> bool:
     if one is None or other is None or shape(python) != shape(go):
         return False
     now = datetime.datetime.now(datetime.timezone.utc)
-    return abs((one - other).total_seconds()) <= CLOSE and abs((now - one).total_seconds()) < 120
+    return abs((one - other).total_seconds()) <= MADE_APART and abs((now - one).total_seconds()) < 120
 
 
 def shape(text: str) -> str:
