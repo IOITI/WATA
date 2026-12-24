@@ -19,6 +19,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/mcptokens"
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/operator"
+	"github.com/IOITI/wata/internal/admin/researchpages"
 	"github.com/IOITI/wata/internal/admin/rulehistory"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
@@ -58,6 +59,16 @@ func (c *console) claudes() {
 	c.add(claudesEndpoint{on: c.EndpointOn, served: served, gate: endpoint.Gate{
 		Tokens: c.tokens, Address: c.desk.Proxies.Address, Paused: c.pause.Paused, Log: c.as("mcp_server.gate"),
 	}, version: c.version})
+
+	pages := &researchpages.Pages{
+		Enabled: c.EndpointOn, Pause: c.pause, Tokens: c.tokens, Limits: c.Endpoint, Calls: c.calls,
+		Scripts: c.claudesResearch.Scripts, Rules: c.claudesResearch.Rules.Rules, Studies: c.studies,
+		Journal: experiments.Server(c.Backtests), Desk: c.desk,
+	}
+	if c.BacktestsOn {
+		pages.Backtests, pages.Forward = c.runs, c.ahead
+	}
+	c.add(pages)
 }
 
 // reach is what the tools reach: its own for each caller of them, who keeps what it asked for.
