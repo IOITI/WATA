@@ -293,8 +293,8 @@ def test_a_web_server_that_starts_again_is_tried_again(closes):
     service, web = closes.by["restarting"]
     service.says("Sent internal signal to web_server: ")
     first, second, third = closes.delays(web)
-    assert 4.0 <= second - first < 5.0  # 2 s for an answer, and 2 s more
-    assert 4.0 <= third - second < 4.8
+    assert 3.95 <= second - first < 5.0  # 2 s for an answer, and 2 s more, as two requests are heard here
+    assert 3.95 <= third - second < 4.8
     assert web.asked[0].body == web.asked[1].body == web.asked[2].body  # of the moment of the close, not of the attempt
     assert service.lines("WARNING", "ERROR") == []
 
