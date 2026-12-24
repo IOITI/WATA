@@ -6,8 +6,11 @@ import (
 	"github.com/IOITI/wata/internal/admin/autopsy"
 	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/datapages"
+	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/paper"
+	"github.com/IOITI/wata/internal/admin/rulehistory"
+	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -18,6 +21,7 @@ import (
 // the days traded on paper, and the configurations made again.
 func (c *console) backtests() {
 	scripts := pine.NewScripts(c.Scripts)
+	rules := pine.NewRules(scripts)
 	c.runs = backtests.New(backtests.Options{
 		Folder: c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: scripts, Code: backtests.Digest(program.Root()),
 		Workers: c.Workers, Queued: c.Queued, Longest: c.Longest, AnswersKept: new(int64(c.AnswersKept) << 20),
@@ -25,7 +29,7 @@ func (c *console) backtests() {
 	})
 	c.requests = &backtests.Requests{Runs: c.runs, Book: c.book, Orders: c.reader, Prices: c.prices, Zone: c.Zone}
 	c.paper = &paper.Trading{
-		Runs: c.runs, Requests: c.requests, Book: c.book, Rules: pine.NewRules(scripts), Config: c.written, Log: c.as("paper"),
+		Runs: c.runs, Requests: c.requests, Book: c.book, Rules: rules, Config: c.written, Log: c.as("paper"),
 	}
 	c.evenings = nightly.New(nightly.Options{
 		Runs: c.runs, Requests: c.requests, Config: c.written, Log: c.as("backtest_nightly"), Say: c.telegram.Send,
@@ -37,8 +41,11 @@ func (c *console) backtests() {
 	c.add(&nightly.Pages{Backtests: c.evenings, On: c.BacktestsOn, Bot: c.vault.TelegramSet})
 	c.add(&backtests.Pages{
 		Runs: c.runs, Requests: c.requests, On: c.BacktestsOn, Desk: c.desk, Editor: c.editor, Config: c.config,
-		Live: c.indicesLive, Bars: minutesOf(c.assets),
+		Live: c.indicesLive, Bars: minutesOf(c.assets), Exports: c.research,
+		Drawn:    dayindicator.Source{Scripts: scripts, Rules: rules, History: rulehistory.New(c.Scripts, c.as("rule_history"))},
+		Recorded: history.NewAssets(history.NewDukascopy(c.Prices), c.reader, nil),
 	})
+	c.cleanups.Backtests = c.runs
 	if c.BacktestsOn {
 		c.behind(c.runs.Work)
 		c.behind(c.paper.Keep)

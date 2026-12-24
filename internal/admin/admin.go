@@ -17,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/datapages"
 	"github.com/IOITI/wata/internal/admin/editor"
 	"github.com/IOITI/wata/internal/admin/events"
+	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/operator"
@@ -25,6 +26,8 @@ import (
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/admin/storage"
+	"github.com/IOITI/wata/internal/admin/studies"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -69,6 +72,9 @@ type console struct {
 	watcher        *events.Watcher
 	health         *health.Health
 	operator       *session
+	research       *export.Export
+	studies        *studies.Service // the Pine studies, one at a time for the whole console
+	cleanups       *storage.Cleanups
 	prices         *providers.History // Dukascopy's days
 	assets         *datapages.Pages
 	runs           *backtests.Runs
@@ -138,9 +144,12 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.session()
 	one.trading()
 	one.system()
+	one.storage()
+	one.researchFiles()
 	one.acting()
 	one.configuration()
 	one.data()
+	one.technicalAnalysis()
 	one.backtests()
 
 	one.behind(one.watcher.Run)

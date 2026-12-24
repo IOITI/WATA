@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"github.com/IOITI/wata/internal/admin/autopsy"
+	"github.com/IOITI/wata/internal/admin/dayindicator"
 	"github.com/IOITI/wata/internal/admin/editor"
+	"github.com/IOITI/wata/internal/admin/export"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/projection"
 	"github.com/IOITI/wata/internal/admin/propfirm"
@@ -15,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/verdict"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/pine/replay"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/web"
@@ -34,21 +37,13 @@ type Pages struct {
 	// Bars are the minutes of an asset on a day, which a trade is looked into with.
 	Bars autopsy.Bars
 
-	// Exports are the days written for a research machine, nil while nothing writes them.
-	Exports Exports
+	Exports *export.Export // the days written for a research machine
 	// Challenged is LuxAlgo's answer to a run set against funded challenges, whose refusals are said as they are; nil
 	// while LuxAlgo's tools are switched off.
 	Challenged func(ctx context.Context, arguments *pyjson.Object) (any, error)
-	// Indicator is a day of a run with the script that made its signals, its inputs and the bars it ran on. Its page is
-	// not there without it.
-	Indicator func(ctx context.Context, run string, day pytime.Date) (any, error)
-}
-
-// Exports writes each finished day for a research machine.
-type Exports interface {
-	Status() (*pyjson.Object, error)
-	// Update switches it, or changes how many days are kept: what is nil stays as it is.
-	Update(enabled *bool, keepDays *int64) (*pyjson.Object, error)
+	// Drawn is what a day of a run is drawn with, from the bars of Recorded.
+	Drawn    dayindicator.Source
+	Recorded replay.Prices
 }
 
 // Switched lets a request through while the backtests are switched on.
@@ -71,9 +66,8 @@ func (p *Pages) Routes(doors operator.Doors) {
 	open.Post("/api/backtests/remove", p.removeSeveral)
 	open.Post("/api/backtests/favourites", p.setFavourites)
 	open.Delete("/api/backtests/former", p.removeFormer)
-	exported := open.Behind(p.exports)
-	exported.Get("/api/backtests/research", p.exported)
-	exported.Put("/api/backtests/research", p.export)
+	open.Get("/api/backtests/research", p.exported)
+	open.Put("/api/backtests/research", p.export)
 	open.Get("/api/backtests/turbo-model", p.turboModel)
 	open.Post("/api/backtests/turbo-model", p.measureTurbos, http.StatusAccepted)
 	open.Get("/api/backtests/remake", p.remakePreview)
@@ -87,9 +81,7 @@ func (p *Pages) Routes(doors operator.Doors) {
 	open.Get("/api/backtests/{run_id}/days", p.days)
 	open.Get("/api/backtests/{run_id}/signals", p.signals)
 	open.Get("/api/backtests/{run_id}/trades", p.trades)
-	if p.Indicator != nil {
-		open.Get("/api/backtests/{run_id}/days/{day}/indicator", p.indicator)
-	}
+	open.Get("/api/backtests/{run_id}/days/{day}/indicator", p.indicator)
 	open.Get("/api/backtests/{run_id}/breakdowns", p.breakdowns)
 	open.Get("/api/backtests/{run_id}/edge", orEmpty(p.Runs.Edge))
 	open.Get("/api/backtests/{run_id}/reconciliation", orEmpty(p.Runs.Reconciliation))
@@ -195,14 +187,7 @@ func (p *Pages) removeFormer(*http.Request, *nothing) (any, error) {
 	return pyjson.Obj("removed", p.Runs.DeleteFormer()), nil
 }
 
-func (p *Pages) exports(*http.Request) error {
-	if p.Exports == nil {
-		return web.Refuse(http.StatusServiceUnavailable, "The research files are not available")
-	}
-	return nil
-}
-
-func (p *Pages) exported(*http.Request, *nothing) (any, error) { return p.Exports.Status() }
+func (p *Pages) exported(*http.Request, *nothing) (any, error) { return p.Exports.Status(), nil }
 
 func (p *Pages) export(_ *http.Request, in *struct {
 	Body struct {
@@ -334,7 +319,11 @@ func (p *Pages) indicator(r *http.Request, in *struct {
 	Day pytime.Date `path:"day"`
 },
 ) (any, error) {
-	return p.Indicator(r.Context(), in.Run, in.Day)
+	folder, err := p.Runs.FolderOf(in.Run)
+	if err != nil {
+		return nil, err
+	}
+	return p.Drawn.RunDay(r.Context(), folder, in.Day, p.Recorded)
 }
 
 func (p *Pages) breakdowns(_ *http.Request, in *aRun) (any, error) { return p.Runs.Breakdowns(in.Run) }

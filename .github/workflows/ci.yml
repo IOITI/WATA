@@ -360,10 +360,15 @@ jobs:
         path: answers
 
     - name: Vet
-      run: go vet ./...
+      run: |
+        go vet ./...
+        go vet -tags conformance ./...
 
     - name: Test, with the answers kept
-      run: go test -race ./...
+      run: |
+        go test -race ./...
+        # What is built for the outside tests alone, and must never reach the world.
+        go test -tags conformance -run 'BuiltForTheTests' ./internal/capital ./internal/telegram ./internal/saxo ./internal/history/fetch
 
     - name: Test, with many more answers
       run: |

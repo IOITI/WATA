@@ -8,6 +8,7 @@ package trader
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -46,10 +47,10 @@ type trader struct {
 
 // run handles the signals until ctx ends. One in hand is then finished: cut off between Saxo taking an order and WATA
 // writing it down, a position would have no row, and nothing would manage it.
-func (t *trader) run(ctx context.Context, signals *poller, in *inbox) {
+func (t *trader) run(ctx context.Context, signals source, in *inbox) {
 	finishing := context.WithoutCancel(ctx)
 	for ctx.Err() == nil {
-		held := signals.holds.Float() > 0 // the server may turn out to hold none in this very poll
+		held := signals.held() // the server may turn out to hold none in this very poll
 		found, err := signals.next(ctx)
 		if err != nil {
 			if ctx.Err() != nil {
@@ -57,7 +58,7 @@ func (t *trader) run(ctx context.Context, signals *poller, in *inbox) {
 			}
 			t.log.Error("Error polling for latest signals: " + err.Error())
 			t.watch.polled(ctx, err)
-			pause(ctx, signals.every.Float())
+			pause(ctx, signals.pace())
 			continue
 		}
 		t.watch.polled(ctx, nil)
@@ -72,14 +73,14 @@ func (t *trader) run(ctx context.Context, signals *poller, in *inbox) {
 			t.inHand.Store(false)
 		}
 		if !held {
-			pause(ctx, signals.every.Float())
+			pause(ctx, signals.pace())
 		}
 	}
 }
 
-// pause waits so many milliseconds, unless ctx ends before.
-func pause(ctx context.Context, long float64) {
-	timer := time.NewTimer(seconds(long / 1000))
+// pause waits so long, unless ctx ends before.
+func pause(ctx context.Context, long time.Duration) {
+	timer := time.NewTimer(long)
 	defer timer.Stop()
 	select {
 	case <-timer.C:
@@ -90,9 +91,13 @@ func pause(ctx context.Context, long float64) {
 // handle does what a signal asks. Its error is one that was said already, or could not be.
 func (t *trader) handle(ctx context.Context, signal *pyjson.Object) error {
 	if err := schema.TradingAction().Check(signal); err != nil {
-		t.log.Error("Schema validation failed: " + err.Error())
-		t.journal.record(signal, failed, "Schema validation failed: "+err.Error(), "", "")
-		return t.say(ctx, "SCHEMA ERROR: "+err.Error())
+		wrong := err.Error()
+		if of, is := errors.AsType[*schema.Error](err); is {
+			wrong = of.Message
+		}
+		t.log.Error("Schema validation failed: " + wrong)
+		t.journal.record(signal, failed, "Schema validation failed: "+wrong, "", "")
+		return t.say(ctx, "SCHEMA ERROR: "+wrong)
 	}
 	action, id := signal.Text("action"), "N/A"
 	if signal.Has("signal_uuid") {
@@ -141,10 +146,9 @@ func (t *trader) act(ctx context.Context, action string, signal *pyjson.Object) 
 				t.log.Debug("Skipping already-processed daily_stats signal_uuid=" + id)
 				return nil
 			}
-			if t.reported == nil || len(t.reported) >= 3 {
-				t.reported = map[string]bool{}
+			if t.reported[id] = true; len(t.reported) > 3 {
+				clear(t.reported)
 			}
-			t.reported[id] = true
 		}
 		return t.report(ctx)
 	case "check_positions_on_saxo_api":

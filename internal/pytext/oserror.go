@@ -28,7 +28,8 @@ func OSErrorKind(err error) (kind, text string) {
 	// Go has the C library's words, but for their first capital.
 	words := number.Error()
 	text = fmt.Sprintf("[Errno %d] %s", int(number), strings.ToUpper(words[:1])+words[1:])
-	if at := (*fs.PathError)(nil); errors.As(err, &at) && !onOpenFile(at.Op) {
+	// A folder is refused to Python as it is opened, under its name; to Go, as it is read.
+	if at := (*fs.PathError)(nil); errors.As(err, &at) && (!onOpenFile(at.Op) || number == syscall.EISDIR) {
 		text += ": " + Repr(at.Path)
 	}
 	if two := (*os.LinkError)(nil); errors.As(err, &two) {

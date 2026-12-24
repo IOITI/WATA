@@ -111,6 +111,12 @@ func (r *Runs) folder(id string) (folder, error) {
 	return run, nil
 }
 
+// FolderOf is the folder of a run, for what reads its files as they are.
+func (r *Runs) FolderOf(id string) (string, error) {
+	run, err := r.folder(id)
+	return string(run), err
+}
+
 // folders are those that a run could be in, whether one is there or not.
 func (r *Runs) folders() []folder {
 	entries, err := os.ReadDir(r.runsRoot())
