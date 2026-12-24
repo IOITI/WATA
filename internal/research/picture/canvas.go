@@ -144,7 +144,7 @@ func (c canvas) ellipse(x0, y0, x1, y1 float64, colour color.RGBA, width int) {
 			return false
 		}
 		u, v := (float64(x)-centre.x)/(across-by+0.4), (float64(y)-centre.y)/(down-by+0.4)
-		return u*u+v*v <= 1
+		return float64(u*u)+float64(v*v) <= 1
 	}
 	for y := top; y <= bottom; y++ {
 		for x := left; x <= right; x++ {

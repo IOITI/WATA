@@ -73,7 +73,7 @@ func (e *engine) checkOne(ctx context.Context, t *tickMark) error {
 	if next == nil {
 		return nil
 	}
-	expected := 1.25 * next.wholeTook
+	expected := float64(1.25 * next.wholeTook)
 	if since(t.At, pytime.Now())+expected > (pine.EngineTick-checkMargin).Seconds() && t.At.Sub(nextDue) < checkEvery {
 		return nil
 	}

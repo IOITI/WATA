@@ -65,7 +65,7 @@ func priceText(x float64, decimals *int) string {
 // Panes are the plots that are prices (their median among the window's prices, half its range around them) and those
 // that are not, drawn in a pane of their own. plots are the values of each, one a bar, by name.
 func Panes(plots *pyjson.Object, low, high float64) (over, under []string) {
-	margin := (high - low) * 0.5
+	margin := float64((high - low) * 0.5)
 	for name := range plots.Keys() {
 		var numbers []float64
 		for _, value := range plots.List(name) {

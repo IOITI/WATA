@@ -509,7 +509,7 @@ type trade struct {
 func Path(at []string, results []float64) []any {
 	level, walked := 1.0, []any{}
 	for i, result := range results {
-		level *= max(0, 1+float64(result/100))
+		level = float64(level * max(0, 1+float64(result/100)))
 		walked = append(walked, pyjson.Obj("n", i+1, "at", at[i], "result", result,
 			"cumulative", pynum.Round(float64((level-1)*100), 2)))
 	}

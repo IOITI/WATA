@@ -481,7 +481,7 @@ func sortByTime(entries []Entry) {
 	slices.SortStableFunc(entries, func(a, b Entry) int { return cmp.Compare(a.At, b.At) })
 }
 
-func centsUp(value float64) float64 { return math.Ceil(value*100-1e-9) / 100 }
+func centsUp(value float64) float64 { return math.Ceil(float64(value*100)-1e-9) / 100 }
 
 // FundsWhatIf is what the account's value buys under the live settings: the dearest ask it pays at full scale, and of
 // the entries how many it buys now, how many without the safety turbos, and the value that buys all of them and most of
