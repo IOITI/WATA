@@ -470,3 +470,16 @@ func TestAReviewIsRefusedWhatChangesSomething(t *testing.T) {
 		t.Error("a review may read and set its verdict")
 	}
 }
+
+func TestPastARequestsPicturesATableIsAskedAlone(t *testing.T) {
+	s := &Session{pictures: MaxPictures}
+	answer, err := s.picturesHeld("chart_view", &pyjson.Object{}, func(asked *pyjson.Object) (*loop.Answer, error) {
+		if asked.Get("picture") != false {
+			t.Error("asked with its picture")
+		}
+		return &loop.Answer{Text: "rows"}, nil
+	})
+	if err != nil || !strings.Contains(answer.Text, "No picture") {
+		t.Error(answer, err)
+	}
+}
