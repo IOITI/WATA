@@ -746,12 +746,14 @@ func losingSaid(viewed string) string {
 	if err != nil {
 		return ""
 	}
+	// The minutes are added on the zone's clock, whatever it does meanwhile: 02:50 and a quarter of an hour is 03:05.
 	local := func(moment any, shift int) string {
 		at, _, err := pytime.Parse(pytext.Str(moment))
 		if err != nil {
 			return ""
 		}
-		return at.In(zone).Add(time.Duration(shift) * time.Minute).Format("15:04")
+		hour, minute, _ := at.In(zone).Clock()
+		return time.Date(2000, 1, 2, hour, minute+shift, 0, 0, time.UTC).Format("15:04")
 	}
 	or := func(said, otherwise string) string {
 		if said == "" {

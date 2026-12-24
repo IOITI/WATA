@@ -466,7 +466,7 @@ tests/test_admin_go_beside.py,,skipped,,,tests the Python-only tool that runs Go
 tests/test_admin_health_sources.py,,done,internal/admin/health conformance/reference/health.py,aa02e392671c4aef,
 tests/test_admin_live_breakdowns.py,,to do,,,
 tests/test_admin_live_check.py,,to do,,,
-tests/test_admin_live_check_service.py,,to do,,,
+tests/test_admin_live_check_service.py,,part,internal/admin/livechecks internal/admin/backtests conformance/reference/liveplays.py conformance/reference/console_lives.py conformance/admin/test_evenings.py,c45584cae588f790,"Held by whole plays against the Python and a sample of changed lines of checks.go and calibrate.go, not case by case"
 tests/test_admin_live_drift.py,,to do,,,
 tests/test_admin_live_prices.py,,done,internal/admin/liveprices,9c57cbe854a24c28,
 tests/test_admin_live_safety.py,,to do,,,
@@ -480,7 +480,7 @@ tests/test_admin_market_day_features.py,,to do,,,
 tests/test_admin_market_day_results.py,,to do,,,
 tests/test_admin_market_day_twins.py,,to do,,,
 tests/test_admin_market_days_api.py,,to do,,,
-tests/test_admin_market_days_service.py,,to do,,,
+tests/test_admin_market_days_service.py,,part,internal/admin/marketdays conformance/reference/marketdayservice.py conformance/admin/test_market_days.py,a5dc241a56225428,"Cases matched by name and by a sample of changed lines of day.go, results.go and rows.go; service.go, store.go, pages.go and settings.go not tried; what is only kept in memory to save work (the twins' scales, today's rows) is not held"
 tests/test_admin_order_requests.py,,done,internal/admin/book conformance/reference/books.py,9387feb1b7db8ccd,
 tests/test_admin_paper.py,,done,internal/admin/paper conformance/admin/test_paper.py,7e687571fa24fd6b,
 tests/test_admin_prices.py,,done,internal/bars internal/admin/prices conformance/reference/bars.py conformance/admin/test_data.py,405ae1d5620ea1b6,

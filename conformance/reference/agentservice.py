@@ -200,6 +200,64 @@ def a_step(draw, number: list, state: dict) -> dict:
     return step
 
 
+# ── what stands around the service ──
+
+class LuxAlgo:
+    async def indicator(self, slug):
+        if slug == "down":
+            raise OSError("no answer")
+        return None if slug == "gone" else {"name": "SM é" if slug == "smart-money" else None}
+
+
+class Rules:
+    def __init__(self, scripts):
+        pass
+
+    def rule(self, identity):
+        from src.admin.ta_rules import RuleNotFound
+
+        if identity != "k1":
+            raise RuleNotFound(f"No rule {identity!r}")
+        return {"id": "k1", "name": "The breakout é"}
+
+
+class Queries:
+    async def position_record(self, identity):
+        return POSITIONS.get(identity)
+
+    async def journal_between(self, first, last):
+        return JOURNAL.get(first.isoformat(), [])
+
+
+class Backtests:
+    def get(self, identity):
+        from src.admin.backtests import UnknownRun
+
+        if identity not in RUNS:
+            raise UnknownRun(f"No run {identity}")
+        return RUNS[identity]
+
+    def days(self, identity):
+        from src.admin.errors import NotPossible
+
+        if identity not in DAYS:
+            raise NotPossible("no results")
+        return DAYS[identity]
+
+    def paper(self, with_reports=True):
+        return PAPER
+
+
+class Scripts:
+    def script(self, identity):
+        from src.admin.ta_scripts import ScriptNotFound
+
+        if identity not in SCRIPTS:
+            raise ScriptNotFound(f"No script {identity}")
+        return SCRIPTS[identity]
+
+    def source(self, identity, version):
+        return SOURCES[identity, version]
 
 
 async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
@@ -281,21 +339,6 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
                 progress(waiting)
             return ToolAnswer(**answer)
 
-    class LuxAlgo:
-        async def indicator(self, slug):
-            if slug == "down":
-                raise OSError("no answer")
-            return None if slug == "gone" else {"name": "SM é" if slug == "smart-money" else None}
-
-    class Rules:
-        def __init__(self, scripts):
-            pass
-
-        def rule(self, identity):
-            if identity != "k1":
-                raise module.RuleNotFound(f"No rule {identity!r}")
-            return {"id": "k1", "name": "The breakout é"}
-
     module.RuleStore = Rules
 
     class Tools:
@@ -309,42 +352,6 @@ async def play(draw, root: str, steps_wanted: int, names: Names) -> dict:
 
         def session(self, conversation_id, task=False, read_only=False):
             return Session(conversation_id)
-
-    class Queries:
-        async def position_record(self, identity):
-            return POSITIONS.get(identity)
-
-        async def journal_between(self, first, last):
-            return JOURNAL.get(first.isoformat(), [])
-
-    class Backtests:
-        def get(self, identity):
-            from src.admin.backtests import UnknownRun
-
-            if identity not in RUNS:
-                raise UnknownRun(f"No run {identity}")
-            return RUNS[identity]
-
-        def days(self, identity):
-            from src.admin.errors import NotPossible
-
-            if identity not in DAYS:
-                raise NotPossible("no results")
-            return DAYS[identity]
-
-        def paper(self, with_reports=True):
-            return PAPER
-
-    class Scripts:
-        def script(self, identity):
-            from src.admin.ta_scripts import ScriptNotFound
-
-            if identity not in SCRIPTS:
-                raise ScriptNotFound(f"No script {identity}")
-            return SCRIPTS[identity]
-
-        def source(self, identity, version):
-            return SOURCES[identity, version]
 
     class NoProposals:
         pass
