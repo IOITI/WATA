@@ -237,7 +237,6 @@ func (e *engine) request(t *tickMark, run *ruleRun, kind string, given []bars.Ca
 	t.runs = append(t.runs, run.mark)
 	e.asking = run
 	answer, err := ask(run.slot.runner)
-	e.asking = nil
 	if err != nil {
 		run.mark.failed(pytime.Now(), err)
 		return nil, err

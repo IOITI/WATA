@@ -67,7 +67,7 @@ type engine struct {
 	covered     int64            // the feed has written every ten seconds before it; 0 while that is not known
 	restarted   time.Time        // the restart time that the rules last started from
 	differing   map[ranAs]string // the runs a whole run differed from, and how: whole until the engine starts again
-	asking      *ruleRun         // the rule whose script runs now
+	asking      *ruleRun         // the rule whose script runs, or ran last: what a script asks for is asked by it
 	said        map[string]time.Time
 	rehearsedAt time.Time
 }
@@ -184,8 +184,6 @@ func (e *engine) turn(ctx context.Context, t *tickMark) error {
 		e.writeStates(ctx, t)
 		return nil
 	}
-	// Once more: a runner started just now holds none of the rules it had, which were begun anew.
-	due = e.due(t)
 	slices.SortStableFunc(due, inTurn)
 	if err := e.readRows(ctx, t, due); err != nil {
 		return err

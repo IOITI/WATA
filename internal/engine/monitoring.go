@@ -83,9 +83,9 @@ func (m *monitoring) add(tick postgres.EngineTick, runs []postgres.RuleRun) {
 	m.ask()
 }
 
-// ask asks for a turn, unless there is one or nothing to do. m.mu is held.
+// ask asks for a turn, unless there is one. m.mu is held.
 func (m *monitoring) ask() {
-	if m.busy == nil && (len(m.waiting) > 0 || m.purgeDue) {
+	if m.busy == nil {
 		m.busy = make(chan struct{})
 		m.wake <- struct{}{}
 	}
@@ -97,9 +97,6 @@ func (m *monitoring) flush(within time.Duration) {
 	m.ask()
 	over := m.busy
 	m.mu.Unlock()
-	if over == nil {
-		return
-	}
 	select {
 	case <-over:
 	case <-time.After(within):

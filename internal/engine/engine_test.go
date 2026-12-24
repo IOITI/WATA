@@ -12,6 +12,8 @@ import (
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
+	"github.com/IOITI/wata/internal/postgres"
+	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rules"
@@ -387,12 +389,33 @@ func TestATickThatFailsIsSaidAndTheNextOneGoesOn(t *testing.T) {
 		w.after(6)
 		w.is("sent", len(w.signals()), 1)
 		w.is("the failure is measured", w.measures.ticks[1].Error, "the connection is closed")
-		// So is what no code should do.
-		w.engine.programs = func() (pine.Programs, error) { panic("broken") }
+		// So is what no code should do, a run that it cut short ending as it began.
+		w.forLive.asking = func(context.Context) { panic("broken") }
+		w.covered += 60
 		if err := w.engine.tick(w.ctx); err == nil || err.Error() != "broken" {
 			w.Error(err)
 		}
+		synctest.Wait()
+		last := w.measures.runs[len(w.measures.runs)-1]
+		w.is("its run took", fmt.Sprint(last.EndedAt.Sub(last.StartedAt), last.Took), "0s 0")
+		w.is("the failure is measured", w.measures.ticks[3].Error, "broken")
 	}, aRule("mode", "live"))
+}
+
+// The next tick is that of the next ten seconds, or comes shortly after one that took more than its own.
+func TestALongTickIsFollowedShortly(t *testing.T) {
+	for took, next := range map[time.Duration]time.Duration{
+		3 * time.Second: 11500 * time.Millisecond, 10 * time.Second: 21500 * time.Millisecond, 10*time.Second + time.Millisecond: 13001 * time.Millisecond,
+	} {
+		around(t, func(w *world) {
+			w.forLive.takes = map[string]time.Duration{"load": took}
+			ctx, stop := context.WithTimeout(w.ctx, 25*time.Second)
+			defer stop()
+			w.engine.run(ctx)
+			synctest.Wait()
+			w.is(fmt.Sprintf("after one of %v, the next begins", took), w.measures.ticks[1].At.Sub(begins), next)
+		}, aRule("mode", "live"))
+	}
 }
 
 // ── rules that change ──
@@ -448,6 +471,18 @@ func TestARuleThatIsDeletedIsUnloaded(t *testing.T) {
 		w.is("asked", w.forLive.sinceLast(), "load, unload")
 		w.is("state", w.now.State+", "+w.now.Detail, "idle, No rule is on")
 		w.is("rules", len(w.fares), 0)
+	}, aRule("mode", "live"))
+}
+
+// One live rule takes the place of another in one save: the one switched off sends nothing more.
+func TestALiveRuleTakesThePlaceOfAnother(t *testing.T) {
+	around(t, func(w *world) {
+		w.forLive.raises = on("Up", 0)
+		w.tick()
+		w.rules = []*pine.Program{aRule("id", "bbbbbbbbbbbb", "mode", "live"), aRule("mode", "off")}
+		w.after(6)
+		w.is("asked", w.forLive.sinceLast(), "load, unload, load bbbbbbbbbbbb")
+		w.is("posted", len(w.signals()), 0)
 	}, aRule("mode", "live"))
 }
 
@@ -552,6 +587,28 @@ func TestAShadowRunnerThatEndsCostsTheLiveRulesNothing(t *testing.T) {
 		w.is("the live rules' runner", w.forLive.sinceLast(), "append")
 		w.is("the shadow rules'", fmt.Sprint(w.forShadow.sinceLast(), w.forShadow.starts), fmt.Sprint("load bbbbbbbbbbbb, append bbbbbbbbbbbb, load bbbbbbbbbbbb", 2))
 	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb", "name", "Shadow"))
+}
+
+// The other rules of a runner that ended are not given to it: they would be said to have ended it.
+func TestOnlyTheRuleThatEndedItsRunnerIsBlamed(t *testing.T) {
+	around(t, func(w *world) {
+		w.tick()
+		w.forShadow.ends = map[string]bool{"append": true}
+		w.after(6)
+		w.is("asked", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append")
+		w.is("told", w.heard(), "⚠️ WATA TA engine: The Pine runner ended (exit code 9), while running 'Cross on US100'.")
+		w.is("the other rule", w.fares["bbbbbbbbbbbb"].State, "loading")
+		w.is("skipped", w.measures.ticks[1].Skipped, 1)
+	}, aRule(), aRule("id", "bbbbbbbbbbbb", "name", "Another"))
+}
+
+func TestTheShadowRulesRunWithoutTheLiveRulesRunner(t *testing.T) {
+	around(t, func(w *world) {
+		w.forLive.fails = map[string]error{"start": errors.New("no such file")}
+		w.tick()
+		w.is("asked", w.forShadow.sinceLast(), "load bbbbbbbbbbbb")
+		w.is("skipped", w.measures.ticks[0].Skipped, 1)
+	}, aRule("mode", "live"), aRule("id", "bbbbbbbbbbbb"))
 }
 
 func TestALiveRunnerThatEndsLeavesTheShadowRulesTheirs(t *testing.T) {
@@ -716,6 +773,49 @@ func TestACheckWaitsForATickThatHasTheTime(t *testing.T) {
 		w.after(6)
 		w.is("late", w.forLive.sinceLast(), "append, check")
 	}, aRule("mode", "live"))
+	around(t, func(w *world) {
+		// Four seconds are gone, and five are expected: it ends a second before the next tick, which is what it may do.
+		w.forLive.holds, w.forLive.takes = always(""), map[string]time.Duration{"load": 4 * time.Second, "append": 4 * time.Second}
+		w.tick()
+		w.after(6)
+		w.is("asked", w.forLive.sinceLast(), "load, append, check")
+	}, aRule("mode", "live"))
+	for compared, want := range map[int64]string{0: "append, check", 1: "append"} {
+		around(t, func(w *world) {
+			// How long a whole run takes is known from the last check, if it ran one.
+			w.forLive.holds, w.forLive.takes, w.forLive.compares = always(""), map[string]time.Duration{"check": 8 * time.Second}, &compared
+			w.tick()
+			w.after(6)
+			w.is("asked", w.forLive.sinceLast(), "load, append, check")
+			w.after(60)
+			w.is(fmt.Sprintf("ten minutes after a check of %d bars", compared), w.forLive.sinceLast(), want)
+		}, aRule("mode", "live"))
+	}
+}
+
+// The run whose check is due the longest comes first, and one that was checked a moment ago hides no other.
+func TestTheChecksTakeTurns(t *testing.T) {
+	around(t, func(w *world) {
+		w.forShadow.holds = always("")
+		w.tick()
+		w.after(6)
+		w.is("both due as long", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append, append bbbbbbbbbbbb, check")
+		w.after(6)
+		w.is("then", w.forShadow.sinceLast(), "append, append bbbbbbbbbbbb, check bbbbbbbbbbbb")
+	}, aRule(), aRule("id", "bbbbbbbbbbbb"))
+	minutes := func(count string) *pyjson.Object { return pyjson.Obj("type", "time", "timeframe", count) }
+	around(t, func(w *world) {
+		w.forShadow.holds = always("")
+		w.tick()
+		w.after(30)
+		w.is("after five minutes", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append, check")
+		w.after(60)
+		w.is("after fifteen, the second due since its load", w.forShadow.sinceLast(), "append, append bbbbbbbbbbbb, check bbbbbbbbbbbb")
+		w.after(1)
+		w.is("then", w.forShadow.sinceLast(), "check")
+		w.after(60)
+		w.is("ten minutes later, the second without a new bar", w.forShadow.sinceLast(), "append, check")
+	}, aRule("bars", minutes("5")), aRule("id", "bbbbbbbbbbbb", "bars", minutes("15")))
 }
 
 func TestARunThatAWholeOneDiffersFromIsNeverContinuedAgain(t *testing.T) {
@@ -733,6 +833,12 @@ func TestARunThatAWholeOneDiffersFromIsNeverContinuedAgain(t *testing.T) {
 		w.after(0)
 		w.is("asked", fmt.Sprint(*w.forLive.loads[0].Continued, *w.forLive.loads[1].Continued), "true false")
 		w.is("why", strings.HasSuffix(w.fares["aaaaaaaaaaaa"].Figures.Text("whole"), "only in the whole run, until the engine starts again"), true)
+	}, aRule("mode", "live"))
+	around(t, func(w *world) {
+		w.forLive.holds, w.forLive.differs = always(""), []string{}
+		w.tick()
+		w.after(6)
+		w.is("told", w.heard(), "⚠️ WATA TA engine, rule 'Cross on US100': a whole run differed from its continued run: no detail. Each new bar runs its script whole from now on.")
 	}, aRule("mode", "live"))
 }
 
@@ -792,6 +898,7 @@ func TestAScriptReadsTheOtherBarsOfTheFeed(t *testing.T) {
 			{Ticker: "CAPITAL_US100.ASK", Timeframe: "10S", From: new(float64(begins.Add(-10 * time.Minute).UnixMilli())), To: new(float64(begins.Add(-5 * time.Minute).UnixMilli()))},
 			{Ticker: "CAPITAL_US100", Timeframe: "5S"}, {Ticker: "DUKASCOPY_US100", Timeframe: "5"}, {Ticker: "CAPITAL_DE40", Timeframe: "5"},
 		}
+		w.forShadow.holds = always("")
 		w.forShadow.asking = func(ctx context.Context) {
 			for _, one := range asks {
 				if made, err := w.series(ctx, one); err != nil {
@@ -813,7 +920,8 @@ func TestAScriptReadsTheOtherBarsOfTheFeed(t *testing.T) {
 		w.from = begins.AddDate(0, 0, -3).Unix()
 		w.rules = append(w.rules, aRule("id", "bbbbbbbbbbbb", "history_days", 1))
 		w.after(30)
-		w.is("given", got, "[418 from 21:15:00 130 from 21:15:00]")
+		w.is("asked", w.forShadow.sinceLast(), "load, load bbbbbbbbbbbb, append, check")
+		w.is("given", got, "[418 from 21:15:00 130 from 21:15:00 130 from 21:15:00]")
 	}, aRule())
 }
 
@@ -850,6 +958,27 @@ func TestTheRunsThatFailAreToldApart(t *testing.T) {
 		}
 		w.is("outcomes", fmt.Sprint(outcomes, failed), "[failed ok ended] [1 0 1]")
 	}, aRule("mode", "live"))
+}
+
+func TestATickIsARow(t *testing.T) {
+	long := strings.Repeat("é", detailCharacters)
+	tick := tickMark{EngineTick: postgres.EngineTick{At: begins, Error: long + "é"}}
+	row, _ := tick.row(begins.Add(-time.Second), memory{
+		live: &process.Memory{Held: 1.5, Most: 2.5}, shadow: &process.Memory{Held: 3.5, Most: 4.5}, engine: &process.Memory{Held: 5.5},
+		container: &process.Usage{Used: 3 << 20, Limit: 1<<30 + 1<<19}, kills: new(6),
+	})
+	// The clock may step back.
+	if !row.EndedAt.Equal(begins) || row.Took != 0 || row.Error != long {
+		t.Errorf("ended %v in %d ms, %.20s", row.EndedAt, row.Took, row.Error)
+	}
+	if got := fmt.Sprint(*row.LiveRSS, *row.LivePeak, *row.ShadowRSS, *row.ShadowPeak, *row.EngineRSS, *row.MemoryUsed, *row.MemoryLimit, *row.OOMKills); got != "1.5 2.5 3.5 4.5 5.5 3 1024.5 6" {
+		t.Error(got)
+	}
+	// What the system does not say is not known.
+	row, _ = tick.row(begins, memory{})
+	if row.LiveRSS != nil || row.ShadowPeak != nil || row.EngineRSS != nil || row.MemoryLimit != nil || row.OOMKills != nil {
+		t.Errorf("%+v", row)
+	}
 }
 
 // The measures are not what a signal waits for.

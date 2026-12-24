@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -235,7 +236,8 @@ type fakeRunner struct {
 	given    []bars.Candle             // the last bars it was given
 	raises   func(at int64) []string   // the titles of the alerts of the bar that opened then, in seconds after begins
 	holds    func(rule string) string  // why a rule's run is not continued, "" when it is
-	differs  []string                  // what a check finds
+	differs  []string                  // what a check finds, nil when the two runs agree
+	compares *int64                    // the bars a check compares, 3 when it does not say
 	fails    map[string]error          // by request, for good
 	ends     map[string]bool           // by request, once
 	takes    map[string]time.Duration  // by request
@@ -267,6 +269,9 @@ func (r *fakeRunner) request(ctx context.Context, what, rule string) error {
 	kind, _, _ := strings.Cut(what, " ")
 	if r.asking != nil {
 		r.asking(ctx)
+	}
+	if !r.running {
+		return &runner.Down{Why: "The Pine runner is not running"}
 	}
 	time.Sleep(r.takes[kind])
 	if r.ends[kind] {
@@ -324,7 +329,8 @@ func (r *fakeRunner) Check(ctx context.Context, rule string) (*runner.Checked, e
 		return nil, err
 	}
 	same := r.differs == nil
-	return &runner.Checked{Bars: 120, Compared: 3, Same: &same, Differences: r.differs, Milliseconds: 40, Mode: r.mode(rule, same)}, nil
+	compared := *cmp.Or(r.compares, new(int64(3)))
+	return &runner.Checked{Bars: 120, Compared: compared, Same: &same, Differences: r.differs, Milliseconds: 40, Mode: r.mode(rule, same)}, nil
 }
 
 func (r *fakeRunner) Unload(ctx context.Context, rule string) error {

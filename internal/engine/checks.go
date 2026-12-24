@@ -92,7 +92,6 @@ func (e *engine) check(ctx context.Context, t *tickMark, run *ruleRun) error {
 	t.checks = append(t.checks, mark)
 	e.asking = run
 	said, err := run.slot.runner.Check(ctx, run.rule.ID)
-	e.asking = nil
 	mark.answered(pytime.Now(), said, err)
 	if why, is := refusedBy(err); is {
 		// Its next bar says the failure again, being run whole.

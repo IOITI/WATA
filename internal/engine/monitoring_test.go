@@ -19,6 +19,7 @@ type kept struct {
 	takes   time.Duration
 	fails   error
 	first   time.Time // tick written
+	old     int64     // the rows there are to remove
 }
 
 func (k *kept) WriteMonitoring(ctx context.Context, ticks []postgres.EngineTick, _ []postgres.RuleRun) error {
@@ -34,7 +35,7 @@ func (k *kept) WriteMonitoring(ctx context.Context, ticks []postgres.EngineTick,
 
 func (k *kept) PurgeMonitoring(_ context.Context, before time.Time) (int64, error) {
 	k.removed = append(k.removed, before)
-	return 0, k.fails
+	return k.old, k.fails
 }
 
 // counted is a log by the number of its lines.
@@ -132,16 +133,37 @@ func TestMeasuresThatAreRefusedAreNotWrittenAgain(t *testing.T) {
 	})
 }
 
+// Those that waited behind them are tried once more as the engine stops.
+func TestTheMeasuresLeftWaitingAreWrittenAtTheEnd(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		store := &kept{fails: errors.New("the database is gone")}
+		m := newMonitoring(store, 7, slog.New(slog.DiscardHandler))
+		for range ticksPerWrite + 1 {
+			m.add(ended(time.Now()), nil)
+		}
+		go m.run(t.Context())
+		synctest.Wait()
+		store.fails = nil
+		m.flush(time.Minute)
+		if got := fmt.Sprint(store.writes, m.dropped, len(m.waiting)); got != "[60 1] 60 0" {
+			t.Error(got)
+		}
+	})
+}
+
 func TestOldMeasuresGoAtEachRestartOfTheRules(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		store := &kept{}
-		m, _ := measuring(t, store)
+		store := &kept{old: 1}
+		m, lines := measuring(t, store)
 		for _, restarted := range []bool{false, false, true, false} {
 			m.add(postgres.EngineTick{At: time.Now(), Restarted: restarted}, nil)
 			synctest.Wait()
 		}
 		if len(store.removed) != 2 {
 			t.Errorf("removed %d times", len(store.removed))
+		}
+		if len(*lines) != 2 || (*lines)[0] != "TA engine: 1 measure(s) older than 7 day(s) removed." {
+			t.Errorf("said %q", *lines)
 		}
 	})
 }
