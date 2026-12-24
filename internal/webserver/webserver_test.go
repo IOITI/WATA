@@ -346,6 +346,21 @@ func TestASignalSentManyTimesAtOnceIsStoredOnce(t *testing.T) {
 	}
 }
 
+// A key is a text of 200 characters at most: a longer one is none, and its signal is stored each time it comes.
+func TestAKeyTooLongIsNone(t *testing.T) {
+	desk := aDesk(t)
+	handler := desk.handler(slog.New(slog.DiscardHandler))
+	for length, stored := range map[int]int64{200: 1, 201: 2} {
+		before, key := desk.store.last, strings.Repeat("k", length)
+		for range 2 {
+			answered(t, handler, brought("long", key, key, 0))
+		}
+		if got := desk.store.last - before; got != stored {
+			t.Errorf("a key of %d characters: stored %d times, not %d", length, got, stored)
+		}
+	}
+}
+
 // Signals and rehearsals come from many hands while the polls wait: each poll goes on from the last signal it saw, and
 // misses none.
 func TestNoPollMissesASignal(t *testing.T) {
