@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/hours"
@@ -62,6 +63,10 @@ type Routines struct {
 	Experiments func() ([]*pyjson.Object, error)
 	// Tired gives the families tried long with nothing that held, which wait; nil for none.
 	Tired func(context.Context) (map[string]bool, error)
+
+	// starting is held from the look at a routine's last task to the writing of its next: asked by hand as its hour comes,
+	// Python may start it twice, two paid tasks.
+	starting sync.Mutex
 }
 
 // Keep looks every five minutes, once the agent's tools started, until ctx is done.
@@ -134,19 +139,29 @@ func (r *Routines) CatchUp(ctx context.Context) (string, error) {
 		if !due {
 			continue
 		}
-		turn := stamp(moment)
-		if last, _ := lastRun(routine).Get("turn").(string); last >= turn {
-			continue
-		}
-		if r.working(ctx, routine) {
-			continue
-		}
-		started, err := r.Start(ctx, routine, turn)
+		started, err := r.take(ctx, routine.Text("id"), stamp(moment))
 		if err != nil || started != "" {
 			return started, err
 		}
 	}
 	return "", nil
+}
+
+// take starts a routine whose turn has come, unless it had it already or its last task still works.
+func (r *Routines) take(ctx context.Context, id, turn string) (string, error) {
+	r.starting.Lock()
+	defer r.starting.Unlock()
+	routine, err := r.Store.Find(id)
+	if refuse.Is(err, refuse.NotFound) {
+		return "", nil // removed meanwhile
+	}
+	if err != nil {
+		return "", err
+	}
+	if last, _ := lastRun(routine).Get("turn").(string); last >= turn || !flag(routine, "enabled") || r.working(ctx, routine) {
+		return "", nil
+	}
+	return r.Start(ctx, routine, turn)
 }
 
 // hypothesisSaid is the research queue's hypothesis as an autopilot task's goal names it.
@@ -269,6 +284,8 @@ func (r *Routines) Start(ctx context.Context, routine *pyjson.Object, turn strin
 
 // RunNow starts a routine's task whatever the hour.
 func (r *Routines) RunNow(ctx context.Context, id string) (string, error) {
+	r.starting.Lock()
+	defer r.starting.Unlock()
 	routine, err := r.Store.Find(id)
 	if err != nil {
 		return "", err

@@ -157,6 +157,9 @@ func (one *field) take(value any, there bool, into reflect.Value, at *place, wit
 // bodyOf is the JSON a request brings, nil without any. A body that is said to be anything else is kept as its text.
 func bodyOf(r *http.Request) (any, error) {
 	data, err := io.ReadAll(r.Body)
+	if long, is := errors.AsType[*http.MaxBytesError](err); is {
+		return nil, Refuse(http.StatusRequestEntityTooLarge, "Too much was sent: "+strconv.FormatInt(long.Limit, 10)+" bytes at most")
+	}
 	if err != nil {
 		return nil, Refuse(http.StatusBadRequest, "There was an error parsing the body")
 	}

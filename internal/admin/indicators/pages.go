@@ -427,8 +427,8 @@ type askedAsRule struct {
 	Body RuleTest `body:"json"`
 }
 
-// testAsRule asks for a run test of a version. The route means to refuse a library, but reads the kind of the version,
-// which has none: a library's test is asked too, and finds nothing to run.
+// testAsRule asks for a run test of a version. A library, which has nothing to run, is refused: Python reads the kind of
+// the version, which has none, and asks for its test.
 func (p *Pages) testAsRule(_ *http.Request, in *askedAsRule) (any, error) {
 	checks, err := p.checks()
 	if err != nil {
@@ -436,6 +436,11 @@ func (p *Pages) testAsRule(_ *http.Request, in *askedAsRule) (any, error) {
 	}
 	if _, _, err := p.Scripts.Version(in.ID, int(in.Number)); err != nil {
 		return nil, Refused(err)
+	}
+	if script, err := p.Scripts.Script(in.ID); err != nil {
+		return nil, Refused(err)
+	} else if script.Kind == pine.Library {
+		return nil, web.Refuse(http.StatusUnprocessableEntity, "A library is tested through the scripts that import it")
 	}
 	about := pyjson.Obj("script", pyjson.Obj("id", in.ID, "version", in.Number))
 	return checks.Ask(about, in.Body.Settings(), "")
@@ -455,10 +460,11 @@ func (p *Pages) download(_ *http.Request, in *byID) (any, error) {
 	if name == "" {
 		name = in.ID
 	}
-	// A header is Latin-1: a name with a letter outside it fails the answer, as it always has.
+	// A header is Latin-1: a name with a letter outside it is said in UTF-8 beside the script's id, where Python's answer
+	// fails.
 	header, ok := latin1(`attachment; filename="` + name + `.pine"`)
 	if !ok {
-		return nil, errors.New("'latin-1' codec can't encode the file's name")
+		header = `attachment; filename="` + in.ID + `.pine"; filename*=UTF-8''` + pytext.Quote(name) + `.pine`
 	}
 	return &web.Content{Type: "text/plain; charset=utf-8", Body: []byte(script.Source),
 		Headers: map[string]string{"Content-Disposition": header}}, nil

@@ -103,6 +103,7 @@ type Service struct {
 	listing   *timed[[]*pyjson.Object]
 	paper     *timed[*pyjson.Object]
 	pending   map[string]int
+	forgotten map[string]int // of the sessions told again to be computed, those since an index's were last read
 	computing bool
 	said      string
 }
@@ -166,7 +167,7 @@ func New(options Options) *Service {
 	return &Service{
 		Options: options, folder: kept, store: featureStore{folder: filepath.Join(kept, "features")},
 		Notes: daynotes.New(kept, options.Redact, options.Clock), wake: make(chan struct{}, 1),
-		today: map[string]timed[*daykind.Kept]{}, pending: map[string]int{},
+		today: map[string]timed[*daykind.Kept]{}, pending: map[string]int{}, forgotten: map[string]int{},
 	}
 }
 
@@ -417,6 +418,9 @@ func (s *Service) CatchUp(ctx context.Context, most int) (int, error) {
 			s.mu.Unlock()
 			continue
 		}
+		s.mu.Lock()
+		s.forgotten[asset.Ref()] = 0
+		s.mu.Unlock()
 		kept, err := s.store.sessions(asset)
 		if err != nil {
 			return 0, err
@@ -450,7 +454,8 @@ func (s *Service) CatchUp(ctx context.Context, most int) (int, error) {
 		}
 		left -= len(made)
 		s.mu.Lock()
-		s.pending[asset.Ref()] = len(due) - len(made)
+		// Those forgotten meanwhile still wait, where Python no longer says so.
+		s.pending[asset.Ref()] = len(due) - len(made) + s.forgotten[asset.Ref()]
 		s.mu.Unlock()
 	}
 	s.mu.Lock()
@@ -492,6 +497,7 @@ func (s *Service) Recompute(ref string, first, last *pytime.Date) (*pyjson.Objec
 	}
 	s.mu.Lock()
 	s.pending[asset.Ref()] = len(chosen)
+	s.forgotten[asset.Ref()] += len(chosen)
 	s.mu.Unlock()
 	s.Wake()
 	return pyjson.Obj("asset", asset.Ref(), "sessions", len(chosen)), nil

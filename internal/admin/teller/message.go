@@ -1,7 +1,6 @@
 package teller
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -124,11 +123,11 @@ func underWay(status any) bool {
 
 // message is what Telegram is told of a note once there is something to tell; false while it is still under way, or
 // when there is nothing to say.
-func message(note, conversation *pyjson.Object) (string, bool, error) {
+func message(note, conversation *pyjson.Object) (string, bool) {
 	kind := note.Text("kind")
 	if kind == Line {
 		text, is := note.Get("text").(string)
-		return text, is, nil
+		return text, is
 	}
 	title := or(conversation.Get("title"), "a conversation")
 	where := ended("AI agent \u203a " + title)
@@ -137,7 +136,7 @@ func message(note, conversation *pyjson.Object) (string, bool, error) {
 	if kind == Task || kind == Routine {
 		task := conversation.In("task")
 		if state := task.Get("state"); state == nil || state == "working" {
-			return "", false, nil
+			return "", false
 		}
 		what := "\U0001f52c Research task \u201c" + title + "\u201d"
 		if kind == Routine {
@@ -145,20 +144,20 @@ func message(note, conversation *pyjson.Object) (string, bool, error) {
 		}
 		conclusion := task.In("conclusion").Get("conclusion")
 		if task.Get("state") == "done" && pyjson.Truthy(conclusion) {
-			return what + " is done:\n\n" + SaidOf(pytext.Str(conclusion)) + "\n\n" + whole, true, nil
+			return what + " is done:\n\n" + SaidOf(pytext.Str(conclusion)) + "\n\n" + whole, true
 		}
-		return what + " ended: " + ended(or(task.Get("ended_because"), "it stopped")) + " " + where, true, nil
+		return what + " ended: " + ended(or(task.Get("ended_because"), "it stopped")) + " " + where, true
 	}
 	request := note.Get("request")
 	if !pyjson.Truthy(request) {
 		request = int64(0)
 	}
 	if underWay(conversation.Get("status")) {
-		return "", false, nil
+		return "", false
 	}
 	asked := at(conversation.Objects("requests"), request)
 	if asked == nil || underWay(asked.Get("status")) {
-		return "", false, nil
+		return "", false
 	}
 	text := ""
 	if answer := asked.In("answer").Get("text"); pyjson.Truthy(answer) {
@@ -169,16 +168,16 @@ func message(note, conversation *pyjson.Object) (string, bool, error) {
 		if kind == Briefing {
 			mark, what = "\u2600\ufe0f", "briefing for"
 		}
-		day, err := time.Parse(time.DateOnly, note.Text("label"))
-		if err != nil {
-			return "", false, fmt.Errorf("invalid isoformat string: %s", pytext.ReprOf(note.Get("label")))
+		of := pytext.Str(note.Get("label")) // as it is written when it is no day, where Python tells no note any more
+		if day, err := time.Parse(time.DateOnly, of); err == nil {
+			of = day.Format("Mon 02 Jan")
 		}
-		start := mark + " WATA's " + what + " " + day.Format("Mon 02 Jan")
+		start := mark + " WATA's " + what + " " + of
 		if text != "" {
-			return start + ":\n\n" + SaidOf(text) + "\n\nThe whole of it: AI agent \u203a Activity.", true, nil
+			return start + ":\n\n" + SaidOf(text) + "\n\nThe whole of it: AI agent \u203a Activity.", true
 		}
 		why := or(conversation.Get("error"), "it ended without an answer")
-		return start + " could not be written: " + ended(why) + " AI agent \u203a Activity.", true, nil
+		return start + " could not be written: " + ended(why) + " AI agent \u203a Activity.", true
 	}
 	reason := asked.Get("detail")
 	if !pyjson.Truthy(reason) {
@@ -195,13 +194,13 @@ func message(note, conversation *pyjson.Object) (string, bool, error) {
 		}
 		start := mark + " WATA's " + what + " of " + labelled
 		if text != "" {
-			return start + ":\n\n" + SaidOf(text) + waitingSaid(conversation, request) + "\n\n" + whole, true, nil
+			return start + ":\n\n" + SaidOf(text) + waitingSaid(conversation, request) + "\n\n" + whole, true
 		}
-		return start + " could not be written: " + why + " " + where, true, nil
+		return start + " could not be written: " + why + " " + where, true
 	}
 	if text != "" {
 		return "\U0001f4ac WATA's AI agent answered \u201c" + title + "\u201d:\n\n" + SaidOf(text) +
-			waitingSaid(conversation, request) + "\n\n" + whole, true, nil
+			waitingSaid(conversation, request) + "\n\n" + whole, true
 	}
-	return "\U0001f4ac WATA's AI agent could not answer \u201c" + title + "\u201d: " + why + " " + where, true, nil
+	return "\U0001f4ac WATA's AI agent could not answer \u201c" + title + "\u201d: " + why + " " + where, true
 }

@@ -413,6 +413,9 @@ func (p *Pages) rangeBars(r *http.Request, in *struct {
 	if in.Size != nil && in.Ticks != nil {
 		return nil, web.Refuse(http.StatusUnprocessableEntity, "Give the range as a size or as ticks, not both")
 	}
+	if in.Size != nil && math.IsInf(*in.Size, 0) { // a failure of Python's
+		return nil, web.Refuse(http.StatusUnprocessableEntity, "The range's size must be a number of points")
+	}
 	provider, err := providers.Checked(in.Provider)
 	if err != nil {
 		return nil, err

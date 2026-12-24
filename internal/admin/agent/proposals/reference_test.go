@@ -245,15 +245,9 @@ func (s *story) step(do string, args *pyjson.Object) (any, error) {
 
 func kind(err error) string {
 	var no *Refused
-	var value *ValueError
-	var key *KeyError
 	switch {
 	case errors.As(err, &no):
 		return "Refused"
-	case errors.As(err, &value):
-		return "ValueError"
-	case errors.As(err, &key):
-		return "KeyError"
 	case refuse.Is(err, refuse.Invalid), errors.Is(err, pine.ErrInvalid):
 		return "Invalid"
 	case refuse.Is(err, refuse.NotPossible), errors.Is(err, pine.ErrConflict):

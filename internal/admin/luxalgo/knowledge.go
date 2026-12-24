@@ -14,7 +14,6 @@ import (
 const (
 	runsSaid      = 10
 	paperDaysSaid = 5
-	verdictsAsked = 200 // the verdicts read at once
 )
 
 // Backtests give the runs as the Backtests list has them, newest first, and the signal rules' days on paper.
@@ -168,7 +167,7 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 	for _, rule := range running {
 		asked = append(asked, "rule:"+rule.ID)
 	}
-	for _, about := range asked[:min(len(asked), verdictsAsked)] {
+	for _, about := range asked { // all of them, where Python read the first 200
 		if verdicts.Has(about) {
 			said.Set(about, verdicts.Get(about))
 		}
@@ -219,12 +218,13 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 		entry.Set("runs", listed).Set("more_runs", max(0, len(itsRuns)-runsSaid))
 		for _, rule := range itsRules {
 			days := paper.In(rule.ID).List("days")
-			outside := 0
+			left, known := 0, len(days) == 0
 			last := []any{}
 			for i, one := range days {
 				day, _ := one.(*pyjson.Object)
+				known = known || day.Has("outside")
 				if pyjson.Truthy(day.Get("outside")) {
-					outside++
+					left++
 				}
 				if i < paperDaysSaid {
 					kept := pyjson.Obj()
@@ -233,6 +233,12 @@ func (k Knowledge) Known(slugs []string, whole bool) (*pyjson.Object, error) {
 					}
 					last = append(last, kept)
 				}
+			}
+			// How many days left their reference's range, which they no longer say, a rule being judged over its trades since
+			// (Edge Watch): it is not known then, where Python says that none did.
+			var outside any
+			if known {
+				outside = left
 			}
 			rules = append(rules, pyjson.Obj("id", rule.ID, "name", rule.Name, "mode", string(rule.Mode),
 				"made_by", pyjson.TextOrNull(rule.MadeBy), "script_id", rule.Script.ID, "verdict", short(said.Get("rule:"+rule.ID)),

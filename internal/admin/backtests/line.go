@@ -181,6 +181,10 @@ func (r *Runs) Cancel(id string) (*pyjson.Object, error) {
 
 func (r *Runs) cancel(run folder) error {
 	if withdrawn, err := r.withdraw(run); withdrawn {
+		if old := run.request().Text("remade_from"); old != "" {
+			// It is not made again, and what waits for it is told: in Python it stays asked for good.
+			r.settleRemake(run.id(), old, Cancelled, "")
+		}
 		return err
 	}
 	r.line.mu.Lock()

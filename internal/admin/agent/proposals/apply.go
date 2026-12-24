@@ -354,9 +354,10 @@ func (p *Proposals) applyRule(all, one *pyjson.Object) (*pyjson.Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		// A change of a script put in the editor has no version: Python fails on it, and so does this.
+		// One put in the editor has no version, the operator saving it there: Python fails on it.
 		if !made.Has("version") {
-			return nil, &KeyError{"version"}
+			return nil, refuse.NotPossiblef("The new version of the script was put in the editor: save it there, then have the " +
+				"rule run it from its own page")
 		}
 		number = made.Get("version")
 	}

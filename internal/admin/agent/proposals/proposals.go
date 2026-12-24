@@ -635,45 +635,30 @@ func assetOf(asset any) (*pyjson.Object, error) {
 }
 
 // barsOf is 1, 5, 45S... (bars of time) or R60 (range bars), as rule_list says them.
-func barsOf(given any) (*pyjson.Object, error) {
+func barsOf(given any) *pyjson.Object {
 	text := "1"
 	if pyjson.Truthy(given) {
 		text = pytext.Str(given)
 	}
 	text = pytext.Strip(text)
 	if !strings.HasPrefix(text, "R") && !strings.HasPrefix(text, "r") {
-		return pyjson.Obj("type", "time", "timeframe", text), nil
+		return pyjson.Obj("type", "time", "timeframe", text)
 	}
-	ticks, err := ticksOf(text[1:])
-	if err != nil {
-		return nil, err
-	}
-	return pyjson.Obj("type", "range", "ticks", ticks), nil
+	return pyjson.Obj("type", "range", "ticks", ticksOf(text[1:]))
 }
 
-// Digits that are no decimal ones (superscripts, circled figures): isdigit takes them and int does not.
-var otherDigits = &unicode.RangeTable{R16: []unicode.Range16{
-	{0x00b2, 0x00b3, 1}, {0x00b9, 0x00b9, 1}, {0x2070, 0x2070, 1}, {0x2074, 0x2079, 1}, {0x2080, 0x2089, 1},
-	{0x2460, 0x2468, 1}, {0x2474, 0x247c, 1}, {0x2488, 0x2490, 1}, {0x24ea, 0x24ea, 1}, {0x24f5, 0x24fd, 1},
-	{0x24ff, 0x24ff, 1}, {0x2776, 0x277e, 1}, {0x2780, 0x2788, 1}, {0x278a, 0x2792, 1},
-}, LatinOffset: 2}
-
-// ticksOf is int(text) if text.isdigit() else 0, held to more than any rule takes.
-func ticksOf(text string) (int, error) {
-	for _, r := range text {
-		if !unicode.IsDigit(r) && !unicode.Is(otherDigits, r) {
-			return 0, nil
-		}
-	}
+// ticksOf is the number a text writes in decimal digits, held to more than any rule takes; 0, which no rule takes, for any
+// other. Python fails on a digit that is none of those, as in R².
+func ticksOf(text string) int {
 	number := 0
 	for _, r := range text {
 		value, decimal := digit(r)
 		if !decimal {
-			return 0, &ValueError{"invalid literal for int() with base 10: " + pytext.Repr(text)}
+			return 0
 		}
 		number = min(number*10+value, 1_000_000_000)
 	}
-	return number, nil
+	return number
 }
 
 // digit is what a decimal digit of any script is worth: they stand in rows of ten, from a zero.
@@ -690,22 +675,6 @@ func digit(r rune) (int, bool) {
 	}
 	return 0, false
 }
-
-// ValueError is a failure Python does not foresee, which it says by this name.
-type ValueError struct{ Said string }
-
-func (e *ValueError) Error() string { return e.Said }
-
-// PythonName is the exception's name, as the loop says it.
-func (e *ValueError) PythonName() string { return "ValueError" }
-
-// KeyError is what Python raises on a key that is not there, which it says by this name.
-type KeyError struct{ Key string }
-
-func (e *KeyError) Error() string { return pytext.Repr(e.Key) }
-
-// PythonName is the exception's name.
-func (e *KeyError) PythonName() string { return "KeyError" }
 
 // pairs are the entries of an object of arguments as a list of {key: name, value: value}.
 func pairs(given any, key, value string) []any {
@@ -743,11 +712,7 @@ func checkedRule(name string, arguments *pyjson.Object) (*pyjson.Object, error) 
 	if err != nil {
 		return nil, said(err)
 	}
-	given, err := barsOf(arguments.Get("bars"))
-	if err != nil {
-		return nil, err
-	}
-	bars, err := pine.CheckBars(given)
+	bars, err := pine.CheckBars(barsOf(arguments.Get("bars")))
 	if err != nil {
 		return nil, said(err)
 	}

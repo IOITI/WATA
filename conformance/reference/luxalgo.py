@@ -412,7 +412,7 @@ def knowledge(rng, count):
             "status": rng.choice([{"state": "done"}, None]), "headline": rng.choice([{"total_percent": 1.5}, None]),
             "made_by": rng.choice(["claude", None])} for number in range(rng.choice([0, 3, 14, 30]))]
         days = [{"day": f"2026-10-{day:02d}", "day_percent": 0.5, "trades": 2,
-                 **rng.choice([{}, {"outside": True}, {"outside": False}])} for day in range(20, 20 - rng.randrange(8), -1)]
+                 "outside": rng.random() < 0.3} for day in range(20, 20 - rng.randrange(8), -1)]
         paper = {"rules": {rule["id"]: {"days": days} for rule in rules if rng.random() < 0.7}}
         compat = {slug: rng.choice([{"state": "runs", "checked_at": "2026-10-02T00:00:00Z", "compiles": True, "error": None,
                                      "alertconditions": ["Long"], "alert_calls": 0, "strategy": False, "plots": 2,

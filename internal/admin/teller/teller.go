@@ -230,14 +230,16 @@ func (t *Teller) tellNotes(ctx context.Context) ([]string, error) {
 				continue
 			}
 			if err != nil {
-				return sent, err
+				if ctx.Err() != nil {
+					break // stopped: it is said at the next start
+				}
+				// The others are told all the same, where Python tells none.
+				t.log.Warn(fmt.Sprintf("The AI agent's note on %s could not be read: %v", pytext.Str(note.Get("conversation")), err))
+				continue
 			}
 			conversation = found
 		}
-		said, ready, err := message(note, conversation)
-		if err != nil {
-			return sent, err
-		}
+		said, ready := message(note, conversation)
 		if !ready {
 			continue
 		}

@@ -1,6 +1,13 @@
 package operator
 
-import "github.com/IOITI/wata/internal/web"
+import (
+	"net/http"
+
+	"github.com/IOITI/wata/internal/web"
+)
+
+// openMost is what anyone may send, in bytes: a sign-in is an address, a password and a code. Python read whatever came.
+const openMost = 16 << 10
 
 // Doors are the ways into the console's API, by who may come through each.
 type Doors struct {
@@ -13,5 +20,6 @@ type Doors struct {
 // Doors puts them on a server.
 func (d *Desk) Doors(server *web.Server) Doors {
 	signedIn := server.Behind(d.SignedIn)
-	return Doors{Open: server.Group, SignedIn: signedIn, Acting: signedIn.Behind(d.MayAct), Editing: signedIn.Behind(d.MayEdit)}
+	short := func(r *http.Request) error { r.Body = http.MaxBytesReader(nil, r.Body, openMost); return nil }
+	return Doors{Open: server.Behind(short), SignedIn: signedIn, Acting: signedIn.Behind(d.MayAct), Editing: signedIn.Behind(d.MayEdit)}
 }

@@ -397,6 +397,10 @@ def stories(rng, count):
                             do in ("script_change", "rule_change", "settings", "new_script", "new_rule", "action"):
                         made.append(want["ok"]["kind"])
                 except Exception as e:
+                    if type(e) in (KeyError, ValueError):
+                        # Range bars written R², and a rule's change after a script's put in the editor: failures of
+                        # Python's, which the Go refuses in words (internal/admin/agent/proposals/corrected_test.go).
+                        continue
                     want = {"error": f"{error_kind(e)}: {e}"}
                 asked.append({"do": do, "args": json.dumps(given, ensure_ascii=False)})
                 wanted.append(story.named(json.dumps(want, ensure_ascii=False)))

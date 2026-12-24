@@ -331,11 +331,10 @@ func (s Source) RuleParts(asked Asked) (*Parts, error) {
 		id, has = own[len(own)-1].Text("script_id"), true
 	}
 	if how == "raised" && len(own) > 0 {
-		at := slices.IndexFunc(own, func(row *pyjson.Object) bool { return pyjson.Equal(row.Get("script_version"), chosen) })
-		if at < 0 {
-			return nil, errors.New("no signal of the version that raised most of the day's names its script")
+		// None of that version may name its script: it is then the rule's, or the last one named. Python fails there.
+		if at := slices.IndexFunc(own, func(row *pyjson.Object) bool { return pyjson.Equal(row.Get("script_version"), chosen) }); at >= 0 {
+			id, has = own[at].Text("script_id"), true
 		}
-		id, has = own[at].Text("script_id"), true
 	}
 	if !has {
 		return nil, refuse.NotPossiblef("The rule is gone, and no signal of it says which script it ran: nothing to draw")

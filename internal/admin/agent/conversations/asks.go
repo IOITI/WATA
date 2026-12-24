@@ -15,6 +15,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -626,19 +627,22 @@ func (a *Agent) Ask(ctx context.Context, id string, again Again) (*pyjson.Object
 	}
 	var updated *pyjson.Object
 	err = a.queuing(id, func() error {
-		if err := a.writeTaken(id, files); err != nil {
-			return err
-		}
 		if !locked {
 			a.state.Lock()
 			locked = true
 		}
-		// Claude may have taken it since it was read above.
+		// Another request may have been asked, or Claude have taken it, since it was read above. Python took both requests.
 		current, err := a.Store.Meta(id)
 		if err != nil {
 			return err
 		}
+		if isUnderWay(current.Get("status")) || !pyjson.Equal(current.Get("request"), meta.Get("request")) {
+			return refuse.NotPossiblef("The agent is still working on this conversation: wait for its answer, or stop it")
+		}
 		if err := claudeHolds(current); err != nil {
+			return err
+		}
+		if err := a.writeTaken(id, files); err != nil {
 			return err
 		}
 		count, _ := pyjson.Whole(meta.Get("requests"))
@@ -716,11 +720,28 @@ func (a *Agent) retrying(id string) (*pyjson.Object, error) {
 	if err := claudeHolds(meta); err != nil {
 		return nil, err
 	}
+	// What it has cost was added when it failed, and is counted whole at its end: Python added it twice.
+	spent, err := a.costOf(id, meta.Get("request"))
+	if err != nil {
+		return nil, err
+	}
+	cost := pynum.Round(max(0, orZero(meta.Get("cost_usd"))-spent), 6)
 	err = a.queuing(id, func() error {
-		meta, err = a.Store.UpdateMeta(id, pyjson.Obj("status", "queued", "error", nil, "updated_at", a.stamp()))
+		meta, err = a.Store.UpdateMeta(id, pyjson.Obj("status", "queued", "error", nil, "cost_usd", cost, "updated_at", a.stamp()))
 		return err
 	})
 	return meta, err
+}
+
+// costOf is what the answers kept of a request have cost.
+func (a *Agent) costOf(id string, request any) (usd float64, err error) {
+	lines, err := a.Store.Read(id, store.Messages)
+	for _, line := range lines {
+		if pyjson.Equal(line.Get("request"), request) && line.Get("role") == "assistant" {
+			usd += orZero(line.Get("usd"))
+		}
+	}
+	return usd, err
 }
 
 // Stop has the request under way end between two tool calls.

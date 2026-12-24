@@ -93,8 +93,8 @@ func costOf(body *pyjson.Object, days int64) int64 {
 			repetitions = n
 		}
 	}
-	// A request that asks for less than none costs under nothing here; the backtests' own check refuses it.
-	return times(days, min(repetitions, math.MaxInt64-1)+1)
+	// Less than none costs its days, where Python counts under nothing; the backtests' own check refuses it.
+	return times(days, min(max(repetitions, 0), math.MaxInt64-1)+1)
 }
 
 // runsToday are Claude's runs asked for today (UTC): a run's id begins with the day it was asked.

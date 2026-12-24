@@ -325,7 +325,7 @@ def guarded(draw: random.Random, count: int):
         first = datetime.date(2025, 12, 15) + datetime.timedelta(days=draw.randint(0, 40))
         last = first + datetime.timedelta(days=draw.randint(-3, 30))
         body = draw.choice([
-            {}, {"baseline": {"repetitions": draw.choice([0, 1, 100, 500, -5, "7", 2.5, True, None])}}, {"baseline": 3},
+            {}, {"baseline": {"repetitions": draw.choice([0, 1, 100, 500, "7", 2.5, True, None])}}, {"baseline": 3},
             {"sweep": {"axes": [{"values": [1] * draw.randint(0, 4)} for _ in range(draw.randint(0, 3))]}},
             {"sweep": {"axes": [3, {}]}}, {"sweep": [1]}, {"sweep": {}}, {"sweep": {"axes": None}},
         ])

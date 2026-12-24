@@ -41,10 +41,7 @@ func TestTheMessagesArePythons(t *testing.T) {
 		Note, Conversation json.RawMessage
 		Want               *string
 	}) error {
-		got, ready, err := message(object(c.Note), object(c.Conversation))
-		if err != nil {
-			return err
-		}
+		got, ready := message(object(c.Note), object(c.Conversation))
 		want := ""
 		if c.Want != nil {
 			want = *c.Want
