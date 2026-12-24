@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -191,7 +192,7 @@ func (p *Prices) listen(ctx context.Context) {
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
-		p.source(listening, p.take, p.reading, p.failed)
+		fault.Guard(p.log, "Live prices: the reading failed", func() { p.source(listening, p.take, p.reading, p.failed) })
 	}()
 	every := time.NewTicker(p.between)
 	defer every.Stop()

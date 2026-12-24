@@ -18,6 +18,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -99,7 +100,7 @@ func (s *Stream) Status() Status {
 // Run streams until ctx ends. Whatever fails is followed by a wait and another connection.
 func (s *Stream) Run(ctx context.Context) {
 	for delay := firstWait; ; {
-		err := s.connect(ctx)
+		err := fault.Try(func() error { return s.connect(ctx) })
 		lasted := s.broken(ctx, err)
 		if ctx.Err() != nil {
 			return
@@ -306,7 +307,7 @@ func (s *Stream) take(content []byte, session *Session) error {
 	if destination == "quote" {
 		quote, whole, err := readQuote(message.Get("payload"))
 		if whole {
-			s.quoted(quote)
+			fault.Guard(s.log, "Recording a quote failed", func() { s.quoted(quote) }) // which must not end the stream
 		}
 		return err
 	}

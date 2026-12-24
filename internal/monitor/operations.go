@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -33,20 +34,22 @@ func (m *monitor) operation(ctx context.Context, body []byte) {
 		return
 	}
 	action := pytext.Str(asked.Get("action"))
-	switch asked.Get("action") {
-	case "daily_stats":
-		err = m.report(ctx)
-	case "close_position":
-		err = m.closeAsked(ctx, asked)
-	case "check_positions_on_saxo_api":
-		err = m.lookAsked(ctx)
-	default:
+	err = fault.Try(func() error {
+		switch asked.Get("action") {
+		case "daily_stats":
+			return m.report(ctx)
+		case "close_position":
+			return m.closeAsked(ctx, asked)
+		case "check_positions_on_saxo_api":
+			return m.lookAsked(ctx)
+		}
 		m.main.Warn("Unknown ops action: " + action)
-	}
+		return nil
+	})
 	if err == nil || ctx.Err() != nil {
 		return
 	}
-	m.main.Error(fmt.Sprintf("Error processing ops action %s: %s", action, err))
+	m.main.Error(fmt.Sprintf("Error processing ops action %s: %s", action, fault.Told(err)))
 	if err := m.say(ctx, fmt.Sprintf("Position Monitor ERROR (%s): %s", action, broker.Words(err))); err != nil {
 		m.main.Error("The operator could not be told: " + err.Error())
 	}
@@ -68,9 +71,7 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 	if pyjson.Truthy(asked.Get("reason")) {
 		reason, by = pytext.Str(asked.Get("reason")), "the trader"
 	}
-	m.mu.Lock()
-	done, err := m.requestClose(ctx, id, reason)
-	m.mu.Unlock()
+	done, err := m.closeNow(ctx, id, reason)
 	if err != nil {
 		return err
 	}
@@ -79,6 +80,12 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 		return m.say(ctx, fmt.Sprintf("Close of position %s requested by %s: nothing done, it is not open.", id, by))
 	}
 	return nil
+}
+
+func (m *monitor) closeNow(ctx context.Context, id, reason string) (closing, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.requestClose(ctx, id, reason)
 }
 
 func freshlyAsked(when string) bool {
@@ -93,14 +100,18 @@ func freshlyAsked(when string) bool {
 // lookAsked judges the positions on what Saxo's REST API says of them. Nothing asks for it any more.
 func (m *monitor) lookAsked(ctx context.Context) error {
 	m.main.Info("Legacy check_positions_on_saxo_api received — running REST fallback.")
-	m.mu.Lock()
-	done, err := m.lookAtSaxo(ctx)
-	m.mu.Unlock()
+	done, err := m.lookNow(ctx)
 	if err != nil {
 		return err
 	}
 	m.main.Info("REST fallback completed: " + done.said())
 	return nil
+}
+
+func (m *monitor) lookNow(ctx context.Context) (*looked, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.lookAtSaxo(ctx)
 }
 
 // said is what the line of such a look says it did.

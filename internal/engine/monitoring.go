@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -65,7 +66,7 @@ func (m *monitoring) run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-m.wake:
-			m.turn(ctx)
+			fault.Guard(m.log, "The TA engine's measures of itself could not be written", func() { m.turn(ctx) })
 		}
 	}
 }

@@ -3,10 +3,12 @@ package scheduler
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -30,9 +32,9 @@ func (a agenda) plan(now time.Time) {
 }
 
 // run does each job when it is due, until ctx ends.
-func (a agenda) run(ctx context.Context) {
+func (a agenda) run(ctx context.Context, log *slog.Logger) {
 	for ctx.Err() == nil {
-		a.turn(ctx)
+		a.turn(ctx, log)
 		select {
 		case <-ctx.Done():
 		case <-time.After(time.Second): // and not until the next job: the machine's clock may be set meanwhile
@@ -41,12 +43,12 @@ func (a agenda) run(ctx context.Context) {
 }
 
 // turn does the jobs that are due, the one due first before the others, and those of one moment in the agenda's order.
-func (a agenda) turn(ctx context.Context) {
+func (a agenda) turn(ctx context.Context, log *slog.Logger) {
 	now := pytime.Now()
 	due := slices.DeleteFunc(slices.Clone(a), func(j *job) bool { return j.due.After(now) })
 	slices.SortStableFunc(due, func(one, other *job) int { return one.due.Compare(other.due) })
 	for _, j := range due {
-		j.do(ctx)
+		fault.Guard(log, "A job failed", func() { j.do(ctx) }) // the others are still to come: the day's close is one
 		j.due = j.next(pytime.Now(), j.due)
 	}
 }

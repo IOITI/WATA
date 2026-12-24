@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -128,12 +129,14 @@ func (s *Stream) Run(ctx context.Context) {
 	}
 	wait := s.RetryAfter
 	for {
-		err := s.open(ctx)
-		if err == nil {
+		err := fault.Try(func() error {
+			if err := s.open(ctx); err != nil {
+				return err
+			}
 			wait = s.RetryAfter
 			s.isReading(true)
-			err = s.receive(ctx)
-		}
+			return s.receive(ctx)
+		})
 		if ctx.Err() != nil {
 			return
 		}
@@ -156,7 +159,7 @@ func (s *Stream) sayEnd(err error) {
 	switch {
 	case err == nil:
 	case !errors.As(err, &closed):
-		s.log.Error(fmt.Sprintf("Stream error: %v", err))
+		s.log.Error("Stream error: " + fault.Told(err))
 	case !closed.Ordinary():
 		s.log.Warn(closed.Error())
 	}
@@ -280,11 +283,11 @@ func (s *Stream) receive(ctx context.Context) error {
 			s.log.Debug("Text frame: " + pytext.Head(pytext.Decode(frame.Data), 200))
 			continue
 		}
-		if err := s.read(ctx, frame.Data); err != nil {
+		if err := fault.Try(func() error { return s.read(ctx, frame.Data) }); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			s.log.Error(fmt.Sprintf("Error parsing WS frame: %v", err))
+			s.log.Error("Error parsing WS frame: " + fault.Told(err))
 		}
 	}
 }
@@ -398,10 +401,13 @@ func (s *Stream) token(ctx context.Context) (string, error) {
 // whose token has lapsed, twenty minutes after it was given.
 func (s *Stream) authorise(ctx context.Context) {
 	for sleep(ctx, s.AuthoriseEvery) == nil && !s.isLeaving() {
-		token, err := s.token(ctx)
-		if err == nil {
-			err = s.Client.Authorise(ctx, s.contextID, token)
-		}
+		err := fault.Try(func() error {
+			token, err := s.token(ctx)
+			if err != nil {
+				return err
+			}
+			return s.Client.Authorise(ctx, s.contextID, token)
+		})
 		refusal := (*saxo.Refusal)(nil)
 		switch {
 		case ctx.Err() != nil:
@@ -411,7 +417,7 @@ func (s *Stream) authorise(ctx context.Context) {
 		case errors.As(err, &refusal):
 			s.log.Warn(fmt.Sprintf("Re-auth returned %d: %s", refusal.Status, pytext.Head(refusal.Body, 200)))
 		default:
-			s.log.Error(fmt.Sprintf("Re-auth failed: %v", err))
+			s.log.Error("Re-auth failed: " + fault.Told(err))
 		}
 	}
 }

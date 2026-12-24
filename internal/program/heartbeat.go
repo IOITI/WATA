@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -37,7 +38,7 @@ func (h Heartbeat) Run(ctx context.Context) {
 	started, log := pytime.Now(), logging.Named(h.Log, "src.heartbeat")
 	for {
 		writing, cancel := context.WithTimeout(ctx, beatWithin)
-		err := h.Write(writing, h.Service, started, h.Version, h.Figures())
+		err := fault.Try(func() error { return h.Write(writing, h.Service, started, h.Version, h.Figures()) })
 		cancel()
 		if ctx.Err() != nil {
 			return

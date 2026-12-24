@@ -232,11 +232,12 @@ func within(path, folder string) bool {
 const noteWithin = 5 * time.Second
 
 func (b *Beside) write(what string, row func(ctx context.Context) error) {
-	b.writing.Go(func() {
+	unkept := "wata-shadow could not keep " + what
+	b.writing.Go(b.Log.Logger, unkept, func() {
 		ctx, stop := context.WithTimeout(context.Background(), noteWithin)
 		defer stop()
 		if err := row(ctx); err != nil {
-			b.Log.Warn("wata-shadow could not keep " + what + ": " + b.Log.Secrets.Redact(err.Error()))
+			b.Log.Warn(unkept + ": " + b.Log.Secrets.Redact(err.Error()))
 		}
 	})
 }

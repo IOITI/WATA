@@ -17,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/prompts"
 	"github.com/IOITI/wata/internal/admin/agent/store"
 	"github.com/IOITI/wata/internal/admin/agent/transcript"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -608,7 +609,7 @@ func (r *Run) runTools(ctx context.Context, session Session, calls []*pyjson.Obj
 		}
 		group.Go(func() {
 			defer func() { <-gate }()
-			results[i], failures[i] = r.finish(ctx, session, calls[i], started)
+			failures[i] = fault.Try(func() (err error) { results[i], err = r.finish(ctx, session, calls[i], started); return err })
 		})
 	}
 	group.Wait()
@@ -680,12 +681,10 @@ func (r *Run) call(ctx context.Context, session Session, id any, tool string, in
 		r.Log.Error(fmt.Sprintf("AI agent %s: %s failed: %s", r.Conversation, tool, why))
 		return &Answer{Text: "Unexpected error (" + name + ") in " + tool + ": the admin's log has the details", IsError: true}
 	}
-	defer func() {
-		if panicked := recover(); panicked != nil {
-			answer = failed("RuntimeError", fmt.Sprint(panicked))
-		}
-	}()
-	answer, err := session.Call(ctx, tool, input, r.Request, progress, r.Stopping)
+	err := fault.Try(func() (err error) {
+		answer, err = session.Call(ctx, tool, input, r.Request, progress, r.Stopping)
+		return err
+	})
 	switch {
 	case ctx.Err() != nil:
 		return nil
@@ -694,7 +693,7 @@ func (r *Run) call(ctx context.Context, session Session, id any, tool string, in
 		if one, is := errors.AsType[named](err); is {
 			name = one.PythonName()
 		}
-		return failed(name, err.Error())
+		return failed(name, fault.Told(err))
 	case answer == nil:
 		return failed("AttributeError", "no answer")
 	}

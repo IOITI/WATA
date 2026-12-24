@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/message"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -391,7 +392,12 @@ func (f *Finder) together(ctx context.Context, s Search, groups []group, id, fie
 	rows, errs := make([][]*pyjson.Object, len(groups)), make([]error, len(groups))
 	var asked sync.WaitGroup
 	for i, one := range groups {
-		asked.Go(func() { rows[i], errs[i] = f.infoPrices(ctx, s, one.assetType, numbers[i], len(one.rows), fields) })
+		asked.Go(func() {
+			errs[i] = fault.Try(func() (err error) {
+				rows[i], err = f.infoPrices(ctx, s, one.assetType, numbers[i], len(one.rows), fields)
+				return err
+			})
+		})
 	}
 	asked.Wait()
 	if err := ctx.Err(); err != nil {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/saxo"
@@ -226,12 +227,15 @@ func (s *Stream) tellPositions(ctx context.Context) {
 			continue // told already, with a change before
 		}
 		known = changes
-		held := make([]saxo.Position, len(rows))
-		for i, row := range rows {
-			held[i] = saxo.PositionOf(row)
-		}
-		if err := s.Positions(ctx, held); err != nil && ctx.Err() == nil {
-			s.log.Error(fmt.Sprintf("Error in positions-update callback: %v", err))
+		err := fault.Try(func() error {
+			held := make([]saxo.Position, len(rows))
+			for i, row := range rows {
+				held[i] = saxo.PositionOf(row)
+			}
+			return s.Positions(ctx, held)
+		})
+		if err != nil && ctx.Err() == nil {
+			s.log.Error("Error in positions-update callback: " + fault.Told(err))
 		}
 	}
 }

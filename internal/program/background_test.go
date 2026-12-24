@@ -1,11 +1,16 @@
 package program
 
 import (
+	"log/slog"
 	"slices"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/IOITI/wata/internal/fault"
 )
 
 func TestWhatIsUnderWayHasATimeToEndIn(t *testing.T) {
@@ -13,8 +18,13 @@ func TestWhatIsUnderWayHasATimeToEndIn(t *testing.T) {
 		var b Background
 		started := time.Now()
 		b.Wait(time.Hour) // nothing runs
-		b.Go(func() { time.Sleep(2 * time.Second) })
-		b.Go(func() { time.Sleep(3 * time.Second) })
+		var said strings.Builder
+		log := slog.New(slog.NewTextHandler(&said, nil))
+		b.Go(log, "The first", func() {
+			time.Sleep(2 * time.Second)
+			panic("nobody guards me") // which ends neither the program nor what is waited for
+		})
+		b.Go(log, "The second", func() { time.Sleep(3 * time.Second) })
 		b.Wait(time.Second)
 		if took := time.Since(started); took != time.Second {
 			t.Errorf("it waited %s, not the second it was given", took)
@@ -23,7 +33,26 @@ func TestWhatIsUnderWayHasATimeToEndIn(t *testing.T) {
 		if took := time.Since(started); took != 3*time.Second {
 			t.Errorf("it waited until %s, not until the last had ended", took)
 		}
+		if !strings.Contains(said.String(), "The first: nobody guards me") {
+			t.Errorf("a fault is said so: %s", said.String())
+		}
 	})
+}
+
+func TestAFaultInOneIsRaisedAgainOnceTheOthersAreDone(t *testing.T) {
+	var done atomic.Int32
+	err := fault.Try(func() error {
+		InTurn([]int{0, 1, 2, 3}, 2, func(_, one int, _ func()) {
+			if one == 1 {
+				panic("no such one")
+			}
+			done.Add(1)
+		})
+		return nil
+	})
+	if done.Load() != 3 || err == nil || err.Error() != "no such one" {
+		t.Errorf("%d others are done, and it gives %v", done.Load(), err)
+	}
 }
 
 func TestEachIsBegunOnceTheOneBeforeIsOnItsWay(t *testing.T) {

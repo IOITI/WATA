@@ -170,7 +170,7 @@ func (m *monitor) tell(ctx context.Context, text string) (err error) {
 // tellBeside sends one that no sale is to wait for.
 func (m *monitor) tellBeside(ctx context.Context, text string) {
 	ctx = context.WithoutCancel(ctx)
-	m.sales.Beside(func() {
+	m.sales.Beside("The operator could not be told", func() {
 		if err := m.say(ctx, text); err != nil {
 			m.log.Error("The operator could not be told: " + err.Error())
 		}

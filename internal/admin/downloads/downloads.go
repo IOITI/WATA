@@ -25,6 +25,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/providers"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/history/fetch"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/process"
@@ -415,12 +416,15 @@ func (d *Downloads) start(first, last pytime.Date, automatic bool, label, symbol
 	d.task = task
 	child, err := d.Launch(arguments, d.file("output.log"))
 	d.child = child
-	go d.follow(task, child, err, label)
+	go func() {
+		defer close(task)
+		fault.Guard(d.Log, "The download of prices could not be followed", func() { d.follow(child, err, label) })
+	}()
 	return nil
 }
 
 // follow waits for a download to end and writes down how it did.
-func (d *Downloads) follow(task chan struct{}, child Running, launched error, label string) {
+func (d *Downloads) follow(child Running, launched error, label string) {
 	state, code := failed, any(nil)
 	if launched != nil {
 		d.Log.Warn(fmt.Sprintf("The download of prices could not be run: %s", pytext.OSError(launched)))
@@ -433,14 +437,22 @@ func (d *Downloads) follow(task chan struct{}, child Running, launched error, la
 		}
 		code = int(child.Exit())
 	}
+	automatic, state, kept := d.settle(state, launched == nil, code, label)
+	// A download the service started by itself is not news to whoever is on the page.
+	if kept && d.Publish != nil {
+		d.Publish("prices_fetch_finished", pyjson.Obj("state", state, "automatic", automatic, "label", label))
+	}
+}
+
+// settle writes down how a download ended, and what it ended as. Nothing is once the admin stops.
+func (d *Downloads) settle(state string, ran bool, code any, label string) (automatic bool, ended string, kept bool) {
 	d.mu.Lock()
+	defer d.mu.Unlock()
 	if d.closed {
-		close(task)
-		d.mu.Unlock()
-		return
+		return false, state, false
 	}
 	d.child = nil
-	if launched == nil {
+	if ran {
 		// The downloader ends with 1 when days are still missing: that is not a failure of it.
 		switch {
 		case d.asked:
@@ -460,25 +472,26 @@ func (d *Downloads) follow(task chan struct{}, child Running, launched error, la
 	if err := d.afterFetch(state, report, label); err != nil {
 		d.Log.Warn(fmt.Sprintf("Could not note how the download of prices went: %s", err))
 	}
-	d.mu.Unlock()
-	// A download the service started by itself is not news to whoever is on the page.
-	if d.Publish != nil {
-		d.Publish("prices_fetch_finished", pyjson.Obj("state", state, "automatic", pyjson.Truthy(status.Get("automatic")), "label", label))
-	}
-	close(task)
+	return pyjson.Truthy(status.Get("automatic")), state, true
 }
 
 // Stop asks the download under way to stop.
 func (d *Downloads) Stop() (*pyjson.Object, error) {
-	d.mu.Lock()
-	if d.child == nil {
-		d.mu.Unlock()
+	if !d.askToStop() {
 		return nil, refuse.NotPossiblef("No download is running")
+	}
+	return d.Status(), nil
+}
+
+func (d *Downloads) askToStop() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.child == nil {
+		return false
 	}
 	d.asked = true
 	d.child.Terminate()
-	d.mu.Unlock()
-	return d.Status(), nil
+	return true
 }
 
 // Close stops the download with the admin, which writes nothing more of it.
@@ -559,8 +572,9 @@ func (d *Downloads) SetKeep(enabled bool, days int, retain *int) (*pyjson.Object
 	if *retain != 0 && (*retain < days || *retain > retainMostDays) {
 		return nil, refuse.Invalidf("The days kept on the disk are 0 (all) or between the %d days kept up to date and %d: fewer would be downloaded again", days, retainMostDays)
 	}
-	d.mu.Lock()
 	err := func() error {
+		d.mu.Lock()
+		defer d.mu.Unlock()
 		if err := os.MkdirAll(d.folder(), 0o777); err != nil { //nolint:gosec // as Python makes them
 			return err
 		}
@@ -570,7 +584,6 @@ func (d *Downloads) SetKeep(enabled bool, days int, retain *int) (*pyjson.Object
 		// Asked by the operator: whatever wait was in progress is over.
 		return d.setKeeper(pyjson.Obj("next_at", 0, "failures", 0))
 	}()
-	d.mu.Unlock()
 	if err != nil {
 		return nil, err
 	}

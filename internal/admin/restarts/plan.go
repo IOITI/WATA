@@ -11,6 +11,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -149,9 +150,10 @@ func (p *Plans) Start(services []string, forced bool, by string) (*pyjson.Object
 	ctx, stop := context.WithCancel(context.Background()) // it outlives the request that asks for it
 	p.latest, p.stop = begun, stop
 	p.ending.Go(func() {
-		p.run(ctx, begun)
+		fault.Guard(p.Log, "A restart plan failed", func() { p.run(ctx, begun) })
 		p.mu.Lock()
 		defer p.mu.Unlock()
+		begun.done = true
 		p.stop()
 		p.stop = nil
 	})
@@ -170,7 +172,8 @@ func (p *Plans) Close() {
 
 func (p *Plans) run(ctx context.Context, plan *plan) {
 	for _, one := range plan.steps {
-		goesOn, err := p.restart(ctx, plan, one)
+		goesOn := false
+		err := fault.Try(func() (err error) { goesOn, err = p.restart(ctx, plan, one); return err })
 		if ctx.Err() != nil {
 			p.end(plan)
 			return

@@ -62,10 +62,7 @@ func (r *Runs) queue(run *draft) (*pyjson.Object, error) {
 		_ = os.RemoveAll(string(made))
 		return nil, err
 	}
-	r.line.mu.Lock()
-	r.line.waiting = append(r.line.waiting, place{id, run.request.Text("made_by")})
-	stands := r.line.standing(made)
-	r.line.mu.Unlock()
+	stands := r.line.join(made, run.request.Text("made_by"))
 	r.line.wake()
 	return r.whole(made, stands), nil
 }

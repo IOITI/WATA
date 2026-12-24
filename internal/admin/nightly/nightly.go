@@ -27,6 +27,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/configurations"
 	"github.com/IOITI/wata/internal/admin/hours"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -473,13 +474,14 @@ func (b *Backtests) say(text string) {
 	if text == "" || b.Say == nil {
 		return
 	}
-	b.telling.Go(func() {
+	const unsaid = "A nightly backtest's line could not be said on Telegram"
+	b.telling.Go(fault.Guarded(b.Log, unsaid, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), sayWithin)
 		defer cancel()
 		if err := b.Say(ctx, text); err != nil {
-			b.Log.Warn("A nightly backtest's line could not be said on Telegram: " + err.Error())
+			b.Log.Warn(unsaid + ": " + err.Error())
 		}
-	})
+	}))
 }
 
 // saidOf is what the end of a nightly run says on Telegram, "" for one that was stopped.

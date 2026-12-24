@@ -23,6 +23,7 @@ import (
 	"github.com/IOITI/wata/internal/backtest"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/sweep"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -151,10 +152,11 @@ func (r *Runs) TypeDays(kinds Kinds, digest func() string) { r.kinds, r.kindsDig
 func (r *Runs) Work(ctx context.Context) {
 	var working sync.WaitGroup
 	defer working.Wait()
-	working.Go(func() { r.measureTurbos(ctx) })
-	working.Go(func() { r.workOutResearch(ctx) })
-	r.Recover()
-	r.makeRuns(ctx)
+	const failed = "The line of backtests failed"
+	working.Go(func() { fault.Keep(ctx, r.Log, failed, r.measureTurbos) })
+	working.Go(func() { fault.Keep(ctx, r.Log, failed, r.workOutResearch) })
+	fault.Guard(r.Log, "What was left of the last backtests could not be read", r.Recover)
+	fault.Keep(ctx, r.Log, failed, r.makeRuns)
 }
 
 func (r *Runs) announce(kind string, data *pyjson.Object) {

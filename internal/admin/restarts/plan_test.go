@@ -259,6 +259,29 @@ func TestAConsoleThatStopsLeavesItsPlanWhereItIs(t *testing.T) {
 	})
 }
 
+func TestAFaultInAStepEndsThePlanAsItsFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		plans, h := calm("telegram", "trader").plans()
+		plans.Situation = func(context.Context) (*deploy.Situation, error) { panic("no such guard") }
+		if _, err := plans.Start([]string{"telegram", "trader"}, false, ""); err != nil {
+			t.Fatal(err)
+		}
+		plans.ending.Wait()
+		if got := states(plans.Latest()); got != "telegram failed, trader skipped" || plans.Busy() || len(h.texts) != 1 ||
+			!strings.Contains(h.texts[0], "no such guard") {
+			t.Errorf("it ends with %s, and Telegram is told %q", got, h.texts)
+		}
+		plans.Publish = func(string, *pyjson.Object) { panic("no page") }
+		if _, err := plans.Start([]string{"trader"}, true, ""); err != nil {
+			t.Fatal(err)
+		}
+		plans.ending.Wait()
+		if plans.Busy() {
+			t.Error("no other plan can be asked for after a fault")
+		}
+	})
+}
+
 func TestATelegramThatNeverAnswersHoldsNoPlan(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := calm("trader")

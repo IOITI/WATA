@@ -60,7 +60,7 @@ func (s *service) run(ctx context.Context, ready func()) {
 	jobs.plan(pytime.Now())
 	ready()
 	s.log.Info("WATA scheduler is running")
-	jobs.run(ctx)
+	jobs.run(ctx, s.log)
 	s.log.Info("WATA scheduler stopped")
 }
 

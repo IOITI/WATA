@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/saxo"
 )
@@ -203,13 +204,17 @@ func (s *Stream) changePrices(ctx context.Context, of *followed, payload any) er
 		s.log.Warn("Unexpected info price payload type: " + unexpected)
 		return nil
 	}
-	s.mu.Lock()
-	changed, err := of.change(changes)
-	s.mu.Unlock()
+	changed, err := s.changeOf(of, changes)
 	if err != nil || !changed {
 		return err
 	}
 	return s.tellPrices(ctx, of)
+}
+
+func (s *Stream) changeOf(of *followed, changes any) (changed bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return of.change(changes)
 }
 
 // change puts changes in the prices of a subscription, up to one that is no change, and says whether any was put.
@@ -252,9 +257,9 @@ func (s *Stream) tellPrices(ctx context.Context, of *followed) error {
 	if there != of {
 		return nil // it was ended while others were told
 	}
-	err := s.Prices(ctx, Prices{of.Subscription, s.contextID, rows})
+	err := fault.Try(func() error { return s.Prices(ctx, Prices{of.Subscription, s.contextID, rows}) })
 	if ctx.Err() == nil && err != nil {
-		s.log.Error(fmt.Sprintf("Error in info-price subscription callback: %v", err))
+		s.log.Error("Error in info-price subscription callback: " + fault.Told(err))
 	}
 	return ctx.Err()
 }
@@ -333,8 +338,8 @@ func (s *Stream) makeAgain(ctx context.Context) {
 		now := &replacement{reference: s.resets.asked[0]}
 		s.resets.now, s.resets.asked = now, s.resets.asked[1:]
 		s.mu.Unlock()
-		if err := s.replace(ctx, now); err != nil && ctx.Err() == nil {
-			s.log.Error(fmt.Sprintf("Info-price subscription %s could not be made again: %v", now.reference, err))
+		if err := fault.Try(func() error { return s.replace(ctx, now) }); err != nil && ctx.Err() == nil {
+			s.log.Error(fmt.Sprintf("Info-price subscription %s could not be made again: %s", now.reference, fault.Told(err)))
 		}
 	}
 }

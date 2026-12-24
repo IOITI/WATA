@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/web"
@@ -134,7 +135,7 @@ func (d *desk) mayRestart(s service, now time.Time) error {
 // carryOut restarts a container, and keeps how it went. Nothing is said of a restart that this service leaves in the
 // middle as it stops: Docker goes on with it.
 func (d *desk) carryOut(whole context.Context, s service, requested string) {
-	err := d.docker.restart(whole, s)
+	err := fault.Try(func() error { return d.docker.restart(whole, s) })
 	if whole.Err() != nil {
 		return
 	}

@@ -4,11 +4,13 @@ package notifier
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/notifier/bot"
 	"github.com/IOITI/wata/internal/postgres"
@@ -66,7 +68,14 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 		write: chat.Write, log: log.Logger,
 		note: func(ok bool, detail string) { checks.Report(vault.TelegramBot, ok, detail) },
 	}
-	rabbit.FromConfig(c, log.Logger).Consume(ctx, rabbit.Telegram, func(item []byte) error { return sending.handle(ctx, item) })
+	rabbit.FromConfig(c, log.Logger).Consume(ctx, rabbit.Telegram, func(item []byte) error {
+		err := fault.Try(func() error { return sending.handle(ctx, item) })
+		if one, is := errors.AsType[*fault.Fault](err); is {
+			log.Logger.Error("A message could not be sent: " + fault.Told(one))
+			return sending.later(ctx, one.Kind())
+		}
+		return err
+	})
 	return nil
 }
 

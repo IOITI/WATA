@@ -417,8 +417,8 @@ func atWork(t *testing.T, f *floor, folder string) any {
 		})
 	}
 	after(2, func() { m.keepReconciled(working, m.settings.pace.reconcile) })
-	after(3, func() { m.every(working, flatEvery, m.flatten) })
-	after(4, func() { m.every(working, watchEvery, m.watchStream) })
+	after(3, func() { m.every(working, flatEvery, "Keeping positions flat failed", m.flatten) })
+	after(4, func() { m.every(working, watchEvery, "Watching the position stream failed", m.watchStream) })
 	after(5, func() { m.publishValues(working, m.settings.pace.values) })
 	after(6, func() {
 		for goesOn := true; goesOn; goesOn = pause(working, 15*time.Second) {

@@ -146,7 +146,7 @@ func ofPerformance(why string) string { return "Performance (" + why + ")" }
 func (m *monitor) noteLoss(ctx context.Context, exit rules.Exit) {
 	if exit.Kind == rules.StopLoss {
 		ctx = context.WithoutCancel(ctx)
-		m.sales.Beside(func() { m.sales.Lost(ctx) })
+		m.sales.Beside("Could not record the loss", func() { m.sales.Lost(ctx) })
 	}
 }
 

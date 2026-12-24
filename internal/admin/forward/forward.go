@@ -24,6 +24,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/edgewatch"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -406,12 +407,7 @@ func (c *Checks) Start(experimentID, candidate string, by any) (*pyjson.Object, 
 		"ended_at", nil, "why", nil, "last", nil, "judgement", nil, "path", []any{}, "days", []any{}, "said", nil,
 		"history", []any{},
 	)
-	c.writing.Lock()
-	kept := c.read()
-	kept.In("checks").Set(id, entry)
-	err = c.write(kept)
-	c.writing.Unlock()
-	if err != nil {
+	if err := c.add(id, entry); err != nil {
 		return nil, err
 	}
 	if _, err := c.Journal.RecordForward(experimentID, id, "started",
@@ -475,18 +471,27 @@ func (c *Checks) announce(entry *pyjson.Object) {
 	}
 }
 
+func (c *Checks) add(id string, entry *pyjson.Object) error {
+	c.writing.Lock()
+	defer c.writing.Unlock()
+	kept := c.read()
+	kept.In("checks").Set(id, entry)
+	return c.write(kept)
+}
+
 // tell says a line on Telegram without making anyone wait for it.
 func (c *Checks) tell(line string) {
 	if c.Notify == nil || line == "" {
 		return
 	}
-	c.telling.Go(func() {
+	const unsaid = "A forward check's line could not be said on Telegram"
+	c.telling.Go(fault.Guarded(c.Log, unsaid, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
 		if err := c.Notify(ctx, line); err != nil {
-			c.Log.Warn("A forward check's line could not be said on Telegram: " + err.Error())
+			c.Log.Warn(unsaid + ": " + err.Error())
 		}
-	})
+	}))
 }
 
 // Wait waits for what is being said on Telegram.

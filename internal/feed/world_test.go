@@ -63,15 +63,15 @@ type script struct {
 		Decimals                   *int
 	}
 	Statuses  map[string][]string
-	Faults    []fault
+	Faults    []failure
 	FirstBars []*int64 `json:"first_bars"`
 	Before    []act
 	Acts      []act
 	Looks     []reference.Float
 }
 
-// fault is something that goes wrong for a while.
-type fault struct {
+// failure is something that goes wrong for a while.
+type failure struct {
 	Whom               string
 	From, Until, Takes reference.Float
 	Kind, Text         string
@@ -134,8 +134,8 @@ func (w *world) note(whom string, what ...any) {
 func (w *world) asked(ctx context.Context, whom, what string, said ...any) error {
 	w.note(whom, append([]any{what}, said...)...)
 	now := w.now()
-	wrong := fault{}
-	if i := slices.IndexFunc(w.Faults, func(f fault) bool { return f.Whom == whom && in(f.From, f.Until, now) }); i >= 0 {
+	wrong := failure{}
+	if i := slices.IndexFunc(w.Faults, func(f failure) bool { return f.Whom == whom && in(f.From, f.Until, now) }); i >= 0 {
 		wrong = w.Faults[i]
 	}
 	if !sleep(ctx, takes[what]*time.Microsecond+time.Duration(float64(wrong.Takes)*1e9)) {
@@ -144,7 +144,7 @@ func (w *world) asked(ctx context.Context, whom, what string, said ...any) error
 	return wrong.error()
 }
 
-func (f fault) error() error {
+func (f failure) error() error {
 	switch f.Kind {
 	case "disk":
 		return &fs.PathError{Op: "write", Path: "somewhere", Err: syscall.EIO}

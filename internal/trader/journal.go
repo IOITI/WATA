@@ -60,7 +60,7 @@ func (j *journal) record(signal *pyjson.Object, outcome, reason, positionID, ord
 		}
 		*one.at = moment
 	}
-	j.writing.Go(func() {
+	j.writing.Go(j.log, "Could not journal the outcome of signal "+id, func() {
 		ctx, stop := context.WithTimeout(context.Background(), writeWithin)
 		defer stop()
 		if err := j.write(ctx, decision); err != nil {

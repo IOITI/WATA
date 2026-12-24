@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/capital"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/rabbit"
@@ -173,7 +174,7 @@ func (p *publisher) run(ctx context.Context) {
 				continue
 			}
 			sending, sent := context.WithTimeout(ctx, lasts)
-			err := p.exchange.Send(sending, one.key, one.message, lasts)
+			err := fault.Try(func() error { return p.exchange.Send(sending, one.key, one.message, lasts) })
 			sent()
 			if ctx.Err() == nil {
 				p.settle(err)

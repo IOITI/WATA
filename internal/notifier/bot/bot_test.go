@@ -435,7 +435,7 @@ func TestTheUpdatesAreReadAndAnsweredAsPythonDoes(t *testing.T) {
 // queue, and of the database what the interface reader names.
 func TestThePackageKnowsNothingThatWritesPublishesOrTrades(t *testing.T) {
 	const module = "github.com/IOITI/wata/internal/"
-	allowed := []string{"config", "market", "postgres", "program", "pyjson", "pynum", "pytext", "pytime", "rules", "telegram"}
+	allowed := []string{"config", "fault", "market", "postgres", "program", "pyjson", "pynum", "pytext", "pytime", "rules", "telegram"}
 	output, err := exec.Command("go", "list", "-f", `{{join .Imports "\n"}}`, ".").Output()
 	if err != nil {
 		t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -49,23 +50,30 @@ func (m *monitor) positionsTold(ctx context.Context, held []saxo.Position) {
 	if len(at) == 0 {
 		return
 	}
-	done, err := m.look(ctx, at)
+	var done *looked
+	err := fault.Try(func() (err error) { done, err = m.look(ctx, at); return err })
 	switch {
 	case ctx.Err() != nil:
 	case err != nil:
-		m.main.Error("Error in streaming position callback: " + err.Error())
+		m.main.Error("Error in streaming position callback: " + fault.Told(err))
 	case done.wrong > 0:
 		m.main.Warn(fmt.Sprintf("Stream position check: closed=%d, errors=%d", len(done.tried), done.wrong))
 	}
 }
 
 // every does something again and again, a pause before each time, until ctx ends.
-func (m *monitor) every(ctx context.Context, long time.Duration, do func(ctx context.Context)) {
+func (m *monitor) every(ctx context.Context, long time.Duration, failed string, do func(ctx context.Context)) {
 	for pause(ctx, long) {
-		m.mu.Lock()
-		do(ctx)
-		m.mu.Unlock()
+		m.turn(failed, func() { do(ctx) })
 	}
+}
+
+// turn does something alone with what is known of the positions. A fault in it is logged, after the words of what failed: it
+// costs this turn, and the next one comes.
+func (m *monitor) turn(failed string, do func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	fault.Guard(m.main, failed, do)
 }
 
 // flatten is what keepFlat does once the stream told what is held.
@@ -133,7 +141,7 @@ func (m *monitor) publishValues(ctx context.Context, long time.Duration) {
 			continue
 		}
 		writing, cancel := context.WithTimeout(ctx, valuesWithin)
-		err := m.rows.ReplaceLiveValues(writing, values)
+		err := fault.Try(func() error { return m.rows.ReplaceLiveValues(writing, values) })
 		cancel()
 		if ctx.Err() != nil {
 			return

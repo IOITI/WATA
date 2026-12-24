@@ -7,6 +7,8 @@ import (
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
+
+	"github.com/IOITI/wata/internal/fault"
 )
 
 // Consume hands the messages of a queue to handle, one at a time, until ctx ends. A message leaves the queue once handle
@@ -34,14 +36,14 @@ func (s Server) Consume(ctx context.Context, queue Queue, handle func(message []
 // goes with the connection. It holds longest messages at most, the oldest going first: a price is worth only its
 // moment. Nothing is acknowledged.
 func (s Server) Listen(ctx context.Context, key string, longest int, take func(message []byte)) {
-	s.keep(ctx, prices+" "+key, priceQueue(key, longest), taking(take))
+	s.keep(ctx, prices+" "+key, priceQueue(key, longest), s.taking(take))
 }
 
 // Follow is Listen for one who says itself how it goes, and logs nothing of its own: reading is called each time the queue
 // is read, failed each time it could not be, and the next try comes after the wait given.
 func (s Server) Follow(ctx context.Context, key string, longest int, wait time.Duration, take func(message []byte), reading func(), failed func(error)) {
 	for {
-		err := s.read(ctx, priceQueue(key, longest), taking(take), reading)
+		err := s.read(ctx, priceQueue(key, longest), s.taking(take), reading)
 		if ctx.Err() != nil {
 			return
 		}
@@ -72,9 +74,9 @@ func priceQueue(key string, longest int) func(*amqp.Channel) (<-chan amqp.Delive
 	}
 }
 
-func taking(take func(message []byte)) func(amqp.Delivery) error {
+func (s Server) taking(take func(message []byte)) func(amqp.Delivery) error {
 	return func(message amqp.Delivery) error {
-		take(message.Body)
+		fault.Guard(s.Log, "A live price could not be taken", func() { take(message.Body) })
 		return nil
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
 	"github.com/IOITI/wata/internal/process"
@@ -285,11 +286,11 @@ func (c *Checks) Noticed(about *pyjson.Object, text string, libraries []rulechec
 		c.want(of)
 		return
 	}
-	c.background.Go(func() {
+	c.background.Go(fault.Guarded(c.Log, "A rule check was not kept", func() {
 		if _, err := c.entry(context.Background(), of, static); err != nil {
 			c.Log.Warn("A rule check was not kept: " + err.Error())
 		}
-	})
+	}))
 }
 
 // NoticedVersion has the report of a version saved (the current one for 0) made in the background.
@@ -632,7 +633,7 @@ func (c *Checks) Run(ctx context.Context) {
 		if c.statics.len() > 0 {
 			digest, of := c.statics.pop()
 			c.mu.Unlock()
-			_, err := c.entry(ctx, of, nil)
+			err := fault.Try(func() error { _, err := c.entry(ctx, of, nil); return err })
 			switch {
 			case err == nil || ctx.Err() != nil:
 			case errors.Is(err, rulecheck.ErrNoChecker):
@@ -648,7 +649,7 @@ func (c *Checks) Run(ctx context.Context) {
 				c.mu.Unlock()
 				pause(retryAfter)
 			default:
-				c.Log.Error("A rule check failed", "error", err)
+				c.Log.Error("A rule check failed", "error", fault.Told(err))
 			}
 			continue
 		}
@@ -673,7 +674,7 @@ func (c *Checks) Run(ctx context.Context) {
 		key, asked := c.tests.pop()
 		c.testing = asked
 		c.mu.Unlock()
-		err := c.test(ctx, asked)
+		err := fault.Try(func() error { return c.test(ctx, asked) })
 		c.mu.Lock()
 		c.testing = nil
 		switch {
@@ -688,7 +689,7 @@ func (c *Checks) Run(ctx context.Context) {
 			pause(retryAfter)
 			continue
 		default:
-			c.Log.Error("A run test failed", "error", err)
+			c.Log.Error("A run test failed", "error", fault.Told(err))
 		}
 		c.mu.Unlock()
 	}

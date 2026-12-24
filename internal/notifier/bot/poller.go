@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"runtime/debug"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -59,20 +59,20 @@ func (p *Poller) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
-		case <-time.After(p.poll(ctx)):
+		case <-time.After(p.guarded(ctx)):
 		}
 	}
 }
 
+// guarded polls once. The messages of the queue are sent by the same process: they go on, whatever becomes of a command.
+func (p *Poller) guarded(ctx context.Context) (wait time.Duration) {
+	wait = longestWait
+	fault.Guard(p.Log, "The bot's commands failed", func() { wait = p.poll(ctx) })
+	return wait
+}
+
 // poll asks for the updates once, and answers the commands they bring. It gives how long to wait before the next time.
-func (p *Poller) poll(ctx context.Context) (wait time.Duration) {
-	defer func() {
-		// The messages of the queue are sent by the same process: they go on, whatever becomes of a command.
-		if failure := recover(); failure != nil {
-			p.Log.Error(fmt.Sprintf("The bot's commands failed: %v\n%s", failure, debug.Stack()))
-			wait = longestWait
-		}
-	}()
+func (p *Poller) poll(ctx context.Context) time.Duration {
 	arguments := pyjson.Obj("timeout", int(pollFor.Seconds()), "allowed_updates", []any{"message"})
 	if p.offset != 0 {
 		arguments.Set("offset", p.offset)

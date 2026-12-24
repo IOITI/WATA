@@ -249,7 +249,7 @@ func TestTheServiceDoesWhatPythonsDoes(t *testing.T) {
 					return
 				}
 				time.Sleep(time.Until(first.Add(seconds(q.Late))))
-				jobs.turn(t.Context())
+				jobs.turn(t.Context(), slog.New(slog.DiscardHandler))
 			}
 		})
 		for i := range max(len(did.events), len(q.Events)) {

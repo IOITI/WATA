@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -142,13 +143,13 @@ func (b *buyer) buy(ctx context.Context, e *entry) (*purchase, error) {
 	trace.Accepted(p.orderID)
 	b.records.Keep(trace, nil)
 
-	if p.position, err = b.broker.Find(ctx, trace); err != nil {
+	if err = fault.Try(func() (err error) { p.position, err = b.broker.Find(ctx, trace); return err }); err != nil {
 		b.lost(ctx, e, p, trace, err)
 		return nil, err
 	}
 	p.marks.mark(positionConfirmed)
 	b.records.Keep(trace, nil)
-	if err := b.write(ctx, p, trace); err != nil {
+	if err := fault.Try(func() error { return b.write(ctx, p, trace) }); err != nil {
 		b.log.Log(ctx, logging.LevelCritical, fmt.Sprintf("CRITICAL DB ERROR after execution! Order=%s. %s", p.orderID, err))
 		return nil, &unwritten{orderID: p.orderID, cause: err}
 	}
@@ -179,12 +180,14 @@ func (b *buyer) ready(ctx context.Context, e *entry, p *purchase) (power float64
 	}
 	answers := make(chan answer, 2)
 	go func() {
-		found, err := b.choose(ctx, e)
+		var found finder.Turbo
+		err := fault.Try(func() (err error) { found, err = b.choose(ctx, e); return err })
 		p.marks.mark(turboFound)
 		answers <- answer{turbo: &found, err: err}
 	}()
 	go func() {
-		power, err := b.balance.now(ctx, b.log)
+		var power float64
+		err := fault.Try(func() (err error) { power, err = b.balance.now(ctx, b.log); return err })
 		answers <- answer{power: power, err: err}
 	}()
 	for range 2 {
@@ -330,10 +333,12 @@ func (b *buyer) write(ctx context.Context, p *purchase, trace *broker.Trace) err
 		return err
 	}
 	order := p.order(trace, of.ID)
-	ordered := make(chan error, 1)
-	go func() { ordered <- b.rows.RecordOrder(ctx, order) }()
-	err = b.rows.RecordPosition(ctx, row)
-	return cmp.Or(<-ordered, err)
+	var ordered error
+	fault.Together(
+		func() { ordered = b.rows.RecordOrder(ctx, order) },
+		func() { err = b.rows.RecordPosition(ctx, row) },
+	)
+	return cmp.Or(ordered, err)
 }
 
 // keepTimings writes how long each part of the purchase took, for the console's Performance page.

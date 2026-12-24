@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -105,28 +106,32 @@ func (w *watch) tell(ctx context.Context, text string) {
 
 // polled notes a poll of the web server, and what went wrong with it.
 func (w *watch) polled(ctx context.Context, err error) {
-	now, said := pytime.Now(), ""
+	if said := w.notePoll(pytime.Now(), err); said != "" {
+		w.tell(ctx, said)
+	}
+}
+
+// notePoll gives what is to be said of a poll, "" for nothing.
+func (w *watch) notePoll(now time.Time, err error) (said string) {
 	w.mu.Lock()
+	defer w.mu.Unlock()
 	if err == nil {
 		w.polledAt = now
 		if w.unreachableHas {
 			said = "The trader reaches the web server again: signals arrive since " + w.clock(now) + "."
 		}
 		w.unreachable, w.pollError, w.unreachableHas = time.Time{}, "", false
-	} else {
-		if w.unreachable.IsZero() {
-			w.unreachable = now
-		}
-		w.pollError = broker.Words(err)
-		if !w.unreachableHas && now.Sub(w.unreachable) >= unreachableFor {
-			w.unreachableHas = true
-			said = fmt.Sprintf("The trader cannot reach the web server since %s: no signal can arrive. Last: %s", w.clock(w.unreachable), w.pollError)
-		}
+		return said
 	}
-	w.mu.Unlock()
-	if said != "" {
-		w.tell(ctx, said)
+	if w.unreachable.IsZero() {
+		w.unreachable = now
 	}
+	w.pollError = broker.Words(err)
+	if !w.unreachableHas && now.Sub(w.unreachable) >= unreachableFor {
+		w.unreachableHas = true
+		return fmt.Sprintf("The trader cannot reach the web server since %s: no signal can arrive. Last: %s", w.clock(w.unreachable), w.pollError)
+	}
+	return ""
 }
 
 // heard notes a signal.
@@ -140,22 +145,26 @@ func (w *watch) heard() {
 func (w *watch) look(ctx context.Context) {
 	w.lookForSignals(ctx)
 	for _, one := range [...]func(ctx context.Context) error{w.lookAtLogin, w.lookAtSession} {
-		if err := one(ctx); err != nil && ctx.Err() == nil {
+		if err := fault.Try(func() error { return one(ctx) }); err != nil && ctx.Err() == nil {
 			w.log.Warn("Trader watch check failed: " + broker.Repr(err))
 		}
 	}
 }
 
 func (w *watch) lookForSignals(ctx context.Context) {
-	now := pytime.Now()
-	w.mu.Lock()
-	last, silent := w.signalAt, now.Sub(w.signalAt)
-	due := w.silence.Float() > 0 && !w.silenceHas && silent.Seconds() >= w.silence.Float()*60 && w.hours(now)
-	w.silenceHas = w.silenceHas || due
-	w.mu.Unlock()
-	if due {
+	if last, silent, due := w.silent(pytime.Now()); due {
 		w.tell(ctx, fmt.Sprintf("No signal for %d min (the last at %s): TradingView's alerts may have stopped.", int(silent.Minutes()), w.clock(last)))
 	}
+}
+
+// silent says for how long no signal came, and whether that is to be said, once.
+func (w *watch) silent(now time.Time) (last time.Time, silent time.Duration, due bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	last, silent = w.signalAt, now.Sub(w.signalAt)
+	due = w.silence.Float() > 0 && !w.silenceHas && silent.Seconds() >= w.silence.Float()*60 && w.hours(now)
+	w.silenceHas = w.silenceHas || due
+	return last, silent, due
 }
 
 // lookAtLogin says that Saxo refuses to renew the login, and when it lapses: from then on, nothing can be sold.
@@ -165,39 +174,41 @@ func (w *watch) lookAtLogin(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	refusal := w.login.Refused()
-	said := ""
+	if said := w.noteLogin(now, lapses, w.login.Refused()); said != "" {
+		w.tell(ctx, said)
+	}
+	return nil
+}
+
+// noteLogin gives what is to be said of the login, "" for nothing.
+func (w *watch) noteLogin(now, lapses time.Time, refusal string) (said string) {
 	w.mu.Lock()
+	defer w.mu.Unlock()
 	w.lapsesAt = lapses
-	switch {
-	case refusal == "":
+	if refusal == "" {
 		if !w.refusedSince.IsZero() {
 			said = "Saxo renews WATA's login again."
 		}
 		w.refusedSince, w.refusal, w.loginSaidAt = time.Time{}, "", time.Time{}
-	default:
-		if w.refusedSince.IsZero() {
-			w.refusedSince = now
-		}
-		w.refusal = refusal
-		if !w.loginSaidAt.IsZero() && now.Sub(w.loginSaidAt) < loginSaidEvery {
-			break
-		}
-		w.loginSaidAt = now
-		said = fmt.Sprintf("Saxo refuses to renew WATA's login since %s: %s. No new position is taken meanwhile.", w.clock(w.refusedSince), refusal)
-		if !lapses.IsZero() {
-			said += " It lapses at " + w.clock(lapses)
-			if left := lapses.Sub(now); left > 0 && left <= loginLapsing {
-				said += fmt.Sprintf(", in %d min", int(left.Minutes()))
-			}
-			said += ": then nothing can be bought or sold until someone logs in again (watasaxoauth, or the admin's Saxo page)."
-		}
+		return said
 	}
-	w.mu.Unlock()
-	if said != "" {
-		w.tell(ctx, said)
+	if w.refusedSince.IsZero() {
+		w.refusedSince = now
 	}
-	return nil
+	w.refusal = refusal
+	if !w.loginSaidAt.IsZero() && now.Sub(w.loginSaidAt) < loginSaidEvery {
+		return ""
+	}
+	w.loginSaidAt = now
+	said = fmt.Sprintf("Saxo refuses to renew WATA's login since %s: %s. No new position is taken meanwhile.", w.clock(w.refusedSince), refusal)
+	if !lapses.IsZero() {
+		said += " It lapses at " + w.clock(lapses)
+		if left := lapses.Sub(now); left > 0 && left <= loginLapsing {
+			said += fmt.Sprintf(", in %d min", int(left.Minutes()))
+		}
+		said += ": then nothing can be bought or sold until someone logs in again (watasaxoauth, or the admin's Saxo page)."
+	}
+	return said
 }
 
 // lookAtSession reads the level Saxo serves the session at, says it when it is not the full one or changes, and asks for the

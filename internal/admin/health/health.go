@@ -6,11 +6,11 @@ package health
 import (
 	"context"
 	"os"
-	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/logs"
 	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rabbit"
@@ -64,9 +64,9 @@ func (h *Health) Look(ctx context.Context) *Report {
 		beats   map[string]Beat
 		readers [3]Entry // RabbitMQ, and the two that read its queues
 		found   = make([][]Entry, 14)
-		asking  sync.WaitGroup
+		asked   []func()
 	)
-	several := func(place int, look func() []Entry) { asking.Go(func() { found[place] = look() }) }
+	several := func(place int, look func() []Entry) { asked = append(asked, func() { found[place] = look() }) }
 	one := func(place int, look Look) {
 		if look != nil {
 			several(place, func() []Entry {
@@ -80,7 +80,7 @@ func (h *Health) Look(ctx context.Context) *Report {
 	one(0, h.saxo)
 	one(1, h.webServer)
 	several(2, h.byTheirLogs)
-	asking.Go(func() { readers, report.Queues = h.queues(ctx) })
+	asked = append(asked, func() { readers, report.Queues = h.queues(ctx) })
 	several(4, func() []Entry {
 		entry, said := h.watchlist(ctx)
 		report.Watchlist = said
@@ -90,8 +90,8 @@ func (h *Health) Look(ctx context.Context) *Report {
 		one(5+i, look)
 	}
 	// Without the beats, each entry stays as it is said otherwise.
-	asking.Go(func() { beats, _ = h.Database.Beats(ctx) })
-	asking.Wait()
+	asked = append(asked, func() { beats, _ = h.Database.Beats(ctx) })
+	fault.Together(asked...)
 
 	found[3] = readers[1:]
 	for _, entries := range found {

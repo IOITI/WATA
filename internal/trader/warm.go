@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/message"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -31,31 +32,40 @@ func (t *trader) keepReady(ctx context.Context, every time.Duration) {
 	}
 }
 
+// readyOnce does it once. A part that goes wrong leaves the others: the account's guard and the watch come last.
 func (t *trader) readyOnce(ctx context.Context) {
-	mark, flat := t.balance.mark(), t.nothingOpen(ctx)
-	power, err := t.balance.refresh(ctx)
+	power := 0.0
+	err := fault.Try(func() (err error) {
+		mark, flat := t.balance.mark(), t.nothingOpen(ctx)
+		if power, err = t.balance.refresh(ctx); ctx.Err() != nil {
+			return err // the trader stops
+		}
+		t.balance.prove(mark, flat && err == nil && t.nothingOpen(ctx))
+		return err
+	})
 	if ctx.Err() != nil {
-		return // the trader stops
+		return
 	}
 	if err != nil {
-		t.log.Warn("Saxo keep-warm call failed: " + err.Error())
+		t.log.Warn("Saxo keep-warm call failed: " + fault.Told(err))
 	}
-	t.balance.prove(mark, flat && err == nil && t.nothingOpen(ctx))
 	if !t.inHand.Load() {
-		took := rehearse(ctx, t.rehearsal(power), t.inHand.Load)
-		if ctx.Err() != nil {
-			return
-		}
-		if took.clock > slowRehearsal {
-			t.log.Info("Rehearsing a signal's way to an order took " + took.String() + ".")
-		}
+		fault.Guard(t.log, "A signal's way could not be rehearsed", func() {
+			if took := rehearse(ctx, t.rehearsal(power), t.inHand.Load); ctx.Err() == nil && took.clock > slowRehearsal {
+				t.log.Info("Rehearsing a signal's way to an order took " + took.String() + ".")
+			}
+		})
 	}
 	if t.settings.entry.Guard.On() {
-		if _, err := t.checks.guard.watch(ctx, t.lastWorth()); err != nil && ctx.Err() == nil {
-			t.log.Error("The account guard could not be checked: " + err.Error())
+		err := fault.Try(func() error {
+			_, err := t.checks.guard.watch(ctx, t.lastWorth())
+			return err
+		})
+		if err != nil && ctx.Err() == nil {
+			t.log.Error("The account guard could not be checked: " + fault.Told(err))
 		}
 	}
-	t.watch.look(ctx)
+	fault.Guard(t.log, "Trader watch check failed", func() { t.watch.look(ctx) })
 }
 
 // nothingOpen says whether WATA's rows hold no open position; false when they cannot be read.

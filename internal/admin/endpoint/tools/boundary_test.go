@@ -18,7 +18,7 @@ var allowed = []string{
 	// The endpoint itself.
 	"admin/endpoint", "admin/endpoint/protocol", "admin/endpoint/pydantic", "admin/endpoint/tools", "admin/toolbox",
 	// Text, numbers, moments and refusals.
-	"pyjson", "pynum", "pytext", "pytime", "jsonfile", "admin/refuse", "web", "program", "postgres",
+	"pyjson", "pynum", "pytext", "pytime", "jsonfile", "fault", "admin/refuse", "web", "program", "postgres",
 	// What the tools read and the little they write: scripts and rules, the journal, the recorded data, the runs.
 	"pine", "admin/rulehistory", "admin/indicators", "research/experiments", "research/rulecheck", "research/requests",
 	"admin/book", "admin/datapages", "admin/providers", "admin/downloads", "admin/studies", "admin/compared",

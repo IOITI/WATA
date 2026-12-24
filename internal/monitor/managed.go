@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 )
 
@@ -39,10 +39,10 @@ func (m *monitor) readManaged(ctx context.Context) ([]postgres.OpenPosition, *fl
 	var today float64
 	var unread, unknown error
 	_ = m.ofTables(ctx, func(ctx context.Context) error {
-		var both sync.WaitGroup
-		both.Go(func() { managed, unread = m.rows.OpenPositions(ctx) })
-		both.Go(func() { today, unknown = m.rows.PercentToday(ctx) })
-		both.Wait()
+		fault.Together(
+			func() { managed, unread = m.rows.OpenPositions(ctx) },
+			func() { today, unknown = m.rows.PercentToday(ctx) },
+		)
 		return nil
 	})
 	if err := ctx.Err(); err != nil {

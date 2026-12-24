@@ -27,6 +27,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/verdicts"
 	"github.com/IOITI/wata/internal/admin/proposed"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -230,12 +231,14 @@ func (a *Agent) Run(ctx context.Context) {
 	a.started.Store(true)
 	var under sync.WaitGroup
 	for range a.Settings.Running {
-		under.Go(func() { a.worker(ctx) })
+		under.Go(func() { fault.Keep(ctx, a.Log, "The AI agent's worker failed", a.worker) })
 	}
-	under.Go(func() { a.questionsKept(ctx) })
+	under.Go(func() {
+		fault.Keep(ctx, a.Log, "The questions that wait for an answer could not be looked at", a.questionsKept)
+	})
 	for ctx.Err() == nil {
-		a.prune()
-		a.RefreshModels(ctx)
+		fault.Guard(a.Log, "The conversations past their days could not be removed", a.prune)
+		fault.Guard(a.Log, "The Models API could not be read", func() { a.RefreshModels(ctx) })
 		select {
 		case <-ctx.Done():
 		case <-time.After(pruneEvery):
@@ -382,18 +385,11 @@ func (a *Agent) workOn(ctx context.Context, one queued) {
 		a.lock.Unlock()
 		a.changed(one.id)
 	}()
-	err := func() (err error) {
-		defer func() {
-			if fault := recover(); fault != nil {
-				err = fmt.Errorf("%v", fault)
-			}
-		}()
-		return a.work(ctx, one.id, one.resumed)
-	}()
+	err := fault.Try(func() error { return a.work(ctx, one.id, one.resumed) })
 	if err == nil || ctx.Err() != nil || errors.Is(err, store.ErrUnknown) {
 		return
 	}
-	a.Log.Error("The AI agent failed on conversation "+one.id, "error", err)
+	a.Log.Error("The AI agent failed on conversation "+one.id, "error", fault.Told(err))
 	_, err = a.Store.UpdateMeta(one.id, pyjson.Obj("status", loop.Failed,
 		"error", "Unexpected error: the admin's log has the details", "updated_at", a.stamp()))
 	if err != nil && !errors.Is(err, store.ErrUnknown) {
@@ -756,7 +752,7 @@ func (a *Agent) refreshSoon(ctx context.Context) {
 	a.refreshing = true
 	ctx = context.WithoutCancel(ctx) // it goes on once the request that asked for it is answered
 	go func() {
-		a.RefreshModels(ctx)
+		fault.Guard(a.Log, "The Models API could not be read", func() { a.RefreshModels(ctx) })
 		a.modelsLock.Lock()
 		a.refreshing = false
 		a.modelsLock.Unlock()

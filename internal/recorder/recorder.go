@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
@@ -170,26 +171,34 @@ func (r *recorder) restore(ctx context.Context) (turbos int, err error) {
 	if err != nil {
 		return 0, err
 	}
-	r.mu.Lock()
 	var found []instrument
-	for _, one := range before {
-		r.ids[keyOf(one)] = one.ID
-		if one.Role != anUnderlying {
-			found = append(found, one)
+	removed := 0
+	r.alone(func() {
+		for _, one := range before {
+			r.ids[keyOf(one)] = one.ID
+			if one.Role != anUnderlying {
+				found = append(found, one)
+			}
 		}
-	}
-	_, removed := r.recorded.add(found, now)
-	r.mu.Unlock()
+		_, removed = r.recorded.add(found, now)
+	})
 	sayRemoved(r.ofThem, r.settings.Most, removed)
 	return len(found), nil
+}
+
+// alone does something with what the quotes that come change too.
+func (r *recorder) alone(do func()) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	do()
 }
 
 func (r *recorder) lookForTurbos(ctx context.Context) {
 	for ctx.Err() == nil {
 		next := r.settings.RefreshEvery
-		if err := r.refresh(ctx); err != nil && ctx.Err() == nil {
+		if err := fault.Try(func() error { return r.refresh(ctx) }); err != nil && ctx.Err() == nil {
 			// Most likely the subscriptions, and nothing is recorded without them: it is not left for the usual five minutes.
-			r.log.Error("Refresh of the instruments failed: " + err.Error())
+			r.log.Error("Refresh of the instruments failed: " + fault.Told(err))
 			next = min(next, soon)
 		}
 		if !sleep(ctx, next) {
@@ -202,13 +211,14 @@ func (r *recorder) lookForTurbos(ctx context.Context) {
 func (r *recorder) refresh(ctx context.Context) error {
 	now := pytime.Now()
 	r.beginDay(now)
-	found, err := r.find(ctx)
+	var found []instrument
+	err := fault.Try(func() (err error) { found, err = r.find(ctx); return err })
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	if err != nil {
 		// Whatever went wrong, what is recorded already goes on being recorded.
-		r.log.Warn("Looking for turbos to record failed: " + err.Error())
+		r.log.Warn("Looking for turbos to record failed: " + fault.Told(err))
 		found = nil
 	}
 	if err := r.prices.Follow(ctx, r.keep(found, now)); err != nil {
@@ -228,13 +238,13 @@ func (r *recorder) refresh(ctx context.Context) error {
 
 // beginDay lets go of the turbos of the day before, once it is over.
 func (r *recorder) beginDay(now time.Time) {
-	r.mu.Lock()
-	begins := r.recorded.begins(pytime.DateOf(now.In(r.settings.Zone)))
-	again := begins && r.tomorrow
-	if again {
-		r.counts, r.tomorrow = true, false
-	}
-	r.mu.Unlock()
+	var begins, again bool
+	r.alone(func() {
+		begins = r.recorded.begins(pytime.DateOf(now.In(r.settings.Zone)))
+		if again = begins && r.tomorrow; again {
+			r.counts, r.tomorrow = true, false
+		}
+	})
 	if begins {
 		r.log.Info("New day: the turbos seen yesterday are no longer recorded.")
 		clear(r.unquoted)
@@ -246,21 +256,23 @@ func (r *recorder) beginDay(now time.Time) {
 
 // keep takes the turbos found, forgets what is no longer recorded, and gives the subscriptions to what is.
 func (r *recorder) keep(found []instrument, now time.Time) []stream.Subscription {
-	r.mu.Lock()
-	added, removed := r.recorded.add(found, now)
-	r.builder.Retain(r.recorded.has)
-	r.volumes.retain(r.recorded.has)
-	since, all := map[key]time.Time{}, r.recorded.all()
-	for _, one := range all {
-		of := keyOf(one)
-		since[of] = cmp.Or(r.since[of], pytime.Now())
-	}
-	wanted := r.recorded.subscriptions(r.fields())
-	r.mu.Unlock()
-	r.since = since
+	var added, removed, all int
+	var wanted []stream.Subscription
+	r.alone(func() {
+		added, removed = r.recorded.add(found, now)
+		r.builder.Retain(r.recorded.has)
+		r.volumes.retain(r.recorded.has)
+		since := map[key]time.Time{}
+		for _, one := range r.recorded.all() {
+			of := keyOf(one)
+			since[of] = cmp.Or(r.since[of], pytime.Now())
+		}
+		r.since, all = since, len(since)
+		wanted = r.recorded.subscriptions(r.fields())
+	})
 	sayRemoved(r.ofThem, r.settings.Most, removed)
 	if added > 0 {
-		r.log.Info(fmt.Sprintf("Recording %d more instrument(s), %d in all.", added, len(all)))
+		r.log.Info(fmt.Sprintf("Recording %d more instrument(s), %d in all.", added, all))
 	}
 	return wanted
 }
@@ -346,15 +358,15 @@ func (r *recorder) sayUnquoted(now time.Time) {
 		return
 	}
 	at := pytime.Now()
-	r.mu.Lock()
 	var silent []instrument
-	for _, one := range r.recorded.underlyings {
-		if of := keyOf(one); !r.unquoted[of] && !r.builder.HasQuote(of) && at.Sub(r.since[of]) >= firstQuote {
-			r.unquoted[of] = true
-			silent = append(silent, one)
+	r.alone(func() {
+		for _, one := range r.recorded.underlyings {
+			if of := keyOf(one); !r.unquoted[of] && !r.builder.HasQuote(of) && at.Sub(r.since[of]) >= firstQuote {
+				r.unquoted[of] = true
+				silent = append(silent, one)
+			}
 		}
-	}
-	r.mu.Unlock()
+	})
 	for _, one := range silent {
 		name := "the underlying"
 		for _, known := range []*string{one.Symbol, one.Description} {
@@ -375,8 +387,15 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 		if !sleep(ctx, ends.Sub(now)+closeAfter) {
 			return
 		}
-		for _, does := range []func(context.Context){r.writeClosed, r.writeVolumes, r.watchVolume, r.beHeard} {
-			if does(ctx); ctx.Err() != nil {
+		for _, one := range []struct {
+			does   func(context.Context)
+			failed string
+		}{
+			{r.writeClosed, "Writing the bars failed"}, {r.writeVolumes, "Writing the volume failed"},
+			{r.watchVolume, "Watching the volume's subscriptions failed"}, {r.beHeard, "The watch over what is recorded failed"},
+		} {
+			fault.Guard(r.log, one.failed, func() { one.does(ctx) })
+			if ctx.Err() != nil {
 				return
 			}
 		}
@@ -467,22 +486,27 @@ func (r *recorder) byID(ctx context.Context, bucket bars.Bucket[key]) (bars.Buck
 	return of, nil
 }
 
+// takeVolumes takes the totals that changed of the instruments whose id is known, and gives them as their rows too.
+func (r *recorder) takeVolumes() (taken map[key]traded, rows []postgres.DayVolume) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	taken = r.volumes.take(func(of key) bool {
+		_, known := r.ids[of]
+		return known
+	})
+	for of, change := range taken {
+		rows = append(rows, postgres.DayVolume{Instrument: r.ids[of], At: bars.StartOf(change.at), Total: change.total})
+	}
+	return taken, rows
+}
+
 // writeVolumes writes the totals that changed. Whatever happens here costs no bar, and nothing is tried while the database
 // takes no bar either. The total of an instrument waits until its first bar is written, and its id known.
 func (r *recorder) writeVolumes(ctx context.Context) {
 	if r.failing != "" {
 		return
 	}
-	r.mu.Lock()
-	taken := r.volumes.take(func(of key) bool {
-		_, known := r.ids[of]
-		return known
-	})
-	rows := make([]postgres.DayVolume, 0, len(taken))
-	for of, change := range taken {
-		rows = append(rows, postgres.DayVolume{Instrument: r.ids[of], At: bars.StartOf(change.at), Total: change.total})
-	}
-	r.mu.Unlock()
+	taken, rows := r.takeVolumes()
 	if len(rows) == 0 {
 		return
 	}
@@ -494,9 +518,7 @@ func (r *recorder) writeVolumes(ctx context.Context) {
 		return
 	}
 	if err != nil {
-		r.mu.Lock()
-		r.volumes.giveBack(taken)
-		r.mu.Unlock()
+		r.alone(func() { r.volumes.giveBack(taken) })
 		if !r.volumeFailing {
 			r.log.Warn("The volume could not be written, it is kept for later: " + words(err))
 		}
@@ -508,27 +530,10 @@ func (r *recorder) writeVolumes(ctx context.Context) {
 // asked for, for too long and whatever the reason, the quotes are asked for alone.
 func (r *recorder) watchVolume(ctx context.Context) {
 	active, wanted := r.prices.Subscriptions()
-	at := pytime.Now()
-	r.mu.Lock()
-	switch {
-	case !r.counts:
-		r.mu.Unlock()
-		return
-	case active >= wanted:
-		r.shortSince = time.Time{}
-	case r.shortSince.IsZero():
-		r.shortSince = at
-	}
-	if r.shortSince.IsZero() || at.Sub(r.shortSince) < volumeWithin {
-		r.mu.Unlock()
+	alone, short := r.withoutVolume(active, wanted, pytime.Now())
+	if !short {
 		return
 	}
-	r.counts, r.shortSince = false, time.Time{}
-	// While the market is closed nothing was lost by trying, and it is tried again the next day. In the trading hours it may
-	// have cost quotes: not again by itself.
-	r.tomorrow = !r.settings.TradingAt(at)
-	alone := r.recorded.subscriptions(r.fields())
-	r.mu.Unlock()
 	err := r.prices.Follow(ctx, alone)
 	if ctx.Err() != nil {
 		return
@@ -545,6 +550,29 @@ func (r *recorder) watchVolume(ctx context.Context) {
 	r.mu.Unlock()
 	r.say(ctx, fmt.Sprintf("WATA price recorder: Saxo did not take the subscriptions that ask for the volume for %d min. "+
 		"The quotes are asked for alone, as before; the volume is %s", int(volumeWithin.Minutes()), again))
+}
+
+// withoutVolume notes how many subscriptions there are for those wanted, and gives those to the quotes alone once there have
+// been too few for too long.
+func (r *recorder) withoutVolume(active, wanted int, at time.Time) (alone []stream.Subscription, short bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch {
+	case !r.counts:
+		return nil, false
+	case active >= wanted:
+		r.shortSince = time.Time{}
+	case r.shortSince.IsZero():
+		r.shortSince = at
+	}
+	if r.shortSince.IsZero() || at.Sub(r.shortSince) < volumeWithin {
+		return nil, false
+	}
+	r.counts, r.shortSince = false, time.Time{}
+	// While the market is closed nothing was lost by trying, and it is tried again the next day. In the trading hours it may
+	// have cost quotes: not again by itself.
+	r.tomorrow = !r.settings.TradingAt(at)
+	return r.recorded.subscriptions(r.fields()), true
 }
 
 // beHeard tells Telegram when nothing has been recorded for a while in the trading hours, and once it records again.

@@ -3,9 +3,14 @@ package trader
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/turbo"
 )
@@ -98,6 +103,71 @@ func TestAReportIsMadeOnceForASignal(t *testing.T) {
 			t.Errorf("asked by %q, %d are made (%v), and not %d", asked.id, made, err, asked.made)
 		}
 	}
+}
+
+// A signal whose handling goes wrong in a way nobody foresaw is journaled and said as failed, and the next is handled.
+func TestAFaultInASignalLeavesTheNext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var lines strings.Builder
+		log := slog.New(slog.NewTextHandler(&lines, nil))
+		var said, kept []string
+		var made int
+		trading := &trader{log: log, reported: map[string]bool{}, watch: &watch{log: log, zone: time.UTC}, report: func(context.Context) error {
+			if made++; made == 1 {
+				panic("no such day")
+			}
+			return nil
+		}, say: func(_ context.Context, text string) error {
+			said = append(said, text)
+			return nil
+		}}
+		var writing sync.Mutex
+		trading.journal = newJournal(func(_ context.Context, d postgres.Decision) error {
+			writing.Lock()
+			defer writing.Unlock()
+			kept = append(kept, d.SignalUUID+" "+d.Outcome+" "+d.Reason)
+			return nil
+		}, log)
+		ctx, end := context.WithCancel(t.Context())
+		asked := &twice{end: end}
+		for _, id := range []string{"a", "b"} {
+			asked.signals = append(asked.signals, pyjson.Obj("action", "daily_stats", "indice", "n/a", "signal_uuid", id,
+				"signal_timestamp", "2000-01-01T00:00:00Z", "alert_timestamp", "2000-01-01T00:00:00Z", "received_timestamp", "2000-01-01T00:00:00Z"))
+		}
+		trading.run(ctx, asked, &inbox{log: log, journal: trading.journal, replays: 60, seen: recent{most: 8}})
+		trading.journal.wait()
+		if made != 2 || asked.polls != 3 || trading.inHand.Load() {
+			t.Errorf("%d reports in %d polls, a signal in hand: %t\n%s", made, asked.polls, trading.inHand.Load(), lines.String())
+		}
+		if !slices.Equal(said, []string{"ERROR processing daily_stats: RuntimeError: no such day"}) || !slices.Contains(kept, "a failed RuntimeError: no such day") {
+			t.Errorf("it says %q, and keeps %q", said, kept)
+		}
+		for _, line := range []string{"Error polling for latest signals: no such poll", "Error processing action daily_stats: no such day"} {
+			if !strings.Contains(lines.String(), line) {
+				t.Errorf("%q is not said:\n%s", line, lines.String())
+			}
+		}
+	})
+}
+
+// twice gives its signals at its second poll: the first goes wrong, and the third ends the trader.
+type twice struct {
+	signals []*pyjson.Object
+	polls   int
+	end     func()
+}
+
+func (*twice) held() bool          { return false }
+func (*twice) pace() time.Duration { return time.Second }
+func (s *twice) next(context.Context) ([]*pyjson.Object, error) {
+	switch s.polls++; s.polls {
+	case 1:
+		panic("no such poll")
+	case 2:
+		return s.signals, nil
+	}
+	s.end()
+	return nil, nil
 }
 
 func TestTheStopIsOfTheKindSaid(t *testing.T) {

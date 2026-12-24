@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -51,12 +52,13 @@ func (t *trader) run(ctx context.Context, signals source, in *inbox) {
 	finishing := context.WithoutCancel(ctx)
 	for ctx.Err() == nil {
 		held := signals.held() // the server may turn out to hold none in this very poll
-		found, err := signals.next(ctx)
+		var found []*pyjson.Object
+		err := fault.Try(func() (err error) { found, err = signals.next(ctx); return err })
 		if err != nil {
 			if ctx.Err() != nil {
 				return
 			}
-			t.log.Error("Error polling for latest signals: " + err.Error())
+			t.log.Error("Error polling for latest signals: " + fault.Told(err))
 			t.watch.polled(ctx, err)
 			pause(ctx, signals.pace())
 			continue
@@ -67,8 +69,8 @@ func (t *trader) run(ctx context.Context, signals source, in *inbox) {
 				t.watch.heard()
 			}
 			t.inHand.Store(true)
-			if err := t.handle(finishing, one); err != nil {
-				t.log.Error(fmt.Sprintf("Error dispatching signal %s: %s", pytext.ReprOf(one), err))
+			if err := fault.Try(func() error { return t.handle(finishing, one) }); err != nil {
+				t.log.Error(fmt.Sprintf("Error dispatching signal %s: %s", pytext.ReprOf(one), fault.Told(err)))
 			}
 			t.inHand.Store(false)
 		}
@@ -104,7 +106,7 @@ func (t *trader) handle(ctx context.Context, signal *pyjson.Object) error {
 		id = pytext.Str(signal.Get("signal_uuid"))
 	}
 	t.log.Info(fmt.Sprintf("Dispatching action=%s signal_uuid=%s", action, id))
-	err := t.act(ctx, action, signal)
+	err := fault.Try(func() error { return t.act(ctx, action, signal) })
 	if err == nil {
 		return nil
 	}
@@ -125,7 +127,7 @@ func (t *trader) handle(ctx context.Context, signal *pyjson.Object) error {
 		}
 		return err
 	}
-	t.log.Error(fmt.Sprintf("Error processing action %s: %s", action, err))
+	t.log.Error(fmt.Sprintf("Error processing action %s: %s", action, fault.Told(err)))
 	t.journal.record(signal, failed, words, "", "")
 	return t.say(ctx, fmt.Sprintf("ERROR processing %s: %s", action, words))
 }

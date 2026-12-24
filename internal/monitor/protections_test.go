@@ -640,6 +640,68 @@ func TestABestReadLateLowersNoneReachedMeanwhile(t *testing.T) {
 	})
 }
 
+// Whatever goes wrong inside a turn, the positions are still watched: Python's loops go on after any exception, and a
+// fault that ended the monitor would end it again at its next start.
+func TestAFaultCostsItsTurnAlone(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+		ctx, end := context.WithCancel(t.Context())
+		var loops sync.WaitGroup
+		d.told(ctx)
+		faults, say := 0, d.m.say
+		d.m.say = func(ctx context.Context, text string) error {
+			if faults < 3 { // waited for with the positions free, or beside
+				faults++
+				panic("no such message")
+			}
+			return say(ctx, text)
+		}
+		turns := 0
+		loops.Go(func() {
+			d.m.every(ctx, time.Second, "Watching failed", func(ctx context.Context) {
+				turns++
+				if err := d.m.tell(ctx, "a turn"); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+		time.Sleep(5500 * time.Millisecond)
+		d.m.operation(ctx, []byte(`{"action": "close_position", "position_id": "5001", "requested_at": "2026-11-18T14:10:05.000000+00:00"}`))
+		end()
+		loops.Wait()
+		lines := strings.Join(d.Told("log"), "\n")
+		if turns != 5 || strings.Count(lines, "Watching failed: no such message") != 3 {
+			t.Errorf("%d turns, and it says:\n%s", turns, lines)
+		}
+		if len(d.orders) != 1 {
+			t.Errorf("the position is not sold when asked, after faults: %v", d.orders)
+		}
+	})
+}
+
+// The same of a sale: the position is given back, and tried again.
+func TestAFaultInASaleIsTriedAgain(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+		answer, faults := d.floor.Answer, 0
+		d.floor.Answer = func(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error) {
+			if kind == "place" && faults < 2 {
+				faults++
+				panic("no such field")
+			}
+			return answer(ctx, kind, path, asked)
+		}
+		d.bid("5001", 4)
+		d.told(t.Context())
+		for range 20 {
+			time.Sleep(time.Second)
+			d.m.turn("Keeping positions flat failed", func() { d.m.flatten(t.Context()) })
+		}
+		lines := strings.Join(d.Told("log"), "\n")
+		if len(d.orders) != 1 || strings.Count(lines, "Failed to close 5001: no such field") != 2 {
+			t.Errorf("sold %d times, and it says:\n%s", len(d.orders), lines)
+		}
+	})
+}
+
 func TestAMessageThatIsNoObjectIsDoneWith(t *testing.T) {
 	led(t, 1, `[]`, func(t *testing.T, d *desk) {
 		for _, body := range []string{"[1]", "null", `"close_position"`, "\xff"} {

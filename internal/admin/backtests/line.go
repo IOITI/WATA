@@ -12,6 +12,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/regimes"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/jsonfile"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -219,15 +220,20 @@ func (r *Runs) recover() {
 		}
 	}
 	for _, run := range r.newest() {
-		r.line.mu.Lock()
-		if state := run.state(); (state == Queued || state == Running) && !r.line.waits(run.id()) {
-			if err := run.setStatus("state", string(Interrupted), "error", "The admin stopped before this run was finished"); err != nil {
-				r.Log.Error(fmt.Sprintf("Backtest %s: it could not be said to be interrupted: %v", run.id(), err))
-			}
-		}
-		r.line.mu.Unlock()
+		r.recoverRun(run)
 	}
 	r.recoverRemakes()
+}
+
+func (r *Runs) recoverRun(run folder) {
+	r.line.mu.Lock()
+	defer r.line.mu.Unlock()
+	if state := run.state(); state != Queued && state != Running || r.line.waits(run.id()) {
+		return
+	}
+	if err := run.setStatus("state", string(Interrupted), "error", "The admin stopped before this run was finished"); err != nil {
+		r.Log.Error(fmt.Sprintf("Backtest %s: it could not be said to be interrupted: %v", run.id(), err))
+	}
 }
 
 // makeRuns makes the runs asked for, each in its turn, until ctx is done. A run leaves the line only when it can start:
@@ -248,7 +254,7 @@ func (r *Runs) makeRuns(ctx context.Context) {
 		}
 		going.Go(func() {
 			defer func() { <-slots }()
-			r.make(ctx, one)
+			fault.Guard(r.Log, "What follows backtest "+one.run.id()+" failed", func() { r.make(ctx, one) })
 		})
 	}
 }
@@ -298,16 +304,17 @@ func (r *Runs) make(ctx context.Context, one *making) {
 		r.leaveUnread(one)
 		return
 	}
-	ended, err := r.execute(ctx, one, request)
+	var ended ending
+	err := fault.Try(func() (err error) { ended, err = r.execute(ctx, one, request); return err })
 	if ctx.Err() != nil {
 		r.leaveCut(one)
 		return
 	}
 	if err == nil {
-		ended, err = r.end(one, ended)
+		err = fault.Try(func() (err error) { ended, err = r.end(one, ended); return err })
 	}
 	if err != nil {
-		r.Log.Error(fmt.Sprintf("Backtest %s failed outside the command itself: %v", id, err))
+		r.Log.Error(fmt.Sprintf("Backtest %s failed outside the command itself: %s", id, fault.Told(err)))
 		ended = ending{state: Failed, why: err.Error()}
 		_, _ = r.end(one, ended) // what could not be written before may not be now
 		return
@@ -316,8 +323,8 @@ func (r *Runs) make(ctx context.Context, one *making) {
 		r.settleRemake(id, from, ended.state, ended.why)
 	}
 	for _, hook := range r.hooks {
-		if err := hook(id, ended.state, request); err != nil {
-			r.Log.Warn(fmt.Sprintf("Could not settle what backtest %s ended: %v", id, err))
+		if err := fault.Try(func() error { return hook(id, ended.state, request) }); err != nil {
+			r.Log.Warn(fmt.Sprintf("Could not settle what backtest %s ended: %s", id, fault.Told(err)))
 		}
 	}
 	name, _ := request.Get("name").(string)

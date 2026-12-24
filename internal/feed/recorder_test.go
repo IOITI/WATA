@@ -185,7 +185,7 @@ func TestADatabaseThatHangsAtTheStopIsNotWaitedForLong(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newWorld(script{
 			Environment: capital.Demo, Instruments: [][2]string{{"US100", "us100"}}, AlertAfter: 300, Quotes: []string{"1 US100 100.0 101.0 -"},
-			Faults: []fault{{Whom: "store", From: 5, Until: 1000, Takes: 1000}}, Statuses: map[string][]string{"US100": {"-1 TRADEABLE"}},
+			Faults: []failure{{Whom: "store", From: 5, Until: 1000, Takes: 1000}}, Statuses: map[string][]string{"US100": {"-1 TRADEABLE"}},
 		}, t.TempDir())
 		r := w.plays(t)
 		ctx, stop := context.WithTimeout(t.Context(), 7*time.Second)

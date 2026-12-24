@@ -417,9 +417,17 @@ func (q *quoteFiles) settle(did written) {
 	if did.err != nil {
 		failure = said(did.err)
 	}
-	now := time.Now()
+	if before := q.note(did, failure, time.Now()); failure != "" && failure != before {
+		q.log.Warn(fmt.Sprintf("Quote files: %s (their lines wait for the next write)", failure))
+	}
+}
+
+// note keeps what became of a write, whose lines that could not be written wait again. It gives what was wrong with the one
+// before.
+func (q *quoteFiles) note(did written, failure string, now time.Time) (before string) {
 	q.mu.Lock()
-	before := q.done.err
+	defer q.mu.Unlock()
+	before = q.done.err
 	q.done.err, q.done.at, q.done.late = failure, now, q.done.late+did.late
 	if len(did.finished) > 0 {
 		q.done.finished = did.finished[len(did.finished)-1].day.String()
@@ -438,8 +446,5 @@ func (q *quoteFiles) settle(did written) {
 		waiting.lines = append(one.lines, waiting.lines...)
 		q.size += len(one.lines)
 	}
-	q.mu.Unlock()
-	if failure != "" && failure != before {
-		q.log.Warn(fmt.Sprintf("Quote files: %s (their lines wait for the next write)", failure))
-	}
+	return before
 }

@@ -102,13 +102,17 @@ func (s *Store) LuxAlgoSlugs() []string {
 
 // OfLuxAlgo is the newest report of a LuxAlgo indicator, whichever source it read; nil when none was made.
 func (s *Store) OfLuxAlgo(slug string) *pyjson.Object {
-	s.mu.Lock()
-	digest := s.index().Text(slug)
-	s.mu.Unlock()
+	digest := s.digestOf(slug)
 	if digest == "" {
 		return nil
 	}
 	return s.Get(digest)
+}
+
+func (s *Store) digestOf(slug string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.index().Text(slug)
 }
 
 func (s *Store) prune() {

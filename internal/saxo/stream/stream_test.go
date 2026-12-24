@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -292,6 +293,40 @@ func TestWhatTheServiceDoesEndsBeforeTheStream(t *testing.T) {
 			})
 		})
 	}
+}
+
+// What goes wrong in what the service does with its positions, or in opening the stream, is said, and the stream goes on.
+func TestAFaultLeavesTheStream(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var told, asked atomic.Int32
+		client := &desk{does: func(context.Context, string) error {
+			if asked.Add(1) == 1 {
+				panic("no such subscription")
+			}
+			return nil
+		}}
+		s, log := streaming(t, Options{Client: client, Positions: func(context.Context, []saxo.Position) error {
+			if told.Add(1) == 1 {
+				panic("no such position")
+			}
+			return nil
+		}}, connection{Opens: "yes"}, connection{Opens: "yes", Then: []event{
+			{2000, "frame", messageOf("pos-2", `[{"PositionId": "7001", "PositionBase": {"Amount": 9}}]`)},
+		}})
+		over := running(t, s)
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+		if !s.Connected() || told.Load() != 2 {
+			t.Errorf("connected: %t, and told %d times", s.Connected(), told.Load())
+		}
+		for _, line := range []string{"Stream error: no such subscription", "Error in positions-update callback: no such position"} {
+			if !strings.Contains(log.String(), line) {
+				t.Errorf("%q is not said:\n%s", line, log)
+			}
+		}
+		s.Stop(t.Context())
+		over()
+	})
 }
 
 // While the service is slow with the prices it is told, a message that changes none is over at once and those after it are read;

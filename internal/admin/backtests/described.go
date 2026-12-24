@@ -115,6 +115,14 @@ func (r *Runs) standing(run folder) standing {
 	return r.line.standing(run)
 }
 
+// join puts a run at the end of the line, and gives how it stands there.
+func (l *line) join(run folder, madeBy string) standing {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.waiting = append(l.waiting, place{run.id(), madeBy})
+	return l.standing(run)
+}
+
 // standing is a run's in the line. One that is said to be made and is not there was cut. The lock is held.
 func (l *line) standing(run folder) standing {
 	status := run.status()

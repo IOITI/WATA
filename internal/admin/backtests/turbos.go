@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -61,9 +62,7 @@ func modelSummary(model *pyjson.Object) any {
 
 // TurboModel is the last measure of the turbos, and whether one is being made.
 func (r *Runs) TurboModel() *pyjson.Object {
-	r.line.mu.Lock()
-	status, measuring := object(r.measurePath(statusFile)), r.line.measuring
-	r.line.mu.Unlock()
+	status, measuring := r.measureNow()
 	state := cmp.Or(State(status.Text("state")), idle)
 	if state == Running && !measuring {
 		state = Interrupted
@@ -72,6 +71,12 @@ func (r *Runs) TurboModel() *pyjson.Object {
 		"state", string(state), "error", status.Get("error"), "asked", status.Get("asked"), "finished_at", status.Get("finished_at"),
 		"measure", modelSummary(r.measured()), "underlying", underlying, "max_days", mostMeasured,
 	)
+}
+
+func (r *Runs) measureNow() (status *pyjson.Object, measuring bool) {
+	r.line.mu.Lock()
+	defer r.line.mu.Unlock()
+	return object(r.measurePath(statusFile)), r.line.measuring
 }
 
 // MeasureTurbos asks for the recorded turbos of some days to be measured beside the index, by a program of its own, one
@@ -119,7 +124,11 @@ func (r *Runs) measureTurbos(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case asked := <-r.asked:
-			why := r.measure(ctx, asked)
+			why := ""
+			if err := fault.Try(func() error { why = r.measure(ctx, asked); return nil }); err != nil {
+				r.Log.Error("The turbos could not be measured: " + fault.Told(err))
+				why = err.Error()
+			}
 			if ctx.Err() != nil {
 				return
 			}
@@ -179,13 +188,17 @@ func (r *Runs) settleMeasure(why string) {
 	if why != "" {
 		state = Failed
 	}
+	r.keepMeasured(state, why)
+	r.announce("turbos_measured", pyjson.Obj("state", string(state)))
+}
+
+func (r *Runs) keepMeasured(state State, why string) {
 	r.line.mu.Lock()
+	defer r.line.mu.Unlock()
 	status := object(r.measurePath(statusFile)).Clone().
 		Set("state", string(state)).Set("error", orNull(why)).Set("finished_at", r.stamp())
 	if err := write(r.measurePath(statusFile), status); err != nil {
 		r.Log.Error(fmt.Sprintf("How the measure of the turbos ended could not be kept: %v", err))
 	}
 	r.line.measuring, r.line.measure = false, nil
-	r.line.mu.Unlock()
-	r.announce("turbos_measured", pyjson.Obj("state", string(state)))
 }

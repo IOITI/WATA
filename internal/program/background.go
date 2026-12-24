@@ -1,8 +1,11 @@
 package program
 
 import (
+	"log/slog"
 	"sync"
 	"time"
+
+	"github.com/IOITI/wata/internal/fault"
 )
 
 // Background is the work a service does beside its main one and never waits for: a row written, a message sent. Its zero
@@ -13,14 +16,14 @@ type Background struct {
 	idle    chan struct{} // closed once nothing runs, nil while nobody waits for that
 }
 
-// Go begins some work, and returns at once.
-func (b *Background) Go(work func()) {
+// Go begins some work, and returns at once. A fault in it is logged, after the words of what failed.
+func (b *Background) Go(log *slog.Logger, failed string, work func()) {
 	b.mu.Lock()
 	b.running++
 	b.mu.Unlock()
 	go func() {
 		defer b.ended()
-		work()
+		fault.Guard(log, failed, work)
 	}()
 }
 
@@ -52,10 +55,11 @@ func (b *Background) Wait(within time.Duration) {
 }
 
 // InTurn does something with each, so many at a time at most, and returns once all are done. Each is begun once the one
-// before says that it is on its way, or is done: what they ask of a server then leaves in their order.
+// before says that it is on its way, or is done: what they ask of a server then leaves in their order. A fault in one is
+// raised again once the others are done.
 func InTurn[T any](ones []T, atOnce int, do func(i int, one T, onItsWay func())) {
 	var all sync.WaitGroup
-	free := make(chan struct{}, atOnce)
+	free, went := make(chan struct{}, atOnce), make([]error, len(ones))
 	for i, one := range ones {
 		free <- struct{}{}
 		gone := make(chan struct{})
@@ -65,9 +69,10 @@ func InTurn[T any](ones []T, atOnce int, do func(i int, one T, onItsWay func()))
 				onItsWay()
 				<-free
 			}()
-			do(i, one, onItsWay)
+			went[i] = fault.Try(func() error { do(i, one, onItsWay); return nil })
 		})
 		<-gone
 	}
 	all.Wait()
+	fault.Raise(went)
 }

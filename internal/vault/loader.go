@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -254,7 +255,7 @@ func (c *Checks) Report(name string, ok bool, detail string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
 		defer cancel()
-		if err := c.Write(ctx, name, ok, detail); err != nil {
+		if err := fault.Try(func() error { return c.Write(ctx, name, ok, detail) }); err != nil {
 			named(c.Log, "src.vault.loader").Debug(fmt.Sprintf("Could not write the check of %s: %v", name, err))
 		}
 	}()

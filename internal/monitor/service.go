@@ -253,8 +253,8 @@ func newMonitor(c *config.Config, settings *settings, o outside, log *slog.Logge
 func (m *monitor) watch(ctx context.Context, loops *sync.WaitGroup) {
 	loops.Go(func() { m.keepReconciled(ctx, m.settings.pace.reconcile) })
 	loops.Go(func() { m.reconcileOnceSettled(ctx) })
-	loops.Go(func() { m.every(ctx, flatEvery, m.flatten) })
-	loops.Go(func() { m.every(ctx, watchEvery, m.watchStream) })
+	loops.Go(func() { m.every(ctx, flatEvery, "Keeping positions flat failed", m.flatten) })
+	loops.Go(func() { m.every(ctx, watchEvery, "Watching the position stream failed", m.watchStream) })
 	if long := m.settings.pace.values; long > 0 {
 		loops.Go(func() { m.publishValues(ctx, long) })
 	}

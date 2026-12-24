@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -171,30 +172,31 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	}
 	m.inHand.Add(1)
 	defer m.inHand.Done()
-	if one.attempts > 0 || one.taken || !one.urgent {
-		onItsWay() // these looks do not wait for one another
-		working := m.atWork(ctx, p)
-		if ctx.Err() != nil {
-			return nil
-		}
-		if len(working) > 0 {
-			m.sales.Release(one.id)
-			m.failed(ctx, one, fmt.Sprintf("A sale is still working at Saxo (order %s): waiting for it to be filled", strings.Join(working, ", ")), now)
-			return &outcome{one.id, "Waiting for a working sale", false}
-		}
-	}
 	direction := one.direction
+	var working []string
 	var trace *broker.Trace
-	var err error
-	m.aside(func() { trace, err = m.sales.Sell(saxo.WhenInLine(ctx, onItsWay), *p, one.id, direction, one.reason) })
-	if ctx.Err() != nil && err != nil {
+	err := fault.Try(func() (err error) {
+		if one.attempts > 0 || one.taken || !one.urgent {
+			onItsWay() // these looks do not wait for one another
+			if working = m.atWork(ctx, p); ctx.Err() != nil || len(working) > 0 {
+				return ctx.Err()
+			}
+		}
+		m.aside(func() { trace, err = m.sales.Sell(saxo.WhenInLine(ctx, onItsWay), *p, one.id, direction, one.reason) })
+		return err
+	})
+	switch {
+	case ctx.Err() != nil && err != nil:
 		return nil // cut by the stop, which said so
-	}
-	if err != nil {
+	case err != nil:
 		m.sales.Release(one.id)
-		m.log.Error(fmt.Sprintf("Failed to close %s: %s", one.id, err))
+		m.log.Error(fmt.Sprintf("Failed to close %s: %s", one.id, fault.Told(err)))
 		m.failed(ctx, one, broker.Words(err), now)
 		return &outcome{one.id, "Failed: " + err.Error(), true}
+	case len(working) > 0:
+		m.sales.Release(one.id)
+		m.failed(ctx, one, fmt.Sprintf("A sale is still working at Saxo (order %s): waiting for it to be filled", strings.Join(working, ", ")), now)
+		return &outcome{one.id, "Waiting for a working sale", false}
 	}
 	m.intents.accepted(one.id, now)
 	m.sales.BookLater(one.id, one.reason, trace)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -39,10 +40,9 @@ func idsOf(at positions) ids {
 
 // keepReconciled sets the rows against Saxo at once, then again after each pause, until ctx ends.
 func (m *monitor) keepReconciled(ctx context.Context, long time.Duration) {
-	m.mu.Lock()
-	m.reconcile(ctx)
-	m.mu.Unlock()
-	m.every(ctx, long, m.reconcile)
+	const failed = "Position reconciliation failed"
+	m.turn(failed, func() { m.reconcile(ctx) })
+	m.every(ctx, long, failed, m.reconcile)
 }
 
 // reconcileOnceSettled closes the row of a position that left the stream, once whoever sold it had the time to write its
@@ -57,9 +57,7 @@ func (m *monitor) reconcileOnceSettled(ctx context.Context) {
 		if !pause(ctx, settle) {
 			return
 		}
-		m.mu.Lock()
-		m.closeSold(ctx, m.listed) // the stream says what Saxo holds: nothing to ask it
-		m.mu.Unlock()
+		m.turn("Position reconciliation failed", func() { m.closeSold(ctx, m.listed) }) // the stream says what Saxo holds: nothing to ask it
 	}
 }
 
@@ -80,12 +78,12 @@ func (m *monitor) reconcile(ctx context.Context) {
 		} else {
 			mine := at.but(func(id string) bool { return at.of(id).Sold() })
 			m.dropSold(ctx, idsOf(mine))
-			err := m.adopt(ctx, mine)
+			err := fault.Try(func() error { return m.adopt(ctx, mine) })
 			if ctx.Err() != nil {
 				return
 			}
 			if err != nil {
-				m.main.Error("Looking for positions WATA lost failed: " + err.Error())
+				m.main.Error("Looking for positions WATA lost failed: " + fault.Told(err))
 			}
 			held = idsOf(at)
 		}

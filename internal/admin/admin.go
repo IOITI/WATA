@@ -48,6 +48,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/studies"
 	"github.com/IOITI/wata/internal/admin/trading"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -244,7 +245,7 @@ func (c *console) run(ctx context.Context, interfaceIn string) error {
 	defer stop()
 	var under sync.WaitGroup
 	for _, work := range c.work {
-		under.Go(func() { work(working) })
+		under.Go(func() { fault.Keep(working, log, "What goes on behind the pages failed", work) })
 	}
 	err := web.Serve(ctx, newServer(c.desk, c.parts, interfaceIn, c.as("app")), web.Serving{
 		Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: log,

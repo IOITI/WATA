@@ -19,8 +19,10 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -246,11 +248,11 @@ func with(named map[string]string, name, value string) map[string]string {
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
-		if fault := recover(); fault != nil {
-			if fault == http.ErrAbortHandler { //nolint:errorlint // the value net/http panics with
-				panic(fault)
+		if what := recover(); what != nil {
+			if what == http.ErrAbortHandler { //nolint:errorlint // the value net/http panics with
+				panic(what)
 			}
-			s.log.Error("A request could not be answered", "path", r.URL.Path, "fault", fault)
+			s.log.Error("A request could not be answered", "path", r.URL.Path, "fault", fmt.Sprintf("%v\n%s", what, debug.Stack()))
 			failed(w)
 		}
 	}()

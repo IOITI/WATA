@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/capital"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
@@ -211,15 +212,22 @@ func (r *recorder) run(ctx context.Context) {
 	r.writeEachTenSeconds(ctx)
 
 	// The bars in progress are closed, and written with the rest.
-	r.mu.Lock()
-	r.pending = append(r.pending, r.builder.CloseUntil(time.Now().Add(bars.Seconds*time.Second))...)
-	r.mu.Unlock()
+	r.alone(func() {
+		r.pending = append(r.pending, r.builder.CloseUntil(time.Now().Add(bars.Seconds*time.Second))...)
+	})
 	if err := r.flush(context.WithoutCancel(ctx)); err != nil {
 		r.log.Warn("The last bars could not be written: " + words(err))
 	}
 	if r.quotes != nil {
 		r.quotes.stop()
 	}
+}
+
+// alone does something with what the quotes that come change too.
+func (r *recorder) alone(do func()) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	do()
 }
 
 // close waits for the files that are being written, whatever it takes, once run is over.
@@ -241,8 +249,15 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 				return
 			}
 		}
-		for _, does := range []func(context.Context){r.writeClosed, r.writeState, r.beHeard} {
-			if does(ctx); ctx.Err() != nil {
+		for _, one := range []struct {
+			does   func(context.Context)
+			failed string
+		}{
+			{r.writeClosed, "Writing the bars failed"}, {r.writeState, "Writing the feed's state failed"},
+			{r.beHeard, "The watch over what is recorded failed"},
+		} {
+			fault.Guard(r.log, one.failed, func() { one.does(ctx) })
+			if ctx.Err() != nil {
 				return
 			}
 		}
@@ -263,19 +278,21 @@ func sleep(ctx context.Context, long time.Duration) bool {
 
 // writeClosed closes the ten seconds that are over, sends their bars to the live chart, and writes what waits.
 func (r *recorder) writeClosed(ctx context.Context) {
-	r.mu.Lock()
-	closed := r.builder.CloseUntil(time.Now())
-	for _, bucket := range closed {
-		for _, bar := range bucket.Bars {
-			r.live.bar(bar.Key, bar)
+	var over, before, lost int
+	waits := false
+	r.alone(func() {
+		closed := r.builder.CloseUntil(time.Now())
+		r.pending = append(r.pending, closed...)
+		over, before = max(len(r.pending)-mostPending, 0), r.lost
+		r.pending = slices.Delete(r.pending, 0, over)
+		r.lost += over
+		lost, waits = r.lost, len(r.pending) > 0
+		for _, bucket := range closed {
+			for _, bar := range bucket.Bars {
+				r.live.bar(bar.Key, bar)
+			}
 		}
-	}
-	r.pending = append(r.pending, closed...)
-	over, before := max(len(r.pending)-mostPending, 0), r.lost
-	r.pending = slices.Delete(r.pending, 0, over)
-	r.lost += over
-	lost, waits := r.lost, len(r.pending) > 0
-	r.mu.Unlock()
+	})
 
 	if over > 0 && (before == 0 || before/lostSaidEvery != lost/lostSaidEvery) {
 		r.log.Error(fmt.Sprintf("The database has been unavailable for too long: bars are being lost (%d bucket(s) since start).", lost))

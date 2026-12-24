@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/capital"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
@@ -59,7 +60,7 @@ func (r *recorder) repeat(ctx context.Context, what string, often, first time.Du
 	}
 	for wait := first; sleep(ctx, wait); {
 		wait = often
-		err := do(ctx)
+		err := fault.Try(func() error { return do(ctx) })
 		refused := (*capital.Error)(nil)
 		switch {
 		case ctx.Err() != nil:
@@ -77,7 +78,11 @@ func (r *recorder) repeat(ctx context.Context, what string, often, first time.Du
 			keep(why)
 			r.log.Warn(fmt.Sprintf("Capital.com feed, %s: %s", what, why))
 		default:
-			r.log.Error(fmt.Sprintf("Capital.com feed, %s failed: %s", what, r.scrub(words(err))))
+			said := words(err)
+			if _, is := errors.AsType[*fault.Fault](err); is {
+				said = fault.Told(err)
+			}
+			r.log.Error(fmt.Sprintf("Capital.com feed, %s failed: %s", what, r.scrub(said)))
 		}
 	}
 }
@@ -159,23 +164,22 @@ func (r *recorder) describe(ctx context.Context, one capital.Instrument) error {
 // setStatus takes the state Capital.com gives of a market. One that closes has no bar until it quotes again: the one in
 // progress keeps what it had.
 func (r *recorder) setStatus(epic, status string) {
-	of := r.followed[epic]
-	r.mu.Lock()
-	at := received()
-	before := of.status
-	of.status, of.statusAt = &status, at
-	if status != capital.Tradeable && (before == nil || *before == capital.Tradeable) {
-		r.builder.Unquoted(epic, at)
-		of.forming.stop(bars.StartOf(at))
-		if r.quotes != nil {
-			r.quotes.closed(of.Label, milliseconds(at)) // which the bars need to be made again from the quotes
+	of, changed := r.followed[epic], false
+	r.alone(func() {
+		at := received()
+		before := of.status
+		of.status, of.statusAt = &status, at
+		if status != capital.Tradeable && (before == nil || *before == capital.Tradeable) {
+			r.builder.Unquoted(epic, at)
+			of.forming.stop(bars.StartOf(at))
+			if r.quotes != nil {
+				r.quotes.closed(of.Label, milliseconds(at)) // which the bars need to be made again from the quotes
+			}
 		}
-	}
-	changed := before == nil || *before != status
-	if changed {
-		r.live.state(epic, status)
-	}
-	r.mu.Unlock()
+		if changed = before == nil || *before != status; changed {
+			r.live.state(epic, status)
+		}
+	})
 	if changed {
 		r.log.Info(fmt.Sprintf("Capital.com market of %s: %s.", epic, status))
 	}

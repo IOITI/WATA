@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -299,11 +300,11 @@ func (s *Store) Verify(ctx context.Context, presented string) (Caller, bool) {
 	if now.Sub(s.written[t.ID]) >= useEvery {
 		s.written[t.ID] = now
 		ctx := context.WithoutCancel(ctx)
-		s.writing.Go(func() {
+		s.writing.Go(fault.Guarded(s.log, "Could not write a token's last use", func() {
 			if err := s.rows.UseMCPToken(ctx, t.ID, now); err != nil {
 				s.log.Debug(fmt.Sprintf("Could not write a token's last use: %v", err))
 			}
-		})
+		}))
 	}
 	return Caller{Name: t.Name, ID: t.ID, EndsAt: t.EndsAt.UTC().Format(stamp)}, true
 }

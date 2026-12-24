@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -142,8 +143,8 @@ func (m *manager) refreshing(ctx context.Context) {
 			return
 		case <-time.After(time.Duration(m.every) * time.Second):
 		}
-		if err := m.refresh(ctx); err != nil && ctx.Err() == nil {
-			m.log.Error("Watchlist refresh loop failed: " + err.Error())
+		if err := fault.Try(func() error { return m.refresh(ctx) }); err != nil && ctx.Err() == nil {
+			m.log.Error("Watchlist refresh loop failed: " + fault.Told(err))
 		}
 	}
 }
@@ -157,7 +158,7 @@ func (m *manager) refresh(ctx context.Context) error {
 	found, errs := make([]*entry, len(m.targets)), make([]error, len(m.targets))
 	var searching sync.WaitGroup
 	for i, one := range m.targets {
-		searching.Go(func() { found[i], errs[i] = m.search(ctx, one) })
+		searching.Go(func() { errs[i] = fault.Try(func() (err error) { found[i], err = m.search(ctx, one); return err }) })
 	}
 	searching.Wait()
 	if err := ctx.Err(); err != nil {

@@ -88,33 +88,67 @@ func TestASaleThatFailedIsHandedOverThoughItCannotBeSaid(t *testing.T) {
 }
 
 func TestNothingButTheOrderMakesASaleFail(t *testing.T) {
+	for name, wrong := range map[string]func() error{
+		"rows that cannot be written": func() error { return errors.New("no table") },
+		"a fault in writing them":     func() error { panic("no such column") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s, sales := selling(t, taken)
+				sales.Broker.records.rows = broken{s, wrong}
+				sales.Tables = brokenTables{s, wrong}
+				sales.Say = func(context.Context, string) error { return wrong() }
+				closed, err := sales.Close(t.Context(), Which{}, false)
+				if err != nil || len(closed.Sold) != 1 || closed.Failed != 0 || len(closed.Unsold) != 0 {
+					t.Errorf("it gives %+v, %v", closed, err)
+				}
+				if sales.UnderWay("5001") {
+					t.Error("the position is kept, and nobody can sell it any more")
+				}
+				sales.Broker.records.Wait()
+			})
+		})
+	}
+}
+
+// A fault on the way to an order is a sale that failed, whose position is given back; it is tried again, by the monitor.
+func TestAFaultBeforeTheOrderGivesThePositionBack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s, sales := selling(t, taken)
-		sales.Broker.records.rows = broken{s}
-		sales.Tables = brokenTables{s}
-		sales.Say = func(context.Context, string) error { return errors.New("no queue") }
-		closed, err := sales.Close(t.Context(), Which{}, false)
-		if err != nil || len(closed.Sold) != 1 || closed.Failed != 0 || len(closed.Unsold) != 0 {
+		sales.Broker.saxo = faulty{s}
+		closed, err := sales.Close(t.Context(), Which{}, true)
+		if err != nil || closed.Failed != 1 || len(closed.Unsold) != 1 || closed.Unsold[0].Why != "RuntimeError: no such field" {
 			t.Errorf("it gives %+v, %v", closed, err)
+		}
+		if sales.UnderWay("5001") {
+			t.Error("the position is kept, and nobody can sell it any more")
 		}
 		sales.Broker.records.Wait()
 	})
 }
 
-type broken struct{ *stage }
+type faulty struct{ *stage }
 
-func (broken) RecordOrder(context.Context, postgres.Order) error { return errors.New("no table") }
-func (broken) RecordExecution(context.Context, postgres.OrderExecution) error {
-	return errors.New("no table")
-}
-func (broken) RecordRequest(context.Context, postgres.OrderRequest) error {
-	return errors.New("no table")
+func (faulty) Place(context.Context, string, *pyjson.Object) (*pyjson.Object, error) {
+	panic("no such field")
 }
 
-type brokenTables struct{ *stage }
+type broken struct {
+	*stage
+	wrong func() error
+}
 
-func (brokenTables) RecordClosure(context.Context, string, postgres.Closure) error {
-	return errors.New("no table")
+func (b broken) RecordOrder(context.Context, postgres.Order) error              { return b.wrong() }
+func (b broken) RecordExecution(context.Context, postgres.OrderExecution) error { return b.wrong() }
+func (b broken) RecordRequest(context.Context, postgres.OrderRequest) error     { return b.wrong() }
+
+type brokenTables struct {
+	*stage
+	wrong func() error
+}
+
+func (b brokenTables) RecordClosure(context.Context, string, postgres.Closure) error {
+	return b.wrong()
 }
 
 func TestARowHoldsWhatWasKnownWhenItWasKept(t *testing.T) {

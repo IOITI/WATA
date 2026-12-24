@@ -21,10 +21,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"runtime/debug"
 	"slices"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
@@ -137,20 +137,14 @@ func (e *engine) waitForRows(ctx context.Context, boundary time.Time) {
 func (e *engine) tick(ctx context.Context) (err error) {
 	t := &tickMark{EngineTick: postgres.EngineTick{At: pytime.Now()}, first: !e.ticked}
 	e.ticked = true
-	defer func() {
-		trace := ""
-		if fault := recover(); fault != nil {
-			err, trace = fmt.Errorf("%v", fault), "\n"+string(debug.Stack())
-		}
-		if err != nil {
-			t.Error = named(err)
-			e.log.Error("TA engine tick failed: " + err.Error() + trace)
-		}
-		// Every signal of the tick is sent.
-		t.RunnerStarts, t.ShadowRunnerStarts = new(e.live.runner.Starts()), new(e.shadow.runner.Starts())
-		e.measured.add(t.row(pytime.Now(), readMemory(e.live.runner, e.shadow.runner)))
-	}()
-	return e.turn(ctx, t)
+	if err = fault.Try(func() error { return e.turn(ctx, t) }); err != nil {
+		t.Error = named(err)
+		e.log.Error("TA engine tick failed: " + fault.Told(err))
+	}
+	// Every signal of the tick is sent.
+	t.RunnerStarts, t.ShadowRunnerStarts = new(e.live.runner.Starts()), new(e.shadow.runner.Starts())
+	e.measured.add(t.row(pytime.Now(), readMemory(e.live.runner, e.shadow.runner)))
+	return err
 }
 
 func (e *engine) turn(ctx context.Context, t *tickMark) error {

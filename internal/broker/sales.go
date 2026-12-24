@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -96,8 +97,16 @@ func (s *Sales) UnderWay(positionID string) bool {
 // left there would compete with the sale. It gives the trace of the sale, for its end to be marked in.
 //
 // Nothing but a sale that Saxo did not take is an error: anything else said as one would be read as a sale that failed, and
-// the position would be sold a second time.
-func (s *Sales) Sell(ctx context.Context, p saxo.Position, positionID, direction, reason string) (*Trace, error) {
+// the position would be sold a second time. A fault on the way to it is one, as nothing left.
+func (s *Sales) Sell(ctx context.Context, p saxo.Position, positionID, direction, reason string) (trace *Trace, err error) {
+	err = fault.Try(func() error {
+		trace, err = s.sell(ctx, p, positionID, direction, reason)
+		return err
+	})
+	return trace, err
+}
+
+func (s *Sales) sell(ctx context.Context, p saxo.Position, positionID, direction, reason string) (*Trace, error) {
 	why := Why{Purpose: ToClose, PositionID: positionID, Direction: direction, Reason: reason, Instrument: p.Instrument}
 	if p.Bid.Known {
 		bid := p.Bid.Float()
@@ -119,11 +128,13 @@ func (s *Sales) Sell(ctx context.Context, p saxo.Position, positionID, direction
 		return nil, err
 	}
 	trace.Accepted(id)
-	amount := int(math.Abs(math.Trunc(sale.Amount.Float())))
-	s.Broker.records.Keep(trace, &postgres.Order{
-		ID: id, Direction: direction, Side: string(sale.Side), Kind: "close", Type: "Market", Amount: &amount, SentAt: trace.SentAt(),
-		PositionID: positionID, Price: why.PriceSeen,
-		Instrument: postgres.Instrument{Name: p.Name, Symbol: p.Symbol, Currency: p.Currency, UIC: p.UIC},
+	fault.Guard(s.log(), "Could not keep the sell order of position "+positionID, func() { // Saxo has it: no failure from here on
+		amount := int(math.Abs(math.Trunc(sale.Amount.Float())))
+		s.Broker.records.Keep(trace, &postgres.Order{
+			ID: id, Direction: direction, Side: string(sale.Side), Kind: "close", Type: "Market", Amount: &amount, SentAt: trace.SentAt(),
+			PositionID: positionID, Price: why.PriceSeen,
+			Instrument: postgres.Instrument{Name: p.Name, Symbol: p.Symbol, Currency: p.Currency, UIC: p.UIC},
+		})
 	})
 	return trace, nil
 }
@@ -136,19 +147,19 @@ func (s *Sales) Book(ctx context.Context, positionID, reason string, trace *Trac
 
 // BookLater does it beside what follows, and looks for longer.
 func (s *Sales) BookLater(positionID, reason string, trace *Trace) {
-	s.booking.Go(func() { s.book(context.Background(), positionID, reason, trace, looksAtLeisure) })
+	s.booking.Go(s.log(), "Error updating closed position "+positionID, func() { s.book(context.Background(), positionID, reason, trace, looksAtLeisure) })
 }
 
 // Beside does something nothing waits for but the stop of the service: a message sent while other positions are to be sold.
-func (s *Sales) Beside(work func()) { s.booking.Go(work) }
+func (s *Sales) Beside(failed string, work func()) { s.booking.Go(s.log(), failed, work) }
 
 // Wait gives what goes on beside a time to end in, at a stop.
 func (s *Sales) Wait(within time.Duration) { s.booking.Wait(within) }
 
 func (s *Sales) book(ctx context.Context, positionID, reason string, trace *Trace, looks []time.Duration) {
 	defer s.Release(positionID)
-	if err := s.booked(ctx, positionID, reason, trace, looks); err != nil {
-		s.log().Error(fmt.Sprintf("Error updating closed position %s: %s", positionID, err))
+	if err := fault.Try(func() error { return s.booked(ctx, positionID, reason, trace, looks) }); err != nil {
+		s.log().Error(fmt.Sprintf("Error updating closed position %s: %s", positionID, fault.Told(err)))
 		trace.Failed(Words(err), nil) // which counts only when the looking itself failed
 		s.Broker.records.Keep(trace, nil)
 	}

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -45,6 +46,72 @@ func (q *quick) end(exit process.Exit, made func()) {
 	})
 }
 
+func TestAFaultInARunOrInWhatFollowsItLeavesTheLine(t *testing.T) {
+	var active, started atomic.Int64
+	runs := backtests.New(backtests.Options{
+		Folder: t.TempDir(), Prices: t.TempDir(), Config: example, Code: "today", Workers: 1, Queued: 10, Longest: 365,
+		Log: slog.New(slog.DiscardHandler), Publish: func(string, *pyjson.Object) {},
+		Start: func(string, []string, string) (backtests.Child, error) {
+			if started.Add(1) == 1 {
+				panic("no such program")
+			}
+			active.Add(1)
+			child := &quick{ended: make(chan struct{}), active: &active}
+			child.end(1, nil)
+			return child, nil
+		},
+	})
+	var told atomic.Int64
+	runs.OnFinished(func(string, backtests.State, *pyjson.Object) error { told.Add(1); panic("no such hook") })
+	go runs.Work(t.Context())
+	var asked []string
+	for range 3 {
+		run, err := runs.Create(journal(t), backtests.Given{Signals: []*pyjson.Object{entry()}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		asked = append(asked, run.Text("id"))
+	}
+	settled(t, runs)
+	for i, why := range []string{"no such program", "ended with code 1", "ended with code 1"} {
+		run, err := runs.Listed(asked[i])
+		status := run.In("status")
+		if err != nil || status.Get("state") != string(backtests.Failed) || !strings.Contains(status.Text("error"), why) {
+			t.Errorf("run %d is %v, %q (%v), and not failed for %q", i, status.Get("state"), status.Text("error"), err, why)
+		}
+	}
+	if told.Load() != 2 {
+		t.Errorf("%d runs were told of, not the 2 that a program made", told.Load())
+	}
+}
+
+// journal is a run of the signals of two days.
+func journal(t *testing.T) *pyjson.Object {
+	t.Helper()
+	body, err := pyjson.UnmarshalString(`{"from": "2026-10-13", "to": "2026-10-14", "indice": "us100", "source": {"kind": "journal"},
+		"chart": {"asset": {"provider": "capital", "key": "US100"}, "side": "bid", "bars": {"type": "time", "timeframe": "1"}}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return body.(*pyjson.Object)
+}
+
+func entry() *pyjson.Object {
+	return pyjson.Obj("id", 1, "signal_uuid", "s", "action", "long", "indice", "us100", "signal_timestamp", "2026-10-13T09:00:00Z",
+		"received_timestamp", "2026-10-13T09:00:01Z", "decided_at", nil, "outcome", "executed")
+}
+
+// settled waits for the line to be empty.
+func settled(t *testing.T, runs *backtests.Runs) {
+	t.Helper()
+	for end := time.Now().Add(20 * time.Second); !runs.Idle(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			running, waiting := runs.Line()
+			t.Fatalf("still %d made and %d waiting", len(running), len(waiting))
+		}
+	}
+}
+
 // Many ask, read, name, stop, let go and make again at once, as the pages, the agents and what asks for runs by itself do:
 // no run is lost, no more are made at a time than there are workers, and each ends as something.
 func TestManyAskAtOnce(t *testing.T) {
@@ -81,19 +148,12 @@ func TestManyAskAtOnce(t *testing.T) {
 	})
 	go runs.Work(t.Context())
 
-	body, err := pyjson.UnmarshalString(`{"from": "2026-10-13", "to": "2026-10-14", "indice": "us100", "source": {"kind": "journal"},
-		"chart": {"asset": {"provider": "capital", "key": "US100"}, "side": "bid", "bars": {"type": "time", "timeframe": "1"}}}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	signal := pyjson.Obj("id", 1, "signal_uuid", "s", "action", "long", "indice", "us100", "signal_timestamp", "2026-10-13T09:00:00Z",
-		"received_timestamp", "2026-10-13T09:00:01Z", "decided_at", nil, "outcome", "executed")
-
+	body, signal := journal(t), entry()
 	var asking sync.WaitGroup
 	for asker := range askers {
 		asking.Go(func() {
 			for number := range each {
-				run, err := runs.Create(body.(*pyjson.Object), backtests.Given{Signals: []*pyjson.Object{signal}})
+				run, err := runs.Create(body, backtests.Given{Signals: []*pyjson.Object{signal}})
 				if err != nil {
 					t.Errorf("asker %d: %v", asker, err)
 					return
@@ -126,12 +186,7 @@ func TestManyAskAtOnce(t *testing.T) {
 		})
 	}
 	asking.Wait()
-	for end := time.Now().Add(20 * time.Second); !runs.Idle(); time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(end) {
-			running, waiting := runs.Line()
-			t.Fatalf("still %d made and %d waiting", len(running), len(waiting))
-		}
-	}
+	settled(t, runs)
 	if got := most.Load(); got > workers {
 		t.Errorf("%d were made at once, by %d workers", got, workers)
 	}

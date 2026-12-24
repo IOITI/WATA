@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -64,7 +65,7 @@ func (r *Records) Keep(t *Trace, order *postgres.Order) {
 		return
 	}
 	execution.RecordedBy = r.by
-	r.writing.Go(func() {
+	r.writing.Go(r.log, "Could not keep what became of order "+execution.OrderID, func() {
 		// Two rows, each tried: one that fails does not lose the other.
 		if order != nil {
 			r.write("Could not record order "+order.ID, func(ctx context.Context) error { return r.rows.RecordOrder(ctx, *order) })
@@ -125,17 +126,26 @@ func (r *Records) about(operation string, body, order *pyjson.Object, why Why) *
 	return &request{row, r}
 }
 
-// done writes down that Saxo did what it was asked. orderID is the order it gave, "" for a cancellation.
+// done writes down that Saxo did what it was asked. orderID is the order it gave, "" for a cancellation. Like failed, it
+// is said when it cannot, and nothing more: a fault here would read as an order that Saxo did not take.
 func (r *request) done(answer *pyjson.Object, orderID string) {
-	r.row.AnsweredAt, r.row.Outcome, r.row.Answer = time.Now().UTC(), accepted, answerKept(answer)
-	if orderID != "" {
-		r.row.OrderID = orderID
-	}
-	r.write()
+	fault.Guard(r.records.log, r.unkept(), func() {
+		r.row.AnsweredAt, r.row.Outcome, r.row.Answer = time.Now().UTC(), accepted, answerKept(answer)
+		if orderID != "" {
+			r.row.OrderID = orderID
+		}
+		r.write()
+	})
 }
+
+func (r *request) unkept() string { return fmt.Sprintf("Could not keep request %s to Saxo", r.row.ID) }
 
 // failed writes down that it did not, and why. answer is Saxo's when it answered well, and gave no order's id.
 func (r *request) failed(err error, answer *pyjson.Object) {
+	fault.Guard(r.records.log, r.unkept(), func() { r.refused(err, answer) })
+}
+
+func (r *request) refused(err error, answer *pyjson.Object) {
 	r.row.AnsweredAt = time.Now().UTC()
 	refusal, silence := (*saxo.Refusal)(nil), (*ask.Unanswered)(nil)
 	switch {
@@ -168,9 +178,9 @@ func (r *request) failed(err error, answer *pyjson.Object) {
 }
 
 func (r *request) write() {
-	row := r.row
-	r.records.writing.Go(func() {
-		r.records.write(fmt.Sprintf("Could not keep request %s to Saxo", row.ID), func(ctx context.Context) error {
+	row, unkept := r.row, r.unkept()
+	r.records.writing.Go(r.records.log, unkept, func() {
+		r.records.write(unkept, func(ctx context.Context) error {
 			return r.records.rows.RecordRequest(ctx, row)
 		})
 	})

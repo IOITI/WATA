@@ -14,6 +14,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/logs"
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/services"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -85,8 +86,11 @@ func (p *Pages) watchlist(r *http.Request, _ *nothing) (any, error) {
 		for j, direction := range p.Services.Directions {
 			asking.Go(func() {
 				at := i*len(p.Services.Directions) + j
-				best, err := p.Services.WatchlistBest(r.Context(), index, direction)
-				items[at], errs[at] = bought(index, direction, best), err
+				errs[at] = fault.Try(func() error {
+					best, err := p.Services.WatchlistBest(r.Context(), index, direction)
+					items[at] = bought(index, direction, best)
+					return err
+				})
 			})
 		}
 	}

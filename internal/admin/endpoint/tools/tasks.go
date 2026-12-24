@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
@@ -105,7 +106,7 @@ func (r *Research) runFor(ctx context.Context, task, tool string) (count func(ru
 		return nil, nil, err
 	}
 	r.asking.Lock()
-	if _, err := work.Room(task, via, true); err != nil {
+	if err := fault.Try(func() error { _, err := work.Room(task, via, true); return err }); err != nil {
 		r.asking.Unlock()
 		return nil, nil, err
 	}
