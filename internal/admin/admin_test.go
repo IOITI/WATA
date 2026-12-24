@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
@@ -165,6 +166,24 @@ func TestTheSettingsRefusedInPythonsWords(t *testing.T) {
 		if _, err := SettingsFrom(c1); err == nil || err.Error() != c.said {
 			t.Errorf("%s = %v: %v", c.key, c.value, err)
 		}
+	}
+}
+
+// Without a section "admin", the console is locked down: and only the proxy of the compose file says where a request
+// comes from.
+func TestTheSettingsWithoutASection(t *testing.T) {
+	c, err := config.Load(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Lay("admin", &pyjson.Object{})
+	s, err := SettingsFrom(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Listen != "0.0.0.0:8082" || s.Password != "/app/var/lib/admin/credentials.json" || s.Idle != time.Hour || s.Session != 12*time.Hour ||
+		s.Zone.String() != "Europe/Paris" || !s.Secure || s.EndpointOn || s.LuxAlgoOn || !slices.Equal(s.Proxies, []string{"traefik"}) {
+		t.Errorf("%+v", s)
 	}
 }
 
