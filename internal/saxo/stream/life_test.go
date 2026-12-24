@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/reference"
@@ -59,7 +60,7 @@ type work struct {
 }
 
 func (w work) done(ctx context.Context) error {
-	if err := sleep(ctx, milliseconds(w.Takes)); err != nil {
+	if err := pause.For(ctx, milliseconds(w.Takes)); err != nil {
 		return err
 	}
 	if w.Error != "" {
@@ -442,7 +443,7 @@ func (r *relived) dial(ctx context.Context, _, _ string) (net.Conn, error) {
 	r.saxo = append(r.saxo, one)
 	r.mu.Unlock()
 	if python.Opens == "refused" {
-		if err := sleep(ctx, milliseconds(python.After)); err != nil {
+		if err := pause.For(ctx, milliseconds(python.After)); err != nil {
 			return nil, err
 		}
 		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}

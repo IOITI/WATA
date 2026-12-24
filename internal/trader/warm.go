@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/finder"
 	"github.com/IOITI/wata/internal/message"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/schema"
 	"github.com/IOITI/wata/internal/turbo"
@@ -24,7 +25,7 @@ const slowRehearsal = 50 * time.Millisecond
 // left alone.
 func (t *trader) keepReady(ctx context.Context, every time.Duration) {
 	for {
-		pause(ctx, every)
+		_ = pause.For(ctx, every)
 		if ctx.Err() != nil {
 			return
 		}

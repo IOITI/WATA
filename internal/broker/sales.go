@@ -13,6 +13,7 @@ import (
 
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pynum"
@@ -221,7 +222,7 @@ Today realized: %s%%`, name, closed.OpenPrice, closed.ClosePrice, closed.Amount,
 // closure looks for a position among those Saxo closed.
 func (s *Sales) closure(ctx context.Context, positionID string, trace *Trace, looks []time.Duration) (closed saxo.ClosedPosition, found bool, err error) {
 	for _, wait := range looks {
-		if err := pause(ctx, wait); err != nil {
+		if err := pause.For(ctx, wait); err != nil {
 			return closed, false, err
 		}
 		last, err := s.Broker.ClosedPositions(ctx, 50)

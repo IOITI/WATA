@@ -16,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
 	"github.com/IOITI/wata/internal/postgres"
@@ -210,7 +211,7 @@ type idleEngine struct {
 func (i idleEngine) run(ctx context.Context, state, why string) {
 	i.log.Warn(why + " The TA engine stays idle.")
 	started := pytime.Now()
-	for ended := false; !ended; ended = pause(ctx, idleEvery) {
+	for ended := false; !ended; ended = pause.For(ctx, idleEvery) != nil {
 		err := i.journal.WriteEngineState(ctx, postgres.EngineState{
 			UpdatedAt: pytime.Now(), StartedAt: started, Version: i.version, State: state, Detail: why,
 		})

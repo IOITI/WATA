@@ -24,6 +24,7 @@ import (
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -212,7 +213,7 @@ func (l *Login) Token(ctx context.Context) (string, error) {
 		return "", err
 	}
 	for since := time.Now(); time.Since(since) < codeWaited; {
-		if err := sleep(ctx, codeLookedFor); err != nil {
+		if err := pause.For(ctx, codeLookedFor); err != nil {
 			return "", err
 		}
 		err := l.alone(ctx, func(ctx context.Context) (err error) {
@@ -280,20 +281,9 @@ func (l *Login) alone(ctx context.Context, do func(ctx context.Context) error) e
 		if err == nil {
 			return do(context.WithoutCancel(ctx))
 		}
-		if err := sleep(ctx, lockLookedFor); err != nil {
+		if err := pause.For(ctx, lockLookedFor); err != nil {
 			return err
 		}
-	}
-}
-
-func sleep(ctx context.Context, wait time.Duration) error {
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
 	}
 }
 

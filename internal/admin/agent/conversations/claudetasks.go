@@ -508,7 +508,7 @@ func (a *Agent) NewClaudeTask(ctx context.Context, asked ClaudeNew) (*pyjson.Obj
 		"state", taskWorking, "started_at", stamped, "deadline", store.Stamp(now+float64(hours*3600)),
 		"spent_usd", 0.0, "backtests", 0, "requests", 0, "by", claudeBy(asked.Via), "ended_at", nil,
 		"ended_because", nil, "conclusion", nil, "worker", workerClaude,
-		"claude", pyjson.Obj("via", orNil(asked.Via), "since", stamped),
+		"claude", pyjson.Obj("via", pyjson.TextOrNull(asked.Via), "since", stamped),
 	)
 	id, err := a.keepNew(asked, task, goal, model, effort, now)
 	if err != nil {
@@ -558,7 +558,7 @@ func (a *Agent) keepNew(asked ClaudeNew, task *pyjson.Object, goal, model, effor
 		return "", err
 	}
 	if err := a.Store.Append(id, store.Claude,
-		pyjson.Obj("at", stamped, "event", "took", "via", orNil(asked.Via), "from", nil)); err != nil {
+		pyjson.Obj("at", stamped, "event", "took", "via", pyjson.TextOrNull(asked.Via), "from", nil)); err != nil {
 		return "", err
 	}
 	if asked.Follows != "" {
@@ -600,20 +600,20 @@ func (a *Agent) takes(id, via string) (answer *pyjson.Object, changed bool, err 
 		if !pyjson.Truthy(since) {
 			since = stamped
 		}
-		task.Set("claude", pyjson.Obj("via", orNil(via), "since", since))
+		task.Set("claude", pyjson.Obj("via", pyjson.TextOrNull(via), "since", since))
 		if _, err := a.Store.UpdateMeta(id, pyjson.Obj("task", task)); err != nil {
 			return nil, false, err
 		}
 		return taken(true), false, nil
 	}
 	if isUnderWay(meta.Get("status")) {
-		task.Set("handover", pyjson.Obj("via", orNil(via), "asked_at", stamped))
+		task.Set("handover", pyjson.Obj("via", pyjson.TextOrNull(via), "asked_at", stamped))
 		if _, err := a.Store.UpdateMeta(id, pyjson.Obj("task", task, "updated_at", stamped)); err != nil {
 			return nil, false, err
 		}
 		return taken(false), true, nil
 	}
-	task.Set("worker", workerClaude).Set("claude", pyjson.Obj("via", orNil(via), "since", stamped))
+	task.Set("worker", workerClaude).Set("claude", pyjson.Obj("via", pyjson.TextOrNull(via), "since", stamped))
 	task.Delete("handover")
 	changes := pyjson.Obj("task", task, "updated_at", stamped)
 	if meta.Get("status") == loop.Failed {
@@ -623,7 +623,7 @@ func (a *Agent) takes(id, via string) (answer *pyjson.Object, changed bool, err 
 		return nil, false, err
 	}
 	if err := a.Store.Append(id, store.Claude,
-		pyjson.Obj("at", stamped, "event", "took", "via", orNil(via), "from", workerAgent)); err != nil {
+		pyjson.Obj("at", stamped, "event", "took", "via", pyjson.TextOrNull(via), "from", workerAgent)); err != nil {
 		return nil, false, err
 	}
 	return taken(true), true, nil
@@ -714,7 +714,7 @@ func (a *Agent) noted(id, text, via string) (task *pyjson.Object, lines []*pyjso
 	}
 	stamped := a.stamp()
 	if err := a.Store.Append(id, store.Claude,
-		pyjson.Obj("at", stamped, "event", "note", "via", orNil(via), "text", text)); err != nil {
+		pyjson.Obj("at", stamped, "event", "note", "via", pyjson.TextOrNull(via), "text", text)); err != nil {
 		return nil, nil, 0, err
 	}
 	_, err = a.Store.UpdateMeta(id, pyjson.Obj("updated_at", stamped))
@@ -767,7 +767,7 @@ func (a *Agent) ClaudeRan(id, run, tool, via string) (*pyjson.Object, error) {
 			return nil, 0, err
 		}
 		if err := a.Store.Append(id, store.Claude,
-			pyjson.Obj("at", stamped, "event", "run", "via", orNil(via), "run", run, "tool", tool)); err != nil {
+			pyjson.Obj("at", stamped, "event", "run", "via", pyjson.TextOrNull(via), "run", run, "tool", tool)); err != nil {
 			return nil, 0, err
 		}
 		used, err := a.backtestsUsed(id, nil)
@@ -861,13 +861,13 @@ func (a *Agent) ClaudeDone(id string, done Done) (*pyjson.Object, error) {
 		}
 		stamped := a.stamp()
 		task.Set("state", taskDone).Set("ended_at", stamped).Set("backtests", used).
-			Set("conclusion", pyjson.Obj("conclusion", conclusion, "runs_kept", runsKept, "next_steps", orNil(nextSteps),
+			Set("conclusion", pyjson.Obj("conclusion", conclusion, "runs_kept", runsKept, "next_steps", pyjson.TextOrNull(nextSteps),
 				"next_hypotheses", hypotheses, "by", claudeBy(done.Via)))
 		meta, err := a.Store.UpdateMeta(id, pyjson.Obj("task", task, "updated_at", stamped))
 		if err != nil {
 			return nil, err
 		}
-		return meta, a.Store.Append(id, store.Claude, pyjson.Obj("at", stamped, "event", "done", "via", orNil(done.Via)))
+		return meta, a.Store.Append(id, store.Claude, pyjson.Obj("at", stamped, "event", "done", "via", pyjson.TextOrNull(done.Via)))
 	}()
 	if err != nil {
 		return nil, err
@@ -1021,7 +1021,7 @@ func (a *Agent) HandToAgent(ctx context.Context, id string, usd any, by, model, 
 		return nil, err
 	}
 	if err := a.Store.Append(id, store.Claude, pyjson.Obj("at", stamped, "event", "handed", "to", workerAgent,
-		"by", orNil(by), "usd", pynum.Round(dollars, 2))); err != nil {
+		"by", pyjson.TextOrNull(by), "usd", pynum.Round(dollars, 2))); err != nil {
 		return nil, err
 	}
 	err = a.askedNow(id, asking{request: request, prompt: prompt, by: "task", model: model, effort: effort})

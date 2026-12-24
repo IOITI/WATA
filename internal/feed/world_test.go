@@ -24,6 +24,7 @@ import (
 
 	"github.com/IOITI/wata/internal/bars"
 	"github.com/IOITI/wata/internal/capital"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -138,7 +139,7 @@ func (w *world) asked(ctx context.Context, whom, what string, said ...any) error
 	if i := slices.IndexFunc(w.Faults, func(f failure) bool { return f.Whom == whom && in(f.From, f.Until, now) }); i >= 0 {
 		wrong = w.Faults[i]
 	}
-	if !sleep(ctx, takes[what]*time.Microsecond+time.Duration(float64(wrong.Takes)*1e9)) {
+	if pause.For(ctx, takes[what]*time.Microsecond+time.Duration(float64(wrong.Takes)*1e9)) != nil {
 		return ctx.Err()
 	}
 	return wrong.error()

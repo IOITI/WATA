@@ -41,6 +41,22 @@ func OrNull[T any](value *T) any {
 	return *value
 }
 
+// TextOrNull is a text, null when it is empty: how what may be left unsaid is written.
+func TextOrNull(text string) any {
+	if text == "" {
+		return nil
+	}
+	return text
+}
+
+// ObjectOrNull is an object as another one holds it, null when there is none: a nil *Object held as any is no nil.
+func ObjectOrNull(object *Object) any {
+	if object == nil {
+		return nil
+	}
+	return object
+}
+
 func (o *Object) find(key string) int {
 	if o == nil {
 		return -1

@@ -165,13 +165,6 @@ func (c *Cleanups) busy() string {
 	return ""
 }
 
-func orNil(object *pyjson.Object) any {
-	if object == nil {
-		return nil
-	}
-	return object
-}
-
 func said(text string) any {
 	if text == "" {
 		return nil
@@ -231,7 +224,7 @@ func (c *Cleanups) serverOffer(latest *pyjson.Object) *pyjson.Object {
 	return pyjson.Obj(
 		"id", server, "bytes", bytes, "up_to", true, "releases", releases, "kept", releasesHeld, "build_cache", buildCache,
 		"available", whyNot == "" && c.Releases.CleanupWaiting(status) == nil, "why_not", said(whyNot),
-		"waiting", orNil(waiting), "last", status.Get("cleanup"),
+		"waiting", pyjson.ObjectOrNull(waiting), "last", status.Get("cleanup"),
 	)
 }
 

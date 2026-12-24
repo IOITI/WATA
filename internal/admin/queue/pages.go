@@ -99,13 +99,6 @@ func listOf[T any](values []T) []any {
 	return list
 }
 
-func orNil(value *string) any {
-	if value == nil {
-		return nil
-	}
-	return *value
-}
-
 func (p *Pages) add(_ *http.Request, in *added) (any, error) {
 	queue, err := p.queue()
 	if err != nil {
@@ -117,7 +110,7 @@ func (p *Pages) add(_ *http.Request, in *added) (any, error) {
 		source = *body.Source
 	}
 	fields := pyjson.Obj("title", body.Title, "hypothesis", body.Hypothesis, "family", body.Family,
-		"rationale", orNil(body.Rationale), "criteria", listOf(body.Criteria), "motivated_by", listOf(body.MotivatedBy))
+		"rationale", pyjson.OrNull(body.Rationale), "criteria", listOf(body.Criteria), "motivated_by", listOf(body.MotivatedBy))
 	revision, item, err := queue.Add(fields, Filed{By: Operator, Source: source, Today: p.today(), Revision: body.Revision})
 	if err != nil {
 		return nil, err

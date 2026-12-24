@@ -57,7 +57,7 @@ func (p *Pages) set(r *http.Request, in *struct {
 		return nil, err
 	}
 	p.record(r, "credential set", change)
-	return pyjson.Obj("name", in.Name, "fingerprint", orNull(change.Fingerprint), "services", change.Services), nil
+	return pyjson.Obj("name", in.Name, "fingerprint", pyjson.TextOrNull(change.Fingerprint), "services", change.Services), nil
 }
 
 func (p *Pages) rotate(r *http.Request, in *named) (any, error) {
@@ -67,7 +67,7 @@ func (p *Pages) rotate(r *http.Request, in *named) (any, error) {
 	}
 	p.record(r, "token rotated", change)
 	return pyjson.Obj(
-		"name", in.Name, "fingerprint", orNull(change.Fingerprint), "services", change.Services, "previous_accepted_seconds", change.Kept,
+		"name", in.Name, "fingerprint", pyjson.TextOrNull(change.Fingerprint), "services", change.Services, "previous_accepted_seconds", change.Kept,
 	), nil
 }
 

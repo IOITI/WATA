@@ -119,7 +119,7 @@ func (d *Debrief) write(ctx context.Context, day pytime.Date, now time.Time) (*p
 	}
 	conversation, err := d.Agent.Create(ctx, Ask{
 		Subject: pyjson.Obj("kind", "day", "id", day.String()), Prompt: d.Prompt, By: "debrief",
-		Model: orNil(d.Settings.Debrief.Model), Effort: orNil(d.Settings.Debrief.Effort),
+		Model: pyjson.TextOrNull(d.Settings.Debrief.Model), Effort: pyjson.TextOrNull(d.Settings.Debrief.Effort),
 		Debrief: pyjson.Obj("day", day.String(), "max_usd", d.Settings.Debrief.Dollars),
 	})
 	if refuse.Is(err, refuse.NotPossible) {
@@ -130,11 +130,4 @@ func (d *Debrief) write(ctx context.Context, day pytime.Date, now time.Time) (*p
 		return nil, err
 	}
 	return pyjson.Obj("at", stamp(now), "conversation", conversation, "said", false), nil
-}
-
-func orNil(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/broker/brokertest"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -79,7 +80,7 @@ func (f *floor) now() int64 { return time.Since(f.Begun).Round(time.Millisecond)
 
 // until waits for a moment of the play, and says whether ctx still goes on.
 func (f *floor) until(ctx context.Context, at int64) bool {
-	return pause(ctx, time.Until(f.Begun.Add(milli(at))))
+	return pause.For(ctx, time.Until(f.Begun.Add(milli(at)))) == nil
 }
 
 // during says whether now is between the two moments of a list.
@@ -203,7 +204,7 @@ func (f *floor) table(ctx context.Context, name string) error {
 		if fault[3] == nil {
 			return errors.New("no " + name)
 		}
-		if pause(ctx, milli(whole(fault[3]))) {
+		if pause.For(ctx, milli(whole(fault[3]))) == nil {
 			return nil
 		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
@@ -369,7 +370,7 @@ func (f *floor) ReplaceLiveValues(ctx context.Context, values []postgres.LiveVal
 
 func (f *floor) Say(ctx context.Context, text string) error {
 	f.Note("said", text)
-	if long := whole(f.Play.Get("says")); long > 0 && !pause(ctx, milli(long)) {
+	if long := whole(f.Play.Get("says")); long > 0 && pause.For(ctx, milli(long)) != nil {
 		return ctx.Err()
 	}
 	return nil
@@ -421,7 +422,7 @@ func atWork(t *testing.T, f *floor, folder string) any {
 	after(4, func() { m.every(working, watchEvery, "Watching the position stream failed", m.watchStream) })
 	after(5, func() { m.publishValues(working, m.settings.pace.values) })
 	after(6, func() {
-		for goesOn := true; goesOn; goesOn = pause(working, 15*time.Second) {
+		for goesOn := true; goesOn; goesOn = pause.For(working, 15*time.Second) == nil {
 			f.Note("figures", m.figures())
 		}
 	})

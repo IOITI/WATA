@@ -92,18 +92,16 @@ type Plateau struct {
 	BestHeldOut, RobustHeldOut *float64
 }
 
-func orNil(value *float64) any { return pyjson.OrNull(value) }
-
 // Object is the plateau as a sweep's part says it.
 func (p *Plateau) Object() *pyjson.Object {
 	scores := make([]any, len(p.Scores))
 	for i, score := range p.Scores {
-		scores[i] = orNil(score)
+		scores[i] = pyjson.OrNull(score)
 	}
 	return pyjson.Obj("scores", scores, "best", p.Best, "robust", p.Robust, "best_values", p.BestValues,
 		"robust_values", p.RobustVals, "best_total", p.BestTotal, "robust_total", p.RobustTotal,
-		"best_neighbours_median", orNil(p.BestNeighboursMedian), "grid_median", p.GridMedian, "knife_edge", p.KnifeEdge,
-		"best_held_out", orNil(p.BestHeldOut), "robust_held_out", orNil(p.RobustHeldOut))
+		"best_neighbours_median", pyjson.OrNull(p.BestNeighboursMedian), "grid_median", p.GridMedian, "knife_edge", p.KnifeEdge,
+		"best_held_out", pyjson.OrNull(p.BestHeldOut), "robust_held_out", pyjson.OrNull(p.RobustHeldOut))
 }
 
 // PlateauOfGrid reads a sweep's grid as the list gives it; nil for a grid without tuning totals or a numeric axis.

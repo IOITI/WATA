@@ -95,23 +95,18 @@ type Author struct {
 }
 
 // Operator is the operator, from an address.
-func Operator(address string) Author { return Author{who: ByOperator, address: orNull(address)} }
+func Operator(address string) Author {
+	return Author{who: ByOperator, address: pyjson.TextOrNull(address)}
+}
 
 // Agent is the agent in one of its conversations, at one of its requests when it is known.
 func Agent(conversation string, request *int) Author {
-	return Author{who: ByAgent, conversation: orNull(conversation), request: pyjson.OrNull(request)}
+	return Author{who: ByAgent, conversation: pyjson.TextOrNull(conversation), request: pyjson.OrNull(request)}
 }
 
 // Claude is Claude outside WATA, by the name of the token it called with.
 func Claude(via string) Author {
 	return Author{who: ByClaude, via: pytext.Head(cmp.Or(via, ByClaude), readerChars)}
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 func (a Author) said(line *pyjson.Object) {

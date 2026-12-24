@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"unicode/utf8"
 
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -305,7 +306,7 @@ func locked(ctx context.Context, path string, do func() error) error {
 		case !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR):
 			return err
 		}
-		if err := sleep(ctx); err != nil {
+		if err := pause.For(ctx, lookAgain); err != nil {
 			return err
 		}
 	}

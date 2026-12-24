@@ -44,8 +44,8 @@ type move struct {
 }
 
 func (m *move) object() *pyjson.Object {
-	said := pyjson.Obj("container", m.container, "role", m.role, "before", orNull(m.before), "after", m.after,
-		"state", string(m.state), "detail", orNull(m.detail), "started_at", nil)
+	said := pyjson.Obj("container", m.container, "role", m.role, "before", pyjson.TextOrNull(m.before), "after", m.after,
+		"state", string(m.state), "detail", pyjson.TextOrNull(m.detail), "started_at", nil)
 	if !m.started.IsZero() {
 		said.Set("started_at", pytime.ISO(m.started))
 	}
@@ -56,13 +56,6 @@ func (m *move) object() *pyjson.Object {
 		said.Set("backtests_before", m.backtestsFrom).Set("backtests_after", m.backtestsTo)
 	}
 	return said
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 func objects(moves []*move) []*pyjson.Object {
@@ -77,7 +70,7 @@ func objects(moves []*move) []*pyjson.Object {
 func (m *move) String() string {
 	switch {
 	case m.to != "" && m.before != m.after:
-		return fmt.Sprintf("%s → %s (%s → %s)", m.from, m.to, pytext.Str(orNull(m.before)), m.after)
+		return fmt.Sprintf("%s → %s (%s → %s)", m.from, m.to, pytext.Str(pyjson.TextOrNull(m.before)), m.after)
 	case m.to != "":
 		return fmt.Sprintf("%s → %s on %s", m.from, m.to, m.after)
 	case m.backtestsTo != "":
@@ -126,7 +119,7 @@ func utcNow() string { return pytime.ISOSeconds(time.Now().UTC()) }
 // one cut short.
 func (h *host) move(ctx context.Context, moves []*move, e errand) (*pyjson.Object, error) {
 	record := pyjson.Obj("id", newID(), "kind", e.kind, "by", e.by, "force", e.force, "version", e.version,
-		"request", orNull(e.request), "started_at", utcNow(), "steps", objects(moves), "done", false)
+		"request", pyjson.TextOrNull(e.request), "started_at", utcNow(), "steps", objects(moves), "done", false)
 	tell := func() error {
 		record.Set("steps", objects(moves))
 		return h.tell(ctx, news{applying: record})

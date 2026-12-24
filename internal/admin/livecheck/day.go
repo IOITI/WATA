@@ -492,13 +492,6 @@ func (n *Near) object() any {
 	return pyjson.Obj("key", n.Key, "seconds", n.Seconds)
 }
 
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // FiguresObject is each present track's figures of the day.
 func (d *Day) FiguresObject() *pyjson.Object {
 	o := &pyjson.Object{}
@@ -538,11 +531,11 @@ func (d *Day) Object() *pyjson.Object {
 	signals := make([]*pyjson.Object, len(d.Signals))
 	for i, s := range d.Signals {
 		o := pyjson.Obj("key", s.Key, "at", pyjson.OrNull(s.At), "closed_at", pyjson.OrNull(s.ClosedAt),
-			"action", orNull(s.Action), "title", s.Title, "near", s.Near.object())
+			"action", pyjson.TextOrNull(s.Action), "title", s.Title, "near", s.Near.object())
 		for _, name := range d.Present {
 			o.Set(name, s.Tracks[name].said())
 		}
-		signals[i] = o.Set("why_not_raised", orNull(s.WhyNotRaised))
+		signals[i] = o.Set("why_not_raised", pyjson.TextOrNull(s.WhyNotRaised))
 	}
 	traded := make([]*pyjson.Object, len(d.Trades))
 	for i, t := range d.Trades {

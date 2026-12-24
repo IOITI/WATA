@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -245,7 +246,7 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 		// By the clock on the wall, the one the quotes are stamped with: a timer that fires early, or a clock set back,
 		// leaves them to this turn and not to the next one, ten seconds later.
 		for wait := time.Until(ends); wait > 0; wait = time.Until(ends) {
-			if !sleep(ctx, wait) {
+			if pause.For(ctx, wait) != nil {
 				return
 			}
 		}
@@ -261,18 +262,6 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 				return
 			}
 		}
-	}
-}
-
-// sleep waits so long, unless ctx ends before: it says whether it did not.
-func sleep(ctx context.Context, long time.Duration) bool {
-	timer := time.NewTimer(long)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return ctx.Err() == nil
 	}
 }
 

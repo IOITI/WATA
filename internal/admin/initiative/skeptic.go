@@ -98,7 +98,7 @@ func (s *Skeptic) CatchUp(ctx context.Context) (string, error) {
 		}
 		conversation, err := s.Agent.Create(ctx, Ask{
 			Subject: pyjson.Obj("kind", "run", "id", experiment.Candidate), Prompt: s.Prompt(experiment.Object()), By: "skeptic",
-			Model: orNil(s.Settings.Skeptic.Model), Effort: orNil(s.Settings.Skeptic.Effort),
+			Model: pyjson.TextOrNull(s.Settings.Skeptic.Model), Effort: pyjson.TextOrNull(s.Settings.Skeptic.Effort),
 			Job: pyjson.Obj("kind", "skeptic", "experiment", experiment.ID, "read_only", true, "backtests", 0,
 				"max_usd", s.Settings.Skeptic.Dollars, "title", pytext.Head("Skeptic's review of "+title, maxTitle)),
 		})

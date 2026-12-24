@@ -205,13 +205,3 @@ func (all positions) but(dropped func(id string) bool) positions {
 
 // now is the moment of a decision, in seconds since 1970.
 func now() float64 { return pytime.Timestamp(time.Now()) }
-
-// pause waits, and says whether ctx still goes on.
-func pause(ctx context.Context, long time.Duration) bool {
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(long):
-		return true
-	}
-}

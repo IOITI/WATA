@@ -176,9 +176,9 @@ func scriptOf(meta *pyjson.Object) Script {
 // Object is the script as the admin's answers have it, its source left to who gives one.
 func (s Script) Object() *pyjson.Object {
 	return pyjson.Obj("id", s.ID, "name", s.Name, "kind", string(s.Kind), "description", s.Description,
-		"pine_version", s.PineVersion, "library_name", orNull(s.LibraryName), "imports", objects(s.Imports),
+		"pine_version", s.PineVersion, "library_name", pyjson.TextOrNull(s.LibraryName), "imports", objects(s.Imports),
 		"version", s.Version, "versions", objects(s.Versions), "created_at", s.CreatedAt, "updated_at", s.UpdatedAt,
-		"made_by", orNull(s.MadeBy))
+		"made_by", pyjson.TextOrNull(s.MadeBy))
 }
 
 // version is one of those the script has.

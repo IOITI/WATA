@@ -126,7 +126,7 @@ func (e *engine) ruleStates(now time.Time) []postgres.RuleState {
 	for _, run := range e.runs {
 		var whole, wholeSince, wholeFor any
 		if run.loaded {
-			whole, wholeFor = orNull(run.whole), orNull(run.wholeFor)
+			whole, wholeFor = pyjson.TextOrNull(run.whole), pyjson.TextOrNull(run.wholeFor)
 			if !run.wholeSince.IsZero() {
 				wholeSince = pytime.ISO(run.wholeSince)
 			}

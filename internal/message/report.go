@@ -345,7 +345,7 @@ func (r *Report) Object() *pyjson.Object {
 		"report_date", r.day.String(),
 		"streak", pyjson.Obj("current_streak", r.streak.now, "best_streak", r.streak.longest, "last_win_date", lastWin),
 		"daily_summary", r.today.object(),
-		"current_balance", orNull(r.balance),
+		"current_balance", pyjson.OrNull(r.balance),
 		"by_direction", pyjson.Obj("long", r.longs.object(), "short", r.short.object()),
 		"cumulative", lately,
 		"last_7_days", days,

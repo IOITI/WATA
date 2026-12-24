@@ -45,7 +45,7 @@ func (i Import) Object() *pyjson.Object {
 
 // set writes the facts of a source in the script.json of its script.
 func (f Facts) set(meta *pyjson.Object) {
-	meta.Set("kind", string(f.Kind)).Set("pine_version", f.PineVersion).Set("library_name", orNull(f.LibraryName))
+	meta.Set("kind", string(f.Kind)).Set("pine_version", f.PineVersion).Set("library_name", pyjson.TextOrNull(f.LibraryName))
 	meta.Set("imports", objects(f.Imports))
 }
 

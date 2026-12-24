@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -324,7 +325,7 @@ func (p *Plans) restart(ctx context.Context, plan *plan, one *step) (goesOn bool
 // runsAgain waits for the container to have a new start, and gives it; the zero moment when it has none in time.
 func (p *Plans) runsAgain(ctx context.Context, service string, before, requested any) (time.Time, error) {
 	for until := time.Now().Add(runsWithin); time.Now().Before(until); {
-		if err := pause(ctx); err != nil {
+		if err := pause.For(ctx, lookEvery); err != nil {
 			return time.Time{}, err
 		}
 		now, err := p.container(ctx, service)
@@ -354,18 +355,9 @@ func (p *Plans) works(ctx context.Context, service string, started time.Time, be
 		if is {
 			return true, said, nil
 		}
-		if err := pause(ctx); err != nil {
+		if err := pause.For(ctx, lookEvery); err != nil {
 			return false, said, err
 		}
 	}
 	return false, said, nil
-}
-
-func pause(ctx context.Context) error {
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(lookEvery):
-		return nil
-	}
 }

@@ -21,17 +21,6 @@ import (
 // lookAgain is how long is left between two looks at a lock another holds.
 const lookAgain = 100 * time.Millisecond
 
-func sleep(ctx context.Context) error {
-	timer := time.NewTimer(lookAgain)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
-}
-
 // exportSaxo writes the tokens of the row back to their file, encrypted as before with the secret of the app they were
 // obtained with: for going back to a version that read it, run in a container that reads them.
 func exportSaxo(ctx context.Context, out, wrong io.Writer) error {

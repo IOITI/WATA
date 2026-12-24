@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/reference"
@@ -100,7 +101,7 @@ func (s *scripted) answer(ctx context.Context, what string, query *pyjson.Object
 		return nil, fmt.Errorf("asked for %s", what)
 	}
 	turn = min(turn, len(answers)-1)
-	if err := sleep(ctx, time.Duration(answers[turn].Takes)*time.Millisecond); err != nil {
+	if err := pause.For(ctx, time.Duration(answers[turn].Takes)*time.Millisecond); err != nil {
 		return nil, err
 	}
 	if answers[turn].Name != "" {

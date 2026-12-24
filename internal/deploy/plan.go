@@ -120,7 +120,7 @@ func (r *Reasons) Object() *pyjson.Object {
 	if r.Libraries != nil {
 		libraries := make([]*pyjson.Object, len(r.Libraries))
 		for i, library := range r.Libraries {
-			libraries[i] = pyjson.Obj("name", library.Name, "from", orNull(library.From), "to", orNull(library.To))
+			libraries[i] = pyjson.Obj("name", library.Name, "from", pyjson.TextOrNull(library.From), "to", pyjson.TextOrNull(library.To))
 		}
 		said.Set("libraries", libraries)
 	}
@@ -250,7 +250,7 @@ func (s *Step) Object() *pyjson.Object {
 	}
 	return pyjson.Obj(
 		"container", s.Container, "role", s.Role, "kind", string(s.Change), "when", string(s.When),
-		"version", orNull(s.Version), "target", orNull(s.Target), "reasons", s.Reasons.Object(), "held", orNull(s.Held),
+		"version", pyjson.TextOrNull(s.Version), "target", pyjson.TextOrNull(s.Target), "reasons", s.Reasons.Object(), "held", pyjson.TextOrNull(s.Held),
 		"group", group, "held_with", s.HeldWith, "ahead_of", s.AheadOf,
 	)
 }

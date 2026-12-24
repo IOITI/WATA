@@ -8,6 +8,7 @@ import (
 
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/broker"
+	"github.com/IOITI/wata/internal/pause"
 )
 
 const (
@@ -26,7 +27,7 @@ const (
 func (m *monitor) ping(ctx context.Context, address string, report func(ok bool, detail string)) {
 	client := ask.New(pingWithin, pingKeep)
 	defer client.Close()
-	for pause(ctx, pingEvery) {
+	for pause.For(ctx, pingEvery) == nil {
 		if !m.hears() {
 			continue
 		}

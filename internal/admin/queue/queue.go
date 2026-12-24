@@ -291,13 +291,6 @@ type Filed struct {
 	Revision                 *string // the one the page read, when it gives one
 }
 
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // Add files a hypothesis, last of the operator's when it is theirs; the agent's and Claude's are held to the caps they
 // share. Filed again by the same conversation, it is the one already there. It gives the revision and the hypothesis.
 func (q *Queue) Add(fields *pyjson.Object, filed Filed) (string, *pyjson.Object, error) {
@@ -349,7 +342,7 @@ func (q *Queue) Add(fields *pyjson.Object, filed Filed) (string, *pyjson.Object,
 		if filed.Source != "" {
 			source = pytext.Head(filed.Source, maxSource)
 		}
-		item.Set("by", filed.By).Set("conversation_from", orNull(filed.Conversation)).Set("source", source).
+		item.Set("by", filed.By).Set("conversation_from", pyjson.TextOrNull(filed.Conversation)).Set("source", source).
 			Set("state", Waiting).Set("order", order).Set("created_at", q.stamp(0)).Set("updated_at", nil).
 			Set("taken_at", nil).Set("conversation", nil).Set("experiment", nil).Set("conclusion", nil)
 		return append(items, item), item, nil
@@ -441,7 +434,7 @@ func (q *Queue) Take(id, conversation string) (*pyjson.Object, error) {
 		if item.Get("state") != Waiting {
 			return nil, nil, refuse.NotPossiblef("This hypothesis is not waiting any more")
 		}
-		q.take(item, orNull(conversation))
+		q.take(item, pyjson.TextOrNull(conversation))
 		return items, item, nil
 	})
 	return item, err
@@ -504,8 +497,8 @@ func (q *Queue) Settle(conversation string, settled Settled) (*pyjson.Object, er
 				continue
 			}
 			if settled.Done {
-				item.Set("state", Done).Set("experiment", orNull(settled.Experiment)).
-					Set("conclusion", orNull(pytext.Head(settled.Conclusion, maxText)))
+				item.Set("state", Done).Set("experiment", pyjson.TextOrNull(settled.Experiment)).
+					Set("conclusion", pyjson.TextOrNull(pytext.Head(settled.Conclusion, maxText)))
 			} else {
 				item.Set("state", Waiting).Set("conversation", nil)
 			}

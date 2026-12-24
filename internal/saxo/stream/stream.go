@@ -19,6 +19,7 @@ import (
 
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -146,7 +147,7 @@ func (s *Stream) Run(ctx context.Context) {
 			return
 		}
 		s.log.Info("Reconnecting in " + pynum.Fixed(wait.Seconds(), 1) + "s …")
-		if sleep(ctx, wait) != nil {
+		if pause.For(ctx, wait) != nil {
 			return
 		}
 		wait = min(2*wait, s.RetryAtMost)
@@ -400,7 +401,7 @@ func (s *Stream) token(ctx context.Context) (string, error) {
 // authorise gives Saxo the login's token now and then, for as long as its connection is the stream's: Saxo ends a stream
 // whose token has lapsed, twenty minutes after it was given.
 func (s *Stream) authorise(ctx context.Context) {
-	for sleep(ctx, s.AuthoriseEvery) == nil && !s.isLeaving() {
+	for pause.For(ctx, s.AuthoriseEvery) == nil && !s.isLeaving() {
 		err := fault.Try(func() error {
 			token, err := s.token(ctx)
 			if err != nil {
@@ -485,14 +486,3 @@ func (t turn) take(ctx context.Context) error {
 }
 
 func (t turn) give() { <-t }
-
-func sleep(ctx context.Context, d time.Duration) error {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}

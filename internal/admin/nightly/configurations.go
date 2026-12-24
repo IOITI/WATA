@@ -347,7 +347,7 @@ func (b *Backtests) describe(one *group, entry *pyjson.Object, now evening, rest
 		}
 	}
 	return pyjson.Obj(
-		"id", one.id, "strategy", orNull(b.Runs.StrategyOf(shown.id())),
+		"id", one.id, "strategy", pyjson.TextOrNull(b.Runs.StrategyOf(shown.id())),
 		"name", one.name(entry), "named", entry.Text("name") != "",
 		"kind", shown.Get("kind"), "indice", shown.Get("indice"), "turbos", shown.Get("turbos"),
 		"source", shown.Get("source"), "chart", shown.Get("chart"),
@@ -356,7 +356,7 @@ func (b *Backtests) describe(one *group, entry *pyjson.Object, now evening, rest
 		// Who made its runs, whether the operator made one, and for which experiments.
 		"made_by", sorted(makers), "mine", mine, "experiments", sorted(experiments),
 		"removable", removable, "updated_at", one.runs[0].status().Get("created_at"),
-		"nightly", orNothingIn(b.nightlyOf(one, entry, now)), "why_no_nightly", orNull(one.whyNoNightly()), "distinct", []any{},
+		"nightly", orNothingIn(b.nightlyOf(one, entry, now)), "why_no_nightly", pyjson.TextOrNull(one.whyNoNightly()), "distinct", []any{},
 	)
 }
 
@@ -370,7 +370,7 @@ func (b *Backtests) line(run *listed, rests rests) *pyjson.Object {
 		"total_percent", headline.Get("total_percent"), "trades", headline.Get("trades"),
 		"days", headline.Get("days_tested"), "beaten", headline.Get("beaten"), "profit_loss", headline.Get("profit_loss"),
 		"nightly", pyjson.Truthy(run.Get("nightly")), "kept", rests.on(run),
-		"derived", orNull(run.derived()), "of", orNull(configurations.BaseOf(run.Object)),
+		"derived", pyjson.TextOrNull(run.derived()), "of", pyjson.TextOrNull(configurations.BaseOf(run.Object)),
 		"remade_by", run.Get("remade_by"), "remade_from", run.Get("remade_from"),
 		"stale", run.Get("stale"), "favourite", pyjson.Truthy(run.Get("favourite")), "made_by", run.Get("made_by"),
 		"experiment", run.Get("experiment"), "tags", append([]any{}, run.List("tags")...),
@@ -398,7 +398,7 @@ func (b *Backtests) nightlyOf(one *group, entry *pyjson.Object, now evening) *py
 			why = status.Get("error")
 		}
 		last = pyjson.Obj("day", asked.Get("day"), "run", asked.Get("run"), "asked_at", asked.Get("asked_at"),
-			"state", orNull(string(state)), "error", why, "seconds", secondsOf(status), "by_hand", pyjson.Truthy(asked.Get("by_hand")))
+			"state", pyjson.TextOrNull(string(state)), "error", why, "seconds", secondsOf(status), "by_hand", pyjson.Truthy(asked.Get("by_hand")))
 	}
 	upToDate := one.cover(configurations.NightlyWindow(begins, now.day, most))
 
@@ -577,13 +577,6 @@ func (b *Backtests) switched(before *pyjson.Object, set *Switch, template *liste
 func sorted(texts []string) []string {
 	slices.Sort(texts)
 	return append([]string{}, slices.Compact(texts)...)
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 func orNothing(run *listed) any {

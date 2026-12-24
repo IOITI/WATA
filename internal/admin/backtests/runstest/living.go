@@ -109,7 +109,7 @@ func (l *Living) born() {
 			if why := l.told.Kinds["fails"]; why != nil {
 				return nil, errors.New(*why)
 			}
-			return pyjson.Obj("thresholds", orNull(digest), "first", first.String(), "last", last.String()), nil
+			return pyjson.Obj("thresholds", pyjson.TextOrNull(digest), "first", first.String(), "last", last.String()), nil
 		}, func() string { return digest })
 	}
 	if l.told.Evening {

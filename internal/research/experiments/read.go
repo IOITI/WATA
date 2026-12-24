@@ -57,15 +57,7 @@ func (e *Experiment) Object() *pyjson.Object {
 		"motivated_by", e.MotivatedBy, "criteria", e.Criteria, "opened_at", e.OpenedAt,
 		"runs", runs, "elsewhere", elsewhere, "trials", e.Trials, "verdict", verdict, "notes", e.Notes,
 		"concluded_at", e.ConcludedAt, "candidate", e.Candidate, "checks", e.Checks,
-		"forward", orNull(e.Forward), "review", orNull(e.Review))
-}
-
-// orNull keeps a nil object from being written as anything but null.
-func orNull(object *pyjson.Object) any {
-	if object == nil {
-		return nil
-	}
-	return object
+		"forward", pyjson.ObjectOrNull(e.Forward), "review", pyjson.ObjectOrNull(e.Review))
 }
 
 // reader takes the values an event must hold, and remembers the first that is missing.

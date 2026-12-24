@@ -99,13 +99,6 @@ func count(of *pyjson.Object, key string) int {
 // Text is what is given as Python writes it.
 func Text(value any) string { return string(pyjson.MustMarshal(value, pyjson.Style{})) }
 
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // several is what became of runs that something was asked of together.
 func several(name string, made []string, left []backtests.Left, err error) (any, error) {
 	kept := []any{}
@@ -203,14 +196,14 @@ var ofTheRuns = map[string]do{
 	},
 	"report_since": func(l *Living, given *pyjson.Object) (any, error) {
 		since, nothingTo := l.ReportSince(given.Text("owner"))
-		return []any{orNull(since), orNull(nothingTo)}, nil
+		return []any{pyjson.TextOrNull(since), pyjson.TextOrNull(nothingTo)}, nil
 	},
 	"newest_report": func(l *Living, given *pyjson.Object) (any, error) {
 		newest, is := l.NewestReport(given.Text("owner"))
 		if !is {
 			return nil, nil
 		}
-		return pyjson.Obj("run_id", newest.Run, "from", orNull(newest.From), "to", orNull(newest.To), "state", string(newest.State)), nil
+		return pyjson.Obj("run_id", newest.Run, "from", pyjson.TextOrNull(newest.From), "to", pyjson.TextOrNull(newest.To), "state", string(newest.State)), nil
 	},
 	"settle_reports": func(l *Living, _ *pyjson.Object) (any, error) { return l.SettleReports() },
 	"set_reference":  func(l *Living, given *pyjson.Object) (any, error) { return l.SetReference(given.Text("run")) },
@@ -314,10 +307,10 @@ var ofTheRuns = map[string]do{
 			return nil, err
 		}
 		version, err := l.MadeWith(run)
-		return []any{orNull(l.ConfigurationOf(run)), l.StrategyOf(run), orNull(version), request.In("source").In("from_rule").Get("id")}, err
+		return []any{pyjson.TextOrNull(l.ConfigurationOf(run)), l.StrategyOf(run), pyjson.TextOrNull(version), request.In("source").In("from_rule").Get("id")}, err
 	},
 	"twins": func(l *Living, given *pyjson.Object) (any, error) {
-		return []any{orNull(l.TwinUnderWay(given.Text("run"))), orNull(l.TwinOf(given.Text("run")))}, nil
+		return []any{pyjson.TextOrNull(l.TwinUnderWay(given.Text("run"))), pyjson.TextOrNull(l.TwinOf(given.Text("run")))}, nil
 	},
 	"decomposition": func(l *Living, given *pyjson.Object) (any, error) { return l.Decomposition(given.Text("run")) },
 	"offered":       func(l *Living, given *pyjson.Object) (any, error) { return l.Offered(number(given, "balance")) },

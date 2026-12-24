@@ -109,7 +109,7 @@ func (m *checkMark) figure() *pyjson.Object {
 	figure := pyjson.Obj(
 		"rule_id", m.rule, "mode", m.mode, "runner", m.runner, "ms", milliseconds(since(m.started, m.ended)),
 		"pinets_ms", nil, "bars", nil, "compared", 0, "same", nil, "differences", []string(nil), "outcome", m.outcome,
-		"detail", orNull(m.detail),
+		"detail", pyjson.TextOrNull(m.detail),
 	)
 	if m.said != nil {
 		differences := make([]string, min(3, len(m.said.Differences)))
@@ -208,13 +208,6 @@ func (m memory) in(row *postgres.EngineTick) {
 }
 
 func inMB(bytes int64) float64 { return pynum.Round(float64(bytes)/(1<<20), 1) }
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
 
 // modeOf is how a rule is said to run in what is measured and journaled: live, or shadow.
 func modeOf(rule *pine.Program) string {

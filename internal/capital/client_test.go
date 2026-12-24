@@ -25,6 +25,7 @@ import (
 
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/bars"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -104,7 +105,7 @@ func (c *conversation) RoundTrip(r *http.Request) (*http.Response, error) {
 		<-r.Context().Done()
 		return nil, r.Context().Err()
 	}
-	if err := sleep(r.Context(), time.Duration(next.Takes)*time.Microsecond); err != nil {
+	if err := pause.For(r.Context(), time.Duration(next.Takes)*time.Microsecond); err != nil {
 		return nil, err
 	}
 	if next.Fails != "" {

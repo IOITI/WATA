@@ -13,11 +13,11 @@ import (
 	"log/slog"
 	"strings"
 	"sync/atomic"
-	"time"
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/saxo"
@@ -60,7 +60,7 @@ func (t *trader) run(ctx context.Context, signals source, in *inbox) {
 			}
 			t.log.Error("Error polling for latest signals: " + fault.Told(err))
 			t.watch.polled(ctx, err)
-			pause(ctx, signals.pace())
+			_ = pause.For(ctx, signals.pace())
 			continue
 		}
 		t.watch.polled(ctx, nil)
@@ -75,18 +75,8 @@ func (t *trader) run(ctx context.Context, signals source, in *inbox) {
 			t.inHand.Store(false)
 		}
 		if !held {
-			pause(ctx, signals.pace())
+			_ = pause.For(ctx, signals.pace())
 		}
-	}
-}
-
-// pause waits so long, unless ctx ends before.
-func pause(ctx context.Context, long time.Duration) {
-	timer := time.NewTimer(long)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-	case <-ctx.Done():
 	}
 }
 

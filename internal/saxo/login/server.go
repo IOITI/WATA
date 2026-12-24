@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/saxo"
@@ -77,7 +78,7 @@ func (s *server) renew(ctx context.Context, token string, refused func(why strin
 		if attempt == len(renewalPauses) {
 			return nil, nil
 		}
-		if err := sleep(ctx, renewalPauses[attempt]); err != nil {
+		if err := pause.For(ctx, renewalPauses[attempt]); err != nil {
 			return nil, err
 		}
 	}

@@ -109,21 +109,14 @@ type Note struct {
 	Label, Text        string
 }
 
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // Add keeps a note: said at a next look once its request or task ended, a line at the next one.
 func (t *Teller) Add(note Note) (*pyjson.Object, error) {
 	if !slices.Contains(kinds, note.Kind) || (note.Kind == Line) != (note.Conversation == "") {
-		return nil, fmt.Errorf("No kind of note %s for %s", pytext.Repr(note.Kind), pytext.ReprOf(orNull(note.Conversation))) //nolint:staticcheck // Python's words
+		return nil, fmt.Errorf("No kind of note %s for %s", pytext.Repr(note.Kind), pytext.ReprOf(pyjson.TextOrNull(note.Conversation))) //nolint:staticcheck // Python's words
 	}
-	conversation, request := orNull(note.Conversation), pyjson.OrNull(note.Request)
+	conversation, request := pyjson.TextOrNull(note.Conversation), pyjson.OrNull(note.Request)
 	kept := pyjson.Obj("id", t.id(), "conversation", conversation, "kind", note.Kind, "request", request,
-		"label", orNull(note.Label), "at", t.now().UTC().Format(pytime.Zulu))
+		"label", pyjson.TextOrNull(note.Label), "at", t.now().UTC().Format(pytime.Zulu))
 	if note.Kind == Line {
 		kept.Set("text", note.Text)
 	}

@@ -116,7 +116,7 @@ func (b *Briefing) CatchUp(ctx context.Context) (*pyjson.Object, error) {
 	} else {
 		conversation, err := b.Agent.Create(ctx, Ask{
 			Subject: pyjson.Obj("kind", "briefing", "id", day.String()), Prompt: b.Prompt, By: "briefing",
-			Model: orNil(b.Settings.Briefing.Model), Effort: orNil(b.Settings.Briefing.Effort),
+			Model: pyjson.TextOrNull(b.Settings.Briefing.Model), Effort: pyjson.TextOrNull(b.Settings.Briefing.Effort),
 			Job: pyjson.Obj("kind", "briefing", "day", day.String(), "max_usd", b.Settings.Briefing.Dollars, "backtests", 0,
 				"title", "Briefing of "+day.Format("Mon 02 Jan 2006")),
 		})

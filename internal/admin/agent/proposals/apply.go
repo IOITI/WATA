@@ -35,19 +35,11 @@ func (p *Proposals) waiting(conversation, id string) (all, one *pyjson.Object, e
 	return all, one, nil
 }
 
-// orNull is a text, or null when nobody is named.
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // settled writes what became of a proposal. The lock is held.
 func (p *Proposals) settled(conversation string, all, one *pyjson.Object, status, by string, result *pyjson.Object,
 ) (*pyjson.Object, error) {
 	at := p.stamp(0)
-	one.Set("status", status).Set("settled_at", at).Set("settled_by", orNull(by))
+	one.Set("status", status).Set("settled_at", at).Set("settled_by", pyjson.TextOrNull(by))
 	var made any
 	if result != nil {
 		one.Set("result", result)

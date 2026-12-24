@@ -339,7 +339,7 @@ func (r *Runs) end(one *making, ended ending) (ending, error) {
 	if one.cancelled {
 		ended = ending{state: Cancelled}
 	}
-	changes := []any{"state", string(ended.state), "error", orNull(ended.why), "finished_at", r.stamp()}
+	changes := []any{"state", string(ended.state), "error", pyjson.TextOrNull(ended.why), "finished_at", r.stamp()}
 	if ended.failure != nil {
 		changes = append(changes, "failure", ended.failure)
 	}
@@ -469,11 +469,4 @@ func (r *Runs) pruneNowAndThen() {
 	if _, err := r.PruneAnswers(); err != nil {
 		r.Log.Warn(fmt.Sprintf("Could not prune the runner's answers kept: %v", err))
 	}
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }

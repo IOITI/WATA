@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
@@ -97,7 +98,7 @@ func (e *engine) run(ctx context.Context) {
 		now := pytime.Now()
 		if now.Sub(began) > pine.EngineTick {
 			// It took more than its ten seconds: the next one shortly, whatever the boundary.
-			pause(ctx, settled)
+			_ = pause.For(ctx, settled)
 			continue
 		}
 		e.waitForRows(ctx, now.Truncate(pine.EngineTick).Add(pine.EngineTick))
@@ -107,7 +108,7 @@ func (e *engine) run(ctx context.Context) {
 // waitForRows waits until the feed has written the ten seconds that end at a boundary, and no longer than settled after it.
 // A feed that was not writing at the last tick is not asked. What the database refuses here, the tick says.
 func (e *engine) waitForRows(ctx context.Context, boundary time.Time) {
-	if pause(ctx, time.Until(boundary.Add(askFrom))) {
+	if pause.For(ctx, time.Until(boundary.Add(askFrom))) != nil {
 		return
 	}
 	// Once and for all: a clock put back meanwhile holds no tick up.
@@ -126,7 +127,7 @@ func (e *engine) waitForRows(ctx context.Context, boundary time.Time) {
 		if !time.Now().Before(often) {
 			every = askLaterEvery
 		}
-		if pause(ctx, min(every, time.Until(latest))) {
+		if pause.For(ctx, min(every, time.Until(latest))) != nil {
 			return
 		}
 	}

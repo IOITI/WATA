@@ -67,7 +67,7 @@ func (h *host) checkConfig(ctx context.Context) ([]use, error) {
 			return nil, err
 		}
 		slices.Sort(u.containers)
-		images[i] = pyjson.Obj("image", u.image, "version", orNull(versionOf(u.image)), "runtime", u.language,
+		images[i] = pyjson.Obj("image", u.image, "version", pyjson.TextOrNull(versionOf(u.image)), "runtime", u.language,
 			"containers", u.containers, "accepted", u.accepted, "detail", u.detail)
 	}
 	return uses, h.tell(ctx, news{config: pyjson.Obj("at", utcNow(), "images", images)})
@@ -332,7 +332,7 @@ func (h *host) removePackages() {
 // names any more, and the build cache that no image holds. Never while an apply runs; never the image of a container, a pinned
 // one, nor a volume.
 func (h *host) cleanup(ctx context.Context, newest int, by, request string) (*pyjson.Object, error) {
-	record := pyjson.Obj("id", newID(), "by", by, "request", orNull(request), "started_at", utcNow(),
+	record := pyjson.Obj("id", newID(), "by", by, "request", pyjson.TextOrNull(request), "started_at", utcNow(),
 		"removed", []string{}, "images_bytes", nil, "build_cache_bytes", nil)
 	ended := h.clean(ctx, record, newest)
 	if ended != nil {

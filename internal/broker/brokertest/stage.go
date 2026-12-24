@@ -293,8 +293,8 @@ func (s *Stage) RecordOrder(_ context.Context, o postgres.Order) error {
 		"action", none(o.Direction), "buy_sell", o.Side, "order_id", o.ID, "order_amount", pyjson.OrNull(o.Amount), "order_type", o.Type,
 		"order_kind", o.Kind, "order_submit_time", s.Moment(o.SentAt), "related_order_id", []any{}, "position_id", none(o.PositionID),
 		"instrument_name", pyjson.OrNull(o.Instrument.Name), "instrument_symbol", pyjson.OrNull(o.Instrument.Symbol),
-		"instrument_uic", pyjson.OrNull(o.Instrument.UIC), "instrument_price", number(o.Price),
-		"instrument_currency", pyjson.OrNull(o.Instrument.Currency), "order_cost", number(o.Cost)))
+		"instrument_uic", pyjson.OrNull(o.Instrument.UIC), "instrument_price", pyjson.OrNull(o.Price),
+		"instrument_currency", pyjson.OrNull(o.Instrument.Currency), "order_cost", pyjson.OrNull(o.Cost)))
 	return nil
 }
 
@@ -318,8 +318,8 @@ func (s *Stage) RecordRequest(_ context.Context, r postgres.OrderRequest) error 
 		"purpose", none(r.Purpose), "position_id", none(r.PositionID), "signal_uuid", none(r.SignalUUID), "action", none(r.Direction),
 		"reason", none(r.Reason), "instrument_uic", pyjson.OrNull(r.Instrument.UIC), "asset_type", none(r.AssetType),
 		"instrument_name", pyjson.OrNull(r.Instrument.Name), "instrument_symbol", pyjson.OrNull(r.Instrument.Symbol),
-		"instrument_currency", pyjson.OrNull(r.Instrument.Currency), "buy_sell", none(r.Side), "amount", number(r.Amount), "order_type", none(r.OrderType),
-		"price_seen", number(r.PriceSeen), "outcome", r.Outcome, "order_id", none(r.OrderID), "http_status", pyjson.OrNull(r.HTTPStatus),
+		"instrument_currency", pyjson.OrNull(r.Instrument.Currency), "buy_sell", none(r.Side), "amount", pyjson.OrNull(r.Amount), "order_type", none(r.OrderType),
+		"price_seen", pyjson.OrNull(r.PriceSeen), "outcome", r.Outcome, "order_id", none(r.OrderID), "http_status", pyjson.OrNull(r.HTTPStatus),
 		"error_code", pyjson.OrNull(r.ErrorCode), "error_message", message, "request_body", pyjson.OrNull(r.Body), "response_body", pyjson.OrNull(r.Answer)))
 	return nil
 }
@@ -329,13 +329,6 @@ func none(text string) any {
 		return nil
 	}
 	return text
-}
-
-func number(value *float64) any {
-	if value == nil {
-		return nil
-	}
-	return *value
 }
 
 // lines keeps those the services write.

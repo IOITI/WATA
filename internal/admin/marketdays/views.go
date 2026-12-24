@@ -213,13 +213,6 @@ func (s *Service) assets(ctx context.Context, config *pyjson.Object) ([]*pyjson.
 	return found, nil
 }
 
-func text(value string) any {
-	if value == "" {
-		return nil
-	}
-	return value
-}
-
 func firstDay(rows []*pyjson.Object) (first, last any) {
 	if len(rows) == 0 {
 		return nil, nil
@@ -380,7 +373,7 @@ func (s *Service) Overview(ctx context.Context, q Asked) (*pyjson.Object, error)
 		}
 		var said any
 		if typed {
-			said = text(label)
+			said = pyjson.TextOrNull(label)
 		}
 		events := []any{}
 		for _, event := range s.releasesOf(date) {
@@ -448,7 +441,7 @@ func (s *Service) Overview(ctx context.Context, q Asked) (*pyjson.Object, error)
 	}
 	var lockbox any
 	if held != nil {
-		lockbox = pyjson.Obj("from", held.from, "to", text(held.to))
+		lockbox = pyjson.Obj("from", held.from, "to", pyjson.TextOrNull(held.to))
 	}
 	from, to := firstDay(within)
 	first, last := firstDay(rows)

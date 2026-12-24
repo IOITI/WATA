@@ -223,7 +223,7 @@ func (b *Book) explain(ctx context.Context, runs []*pyjson.Object) error {
 		}
 	}
 	for i, run := range runs {
-		run.Set("position", orNull(sold[positions[i]])).Set("signal", orNull(bought[signals[i]]))
+		run.Set("position", pyjson.ObjectOrNull(sold[positions[i]])).Set("signal", pyjson.ObjectOrNull(bought[signals[i]]))
 	}
 	return nil
 }

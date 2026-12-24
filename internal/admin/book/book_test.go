@@ -123,7 +123,7 @@ func TestTheWayOfASignal(t *testing.T) {
 		parts := read(t, c.Parts).(*pyjson.Object)
 		one := func(name string) *pyjson.Object { row, _ := parts.Get(name).(*pyjson.Object); return row }
 		way := &Way{Engine: one("engine"), Run: one("run"), Journal: one("journal"), Orders: objects(parts.Get("orders")), Requests: objects(parts.Get("requests")), Sold: objects(parts.Get("sold_for_it"))}
-		return same(c.Parts, orNull(way.Object()), c.Answer)
+		return same(c.Parts, pyjson.ObjectOrNull(way.Object()), c.Answer)
 	})
 }
 

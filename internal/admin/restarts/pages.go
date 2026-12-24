@@ -120,7 +120,7 @@ func (p *Pages) services(r *http.Request, _ *struct{}) (any, error) {
 		for _, key := range ofContainer {
 			all[i].Set(key, found[service].Get(key))
 		}
-		all[i].Set("pending", saves.Since(service, started).Object()).Set("refusal", orNull(situation.HoldsRestart(service))).
+		all[i].Set("pending", saves.Since(service, started).Object()).Set("refusal", pyjson.TextOrNull(situation.HoldsRestart(service))).
 			Set("cost", costs[service])
 	}
 	var latest any
@@ -129,7 +129,7 @@ func (p *Pages) services(r *http.Request, _ *struct{}) (any, error) {
 	}
 	return pyjson.Obj(
 		"available", wrong == "",
-		"error", orNull(wrong),
+		"error", pyjson.TextOrNull(wrong),
 		"starts_known", len(found) > 0, // or the changes are counted from the console's own
 		"actions_enabled", p.ActionsOn,
 		"services", all,
@@ -152,13 +152,6 @@ func (p *Pages) containers(ctx context.Context) (found map[string]*pyjson.Object
 		found[one.Text("service")] = one
 	}
 	return found, "", err
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 func (p *Pages) restart(r *http.Request, in *struct {

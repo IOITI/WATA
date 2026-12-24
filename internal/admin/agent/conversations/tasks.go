@@ -277,7 +277,7 @@ func (a *Agent) AnswerQuestion(id, answer, by string) (*pyjson.Object, error) {
 	}
 	task.Set("deadline", store.Stamp(deadline+max(0, now-since)))
 	task.Set("question", nil)
-	answered := question.Clone().Set("answer", said).Set("answered_at", stamped).Set("by", orNil(by))
+	answered := question.Clone().Set("answer", said).Set("answered_at", stamped).Set("by", pyjson.TextOrNull(by))
 	task.Set("answers", append(slices.Clone(task.List("answers")), answered))
 	requests, _ := pyjson.Whole(task.Get("requests"))
 	task.Set("requests", max(requests, 1)+1)
@@ -386,7 +386,7 @@ func (a *Agent) StopTask(id, by string) (*pyjson.Object, error) {
 			return nil, refuse.NotPossiblef("This task has ended already")
 		}
 		task.Set("state", taskEnded).Set("ended_at", a.stamp()).Set("ended_because", "stopped by the operator").
-			Set("stopped_by", orNil(by)).Set("question", nil).Set("handover", nil)
+			Set("stopped_by", pyjson.TextOrNull(by)).Set("question", nil).Set("handover", nil)
 		if meta, err = a.Store.UpdateMeta(id, pyjson.Obj("task", task)); err != nil {
 			return nil, err
 		}
@@ -431,7 +431,7 @@ func (a *Agent) CreateTask(ctx context.Context, task Task) (*pyjson.Object, erro
 	kept := pyjson.Obj(
 		"goal", goal, "budget", pyjson.Obj("usd", usd, "backtests", backtests, "hours", hours), "state", taskWorking,
 		"started_at", store.Stamp(now), "deadline", store.Stamp(now+float64(hours*3600)), "spent_usd", 0.0, "backtests", 0,
-		"requests", 1, "by", orNil(task.By), "ended_at", nil, "ended_because", nil, "conclusion", nil,
+		"requests", 1, "by", pyjson.TextOrNull(task.By), "ended_at", nil, "ended_because", nil, "conclusion", nil,
 	)
 	if task.Hypothesis != nil {
 		kept.Set("hypothesis", picked(task.Hypothesis, "id", "title", "family"))

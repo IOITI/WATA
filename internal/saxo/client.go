@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -246,7 +247,7 @@ func (c *Client) again(ctx context.Context, r request, address string, refused *
 		return refused, nil
 	}
 	c.sent.WarnContext(ctx, fmt.Sprintf("Rate limit exceeded (429). Waiting %d seconds…", wait/time.Second))
-	if err := sleep(ctx, wait); err != nil {
+	if err := pause.For(ctx, wait); err != nil {
 		return nil, err
 	}
 	if order {

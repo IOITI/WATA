@@ -13,6 +13,7 @@ import (
 
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -117,7 +118,7 @@ func (c *Client) logIn(ctx context.Context) (*Session, error) {
 		return nil, refusal(why, fmt.Sprintf("; next try in %d s", int(wait.Seconds())))
 	}
 	if !c.loggedAt.IsZero() {
-		if err := sleep(ctx, betweenLogins-time.Since(c.loggedAt)); err != nil {
+		if err := pause.For(ctx, betweenLogins-time.Since(c.loggedAt)); err != nil {
 			return nil, err
 		}
 	}
@@ -288,19 +289,4 @@ func (c *Client) Close(ctx context.Context) error {
 		c.log.Info(fmt.Sprintf("Capital.com answered %d to the end of the session", answer.Status))
 	}
 	return nil
-}
-
-// sleep waits, unless ctx ends first.
-func sleep(ctx context.Context, long time.Duration) error {
-	if long <= 0 {
-		return ctx.Err()
-	}
-	timer := time.NewTimer(long)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pynum"
@@ -144,7 +145,7 @@ func (q question) answer(ctx context.Context, client *capital.Client, out io.Wri
 	}
 	var candles []capital.Candle
 	if len(quotes) > 0 {
-		if !sleep(ctx, settles) {
+		if pause.For(ctx, settles) != nil {
 			return ctx.Err()
 		}
 		first := slices.MinFunc(quotes, inTime)

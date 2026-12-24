@@ -128,7 +128,7 @@ func (b *Book) OpenPositions(ctx context.Context) ([]*pyjson.Object, error) {
 	for i, position := range positions {
 		value := live[ids[i]]
 		position.Set("live_bid", value.Get("bid")).Set("live_performance_percent", value.Get("performance_percent")).
-			Set("live_observed_at", value.Get("observed_at")).Set("sell_refusals", orNull(refused[ids[i]]))
+			Set("live_observed_at", value.Get("observed_at")).Set("sell_refusals", pyjson.ObjectOrNull(refused[ids[i]]))
 	}
 	return positions, nil
 }
@@ -156,14 +156,6 @@ func at(row *pyjson.Object, column string) time.Time {
 	return held
 }
 
-// orNull is a row as another one holds it.
-func orNull(row *pyjson.Object) any {
-	if row == nil {
-		return nil
-	}
-	return row
-}
-
 // Position is one, with all that was written of it.
 type Position struct {
 	Row           *pyjson.Object
@@ -175,7 +167,7 @@ type Position struct {
 
 // Object is how the pages read it.
 func (p *Position) Object() *pyjson.Object {
-	return pyjson.Obj("position", p.Row, "orders", p.Orders, "requests", p.Requests, "requests_total", p.RequestsTotal, "closing_signal", orNull(p.SoldFor))
+	return pyjson.Obj("position", p.Row, "orders", p.Orders, "requests", p.Requests, "requests_total", p.RequestsTotal, "closing_signal", pyjson.ObjectOrNull(p.SoldFor))
 }
 
 // WithoutBodies leaves out what was sent to Saxo and what it answered, whole: they name the account.

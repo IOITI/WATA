@@ -125,7 +125,7 @@ func (w *Way) Object() *pyjson.Object {
 	name, _ := id.(string)
 	return pyjson.Obj(
 		"ref", AddressOf(name, w.Engine.Get("id")), "signal_uuid", id, "action", of("action"), "indice", of("indice"), "source", source,
-		"fate", pyjson.Obj("key", fate, "reason", why), "engine", engine, "run", orNull(w.Run), "run_missing", missing, "journal", orNull(w.Journal),
+		"fate", pyjson.Obj("key", fate, "reason", why), "engine", engine, "run", pyjson.ObjectOrNull(w.Run), "run_missing", missing, "journal", pyjson.ObjectOrNull(w.Journal),
 		"orders", rows(w.Orders), "requests", rows(w.Requests), "sold_for_it", rows(w.Sold),
 	)
 }

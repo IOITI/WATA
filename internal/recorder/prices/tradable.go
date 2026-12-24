@@ -295,7 +295,7 @@ func (a *answers) write(to *bufio.Writer) error {
 func (a *answers) object() *pyjson.Object {
 	o := pyjson.Obj(
 		"kind", "probe", "started_at", pytime.ISOSeconds(a.began), "environment", a.environment,
-		"session", pyjson.Obj("trade_level", orNull(a.session.TradeLevel), "data_level", orNull(a.session.DataLevel)),
+		"session", pyjson.Obj("trade_level", pyjson.TextOrNull(a.session.TradeLevel), "data_level", pyjson.TextOrNull(a.session.DataLevel)),
 	)
 	if t := a.trips; t != nil {
 		o.Set("round_trip", pyjson.Obj("first_seconds", t.first, "then", t.then.object(), "http_versions", t.versions, "statuses", t.statuses))
@@ -313,11 +313,4 @@ func (a *answers) object() *pyjson.Object {
 		o.Set("seconds", a.seconds).Set("heartbeats", a.heartbeats).Set("figures", byTurbo)
 	}
 	return o.Set("notes", slices.Concat([]string{}, a.notes))
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }

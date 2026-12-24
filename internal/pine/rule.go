@@ -120,19 +120,12 @@ func (p Pin) Object() *pyjson.Object {
 
 // Object is the input as rules.json has it.
 func (i Input) Object() *pyjson.Object {
-	return pyjson.Obj("id", i.ID, "var", orNull(i.Variable), "title", orNull(i.Title), "value", i.Value)
+	return pyjson.Obj("id", i.ID, "var", pyjson.TextOrNull(i.Variable), "title", pyjson.TextOrNull(i.Title), "value", i.Value)
 }
 
 // Object is the mapping as rules.json has it.
 func (m Mapping) Object() *pyjson.Object {
 	return pyjson.Obj("title", m.Title, "action", string(m.Action))
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 func objects[T interface{ Object() *pyjson.Object }](of []T) []any {

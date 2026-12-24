@@ -269,7 +269,7 @@ func (t *Triage) start(ctx context.Context, found *alert, now time.Time) (string
 	}
 	conversation, err := t.Agent.Create(ctx, Ask{
 		Subject: found.subject, Prompt: t.Prompt(found.what, found.facts, int(repeats)), By: "triage",
-		Model: orNil(t.Settings.Triage.Model), Effort: orNil(t.Settings.Triage.Effort),
+		Model: pyjson.TextOrNull(t.Settings.Triage.Model), Effort: pyjson.TextOrNull(t.Settings.Triage.Effort),
 		Job: pyjson.Obj("kind", "triage", "alert", found.key, "max_usd", t.Settings.Triage.Dollars, "backtests", 0,
 			"title", "Triage: "+found.what),
 	})

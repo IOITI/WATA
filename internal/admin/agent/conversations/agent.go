@@ -484,13 +484,6 @@ func (a *Agent) work(ctx context.Context, id string, resumed bool) error {
 	return nil
 }
 
-func orNil(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 // ended writes what a request came to, then asks a task's next, with the lock held over both: nothing comes between.
 func (a *Agent) ended(id string, request int, inTask bool, model, effort string, outcome loop.Outcome, used loop.Used,
 ) (task *pyjson.Object, detail, title any, err error) {
@@ -512,7 +505,7 @@ func (a *Agent) ended(id string, request int, inTask bool, model, effort string,
 	}
 	status, said := "idle", any(nil)
 	if outcome.Status == loop.Failed {
-		status, said = loop.Failed, orNil(outcome.Detail)
+		status, said = loop.Failed, pyjson.TextOrNull(outcome.Detail)
 	}
 	if _, err := a.Store.UpdateMeta(id, pyjson.Obj("status", status, "outcome", outcome.Status, "error", said,
 		"retry", outcome.Retry, "cost_usd", pynum.Round(float64(orZero(meta.Get("cost_usd"))+outcome.USD), 6),
@@ -524,7 +517,7 @@ func (a *Agent) ended(id string, request int, inTask bool, model, effort string,
 			return nil, nil, nil, err
 		}
 	}
-	return task, orNil(outcome.Detail), meta.Get("title"), nil
+	return task, pyjson.TextOrNull(outcome.Detail), meta.Get("title"), nil
 }
 
 func (a *Agent) asked(id string, request int) (bool, error) {
@@ -659,7 +652,7 @@ func (a *Agent) State() (*pyjson.Object, error) {
 		paused = pause
 	}
 	return pyjson.Obj(
-		"enabled", true, "started", a.started.Load(), "broken", orNil(a.Broken),
+		"enabled", true, "started", a.started.Load(), "broken", pyjson.TextOrNull(a.Broken),
 		"provider", settings.Provider, "model", settings.Model, "model_label", claude.LabelOf(settings.Model),
 		"effort", settings.Effort, "pause", paused,
 		"month", pyjson.Obj("month", store.MonthOf(a.clock()), "spent_usd", spent,

@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
@@ -54,7 +55,7 @@ func (m *monitor) reconcileOnceSettled(ctx context.Context) {
 			return
 		case <-m.left:
 		}
-		if !pause(ctx, settle) {
+		if pause.For(ctx, settle) != nil {
 			return
 		}
 		m.turn("Position reconciliation failed", func() { m.closeSold(ctx, m.listed) }) // the stream says what Saxo holds: nothing to ask it

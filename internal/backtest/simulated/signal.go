@@ -167,7 +167,7 @@ func (s *Signal) Object() *pyjson.Object {
 	}
 	said := pyjson.Obj(
 		"id", s.ID, "day", s.Day, "source", s.Source, "action", textOrNull(s.Action), "indice", s.Indice,
-		"confidence", orNull(s.Confidence), "arrived_at", textOrNull(s.ArrivedAt), "decided_at", textOrNull(s.DecidedAt),
+		"confidence", pyjson.OrNull(s.Confidence), "arrived_at", textOrNull(s.ArrivedAt), "decided_at", textOrNull(s.DecidedAt),
 		"fate", s.Fate, "rule", textOrNull(s.Rule), "reason", textOrNull(s.Reason), "trade_id", idOrNull(s.TradeID),
 		"closed_trade_ids", s.Sold, "candidates", looked,
 	)
@@ -187,8 +187,8 @@ func candidates(looked []Candidate) []*pyjson.Object {
 	said := make([]*pyjson.Object, len(looked))
 	for i, one := range looked {
 		said[i] = pyjson.Obj(
-			"instrument_id", one.ID, "symbol", orNull(one.Symbol), "issuer", orNull(one.Issuer), "barrier", one.Level,
-			"bid", orNull(one.Bid), "ask", orNull(one.Ask), "in_range", one.InRange, "chosen", one.Chosen,
+			"instrument_id", one.ID, "symbol", pyjson.OrNull(one.Symbol), "issuer", pyjson.OrNull(one.Issuer), "barrier", one.Level,
+			"bid", pyjson.OrNull(one.Bid), "ask", pyjson.OrNull(one.Ask), "in_range", one.InRange, "chosen", one.Chosen,
 		)
 	}
 	return said
@@ -200,13 +200,6 @@ func refusals(orders []RefusedOrder) []*pyjson.Object {
 		said[i] = pyjson.Obj("units", one.Units, "price", one.Price, "cost", cents(one.Cost))
 	}
 	return said
-}
-
-func orNull[T any](value *T) any {
-	if value == nil {
-		return nil
-	}
-	return *value
 }
 
 func textOrNull(text string) any {

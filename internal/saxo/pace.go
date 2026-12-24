@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
@@ -114,17 +115,6 @@ func (t turn) take(ctx context.Context) error {
 
 func (t turn) give() { <-t }
 
-func sleep(ctx context.Context, wait time.Duration) error {
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 // pacer spaces the orders, since Saxo refuses a second one within a second of the session's last. A position sold while
 // another is (the monitor sells three at a time), or the other side sold right after a purchase, waits under a second
 // instead of being refused. They leave in the order they were asked in.
@@ -158,7 +148,7 @@ func (p *pacer) wait(ctx context.Context) error {
 	defer close(gone)
 	if !p.last.IsZero() {
 		if left := orderSpacing - time.Since(p.last); left > 0 {
-			if err := sleep(ctx, left); err != nil {
+			if err := pause.For(ctx, left); err != nil {
 				return err
 			}
 		}
@@ -227,10 +217,10 @@ func (l *limiter) wait(ctx context.Context) error {
 	case left <= 1:
 		wait := seconds(reset)
 		l.log.InfoContext(ctx, fmt.Sprintf("Rate limit near threshold. Waiting %d seconds", wait/time.Second))
-		return sleep(ctx, wait)
+		return pause.For(ctx, wait)
 	case left <= fewLeft:
 		l.log.InfoContext(ctx, fmt.Sprintf("Rate limit below %d (%d remaining). Adding 1s delay", fewLeft, left))
-		return sleep(ctx, time.Second)
+		return pause.For(ctx, time.Second)
 	}
 	return nil
 }

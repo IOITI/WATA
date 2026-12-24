@@ -195,7 +195,7 @@ func (m *monitoring) figures() *pyjson.Object {
 	defer m.mu.Unlock()
 	return pyjson.Obj(
 		"days", m.days, "waiting", len(m.waiting), "dropped", m.dropped,
-		"written_at", inSeconds(m.written), "purged_at", inSeconds(m.purged), "error", orNull(m.failure),
+		"written_at", inSeconds(m.written), "purged_at", inSeconds(m.purged), "error", pyjson.TextOrNull(m.failure),
 	)
 }
 

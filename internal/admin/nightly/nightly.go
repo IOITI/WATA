@@ -452,7 +452,7 @@ func (b *Backtests) replace(one *group, run *listed, last *pyjson.Object, all []
 		"run", run.id(), "name", run.Get("name"), "made_at", run.status().Get("finished_at"), "from", run.Get("from"), "to", run.Get("to"),
 		"days", headline.Get("days_tested"), "trades", headline.Get("trades"), "total_percent", headline.Get("total_percent"),
 		"profit_loss", headline.Get("profit_loss"), "beaten", headline.Get("beaten"), "worst_drawdown", headline.Get("worst_drawdown"),
-		"win_rate", headline.Get("win_rate"), "seconds", run.seconds(), "version", orNull(version), "by_hand", pyjson.Truthy(last.Get("by_hand")),
+		"win_rate", headline.Get("win_rate"), "seconds", run.seconds(), "version", pyjson.TextOrNull(version), "by_hand", pyjson.Truthy(last.Get("by_hand")),
 	)); err != nil {
 		return err
 	}

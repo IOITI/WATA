@@ -24,6 +24,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/reference"
 )
 
@@ -89,7 +90,7 @@ func (e *otherEnd) logsIn(r *http.Request) (*http.Response, error) {
 	next := e.logins[0]
 	e.logins = e.logins[1:]
 	e.mu.Unlock()
-	if err := sleep(r.Context(), time.Duration(next.Takes)*time.Millisecond); err != nil {
+	if err := pause.For(r.Context(), time.Duration(next.Takes)*time.Millisecond); err != nil {
 		return nil, err
 	}
 	headers := http.Header{}

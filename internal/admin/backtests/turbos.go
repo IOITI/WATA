@@ -196,7 +196,7 @@ func (r *Runs) keepMeasured(state State, why string) {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
 	status := object(r.measurePath(statusFile)).Clone().
-		Set("state", string(state)).Set("error", orNull(why)).Set("finished_at", r.stamp())
+		Set("state", string(state)).Set("error", pyjson.TextOrNull(why)).Set("finished_at", r.stamp())
 	if err := write(r.measurePath(statusFile), status); err != nil {
 		r.Log.Error(fmt.Sprintf("How the measure of the turbos ended could not be kept: %v", err))
 	}

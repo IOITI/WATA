@@ -146,7 +146,7 @@ func (p *Pages) chart(r *http.Request, in *one) (any, error) {
 	if drawn.Opened != nil {
 		day = pytime.DateOf(drawn.Opened.In(p.Zone)).String()
 	}
-	return pyjson.Obj("turbo", recorded, "index", index, "day", day, "signal", orNull(drawn.Signal)), nil
+	return pyjson.Obj("turbo", recorded, "index", index, "day", day, "signal", pyjson.ObjectOrNull(drawn.Signal)), nil
 }
 
 // IndexAsset is the asset an indice's days are drawn on: as the Capital.com feed records it, or Dukascopy's history while

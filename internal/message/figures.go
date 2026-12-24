@@ -95,17 +95,10 @@ func (s summary) object() *pyjson.Object {
 	}
 	return pyjson.Obj(
 		"wins", s.wins, "losses", s.losses, "break_even", s.even, "total", s.trades, "win_rate", s.winRate,
-		"avg_trade", s.average, "avg_win", orNull(s.averageWin), "avg_loss", orNull(s.averageLoss),
+		"avg_trade", s.average, "avg_win", pyjson.OrNull(s.averageWin), "avg_loss", pyjson.OrNull(s.averageLoss),
 		"best_trade", s.best, "worst_trade", s.worst, "trade_count", s.trades, "net_profit", net, "profit_factor", factor,
 		"max_drawdown", s.drawdown, "compounded_percent", s.compounded,
 	)
-}
-
-func orNull(value *float64) any {
-	if value == nil {
-		return nil
-	}
-	return *value
 }
 
 // compounded is what trades made one after the other, each with all that the one before left, in percent.

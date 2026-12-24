@@ -17,6 +17,7 @@ import (
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -95,20 +96,6 @@ func gaps(total float64) []time.Duration {
 		left -= step
 	}
 	return all
-}
-
-func pause(ctx context.Context, long time.Duration) error {
-	if long <= 0 {
-		return ctx.Err()
-	}
-	timer := time.NewTimer(long)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }
 
 // Order sends an order to buy or to sell at the market, and gives the id Saxo took it under. Its error is
@@ -199,7 +186,7 @@ func (e *NotFound) Error() string {
 func (b *Broker) Find(ctx context.Context, trace *Trace) (saxo.Position, error) {
 	id := trace.OrderID()
 	for n, wait := range b.looks {
-		if err := pause(ctx, wait); err != nil {
+		if err := pause.For(ctx, wait); err != nil {
 			return saxo.Position{}, err
 		}
 		held, err := b.Positions(ctx)
@@ -295,7 +282,7 @@ func (b *Broker) WaitClosed(ctx context.Context, positionIDs []string) bool {
 		return true
 	}
 	for _, wait := range append([]time.Duration{0}, gaps(within)...) {
-		if pause(ctx, wait) != nil {
+		if pause.For(ctx, wait) != nil {
 			return false
 		}
 		held, err := b.Positions(ctx)

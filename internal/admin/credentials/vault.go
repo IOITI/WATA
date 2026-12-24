@@ -52,7 +52,7 @@ func (v *Vault) Listed(ctx context.Context) (*pyjson.Object, error) {
 	checks := map[string][]*pyjson.Object{}
 	for _, one := range all {
 		checks[one.Name] = append(checks[one.Name], pyjson.Obj(
-			"name", one.Name, "role", one.Role, "checked_at", one.At, "ok", one.OK, "detail", orNull(one.Detail),
+			"name", one.Name, "role", one.Role, "checked_at", one.At, "ok", one.OK, "detail", pyjson.TextOrNull(one.Detail),
 		))
 	}
 	if login := v.feedsLogin(ctx); login != nil {
@@ -86,17 +86,10 @@ func (v *Vault) Listed(ctx context.Context) (*pyjson.Object, error) {
 		items[i] = pyjson.Obj(
 			"name", credential.Name, "label", credential.Label, "readers", credential.Readers, "parts", parts, "generated", credential.Generated,
 			"signed_in", credential.SignedIn, "old_place", credential.OldPlace, "where", v.where(credential.Name, at >= 0), "public", public,
-			"fingerprint", orNull(row.Fingerprint), "set_at", setAt, "set_by", orNull(row.SetBy), "checks", checked, "grace_seconds", grace,
+			"fingerprint", pyjson.TextOrNull(row.Fingerprint), "set_at", setAt, "set_by", pyjson.TextOrNull(row.SetBy), "checks", checked, "grace_seconds", grace,
 		)
 	}
-	return pyjson.Obj("keys", orNull(v.missingKeys()), "items", items), nil
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
+	return pyjson.Obj("keys", pyjson.TextOrNull(v.missingKeys()), "items", items), nil
 }
 
 // where says where a credential is: in the database, still at its place of before, nowhere, or unknown from here.

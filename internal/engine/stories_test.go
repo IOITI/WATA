@@ -292,15 +292,15 @@ func (o *outside) JournalSignal(ctx context.Context, s postgres.RaisedSignal) (i
 	reply, err := o.next(ctx, "journal", pyjson.Obj(
 		"rule_id", s.RuleID, "rule_name", s.RuleName, "script_id", s.ScriptID, "script_version", s.ScriptVersion, "asset", s.Asset, "side", s.Side,
 		"bars", s.Bars, "bar_time", moment(s.BarTime), "bar_closed_at", moment(s.BarClosedAt), "alert_key", s.AlertKey, "alert_title", pyjson.OrNull(s.AlertTitle),
-		"alert_message", s.AlertMessage, "action", orNull(s.Action), "indice", s.Index, "confidence", pyjson.OrNull(s.Confidence), "mode", s.Mode,
-		"raised_at", moment(s.RaisedAt), "outcome", s.Outcome, "detail", orNull(s.Detail),
+		"alert_message", s.AlertMessage, "action", pyjson.TextOrNull(s.Action), "indice", s.Index, "confidence", pyjson.OrNull(s.Confidence), "mode", s.Mode,
+		"raised_at", moment(s.RaisedAt), "outcome", s.Outcome, "detail", pyjson.TextOrNull(s.Detail),
 	))
 	id, isNew = pyjson.Whole(reply.Get("gives"))
 	return id, isNew, err
 }
 
 func (o *outside) CompleteSignal(ctx context.Context, id int64, s postgres.SentSignal) error {
-	_, err := o.next(ctx, "complete", []any{id, s.Outcome, moment(s.At), pyjson.OrNull(s.HTTPStatus), orNull(s.UUID), pyjson.OrNull(s.Detail)})
+	_, err := o.next(ctx, "complete", []any{id, s.Outcome, moment(s.At), pyjson.OrNull(s.HTTPStatus), pyjson.TextOrNull(s.UUID), pyjson.OrNull(s.Detail)})
 	return err
 }
 
@@ -318,7 +318,7 @@ func (o *outside) WriteEngineState(ctx context.Context, s postgres.EngineState) 
 func (o *outside) ReplaceRuleStates(ctx context.Context, states []postgres.RuleState) error {
 	given := make([]*pyjson.Object, len(states))
 	for i, s := range states {
-		given[i] = pyjson.Obj("rule_id", s.RuleID, "updated_at", moment(s.UpdatedAt), "state", s.State, "detail", orNull(s.Detail), "mode", s.Mode)
+		given[i] = pyjson.Obj("rule_id", s.RuleID, "updated_at", moment(s.UpdatedAt), "state", s.State, "detail", pyjson.TextOrNull(s.Detail), "mode", s.Mode)
 		if s.ScriptVersion != nil {
 			given[i].Set("script_version", *s.ScriptVersion).Set("bars", *s.Bars).
 				Set("last_bar_time", moment(s.LastBarTime)).Set("last_alert_at", moment(s.LastAlertAt))
@@ -373,7 +373,7 @@ func (b beside) WriteMonitoring(ctx context.Context, ticks []postgres.EngineTick
 		ticked[i] = pyjson.Obj(
 			"tick_at", moment(t.At), "ended_at", moment(t.EndedAt), "milliseconds", t.Took, "read_ms", t.Read, "rows_read", t.RowsRead, "write_ms", t.Wrote,
 			"covered_until", moment(t.CoveredUntil), "rules_on", t.RulesOn, "runs", t.Runs, "loads", t.Loads, "failed", t.Failed, "deferred_rules", deferred,
-			"skipped", t.Skipped, "restarted", t.Restarted, "error", orNull(t.Error), "runner_starts", pyjson.OrNull(t.RunnerStarts),
+			"skipped", t.Skipped, "restarted", t.Restarted, "error", pyjson.TextOrNull(t.Error), "runner_starts", pyjson.OrNull(t.RunnerStarts),
 			"shadow_runner_starts", pyjson.OrNull(t.ShadowRunnerStarts), "live_rss_mb", pyjson.OrNull(t.LiveRSS), "live_peak_mb", pyjson.OrNull(t.LivePeak),
 			"shadow_rss_mb", pyjson.OrNull(t.ShadowRSS), "shadow_peak_mb", pyjson.OrNull(t.ShadowPeak), "figures", t.Figures,
 		)
@@ -383,7 +383,7 @@ func (b beside) WriteMonitoring(ctx context.Context, ticks []postgres.EngineTick
 			"rule_id", r.RuleID, "tick_at", moment(r.Tick), "mode", r.Mode, "runner", r.Runner, "kind", r.Kind, "started_at", moment(r.StartedAt),
 			"ended_at", moment(r.EndedAt), "done_at", moment(r.DoneAt), "milliseconds", r.Took, "pinets_ms", pyjson.OrNull(r.PineTS), "bars_given", r.BarsGiven,
 			"bars_held", pyjson.OrNull(r.BarsHeld), "bar_closed_at", moment(r.BarClosedAt), "asks", r.Asks, "asks_ms", r.AsksTook, "alerts", r.Alerts,
-			"signals", r.Signals, "outcome", r.Outcome, "detail", orNull(r.Detail), "figures", r.Figures,
+			"signals", r.Signals, "outcome", r.Outcome, "detail", pyjson.TextOrNull(r.Detail), "figures", r.Figures,
 		)
 	}
 	_, err := b.next(ctx, "write", []any{ticked, ran})

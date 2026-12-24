@@ -20,6 +20,7 @@ import (
 	"github.com/IOITI/wata/internal/broker/brokertest"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/finder"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -382,7 +383,8 @@ func (s *server) next(ctx context.Context) ([]*pyjson.Object, error) {
 				until = min(until, one[0])
 			}
 		}
-		if pause(ctx, milli(until-s.now())); s.now() < until {
+		_ = pause.For(ctx, milli(until-s.now()))
+		if s.now() < until {
 			return nil, ctx.Err()
 		}
 	}
@@ -401,7 +403,8 @@ func (s *server) all(ctx context.Context) ([]*pyjson.Object, error) {
 		}
 	}
 	found, read := slices.Clone(s.latest), s.now()+4
-	if pause(ctx, 4*time.Millisecond); s.now() < read {
+	_ = pause.For(ctx, 4*time.Millisecond)
+	if s.now() < read {
 		return nil, ctx.Err()
 	}
 	return found, nil

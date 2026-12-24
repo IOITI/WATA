@@ -259,7 +259,7 @@ func typedAsKept(rules *Rules) error {
 	for _, rule := range loaded.Rules {
 		kept := pyjson.Obj("id", rule.ID, "name", rule.Name, "asset", rule.Asset.Object(), "side", string(rule.Side), "bars", rule.Bars.Object(),
 			"script", rule.Script.Object(), "libraries", objects(rule.Libraries), "inputs", objects(rule.Inputs), "alerts", objects(rule.Alerts),
-			"alert_calls", string(rule.AlertCalls), "confidence_plot", orNull(rule.ConfidencePlot), "indice", rule.Indice)
+			"alert_calls", string(rule.AlertCalls), "confidence_plot", pyjson.TextOrNull(rule.ConfidencePlot), "indice", rule.Indice)
 		if rule.HistoryDays != nil {
 			kept.Set("history_days", *rule.HistoryDays)
 		}

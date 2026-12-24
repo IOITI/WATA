@@ -498,7 +498,7 @@ func (a *Agent) Create(ctx context.Context, ask Ask) (*pyjson.Object, error) {
 	stamped := store.Stamp(now)
 	meta := pyjson.Obj(
 		"id", id, "title", title, "subject", about, "status", "queued", "model", model, "effort", effort,
-		"created_at", stamped, "updated_at", stamped, "by", orNil(ask.By), "request", 0, "requests", 1,
+		"created_at", stamped, "updated_at", stamped, "by", pyjson.TextOrNull(ask.By), "request", 0, "requests", 1,
 		"cost_usd", 0.0, "usage", pyjson.Obj(), "digest", loop.DigestOf(a.Tools.Definitions()), "outcome", nil, "error", nil,
 		"retry", false,
 	)
@@ -677,7 +677,7 @@ func (a *Agent) askedNow(id string, ask asking) error {
 		shared = ask.subject
 	}
 	event := pyjson.Obj("at", a.stamp(), "event", "request", "request", ask.request, "prompt", ask.prompt, "shared", shared,
-		"attached", anys(ask.attached), "by", orNil(ask.by), "model", ask.model, "effort", ask.effort)
+		"attached", anys(ask.attached), "by", pyjson.TextOrNull(ask.by), "model", ask.model, "effort", ask.effort)
 	if ask.told != "" {
 		event.Set("told", ask.told)
 	}
@@ -933,7 +933,7 @@ func (a *Agent) SettingsSaved(id, proposal, by string, saved *pyjson.Object) (*p
 
 // SetPause pauses the agent, or resumes it: nothing new starts while it is paused.
 func (a *Agent) SetPause(paused bool, by string) (*pyjson.Object, error) {
-	return a.Store.SetPause(paused, orNil(by), a.clock())
+	return a.Store.SetPause(paused, pyjson.TextOrNull(by), a.clock())
 }
 
 // Artefacts is what conversations made, newest first, with the title of the conversation each comes from.

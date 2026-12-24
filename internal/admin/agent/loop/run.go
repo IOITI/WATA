@@ -151,16 +151,9 @@ func (r *Run) message(role string, content any, keysAndValues ...any) error {
 		"at", r.stamp(), "request", r.Request, "role", role, "content", content))
 }
 
-func orNil(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
-}
-
 func (r *Run) ended(status, detail string, retry bool) (Outcome, error) {
 	r.Pending.clear()
-	err := r.activity("ended", pyjson.Obj("status", status, "detail", orNil(detail), "cost_usd", pynum.Round(r.Used.USD, 6)))
+	err := r.activity("ended", pyjson.Obj("status", status, "detail", pyjson.TextOrNull(detail), "cost_usd", pynum.Round(r.Used.USD, 6)))
 	return Outcome{status, detail, retry, r.Used.USD}, err
 }
 

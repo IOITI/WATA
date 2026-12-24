@@ -90,7 +90,7 @@ func TestTheDayByTheRules(t *testing.T) {
 		}
 		days := calendar.SettingsOf(p.Config, zone)
 		day := unusual(&days, now)
-		said := string(pyjson.MustMarshal(pyjson.Obj("limits", p.limits(), "market_closed_today", p.closedToday(&days, day, now), "market_day", orNull(day), "cooldown", p.cooldown(lost, now), "news", p.news(now), "saxo_login", login), written))
+		said := string(pyjson.MustMarshal(pyjson.Obj("limits", p.limits(), "market_closed_today", p.closedToday(&days, day, now), "market_day", pyjson.ObjectOrNull(day), "cooldown", p.cooldown(lost, now), "news", p.news(now), "saxo_login", login), written))
 		if said != c.Answer {
 			return reference.Different(c.Rules, said, c.Answer)
 		}

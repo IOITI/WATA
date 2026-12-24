@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/saxo"
@@ -563,7 +564,7 @@ func TestNothingFollowsAWaitThatTheStopCuts(t *testing.T) {
 			sold(ctx, d)
 			say := d.m.say
 			d.m.say = func(ctx context.Context, text string) error {
-				if strings.HasPrefix(text, "CRITICAL") && !pause(ctx, long) {
+				if strings.HasPrefix(text, "CRITICAL") && pause.For(ctx, long) != nil {
 					return ctx.Err()
 				}
 				return say(ctx, text)

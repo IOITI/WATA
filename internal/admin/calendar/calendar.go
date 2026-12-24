@@ -157,7 +157,7 @@ func (s *Settings) addUSDays(days map[pytime.Date][]block, today pytime.Date) *p
 		}
 		days[day.Day] = append(days[day.Day], one)
 	}
-	return pyjson.Obj("readable", true, "until", calendar.Until.String(), "upkeep", orNull(calendar.Upkeep(today)))
+	return pyjson.Obj("readable", true, "until", calendar.Until.String(), "upkeep", pyjson.TextOrNull(calendar.Upkeep(today)))
 }
 
 func (s *Settings) addClosedDates(days map[pytime.Date][]block) *pyjson.Object {
@@ -203,20 +203,13 @@ func (s *Settings) addReleases(days map[pytime.Date][]block, today pytime.Date) 
 	kinds, named := market.DefaultKinds, []string{}
 	var upkeep any
 	if applied {
-		kinds, named, upkeep = rule.Kinds, rule.Kinds, orNull(calendar.Upkeep(today, rule.Kinds))
+		kinds, named, upkeep = rule.Kinds, rule.Kinds, pyjson.TextOrNull(calendar.Upkeep(today, rule.Kinds))
 	}
 	held := slices.DeleteFunc(slices.Clone(market.Kinds), func(kind string) bool { _, is := calendar.KnownUntil([]string{kind}); return !is })
 	return pyjson.Obj(
 		"on", s.news != nil, "rule_error", wrong, "events", named, "default_events", market.DefaultKinds, "readable", true, "all_events", held,
 		"known_from", dated(calendar.KnownFrom(kinds)), "known_until", dated(calendar.KnownUntil(kinds)), "upkeep", upkeep,
 	)
-}
-
-func orNull(words string) any {
-	if words == "" {
-		return nil
-	}
-	return words
 }
 
 func dated(day pytime.Date, known bool) any {

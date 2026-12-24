@@ -14,6 +14,7 @@ import (
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -201,7 +202,7 @@ func (r *recorder) lookForTurbos(ctx context.Context) {
 			r.log.Error("Refresh of the instruments failed: " + fault.Told(err))
 			next = min(next, soon)
 		}
-		if !sleep(ctx, next) {
+		if pause.For(ctx, next) != nil {
 			return
 		}
 	}
@@ -384,7 +385,7 @@ func (r *recorder) writeEachTenSeconds(ctx context.Context) {
 	for {
 		now := pytime.Now()
 		ends := time.Unix(bars.StartOf(now)+bars.Seconds, 0)
-		if !sleep(ctx, ends.Sub(now)+closeAfter) {
+		if pause.For(ctx, ends.Sub(now)+closeAfter) != nil {
 			return
 		}
 		for _, one := range []struct {
@@ -633,16 +634,4 @@ func words(err error) string {
 	}
 	_, text := logging.Words(err)
 	return text
-}
-
-// sleep waits so long, unless ctx ends before: it says whether it did not.
-func sleep(ctx context.Context, long time.Duration) bool {
-	timer := time.NewTimer(long)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return ctx.Err() == nil
-	}
 }

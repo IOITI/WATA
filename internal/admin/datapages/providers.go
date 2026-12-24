@@ -164,17 +164,9 @@ func (p *Pages) dukascopyProvider() (*pyjson.Object, error) {
 		Set("last_t", last).
 		Set("first_day", firstDay).
 		Set("last_day", lastDay).
-		Set("fetch", orNil(fetching)).
-		Set("keep", orNil(kept)).
+		Set("fetch", pyjson.ObjectOrNull(fetching)).
+		Set("keep", pyjson.ObjectOrNull(kept)).
 		Set("configurable", on), nil
-}
-
-// orNil keeps a nil object a nil value.
-func orNil(object *pyjson.Object) any {
-	if object == nil {
-		return nil
-	}
-	return object
 }
 
 func (p *Pages) capitalProvider(ctx context.Context) (*pyjson.Object, error) {
@@ -206,7 +198,7 @@ func (p *Pages) capitalProvider(ctx context.Context) (*pyjson.Object, error) {
 		Set("last_t", last).
 		Set("first_day", p.dayOf(first)).
 		Set("last_day", p.dayOf(last)).
-		Set("feed", orNil(state)).
+		Set("feed", pyjson.ObjectOrNull(state)).
 		Set("configurable", p.EditingOn), nil
 }
 

@@ -86,8 +86,8 @@ func (l *Login) Status(ctx context.Context) (*pyjson.Object, error) {
 		"has_token", row.HasToken, "saved_at", moment(row.SavedAt),
 		"access_token_expires_at", moment(row.AccessEndsAt), "refresh_token_expires_at", moment(row.RefreshEndsAt),
 		"access_token_expired", over(row.AccessEndsAt, 2*time.Minute), "refresh_token_expired", over(row.RefreshEndsAt, time.Minute),
-		"needs_authorization_since", moment(row.LapsedSince), "last_refusal", orNull(row.Refusal),
-		"environment", environment, "where", where, "saved_by", orNull(row.SavedBy), "redirect_url", orNull(redirect),
+		"needs_authorization_since", moment(row.LapsedSince), "last_refusal", pyjson.TextOrNull(row.Refusal),
+		"environment", environment, "where", where, "saved_by", pyjson.TextOrNull(row.SavedBy), "redirect_url", pyjson.TextOrNull(redirect),
 		"callback", strings.HasSuffix(strings.TrimRight(redirect, "/"), login.CallbackPath), "apps", apps,
 		"authorization_url", nil, // made when it is asked, with a state of its own (Authorize)
 	), nil
@@ -98,13 +98,6 @@ func moment(at time.Time) any {
 		return nil
 	}
 	return pytime.ISO(at.UTC())
-}
-
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 // apps are Saxo's applications that WATA may log in as, by the environment of each, with their public key alone.
@@ -118,7 +111,7 @@ func (l *Login) apps(ctx context.Context) (*pyjson.Object, error) {
 		app := pyjson.Obj("set", false, "app_key", nil, "fingerprint", nil)
 		for _, row := range rows {
 			if row.Name == appName(environment) {
-				app = pyjson.Obj("set", true, "app_key", row.Public.Get("app_key"), "fingerprint", orNull(row.Fingerprint))
+				app = pyjson.Obj("set", true, "app_key", row.Public.Get("app_key"), "fingerprint", pyjson.TextOrNull(row.Fingerprint))
 			}
 		}
 		apps.Set(environment, app)

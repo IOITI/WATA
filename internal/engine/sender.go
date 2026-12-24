@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -81,7 +82,7 @@ func (s *sender) send(ctx context.Context, signal *pyjson.Object, key string, pa
 			next := pauses[0]
 			pauses, patience = pauses[1:], patience-next
 			s.log.Warn(fmt.Sprintf("The web server gave no answer to a signal (%s): sent again in %.2f s.", why, next.Seconds()))
-			pause(ctx, next)
+			_ = pause.For(ctx, next)
 			continue
 		}
 		switch answer.Status {
@@ -135,13 +136,4 @@ func unanswered(err error) (kind, said string) {
 		return lost.Kind, lost.Kind
 	}
 	return lost.Kind, lost.Kind + ": " + lost.Words
-}
-
-// pause waits, unless ctx ends first, and says whether it has ended.
-func pause(ctx context.Context, long time.Duration) (ended bool) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(long):
-	}
-	return ctx.Err() != nil
 }

@@ -93,17 +93,9 @@ func (s *Situation) Object() *pyjson.Object {
 		"live_rules", s.LiveRules,
 		"backtests_running", s.BacktestsRunning,
 		"study_running", s.StudyRunning,
-		"scheduler_job_near", orNull(s.SchedulerJobNear),
+		"scheduler_job_near", pyjson.TextOrNull(s.SchedulerJobNear),
 		"agent_requests", s.AgentRequests,
 	)
-}
-
-// orNull is a text, or null for none.
-func orNull(text string) any {
-	if text == "" {
-		return nil
-	}
-	return text
 }
 
 const marketOpen = "the market is open by WATA's hours"

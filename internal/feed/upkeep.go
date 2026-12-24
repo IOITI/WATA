@@ -11,6 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -58,7 +59,7 @@ func (r *recorder) repeat(ctx context.Context, what string, often, first time.Du
 			*failed = why
 		}
 	}
-	for wait := first; sleep(ctx, wait); {
+	for wait := first; pause.For(ctx, wait) == nil; {
 		wait = often
 		err := fault.Try(func() error { return do(ctx) })
 		refused := (*capital.Error)(nil)

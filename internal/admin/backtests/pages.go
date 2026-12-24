@@ -362,7 +362,7 @@ func (p *Pages) withoutCaps(_ *http.Request, in *aRun) (any, error) {
 
 func (p *Pages) decomposition(_ *http.Request, in *aRun) (any, error) {
 	found, err := p.Runs.Decomposition(in.Run)
-	return pyjson.Obj("decomposition", orNothing(found), "making", orNull(p.Runs.TwinUnderWay(in.Run))), err
+	return pyjson.Obj("decomposition", orNothing(found), "making", pyjson.TextOrNull(p.Runs.TwinUnderWay(in.Run))), err
 }
 
 func (p *Pages) reference(_ *http.Request, in *aRun) (any, error) { return p.Runs.SetReference(in.Run) }

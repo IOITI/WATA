@@ -560,7 +560,7 @@ func (p *Pages) rangeAnswer(asked rangeAsked) (*pyjson.Object, error) {
 		rows[i] = []any{bar.Time, price.Open, price.High, price.Low, price.Close, bar.Began, bar.Ended, bar.Complete,
 			bar.AfterPause, level, volumes[i]}
 	}
-	return pyjson.Obj("instrument", asked.instrument, "under", orNil(asked.under), "from", builtFrom, "to", asked.last,
+	return pyjson.Obj("instrument", asked.instrument, "under", pyjson.ObjectOrNull(asked.under), "from", builtFrom, "to", asked.last,
 		"timezone", p.Zone.String(), "side", asked.side, "tick", tick, "decimals", decimals, "ticks", ticks,
 		"size", pynum.Round(float64(ticks)*tick, decimals), "auto", size == nil, "cut", cut, "columns", bars.RangeColumns,
 		"bars", rows), nil

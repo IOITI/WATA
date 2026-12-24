@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
@@ -63,7 +64,7 @@ func (m *monitor) positionsTold(ctx context.Context, held []saxo.Position) {
 
 // every does something again and again, a pause before each time, until ctx ends.
 func (m *monitor) every(ctx context.Context, long time.Duration, failed string, do func(ctx context.Context)) {
-	for pause(ctx, long) {
+	for pause.For(ctx, long) == nil {
 		m.turn(failed, func() { do(ctx) })
 	}
 }
@@ -135,7 +136,7 @@ func (m *monitor) askInstead(ctx context.Context) error {
 // never inside one: a slow database only makes them old.
 func (m *monitor) publishValues(ctx context.Context, long time.Duration) {
 	var published []postgres.LiveValue // nil before the first: what was left by the service of before goes with it
-	for pause(ctx, long) {
+	for pause.For(ctx, long) == nil {
 		values := m.liveValues()
 		if published != nil && slices.Equal(values, published) {
 			continue

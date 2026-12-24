@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -116,7 +117,7 @@ func (s *Stream) Run(ctx context.Context) {
 			s.log.Warn("Capital.com stream interrupted: " + err.Error())
 			delay = min(2*delay, longestWait)
 		}
-		if sleep(ctx, wait) != nil {
+		if pause.For(ctx, wait) != nil {
 			return
 		}
 	}
@@ -238,7 +239,7 @@ func (s *Stream) watch(over context.Context, conn *websocket.Conn, session *Sess
 		return time.Since(s.heard)
 	}
 	for ping := time.Now().Add(pingEvery); ; {
-		if sleep(over, max(50*time.Millisecond, min(time.Until(ping), longestSilence-silent(), time.Second))) != nil {
+		if pause.For(over, max(50*time.Millisecond, min(time.Until(ping), longestSilence-silent(), time.Second))) != nil {
 			return
 		}
 		if time.Until(ping) <= 0 {
@@ -254,7 +255,7 @@ func (s *Stream) watch(over context.Context, conn *websocket.Conn, session *Sess
 
 // askIfThere closes the connection once its other end no longer answers, which is then gone.
 func askIfThere(over context.Context, conn *websocket.Conn, gone *atomic.Bool) {
-	for answered := time.Duration(0); sleep(over, askedAfter-answered) == nil; {
+	for answered := time.Duration(0); pause.For(over, askedAfter-answered) == nil; {
 		asked := time.Now()
 		waiting, done := context.WithTimeout(over, askedAfter)
 		err := conn.Ping(waiting)

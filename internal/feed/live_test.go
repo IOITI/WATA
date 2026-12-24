@@ -185,7 +185,7 @@ func TestRabbitMQIsLeftAloneOnceItFailed(t *testing.T) {
 		synctest.Wait()
 		to.err = nil
 		p.state("US100", capital.Tradeable)
-		time.Sleep(pause - time.Nanosecond)
+		time.Sleep(leftAlone - time.Nanosecond)
 		p.state("US100", capital.Tradeable)
 		synctest.Wait()
 		if did := p.figures(); did.dropped != 3 || !did.failing || did.sent != 0 || len(p.waiting) != 0 {

@@ -37,17 +37,10 @@ type Turbo struct {
 // Object is how a trade's file says it.
 func (t *Turbo) Object() *pyjson.Object {
 	return pyjson.Obj(
-		"instrument_id", t.ID, "uic", orNull(t.UIC), "asset_type", t.AssetType, "symbol", orNull(t.Symbol),
-		"description", orNull(t.Description), "issuer", orNull(t.Issuer), "barrier", t.Level,
-		"direction", string(t.Direction), "currency", orNull(t.Currency),
+		"instrument_id", t.ID, "uic", pyjson.OrNull(t.UIC), "asset_type", t.AssetType, "symbol", pyjson.OrNull(t.Symbol),
+		"description", pyjson.OrNull(t.Description), "issuer", pyjson.OrNull(t.Issuer), "barrier", t.Level,
+		"direction", string(t.Direction), "currency", pyjson.OrNull(t.Currency),
 	)
-}
-
-func orNull[T any](value *T) any {
-	if value == nil {
-		return nil
-	}
-	return *value
 }
 
 // Bar is ten seconds of a turbo's quotes. An ask is NaN where it had none.

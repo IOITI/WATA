@@ -17,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -152,7 +153,7 @@ func waitFor(group *sync.WaitGroup, long time.Duration) {
 func beIdle(ctx context.Context, store store, log *slog.Logger, state postgres.FeedState) {
 	log.Warn(state.Detail + " The feed stays idle.")
 	state.StartedAt, state.Figures = time.Now(), pyjson.Obj()
-	for again := true; again; again = sleep(ctx, idleSaidEvery) {
+	for again := true; again; again = pause.For(ctx, idleSaidEvery) == nil {
 		state.UpdatedAt = time.Now()
 		if err := store.WriteFeedState(ctx, state); err != nil {
 			log.Debug("The feed's state could not be written: " + words(err))

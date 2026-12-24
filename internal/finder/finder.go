@@ -21,6 +21,7 @@ import (
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/message"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
@@ -332,7 +333,7 @@ func (f *Finder) quotes(ctx context.Context, s Search, groups []group) ([]*pyjso
 			f.log.WarnContext(ctx, fmt.Sprintf("%s%% missing Bid (attempt %d/%d)", pynum.Fixed(percent, 1), attempt, f.attempts))
 		}
 		if attempt < f.attempts {
-			if err := sleep(ctx, again[attempt-1]); err != nil {
+			if err := pause.For(ctx, again[attempt-1]); err != nil {
 				return nil, err
 			}
 		}
@@ -422,7 +423,7 @@ func (f *Finder) infoPrices(ctx context.Context, s Search, assetType, numbers st
 		if attempt == 3 || err == nil || saxo.Kind(err) != saxo.KindFailed {
 			return rows, err
 		}
-		if err := sleep(ctx, time.Second); err != nil {
+		if err := pause.For(ctx, time.Second); err != nil {
 			return nil, err
 		}
 	}
@@ -484,15 +485,4 @@ func (g group) uics() []int {
 		}
 	}
 	return uics
-}
-
-func sleep(ctx context.Context, wait time.Duration) error {
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
 }

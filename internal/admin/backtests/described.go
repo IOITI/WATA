@@ -228,7 +228,7 @@ func (r *Runs) described(run folder, stands standing) *pyjson.Object {
 		"decomposes", request.Get("decomposes"),
 		"remade_from", request.Get("remade_from"),
 		"remade_by", run.object(remadeFile).Get("by"),
-		"configuration", orNull(r.ConfigurationOf(id)),
+		"configuration", pyjson.TextOrNull(r.ConfigurationOf(id)),
 		"nightly", nightly,
 		"status", status,
 		"headline", headline(summary, grid),

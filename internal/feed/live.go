@@ -20,8 +20,8 @@ const (
 	// than sent late.
 	mostWaiting = 2000
 	longestWait = 3 * time.Second
-	// pause is how long RabbitMQ is left alone once it failed.
-	pause = 5 * time.Second
+	// leftAlone is how long RabbitMQ is, once it failed.
+	leftAlone = 5 * time.Second
 	// lasts is how long RabbitMQ keeps a price that it could not hand over yet, and how long it has to take one.
 	lasts = 10 * time.Second
 )
@@ -193,7 +193,7 @@ func (p *publisher) settle(err error) {
 	} else {
 		p.done.dropped++
 		p.done.lastError = withKind(rabbit.Kind(err), words(err))
-		p.again = time.Now().Add(pause)
+		p.again = time.Now().Add(leftAlone)
 	}
 	now := p.done
 	p.mu.Unlock()

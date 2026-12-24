@@ -53,7 +53,7 @@ func (r *Runs) writeRemakes(batch *remakes) error {
 	}
 	entries := make([]*pyjson.Object, len(batch.all))
 	for i, one := range batch.all {
-		entries[i] = pyjson.Obj("run", one.run, "state", one.state, "new", orNull(one.made), "error", orNull(one.why))
+		entries[i] = pyjson.Obj("run", one.run, "state", one.state, "new", pyjson.TextOrNull(one.made), "error", pyjson.TextOrNull(one.why))
 	}
 	return write(r.remakesPath(), pyjson.Obj("asked_at", batch.askedAt, "entries", entries))
 }
@@ -204,7 +204,7 @@ func (b *remakes) object() *pyjson.Object {
 		under = append(under, one.made)
 	}
 	for _, one := range b.in(failed) {
-		failures = append(failures, pyjson.Obj("run", one.run, "error", orNull(one.why)))
+		failures = append(failures, pyjson.Obj("run", one.run, "error", pyjson.TextOrNull(one.why)))
 	}
 	return pyjson.Obj(
 		"asked_at", b.askedAt, "total", len(b.all), "waiting", len(b.in(toAsk)), "under_way", under,

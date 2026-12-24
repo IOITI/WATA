@@ -60,7 +60,7 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 		"day", day,
 		"limits", p.limits(),
 		"market_closed_today", p.closedToday(&days, marketDay, now),
-		"market_day", orNull(marketDay),
+		"market_day", pyjson.ObjectOrNull(marketDay),
 		"cooldown", p.cooldown(state.LastLoss, now),
 		"news", p.news(now),
 		"entries_paused_since", orNever(state.PausedSince),
@@ -71,13 +71,6 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 		"open_positions", positions,
 		"recent_days", recent.Daily(),
 	), nil
-}
-
-func orNull(object *pyjson.Object) any {
-	if object == nil {
-		return nil
-	}
-	return object
 }
 
 func orNever(at time.Time) any {
