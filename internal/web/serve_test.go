@@ -131,3 +131,57 @@ func TestAStreamIsCutOffOnceItsTimeIsOver(t *testing.T) {
 		t.Error("the stream was still under way as the service ended")
 	}
 }
+
+// Python answers a request whole though its browser has gone: what a page asked for is done, and written down.
+func TestAnAnswerGoesOnThoughWhoAskedHasLeft(t *testing.T) {
+	begun, over := make(chan struct{}), make(chan error, 1)
+	pages := NewServer(slog.New(slog.DiscardHandler), nil)
+	Group{server: pages}.Get("/slow", func(r *http.Request, _ *struct{}) (any, error) {
+		close(begun)
+		select {
+		case <-r.Context().Done():
+			over <- r.Context().Err()
+		case <-time.After(300 * time.Millisecond):
+			over <- nil
+		}
+		return "done", nil
+	})
+	server := serving(t, 0, pages.ServeHTTP)
+	asking, leave := context.WithCancel(t.Context())
+	go func() {
+		request, _ := http.NewRequestWithContext(asking, http.MethodGet, server.address+"/slow", nil)
+		if answer, err := http.DefaultClient.Do(request); err == nil {
+			_ = answer.Body.Close()
+		}
+	}()
+	<-begun
+	leave()
+	if err := <-over; err != nil {
+		t.Errorf("the work under way was cut: %v", err)
+	}
+}
+
+// Those in hand when the service stops have its grace, and no more.
+func TestAnAnswerIsCutOffOnceTheServiceMayWaitNoLonger(t *testing.T) {
+	begun, over := make(chan struct{}), make(chan error, 1)
+	pages := NewServer(slog.New(slog.DiscardHandler), nil)
+	Group{server: pages}.Get("/slow", func(r *http.Request, _ *struct{}) (any, error) {
+		close(begun)
+		<-r.Context().Done()
+		over <- r.Context().Err()
+		return "cut", nil
+	})
+	server := serving(t, 50*time.Millisecond, pages.ServeHTTP)
+	go func() {
+		if answer, err := http.Get(server.address + "/slow"); err == nil { //nolint:noctx // it ends with the server
+			_ = answer.Body.Close()
+		}
+	}()
+	<-begun
+	server.stop()
+	select {
+	case <-over:
+	case <-time.After(5 * time.Second):
+		t.Error("it was still answered long after its time")
+	}
+}

@@ -147,7 +147,9 @@ func add[In any](g Group, method, path string, handler Handler[In], status []int
 		if err := takes.request(r, named, &in); err != nil {
 			return err
 		}
-		answer, err := handler(r, &in)
+		ctx, end := whole(r.Context())
+		defer end() // once the answer is written: a stream's producer lives as long as it, and it hears the browser leave by r
+		answer, err := handler(r.WithContext(ctx), &in)
 		if err != nil {
 			return err
 		}
