@@ -25,6 +25,15 @@ func (b *Book) RaisedBy(ctx context.Context, rule string, days Days, most int) (
 	which.add("s.rule_id = %s", which.give(rule))
 	which.add("s.action IS NOT NULL")
 	which.within("s.raised_at", days, b.Zone)
+	rows, err := b.signalsRaised(ctx, which, min(max(most, 1), mostReplayed))
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(rows)
+	return rows, nil
+}
+
+func (b *Book) signalsRaised(ctx context.Context, which clauses, most int) ([]*pyjson.Object, error) {
 	names := strings.Split(traderColumns, ", ")
 	traders := make([]string, len(names))
 	for i, name := range names {
@@ -36,7 +45,7 @@ func (b *Book) RaisedBy(ctx context.Context, rule string, days Days, most int) (
             LEFT JOIN signal_journal j ON j.signal_uuid = s.signal_uuid
             %s
             ORDER BY s.raised_at DESC, s.id DESC
-            LIMIT %d`, columns("s.", signalColumns), strings.Join(traders, ", "), which.where(), min(max(most, 1), mostReplayed)), which.given...)
+            LIMIT %d`, columns("s.", signalColumns), strings.Join(traders, ", "), which.where(), most), which.given...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,8 +60,18 @@ func (b *Book) RaisedBy(ctx context.Context, rule string, days Days, most int) (
 			row.Set("trader", trader)
 		}
 	}
-	slices.Reverse(rows)
 	return rows, nil
+}
+
+// Raised are the signals the TA engine raised on some days, live or shadow, the newest first, each with what the trader
+// made of it; one rule's when rule is not "". There are so many at most.
+func (b *Book) Raised(ctx context.Context, rule string, days Days, most int) ([]*pyjson.Object, error) {
+	var which clauses
+	which.within("s.raised_at", days, b.Zone)
+	if rule != "" {
+		which.add("s.rule_id = %s", which.give(rule))
+	}
+	return b.signalsRaised(ctx, which, min(max(most, 1), mostRows))
 }
 
 // TurboDay is what the price recorder kept of an indice's turbos on a day, those of one direction.

@@ -1,0 +1,104 @@
+package tools
+
+import (
+	"context"
+	"math"
+	"math/big"
+	"time"
+
+	"github.com/IOITI/wata/internal/admin/endpoint"
+	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
+	"github.com/IOITI/wata/internal/admin/endpoint/pydantic"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
+)
+
+// Research is everything the tools may reach: what they read, and the little they do. Nothing that trades, edits the
+// configuration or speaks for the operator is among it (boundary_test.go).
+type Research struct {
+	Zone    *time.Location // the trading timezone
+	Journal lockBox
+
+	// The data tools.
+	Records     Records
+	Assets      Assets
+	History     History // nil when there is none
+	Coverage    Coverer // nil while backtests are switched off
+	Execution   Executed
+	TradeLedger Ledger
+}
+
+// Server runs the tools: what /mcp calls, and the AI agent in this process.
+type Server struct {
+	research Research
+	runner   *endpoint.Runner
+	tools    map[string]endpoint.Tool
+}
+
+// NewServer gives the tools what they reach.
+func NewServer(research Research, runner *endpoint.Runner) *Server {
+	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
+	for _, family := range [][]endpoint.Tool{s.research.data()} {
+		for _, tool := range family {
+			s.tools[tool.Name] = tool
+		}
+	}
+	return s
+}
+
+// Has says whether a tool is carried out here.
+func (s *Server) Has(name string) bool {
+	_, has := s.tools[name]
+	return has
+}
+
+// Call carries out a call: its arguments checked against the tool's schema, then the tool. The context says who calls
+// (endpoint.WithCaller).
+func (s *Server) Call(ctx context.Context, name string, given *pyjson.Object) protocol.Answer {
+	tool, has := s.tools[name]
+	listed := Offer().Tool(name)
+	if !has || listed == nil {
+		return protocol.Refusal("Unknown tool: " + name)
+	}
+	arguments, wrong := pydantic.Arguments(listed.In("inputSchema"), given)
+	if len(wrong) > 0 {
+		return protocol.Refusal("Error executing tool " + name + ": " + pydantic.Text(name+"Arguments", wrong))
+	}
+	return s.runner.Call(ctx, tool, arguments)
+}
+
+// Offer is what the endpoint serves.
+func (s *Server) Offer() protocol.Offer {
+	offered := Offer()
+	return protocol.Offer{Name: offered.Name, Title: offered.Title, Instructions: offered.Instructions,
+		Tools: offered.List(), Prompts: offered.Prompts, Call: s.Call}
+}
+
+// ── the arguments, once checked against the schema ──
+
+// whole is a whole number; one too large for an int64 is the largest there is, which every bound refuses.
+func whole(arguments *pyjson.Object, name string) int64 {
+	switch value := arguments.Get(name).(type) {
+	case *big.Int:
+		if value.Sign() < 0 {
+			return math.MinInt64
+		}
+		return math.MaxInt64
+	default:
+		n, _ := pyjson.Whole(value)
+		return n
+	}
+}
+
+// day is a day given, nil for none.
+func day(arguments *pyjson.Object, name string) *pytime.Date {
+	text, is := arguments.Get(name).(string)
+	if !is {
+		return nil
+	}
+	date, err := pytime.ParseDate(text)
+	if err != nil {
+		return nil
+	}
+	return &date
+}
