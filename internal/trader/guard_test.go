@@ -84,8 +84,11 @@ func TestTheGuardsHighestStartsAgainAtAResume(t *testing.T) {
 			t.Fatal("what was read before the resume still counts:", reason)
 		}
 		rows.written = &written
-		if reason := watch(899); reason != "" {
+		if reason := watch(1300); reason != "" {
 			t.Fatal(reason)
+		}
+		if reason := watch(1030); !strings.Contains(reason, "(1300.00 €)") {
+			t.Fatal("what it read is above the day recorded:", reason)
 		}
 	})
 }
