@@ -63,6 +63,8 @@ class Runtime:
     def command(self, role: str, port: int) -> list[str]:
         if self.name == "python":
             return [sys.executable, "-u", "-m", "conformance.run_python", os.path.join(ROOT, PYTHON[role]), str(port)]
+        if self.name == "front":  # the Go console in front of the Python one, which it starts (WATA_TEST_ADMIN_PYTHON)
+            return [os.path.join(self.programs, go_program(role)), "-both", "-listen", f"127.0.0.1:{port}"]
         return [os.path.join(self.programs, go_program(role)), "-listen", f"127.0.0.1:{port}"]
 
 
