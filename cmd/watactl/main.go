@@ -64,6 +64,10 @@ func main() {
 func run(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	if len(arguments) > 0 {
 		switch command, given := arguments[0], arguments[1:]; {
+		case (command == "--help" || command == "-h") && len(given) == 0:
+			// Asked before the server's commands are put in Go (watadeploy runtime tools go): does it run here?
+			fmt.Fprint(out, usage)
+			return 0
 		case command == "check-config" && len(given) < 2:
 			return checkConfig(given, out)
 		case command == "prices" && len(given) > 0:

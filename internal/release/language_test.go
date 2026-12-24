@@ -425,7 +425,7 @@ func TestTheBacktestsHaveALanguageOfTheirOwnWhichTheConsoleReadsAsItStarts(t *te
 	if !slices.Contains(m.lines, "admin1: its backtests python → both, on "+onOld) {
 		t.Error("it said", m.lines)
 	}
-	if code, said := m.types("runtime"); code != done || !strings.HasSuffix(said, "backtests: both\n") {
+	if code, said := m.types("runtime"); code != done || !strings.HasSuffix(said, "backtests: both\ntools: python\n") {
 		t.Errorf("it ends with %d, and says %s", code, said)
 	}
 	if len(moved(m.switches("backtests", "both"))) != 0 || !slices.Contains(m.lines, "The backtests are made in both already") || len(m.remade()) != 1 {

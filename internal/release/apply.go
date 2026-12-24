@@ -55,9 +55,13 @@ func (h *host) apply(ctx context.Context, w wanted, e errand) (*pyjson.Object, e
 // change of the newest release that waits for what it runs is applied first, on its own: two things changed at once could not
 // be told apart. The way back to Python never waits for that: it is made on the image that the container runs.
 //
-// "backtests" in the place of a container is what the console makes its backtests and studies in.
+// "backtests" in the place of a container is what the console makes its backtests and studies in, "tools" the server's own
+// commands.
 func (h *host) switchTo(ctx context.Context, language, container string, e errand) (*pyjson.Object, error) {
-	if container == backtestsName {
+	switch container {
+	case toolsName:
+		return h.switchTools(ctx, language, e)
+	case backtestsName:
 		return h.switchBacktests(ctx, language, e)
 	}
 	if !slices.Contains(watas(), container) {

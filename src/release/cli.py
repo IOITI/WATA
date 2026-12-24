@@ -11,6 +11,9 @@ container by container.
                                           undone by the same command, never by rollback
     watadeploy runtime backtests go|python|both  what the admin makes its backtests and studies with; both: Python's,
                                           each made again by the Go and compared (docs/go-port/README.md)
+    watadeploy runtime tools go|python    the language of the server's own commands, from their next call: nothing is
+                                          recreated. The way back, whatever becomes of the Go:
+                                          WATA_TOOLS=python watadeploy runtime tools python
     watadeploy full                       every container stopped and started again (infrastructure changes)
     watadeploy check-config               does every image in use still start on config.json?
     watadeploy check-image VERSION        the checks of src/release/check.py, in that release's image
@@ -39,6 +42,7 @@ from src.release.host import (
     READY,
     ROLLED_BACK,
     RUNTIMES,
+    TOOLS_NAME,
     DeployError,
     Host,
     python_is_enough,
@@ -135,6 +139,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
                         f", on trial when a switch was cut short: its pin says {pinned}, which the next apply puts back"
                         if pinned else ""))
                 host._out(f"{BACKTESTS_NAME}: {host.backtests_language()}")
+                host._out(f"{TOOLS_NAME}: {host.tools_language()}")
                 return 0
             if options.language is None:
                 raise ValueError(f"Which language for {options.container}: {' or '.join(RUNTIMES)}?")

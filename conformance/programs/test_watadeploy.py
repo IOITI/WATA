@@ -460,7 +460,7 @@ def test_the_backtests_have_a_language_of_their_own(servers):
         "backtests_before": "python", "backtests_after": "both"}
     for side in both.sides:
         assert "WATA_RUNTIME_BACKTESTS=both" in side.docker.container("admin1")["Config"]["Env"]
-    assert both.run("runtime", calls=False).out.endswith("\nbacktests: both\n")
+    assert both.run("runtime", calls=False).out.endswith("\nbacktests: both\ntools: python\n")
     assert both.run("runtime", "backtests", "both").made_again == []
     assert both.run("runtime", "backtests").wrong == "watadeploy: Which language for backtests: python or go?\n"
     # What moves the console otherwise leaves it: an apply, a rollback, its own language, everything stopped and started again.
@@ -977,6 +977,111 @@ def test_a_server_without_docker(servers):
         both.run(*words)
 
 
+# The language of the server's own commands: a pin alone, which the wrappers read.
+
+TOOLS = pin("tools", "RUNTIME")
+PROGRAMS = ("watadeploy", "watadisk", "watactl")
+ANSWERS = "#!/bin/sh\nexit 0\n"
+
+
+def with_programs(servers, made: Made | None = None, **others) -> Servers:
+    """The server whose newest release holds these programs (one that answers unless it is said otherwise, None for none)."""
+    made = made or Made()
+    bodies = {name: others.get(name, ANSWERS) for name in PROGRAMS}
+    for name, body in bodies.items():
+        if body is not None:
+            made.files[f"{BASE}/{NEW}/bin/{name}"] = body
+    both = servers(made)
+    for side in both.sides:
+        for name, body in bodies.items():
+            if body is not None:
+                os.chmod(side.path(f"{BASE}/{NEW}/bin/{name}"), 0o644 if name in others.get("closed", ()) else 0o755)
+    both.files = both.sides[0].left()
+    return both
+
+
+def test_the_servers_commands_are_put_in_go_and_back(servers):
+    both = with_programs(servers)
+    assert both.run("status").code == 0 and "tools" not in both.status
+    assert both.run("runtime", calls=False).out.endswith("\ntools: python\n")
+    assert both.run("runtime", "tools", "python").out == "The server's commands are in python already\n" and both.history == []
+    done = both.run("runtime", "tools", "go", at=OPEN)
+    assert done.code == 0 and done.made_again == [] and not any("pg_backup" in " ".join(call["words"]) for call in done.calls)
+    assert done.out == (f"  tools: ready: the server's commands are in Go from their next call "
+                        "(back: WATA_TOOLS=python watadeploy runtime tools python)\n")
+    assert both.pins[TOOLS] == "go" and both.status["tools"] == "go" and both.history[-1]["kind"] == "runtime"
+    assert both.run("runtime", calls=False).out.endswith("\ntools: go\n")
+    assert both.run("runtime", "tools", "go").out == "The server's commands are in go already\n"
+    # What moves containers leaves it.
+    for words in (("apply",), ("rollback",), ("runtime", "admin1", "go"), ("prune",), ("bootstrap",), ("check-image", NEW), ("status",)):
+        both.run(*words, at=CLOSED)
+    assert both.pins[TOOLS] == "go" and both.status["tools"] == "go"
+    assert both.run("runtime", "tools", "python").code == 0
+    assert TOOLS not in both.pins and "tools" not in both.status
+
+
+@pytest.mark.parametrize("name, body", [
+    *((name, None) for name in PROGRAMS),
+    ("watadeploy", "#!/bin/sh\nexit 1\n"), ("watadisk", "no program at all\n"), ("watactl", "#!/nonexistent/sh\n"),
+])
+def test_the_commands_stay_in_python_while_a_program_does_not_run(servers, name, body):
+    both = with_programs(servers, **{name: body})
+    for force in ((), ("--force",)):
+        done = both.run("runtime", "tools", "go", *force)
+        assert done.code == 1 and f"bin/{name}" in done.wrong and done.wrong.endswith("the server's commands stay in Python\n")
+    assert TOOLS not in both.pins and both.history == []
+
+
+def test_the_commands_stay_in_python_for_a_program_that_may_not_be_run_or_hangs(servers):
+    both = with_programs(servers, closed=("watadisk",))
+    assert "may not be run" in both.run("runtime", "tools", "go").wrong
+    both = with_programs(servers, watadeploy="#!/bin/sh\nexec sleep 30\n")
+    assert "--help does not run here" in both.run("runtime", "tools", "go").wrong and both.history == []
+
+
+def test_the_commands_stay_in_python_on_an_image_without_watactl(servers):
+    both = with_programs(servers)
+    both.docker(**{"no watactl": [ON_NEW]})
+    assert both.run("runtime", "tools", "go").wrong == f"watadeploy: {ON_NEW} holds no watactl that runs: the server's commands stay in Python\n"
+    assert TOOLS not in both.pins
+
+
+def test_the_way_back_asks_nothing_of_the_go_nor_of_docker(servers):
+    made = Made()
+    made.pins[TOOLS] = "go"
+    both = servers(made)
+    for side in both.sides:
+        side.docker.environment["WATA_DOCKER"] = "/nonexistent/docker"
+    assert both.run("runtime", "tools", "python").code == 0 and TOOLS not in both.pins
+
+
+@pytest.mark.parametrize("written, said", [("go", "go"), (" go ", "go"), ("Go", "python"), ("both", "python"), ("", "python"), ("rust", "python")])
+def test_a_pin_of_the_tools_written_by_hand(servers, written, said):
+    made = Made()
+    made.pins[TOOLS] = written
+    both = with_programs(servers, made)
+    both.run("status")
+    assert both.status.get("tools", "python") == said
+    assert both.run("runtime", calls=False).out.endswith(f"\ntools: {said}\n")
+    for language in ("python", "go", "python"):
+        assert both.run("runtime", "tools", language).code == 0
+    assert TOOLS not in both.pins
+
+
+@pytest.mark.parametrize("words", [("tools",), ("tools", "both"), ("tools", "rust"), ("tool", "go")])
+def test_how_the_tools_may_not_be_asked(servers, words):
+    both = with_programs(servers)
+    assert both.run("runtime", *words).code in (1, 2) and both.history == []
+
+
+@pytest.mark.parametrize("language", ["go", "both"])
+def test_the_checks_of_an_image_know_of_backtests_made_in_go(servers, language):
+    made = Made()
+    made.pins[BACKTESTS] = language
+    both = servers(made)
+    assert both.run("check-image", NEW).out == f"{ON_NEW}: Go is used: --backtests-in-go\n"
+
+
 # Any server, any commands.
 
 def drawn(rng: random.Random) -> Made:
@@ -1027,6 +1132,8 @@ def commands(rng: random.Random, both: Servers):
             return [kind, *force, *(["--services", ",".join(some)] if rng.random() < 0.3 else []), *(["--platform"] if rng.random() < 0.2 else []), *(["--no-dump"] if rng.random() < 0.3 else [])]
         case "rollback":
             return [kind, *force, *(some if rng.random() < 0.3 else [])]
+        case "runtime" if rng.random() < 0.15:
+            return [kind, "tools", rng.choice(("go", "go", "python", "both")), *force]
         case "runtime" if rng.random() < 0.35:
             return [kind, "backtests", rng.choice(("go", "both", "both", "python")), *force]
         case "runtime":

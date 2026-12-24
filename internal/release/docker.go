@@ -386,12 +386,26 @@ func (d *docker) accepts(ctx context.Context, image, language string) (bool, str
 
 // check runs src/release/check.py in a release's image, on config.json as it is, without network. inGo are the containers
 // that run Go here: what is wrong with the Go then refuses the release, instead of being said.
-func (d *docker) check(ctx context.Context, version string, inGo []string) (answer, error) {
+func (d *docker) check(ctx context.Context, version string, inGo []string, backtestsInGo bool) (answer, error) {
 	arguments := []string{"-m", "src.release.check"}
 	if len(inGo) > 0 {
 		arguments = append(append(arguments, "--go-used"), inGo...)
 	}
+	if backtestsInGo {
+		arguments = append(arguments, "--backtests-in-go")
+	}
 	c := d.onConfig(ours+":"+version, "python", arguments...)
 	c.within = 15 * time.Minute
 	return d.ask(ctx, c)
+}
+
+// runsWatactl says whether an image holds a watactl that runs.
+func (d *docker) runsWatactl(ctx context.Context, image string) (bool, error) {
+	a, err := d.ask(ctx, command{words: []string{
+		"run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl", image, "--help",
+	}})
+	if isRefusal(err) { // no answer in time
+		return false, nil
+	}
+	return err == nil && a.code == 0, err
 }

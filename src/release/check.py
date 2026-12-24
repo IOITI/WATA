@@ -13,7 +13,9 @@ message cleaned as a log line is.
 
 The Go programs beside the Python (bin/) are checked too. While no container
 runs Go, what is wrong with them is said and refuses nothing: ``--go-used``,
-with the containers that do, makes it refuse the image.
+with the containers that do, makes it refuse the image. The Pine runner run through
+the Go refuses it once the TA engine runs Go, or the backtests are made in Go
+(``--backtests-in-go``).
 """
 
 import argparse
@@ -85,13 +87,16 @@ def _cleaned(text: str) -> str:
 
 
 class Checks:
-    def __init__(self, root: str = "/app", config_path: str | None = None, out=print, go_used: list[str] | None = None):
+    def __init__(self, root: str = "/app", config_path: str | None = None, out=print, go_used: list[str] | None = None,
+                 backtests_in_go: bool = False):
         self.root = root
         self.config_path = config_path or os.environ.get("WATA_CONFIG_PATH", "/app/etc/config.json")
         self.failed: list[str] = []
         self._out = out
         # The containers that run Go, None where none does.
         self._go_used = go_used
+        # Whether the Go runs the Pine runner here: for the TA engine, or for the admin's backtests.
+        self._go_runner = backtests_in_go or "ta_engine1" in (go_used or ())
         # What ConfigurationManager said of config.json: "" when it took it, its words when it refused it.
         self._refusal: str | None = None
 
@@ -175,6 +180,20 @@ class Checks:
             return
         done = _run([sys.executable, "-m", "src.ta_engine.runner"], timeout=120)
         self.said(done.returncode == 0, "the Pine runner runs, confined", _cleaned(done.stdout + done.stderr))
+        self.go_runner()
+
+    def go_runner(self) -> None:
+        """The same run made through the Go (cmd/watactl), which starts the runner its own way."""
+        what = "the Pine runner runs through the Go, confined"
+        try:
+            done = _run([os.path.join(self.root, "bin", "watactl"), "ta-runner"], timeout=120)
+            ok, detail = done.returncode == 0, _cleaned(done.stdout + done.stderr)
+        except (OSError, subprocess.SubprocessError) as e:
+            ok, detail = False, f"{type(e).__name__}: {_cleaned(str(e))}"
+        if ok or self._go_runner:
+            self.said(ok, what, detail)
+        else:
+            self._out(f"note    not so, and nothing here runs it in Go: {what}: {detail}")
 
     def go(self) -> None:
         """The Go programs are in the image, those of the containers that run Go among them, and take config.json as Python does."""
@@ -220,4 +239,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="An image of WATA checked before any container runs on it.")
     parser.add_argument("--go-used", nargs="*", choices=sorted(CONTAINERS), metavar="CONTAINER",
                         help="the containers that run Go: what is wrong with the Go refuses the image")
-    sys.exit(Checks(go_used=parser.parse_args().go_used).all())
+    parser.add_argument("--backtests-in-go", action="store_true", help="the admin makes its backtests in Go")
+    arguments = parser.parse_args()
+    sys.exit(Checks(go_used=arguments.go_used, backtests_in_go=arguments.backtests_in_go).all())
