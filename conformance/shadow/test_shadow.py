@@ -1,0 +1,279 @@
+"""
+wata-shadow beside the live service, on the made-up world: the live one in Python, the shadow in Go, one Saxo, one
+database, one web server. The report says no difference, a difference that is planted is found, and what is live is
+what it would be without the shadow: the shadow sends Saxo no order, changes no session and logs in nowhere.
+
+    pytest conformance/shadow --runtime python
+"""
+
+import contextlib
+import copy
+import json
+import os
+import re
+import subprocess
+import urllib.parse
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from conformance.conftest import needed
+from conformance.fakes import clock
+from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
+from conformance.harness import ROOT, Place, Runtime, Service, until
+from conformance.here import held_here
+from conformance.queues import DURABLE, Queues
+from conformance.services.test_position_monitor import NOW, QUICK, Monitoring
+from conformance.services.test_saxo import Login
+from conformance.services.test_trader import INDEX, TOKEN, Trading
+
+DAY = f"{NOW:%Y-%m-%d}"
+LIVE_TABLES = ("turbo_data_position", "turbo_data_order", "order_request", "order_execution", "signal_journal", "trade_risk_state")
+# What is never the same twice.
+MOMENT = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)?")
+
+
+@pytest.fixture(scope="module")
+def programs(runtime, tmp_path_factory) -> str:
+    if runtime.name != "python":
+        pytest.skip("the live service is Python's: the shadow is what runs in Go")
+    folder = str(tmp_path_factory.mktemp("shadow-program"))
+    clock.build(ROOT, "wata-shadow", folder)
+    return os.path.join(folder, "wata-shadow")
+
+
+class OwnDatabase(Place):
+    """A made-up server whose tables are where the live ones are, in ``public``, of a database of its own."""
+
+    def __init__(self, folder: str):
+        import asyncpg
+        import asyncio
+
+        base = needed("WATA_TEST_POSTGRES_DSN")
+        self.name = f"wata_shadow_proof_{uuid.uuid4().hex[:10]}"
+
+        async def make(statement):
+            connection = await asyncpg.connect(base)
+            try:
+                await connection.execute(statement)
+            finally:
+                await connection.close()
+
+        self.whole = lambda statement: asyncio.run(make(statement))
+        self.whole(f"CREATE DATABASE {self.name}")
+        at = urllib.parse.urlsplit(base)
+        self.address = urllib.parse.urlunsplit(at._replace(path=f"/{self.name}"))
+        super().__init__(Runtime("python"), folder, self.address, os.environ.get("WATA_TEST_RABBITMQ", ""))
+        self.sql(f'DROP SCHEMA "{self.schema}"')
+        self.schema = "public"
+        self.config["postgresql"]["dsn"] = f"{self.address}{'&' if '?' in self.address else '?'}search_path=public"
+
+    def close(self) -> None:
+        for service in self.services:
+            if service.process.poll() is None:
+                service.process.kill()
+                service.process.wait()
+        self.whole(f"DROP DATABASE {self.name} WITH (FORCE)")
+
+
+class Shadow:
+    """wata-shadow on a place: its configuration's folders read-only, a folder of its own, its database user."""
+
+    def __init__(self, place, program: str, folder: str, running):
+        self.place, self.program, self.folder, self.running = place, program, folder, running
+        printed = subprocess.run(held_here([program, "setup", "--print-sql"]), check=True, capture_output=True, text=True).stdout
+        place.whole("DROP ROLE IF EXISTS wata_shadow")
+        place.on_a_connection(lambda connection: connection.execute(printed.replace(":password", "'made-up'")))
+        at = urllib.parse.urlsplit(place.address)
+        host = at.netloc.rpartition("@")[2]
+        self.dsn = urllib.parse.urlunsplit(at._replace(netloc=f"wata_shadow:made-up@{host}"))
+
+    def environment(self, role: str, config: dict, saxo, led: clock.Clock) -> dict:
+        live = os.path.join(self.folder, f"live-{role}")
+        for name in ("etc", "log", "lib"):
+            os.makedirs(os.path.join(live, name))
+        config = copy.deepcopy(config)
+        config["logging"]["persistant"]["log_path"] = os.path.join(live, "log")
+        config["authentication"]["persistant"]["token_path"] = os.path.join(live, "lib", "saxo.json")
+        config["webserver"]["persistant"]["token_path"] = os.path.join(live, "lib", "token.json")
+        path = os.path.join(live, "etc", "config.json")
+        with open(path, "w", encoding="utf-8") as written:
+            json.dump(config, written)
+        for name in ("etc", "log", "lib", ""):
+            os.chmod(os.path.join(live, name), 0o555)
+        keys = os.path.join(self.folder, f"keys-{role}")
+        os.makedirs(keys)
+        os.symlink(os.path.join(self.place.keys, role), os.path.join(keys, "own"))
+        os.symlink(os.path.join(self.place.keys, "public"), os.path.join(keys, "public"))
+        return {"PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "WATA_CONFIG_PATH": path, "WATA_KEYS_DIR": keys,
+                "WATA_SHADOW_DSN": self.dsn, "WATA_SHADOW_DIR": os.path.join(self.folder, f"own-{role}"), **saxo.environment, **led.environment}
+
+    def start(self, role: str, config: dict, saxo, led) -> Service:
+        output = os.path.join(self.folder, f"shadow-{role}.out")
+        application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor"}[role]
+        log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
+        service = Service(f"shadow-{role}", 0, "", log, output)
+        with open(output, "wb") as written:
+            service.process = subprocess.Popen(
+                held_here([self.program, "run", role]), env=self.environment(role, config, saxo, led), stdin=subprocess.DEVNULL,
+                stdout=written, stderr=subprocess.STDOUT)
+        self.running.callback(lambda: service.process.poll() is None and (service.process.kill(), service.process.wait()))
+        return service
+
+    def ready(self, service: Service, words: str) -> Service:
+        def said():
+            assert service.process.poll() is None, f"the shadow ended:\n{service.output()[-3000:]}\n{service.log[-3000:]}"
+            return words in service.log
+
+        until(said, 30)
+        return service
+
+    def report(self, role: str) -> str:
+        return subprocess.run(held_here([self.program, "report", "--day", DAY, "--role", role]), check=True, capture_output=True,
+                              text=True, env={"PATH": os.environ["PATH"], "WATA_SHADOW_DSN": self.dsn}).stdout
+
+
+@pytest.fixture(scope="module")
+def queues():
+    return Queues(needed("WATA_TEST_RABBITMQ"))
+
+
+@contextlib.contextmanager
+def world(tmp_path, turbos, queues):
+    for queue in DURABLE:
+        queues.taken(queue)
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        place.tables()
+        place.seal("saxo.live.app", {"app_key": KEY, "app_secret": SECRET})
+        place.seal("internal.token", {"token": TOKEN})
+        with contextlib.ExitStack() as running, Saxo(turbos) as saxo:
+            yield place, saxo, running
+    finally:
+        place.close()
+
+
+def what_is_live(place) -> dict:
+    """The live tables, without what is never the same twice."""
+    dropped = {"request_id", "signal_uuid", "request_body", "response_body", "detail"}
+    found = {}
+    for table in LIVE_TABLES:
+        rows = [{key: MOMENT.sub("then", str(value)) for key, value in row.items() if key not in dropped}
+                for row in place.sql(f"SELECT * FROM public.{table}")]
+        found[table] = sorted(rows, key=lambda row: json.dumps(row, sort_keys=True))
+    return found
+
+
+def asked_to_change(saxo) -> list[str]:
+    """What Saxo was asked that changes something: orders, the session, a login."""
+    return [f"{one.method} {urllib.parse.urlsplit(one.path).path}" for name in
+            ("POST /openapi/trade", "DELETE /openapi/trade", "PATCH ", "POST /token") for one in saxo.of(name)]
+
+
+def changed_by(place, config: dict, planted: dict | None) -> dict:
+    """The configuration with what a test plants, by dotted path as Place takes one."""
+    kept, place.config = place.config, config
+    try:
+        return place.configured(planted or {})
+    finally:
+        place.config = kept
+
+
+def differences(report: str) -> int:
+    return int(re.search(r"different (\d+)", report)[1])
+
+
+def a_traders_day(tmp_path, program, queues, shadowed: bool, planted: dict | None = None):
+    turbos = [Turbo(211, "Long", 23000, 5.00, 5.02, underlying=INDEX), Turbo(212, "Short", 24000, 4.50, 4.52, underlying=INDEX)]
+    with world(tmp_path, turbos, queues) as (place, saxo, running):
+        os.makedirs(tmp_path / "logs")
+        trading = Trading(place, saxo, queues, running, str(tmp_path / "logs"))
+        login = Login(place)
+        login.forget()
+        login.put(saxo.login(), ago=(datetime.now(timezone.utc) - NOW).total_seconds())
+        trading.ready(Runtime("python"))
+        led = clock.Clock(trading.folder, NOW)
+        shadow = None
+        if shadowed:
+            shadow = Shadow(place, program, str(tmp_path), running)
+            with open(trading.service.config, encoding="utf-8") as live:
+                config = json.load(live)
+            config = changed_by(place, config, planted)
+            beside = shadow.start("trader", config, saxo, led)
+            shadow.ready(beside, "Trader startup complete")
+        led.shows(NOW + timedelta(minutes=2))  # past what a shadow is not held to after its start
+
+        def given(action: str) -> str:
+            moment = datetime.fromtimestamp(led.now(), timezone.utc)
+            then = f"{moment:%Y-%m-%dT%H:%M:%SZ}"
+            return trading.web.gives(action, signal_timestamp=then, alert_timestamp=then, received_timestamp=f"{moment:%Y-%m-%dT%H:%M:%S.000000Z}")
+
+        def decided(uuid_: str) -> None:
+            trading.decided(uuid_)
+            if shadowed:
+                until(lambda: place.sql("SELECT 1 FROM shadow_trader.signal_journal WHERE signal_uuid = $1", uuid_), 30)
+
+        decided(given("long"))
+        decided(given("close-long"))
+        decided(given("short"))
+        assert trading.service.stop()[0] == 0
+        report = ""
+        if shadowed:
+            assert beside.stop()[0] == 0, beside.output()[-3000:]
+            report = shadow.report("trader")
+        told = [MOMENT.sub("then", body.decode())[:80] for body, _ in queues.taken("telegram_channel")]
+        return report, what_is_live(place), asked_to_change(saxo), len(told), queues.taken("trading-ops")
+
+
+def test_the_shadow_trader_says_no_difference_and_touches_nothing(tmp_path, programs, queues):
+    report, live, changed, told, ops = a_traders_day(tmp_path / "with", programs, queues, shadowed=True)
+    _, alone, changed_alone, told_alone, ops_alone = a_traders_day(tmp_path / "without", programs, queues, shadowed=False)
+    print(report)
+    assert differences(report) == 0, report
+    assert int(re.search(r"compared (\d+)", report)[1]) >= 2, report
+    assert changed == changed_alone and changed.count("POST /openapi/trade/v2/orders") == 2, changed
+    assert (live, told, ops) == (alone, told_alone, ops_alone)
+
+
+def test_a_difference_in_the_trader_is_found(tmp_path, programs, queues):
+    report = a_traders_day(tmp_path, programs, queues, shadowed=True, planted={"trade.rules.risk_management.cooldown_after_loss_minutes": 0})[0]
+    print(report)
+    assert differences(report) == 1 and "would have bought" in report, report
+
+
+def a_monitors_sale(tmp_path, program, queues, planted: dict | None = None):
+    turbos = [Turbo(211, "Long", 23500, 5.00, 5.02), Turbo(212, "Short", 24000, 4.50, 4.52)]
+    with world(tmp_path, turbos, queues) as (place, saxo, running):
+        os.makedirs(tmp_path / "logs")
+        watching = Monitoring(place, saxo, queues, running, str(tmp_path / "logs"))
+        held = watching.holds()
+        watching.ready(Runtime("python"))
+        shadow = Shadow(place, program, str(tmp_path), running)
+        with open(watching.service.config, encoding="utf-8") as live:
+            config = json.load(live)
+        config = changed_by(place, config, planted)
+        beside = shadow.start("position_monitor", config, saxo, watching.clock)
+        shadow.ready(beside, "Position Monitor startup complete")
+        until(lambda: len(saxo.references("positions")) >= 2, 30)
+        watching.clock.shows(NOW + timedelta(minutes=2))
+        watching.moves(4.1)
+        watching.ends(held)
+        with contextlib.suppress(AssertionError):
+            until(lambda: place.sql("SELECT 1 FROM shadow_position_monitor.order_request"), 5)
+        assert beside.stop()[0] == 0, beside.output()[-3000:]
+        assert watching.service.stop()[0] == 0
+        return shadow.report("position_monitor"), asked_to_change(saxo)
+
+
+def test_the_shadow_monitor_would_sell_as_the_live_one_and_sends_nothing(tmp_path, programs, queues):
+    report, changed = a_monitors_sale(tmp_path, programs, queues)
+    print(report)
+    assert differences(report) == 0 and "compared 1, the same 1" in report, report
+    assert changed == ["POST /openapi/trade/v2/orders"], changed
+
+
+def test_a_difference_in_the_monitor_is_found(tmp_path, programs, queues):
+    report = a_monitors_sale(tmp_path, programs, queues, planted={"trade.config.position_management.performance_thresholds.stoploss_percent": -40})[0]
+    print(report)
+    assert differences(report) == 1 and "would sell" not in report and "not sold" in report, report
