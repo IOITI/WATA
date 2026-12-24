@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -131,9 +132,15 @@ func (b *beside) keepStop() {
 }
 
 func (b *beside) keepBest() {
-	id, percent := b.id("position"), b.percent()
+	id := b.id("position")
+	before, err := b.db.BestOf(b.t.Context(), id)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	percent := before + math.Abs(b.percent()) // the monitor writes none but a better one
 	python := b.asked(positions+"update_turbo_position_data", id, pyjson.Obj("position_max_performance_percent", percent))
 	b.same("the best result", b.done(b.db.KeepBest(b.t.Context(), id, percent)), python)
+	b.same("an older one that comes late", b.done(b.db.KeepBest(b.t.Context(), id, percent-1)), python)
 }
 
 func (b *beside) keepWorst() {
