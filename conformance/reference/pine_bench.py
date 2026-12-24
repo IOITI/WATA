@@ -103,7 +103,7 @@ def the_part(draw, args) -> list:
     bars, _ = asyncio.run(session.day_bars(*span))
     if args.appends <= 0 and len(bars) > 40:
         args.appends = 1
-    if len(bars) <= args.appends:
+    if len(bars) <= max(args.appends, 0):
         raise ValueError("Too few bars")
     requests = 2 + (args.appends if args.appends > 0 else len(bars))
     part = [HELLO]
