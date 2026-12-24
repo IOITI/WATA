@@ -257,3 +257,23 @@ func TestAModelOrAnEffortTheKeyCannotUseStartsNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestATasksBudgetIsBoundedByTheSettings(t *testing.T) {
+	a := tend(t)
+	a.Settings.TaskDollars, a.Settings.TaskBacktests, a.Settings.TaskHours = 5, 10, 4
+	for said, budget := range map[string]*pyjson.Object{
+		"dollars":   pyjson.Obj("usd", 5.01, "backtests", 10, "hours", 4.0),
+		"backtests": pyjson.Obj("usd", 5.0, "backtests", 11, "hours", 4.0),
+		"hours":     pyjson.Obj("usd", 5.0, "backtests", 10, "hours", 4.1),
+	} {
+		if _, err := a.CreateTask(t.Context(), Task{Goal: "Find one.", Budget: budget}); !refuse.Is(err, refuse.Invalid) {
+			t.Errorf("%s past the settings': %v", said, err)
+		}
+	}
+}
+
+func TestATitleSaysALinksWordsAlone(t *testing.T) {
+	if got := titleOf("Why did [run 4](/backtests/4) lose?\nMore."); got != "Why did run 4 lose?" {
+		t.Error(got)
+	}
+}
