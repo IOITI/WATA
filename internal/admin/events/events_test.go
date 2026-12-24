@@ -169,3 +169,16 @@ func TestAPageThatStoppedReadingLosesWhatComesAfter(t *testing.T) {
 		t.Errorf("%d events wait", len(happening))
 	}
 }
+
+// What was said of a position's refused sales goes with the position: nothing is kept of those that left.
+func TestAPositionSoldAtLastIsForgotten(t *testing.T) {
+	refused := `[{"position_id": "p1", "sell_refusals": {"count": 2}}]`
+	w := world{Positions: refused, Closed: "{}"}
+	watcher := &Watcher{Hub: NewHub(), Sources: w.sources(), Log: silent}
+	watcher.look(t.Context())
+	w.Positions = "[]"
+	watcher.look(t.Context())
+	if len(watcher.seen.refused) != 0 {
+		t.Errorf("still kept: %v", watcher.seen.refused)
+	}
+}

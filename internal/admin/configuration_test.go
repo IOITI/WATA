@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -331,4 +332,190 @@ func TestTheSectionsAreReadAsPythonReadsThem(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// Where the services connect is changed on the server alone: a save that changes, adds or takes off such a setting is refused
+// and leaves nothing, an older version put back leaves them as they are, and of two saves made from one version one is taken.
+func TestWhereTheServicesConnectIsNotAPagesToChange(t *testing.T) {
+	console, _ := made(t, nil)
+	folder := t.TempDir()
+	e := &editor.Editor{Path: filepath.Join(folder, "config.json"), Checks: console.editor.Checks, Log: console.editor.Log}
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(e.Path, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loaded := func() (*pyjson.Object, string) {
+		found, err := e.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found.Get("config").(*pyjson.Object), found.Get("revision").(string)
+	}
+	for _, path := range editor.Protected() {
+		sent, revision := loaded()
+		if err := catalog.Place(sent, path, "http://elsewhere.example:81"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Save(sent, revision, "", "saved"); !refuse.Is(err, refuse.Invalid) || !strings.Contains(err.Error(), "only be changed on the server") {
+			t.Errorf("%s changed: %v", path, err)
+		}
+		if _, err := e.Preview(sent, nil); !refuse.Is(err, refuse.Invalid) {
+			t.Errorf("%s changed, previewed: %v", path, err)
+		}
+		sent, revision = loaded()
+		above, last := path[:strings.LastIndexByte(path, '.')], path[strings.LastIndexByte(path, '.')+1:]
+		var node any = sent
+		for step := range strings.SplitSeq(above, ".") {
+			node = node.(*pyjson.Object).Get(step)
+		}
+		had := node.(*pyjson.Object).Has(last)
+		if had {
+			node.(*pyjson.Object).Delete(last)
+		} else {
+			node.(*pyjson.Object).Set(last, "added")
+		}
+		if _, err := e.Save(sent, revision, "", "saved"); !refuse.Is(err, refuse.Invalid) {
+			t.Errorf("%s added or taken off (it was there: %t): %v", path, had, err)
+		}
+	}
+	if content, _ := os.ReadFile(e.Path); string(content) != string(example) {
+		t.Error("a refused save changed the file")
+	}
+	if kept, err := e.Backups(); err != nil || len(kept) != 0 {
+		t.Errorf("a refused save left %d versions, %v", len(kept), err)
+	}
+
+	// An older version that names another address for a service: the file's stays.
+	older := strings.Replace(string(example), "http://web_server1:80", "http://elsewhere.example", 1)
+	if older == string(example) {
+		t.Fatal("the example names its web server otherwise")
+	}
+	note := "config.json.bak-20261201-080000"
+	if err := os.WriteFile(filepath.Join(folder, note), []byte(older), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, revision := loaded()
+	if _, err := e.Restore(note, revision, ""); err != nil {
+		t.Fatal(err)
+	}
+	if content, _ := os.ReadFile(e.Path); strings.Contains(string(content), "elsewhere.example") {
+		t.Error("an older version brought its address back")
+	}
+
+	first, revision := loaded()
+	second, _ := loaded()
+	errs := make(chan error, 2)
+	for i, sent := range []*pyjson.Object{first, second} {
+		if err := catalog.Place(sent, "admin.session_idle_minutes", int64(40+i)); err != nil {
+			t.Fatal(err)
+		}
+		go func() {
+			_, err := e.Save(sent, revision, "", "saved")
+			errs <- err
+		}()
+	}
+	one, other := <-errs, <-errs
+	if one != nil {
+		one, other = other, one
+	}
+	if one != nil || !refuse.Is(other, refuse.NotPossible) {
+		t.Errorf("two saves from one version: %v and %v", one, other)
+	}
+}
+
+// pagesOnly are the parameters whose bounds only the page holds to: the services read them without refusing other values.
+var pagesOnly = []string{
+	"trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "trade.rules[risk_management].rule_config.max_trades_per_day",
+	"trade.config.buying_power.reserve_cash_percent", "trade.config.buying_power.balance_cache_max_age_seconds",
+	"trade.config.position_sizing.confidence_scaling.default_confidence", "trade.config.position_sizing.confidence_scaling.min_confidence_threshold",
+	"trade.config.turbo_cache.ttl_seconds", "trade.config.signal_polling.interval_ms", "trade.config.signal_polling.long_poll_wait_ms",
+	"trade.config.signal_polling.startup_replay_max_age_seconds", "trade.config.signal_polling.request_timeout_seconds",
+	"trade.config.general.streaming.refresh_rate_ms", "trade.config.general.streaming.reconnect_delay_seconds",
+	"trade.config.general.streaming.max_reconnect_delay_seconds", "trade.config.general.streaming.reauth_interval_seconds",
+	"trade.config.general.streaming.reconcile_interval_seconds", "trade.config.general.streaming.live_value_interval_seconds",
+	"trade.config.general.keep_warm_interval_seconds", "reporting.signal_silence_minutes",
+}
+
+// What the page offers to change is what the editor takes, and a value at a bound of the catalog is taken while one beyond it
+// is refused.
+func TestTheCatalogAndTheEditorSayTheSame(t *testing.T) {
+	console, _ := made(t, nil)
+	folder := t.TempDir()
+	e := &editor.Editor{Path: filepath.Join(folder, "config.json"), Checks: console.editor.Checks, Log: console.editor.Log}
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(e.Path, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := e.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	under := func(path string, listed any) bool {
+		plain := regexp.MustCompile(`\[[^\]]*\]`).ReplaceAllString(path, "")
+		return slices.ContainsFunc(listed.([]string), func(prefix string) bool { return plain == prefix || strings.HasPrefix(plain, prefix+".") })
+	}
+	// Bounds that another parameter narrows.
+	narrowed := func(path, side string) bool {
+		return strings.HasSuffix(path, ".trading_start_hour") && side == "most" || strings.HasSuffix(path, ".trading_end_hour") && side == "least" ||
+			strings.HasSuffix(path, ".risky_trading_start_hour") || path == "trade.config.turbo_preference.price_range.max" && side == "least"
+	}
+	bounded := 0
+	for _, param := range catalog.Params() {
+		switch {
+		case under(param.Path, loaded.Get("protected_paths")):
+			if param.Access == catalog.Editable {
+				t.Errorf("%s is protected, and offered to change", param.Path)
+			}
+		case !under(param.Path, loaded.Get("editable_paths")):
+			if param.Access == catalog.Editable {
+				t.Errorf("%s is offered to change, and the editor does not take it", param.Path)
+			}
+			continue
+		}
+		least, most, has := param.Bounds()
+		if param.Access != catalog.Editable || !has || param.Kind != "int" && param.Kind != "number" {
+			continue
+		}
+		step := 0.5
+		if param.Kind == "int" {
+			step = 1
+		}
+		for side, bound := range map[string]float64{"least": least, "most": most} {
+			if math.IsInf(bound, 0) || math.IsNaN(bound) || narrowed(param.Path, side) {
+				continue
+			}
+			for _, beyond := range []bool{false, true} {
+				if beyond && slices.Contains(pagesOnly, param.Path) {
+					continue
+				}
+				value := bound
+				if beyond && side == "least" {
+					value -= step
+				} else if beyond {
+					value += step
+				}
+				sent := byTheBrowser(loaded.Get("config")).(*pyjson.Object)
+				var given any = value
+				if param.Kind == "int" {
+					given = int64(value)
+				}
+				if err := catalog.Place(sent, param.Path, given); err != nil {
+					t.Fatal(err)
+				}
+				bounded++
+				if _, err := e.Preview(sent, nil); (err != nil) != beyond || err != nil && !refuse.Is(err, refuse.Invalid) {
+					t.Errorf("%s at %v (beyond its bounds: %t): %v", param.Path, value, beyond, err)
+				}
+			}
+		}
+	}
+	if bounded < 50 {
+		t.Errorf("only %d bounds asked", bounded)
+	}
 }
