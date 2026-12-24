@@ -29,6 +29,8 @@ var forbidden = []string{
 	`telegram\.\(\*Sender\)\.`,
 	`postgres\.\(\*DB\)\.(CreateTables|RenewSaxoTokens|ClaimSaxoCode|HandOverSaxoCode|SaxoLoginLapsed|SealCredential|RecordCheck)$`,
 	`internal/control\.`,
+	`capital\.(\(\*Client\)|\(\*Stream\)|NewClient|NewStream)`, // a session of Capital.com could end the feed's
+	`internal/feed\.`,
 	`internal/(notifier|scheduler|admin|release)\.`,
 }
 

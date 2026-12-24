@@ -2,6 +2,7 @@
 // write in a live table, queue or folder, no word to the operator. It then says where the two differ.
 //
 //	wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager>
+//	wata-shadow replay capital_feed [--day 2027-01-14]
 //	wata-shadow report [--day 2027-01-14] [--role trader]
 //	wata-shadow setup --print-sql
 package main
@@ -29,7 +30,7 @@ var roles = map[string]struct {
 	"watchlist_manager": {role: shadow.Watchlist, run: runWatchlist},
 }
 
-const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager> | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
+const usage = "usage: wata-shadow run <trader|position_monitor|ta_engine|web_server|watchlist_manager> | replay capital_feed [--day YYYY-MM-DD] | report [--day YYYY-MM-DD] [--role <role>] | setup --print-sql"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -48,6 +49,8 @@ func command(ctx context.Context, args []string) error {
 			return fmt.Errorf("no role %q runs as a shadow. %s", args[1], usage)
 		}
 		return run(ctx, one.role, one.run, one.reads)
+	case len(args) >= 2 && args[0] == "replay" && args[1] == "capital_feed":
+		return replay(ctx, args[2:], os.Stdout)
 	case len(args) >= 1 && args[0] == "report":
 		return report(ctx, args[1:], os.Stdout)
 	case len(args) == 2 && args[0] == "setup" && args[1] == "--print-sql":

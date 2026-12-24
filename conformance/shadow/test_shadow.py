@@ -24,6 +24,7 @@ import pytest
 
 from conformance.conftest import needed
 from conformance.fakes import clock
+from conformance.fakes.capital import Capital, market
 from conformance.fakes.saxo import KEY, SECRET, Saxo, Turbo
 from conformance.fakes.scripted import Answer, Scripted
 from conformance.harness import ROOT, Place, Runtime, Service, free_port, until
@@ -494,3 +495,45 @@ def test_a_difference_in_the_watchlist_managers_is_found(tmp_path, programs, que
     report = the_watchlist_managers(tmp_path, programs, queues, planted={"trade.config.turbo_preference.price_range.min": 6})[0]
     print(report)
     assert differences(report) >= 1 and "turbo 213" in report, report
+
+
+def test_the_feeds_bars_are_made_again_from_its_quotes(tmp_path, programs, queues):
+    """No shadow of the feed runs: a second session of the login could end the live one's."""
+    login = {"api_key": "made-up-key-0123456789", "identifier": "someone@demo.example", "password": "made-up-password"}
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        place.tables()
+        place.seal("capital.login", login)
+        with contextlib.ExitStack() as running, Capital(login, {"US100": market("US100", "US Tech 100")}) as capital:
+            prices = os.path.join(place.folder, "var/lib/price_history")
+            settings = {"trade.config.capital_feed": {"enabled": True, "minute_volume": False, "instruments": [{"epic": "US100", "label": "us100"}]},
+                        "admin.persistant.price_history_path": prices}
+            live = place.start("capital_feed", runtime=Runtime("python"), changes=settings, environment=capital.environment)
+            running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+            until(lambda: capital.listeners("US100"), 30)
+            for bid in (21000.5, 21001.5, 20998.1):
+                time.sleep(10 - time.time() % 10 + 1)
+                capital.quotes("US100", bid, bid + 0.8)
+                time.sleep(0.5)
+                capital.quotes("US100", bid + 2, bid + 2.8)
+            time.sleep(1)
+            assert live.stop()[0] == 0
+            shadow = Shadow(place, programs, str(tmp_path), running)
+            environment = {"PATH": os.environ["PATH"], "WATA_SHADOW_DSN": shadow.dsn, "WATA_CONFIG_PATH": live.config}
+
+            def replayed() -> str:
+                return subprocess.run(held_here([programs, "replay", "capital_feed", "--day", f"{datetime.now(timezone.utc):%Y-%m-%d}"]),
+                                      check=True, capture_output=True, text=True, env=environment).stdout
+
+            before = place.sql("SELECT * FROM public.capital_bar_10s ORDER BY ts")
+            report = replayed()
+            print(report)
+            compared = int(re.search(r"compared (\d+)", report)[1])
+            assert compared == len(before) >= 3 and differences(report) == 0 and "6 quotes replayed" in report, report
+            assert place.sql("SELECT * FROM public.capital_bar_10s ORDER BY ts") == before
+            place.sql("UPDATE public.capital_bar_10s SET bid_high = bid_high + 1 WHERE ts = (SELECT min(ts) FROM public.capital_bar_10s)")
+            report = replayed()
+            print(report)
+            assert differences(report) == 1 and "us100 bar" in report, report
+    finally:
+        place.close()

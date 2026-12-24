@@ -317,3 +317,25 @@ func (db *DB) ShadowComparedIn(ctx context.Context, role string, from, to time.T
 	return all(ctx, db, pgx.RowToStructByPos[Verdict], `
 		SELECT role, at, what, same, live, shadow, not_why FROM shadow.compared WHERE role = $1 AND at >= $2 AND at < $3 ORDER BY at`, role, from, to)
 }
+
+// FeedBar is a ten-second bar of the feed's table, with its instrument's name; a price it has none of is nil.
+type FeedBar struct {
+	Label                              string
+	Start                              time.Time
+	BidOpen, BidHigh, BidLow, BidClose float64
+	AskOpen, AskHigh, AskLow, AskClose *float64
+	Updates                            int
+}
+
+// ShadowFeedBars are the feed's bars of a period.
+func (db *DB) ShadowFeedBars(ctx context.Context, from, to time.Time) ([]FeedBar, error) {
+	return all(ctx, db, pgx.RowToStructByPos[FeedBar], `
+		SELECT i.label, b.ts, b.bid_open, b.bid_high, b.bid_low, b.bid_close, b.ask_open, b.ask_high, b.ask_low, b.ask_close, b.updates::int
+		FROM public.capital_bar_10s b JOIN public.capital_instrument i ON i.id = b.instrument_id
+		WHERE b.ts >= $1 AND b.ts < $2 ORDER BY b.ts, i.label`, from, to)
+}
+
+// ShadowFeedTimes are the ten seconds the feed lived through in a period.
+func (db *DB) ShadowFeedTimes(ctx context.Context, from, to time.Time) ([]time.Time, error) {
+	return all(ctx, db, pgx.RowTo[time.Time], "SELECT ts FROM public.capital_coverage WHERE ts >= $1 AND ts < $2 ORDER BY ts", from, to)
+}
