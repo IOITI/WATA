@@ -236,6 +236,22 @@ func (p *Provider) CountTokens(ctx context.Context, params *pyjson.Object) (*pyj
 		return nil, err
 	}
 	betas = strings.TrimPrefix(betas+",token-counting-2024-11-01", ",")
-	return p.read(ctx, client, http.MethodPost, "v1/messages/count_tokens", 30*time.Second,
+	found, err := p.read(ctx, client, http.MethodPost, "v1/messages/count_tokens", 30*time.Second,
 		option.WithRequestBody("application/json", sent), option.WithHeader("anthropic-beta", betas))
+	if err != nil {
+		return nil, err
+	}
+	// In the order of the SDK's model, without what is null.
+	counted := &pyjson.Object{}
+	for _, name := range []string{"context_management", "input_tokens"} {
+		if value := found.Get(name); value != nil {
+			counted.Set(name, value)
+		}
+	}
+	for name, value := range found.All() {
+		if value != nil && !counted.Has(name) {
+			counted.Set(name, value)
+		}
+	}
+	return counted, nil
 }
