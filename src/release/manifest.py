@@ -308,7 +308,7 @@ def _run(command: list[str]) -> str | None:
 
 
 def go_built(root: str) -> dict:
-    """What the build wrote of the Go programs, {} for an image that holds none (before v0.115.0)."""
+    """What the build wrote of the Go programs, {} for an image that holds none (before v1.0.0)."""
     try:
         with open(os.path.join(root, GO_MANIFEST), encoding="utf-8") as built:
             found = json.load(built)

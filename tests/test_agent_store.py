@@ -51,7 +51,7 @@ def meta(store, now=NOW, **changes):
 
 
 def test_a_line_is_read_whole_whatever_separators_its_text_holds(store):
-    """A model's words, or a script's, may hold one: the line was cut there and dropped until v0.115.0."""
+    """A model's words, or a script's, may hold one: the line was cut there and dropped until v1.0.0."""
     conversation = meta(store)["id"]
     texts = ["one\u2028two", "one\u2029two", "one\u0085two", "one\x0btwo\x0cthree", "one\x1ctwo\x1dthree\x1efour", "one\r\ntwo\nthree"]
     for text in texts:

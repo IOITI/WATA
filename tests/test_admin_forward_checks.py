@@ -378,7 +378,7 @@ def test_the_operator_stops_one(setup):
 
 
 def test_the_operators_stop_is_said_on_telegram_though_it_runs_in_a_thread(setup):
-    """The route stops one in a thread of the pool, which has no loop: nothing was said until v0.115.0."""
+    """The route stops one in a thread of the pool, which has no loop: nothing was said until v1.0.0."""
     started = setup.checks.start(setup.experiment, setup.candidate)
 
     async def stopped():

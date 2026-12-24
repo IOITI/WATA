@@ -1119,7 +1119,7 @@ def remapped(scripts, rule, **changes):
 
 
 def test_an_alert_mapped_on_a_running_rule_is_read_at_once(scripts):
-    """Its runner keeps the alerts its load named and no other: until v0.115.0 the alert raised nothing before the next load."""
+    """Its runner keeps the alerts its load named and no other: until v1.0.0 the alert raised nothing before the next load."""
     engine, rule, clock, source, runner, journal, sender, _ = engine_with(scripts)
     run(engine.tick())
     titles = {entry["title"] for entry in rule["alerts"]}

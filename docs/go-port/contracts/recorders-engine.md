@@ -8,7 +8,7 @@ Shortened: TA (`src/ta_engine`), CF (`src/capital_feed`), PR (`src/price_recorde
 
 ## Where the code differs from AGENTS.md
 
-- **A changed alert mapping only half applies.** Since v0.104.0 the runner drops alerts outside the `reads` given at load (TA/engine.py:663; RC:589,677,815). The engine reloads a rule only when `RUN_FIELDS` change, which omit `alerts`, `alert_calls` and `confidence_plot` (TA/rules.py:32; TA/engine.py:456-463). On a running rule, unmapping a title works at once, but a newly mapped one raises nothing until the next load, at the latest the daily restart. Fixed in Python since (0.115.0).
+- **A changed alert mapping only half applies.** Since v0.104.0 the runner drops alerts outside the `reads` given at load (TA/engine.py:663; RC:589,677,815). The engine reloads a rule only when `RUN_FIELDS` change, which omit `alerts`, `alert_calls` and `confidence_plot` (TA/rules.py:32; TA/engine.py:456-463). On a running rule, unmapping a title works at once, but a newly mapped one raises nothing until the next load, at the latest the daily restart. Fixed in Python since (1.0.0).
 
 ## 1. Runner protocol
 

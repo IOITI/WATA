@@ -259,7 +259,7 @@ def test_a_timezone_the_trader_could_not_read_is_refused(tmp_path, timezone_name
 
 
 def test_the_rules_may_come_in_any_order(tmp_path):
-    """The day_trading rule before market_closed_dates stopped every service at its start until v0.115.0."""
+    """The day_trading rule before market_closed_dates stopped every service at its start until v1.0.0."""
     with open("etc/config_example.json", encoding="utf-8") as config_file:
         config = json.load(config_file)
     path = tmp_path / "config.json"

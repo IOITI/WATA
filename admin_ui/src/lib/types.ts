@@ -1756,7 +1756,7 @@ export interface ReleaseContainer {
   group: number | null
   held_with: string[]
   image: string | null
-  /** The language its service runs in (watadeploy runtime); absent before v0.115.0. */
+  /** The language its service runs in (watadeploy runtime); absent before v1.0.0. */
   runtime?: 'python' | 'go' | 'both'
   said: string
 }
