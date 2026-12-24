@@ -674,7 +674,7 @@ def misread(events: list, answers: list) -> bool:
 # need those drawn (--scale 50).
 CHOSEN = (
     808, 1228, 413, 1358, 231, 187, 684, 110, 426, 138, 606, 973, 284, 1018, 558, 517, 178, 1178, 1488, 1428, 495, 56, 1213, 248, 917, 1469,
-    490, 1139, 633, 1002,
+    490, 1139, 633, 1002, 4384, 2178,  # the last two sell nothing: Saxo refuses to say what is held
 )
 
 
