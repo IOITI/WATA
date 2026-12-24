@@ -100,7 +100,7 @@ class Shadow:
         host = at.netloc.rpartition("@")[2]
         self.dsn = urllib.parse.urlunsplit(at._replace(netloc=f"wata_shadow:made-up@{host}"))
 
-    def environment(self, role: str, config: dict, saxo, led: clock.Clock) -> dict:
+    def environment(self, role: str, config: dict, saxo, led: clock.Clock, logs: str | None = None) -> dict:
         live = os.path.join(self.folder, f"live-{role}")
         for name in ("etc", "log", "lib"):
             os.makedirs(os.path.join(live, name))
@@ -108,6 +108,10 @@ class Shadow:
         config["logging"]["persistant"]["log_path"] = os.path.join(live, "log")
         config["authentication"]["persistant"]["token_path"] = os.path.join(live, "lib", "saxo.json")
         config["webserver"]["persistant"]["token_path"] = os.path.join(live, "lib", "token.json")
+        if logs:  # the live service's own, which it goes on writing: mounted read-only for the shadow
+            config["logging"]["persistant"]["log_path"] = logs
+            os.chmod(logs, 0o555)
+            self.running.callback(os.chmod, logs, 0o755)
         path = os.path.join(live, "etc", "config.json")
         with open(path, "w", encoding="utf-8") as written:
             json.dump(config, written)
@@ -121,15 +125,16 @@ class Shadow:
         return {"PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "WATA_CONFIG_PATH": path, "WATA_KEYS_DIR": keys,
                 "WATA_SHADOW_DSN": self.dsn, "WATA_SHADOW_DIR": os.path.join(self.folder, f"own-{role}"), **(saxo.environment if saxo else {}), **led.environment}
 
-    def start(self, role: str, config: dict, saxo, led, environment: dict | None = None) -> Service:
+    def start(self, role: str, config: dict, saxo, led, environment: dict | None = None, logs: str | None = None) -> Service:
         output = os.path.join(self.folder, f"shadow-{role}.out")
         application = {"trader": "wata-trader-async", "position_monitor": "wata-position-monitor", "ta_engine": "wata-ta-engine", "web_server": "wata-api", "price_recorder": "wata-price-recorder",
+                       "scheduler": "wata-scheduler",
                        "watchlist_manager": "wata-watchlist-manager"}[role]
         log = os.path.join(self.folder, f"own-{role}", "logs", application, f"{application}.log")
         service = Service(f"shadow-{role}", 0, "", log, output)
         with open(output, "wb") as written:
             service.process = subprocess.Popen(
-                held_here([self.program, "run", role]), env={**self.environment(role, config, saxo, led), **(environment or {})}, cwd=ROOT,
+                held_here([self.program, "run", role]), env={**self.environment(role, config, saxo, led, logs), **(environment or {})}, cwd=ROOT,
                 stdin=subprocess.DEVNULL,
                 stdout=written, stderr=subprocess.STDOUT)
         self.running.callback(lambda: service.process.poll() is None and (service.process.kill(), service.process.wait()))
@@ -584,3 +589,54 @@ def test_the_shadow_recorder_keeps_the_live_recorders_bars(tmp_path, programs, q
             assert differences(report) == 1 and "211 bar" in report, report
     finally:
         place.close()
+
+
+def the_schedulers(tmp_path, program, queues, planted: dict | None = None) -> str:
+    """The close of the day and the report's request, by the live scheduler and by the shadow's."""
+    for queue in DURABLE:
+        queues.taken(queue)
+    place = OwnDatabase(str(tmp_path / "app"))
+    try:
+        place.tables()
+        place.seal("internal.token", {"token": TOKEN})
+        with contextlib.ExitStack() as running, Scripted(lambda request: Answer(200, {"status": "success"})) as web:
+            led, logs = clock.Clock(place.folder, NOW), os.path.join(place.folder, "live-log")
+            changes = {"logging.persistant.log_path": logs, "trade.config.signal_polling.service_url": web.address,
+                       "trade.rules.day_trading.close_position_time": "17:00"}
+            live = place.start("scheduler", runtime=Runtime("python"), changes=changes, environment=led.environment)
+            running.callback(lambda: live.process.poll() is None and (live.process.kill(), live.process.wait()))
+            live_log = os.path.join(logs, "wata-scheduler", "wata-scheduler.log")
+            written = lambda: open(live_log, encoding="utf-8").read() if os.path.exists(live_log) else ""  # noqa: SIM115
+            until(lambda: "WATA scheduler is running" in written(), 30)
+            with open(live.config, encoding="utf-8") as kept:
+                config = changed_by(place, json.load(kept), planted)
+            shadow = Shadow(place, program, str(tmp_path), running)
+            beside = shadow.start("scheduler", config, None, led, logs=logs)
+            shadow.ready(beside, "WATA scheduler is running")
+            paris = lambda hour, minute, second=0: NOW.replace(hour=hour - 1, minute=minute, second=second)  # Paris is UTC+1 then
+            led.shows(paris(16, 59, 59))
+            until(lambda: "Sent internal signal" in written(), 20)
+            time.sleep(3)  # the two logs are read every second
+            led.shows(paris(17, 6))
+            time.sleep(3)
+            led.shows(paris(21, 59, 59))
+            until(lambda: "Send message to channel trading-ops" in written(), 20)
+            time.sleep(3)
+            assert beside.stop()[0] == 0, beside.output()[-3000:] + beside.log[-3000:]
+            assert live.stop()[0] == 0
+            assert len(web.asked) == 1  # the live scheduler's close alone
+            return shadow.report("scheduler")
+    finally:
+        place.close()
+
+
+def test_the_shadow_scheduler_would_send_what_the_live_one_sends(tmp_path, programs, queues):
+    report = the_schedulers(tmp_path, programs, queues)
+    print(report)
+    assert differences(report) == 0 and "compared 2, the same 2" in report, report
+
+
+def test_a_difference_in_the_scheduler_is_found(tmp_path, programs, queues):
+    report = the_schedulers(tmp_path, programs, queues, planted={"trade.rules.day_trading.close_position_time": "18:30"})
+    print(report)
+    assert differences(report) == 1 and "close-position" in report and "shadow: nothing" in report, report

@@ -31,7 +31,8 @@ var forbidden = []string{
 	`internal/control\.`,
 	`capital\.(\(\*Client\)|\(\*Stream\)|NewClient|NewStream)`, // a session of Capital.com could end the feed's
 	`internal/feed\.`,
-	`internal/(notifier|scheduler|admin|release)\.`,
+	`internal/(notifier|admin|release)\.`,
+	`internal/scheduler\.(toWebServer|toQueue|newService|Run)`,
 }
 
 // symbols are the functions linked into a program built for the server, none inlined so that each that is there is named.
@@ -75,7 +76,7 @@ func TestTheProgramCannotOrderRenewNorSpeak(t *testing.T) {
 		}
 	}
 	// The same reading finds what it must: without this a change of the toolchain could leave the test seeing nothing.
-	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `recorder\.Serve$`, `saxo/login\.Borrowed$`} {
+	for _, there := range []string{`saxo\.\(\*Client\)\.Positions`, `trader\.Serve$`, `monitor\.Serve$`, `engine\.Serve$`, `webserver\.Service$`, `watchlist\.Serve$`, `recorder\.Serve$`, `scheduler\.Serve$`, `saxo/login\.Borrowed$`} {
 		if len(found(names, there)) == 0 {
 			t.Errorf("%s is not among the symbols: the test reads them wrong", there)
 		}

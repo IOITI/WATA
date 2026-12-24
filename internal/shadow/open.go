@@ -40,6 +40,7 @@ var (
 	Recorder = Role{Name: "price_recorder", Log: "wata-price-recorder", Tables: []string{
 		"price_instrument", "price_bar_10s", "price_recorder_coverage", "price_volume",
 	}}
+	Scheduler = Role{Name: "scheduler", Log: "wata-scheduler", live: true}
 	Web       = Role{Name: "web_server", Log: "wata-api", live: true}
 	Watchlist = Role{Name: "watchlist_manager", Log: "wata-watchlist-manager", live: true}
 	Engine    = Role{Name: "ta_engine", Log: "wata-ta-engine", Tables: []string{
@@ -64,7 +65,9 @@ const (
 type Beside struct {
 	Role   Role
 	Config *config.Config // the live one, its folders and its database put aside
-	Log    *logging.Log
+	// LiveLogs is where the live services write their logs, which is only read.
+	LiveLogs string
+	Log      *logging.Log
 	// Own writes in the role's schema and in shadow, reads the live tables; Live reads the live tables alone.
 	Own, Live *postgres.DB
 	Keys      vault.Keys
@@ -96,7 +99,7 @@ func Open(ctx context.Context, role Role, variable func(string) string, readOnly
 	if err != nil {
 		return nil, err
 	}
-	c, err := configFor(variable("WATA_CONFIG_PATH"), folder, dsn, readOnly)
+	c, liveLogs, err := configFor(variable("WATA_CONFIG_PATH"), folder, dsn, readOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +108,7 @@ func Open(ctx context.Context, role Role, variable func(string) string, readOnly
 		return nil, err
 	}
 	b := &Beside{
-		Role: role, Config: c, Log: log, Budget: budget, Version: program.Version(), started: time.Now().UTC(),
+		Role: role, Config: c, LiveLogs: liveLogs, Log: log, Budget: budget, Version: program.Version(), started: time.Now().UTC(),
 		Keys: vault.Keys{Folder: cmp.Or(variable("WATA_KEYS_DIR"), vault.KeysFolder)},
 	}
 	if err := b.open(ctx, dsn); err != nil {
@@ -149,24 +152,24 @@ func (b *Beside) open(ctx context.Context, dsn string) error {
 
 // configFor is the live configuration with what a shadow may not use put aside: its logs and what it writes beside them go
 // in its own folder, and the database is its own user's.
-func configFor(path, folder, dsn string, readOnly []string) (*config.Config, error) {
+func configFor(path, folder, dsn string, readOnly []string) (c *config.Config, liveLogs string, err error) {
 	if path == "" {
-		return nil, errors.New("WATA_CONFIG_PATH not set")
+		return nil, "", errors.New("WATA_CONFIG_PATH not set")
 	}
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	live, err := config.Parse(content) // refused as the services refuse it
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if err := ownFolder(folder, path, live, readOnly); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	value, err := pyjson.Unmarshal(content)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	data := value.(*pyjson.Object)
 	section := func(of *pyjson.Object, name string) *pyjson.Object {
@@ -180,7 +183,8 @@ func configFor(path, folder, dsn string, readOnly []string) (*config.Config, err
 	section(section(data, "logging"), "persistant").Set("log_path", filepath.Join(folder, "logs"))
 	section(section(data, "authentication"), "persistant").Set("token_path", filepath.Join(folder, "no-token.json"))
 	section(data, "postgresql").Set("dsn", dsn)
-	return config.New(data)
+	c, err = config.New(data)
+	return c, live.Text("logging.persistant.log_path", ""), err
 }
 
 // ownFolder refuses a folder that is one of the live services', and live folders that could be written: in its container
