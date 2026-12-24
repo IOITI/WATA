@@ -76,7 +76,11 @@ func (r *DailyReport) Send(ctx context.Context) error {
 	for _, one := range last {
 		h.Real[one.Day], h.Best[one.Day], h.Max[one.Day] = one.Real, one.Best, one.AtBest
 	}
-	if value, err := r.Broker.Value(ctx); err != nil {
+	value, err := r.Broker.Value(ctx)
+	if ctx.Err() != nil {
+		return ctx.Err() // the stop cut it: no report goes without its balance
+	}
+	if err != nil {
 		r.Log.Error(fmt.Sprintf("Failed to fetch account balance for daily report: %s", err))
 	} else {
 		h.Balance = &value
