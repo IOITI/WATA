@@ -187,9 +187,14 @@ def test_a_benchmark_measures_the_same_runs(watactl, made, name, arguments):
     # As long as the digits of what each run took.
     for one, other in zip(theirs["whole"]["runs"] + [theirs["continued"]["load"]], ours["whole"]["runs"] + [ours["continued"]["load"]]):
         assert abs(one["answered_bytes"] - other["answered_bytes"]) < 4
-    # What a runner holds is of the same size, and what each run took is there.
-    assert 0.5 < ours["memory_at_start_mb"] / theirs["memory_at_start_mb"] < 2 and all(run["seconds"] > 0 and run["memory_mb"] > 10 for run in ours["whole"]["runs"])
-    assert isinstance(ours["continued"]["held_mb"], float) and ours["continued"]["check"]["memory_mb"] > 10
+    # What a runner holds is of the same size, and what each run took is there. A Mac that holds them here lets neither ask
+    # `ps` for the first.
+    sizes = [theirs["memory_at_start_mb"], ours["memory_at_start_mb"]]
+    assert sizes == [None, None] if sys.platform == "darwin" else 0.5 < sizes[1] / sizes[0] < 2
+    held = [run["memory_mb"] for run in [*ours["whole"]["runs"], ours["continued"]["check"]]]
+    assert all(one is None if sizes[1] is None else one > 10 for one in held)
+    assert all(run["seconds"] > 0 for run in ours["whole"]["runs"])
+    assert (ours["continued"]["held_mb"] is None) == (sizes[1] is None)
     if "--profile" in arguments:
         for profile in profiles:
             assert {"the script's compiled code", "PineTS and the runner"} <= profile["groups"].keys() and profile["milliseconds"] > 0
