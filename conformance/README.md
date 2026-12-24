@@ -90,7 +90,9 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   after a change of the test or of the Python. `WATA_TA_DIR` names the folder of the scripts and of the rules.
 - `admin/` is the console's bench: the two consoles side by side, each on a WATA made up alike, are asked the same
   (`bench.get("/api/positions?status=open")`), and what each answers, writes, sends and says must be the same. A route is
-  held there, a rule of what it computes among the reference answers.
+  held there, a rule of what it computes among the reference answers. Every page that names nothing is asked besides in each
+  world that the tests make (`everywhere.py`), which fails the module as it ends: what was written, and tested alone, but
+  never put in the console shows there. A module whose world takes time to be made says when with `ready(bench)`.
 - `shadow/` holds the services that run beside the live ones (`cmd/wata-shadow`): the Python lives, the shadow follows it, and
   neither an order nor a row of the live tables is ever its own (`pytest conformance/shadow --runtime python`).
 - `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up

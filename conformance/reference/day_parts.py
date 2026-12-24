@@ -26,11 +26,12 @@ def iso(seconds: float) -> str:
 
 def a_store(draw, root: str):
     """A script with its libraries, two later versions, and the record of one rule that runs its first."""
-    from src.admin import ta_scripts
+    from src.admin import ta_rules, ta_scripts
     from src.admin.ta_rules import RuleStore
 
-    ids = (f"{number:012x}" for number in itertools.count(1))
-    with patch("secrets.token_hex", lambda n=None: next(ids)[-2 * (n or 6):]), patch.object(ta_scripts, "_now", lambda: "2026-10-01T08:00:00+00:00"):
+    ids, then = (f"{number:012x}" for number in itertools.count(1)), lambda: "2026-10-01T08:00:00+00:00"
+    with (patch("secrets.token_hex", lambda n=None: next(ids)[-2 * (n or 6):]), patch.object(ta_scripts, "_now", then),
+          patch.object(ta_rules, "_now", then)):
         scripts = ta_scripts.ScriptStore(root)
         scripts.create("Maths", MATHS)
         bands = scripts.create("Bands", BANDS)
