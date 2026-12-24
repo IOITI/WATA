@@ -275,12 +275,9 @@ func (r *Run) Do(ctx context.Context) (outcome Outcome, err error) {
 				return r.ended(Limit, "Stopped at its limits, without an answer", false)
 			}
 		}
-		answer, failed, err := r.answer(ctx, model, effort, tools, dropBlock)
+		answer, failed := r.answer(ctx, model, effort, tools, dropBlock)
 		if ctx.Err() != nil {
 			return Outcome{}, ctx.Err()
-		}
-		if err != nil {
-			return Outcome{}, err
 		}
 		if failed != nil {
 			sentence, retry := claude.FailureOf(failed)
@@ -495,18 +492,17 @@ func (r *Run) streamed(event *pyjson.Object) {
 	}
 }
 
-// answer is one answer of the API, streamed and kept; a tool call it could not read whole is asked again. failed is the
-// API's, err the store's.
+// answer is one answer of the API, streamed and kept; a tool call it could not read whole is asked again. Whatever
+// fails in it, the store too, ends the request as failed.
 func (r *Run) answer(ctx context.Context, model claude.Model, effort string, tools []*pyjson.Object,
-	dropBlock bool) (message *pyjson.Object, failed, err error) {
+	dropBlock bool) (message *pyjson.Object, failed error) {
 	lines, err := r.Store.Read(r.Conversation, store.Messages)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	messages, err := transcript.APIMessages(lines, r.file)
 	if err != nil {
-		// What Python's loop catches beside the API's own errors.
-		return nil, err, nil
+		return nil, err
 	}
 	params := RequestParams(model, effort, tools, messages, dropBlock)
 	for attempt := 0; ; attempt++ {
@@ -517,7 +513,7 @@ func (r *Run) answer(ctx context.Context, model claude.Model, effort string, too
 		}
 		// A tool call's input streamed as it came could not be read: no block to answer.
 		if _, unreadable := errors.AsType[*claude.UnreadableError](failed); !unreadable || attempt == maxUnreadable {
-			return nil, failed, nil
+			return nil, failed
 		}
 	}
 	usage, _ := message.Get("usage").(*pyjson.Object)
@@ -543,19 +539,19 @@ func (r *Run) answer(ctx context.Context, model claude.Model, effort string, too
 	if err := r.message("assistant", content, "model", message.Get("model"), "stop_reason", message.Get("stop_reason"),
 		"usage", message.Get("usage"), "usd", pynum.Round(usd, 6), "context_management", message.Get("context_management"),
 		"input_transformations", message.Get("input_transformations")); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if err := r.Store.AddSpend(pyjson.Obj("at", r.stamp(), "conversation", r.Conversation, "request", r.Request,
 		"model", message.Get("model"), "usd", pynum.Round(usd, 6))); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	// The size of the conversation as this answer left it: the pages show it without counting it again.
 	if _, err := r.Store.UpdateMeta(r.Conversation,
 		pyjson.Obj("context", transcript.CallSize(usage, message.Get("model"), r.stamp()))); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	r.Pending.clear()
-	return message, nil, nil
+	return message, nil
 }
 
 func result(id any, content any, isError bool) *pyjson.Object {

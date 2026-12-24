@@ -3,6 +3,7 @@ package claude
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/postgres"
@@ -80,6 +81,9 @@ func NameOf(err error) string {
 	}
 	if named, is := errors.AsType[*namedError](err); is {
 		return named.name
+	}
+	if _, is := errors.AsType[*fs.PathError](err); is {
+		return "OSError"
 	}
 	return "Exception"
 }

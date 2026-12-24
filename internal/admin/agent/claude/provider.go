@@ -64,6 +64,9 @@ func newAt(base string, key Key, register func(name, value string)) (*Provider, 
 	return &Provider{key: key, register: register, base: base, http: &http.Client{Transport: transport}, shape: models}, nil
 }
 
+// Through sends the requests by a transport of the caller's instead: a test's, which answers them itself.
+func (p *Provider) Through(transport http.RoundTripper) { p.http = &http.Client{Transport: transport} }
+
 // Close drops the connections kept.
 func (p *Provider) Close() { p.http.CloseIdleConnections() }
 
