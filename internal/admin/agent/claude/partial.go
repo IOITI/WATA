@@ -160,10 +160,11 @@ func (p *partial) number() (any, error) {
 
 func hex4(text string) (rune, error) {
 	var value rune
+	// jiter looks for the four before it reads them.
+	if len(text) < 4 {
+		return 0, errCut
+	}
 	for i := range 4 {
-		if i >= len(text) {
-			return 0, errCut
-		}
 		digit := strings.IndexByte("0123456789abcdef", text[i]|0x20)
 		if digit < 0 || (text[i] < '0') {
 			return 0, errJSON
@@ -244,7 +245,8 @@ func (p *partial) array() (any, error) {
 		}
 		if !first {
 			if c != ',' {
-				return nil, errJSON
+				// jiter ends a container where no separator follows an entry, and reads on in the one around it.
+				return items, nil
 			}
 			p.at++
 			if c, err = p.next(); err != nil {
@@ -281,7 +283,8 @@ func (p *partial) object() (any, error) {
 		}
 		if !first {
 			if c != ',' {
-				return nil, errJSON
+				// jiter ends a container where no separator follows an entry, and reads on in the one around it.
+				return object, nil
 			}
 			p.at++
 			if c, err = p.next(); err != nil {

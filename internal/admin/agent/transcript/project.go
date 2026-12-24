@@ -76,10 +76,7 @@ func Project(meta *pyjson.Object, activity []*pyjson.Object, proposals *pyjson.O
 			order = append(order, r)
 		}
 		moment := event.Get("at")
-		var step *pyjson.Object
-		if id := event.Get("id"); id != nil {
-			step = steps[pytext.ReprOf(id)]
-		}
+		step := steps[pytext.ReprOf(event.Get("id"))]
 		note := func(prefix string, text any) {
 			r.step(pyjson.Obj("kind", "note", "id", prefix+strconv.Itoa(len(r.steps)), "at", moment, "text", text))
 		}
