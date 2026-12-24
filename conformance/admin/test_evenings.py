@@ -286,6 +286,16 @@ def test_a_check_left_unsettled_is_judged_at_the_start(bench):
     bench.get("/api/research/forward/f0000000a", own=("at", "ended_at"))
 
 
+def test_health_says_what_the_guard_cannot_do(bench):
+    found = []
+    for side in bench.sides:
+        health = side.browser.get("/api/system/health").json()
+        entries = health.get("services", health) if isinstance(health, dict) else health
+        found.append([entry for entry in (entries.values() if isinstance(entries, dict) else entries)
+                      if isinstance(entry, dict) and entry.get("id") == "edge_watch"])
+    assert found[0] == found[1] and found[0], found
+
+
 def test_edge_watch(bench):
     bench.get("/api/edge-watch", own=("judged_at",))
     bench.get(f"/api/edge-watch/{RULE_ID}", own=("judged_at",))
