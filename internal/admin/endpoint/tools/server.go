@@ -41,9 +41,8 @@ type Research struct {
 	Rules      *pine.Rules // nil without signal rules
 	Details    Details     // nil when there are none
 	Origins    Origins
-	RuleChecks RuleChecks // nil when there is none
-	Studies    Studies    // nil when there are none
-	Others     Others
+	RuleChecks RuleChecks                     // nil when there is none
+	Studies    Studies                        // nil when there are none
 	Config     func() (*pyjson.Object, error) // config.json as it is now
 	Drawn      dayindicator.Source
 	Limits     endpoint.Limits
@@ -57,6 +56,22 @@ type Research struct {
 
 	Tasks TaskWork // nil while the AI agent is off
 
+	// The experiments' and the rules' tools, and the memory's.
+	Forward    Forward // nil while backtests are off
+	Signals    Engine
+	EdgeWatch  EdgeWatch  // nil while backtests are off
+	LiveChecks LiveChecks // nil while backtests are off
+	Readiness  Readiness  // nil without the rule checks
+	Memory     Memory
+	MarketDays MarketDays // nil when the admin has none
+
+	// What status alone reads.
+	Version       string
+	Code          string // the digest of the code a run made now is made with
+	ReleaseStatus string // watadeploy's status file, "" for none
+	Export        Exported
+	PineRunner    func() bool // whether the runner and Node are there
+
 	mu     sync.Mutex
 	asked  map[string]string // the runs asked for under an idempotency key
 	asking sync.Mutex        // one backtest asked for a task at a time
@@ -66,6 +81,12 @@ type Research struct {
 type Journal interface {
 	lockBox
 	Get(id string) (*experiments.Experiment, error)
+	New(opening experiments.Opening) (*pyjson.Object, error)
+	Experiments() ([]*experiments.Experiment, error)
+	Families() ([]experiments.Family, error)
+	RecordTrials(id string, trials int64, note string) (*pyjson.Object, error)
+	Conclude(id, verdict, notes, candidate string, checks *pyjson.Object) (*pyjson.Object, error)
+	SetLockBox(first pytime.Date, last *pytime.Date, setBy *string, onlyWider bool) (*experiments.LockBox, error)
 	RecordRun(id, run, kind string, trials int64, lockbox bool, note string) (*pyjson.Object, error)
 	FamilyTrials(family string) (int64, error)
 }
@@ -80,7 +101,9 @@ type Server struct {
 // NewServer gives the tools what they reach.
 func NewServer(research *Research, runner *endpoint.Runner) *Server {
 	s := &Server{research: research, runner: runner, tools: map[string]endpoint.Tool{}}
-	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools(), s.research.backtestTools(), s.research.taskTools()} {
+	for _, family := range [][]endpoint.Tool{s.research.data(), s.research.pineTools(), s.research.backtestTools(), s.research.taskTools(),
+		s.research.experimentTools(), s.research.ruleTools(), s.research.memoryTools(),
+		s.research.dayMapTools(), s.research.marketTools(), s.statusTools()} {
 		for _, tool := range family {
 			s.tools[tool.Name] = tool
 		}

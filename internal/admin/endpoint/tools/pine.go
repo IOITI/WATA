@@ -40,11 +40,6 @@ type RuleChecks interface {
 	NoticedVersion(id string, version int)
 }
 
-// Others are the signals the trader received that the TA engine did not send.
-type Others interface {
-	OtherSignals(ctx context.Context, indice string, day pytime.Date) ([]*pyjson.Object, error)
-}
-
 // Details are what the Indicators page says of a script.
 type Details interface {
 	Of(id string) (*pyjson.Object, error)
@@ -878,7 +873,7 @@ func (r *Research) pineCompare(ctx context.Context, a *pyjson.Object) (any, erro
 	days, pairs := []any{}, []any{}
 	paired, onlyScript, onlyTradingView := 0, 0, 0
 	for on := first; !on.After(last); on = on.Add(1) {
-		theirs, err := r.Others.OtherSignals(ctx, indice, on)
+		theirs, err := r.Signals.OtherSignals(ctx, indice, on)
 		if err != nil {
 			return nil, err
 		}

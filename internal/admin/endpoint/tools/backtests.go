@@ -37,6 +37,9 @@ type Backtests interface {
 	Breakdowns(id string) (*pyjson.Object, error)
 	Cancel(id string) (*pyjson.Object, error)
 	Checked(id string) (any, error)
+	ChosenIn(id string) (*pyjson.Object, error)
+	Paper(withReports bool) *pyjson.Object
+	SetReference(id string) (*pyjson.Object, error)
 	Decomposition(id string) (*pyjson.Object, error)
 	Delete(id string) error
 	Edge(id string) (any, error)
@@ -44,6 +47,7 @@ type Backtests interface {
 	IDs(chosen backtests.Filter) []string
 	Judged(id string) (*verdict.Judgement, error)
 	List(chosen backtests.Filter, from, most int) []*pyjson.Object
+	Line() (running, waiting []string)
 	Live(capital *float64) (settings.Settings, error)
 	MeasureTurbos(first, last pytime.Date) (*pyjson.Object, error)
 	ModelCheck(id string, by backtests.By) (*pyjson.Object, error)
@@ -183,7 +187,7 @@ func summaryPart(run *pyjson.Object) *pyjson.Object {
 		result = withoutCurves(summary)
 	}
 	points := []any{}
-	for _, point := range summary.Objects("curve") {
+	for _, point := range objectsOf(summary.Get("curve")) {
 		points = append(points, []any{point.Get("day"), point.Get("percent"), point.Get("cumulative")})
 	}
 	if len(points) > 0 {
@@ -515,7 +519,7 @@ func (r *Research) resultPart(ctx context.Context, runs Backtests, id, part, gro
 		}
 		summary := objectOf(run.Get("summary"))
 		cellsSaid := []any{}
-		for number, cell := range swept.Objects("cells") {
+		for number, cell := range objectsOf(swept.Get("cells")) {
 			cellsSaid = append(cellsSaid, pyjson.Obj("cell", number, "values", cell.Get("values"), "tuning", figuresLine(cell.Get("tuning")),
 				"held_out", figuresLine(cell.Get("held_out")), "whole", figuresLine(cell.Get("whole"))))
 		}
@@ -737,7 +741,7 @@ func (r *Research) backtestCompare(_ context.Context, a *pyjson.Object) (any, er
 		compared = append(compared, extend(runLine(run), pyjson.Obj("figures", figuresLine(summary.Get("figures")),
 			"risk", objectOf(summary.Get("figures")).Get("risk"), "against_random", summary.Get("against_random"),
 			"edge", summary.Get("edge"), "money", summary.Get("money"))))
-		for _, point := range summary.Objects("curve") {
+		for _, point := range objectsOf(summary.Get("curve")) {
 			day := pytext.Str(point.Get("day"))
 			if days[day] == nil {
 				days[day] = pyjson.Obj("day", point.Get("day"))

@@ -32,6 +32,7 @@ type Records interface {
 	ClosedPositions(ctx context.Context, days book.Days) ([]*pyjson.Object, error)
 	Position(ctx context.Context, id string) (*book.Position, error)
 	Attempts(ctx context.Context, days book.Days) ([]*pyjson.Object, error)
+	Listened(ctx context.Context, first, last pytime.Date) (map[pytime.Date]int64, error)
 }
 
 // Assets are the assets whose prices are kept in the database, and the bars of any.
@@ -45,6 +46,7 @@ type Assets interface {
 type History interface {
 	Labels() []string
 	Asset(label string) (*pyjson.Object, error)
+	Days(label string) []pytime.Date
 }
 
 // Coverer says what was recorded on each day of a period.

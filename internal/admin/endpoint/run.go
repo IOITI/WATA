@@ -15,9 +15,11 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/endpoint/protocol"
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/research/experiments"
 )
 
 const (
@@ -131,6 +133,14 @@ func (r *Runner) said(name string, err error, atWork *job) (outcome, detail, tol
 			detail += " (your job " + atWork.id + " of " + atWork.tool + " is at work: job_wait it)"
 		}
 		return "refused", detail, detail
+	}
+	// What the scripts and the rules refuse is said in their words.
+	if errors.Is(err, pine.ErrNotFound) || errors.Is(err, pine.ErrInvalid) || errors.Is(err, pine.ErrConflict) {
+		return "refused", err.Error(), err.Error()
+	}
+	// What the experiment journal refuses is said in its words.
+	if refused, is := errors.AsType[*experiments.Refusal](err); is {
+		return "refused", refused.Sentence, refused.Sentence
 	}
 	if postgres.Failed(err) {
 		return "failed", "database unavailable", "The database is unavailable: try again in a while"
