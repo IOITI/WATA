@@ -1,0 +1,5 @@
+usage: watadeploy full [-h] [--force]
+
+options:
+  -h, --help  show this help message and exit
+  --force
