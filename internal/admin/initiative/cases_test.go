@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/teller"
+	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/research/experiments"
@@ -143,6 +144,24 @@ func TestWhatATriageNeedsSwitchedOnOrLive(t *testing.T) {
 		got, err := triage.Look(t.Context(), down)
 		if err != nil || (got != "") != c.want || len(jobs.Teller.Notes()) != 0 {
 			t.Errorf("%+v: %q, %v, told %v", c, got, err, jobs.Teller.Notes())
+		}
+	}
+}
+
+// A dossier costs a request: asked once for what a rule runs, and none while they are off.
+func TestADossierIsAskedOnceAndOnlyWhileOn(t *testing.T) {
+	at := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC) // a Saturday
+	jobs, asked := made(t, &at)
+	rule := pine.Rule{Kept: pyjson.Obj("id", "r1", "name", "Cross", "mode", "shadow")}
+	dossiers := NewDossiers(jobs, "judge", func() ([]pine.Rule, error) { return []pine.Rule{rule}, nil },
+		func(context.Context, *pine.Rule) ([]string, error) { return nil, nil }, slog.New(slog.DiscardHandler))
+	for _, on := range []bool{false, true, true} {
+		dossiers.Settings.Dossier = on
+		if _, err := dossiers.CatchUp(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: 1}[on]; len(asked.asked) != want {
+			t.Errorf("on %v: %d asked", on, len(asked.asked))
 		}
 	}
 }
