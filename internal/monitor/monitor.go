@@ -61,8 +61,7 @@ type monitor struct {
 	main     *slog.Logger
 	log      *slog.Logger
 
-	left   chan struct{} // holds one once a position left the stream
-	saving chan struct{} // holds one while the best and the worst results are written: a later one is never written first
+	left chan struct{} // holds one once a position left the stream
 
 	mu       sync.Mutex
 	stopping bool

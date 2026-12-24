@@ -129,11 +129,6 @@ func (all *unsaved) forget(gone func(id string) bool) {
 // save writes the best and the worst results that the tables do not have yet, and gives the best ones it wrote. What a
 // table did not take is written with the next look. failed is how many did not go.
 func (m *monitor) save(ctx context.Context) (best []result, failed int) {
-	if len(m.best) == 0 && len(m.worst) == 0 {
-		return nil, 0
-	}
-	m.aside(func() { m.saving <- struct{}{} })
-	defer func() { <-m.saving }()
 	best, err := m.write(ctx, &m.best, "max-perf", m.rows.KeepBest)
 	if err != nil {
 		failed++

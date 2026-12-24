@@ -425,7 +425,8 @@ func TestAPositionThatLeavesWhileAnotherIsSettledIsSettledToo(t *testing.T) {
 }
 
 func TestAResultReachedWhileAnotherIsWrittenIsWrittenAfterIt(t *testing.T) {
-	led(t, 1, `[[0, 50, "keep best", 300]]`, func(t *testing.T, d *desk) { // slow for the first alone
+	// The first is long to write, and the next one is not taken: it is still to be written once the first is.
+	led(t, 1, `[[0, 50, "keep best", 300], [50, 200, "keep best", null]]`, func(t *testing.T, d *desk) {
 		var both sync.WaitGroup
 		d.bid("5001", 5.2)
 		both.Go(func() { d.told(t.Context()) })
@@ -433,6 +434,8 @@ func TestAResultReachedWhileAnotherIsWrittenIsWrittenAfterIt(t *testing.T) {
 		d.bid("5001", 5.3)
 		both.Go(func() { d.told(t.Context()) })
 		both.Wait()
+		time.Sleep(6 * time.Second)
+		d.told(t.Context())
 		if kept := strings.Join(d.Told("best"), " "); kept != `["best", "5001", 4.0] ["best", "5001", 6.0]` {
 			t.Errorf("the best results written are %s", kept)
 		}
