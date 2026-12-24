@@ -72,7 +72,6 @@ func text(value any) string {
 type madeAgent struct {
 	ready         bool
 	conversations map[string]*pyjson.Object
-	order         []string
 	asked         []any
 	refusing      string
 	count         int
