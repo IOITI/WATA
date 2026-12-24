@@ -246,6 +246,32 @@ def spoken(draw: random.Random, count: int):
             yield {"body": body, "headers": headers, **shortened(post(http, body.encode("utf-8"), headers))}
 
 
+PIECES = ('{"a": 1', '{"jsonrpc": "2.0", "id": 1}', '["a", 2.5, true, null]', "tru", "fals", "nul", "NaN", "Infinity", "-Infinity", "-Inf", "01", "-", "1.", "2e", "3e+",
+          "-0.5E-3x", '"\\u12', '"\\ud83d\\ude00"', '"\\ud800"', '"\\ud800\\n"', '"\\ud800x', '"\\udc00"', '"\\ud800\\u0041"', '"\\x"', '"\\', '"\t"', "[", "]", "{", "}", ",", ":",
+          '"a"', "\n", " ", "+1", "\ufeff", "é", '"é', "[1,]", '{"a": 1,}', "{1: 2}", '{"a" 1}', "[" * 201 + "]" * 201, "[" * 203, '{"a":' * 201 + "1", "1" * 4301, "-" + "7" * 4300)
+
+
+@answers(PROTOCOL, "broken", count=400)
+def broken(draw: random.Random, count: int):
+    """What the SDK's reader says of a body, which is most often no JSON. A body is of any bytes, one a letter here."""
+    import pydantic_core
+
+    for number in range(count):
+        text = PIECES[number] if number < len(PIECES) else "".join(draw.choice(PIECES) for _ in range(draw.choice((1, 2, 3, 5))))
+        body = text.encode("utf-8")
+        if draw.random() < 0.3:
+            body = body[:draw.randrange(len(body) + 1)]
+        if draw.random() < 0.15:
+            at = draw.randrange(len(body) + 1)
+            body = body[:at] + draw.choice((b"\xff", b'"\xff"', b'"\\n\xc3"', b"\x01", b"\xed\xa0\x80")) + body[at:]
+        try:
+            pydantic_core.from_json(body)
+            said = ""
+        except ValueError as e:
+            said = str(e)
+        yield {"body": body.decode("latin-1"), "said": said}
+
+
 def made_value(draw: random.Random, depth: int = 0):
     """A value an answer may hold: numbers of every size, texts that a CSV must quote, lists and objects."""
     kinds = ["float", "float", "float", "int", "text", "none", "bool"] + (["list", "object"] if depth < 2 else [])

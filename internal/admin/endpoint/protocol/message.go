@@ -4,8 +4,6 @@ package protocol
 
 import (
 	"strconv"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/IOITI/wata/internal/admin/endpoint/pydantic"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -54,24 +52,16 @@ func parts(o *pyjson.Object) message {
 	return message{id: o.Get("id"), method: o.Text("method"), params: params}
 }
 
-// read is the JSON of a body, or why it is none, in the words of the SDK's reader for what a client may get wrong.
+// read is the JSON of a body, or why it is none.
 func read(body []byte) (any, string) {
+	if why := unreadable(body); why != "" {
+		return nil, why
+	}
 	value, err := pyjson.Unmarshal(body)
-	if err == nil && utf8.Valid(body) {
-		return value, ""
+	if err != nil { // which the SDK's reader takes
+		return nil, err.Error()
 	}
-	text := strings.TrimLeft(string(body), " \t\r\n")
-	line, column := 1, len(body)-len(text)+1
-	switch {
-	case text == "":
-		return nil, at("EOF while parsing a value", 1, len(body))
-	case strings.ContainsRune("tfn", rune(text[0])):
-		return nil, at("expected ident", line, column+1)
-	}
-	if !strings.ContainsRune(`{["-0123456789`, rune(text[0])) {
-		return nil, at("expected value", line, column)
-	}
-	return nil, at("expected value", line, column)
+	return value, ""
 }
 
 func at(said string, line, column int) string {
@@ -83,6 +73,9 @@ func at(said string, line, column int) string {
 func envelope(value any) (message, string) {
 	o, is := value.(*pyjson.Object)
 	if is {
+		if failed(o) { // before a request, when it could be both: of two that fit, it is the one that says more
+			return message{}, ""
+		}
 		if shaped(o) {
 			if isID(o.Get("id")) {
 				return parts(o), ""
@@ -95,14 +88,20 @@ func envelope(value any) (message, string) {
 			if result, is := o.Get("result").(*pyjson.Object); is && result != nil && isID(o.Get("id")) {
 				return message{}, ""
 			}
-			if failed, is := o.Get("error").(*pyjson.Object); is && pydantic.Whole(failed.Get("code")) {
-				if _, is := failed.Get("message").(string); is && (o.Get("id") == nil || isID(o.Get("id"))) && o.Has("id") {
-					return message{}, ""
-				}
-			}
 		}
 	}
 	return message{}, pydantic.Union(value)
+}
+
+// failed says whether an object is the answer to a request that failed.
+func failed(o *pyjson.Object) bool {
+	said, _ := o.Get("jsonrpc").(string)
+	why, is := o.Get("error").(*pyjson.Object)
+	if said != "2.0" || !is || !pydantic.Whole(why.Get("code")) || !o.Has("id") || o.Get("id") != nil && !isID(o.Get("id")) {
+		return false
+	}
+	_, is = why.Get("message").(string)
+	return is
 }
 
 // surface is what a method's parameters must be for the revision, before anything is done with them.

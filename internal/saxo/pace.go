@@ -190,6 +190,9 @@ func (l *limiter) note(ctx context.Context, headers http.Header) {
 		left, wrong = requestsAMinute, nil
 	}
 	reset, unread := limitHeader(headers, ofSession, "Reset")
+	if errors.Is(unread, errUnsaid) {
+		unread = nil // that of an answer before is not it: 0 stands for the least there is to wait
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if wrong == nil {
@@ -197,8 +200,6 @@ func (l *limiter) note(ctx context.Context, headers http.Header) {
 	}
 	if unread == nil {
 		l.reset = reset
-	} else if errors.Is(unread, errUnsaid) {
-		unread = nil // it stays as it was
 	}
 	if err := cmp.Or(wrong, unread); err != nil {
 		l.log.WarnContext(ctx, fmt.Sprintf("Saxo's limit of the minute cannot be read: %v", err))

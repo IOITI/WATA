@@ -2,6 +2,8 @@ package saxo
 
 import (
 	"context"
+	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -53,6 +55,22 @@ func TestAnOrderSaxoTookIsNeverSaidToHaveFailed(t *testing.T) {
 		log, _ := newLines()
 		if answer, err := saxo.over(Options{Environment: Environment{API: "http://saxo/"}, Tokens: always("t"), Log: log}).Place(t.Context(), "id-1", turbos.Order(ours)); err == nil {
 			t.Errorf("sent elsewhere, it gives %v", answer)
+		}
+	})
+}
+
+// What an answer does not say of the minute's limit is not what the one before said: a sale would wait two minutes for it.
+func TestAResetThatIsNotSaidIsNotTheOneSaidBefore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := &limiter{turn: make(turn, 1), log: slog.New(slog.DiscardHandler)}
+		for _, headers := range []http.Header{
+			{"X-Ratelimit-Session-Remaining": {"40"}, "X-Ratelimit-Session-Reset": {"119"}}, {"X-Ratelimit-Session-Remaining": {"1"}},
+		} {
+			l.note(t.Context(), headers)
+		}
+		begun := time.Now()
+		if err := l.wait(t.Context()); err != nil || time.Since(begun) != time.Second {
+			t.Errorf("%v was waited (%v)", time.Since(begun), err)
 		}
 	})
 }
