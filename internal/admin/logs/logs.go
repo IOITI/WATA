@@ -136,7 +136,7 @@ func (f Folder) Read(file string, asked Asked, secrets *logging.Secrets) (*pyjso
 	for i := range entries {
 		shown[i] = entries[i].object()
 	}
-	return pyjson.Obj("service", file, "exists", true, "modified_at", pytime.ISO(written.UTC().Truncate(time.Microsecond)), "entries", shown), nil
+	return pyjson.Obj("service", file, "exists", true, "modified_at", pytime.ISO(pytime.Modified(written)), "entries", shown), nil
 }
 
 // Last is the last line of a service's log that says one of the texts, and when it was written ("2026-11-26 14:30:00", ""

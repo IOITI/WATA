@@ -29,7 +29,7 @@ from src.release.guards import ORDER, Situation, deploy_refusal
 UNCHANGED, CHANGE, OPTIONAL, INFRASTRUCTURE, ABSENT = "unchanged", "change", "optional", "infrastructure", "absent"
 NOW, PENDING, SKIP = "now", "pending", "skip"
 WATA, BACKUP, INFRA = "wata", "backup", "infrastructure"
-LANGUAGES = {"python": "Python", "go": "Go"}
+LANGUAGES = {"python": "Python", "go": "Go", "both": "Python and Go"}
 # Files listed in a reason before "and N more".
 SHOWN_FILES = 12
 
@@ -111,7 +111,7 @@ def reasons_of(container: Container) -> tuple[str, dict]:
         # Every file differs, being another language's: that is all there is to say.
         reasons["language"] = (f"it runs {LANGUAGES.get(container.runtime)} and its pin says "
                                f"{LANGUAGES.get(container.pinned)}: a switch was cut short")
-    elif current is not None and target is None and container.runtime == "go":
+    elif current is not None and target is None and container.runtime != "python":
         reasons["unknown"] = "this release holds no Go version of it"
     elif current is None or target is None:
         # What it runs cannot be read: changed, rather than left behind unseen.

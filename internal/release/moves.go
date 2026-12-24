@@ -293,7 +293,7 @@ func (h *host) withoutGo(ctx context.Context, m *move) (string, error) {
 	if language == "" {
 		language = pinned.language(m.container)
 	}
-	if language != deploy.Go {
+	if language == deploy.Python {
 		return "", nil
 	}
 	image, err := h.docker.image(ctx, m.after)

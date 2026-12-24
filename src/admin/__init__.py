@@ -25,10 +25,15 @@ if __name__ == "__main__":
     if not ctx.credentials.is_configured():
         logger.warning("No admin password is set: logins are refused until wataadminpasswd has been run")
 
+    where = {"host": ctx.settings.api_host, "port": ctx.settings.api_port}
+    # Behind the Go front (WATA_RUNTIME=both, cmd/wata-admin), which names the port: on this machine alone. The front
+    # says in X-Forwarded-For who calls, which uvicorn believes of this machine.
+    if behind := os.getenv("WATA_ADMIN_BEHIND"):
+        where = {"host": "127.0.0.1", "port": int(behind), "forwarded_allow_ips": "127.0.0.1"}
+
     uvicorn.run(
         create_app(ctx),
-        host=ctx.settings.api_host,
-        port=ctx.settings.api_port,
+        **where,
         timeout_graceful_shutdown=SHUTDOWN_GRACE_SECONDS,
         log_config=uvicorn_log_config(),
     )

@@ -25,7 +25,7 @@ def link(bench, body=None) -> dict:
         states[side] = asked.pop("state")
         assert len(states[side]) == 32
         # A console built for the tests has no address of Saxo's: its answers to Python's questions hold the shipped ones.
-        saxo = "live.logonvalidation.net" if side is bench.python else "127.0.0.1:9"
+        saxo = "live.logonvalidation.net" if side is bench.python or side.front else "127.0.0.1:9"
         assert (address.netloc, address.path, asked) == (saxo, "/authorize", {
             "response_type": "code", "client_id": APP["app_key"], "redirect_uri": "https://wata.example/api/saxo/callback"})
         assert answer.json()["url"].endswith("&state=" + states[side]) and "redirect_uri=https%3A%2F%2Fwata.example%2Fapi" in answer.json()["url"]

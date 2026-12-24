@@ -1373,3 +1373,64 @@ def test_the_servers_commands_stay_in_python_on_an_image_without_watactl(server)
     with pytest.raises(DeployError, match="Not a language of the server's commands"):
         host.runtime("tools", "both")
     assert host.tools_language() == "python"
+
+
+# ── both: the admin's Go program in front of its Python one ──
+
+
+def applied(host):
+    """The admin brought to the newest release, which a change of language waits for."""
+    assert host.apply(["admin1"])["steps"][0]["state"] == READY
+    host.docker.calls.clear()
+
+
+def test_the_admin_runs_in_both_languages_and_in_python_again(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    in_go(host, "admin1", NEW_ID, **{"cmd/wata-admin/main.go": "g1"})
+    applied(host)
+    step, = host.runtime("admin1", "both")["steps"]
+    assert (step["state"], step["runtime_before"], step["runtime_after"]) == (READY, "python", "both")
+    assert recreated(docker) == ["admin1"]
+    assert read_pins(host.layout.pins)["WATA_RUNTIME_ADMIN1"] == "both"
+    assert docker.running["admin1"]["Config"]["Env"] == ["WATA_RUNTIME=both"]
+    status = {entry["container"]: entry for entry in host.read_status()["containers"]}
+    assert status["admin1"]["runtime"] == "both" and status["admin1"]["kind"] == "unchanged"
+    assert host.runtime("admin1", "both") == {"steps": []}
+    step, = host.runtime("admin1", "python")["steps"]
+    assert (step["state"], step["runtime_before"], step["runtime_after"]) == (READY, "both", "python")
+    assert "WATA_RUNTIME_ADMIN1" not in read_pins(host.layout.pins)
+
+
+def test_no_other_container_runs_in_both_languages(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    in_go(host, "ta_engine1", NEW_ID)
+    with pytest.raises(DeployError, match="Not a language of WATA's: both"):
+        host.runtime("ta_engine1", "both", force=True)
+    assert recreated(docker) == [] and host.history() == []
+
+
+def test_the_admin_is_not_run_in_both_without_its_go_version(server):
+    host, docker, clock, _ = server
+    market(clock, False)
+    applied(host)
+    with pytest.raises(DeployError, match="holds no Go version of it"):
+        host.runtime("admin1", "both", force=True)
+    assert recreated(docker) == [] and len(host.history()) == 1
+
+
+@pytest.mark.parametrize("changed", ["src/admin/app.py", "cmd/wata-admin/main.go"])
+def test_an_admin_in_both_is_changed_by_a_change_of_either_language(server, changed):
+    host, docker, clock, _ = server
+    market(clock, False)
+    in_go(host, "admin1", OLD_ID, NEW_ID, **{"cmd/wata-admin/main.go": "g1"})
+    applied(host)
+    assert host.runtime("admin1", "both")["steps"][0]["state"] == READY
+    newest = newer(host, "0.62.0")
+    if changed.startswith("src/"):
+        in_go(host, "admin1", newest, **{"cmd/wata-admin/main.go": "g1"})
+        change(docker, changed, "p2", of="0.62.0")
+    else:
+        in_go(host, "admin1", newest, **{"cmd/wata-admin/main.go": "g2"})
+    assert {step.container: step.kind for step in host.plan()[1]}["admin1"] == "change"

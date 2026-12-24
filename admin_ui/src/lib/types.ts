@@ -1757,7 +1757,7 @@ export interface ReleaseContainer {
   held_with: string[]
   image: string | null
   /** The language its service runs in (watadeploy runtime); absent before v0.115.0. */
-  runtime?: 'python' | 'go'
+  runtime?: 'python' | 'go' | 'both'
   said: string
 }
 
@@ -1781,8 +1781,8 @@ export interface ReleaseStep {
   detail: string | null
   started_at: string | null
   /** Its service moved from one language to the other. */
-  runtime_before?: 'python' | 'go'
-  runtime_after?: 'python' | 'go'
+  runtime_before?: 'python' | 'go' | 'both'
+  runtime_after?: 'python' | 'go' | 'both'
 }
 
 export interface ReleaseApply {

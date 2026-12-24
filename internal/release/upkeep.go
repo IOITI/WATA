@@ -84,7 +84,7 @@ func (h *host) checkImage(ctx context.Context, version string) (bool, error) {
 	}
 	var inGo []string
 	for _, one := range languages {
-		if one.language == deploy.Go || one.pinned == deploy.Go {
+		if one.language != deploy.Python || one.pinned != deploy.Python {
 			inGo = append(inGo, one.container)
 		}
 	}

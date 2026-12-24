@@ -1161,3 +1161,17 @@ def test_any_commands_on_any_server(servers, draw):
         both.docker_is_well()
     both.run("status")
     both.run("runtime", calls=False)
+
+
+def test_the_admin_is_run_in_both_languages_then_in_python_again(servers):
+    both = servers()
+    both.run("apply", at=CLOSED)
+    assert both.run("runtime", "admin1", "both", at=CLOSED).made_again == ["admin1"]
+    assert both.pins[pin("admin1", "RUNTIME")] == "both" and both.step("admin1")["runtime_after"] == "both"
+    both.run("status")
+    both.run("plan")
+    both.run("runtime", calls=False)
+    both.run("check-config")
+    assert both.run("runtime", "admin1", "both").out == "admin1 runs both already\n"
+    assert both.run("runtime", "admin1", "python", "--no-dump").code == 0 and pin("admin1", "RUNTIME") not in both.pins
+    assert both.run("runtime", "trader1", "both", at=CLOSED).code == 1

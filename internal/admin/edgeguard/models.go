@@ -22,6 +22,8 @@ var Indented = pyjson.Style{Indent: 2}
 type Models struct {
 	Folder string
 	Runs   *backtests.Runs
+	// LooksOnly keeps what is made in memory alone, and removes nothing.
+	LooksOnly bool
 
 	mu   sync.Mutex
 	made map[string]*edgewatch.Model
@@ -76,10 +78,7 @@ func (m *Models) Of(run string) (*edgewatch.Model, error) {
 		}
 		object, _ := baseline.(*pyjson.Object)
 		found = edgewatch.Build(edgewatch.DayBlocks(days, trades), object, run)
-		if err := os.MkdirAll(m.Folder, 0o755); err != nil {
-			return nil, err
-		}
-		if err := jsonfile.Write(m.path(run), found.Object(), Indented); err != nil {
+		if err := m.keep(run, found); err != nil {
 			return nil, err
 		}
 	}
@@ -90,6 +89,16 @@ func (m *Models) Of(run string) (*edgewatch.Model, error) {
 	return found, nil
 }
 
+func (m *Models) keep(run string, made *edgewatch.Model) error {
+	if m.LooksOnly {
+		return nil
+	}
+	if err := os.MkdirAll(m.Folder, 0o755); err != nil {
+		return err
+	}
+	return jsonfile.Write(m.path(run), made.Object(), Indented)
+}
+
 // Prune drops the models that no reference names any more.
 func (m *Models) Prune(kept map[string]bool) {
 	m.mu.Lock()
@@ -98,6 +107,9 @@ func (m *Models) Prune(kept map[string]bool) {
 		if !kept[run] {
 			delete(m.made, run)
 		}
+	}
+	if m.LooksOnly {
+		return
 	}
 	entries, err := os.ReadDir(m.Folder)
 	if err != nil {

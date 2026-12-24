@@ -42,7 +42,12 @@ type Log struct {
 }
 
 // Close closes the file.
-func (l *Log) Close() error { return l.file.Close() }
+func (l *Log) Close() error {
+	if l.file == nil {
+		return nil
+	}
+	return l.file.Close()
+}
 
 // configSecrets are the secrets the configuration may hold, no line of any service showing one.
 var configSecrets = []string{
@@ -56,6 +61,17 @@ var configSecrets = []string{
 // first line.
 func Open(c *config.Config, application string) (*Log, error) {
 	path := filepath.Join(c.Text("logging.persistant.log_path", ""), application, application+".log")
+	secrets := secretsOf(c)
+	l, err := open(path, secrets, c.Text("logging.format", config.DefaultLogFormat), level(c.Text("logging.level", "INFO")))
+	if err != nil {
+		return nil, err
+	}
+	l.Info(fmt.Sprintf("-------------------------------- Started %s application", application))
+	return l, nil
+}
+
+// secretsOf are those the configuration holds, which no line may say.
+func secretsOf(c *config.Config) *Secrets {
 	secrets := &Secrets{}
 	for _, path := range configSecrets {
 		secrets.Register(path, c.Text(path, ""))
@@ -63,12 +79,17 @@ func Open(c *config.Config, application string) (*Log, error) {
 	password := passwordIn(c.Text("postgresql.dsn", ""))
 	secrets.Register("postgresql.password", password)
 	secrets.Register("postgresql.password, its escapes taken away", pytext.Unquote(password))
-	l, err := open(path, secrets, c.Text("logging.format", config.DefaultLogFormat), level(c.Text("logging.level", "INFO")))
+	return secrets
+}
+
+// OnStderr is the log of a program that writes no file: on stderr, which Docker keeps, from a level up.
+func OnStderr(c *config.Config, least slog.Level) (*Log, error) {
+	secrets := secretsOf(c)
+	handler, err := newHandler(os.Stderr, secrets, c.Text("logging.format", config.DefaultLogFormat), least)
 	if err != nil {
 		return nil, err
 	}
-	l.Info(fmt.Sprintf("-------------------------------- Started %s application", application))
-	return l, nil
+	return &Log{Logger: slog.New(handler), Secrets: secrets}, nil
 }
 
 // OpenAt opens the log of a program that reads no configuration: the file named, its lines as those of a configuration

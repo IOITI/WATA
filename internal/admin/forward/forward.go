@@ -101,7 +101,7 @@ type Checks struct {
 
 func (c *Checks) prepare() {
 	c.once.Do(func() {
-		c.models = edgeguard.Models{Folder: filepath.Join(c.folder(), "models"), Runs: c.Runs}
+		c.models = edgeguard.Models{Folder: filepath.Join(c.folder(), "models"), Runs: c.Runs, LooksOnly: c.Runs.LooksOnly}
 		c.woken = make(chan struct{}, 1)
 	})
 }

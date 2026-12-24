@@ -209,3 +209,17 @@ func TestTheZonesArePytzs(t *testing.T) {
 	}()
 	MustZone("Nowhere/Nothing")
 }
+
+// What Python says of these file times.
+func TestAFilesTimeAsPythonSaysIt(t *testing.T) {
+	for nanoseconds, want := range map[int]string{
+		123456789: "2026-01-02T03:04:05.123457+00:00",
+		123456000: "2026-01-02T03:04:05.123456+00:00",
+		999999999: "2026-01-02T03:04:06+00:00",
+		0:         "2026-01-02T03:04:05+00:00",
+	} {
+		if said := ISO(Modified(time.Date(2026, 1, 2, 3, 4, 5, nanoseconds, time.UTC))); said != want {
+			t.Errorf("%d ns: %s, not %s", nanoseconds, said, want)
+		}
+	}
+}

@@ -110,6 +110,10 @@ type standing struct {
 
 // standing reads both at once, for a run that starts or ends meanwhile.
 func (r *Runs) standing(run folder) standing {
+	// A console that only looks makes nothing: whether one said to be made still is, the file says.
+	if r.LooksOnly {
+		return standing{status: run.status()}
+	}
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
 	return r.line.standing(run)

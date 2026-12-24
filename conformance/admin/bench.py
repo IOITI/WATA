@@ -35,7 +35,8 @@ class Side:
     """One of the two: its WATA, what stands for the other services around it, and the operator's browser."""
 
     def __init__(self, runtime: Runtime, folder: str, postgres: str, tests):
-        self.name = runtime.name
+        # The front stands in the Go's place, and is called by its name by the tests that have something of each side's own.
+        self.name, self.front = "go" if runtime.name == "front" else runtime.name, runtime.name == "front"
         self.own: dict[str, str] = {}  # what it drew by itself, the id of a run say, by the name the tests ask for it: <first>
         self.broker = subprocess.Popen([sys.executable, "-m", "conformance.fakes.broker"], cwd=ROOT, stdout=subprocess.PIPE, text=True)
         self.place = None
@@ -74,6 +75,24 @@ class Side:
             request["json"] = json.loads(self.its(json.dumps(request["json"])))
         return self.browser.request(method, self.its(path), **request)
 
+    def compared(self) -> list[str]:
+        """
+        What the front's own comparison found, once it is stopped and has written it down: a line a place. Everything found is
+        also left under WATA_BENCH_FOUND.
+        """
+        time.sleep(2)  # for what still waits to be compared
+        self.service.stop()
+        folder = os.path.join(self.place.folder, "var", "lib", "admin", "compared")
+        read = {}
+        for name in ("reads.json", "compared.jsonl"):
+            path = os.path.join(folder, name)
+            read[name] = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        if into := os.environ.get("WATA_BENCH_FOUND"):
+            with open(into, "a", encoding="utf-8") as written:
+                written.write(json.dumps({"module": os.environ.get("PYTEST_CURRENT_TEST", ""), **read}) + "\n")
+        lines = [json.loads(line) for line in read["compared.jsonl"].splitlines()]
+        return [f"{one['read']} at {one['where'] or '(whole)'}: {one['how']} x{one['times']} ({one['path']})" for one in lines]
+
     def sent(self, queue: str) -> list:
         return [compare.read(body) for body, _ in self.queues.taken(queue)]
 
@@ -94,7 +113,9 @@ class Bench:
         self.management = Scripted(world.management, port=15672)
         self.management.__enter__()
         try:
-            for runtime in (Runtime("python"), Runtime("go", programs)):
+            # WATA_BENCH_FRONT: the other side is not the Go console but the front, which passes to a Python one of its own.
+            other = "front" if os.environ.get("WATA_BENCH_FRONT") else "go"
+            for runtime in (Runtime("python"), Runtime(other, programs)):
                 # Their folders are as long: some answers say a file's size.
                 self.sides.append(Side(runtime, os.path.join(folder, runtime.name.ljust(6, "_")), postgres, tests))
         except BaseException:
@@ -108,9 +129,12 @@ class Bench:
         return self
 
     def close(self) -> None:
+        found = [side.compared() for side in self.sides if side.front]
         for side in self.sides:
             side.close()
         self.management.__exit__()
+        parted = [one for side in found for one in side]
+        assert not parted, "the front's comparison found:\n  " + "\n  ".join(parted[:40])
 
     # ── asking both ──
 
@@ -184,7 +208,8 @@ class Bench:
         trees = []
         for side in self.sides:
             top, tree = side.place.folder + folder.removeprefix("/app"), {}
-            for where, _, names in os.walk(top):
+            for where, folders, names in os.walk(top):
+                folders[:] = [one for one in folders if one != "compared"]  # the front's own
                 for name in names:
                     path = os.path.join(where, name)
                     with open(path, "rb") as file:

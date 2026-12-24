@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,6 +40,9 @@ func (h *host) manifest(ctx context.Context, id string) (*pyjson.Object, error) 
 
 // fingerprint is what a container runs of an image, in one language, nil when the image holds nothing of it.
 func fingerprint(manifest *pyjson.Object, container, language string) *deploy.Fingerprint {
+	if language == deploy.Both {
+		return ofBoth(fingerprint(manifest, container, deploy.Python), fingerprint(manifest, container, deploy.Go))
+	}
 	entry, platform := manifest.In("containers").In(container), manifest.In("platform")
 	digest, said := "digest", "Python "+pytext.Str(platform.Get("python"))
 	if language == deploy.Go {
@@ -62,6 +66,22 @@ func fingerprint(manifest *pyjson.Object, container, language string) *deploy.Fi
 	return found
 }
 
+// ofBoth is what a container that runs in both languages runs: a change of either is one of it. There is none unless both
+// are there.
+func ofBoth(python, golang *deploy.Fingerprint) *deploy.Fingerprint {
+	if python == nil || golang == nil {
+		return nil
+	}
+	found := &deploy.Fingerprint{
+		Code: python.Code + "+" + golang.Code, Files: maps.Clone(python.Files),
+		Libraries: python.Libraries + "+" + golang.Libraries, Distributions: maps.Clone(python.Distributions),
+		Platform: python.Platform + "+" + golang.Platform, PlatformSaid: python.PlatformSaid + "; " + golang.PlatformSaid,
+	}
+	maps.Copy(found.Files, golang.Files)
+	maps.Copy(found.Distributions, golang.Distributions)
+	return found
+}
+
 func orDash(value any) string {
 	if !pyjson.Truthy(value) {
 		return "-"
@@ -71,8 +91,10 @@ func orDash(value any) string {
 
 // languageOf is the language that a container was made to run in, by its environment.
 func languageOf(container *pyjson.Object) string {
-	if slices.Contains(container.In("Config").List("Env"), any("WATA_RUNTIME="+deploy.Go)) {
-		return deploy.Go
+	for _, language := range []string{deploy.Go, deploy.Both} {
+		if slices.Contains(container.In("Config").List("Env"), any("WATA_RUNTIME="+language)) {
+			return language
+		}
 	}
 	return deploy.Python
 }

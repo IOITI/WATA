@@ -19,7 +19,8 @@ import (
 // the days traded on paper, and the configurations made again.
 func (c *console) backtests() {
 	c.runs = backtests.New(backtests.Options{
-		Folder: c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: c.scripts, Code: backtests.Digest(program.Root()),
+		LooksOnly: c.looking,
+		Folder:    c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: c.scripts, Code: backtests.Digest(program.Root()),
 		Workers: c.Workers, Queued: c.Queued, Longest: c.Longest, AnswersKept: new(int64(c.AnswersKept) << 20),
 		Log: c.as("backtests"), Publish: c.hub.Publish,
 	})

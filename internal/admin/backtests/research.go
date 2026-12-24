@@ -77,6 +77,9 @@ func (r *Runs) researchOf(id string) (*pyjson.Object, error) {
 	if kept := r.keptResearch(id); kept != nil {
 		return kept, nil
 	}
+	if r.LooksOnly {
+		return verdict.Found(r.runsRoot(), id, r.journal)
+	}
 	return verdict.WorkOut(r.runsRoot(), id, r.journal)
 }
 

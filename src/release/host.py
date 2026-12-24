@@ -67,6 +67,8 @@ TOOLS_VARIABLE = "WATA_IMAGE_TOOLS"
 # pin says Go. Both are in one image, so that the way back needs no other.
 PYTHON, GO = "python", "go"
 RUNTIMES = (PYTHON, GO)
+# The admin's alone besides: its Go program stands in front of its Python one and compares what they answer, so that
+# its image must hold both, and both must take config.json.
 # What a container's compose definition is compared without: WATA's images are the pins' (the
 # infrastructure's image is compared), and the order of starting says nothing of the container itself.
 NOT_COMPARED = ("image", "depends_on")
@@ -170,8 +172,8 @@ def runtime_variable(container: str) -> str:
 def runtime_of(inspected: dict | None) -> str:
     """The language a container was made to run in, as ``docker inspect`` gives its environment."""
     for line in ((inspected or {}).get("Config") or {}).get("Env") or []:
-        if line == f"WATA_RUNTIME={GO}":
-            return GO
+        if line in (f"WATA_RUNTIME={GO}", "WATA_RUNTIME=both"):
+            return line.partition("=")[2]
     return PYTHON
 
 
@@ -550,6 +552,9 @@ class Docker:
         ConfigurationManager (or the Go's checks), without network, its refusal
         cleaned as a log line is (a value of the file is never printed as it is).
         """
+        if runtime == BOTH:
+            accepted, detail = self.check_config(image, PYTHON)
+            return self.check_config(image, GO) if accepted else (accepted, detail)
         entry, *probe = GO_CONFIG_PROBE if runtime == GO else ("python", "-c", CONFIG_PROBE)
         done = self.call(["run", "--rm", "--network", "none", "-v", f"{self._layout.config}:/app/etc/config.json:ro",
                           "--entrypoint", entry, image, *probe], check=False, timeout=120)
@@ -571,6 +576,22 @@ class Docker:
                           "--entrypoint", "python", f"{WATA_IMAGE}:{version}", "-m", "src.release.check",
                           *(["--go-used", *go_used] if go_used else []),
                           *(["--backtests-in-go"] if backtests_in_go else [])], check=False, timeout=900)
+
+
+def _of_both(python: dict | None, golang: dict | None) -> dict | None:
+    """
+    What a container that runs in both languages runs: a change of either is one of it. None unless both are there.
+    """
+    if python is None or golang is None:
+        return None
+    return {
+        "code": f"{python['code']}+{golang['code']}",
+        "files": {**python["files"], **golang["files"]},
+        "libraries": f"{python['libraries']}+{golang['libraries']}",
+        "distributions": {**python["distributions"], **golang["distributions"]},
+        "platform": f"{python['platform']}+{golang['platform']}",
+        "platform_said": f"{python['platform_said']}; {golang['platform_said']}",
+    }
 
 
 @dataclass
@@ -673,6 +694,8 @@ class Host:
 
     @staticmethod
     def fingerprint(found: dict, container: str, runtime: str = PYTHON) -> dict | None:
+        if runtime == BOTH:
+            return _of_both(*(Host.fingerprint(found, container, one) for one in RUNTIMES))
         entry = (found.get("containers") or {}).get(container)
         if entry is not None and runtime == GO:
             entry = entry.get("go")
@@ -996,7 +1019,7 @@ class Host:
     def _without_go(self, step: Move) -> str | None:
         """Why the container cannot be moved so: it is to run Go, and the image holds no Go version of it."""
         pinned = read_pins(self.layout.pins).get(runtime_variable(step.container), PYTHON)
-        if (step.runtime_after or pinned) != GO:
+        if (step.runtime_after or pinned) == PYTHON:
             return None
         image = self.docker.image(step.after)
         if image is not None and self.fingerprint(self.manifest(image["Id"]), step.container, GO) is not None:
@@ -1212,25 +1235,25 @@ class Host:
             return self._backtests(language, force=force, by=by, dump=dump)
         if container not in manifests.CONTAINERS:
             raise DeployError(f"Not a container of WATA's: {container}")
-        if language not in RUNTIMES:
+        if language not in RUNTIMES and not (language == BOTH and container == BACKTESTS_CONTAINER):
             raise DeployError(f"Not a language of WATA's: {language} ({' or '.join(RUNTIMES)})")
         with self.locked():
             facts = self.facts()
             found = next((one for one in facts.containers if one.name == container), None)
             # The way back is there for one that stopped too: it may be why it is asked.
-            if found is None or not found.image or (language == GO and not found.running):
+            if found is None or not found.image or (language != PYTHON and not found.running):
                 raise DeployError(f"{container} does not run here")
             if language == found.runtime == found.pinned:
                 self._out(f"{container} runs {language} already")
                 return {"steps": []}
             after = self.image_for(container, facts.newest)
             if self._waits(facts, found):
-                if language == GO:
+                if language != PYTHON:
                     raise DeployError(f"{facts.newest} changes {container}, which waits for it: apply that first "
                                       f"(watadeploy apply --services {container})")
                 after = found.image
             step = Move(container=container, role=found.role, before=found.image, after=after,
-                        runtime_before=PYTHON if language == GO else GO, runtime_after=language)
+                        runtime_before=found.runtime if found.runtime != language else found.pinned, runtime_after=language)
             # Refused here rather than held by the move below, which would be written down as one.
             if refused := self._without_go(step):
                 raise DeployError(refused)
@@ -1695,7 +1718,7 @@ class Host:
             raise DeployError(f"Not a release: {version!r}")
         pins = read_pins(self.layout.pins)
         go_used = [name for name, language in self.runtimes().items()
-                   if GO in (language, pins.get(runtime_variable(name), PYTHON))]
+                   if {language, pins.get(runtime_variable(name), PYTHON)} - {PYTHON}]
         done = self.docker.check_image(version, go_used, backtests_in_go=self.backtests_language() != PYTHON)
         for line in (done.stdout + done.stderr).splitlines():
             self._out(line)

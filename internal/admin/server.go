@@ -21,6 +21,12 @@ type routed interface{ Routes(doors operator.Doors) }
 
 // newServer puts the console's parts behind its doors, and the console's own pages after them.
 func newServer(desk *operator.Desk, parts []routed, interfaceIn string, log *slog.Logger) http.Handler {
+	_, handler := serving(desk, parts, interfaceIn, log)
+	return handler
+}
+
+// serving is the console's server, and what answers in front of it.
+func serving(desk *operator.Desk, parts []routed, interfaceIn string, log *slog.Logger) (*web.Server, http.Handler) {
 	server := web.NewServer(log, func(err error) *web.Refusal { return refusalOf(err, log) })
 	server.Get("/api/healthz", func(*http.Request, *struct{}) (any, error) {
 		// The sign-in page asks for a one-time code when there is a second factor. Nothing else is said to a visitor.
@@ -36,7 +42,7 @@ func newServer(desk *operator.Desk, parts []routed, interfaceIn string, log *slo
 	} else {
 		log.Warn("Admin interface not built (" + interfaceIn + "/index.html is missing): serving the API only")
 	}
-	return web.Compressed(guarded(named(server)), streamed)
+	return server, web.Compressed(guarded(named(server)), streamed)
 }
 
 // streamed are the requests answered by a stream: of events, asked for as such, or the MCP endpoint's.

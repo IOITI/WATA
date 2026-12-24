@@ -9,6 +9,8 @@ container by container.
     watadeploy runtime                    the language each container's service runs in
     watadeploy runtime CONTAINER go|python  its service in that language, the newest release's (--force as for apply);
                                           undone by the same command, never by rollback
+    watadeploy runtime admin1 both         the admin's Go program in front of its Python one, comparing its answers
+                                          to the reads (wata-admin --compared in its container says what differs)
     watadeploy runtime backtests go|python|both  what the admin makes its backtests and studies with; both: Python's,
                                           each made again by the Go and compared (docs/go-port/README.md)
     watadeploy runtime tools go|python    the language of the server's own commands, from their next call: nothing is
@@ -114,7 +116,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             host._out(f"Newest release installed: {facts.newest}")
             languages = host.runtimes()
             for step in steps:
-                host._out("  " + said(step) + (" [Go]" if languages.get(step.container) == GO else ""))
+                host._out("  " + said(step) + ({GO: " [Go]", BOTH: " [both]"}.get(languages.get(step.container), "")))
             status = host.write_status(facts=facts, steps=steps)
             if options.json:
                 print(json.dumps({"plan": summary(steps), "containers": status.get("containers")}, indent=1))
@@ -155,7 +157,7 @@ def main(arguments: list[str], host: Host | None = None) -> int:
             for found in host.check_config():
                 state = "accepts it" if found["accepted"] else f"REFUSES it: {found['detail']}"
                 users = ", ".join(found["containers"]) or "the newest release"
-                host._out(f"{found['image']}{', in Go' if found['runtime'] == GO else ''} ({users}) {state}")
+                host._out(f"{found['image']}{ {GO: ', in Go', BOTH: ', in both'}.get(found['runtime'], '')} ({users}) {state}")
                 refused += 0 if found["accepted"] else 1
             return 1 if refused else 0
         if options.command == "check-image":

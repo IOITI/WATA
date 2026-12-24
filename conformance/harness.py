@@ -63,6 +63,8 @@ class Runtime:
     def command(self, role: str, port: int) -> list[str]:
         if self.name == "python":
             return [sys.executable, "-u", "-m", "conformance.run_python", os.path.join(ROOT, PYTHON[role]), str(port)]
+        if self.name == "front":  # the Go console in front of the Python one, which it starts (WATA_TEST_ADMIN_PYTHON)
+            return [os.path.join(self.programs, go_program(role)), "-both", "-listen", f"127.0.0.1:{port}"]
         return [os.path.join(self.programs, go_program(role)), "-listen", f"127.0.0.1:{port}"]
 
 
@@ -221,6 +223,8 @@ class Place:
         os.makedirs(own)
         os.symlink(os.path.join(self.keys, role), os.path.join(own, "own"))
         os.symlink(os.path.join(self.keys, "public"), os.path.join(own, "public"))
+        if (runtime or self.runtime).name == "front" and role == "admin":  # what the front starts behind it
+            environment = {"WATA_TEST_ADMIN_PYTHON": "\n".join(Runtime("python").command("admin", "{port}")), **(environment or {})}
         # Its container's environment, and nothing of this process's: no TZ (UTC there), no locale.
         around = {
             "PATH": os.environ["PATH"], "HOME": self.folder, "TZ": "UTC", "PYTHONPATH": ROOT, "PYTHONDONTWRITEBYTECODE": "1",
