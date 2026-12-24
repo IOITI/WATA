@@ -39,26 +39,27 @@ type checks struct {
 type check struct {
 	name string
 	run  func(ctx context.Context, e *entry) error
-	// acts is set for one that may do more than read and compute: it is never rehearsed (warm.go).
-	acts bool
+	// rehearsed says that it is gone through between two signals too (warm.go). The account guard never is, which can pause
+	// the entries and say so, nor what only looks at a value in hand.
+	rehearsed bool
 }
 
 // all are the checks in their order: the first that refuses is the reason that is kept.
 func (c *checks) all() []check {
 	return []check{
-		{name: "the signal's age", run: c.age},
-		{name: "market hours", run: c.market},
-		{name: "US releases", run: c.release},
-		{name: "the index", run: c.index},
-		{name: "the pause", run: c.pause},
-		{name: "the account guard", run: c.account, acts: true},
-		{name: "Saxo's login", run: c.renewed},
-		{name: "open positions", run: c.positions},
-		{name: "the day's result", run: c.dayResult},
-		{name: "the cooldown after a loss", run: c.cooldown},
-		{name: "the day's trades", run: c.trades},
-		{name: "the day's breakers", run: c.breakers},
-		{name: "the signal's confidence", run: c.confident},
+		{"the signal's age", c.age, true},
+		{"market hours", c.market, true},
+		{"US releases", c.release, true},
+		{"the index", c.index, false},
+		{"the pause", c.pause, true},
+		{"the account guard", c.account, false},
+		{"Saxo's login", c.renewed, false},
+		{"open positions", c.positions, true},
+		{"the day's result", c.dayResult, true},
+		{"the cooldown after a loss", c.cooldown, true},
+		{"the day's trades", c.trades, true},
+		{"the day's breakers", c.breakers, true},
+		{"the signal's confidence", c.confident, false},
 	}
 }
 
@@ -122,7 +123,7 @@ func (c *checks) pause(ctx context.Context, e *entry) error {
 	case !state.PausedByEdgeGuard.IsZero():
 		by = "the edge guard"
 	}
-	return e.refused(rules.Paused(by, state.PausedSince))
+	return e.refused(rules.Paused(by, state.PausedSince.UTC()))
 }
 
 func (c *checks) account(ctx context.Context, e *entry) error {

@@ -31,7 +31,7 @@ src/admin/audit.py,admin1,done,internal/admin/operator,00f6f4ebc882ae9c,
 src/admin/auth.py,admin1,done,internal/admin/operator,2fcbe158adbd0e63,
 src/admin/autopsy.py,admin1,done,internal/admin/autopsy,4a8536277a858f26,
 src/admin/backtest_configurations.py,admin1,done,internal/admin/configurations,45f6f2b090c96972,
-src/admin/backtest_indicator.py,admin1,to do,,,
+src/admin/backtest_indicator.py,admin1,done,internal/admin/dayindicator,32a69adce93c16e2,
 src/admin/backtest_nightly.py,admin1,to do,,,
 src/admin/backtest_requests.py,admin1,to do,,,
 src/admin/backtests.py,admin1,to do,,,
@@ -48,10 +48,10 @@ src/admin/config_catalog/trading.py,admin1,done,internal/admin/catalog,b455517ee
 src/admin/config_editor.py,admin1,done,internal/admin/editor,2f1a86ecff94cb78,
 src/admin/context.py,admin1,part,internal/admin,b75eae0fcbb31d42,the parts still to come
 src/admin/data.py,admin1,done,internal/admin/providers internal/admin/datapages,a6e8ca02863a66e1,
-src/admin/day_risk.py,admin1,to do,,,
+src/admin/day_risk.py,admin1,done,internal/admin/dayresults,3d430f517dcc4087,
 src/admin/day_tail.py,admin1,done,internal/admin/autopsy,bc02090d6deecaef,
-src/admin/disk.py,admin1,to do,,,
-src/admin/disk_cleanups.py,admin1,to do,,,
+src/admin/disk.py,admin1,done,internal/admin/storage,e3a79be51a9e43de,
+src/admin/disk_cleanups.py,admin1,done,internal/admin/storage,0500bfcca190ad4f,
 src/admin/downloads.py,admin1,done,internal/admin/downloads,354a41d0af34d25e,
 src/admin/edge_watch.py,admin1,done,internal/admin/edgewatch,69364f0d44fd120e,
 src/admin/edge_watch_service.py,admin1,to do,,,
@@ -60,7 +60,7 @@ src/admin/events.py,admin1,done,internal/admin/events,d82f62b8f13aaf1c,
 src/admin/execution_ledger.py,admin1,done,internal/admin/ledger,04ab6cb819782a7b,
 src/admin/forward_checks.py,admin1,to do,,,
 src/admin/health.py,admin1,part,internal/admin/health,0a4682d8d6176e22,"the disk's entry, Edge Watch's and the engine's own checks"
-src/admin/images.py,admin1,to do,,,
+src/admin/images.py,admin1,done,internal/admin/indicators,31e6388ccb6257d9,
 src/admin/live_breakdowns.py,admin1,done,internal/admin/trading internal/admin/book,844dcbd021e2d0d6,
 src/admin/live_check.py,admin1,done,internal/admin/livecheck,f3b1451895eb8078,
 src/admin/live_check_service.py,admin1,to do,,,
@@ -72,12 +72,12 @@ src/admin/luxalgo.py,admin1,to do,,,
 src/admin/luxalgo_auth.py,admin1,to do,,,
 src/admin/luxalgo_compat.py,admin1,to do,,,
 src/admin/luxalgo_knowledge.py,admin1,to do,,,
-src/admin/market_day_early.py,admin1,to do,,,
-src/admin/market_day_features.py,admin1,to do,,,
-src/admin/market_day_notes.py,admin1,to do,,,
-src/admin/market_day_results.py,admin1,to do,,,
-src/admin/market_day_twins.py,admin1,to do,,,
-src/admin/market_days_service.py,admin1,to do,,,
+src/admin/market_day_early.py,admin1,done,internal/admin/daykind,eb088c01b8b172e0,
+src/admin/market_day_features.py,admin1,done,internal/admin/daykind,21df7efbf294f493,
+src/admin/market_day_notes.py,admin1,done,internal/admin/daynotes,02de3f677e067b57,
+src/admin/market_day_results.py,admin1,done,internal/admin/dayresults,6839222d83a7917d,
+src/admin/market_day_twins.py,admin1,done,internal/admin/daykind,abff5e20a2f0ab2a,
+src/admin/market_days_service.py,admin1,done,internal/admin/marketdays,18fe1ef45cd03e81,
 src/admin/mcp_server/__init__.py,admin1,to do,,,
 src/admin/mcp_server/budget.py,admin1,to do,,,
 src/admin/mcp_server/calls.py,admin1,to do,,,
@@ -114,7 +114,7 @@ src/admin/proposed_actions.py,admin1,done,internal/admin/proposed,5736f512745743
 src/admin/queries.py,admin1,part,internal/admin/book,f8ca6f1bb6773c1d,what the pages still to come read
 src/admin/release.py,admin1,to do,,,
 src/admin/research_brief.py,admin1,to do,,,
-src/admin/research_export.py,admin1,to do,,,
+src/admin/research_export.py,admin1,done,internal/admin/export,75bfc47b511ef1af,
 src/admin/research_queue.py,admin1,to do,,,
 src/admin/routers/__init__.py,admin1,to do,,,
 src/admin/routers/actions.py,admin1,done,internal/admin/actions,141d6d2396a05a56,
@@ -123,29 +123,29 @@ src/admin/routers/backtests.py,admin1,to do,,,
 src/admin/routers/config.py,admin1,done,internal/admin internal/admin/editor,510eb0009f62f9f0,
 src/admin/routers/credentials.py,admin1,done,internal/admin/credentials,e6e849e465c70783,
 src/admin/routers/data.py,admin1,done,internal/admin/datapages,540a97959945b105,
-src/admin/routers/disk.py,admin1,to do,,,
+src/admin/routers/disk.py,admin1,done,internal/admin/storage,36d403e947e33e05,
 src/admin/routers/edge_watch.py,admin1,to do,,,
 src/admin/routers/live_check.py,admin1,to do,,,
 src/admin/routers/live_safety.py,admin1,to do,,,
 src/admin/routers/luxalgo.py,admin1,to do,,,
-src/admin/routers/market_days.py,admin1,to do,,,
+src/admin/routers/market_days.py,admin1,done,internal/admin/marketdays,895c5a133f12d3ad,
 src/admin/routers/release.py,admin1,to do,,,
 src/admin/routers/research.py,admin1,to do,,,
 src/admin/routers/saxo.py,admin1,done,internal/admin/saxologin,c8b046be7667e012,
 src/admin/routers/services.py,admin1,to do,,,
 src/admin/routers/session.py,admin1,done,internal/admin/operator,af0c6e43e75a0e63,
 src/admin/routers/system.py,admin1,done,internal/admin/system,36344bf654407b95,
-src/admin/routers/ta.py,admin1,to do,,,
+src/admin/routers/ta.py,admin1,done,internal/admin/indicators internal/admin/signalrules internal/admin/enginemonitor,1e7354e367da2434,
 src/admin/routers/trading.py,admin1,done,internal/admin/trading internal/admin/book,af1960c839201e85,
-src/admin/rule_checks.py,admin1,to do,,,
-src/admin/rule_history.py,admin1,to do,,,
+src/admin/rule_checks.py,admin1,done,internal/admin/rulechecks,14086726ba7dee10,
+src/admin/rule_history.py,admin1,done,internal/admin/rulehistory,840eddf641585a5c,
 src/admin/run_projection.py,admin1,done,internal/admin/projection,bfe5a82c028af96d,
 src/admin/run_research.py,admin1,done,internal/admin/verdict,0174e2b96cca0cfd,
 src/admin/run_to_live.py,admin1,done,internal/admin/tolive,4a3939d1553fb3e4,
 src/admin/run_verdict.py,admin1,done,internal/admin/verdict,e8a2968e16b5278b,
 src/admin/saxo.py,admin1,done,internal/admin/saxologin,359b74e18c892cb4,
-src/admin/script_details.py,admin1,to do,,,
-src/admin/script_origins.py,admin1,to do,,,
+src/admin/script_details.py,admin1,done,internal/admin/indicators,77aba9f9b4179002,
+src/admin/script_origins.py,admin1,done,internal/admin/indicators,5cca2e8ac7db6e82,
 src/admin/service_control.py,admin1,to do,,,
 src/admin/service_restart.py,admin1,to do,,,
 src/admin/services.py,admin1,done,internal/admin/services,be42565b6551a754,
@@ -153,15 +153,15 @@ src/admin/signal_trace.py,admin1,done,internal/admin/trading internal/admin/book
 src/admin/studies.py,admin1,done,internal/admin/studies,5e34030618fd14f0,
 src/admin/sweep_plateau.py,admin1,done,internal/admin/verdict,b96eab65e1386170,
 src/admin/ta_compare.py,admin1,done,internal/admin/compared,3a0cfa9633ee3eba,
-src/admin/ta_history.py,admin1,to do,,,
-src/admin/ta_monitor.py,admin1,to do,,,
-src/admin/ta_readiness.py,admin1,to do,,,
+src/admin/ta_history.py,admin1,done,internal/admin/signalrules,73d846d2d4355ad4,
+src/admin/ta_monitor.py,admin1,done,internal/admin/enginemonitor,d12659636a42ce6d,
+src/admin/ta_readiness.py,admin1,done,internal/admin/signalrules,0f9cae19401d2830,
 src/admin/ta_rules.py,admin1 ta_engine1,done,internal/pine,30c6bd020040a1bd,
 src/admin/ta_scripts.py,admin1 ta_engine1,done,internal/pine,80b98c11b18c24e4,
-src/admin/timing.py,admin1,to do,,,
+src/admin/timing.py,admin1,done,internal/admin/logs,465ca9c4a2087659,
 src/admin/track_record.py,admin1,done,internal/admin/record,a3a61f80663adf87,
 src/admin/trade_autopsy.py,admin1,done,internal/admin/autopsy,00f8be0987da299b,
-src/admin/us_market_rules.py,admin1,to do,,,
+src/admin/us_market_rules.py,admin1,done,internal/admin/projection,4cae01bccb4cc01d,
 src/admin/vault.py,admin1,done,internal/admin/credentials,a86464f902bdb712,
 src/admin/weekday_hour.py,admin1,done,internal/admin/trading internal/admin/book,08ff4d143721f375,
 src/backtest/__init__.py,admin1,done,internal/backtest,6b348d42766c416d,
@@ -198,13 +198,13 @@ src/database/migration.py,,skipped,,,"DuckDB's, left in v0.7.0"
 src/database/postgres.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,part,internal/postgres,b7b85a871b56d321,each group of tables goes with the service that writes it; only the credentials and the beats are there
 src/database/show_data.py,,skipped,,,"DuckDB's, left in v0.7.0"
 src/delivery.py,scheduler1,done,internal/telegram,da098046abaa8f9e,
-src/disk/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,to do,,,
-src/disk/collect.py,,to do,,,
-src/disk/files.py,scheduler1 admin1,to do,,,
-src/disk/kinds.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,to do,,,
+src/disk/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/disk,216f24b03f3dbe29,
+src/disk/collect.py,,done,internal/disk/sampling cmd/watadisk,7d4455e2a9c62b9b,
+src/disk/files.py,scheduler1 admin1,done,internal/disk,dbb617e96ac7a3ea,
+src/disk/kinds.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/disk,bd8cc297a3983473,
 src/disk/levels.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/disk,c5a8c54e3332487f,
-src/disk/projection.py,admin1,to do,,,
-src/disk/trend.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,to do,,,
+src/disk/projection.py,admin1,done,internal/disk,2936ea7ea005d647,
+src/disk/trend.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/disk,45ad3ffa36fff32e,
 src/event_loop.py,trader1 position_monitor1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/program,1fff07498e7589ec,
 src/heartbeat.py,telegram1 trader1 position_monitor1 admin1 price_recorder1,done,internal/program,b8361a6a846a8d88,
 src/logging_helper/__init__.py,every,done,internal/logging,2339d0a503d8fe06,
@@ -244,32 +244,32 @@ src/research/experiments.py,admin1,done,internal/research/experiments,8781d0f5e3
 src/research/requests.py,admin1,done,internal/research/requests,55f59b2e1bbb94e5,
 src/research/rule_check.py,admin1,done,internal/research/rulecheck,bf40f1c7b08ba052,
 src/research/study.py,admin1,done,internal/research/study cmd/wata-study,8f46ac27a69868f3,
-src/saxo_authen/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_authen/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,part,internal/saxo/login,a9d8d9fcbfb0ef18,"the token file, which the lab and a server of before v0.44 use"
 src/saxo_authen/cli.py,,to do,,,
-src/saxo_authen/endpoints.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_authen/token_store.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/async_client.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/baseorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/helper.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/limitorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/marketorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/orders/mixin.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_authen/endpoints.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,fe622b1c6ab20de1,
+src/saxo_authen/token_store.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,part,internal/saxo/login,2017db62dccf7126,"the token file, which the lab and a server of before v0.44 use"
+src/saxo_openapi/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,19db484d51c54e35,
+src/saxo_openapi/async_client.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,7989508e5a64442b,
+src/saxo_openapi/contrib/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,e3b0c44298fc1c14,
+src/saxo_openapi/contrib/orders/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,65f8317919ed9c91,
+src/saxo_openapi/contrib/orders/baseorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,9a0b2924d8a38b97,
+src/saxo_openapi/contrib/orders/helper.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,39683939d55b88e6,
+src/saxo_openapi/contrib/orders/limitorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/contrib/orders/marketorder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,e48fe2dfe7052cc9,
+src/saxo_openapi/contrib/orders/mixin.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,039bd6494db56c81,
 src/saxo_openapi/contrib/orders/onfill.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/contrib/orders/stoporder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_openapi/contrib/orders/stoporder.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
 src/saxo_openapi/contrib/session.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/contrib/util/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/contrib/util/instrument_to_uic.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/contrib/ws/__init__.py,position_monitor1 watchlist_manager1 price_recorder1,to do,,,
-src/saxo_openapi/contrib/ws/stream.py,position_monitor1 watchlist_manager1 price_recorder1,to do,,,
-src/saxo_openapi/definitions/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/definitions/accounthistory.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/definitions/activities.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/definitions/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/definitions/reportformats.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_openapi/contrib/ws/__init__.py,position_monitor1 watchlist_manager1 price_recorder1,done,internal/saxo/stream,e3b0c44298fc1c14,
+src/saxo_openapi/contrib/ws/stream.py,position_monitor1 watchlist_manager1 price_recorder1,done,internal/saxo/stream,7099e7869696aa3c,
+src/saxo_openapi/definitions/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,7c521d9401d4e057,
+src/saxo_openapi/definitions/accounthistory.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/definitions/activities.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/definitions/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,4710a741f919771b,
+src/saxo_openapi/definitions/reportformats.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,e3b0c44298fc1c14,
 src/saxo_openapi/endpoints/accounthistory/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/accounthistory/accountvalues.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/accounthistory/base.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
@@ -279,103 +279,103 @@ src/saxo_openapi/endpoints/accounthistory/responses/__init__.py,,skipped,,,No co
 src/saxo_openapi/endpoints/accounthistory/responses/accountvalues.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/accounthistory/responses/historicalpositions.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/accounthistory/responses/performance.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/endpoints/apirequest.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_openapi/endpoints/apirequest.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,a6840f6ac8587582,
 src/saxo_openapi/endpoints/chart/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/chart/base.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/chart/charts.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/chart/responses/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/chart/responses/charts.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/endpoints/decorators.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_openapi/endpoints/decorators.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,0c07d36ec94b3219,
 src/saxo_openapi/endpoints/eventnotificationservices/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/eventnotificationservices/base.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/eventnotificationservices/clientactivities.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/eventnotificationservices/responses/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/eventnotificationservices/responses/clientactivities.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/endpoints/portfolio/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/accountgroups.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/accounts.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/balances.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/clients.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/closedpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/exposure.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/netpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/accountgroups.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/accounts.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/balances.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/clients.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/closedpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/exposure.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/netpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/responses/users.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/portfolio/users.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/algostrategies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/countries.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/cultures.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/currencies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/currencypairs.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/exchanges.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/instruments.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/languages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/algostrategies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/countries.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/cultures.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/currencies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/currencypairs.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/exchanges.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/instruments.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/languages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/standarddates.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/responses/timezones.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/standarddates.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/referencedata/timezones.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/__init__.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/base.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/diagnostics.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/features.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/responses/__init__.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/responses/features.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/responses/sessions.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/responses/subscriptions.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/responses/user.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/sessions.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/subscriptions.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/rootservices/user.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/allocationkeys.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/infoprices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/messages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/optionschain.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/prices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/allocationkeys.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/infoprices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/messages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/optionschain.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/responses/prices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/endpoints/trading/screener.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/saxo_openapi/endpoints/portfolio/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,c23223ee0f25fd23,
+src/saxo_openapi/endpoints/portfolio/accountgroups.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/accounts.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,d2959275ad9ee5ce,
+src/saxo_openapi/endpoints/portfolio/balances.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,2b188a49ad80e8a9,
+src/saxo_openapi/endpoints/portfolio/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,2d60c46d0000f8ff,
+src/saxo_openapi/endpoints/portfolio/clients.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/closedpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,141c3a9b08c49607,
+src/saxo_openapi/endpoints/portfolio/exposure.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/netpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,016cb9a6c5f21a39,
+src/saxo_openapi/endpoints/portfolio/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,b4ca098360814b0e,
+src/saxo_openapi/endpoints/portfolio/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/accountgroups.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/accounts.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/balances.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/clients.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/closedpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/exposure.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/netpositions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/responses/users.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/portfolio/users.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,e793746e9cac6ef8,
+src/saxo_openapi/endpoints/referencedata/algostrategies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,56f8744772a70f91,
+src/saxo_openapi/endpoints/referencedata/countries.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/cultures.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/currencies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/currencypairs.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/exchanges.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/instruments.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,fbadaeeb8174501c,
+src/saxo_openapi/endpoints/referencedata/languages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/algostrategies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/countries.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/cultures.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/currencies.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/currencypairs.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/exchanges.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/instruments.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/languages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/standarddates.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/responses/timezones.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/standarddates.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/referencedata/timezones.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/__init__.py,trader1 position_monitor1 price_recorder1,done,internal/saxo,f0fdc7952449f57e,
+src/saxo_openapi/endpoints/rootservices/base.py,trader1 position_monitor1 price_recorder1,done,internal/saxo,c0f9f4567aba9011,
+src/saxo_openapi/endpoints/rootservices/diagnostics.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/features.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/responses/__init__.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/responses/features.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/responses/sessions.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/responses/subscriptions.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/responses/user.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/sessions.py,trader1 position_monitor1 price_recorder1,done,internal/saxo,2e6656f42d1e866b,
+src/saxo_openapi/endpoints/rootservices/subscriptions.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/rootservices/user.py,trader1 position_monitor1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,6199275377ce9374,
+src/saxo_openapi/endpoints/trading/allocationkeys.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/base.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,97f1a5024bb41a95,
+src/saxo_openapi/endpoints/trading/infoprices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,f5e0134ae0db7b5d,
+src/saxo_openapi/endpoints/trading/messages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/optionschain.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,bf9c514b678ba372,
+src/saxo_openapi/endpoints/trading/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/prices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,69e261d206c6f50f,
+src/saxo_openapi/endpoints/trading/responses/__init__.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/allocationkeys.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/infoprices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/messages.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/optionschain.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/orders.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/positions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/responses/prices.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_openapi/endpoints/trading/screener.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
 src/saxo_openapi/endpoints/valueadd/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/valueadd/base.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/valueadd/pricealerts.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/valueadd/responses/__init__.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
 src/saxo_openapi/endpoints/valueadd/responses/pricealerts.py,,skipped,,,No container loads it: WATA asks nothing of this part of Saxo
-src/saxo_openapi/exceptions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_openapi/saxo_openapi.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
-src/saxo_streaming/__init__.py,position_monitor1 watchlist_manager1 price_recorder1,to do,,,
-src/saxo_streaming/client.py,position_monitor1 watchlist_manager1 price_recorder1,to do,,,
+src/saxo_openapi/exceptions.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/saxo,61c8804f070cad34,
+src/saxo_openapi/saxo_openapi.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,skipped,,,"loaded with the package, asked by nothing in WATA"
+src/saxo_streaming/__init__.py,position_monitor1 watchlist_manager1 price_recorder1,done,internal/saxo/stream,d65166e6f547f262,
+src/saxo_streaming/client.py,position_monitor1 watchlist_manager1 price_recorder1,done,internal/saxo/stream,b90c14b8de0ca7ae,
 src/scheduler/__init__.py,scheduler1,done,internal/scheduler,2c714ac9ff25a7b0,
 src/schema/__init__.py,web_server1 trader1 position_monitor1 admin1 price_recorder1 ta_engine1,done,internal/schema,af691eaf5b8078b5,
 src/schema/validators.py,web_server1 trader1 position_monitor1 price_recorder1,done,internal/schema,4ecde3c40dcebf5b,
@@ -397,28 +397,28 @@ src/ta_engine/signals.py,admin1 ta_engine1,done,internal/pine,c4b85b371d7968af,
 src/ta_engine/source.py,admin1 ta_engine1,done,internal/postgres,982419aca3f7c473,
 src/ta_engine/tickers.py,admin1 ta_engine1,done,internal/pine,e7e963598432ba09,
 src/trade/account_guard.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,bbe8e214eeb4b9ca,
-src/trade/async_services.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
+src/trade/async_services.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,part,internal/broker internal/finder internal/saxo internal/trader,adeb6154eda4d086,"the position monitor's own: its exits, the sales it keeps, the reconciliation, the lost positions"
 src/trade/close_intents.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
 src/trade/day_breakers.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,a7c4fe2735465be9,
 src/trade/exceptions.py,scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,part,internal/saxo,dac88ad2f8c2c6b5,"PositionCloseException, ConfigurationError and what nothing raises"
-src/trade/flat_balance.py,trader1 position_monitor1 price_recorder1,to do,,,
+src/trade/flat_balance.py,trader1 position_monitor1 price_recorder1,done,internal/trader,0f366a2eb53a4213,
 src/trade/fresh_quote.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
 src/trade/funds_retry.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,b25663e9b04eec6e,
 src/trade/index_estimate.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,to do,,,
 src/trade/index_feed.py,position_monitor1,to do,,,
 src/trade/macro_calendar.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/market,73c917a04f83a2b0,
 src/trade/market_calendar.py,telegram1 scheduler1 trader1 position_monitor1 admin1 price_recorder1,done,internal/market,e0653db5f867cd0c,
-src/trade/ops_queue.py,trader1 position_monitor1 price_recorder1,part,internal/rabbit,dac8037ce48ddc87,"the request to sell a position, handed over by the trader"
+src/trade/ops_queue.py,trader1 position_monitor1 price_recorder1,done,internal/trader,dac8037ce48ddc87,
 src/trade/order_tracker.py,trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1,done,internal/broker,beb3f715f1f622aa,
 src/trade/refused_entry.py,trader1 position_monitor1 admin1 price_recorder1,done,internal/rules,1d30ffb1471960e2,
-src/trade/rehearsal.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/trade/rules.py,scheduler1 trader1 position_monitor1 price_recorder1,to do,,,
-src/trade/signal_journal.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/trade/signal_polling_client.py,trader1 position_monitor1 price_recorder1,to do,,,
+src/trade/rehearsal.py,trader1 position_monitor1 price_recorder1,done,internal/trader,9c0555b93c6a82c2,
+src/trade/rules.py,scheduler1 trader1 position_monitor1 price_recorder1,done,internal/rules internal/trader,c21c9557a4fdff8a,
+src/trade/signal_journal.py,trader1 position_monitor1 price_recorder1,done,internal/trader,cf007547dd7989b0,
+src/trade/signal_polling_client.py,trader1 position_monitor1 price_recorder1,done,internal/trader,4894b8f89ea27630,
 src/trade/signal_sources.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/rules,c6b03467ca50e74c,
-src/trade/trader_watch.py,trader1 position_monitor1 price_recorder1,to do,,,
-src/trade/watchlist_client.py,trader1 position_monitor1 watchlist_manager1 price_recorder1,to do,,,
-src/trader/__init__.py,trader1 position_monitor1 price_recorder1,to do,,,
+src/trade/trader_watch.py,trader1 position_monitor1 price_recorder1,done,internal/trader,6289cba1ead729ba,
+src/trade/watchlist_client.py,trader1 position_monitor1 watchlist_manager1 price_recorder1,done,internal/trader,a7cc5e3a89311597,
+src/trader/__init__.py,trader1 position_monitor1 price_recorder1,done,internal/trader,600cb5219e052bad,
 src/vault/__init__.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,236d074ce463b678,
 src/vault/__main__.py,,to do,,,
 src/vault/credentials.py,web_server1 telegram1 scheduler1 trader1 position_monitor1 watchlist_manager1 admin1 price_recorder1 capital_feed1 ta_engine1,done,internal/vault,793c73400b0664da,
@@ -454,7 +454,7 @@ tests/test_admin_client_errors.py,,to do,,,
 tests/test_admin_config_editor.py,,to do,,,
 tests/test_admin_context.py,,to do,,,
 tests/test_admin_data.py,,to do,,,
-tests/test_admin_disk.py,,to do,,,
+tests/test_admin_disk.py,,done,internal/admin/storage,cb7fda8eddb8683c,
 tests/test_admin_downloads.py,,to do,,,
 tests/test_admin_edge_watch.py,,to do,,,
 tests/test_admin_edge_watch_service.py,,to do,,,
@@ -563,7 +563,7 @@ tests/test_day_tail.py,,to do,,,
 tests/test_db_position_manager.py,,to do,,,
 tests/test_delivery.py,,to do,,,
 tests/test_deploy_compose.py,,to do,,,
-tests/test_disk.py,,to do,,,
+tests/test_disk.py,,done,internal/disk internal/disk/sampling,82dd2d704224e1fe,
 tests/test_event_loop.py,,to do,,,
 tests/test_execution_ledger.py,,to do,,,
 tests/test_experiment_criteria.py,,to do,,,
@@ -621,7 +621,7 @@ tests/test_research_brief.py,,to do,,,
 tests/test_research_chart_picture.py,,to do,,,
 tests/test_research_day_view.py,,to do,,,
 tests/test_research_experiments.py,,to do,,,
-tests/test_research_export.py,,to do,,,
+tests/test_research_export.py,,done,internal/admin/export,8ef42ce25230fc46,
 tests/test_research_queue.py,,to do,,,
 tests/test_research_rule_check.py,,to do,,,
 tests/test_research_study.py,,to do,,,

@@ -25,6 +25,15 @@ import (
 // than the trader's rehearsals are apart, so that a trade opens none.
 const keepsConnection = 75 * time.Second
 
+// source is where the signals come from (poller).
+type source interface {
+	// next gives those stored since the last call or, where no poll is held, all those there are.
+	next(ctx context.Context) ([]*pyjson.Object, error)
+	// held says whether next waits for a signal; otherwise it is called again after a pace.
+	held() bool
+	pace() time.Duration
+}
+
 // poller asks the web server for the signals it has stored. The server holds a poll until a signal comes, so that one is in
 // hand as soon as it is stored.
 type poller struct {
@@ -55,13 +64,15 @@ func newPoller(c *config.Config, token func() (string, error), log *slog.Logger)
 	return p
 }
 
-// next gives the signals stored since the last call or, of a server that holds no poll, all those it has.
+func (p *poller) held() bool          { return p.holds.Float() > 0 }
+func (p *poller) pace() time.Duration { return seconds(p.every.Float() / 1000) }
+
 func (p *poller) next(ctx context.Context) ([]*pyjson.Object, error) {
 	request := ask.Request{Method: http.MethodGet, URL: p.address + "/latest-signals"}
 	if p.token != "" {
 		request.Headers = map[string]string{"Authorization": "Bearer " + p.token}
 	}
-	held := p.holds.Float() > 0
+	held := p.held()
 	if held {
 		request.Query = url.Values{"after": {strconv.FormatInt(p.newest, 10)}, "wait_ms": {p.holds.String()}}
 	}

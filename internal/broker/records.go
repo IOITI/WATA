@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/ask"
@@ -78,7 +79,7 @@ func (r *Records) write(otherwise string, row func(ctx context.Context) error) {
 	ctx, end := context.WithTimeout(context.Background(), writeWithin)
 	defer end()
 	if err := row(ctx); err != nil {
-		r.log.Warn(otherwise + ": " + postgres.Kind(err))
+		r.log.Warn(otherwise + ": " + Repr(err))
 	}
 }
 
@@ -177,7 +178,34 @@ func (r *request) write() {
 
 // Words say an error as the rows, the journal and the messages do: by the name Python gives it, then its text.
 func Words(err error) string {
-	return Kind(err) + ": " + err.Error()
+	kind, words := named(err)
+	return kind + ": " + words
+}
+
+// named is an error by its name and its text, which is empty for a time that ran out.
+func named(err error) (kind, words string) {
+	if postgres.Failed(err) {
+		return postgres.Words(err)
+	}
+	if silent, is := err.(*ask.Unanswered); is { //nolint:errorlint // the error itself
+		return silent.Kind, silent.Words
+	}
+	return Kind(err), err.Error()
+}
+
+// Repr is an error as Python's repr writes an exception.
+func Repr(err error) string {
+	kind, words := Kind(err), saxo.Made(err)
+	if postgres.Failed(err) {
+		kind, words = postgres.Words(err)
+	}
+	if words == "" {
+		return kind + "()"
+	}
+	if number, text, is := strings.Cut(strings.TrimPrefix(words, "[Errno "), "] "); is && strings.HasPrefix(words, "[Errno ") { // the system's: made of both
+		return kind + "(" + number + ", " + pytext.Repr(text) + ")"
+	}
+	return kind + "(" + pytext.Repr(words) + ")"
 }
 
 // Kind is what an error of Saxo's or of the database's is called in WATA's logs, its journal and its messages: Python's

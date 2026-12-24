@@ -5,6 +5,7 @@ and logged, each at its moment.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import types
@@ -51,11 +52,11 @@ class Stage:
 
         kind = KINDS[type(endpoint).__name__]
         if kind == "place":
-            self.note("asked", kind, text(endpoint.data))
+            self.note("asked", kind, json.loads(text(endpoint.data)))
         elif kind == "cancel":
             self.note("asked", kind, str(endpoint).rsplit("/", 1)[1])
         else:
-            self.note("asked", kind, text(endpoint.params.get("$top")))
+            self.note("asked", kind, endpoint.params.get("$top"))
         some = self.answers[kind]
         if kind in ("place", "cancel"):  # one after the other
             answer = some.pop(0) if len(some) > 1 else some[0]
@@ -84,7 +85,7 @@ class Stage:
         self.failing("closure")
         at = update["execution_time_close"]
         figures = [update[f"position_{name}"] for name in ("close_price", "total_close_price", "profit_loss", "total_performance_percent")]
-        self.note("closure", str(position_id), text([None if one is None else float(one) for one in figures]),
+        self.note("closure", str(position_id), [None if one is None else float(one) for one in figures],
                   update["position_close_reason"], None if at is None else at.isoformat())
         self.open = [one for one in self.open if one["position_id"] != position_id]
 
@@ -103,13 +104,13 @@ class Stage:
     async def insert_turbo_order_data(self, row):
         price = row["instrument_price"]
         row = {**row, "order_submit_time": self.moment(row["order_submit_time"]), "instrument_price": None if price is None else float(price)}
-        self.note("order", text(row))
+        self.note("order", row)
 
     def recorded(self, what: str):
         async def record(entry):
             row = {key: self.moment(value) if key.endswith("_at") else float(value) if key in ("amount", "price_seen") and value is not None else value
                    for key, value in entry.items() if key != "request_id"}
-            self.note(what, text(row))
+            self.note(what, row)
 
         return types.SimpleNamespace(record=record)
 
@@ -366,3 +367,27 @@ def plays(draw, count):
         if any(step["do"] == "close" for step in play["steps"]) and "queue" in play["fails"]:
             play["fails"] = []  # a sale that failed is then lost in Python, and handed over in Go: its own test holds that
         yield {"in": text(play), "want": text(played(play))}
+
+
+@answers(BROKER, "looks", count=30)
+def looks(draw, count):
+    """The waits, in nanoseconds, before each look for an order's position, by the tries that are configured."""
+    from src.trade import async_services
+
+    for tries in [None, *range(-9, 10), *(draw.randint(10, 10**6) for _ in range(count - 20))]:
+        waited = []
+        position = object.__new__(async_services.AsyncPositionService)
+        position.max_retries = 5 if tries is None else tries
+        position.get_open_positions = mock.AsyncMock(side_effect=lambda: waited.append(None) or {"Data": []})
+        position.order_service = mock.Mock(cancel_order_with_reason=mock.AsyncMock(return_value=(True, None)))
+        with mock.patch.object(async_services.asyncio, "sleep", mock.AsyncMock(side_effect=waited.append)), \
+                mock.patch.object(async_services, "logger"), contextlib.suppress(async_services.PositionNotFoundException):
+            asyncio.run(position.find_position_by_order_id_with_retry("made-up"))
+        waits, last = [], 0.0
+        for one in waited:  # a wait, then a look; the first look waits for nothing
+            if one is None:
+                waits.append(round(last * 1e9))
+                last = 0.0
+            else:
+                last = one
+        yield {"tries": tries, "waits": waits}

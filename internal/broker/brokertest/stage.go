@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -29,6 +28,9 @@ import (
 type Stage struct {
 	Play  *pyjson.Object
 	Begun time.Time
+	// Answer is what Saxo answers to a question of a kind (place, cancel, positions...), once it took its time: what the play
+	// has written for that kind, unless a test puts another in its place.
+	Answer func(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error)
 
 	t       *testing.T
 	mu      sync.Mutex
@@ -50,6 +52,7 @@ func New(t *testing.T, play *pyjson.Object) *Stage {
 	for kind := range play.In("saxo").All() {
 		s.answers[kind] = play.In("saxo").Objects(kind)
 	}
+	s.Answer = s.written
 	return s
 }
 
@@ -131,7 +134,7 @@ func (s *Stage) Failing(name string) error {
 
 // Saxo
 
-func (s *Stage) answer(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error) {
+func (s *Stage) written(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error) {
 	s.Note("asked", kind, asked)
 	s.mu.Lock()
 	some := s.answers[kind]
@@ -143,6 +146,11 @@ func (s *Stage) answer(ctx context.Context, kind, path string, asked any) (*pyjs
 		s.answers[kind] = some[1:]
 	}
 	s.mu.Unlock()
+	return s.Given(ctx, path, answer)
+}
+
+// Given is an answer as Saxo's client gives it back, once it took its time: its body, or what went wrong.
+func (s *Stage) Given(ctx context.Context, path string, answer *pyjson.Object) (*pyjson.Object, error) {
 	saxo.InLine(ctx)
 	after, _ := pyjson.Real(answer.Get("after"))
 	select {
@@ -156,6 +164,9 @@ func (s *Stage) answer(ctx context.Context, kind, path string, asked any) (*pyjs
 	if status, _ := pyjson.Whole(answer.Get("status")); status >= 400 {
 		return nil, saxo.Refused(int(status), answer.Text("reason"), answer.Text("body"))
 	}
+	if body, is := answer.Get("body").(*pyjson.Object); is {
+		return Object(s.t, Written(body)), nil
+	}
 	if answer.Text("body") == "" {
 		return nil, nil
 	}
@@ -164,7 +175,7 @@ func (s *Stage) answer(ctx context.Context, kind, path string, asked any) (*pyjs
 
 func (s *Stage) Place(ctx context.Context, requestID string, order *pyjson.Object) (*pyjson.Object, error) {
 	s.leaves(requestID)
-	return s.answer(ctx, "place", "openapi/trade/v2/orders", Written(order))
+	return s.Answer(ctx, "place", "openapi/trade/v2/orders", order)
 }
 
 func (s *Stage) Cancel(ctx context.Context, requestID string, account saxo.Account, orderIDs string) (*pyjson.Object, error) {
@@ -172,7 +183,7 @@ func (s *Stage) Cancel(ctx context.Context, requestID string, account saxo.Accou
 	if account.Key != "KEY-A" {
 		s.t.Errorf("a cancellation is asked for the account %q", account.Key)
 	}
-	return s.answer(ctx, "cancel", "openapi/trade/v2/orders/"+orderIDs, orderIDs)
+	return s.Answer(ctx, "cancel", "openapi/trade/v2/orders/"+orderIDs, orderIDs)
 }
 
 func (s *Stage) leaves(requestID string) {
@@ -185,22 +196,22 @@ func (s *Stage) leaves(requestID string) {
 }
 
 func (s *Stage) Positions(ctx context.Context, _ saxo.Account) ([]saxo.Position, error) {
-	answer, err := s.answer(ctx, "positions", "openapi/port/v1/positions/me", "null")
+	answer, err := s.Answer(ctx, "positions", "openapi/port/v1/positions/me", nil)
 	return each(answer, saxo.PositionOf), err
 }
 
 func (s *Stage) ClosedPositions(ctx context.Context, _ saxo.Account, top, _ int) ([]saxo.ClosedPosition, error) {
-	answer, err := s.answer(ctx, "closed", "openapi/port/v1/closedpositions/me", strconv.Itoa(top))
+	answer, err := s.Answer(ctx, "closed", "openapi/port/v1/closedpositions/me", top)
 	return each(answer, saxo.ClosedPositionOf), err
 }
 
 func (s *Stage) OpenOrders(ctx context.Context, _ saxo.Account) ([]saxo.OpenOrder, error) {
-	answer, err := s.answer(ctx, "orders", "openapi/port/v1/orders/me/", "null")
+	answer, err := s.Answer(ctx, "orders", "openapi/port/v1/orders/me/", nil)
 	return each(answer, saxo.OpenOrderOf), err
 }
 
 func (s *Stage) Balance(ctx context.Context, _ saxo.Account) (saxo.Balance, error) {
-	answer, err := s.answer(ctx, "balance", "openapi/port/v1/balances", "null")
+	answer, err := s.Answer(ctx, "balance", "openapi/port/v1/balances", nil)
 	return saxo.BalanceOf(answer), err
 }
 
@@ -213,6 +224,13 @@ func each[T any](answer *pyjson.Object, read func(*pyjson.Object) T) []T {
 }
 
 // The tables
+
+// Hold adds a position to those WATA manages.
+func (s *Stage) Hold(id, direction string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.managed = append(s.managed, pyjson.Obj("position_id", id, "action", none(direction)))
+}
 
 func (s *Stage) OpenPositions(context.Context) ([]postgres.OpenPosition, error) {
 	if err := s.Failing("rows"); err != nil {
@@ -241,7 +259,7 @@ func (s *Stage) RecordClosure(_ context.Context, id string, c postgres.Closure) 
 	if !c.At.IsZero() {
 		at = pytime.ISO(c.At)
 	}
-	s.Note("closure", id, Written(figures), c.Reason, at)
+	s.Note("closure", id, figures, c.Reason, at)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.managed = slices.DeleteFunc(s.managed, func(one *pyjson.Object) bool { return one.Text("position_id") == id })
@@ -269,20 +287,20 @@ func (s *Stage) PercentToday(context.Context) (float64, error) {
 // The records
 
 func (s *Stage) RecordOrder(_ context.Context, o postgres.Order) error {
-	s.Note("order", Written(pyjson.Obj(
+	s.Note("order", pyjson.Obj(
 		"action", none(o.Direction), "buy_sell", o.Side, "order_id", o.ID, "order_amount", pyjson.OrNull(o.Amount), "order_type", o.Type,
 		"order_kind", o.Kind, "order_submit_time", s.Moment(o.SentAt), "related_order_id", []any{}, "position_id", none(o.PositionID),
 		"instrument_name", pyjson.OrNull(o.Instrument.Name), "instrument_symbol", pyjson.OrNull(o.Instrument.Symbol),
 		"instrument_uic", pyjson.OrNull(o.Instrument.UIC), "instrument_price", number(o.Price),
-		"instrument_currency", pyjson.OrNull(o.Instrument.Currency), "order_cost", number(o.Cost))))
+		"instrument_currency", pyjson.OrNull(o.Instrument.Currency), "order_cost", number(o.Cost)))
 	return nil
 }
 
 func (s *Stage) RecordExecution(_ context.Context, e postgres.OrderExecution) error {
-	s.Note("execution", Written(pyjson.Obj(
+	s.Note("execution", pyjson.Obj(
 		"order_id", e.OrderID, "purpose", e.Purpose, "position_id", none(e.PositionID), "sent_at", s.Moment(e.SentAt),
 		"accepted_at", s.Moment(e.AcceptedAt), "confirmed_at", s.Moment(e.ConfirmedAt), "gave_up_at", s.Moment(e.GaveUpAt), "lookups", e.Lookups,
-		"outcome", none(e.Outcome), "cancel_accepted", pyjson.OrNull(e.CancelAccepted), "detail", none(e.Detail), "recorded_by", e.RecordedBy)))
+		"outcome", none(e.Outcome), "cancel_accepted", pyjson.OrNull(e.CancelAccepted), "detail", none(e.Detail), "recorded_by", e.RecordedBy))
 	return nil
 }
 
@@ -293,14 +311,14 @@ func (s *Stage) RecordRequest(_ context.Context, r postgres.OrderRequest) error 
 	}
 	s.mu.Unlock()
 	message := none(r.ErrorMessage)
-	s.Note("request", Written(pyjson.Obj(
+	s.Note("request", pyjson.Obj(
 		"requested_at", s.Moment(r.RequestedAt), "answered_at", s.Moment(r.AnsweredAt), "recorded_by", r.RecordedBy, "operation", r.Operation,
 		"purpose", none(r.Purpose), "position_id", none(r.PositionID), "signal_uuid", none(r.SignalUUID), "action", none(r.Direction),
 		"reason", none(r.Reason), "instrument_uic", pyjson.OrNull(r.Instrument.UIC), "asset_type", none(r.AssetType),
 		"instrument_name", pyjson.OrNull(r.Instrument.Name), "instrument_symbol", pyjson.OrNull(r.Instrument.Symbol),
 		"instrument_currency", pyjson.OrNull(r.Instrument.Currency), "buy_sell", none(r.Side), "amount", number(r.Amount), "order_type", none(r.OrderType),
 		"price_seen", number(r.PriceSeen), "outcome", r.Outcome, "order_id", none(r.OrderID), "http_status", pyjson.OrNull(r.HTTPStatus),
-		"error_code", pyjson.OrNull(r.ErrorCode), "error_message", message, "request_body", pyjson.OrNull(r.Body), "response_body", pyjson.OrNull(r.Answer))))
+		"error_code", pyjson.OrNull(r.ErrorCode), "error_message", message, "request_body", pyjson.OrNull(r.Body), "response_body", pyjson.OrNull(r.Answer)))
 	return nil
 }
 

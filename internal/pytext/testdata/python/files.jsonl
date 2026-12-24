@@ -1,4 +1,5 @@
 {"does": "open", "path": "nowhere", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere'"}
+{"does": "open", "path": "days", "other": "", "kind": "IsADirectoryError", "text": "[Errno N] Is a directory: 'FOLDER/days'"}
 {"does": "open", "path": "nowhere/\u00e9t\u00e9", "other": "", "kind": "FileNotFoundError", "text": "[Errno N] No such file or directory: 'FOLDER/nowhere/\u00e9t\u00e9'"}
 {"does": "open", "path": "it's written/file", "other": "", "kind": "NotADirectoryError", "text": "[Errno N] Not a directory: \"FOLDER/it's written/file\""}
 {"does": "write", "path": "days", "other": "", "kind": "IsADirectoryError", "text": "[Errno N] Is a directory: 'FOLDER/days'"}

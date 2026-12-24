@@ -130,10 +130,10 @@ func TestARowHoldsWhatWasKnownWhenItWasKept(t *testing.T) {
 		sales.Broker.records.Wait()
 		first, last := 0, 0
 		for _, one := range s.Told("execution") {
-			if strings.Contains(one, `\"lookups\": 0, \"outcome\": null`) {
+			if strings.Contains(one, `"lookups": 0, "outcome": null`) {
 				first++
 			}
-			if strings.Contains(one, `\"lookups\": 1, \"outcome\": \"confirmed\"`) {
+			if strings.Contains(one, `"lookups": 1, "outcome": "confirmed"`) {
 				last++
 			}
 		}

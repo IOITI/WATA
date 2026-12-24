@@ -1,6 +1,7 @@
 package trader
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -29,6 +30,12 @@ type turbos interface {
 	Details(ctx context.Context, uic int, assetType string) (*pyjson.Object, error)
 }
 
+// shortlist are the turbos chosen beforehand (watchlist).
+type shortlist interface {
+	// best is the one to buy now, nil when there is none.
+	best(ctx context.Context, underlying any, direction turbo.Direction, log *slog.Logger) (*pyjson.Object, error)
+}
+
 // bought are the rows of a purchase (postgres.DB).
 type bought interface {
 	RecordOrder(ctx context.Context, o postgres.Order) error
@@ -44,7 +51,7 @@ type buyer struct {
 	broker    *broker.Broker
 	records   *broker.Records
 	turbos    turbos
-	watchlist *watchlist
+	watchlist shortlist
 	balance   *balance
 	rows      bought
 	timings   string // the folder of the logs, where how long each purchase took is kept
@@ -323,15 +330,10 @@ func (b *buyer) write(ctx context.Context, p *purchase, trace *broker.Trace) err
 		return err
 	}
 	order := p.order(trace, of.ID)
-	written := make(chan error, 2)
-	go func() { written <- b.rows.RecordOrder(ctx, order) }()
-	go func() { written <- b.rows.RecordPosition(ctx, row) }()
-	for range 2 {
-		if one := <-written; one != nil && err == nil {
-			err = one
-		}
-	}
-	return err
+	ordered := make(chan error, 1)
+	go func() { ordered <- b.rows.RecordOrder(ctx, order) }()
+	err = b.rows.RecordPosition(ctx, row)
+	return cmp.Or(<-ordered, err)
 }
 
 // keepTimings writes how long each part of the purchase took, for the console's Performance page.
@@ -382,6 +384,7 @@ func (o *odd) Kind() string  { return o.kind }
 func (o *odd) Error() string { return o.words }
 
 const (
+	mainLog            = "__main__"
 	servicesLog        = "src.trade.async_services"
 	notFoundKind       = "PositionNotFoundException"
 	unwrittenKind      = "DatabaseOperationException"

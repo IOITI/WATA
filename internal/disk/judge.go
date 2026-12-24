@@ -2,12 +2,10 @@ package disk
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
@@ -64,6 +62,26 @@ type Judged struct {
 	Thresholds      Thresholds
 }
 
+// Object is the judgement as the console reads it.
+func (j Judged) Object() *pyjson.Object {
+	said := &pyjson.Object{}
+	if j.Total != 0 {
+		var days any
+		if j.DaysToCritical != nil {
+			days = *j.DaysToCritical
+		}
+		said = pyjson.Obj("at", j.At, "age_hours", j.AgeHours, "total", j.Total, "available", j.Available,
+			"free_percent", j.FreePercent, "available_per_day", j.AvailablePerDay, "days_to_critical", days,
+			"thresholds", j.Thresholds.Object())
+	}
+	return said.Set("level", string(j.Level)).Set("reason", j.Reason)
+}
+
+// Object is the alarm levels as the console reads them.
+func (t Thresholds) Object() *pyjson.Object {
+	return pyjson.Obj("warning_free_percent", t.WarningFree, "critical_free_percent", t.CriticalFree, "warning_days_left", t.DaysLeft)
+}
+
 // Said is the line that tells it.
 func (j Judged) Said() string { return "Disk: " + j.Reason }
 
@@ -72,10 +90,10 @@ func Judge(latest *pyjson.Object, levels Thresholds, now time.Time) Judged {
 	if latest.Len() == 0 {
 		return Judged{Level: Unknown, Reason: "No sample of the disk yet: the hourly timer (watadisk) is made by the install"}
 	}
-	at, read := moment(latest.Get("at"))
-	holding := holdingWATA(latest)
+	at, placed, read := Moment(latest.Get("at"))
+	holding := HoldingWATA(latest)
 	total, available := size(holding.Get("total")), size(holding.Get("available"))
-	if !read || total == 0 {
+	if !read || !placed || total == 0 {
 		return Judged{Level: Stale, Reason: "The last sample of the disk cannot be read"}
 	}
 
@@ -133,28 +151,6 @@ func MorningLine(latest, config *pyjson.Object, now time.Time) string {
 		mark = "🛑"
 	}
 	return fmt.Sprintf("%s WATA: %s.", mark, judged.Said())
-}
-
-// holdingWATA is the filesystem that holds WATA's folder, among those of a sample.
-func holdingWATA(sample *pyjson.Object) *pyjson.Object {
-	var first *pyjson.Object
-	filesystems, _ := sample.Get("filesystems").([]any)
-	for i, one := range filesystems {
-		filesystem, _ := one.(*pyjson.Object)
-		if pyjson.Truthy(filesystem.Get("wata")) {
-			return filesystem
-		}
-		if i == 0 {
-			first = filesystem
-		}
-	}
-	return first
-}
-
-// moment reads when a sample was taken. One that does not say how far from UTC its clock is cannot be placed.
-func moment(value any) (time.Time, bool) {
-	at, placed, err := pytime.Parse(strings.ReplaceAll(pytext.Str(value), "Z", "+00:00"))
-	return at, placed && err == nil
 }
 
 // size is a number of bytes, whole; 0 for what is none.

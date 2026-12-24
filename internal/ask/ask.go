@@ -218,6 +218,9 @@ type Refused struct {
 
 func (e *Refused) Error() string { return e.words }
 
+// Kind is its name in Python, which WATA's messages say before its words.
+func (e *Refused) Kind() string { return "HTTPStatusError" }
+
 // Refused gives an error for an answer whose status says anything but a success.
 func (a *Answer) Refused() error {
 	what := ""
