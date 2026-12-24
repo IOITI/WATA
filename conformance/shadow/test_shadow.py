@@ -12,6 +12,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.parse
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -102,6 +103,7 @@ class Shadow:
             json.dump(config, written)
         for name in ("etc", "log", "lib", ""):
             os.chmod(os.path.join(live, name), 0o555)
+            self.running.callback(os.chmod, os.path.join(live, name), 0o755)  # so that the folders can be cleared
         keys = os.path.join(self.folder, f"keys-{role}")
         os.makedirs(keys)
         os.symlink(os.path.join(self.place.keys, role), os.path.join(keys, "own"))
@@ -203,6 +205,7 @@ def a_traders_day(tmp_path, program, queues, shadowed: bool, planted: dict | Non
             beside = shadow.start("trader", config, saxo, led)
             shadow.ready(beside, "Trader startup complete")
         led.shows(NOW + timedelta(minutes=2))  # past what a shadow is not held to after its start
+        time.sleep(0.2)  # a Go program's led clock reads its file every 10 ms
 
         def given(action: str) -> str:
             moment = datetime.fromtimestamp(led.now(), timezone.utc)
@@ -257,10 +260,14 @@ def a_monitors_sale(tmp_path, program, queues, planted: dict | None = None):
         shadow.ready(beside, "Position Monitor startup complete")
         until(lambda: len(saxo.references("positions")) >= 2, 30)
         watching.clock.shows(NOW + timedelta(minutes=2))
+        time.sleep(0.2)  # a Go program's led clock reads its file every 10 ms
+        saxo.filling = False  # the live order rests, so that its position stays on the shadow's stream: Saxo takes a moment too
         watching.moves(4.1)
-        watching.ends(held)
         with contextlib.suppress(AssertionError):
             until(lambda: place.sql("SELECT 1 FROM shadow_position_monitor.order_request"), 5)
+        [order] = until(lambda: list(saxo.resting), 20)
+        saxo.fills(order)
+        watching.ends(held)
         assert beside.stop()[0] == 0, beside.output()[-3000:]
         assert watching.service.stop()[0] == 0
         return shadow.report("position_monitor"), asked_to_change(saxo)
