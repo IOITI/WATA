@@ -138,6 +138,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.acting()
 	one.configuration()
 	one.data()
+	one.marketDays()
 	one.technicalAnalysis()
 
 	one.behind(one.watcher.Run)
