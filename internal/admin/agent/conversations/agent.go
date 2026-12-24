@@ -640,7 +640,7 @@ func (a *Agent) State() (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	spent, err := a.monthSpent()
+	spent, err := a.Store.SpentSaid(store.MonthOf(a.clock()))
 	if err != nil {
 		return nil, err
 	}
@@ -666,7 +666,7 @@ func (a *Agent) State() (*pyjson.Object, error) {
 		"enabled", true, "started", a.started.Load(), "broken", orNil(a.Broken),
 		"provider", settings.Provider, "model", settings.Model, "model_label", claude.LabelOf(settings.Model),
 		"effort", settings.Effort, "pause", paused,
-		"month", pyjson.Obj("month", store.MonthOf(a.clock()), "spent_usd", pynum.Round(spent, 4),
+		"month", pyjson.Obj("month", store.MonthOf(a.clock()), "spent_usd", spent,
 			"budget_usd", settings.MonthsDollars),
 		"limits", pyjson.Obj("tool_calls", settings.ToolCalls, "backtests", settings.Backtests,
 			"request_usd", settings.Dollars, "running", settings.Running),
