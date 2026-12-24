@@ -91,6 +91,24 @@ func MarketOpen(config *pyjson.Object, now float64) (bool, error) {
 	return hours.Hold(now), nil
 }
 
+// ClosedDay is the day of a moment, on the market's clocks, once the hours of that weekday are over. It is "" until then, on a
+// weekend, and when the hours cannot be read.
+func ClosedDay(config *pyjson.Object, now float64) (string, error) {
+	hours, err := TradingHours(config)
+	switch {
+	case unanswered(err):
+		return "", nil
+	case err != nil:
+		return "", err
+	}
+	local := pytime.FromTimestamp(now, hours.Zone)
+	today := pytime.DateOf(local)
+	if today.Weekend() || hours.Hold(now) || local.Hour() < hours.End {
+		return "", nil
+	}
+	return today.String(), nil
+}
+
 // MayTrade says whether WATA may take or hold a trade at a moment: its hours, less the days on which the trader takes no
 // entry (the configuration's closed dates and the US market's holidays, on the day of the market's clocks), and less what
 // follows the close of a day the US market closes early. A holiday is a Sunday with a weekday's name: on Thanksgiving 2026
@@ -211,7 +229,7 @@ func tradingZone(config *pyjson.Object) (any, error) {
 	}
 	general, is := settings.Get("general").(*pyjson.Object)
 	if !is {
-		return nil, noObject(settings.Get("general"))
+		return nil, NoObject(settings.Get("general"))
 	}
 	if !general.Has("timezone") {
 		return usual, nil
@@ -263,10 +281,11 @@ func Part(of *pyjson.Object, key string) (*pyjson.Object, error) {
 	if object, is := held.(*pyjson.Object); is {
 		return object, nil
 	}
-	return nil, noObject(held)
+	return nil, NoObject(held)
 }
 
-func noObject(value any) error {
+// NoObject is the Crash of a configuration, or of a part of one, that holds something else than an object.
+func NoObject(value any) error {
 	return &Crash{"AttributeError", fmt.Sprintf("'%s' object has no attribute 'get'", pyjson.TypeName(value))}
 }
 

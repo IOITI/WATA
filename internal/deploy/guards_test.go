@@ -159,7 +159,7 @@ func TestTheRecordersAreHeldByADeployAlone(t *testing.T) {
 func TestADatabaseThatDoesNotAnswerHoldsWhatTrades(t *testing.T) {
 	silent := &Situation{}
 	for _, service := range Order {
-		if held := silent.HoldsDeploy(service) == "the open positions cannot be read"; held != trades(service) {
+		if held := silent.HoldsDeploy(service) == "the open positions cannot be read"; held != Trades(service) {
 			t.Errorf("%s: held is %v", service, held)
 		}
 	}

@@ -32,9 +32,9 @@ func Ordered(names []string) ([]string, error) {
 	return slices.DeleteFunc(slices.Clone(Order), func(name string) bool { return !slices.Contains(names, name) }), nil
 }
 
-// trades says whether a service trades, or decides when to: none is restarted with a position open or the market open,
+// Trades says whether a service trades, or decides when to: none is restarted with a position open or the market open,
 // unless it is forced.
-func trades(service string) bool {
+func Trades(service string) bool {
 	return service == "trader" || service == "position_monitor" || service == "watchlist_manager" || service == "web_server" ||
 		service == "scheduler"
 }
@@ -73,7 +73,7 @@ func (s *Situation) Monitored(figures *pyjson.Object) error {
 	for _, one := range intents {
 		intent, is := one.(*pyjson.Object)
 		if !is {
-			return noObject(one)
+			return NoObject(one)
 		}
 		s.CloseIntents = append(s.CloseIntents, pytext.Str(intent.Get("position_id")))
 	}
@@ -124,7 +124,7 @@ func (s *Situation) HoldsDeploy(service string) string {
 
 func (s *Situation) held(service string) []string {
 	var reasons []string
-	if trades(service) {
+	if Trades(service) {
 		open := s.PositionsListed
 		if s.PositionsOpen == nil {
 			reasons = append(reasons, "the open positions cannot be read")
@@ -132,7 +132,7 @@ func (s *Situation) held(service string) []string {
 			open = max(open, *s.PositionsOpen)
 		}
 		if open > 0 {
-			reasons = append(reasons, count(open, "position")+" open")
+			reasons = append(reasons, Count(open, "position")+" open")
 		}
 		if s.MarketOpen {
 			reasons = append(reasons, marketOpen)
@@ -142,7 +142,7 @@ func (s *Situation) held(service string) []string {
 	case "position_monitor":
 		if len(s.CloseIntents) > 0 {
 			reasons = append(reasons, fmt.Sprintf("%s still being tried (position %s), which the restart drops",
-				count(len(s.CloseIntents), "sale"), strings.Join(s.CloseIntents, ", ")))
+				Count(len(s.CloseIntents), "sale"), strings.Join(s.CloseIntents, ", ")))
 		}
 	case "scheduler":
 		if s.SchedulerJobNear != "" {
@@ -150,24 +150,24 @@ func (s *Situation) held(service string) []string {
 		}
 	case "ta_engine":
 		if s.LiveRules > 0 && s.MarketOpen {
-			reasons = append(reasons, count(s.LiveRules, "live rule")+" with the market open: a signal could be missed")
+			reasons = append(reasons, Count(s.LiveRules, "live rule")+" with the market open: a signal could be missed")
 		}
 	case "admin":
 		if s.BacktestsRunning > 0 {
-			reasons = append(reasons, count(s.BacktestsRunning, "backtest")+" running")
+			reasons = append(reasons, Count(s.BacktestsRunning, "backtest")+" running")
 		}
 		if s.StudyRunning {
 			reasons = append(reasons, "one of Claude's studies is running")
 		}
 		if s.AgentRequests > 0 {
-			reasons = append(reasons, "the AI agent is working on "+count(s.AgentRequests, "request"))
+			reasons = append(reasons, "the AI agent is working on "+Count(s.AgentRequests, "request"))
 		}
 	}
 	return reasons
 }
 
-// count is "1 position", "2 positions".
-func count(number int, noun string) string {
+// Count is "1 position", "2 positions".
+func Count(number int, noun string) string {
 	if number != 1 {
 		noun += "s"
 	}

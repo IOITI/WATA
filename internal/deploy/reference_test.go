@@ -47,6 +47,14 @@ func raised(err error) string {
 
 func equal[T comparable](a, b T) bool { return a == b }
 
+// orNone compares a text, empty for none, with Python's.
+func orNone(got, want *string) bool {
+	if want == nil {
+		return *got == ""
+	}
+	return *got == *want
+}
+
 func configuration(t *testing.T, text string) *pyjson.Object {
 	t.Helper()
 	config, err := pyjson.UnmarshalString(text)
@@ -65,6 +73,7 @@ func TestTheHoursAreTheDeploys(t *testing.T) {
 		Holds    *answer[bool]   `json:"holds"`
 		Open     answer[bool]    `json:"open"`
 		Trades   answer[bool]    `json:"trades"`
+		Closed   answer[*string] `json:"closed"`
 	}) error {
 		config, now := configuration(t, c.Config), float64(c.Now)
 		asked := fmt.Sprintf("%s, at %s", c.Config, pytime.ISO(pytime.FromTimestamp(now, time.UTC)))
@@ -95,7 +104,11 @@ func TestTheHoursAreTheDeploys(t *testing.T) {
 			return err
 		}
 		trades, err := MayTrade(config, now, days)
-		return c.Trades.is("may trade? "+asked, trades, err, equal)
+		if err := c.Trades.is("may trade? "+asked, trades, err, equal); err != nil {
+			return err
+		}
+		closed, err := ClosedDay(config, now)
+		return c.Closed.is("the closed day of "+asked, &closed, err, orNone)
 	})
 }
 
@@ -111,12 +124,7 @@ func TestTheSchedulersJobsAreTheDeploys(t *testing.T) {
 			said, _, _ := strings.Cut(crash.Said, ", not ") // which hour it was, only Python 3.14 says
 			err = &Crash{crash.Kind, said}
 		}
-		return c.is(fmt.Sprintf("%s, at %v", c.Config, float64(c.Now)), &near, err, func(got, want *string) bool {
-			if want == nil {
-				return *got == ""
-			}
-			return *got == *want
-		})
+		return c.is(fmt.Sprintf("%s, at %v", c.Config, float64(c.Now)), &near, err, orNone)
 	})
 }
 

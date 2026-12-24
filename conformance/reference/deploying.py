@@ -130,7 +130,8 @@ def at(day: date, hour: int, minute: int, zone: str) -> float:
 
 @answers(DEPLOY, "hours", count=330)
 def hours(draw, count):
-    """Whether the market is open, whether WATA may trade, and the hours both are read from."""
+    """Whether the market is open, whether WATA may trade, the hours both are read from, and the day once they are over."""
+    from src.admin.release import Release
     from src.release import guards
 
     for _ in range(count):
@@ -148,6 +149,7 @@ def hours(draw, count):
         yield {
             "config": json.dumps(config), "now": now, "calendar": calendar, "hours": read, "holds": holds,
             "open": raised(guards.market_is_open, config, now), "trades": raised(guards.may_trade, config, now, guards.market_days(path)),
+            "closed": raised(Release._closed_day, config, now),
         }
 
 
