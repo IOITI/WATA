@@ -232,6 +232,21 @@ def test_keys(server, watactl):
     both(server, watactl, scenario)
 
 
+def test_the_purge_asks_for_the_login_of_the_lines_it_says_to_delete(server, watactl):
+    """Python goes on without a row for Capital.com's login, which the lines of .env alone hold then (docs/go-port/README.md)."""
+    def scenario(language):
+        assert run(server, language, watactl, "admin", ["vault", "migrate"])[0] == 0
+        sql("DELETE FROM credential WHERE name = 'capital.login'", schema=server.schema)
+        code, told, refused, _ = run(server, language, watactl, "admin", ["vault", "migrate", "--purge-old"])
+        if language == "go":
+            assert code == 1 and told.startswith("Not purged: capital.login not in PostgreSQL yet."), (code, told, refused)
+        else:
+            assert code == 0 and "CAPITAL_API_KEY" in told, (code, told, refused)
+        return []
+
+    both(server, watactl, scenario)
+
+
 def test_migrate_then_purge_then_export(server, watactl):
     def shown(files):
         kept = {path: entry for path, entry in files.items() if not path.startswith("keys/") and not path.endswith(".lock")}
@@ -247,10 +262,7 @@ def test_migrate_then_purge_then_export(server, watactl):
 
     def scenario(language):
         vault = lambda role, *words: run(server, language, watactl, role, ["vault", *words])[:3]  # noqa: E731
-        code, refused, _ = vault("admin", "migrate", "--purge-old")
-        # The Go asks for Capital.com's login too, whose lines of .env the purge says to delete.
-        assert ("capital.login, " in refused) == (language == "go")
-        steps = [(code, refused.replace("capital.login, ", "")), vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
+        steps = [vault("admin", "migrate", "--purge-old")[:2], vault("admin", "migrate", "--dry-run"), shown(server.files()), rows(),
                  vault("admin", "migrate"), rows(), shown(server.files()), vault("admin", "migrate"), rows()]
         server.write("etc/config.json.bak-20261201", open(server.config_path, encoding="utf-8").read())
         server.write("etc/.config.candidate-abc", "{")

@@ -56,7 +56,7 @@ type Situation struct {
 	CloseIntents []string
 	MarketOpen   bool
 	LiveRules    int
-	// RulesUnread says that the signal rules are there and could not be read: one of them may be live.
+	// RulesUnread says that the signal rules are there and could not all be read: one more of them may be live.
 	RulesUnread bool
 	// HoursUnread and JobsUnread are why nothing could be made of WATA's hours, or of those of the scheduler's jobs, in the
 	// configuration, "" otherwise.
@@ -89,22 +89,18 @@ func (s *Situation) Monitored(figures *pyjson.Object) error {
 	return err
 }
 
-// LiveRules counts the signal rules that are live in their file, and says whether it is one.
+// LiveRules counts the signal rules that are live in their file, and says whether every rule of it could be read.
 func LiveRules(file *pyjson.Object) (live int, read bool) {
-	rules, is := file.Get("rules").([]any)
-	if !is {
-		return 0, false
-	}
+	rules, read := file.Get("rules").([]any)
 	for _, one := range rules {
 		rule, is := one.(*pyjson.Object)
 		if !is {
-			return 0, false
-		}
-		if rule.Get("mode") == "live" {
+			read = false
+		} else if rule.Get("mode") == "live" {
 			live++
 		}
 	}
-	return live, true
+	return live, read
 }
 
 // Hours takes into the situation what the configuration says of a moment: whether WATA may trade then, and which of the
@@ -123,7 +119,7 @@ func (s *Situation) Hours(config *pyjson.Object, now float64, days *market.DaysC
 // Object is the situation as the pages read it.
 func (s *Situation) Object() *pyjson.Object {
 	var live any = s.LiveRules
-	if s.RulesUnread {
+	if s.RulesUnread && s.LiveRules == 0 {
 		live = nil
 	}
 	return pyjson.Obj(
@@ -191,10 +187,11 @@ func (s *Situation) held(service string) []string {
 			reasons = append(reasons, "the hours of its jobs cannot be read in the configuration ("+s.JobsUnread+"): one may be near")
 		}
 	case "ta_engine":
-		if s.LiveRules > 0 && s.MarketOpen {
+		switch {
+		case !s.MarketOpen:
+		case s.LiveRules > 0:
 			reasons = append(reasons, Count(s.LiveRules, "live rule")+" with the market open: a signal could be missed")
-		}
-		if s.RulesUnread && s.MarketOpen {
+		case s.RulesUnread:
 			reasons = append(reasons, "the signal rules cannot be read, with the market open: one may be live")
 		}
 	case "admin":

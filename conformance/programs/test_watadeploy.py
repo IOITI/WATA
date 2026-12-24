@@ -14,7 +14,7 @@ import subprocess
 import pytest
 
 from conformance import deployed
-from conformance.deployed import (BACKUPS, BASE, CHILD, CLOSED, HOLIDAY, IN_GO, NEW, NEXT, OLD, OLDER, OPEN, REQUESTS, RULES, SERVICES,
+from conformance.deployed import (BACKUPS, BASE, CHILD, CLOSED, CRASHED, HOLIDAY, IN_GO, NEW, NEXT, OLD, OLDER, OPEN, REQUESTS, RULES, SERVICES,
                                   WITH_THE_RULES, Made, Servers, Watadeploy, config, image_id, pin)
 from conformance.harness import ROOT
 
@@ -180,12 +180,30 @@ def test_live_rules_and_the_schedulers_hours_hold_what_they_need(servers):
         both.run("plan")
 
 
+UNREAD = "the signal rules cannot be read, with the market open: one may be live"
+
+
+@pytest.mark.parametrize("rules", ['{"rules": {"mode": "live"}}', "[]", '{"rules": null}', "{", "", '{"rules": [{"mode": "shadow"}, null]}', None])
+def test_rules_that_cannot_be_read_hold_the_go_alone(servers, rules):
+    """Python takes them for rules of which none is live, and restarts their engine with the market open."""
+    made = changing("src/ta_engine/__init__.py")
+    if rules is None:
+        made.pipes = [RULE_FILE]
+    else:
+        made.files[RULE_FILE] = rules
+    theirs, ours = servers(made).apart("plan", at=OPEN)
+    of_the_engine = [next(line for line in done.out.splitlines() if "ta_engine1:" in line) for done in (theirs, ours)]
+    assert of_the_engine[0].endswith("→ now") and of_the_engine[1].endswith(f"→ pending ({UNREAD})"), of_the_engine
+    theirs, ours = servers(made).apart("plan", at=CLOSED)
+    assert (theirs.out, theirs.code) == (ours.out, ours.code)
+
+
 # The configuration, and files that containers write.
 
 @pytest.mark.parametrize("said", [
     None, "{", "[]", "", "{}", '{"trade": null, "admin": null}', '{"trade": {"rules": []}}', b"\xff{}", '{"admin": {"persistant": {"ta_path": "/app/elsewhere", "agent_path": "/a"}}}',
     '{"trade": {"rules": [{"rule_type": "market_hours"}]}}', '{"trade": {"rules": [{"rule_type": "market_hours", "rule_config": {}}], "config": {"general": {"timezone": "Nowhere/Here"}}}}',
-    '{"trade": []}', '{"admin": 5}', "[" * 200000,
+    '{"trade": []}', "[" * 200000,
 ])
 def test_a_configuration_that_cannot_be_read_opens_nothing(servers, said):
     made = changing(RULES, "src/watchlist_manager/__init__.py")
@@ -195,13 +213,30 @@ def test_a_configuration_that_cannot_be_read_opens_nothing(servers, said):
     assert "trader1" not in both.run("apply").made_again
 
 
+@pytest.mark.parametrize("said, held", [
+    ('{"admin": 5}', "the market is open by WATA's hours"),
+    ('{"trade": {"config": {"general": "x"}, "rules": [{"rule_type": "market_hours", "rule_config": {"trading_start_hour": 8, "trading_end_hour": 22}}]}}',
+     "the market is taken for open, WATA's hours being unreadable in the configuration"),
+])
+def test_an_odd_configuration_holds_back_and_does_not_end_the_go(servers, said, held):
+    """Python ends with a traceback on them, whatever was to be deployed."""
+    made = changing(RULES, "src/watchlist_manager/__init__.py")
+    made.config = said
+    theirs, ours = servers(made).apart("plan", at=CLOSED)
+    assert theirs.wrong == CRASHED and ours.code == 0 and ours.wrong == "", ours.wrong
+    of_the_trader = next(line for line in ours.out.splitlines() if "trader1:" in line)
+    assert "→ pending" in of_the_trader and held in of_the_trader, ours.out
+
+
 def test_a_pipe_left_where_it_reads_never_holds_it(servers):
     made = changing("src/scheduler/__init__.py", "src/admin/__init__.py", "src/ta_engine/__init__.py")
     made.pipes = [RULE_FILE, f"{CONVERSATIONS}/c/meta.json", f"{BASE}/var/log/wata-scheduler/wata-scheduler.log"]
     both = servers(made)
     assert both.run("apply", at=CLOSED).code == 3
     assert both.step("scheduler1")["state"] == "not_ready"
-    made.config, made.pipes = None, [*made.pipes, f"{BASE}/etc/config.json"]
+    # Without a configuration the market is taken for open: the rules that cannot be read would hold the Go's engine alone.
+    pipes, made = made.pipes, changing("src/scheduler/__init__.py", "src/admin/__init__.py")
+    made.config, made.pipes = None, [*pipes, f"{BASE}/etc/config.json"]
     both = servers(made)
     both.run("plan")
     both.run("check-config")
@@ -541,7 +576,15 @@ def test_a_console_that_does_not_stay_up_goes_back_to_what_made_its_backtests(se
     both.run("rollback")
 
 
-@pytest.mark.parametrize("written", ["", "go", "both", "Go", "rust", "python", " go "])
+def test_a_language_that_is_written_empty_is_pythons(servers):
+    """Python says that the backtests have none, and a console that is put back does not get it back."""
+    made = Made()
+    made.pins[BACKTESTS] = ""
+    theirs, ours = servers(made).apart("runtime", at=CLOSED)
+    assert "backtests: python\n" in ours.out and theirs.out == ours.out.replace("backtests: python", "backtests: ")
+
+
+@pytest.mark.parametrize("written", ["go", "both", "Go", "rust", "python", " go "])
 def test_the_backtests_language_that_somebody_wrote_by_hand(servers, written):
     made = Made()
     made.pins[BACKTESTS] = written

@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -421,8 +422,30 @@ def _said(folder: str, code: int, out: str, err: str) -> None:
         json.dump({"code": code, "out": out, "err": err}, out_file)
 
 
+#: How a run of the journal ends in Python when none of the positions it is set beside says what it made, at the last moment and
+#: with all its work lost, and what the Go says of them instead (docs/go-port/README.md).
+NOTHING_MADE, SAID_OF_IT = "unsupported format string passed to NoneType.__format__", "none of these positions says what it made"
+
+
 def differences(one: Backtest) -> list[str]:
-    """Where the two runs of a backtest differ: a file missing, or the first place their contents part."""
+    """Where the two runs of a backtest differ, but for the fault that the Go does not have."""
+    found = _differences(one)
+    if not _holds(one, "python/said.json", NOTHING_MADE):
+        return found
+    return [line for line in found if not line.startswith(("summary.json is only Go's", "progress.json,", "said.json,"))] + (
+        [] if _holds(one, "go/summary.json", SAID_OF_IT) else ["the Go does not say that no position says what it made"])
+
+
+def _holds(one: Backtest, name: str, words: str) -> bool:
+    path = os.path.join(one.folder, name)
+    if not os.path.exists(path):
+        return False
+    with open(path, encoding="utf-8") as in_file:
+        return words in in_file.read()
+
+
+def _differences(one: Backtest) -> list[str]:
+    """A file missing, or the first place where the contents part."""
     folders = [os.path.join(one.folder, name) for name in ("python", "go")]
     names = [set(os.listdir(folder)) for folder in folders]
     found = [f"{name} is only {'Python' if name in names[0] else 'Go'}'s" for name in sorted(names[0] ^ names[1])]

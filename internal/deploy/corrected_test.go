@@ -76,17 +76,25 @@ func TestAConfigurationNothingCanBeMadeOfHoldsBackAndIsSaid(t *testing.T) {
 
 // Python takes a file of signal rules that it cannot read for one without a live rule.
 func TestSignalRulesThatCannotBeReadHoldTheEngineBack(t *testing.T) {
-	for file, want := range map[string]int{
-		`{"rules": []}`: 0, `{"rules": [{"mode": "live"}, {"mode": "shadow"}, {}, {"mode": "live"}]}`: 2,
-		`{}`: -1, `{"rules": null}`: -1, `{"rules": {"a": {"mode": "live"}}}`: -1, `{"rules": [{"mode": "live"}, "x"]}`: -1,
+	for _, c := range []struct {
+		file string
+		live int
+		read bool
+	}{
+		{`{"rules": []}`, 0, true}, {`{"rules": [{"mode": "live"}, {"mode": "shadow"}, {}, {"mode": "live"}]}`, 2, true}, {`{}`, 0, false}, {`{"rules": null}`, 0, false},
+		{`{"rules": {"a": {"mode": "live"}}}`, 0, false}, {`{"rules": ["x", {"mode": "live"}, null]}`, 1, false},
 	} {
-		live, read := LiveRules(configuration(t, file))
-		if read != (want >= 0) || read && live != want {
-			t.Errorf("%s: %d live, %v", file, live, read)
+		if live, read := LiveRules(configuration(t, c.file)); live != c.live || read != c.read {
+			t.Errorf("%s: %d live, %v", c.file, live, read)
 		}
 	}
 	if _, read := LiveRules(nil); read {
 		t.Error("a file that holds no object is read")
+	}
+	// Those that were read and are live are said, whatever the others are.
+	if s := (&Situation{MarketOpen: true, LiveRules: 1, RulesUnread: true}); s.Object().Get("live_rules") != 1 ||
+		s.HoldsRestart("ta_engine") != "1 live rule with the market open: a signal could be missed" {
+		t.Errorf("with one live and one that cannot be read: %v, %q", s.Object().Get("live_rules"), s.HoldsRestart("ta_engine"))
 	}
 	s := &Situation{PositionsOpen: new(int), MarketOpen: true, RulesUnread: true}
 	if held := s.HoldsRestart("ta_engine"); held != "the signal rules cannot be read, with the market open: one may be live" || s.HoldsDeploy("ta_engine") != held {

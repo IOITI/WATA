@@ -296,6 +296,10 @@ class Done:
         return [call["words"][-1] for call in self.calls if "--force-recreate" in call["words"]]
 
 
+#: What a command says whose error nothing in the Python catches.
+CRASHED = "it crashed"
+
+
 class Servers:
     """The two servers, and the commands run on them."""
 
@@ -310,8 +314,11 @@ class Servers:
         for side in self.sides:
             side.docker.close()
 
-    def run(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False, calls: bool = True) -> Done:
-        """One command, at a moment (the last one's unless it is given), its output closed or Ctrl+C ignored if that is said."""
+    def apart(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False) -> tuple[Done, Done]:
+        """
+        One command on each, what each did given without a comparison: where the Go does not have a fault of the Python's
+        (docs/go-port/README.md). What the two leave may differ from there on.
+        """
         self.at = at or self.at
         for side in self.sides:
             side.docker.calls.clear()
@@ -321,12 +328,16 @@ class Servers:
         for side, (code, out, wrong) in zip(self.sides, ended):
             assert side.docker.strange == []
             if "Traceback" in wrong:  # an error that nothing in the Python catches
-                wrong = "it crashed"
-            elif found and found[0].wrong == "it crashed":
-                assert re.fullmatch(r"watadeploy: .*\n", wrong), wrong
-                wrong = "it crashed"
+                wrong = CRASHED
             found.append(Done(code, side.plainly(out), side.plainly(wrong), json.loads(side.plainly(json.dumps(side.docker.calls)))))
-        theirs, ours = found
+        return found[0], found[1]
+
+    def run(self, *words: str, at: int = 0, closed: bool = False, deaf: bool = False, calls: bool = True) -> Done:
+        """One command, at a moment (the last one's unless it is given), its output closed or Ctrl+C ignored if that is said."""
+        theirs, ours = found = self.apart(*words, at=at, closed=closed, deaf=deaf)
+        if theirs.wrong == CRASHED:  # which the Go says in a line
+            assert re.fullmatch(r"watadeploy: .*\n", ours.wrong), ours.wrong or "the Go goes on"
+            ours.wrong = CRASHED
         # Go never gives back a signal that it ignored: a connection that drops ends nothing from the first lock on, and in
         # Python as long as the lock is held. All that comes after it is a status written once more.
         heard = True

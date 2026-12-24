@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from conformance.admin import runs
+from conformance.admin import compare, runs
 from conformance.admin.runs import RUNS
 from conformance.admin.test_luxalgo import FAKES, closed, environment  # noqa: F401 (the stand-in for LuxAlgo, and its end)
 from conformance.admin.world import NOW
@@ -41,8 +41,14 @@ def ids() -> list[str]:
 def test_an_indicator_says_what_its_scripts_made(bench):
     said = {one["slug"]: one for one in bench.get("/api/luxalgo/known", own=runs.OWN).json()["items"]}
     assert said[SLUG]["runs"] > 10 and said[SLUG]["rules"] and said[OTHER]["scripts"] and not said[OTHER]["runs"], said
-    whole = bench.get(f"/api/luxalgo/indicators/{SLUG}", own=runs.OWN).json()["known"]
-    assert whole["more_runs"] and any(run["headline"] for run in whole["runs"]) and any(rule["paper"]["days"] for rule in whole["rules"]), whole
+    answers = {side: compare.read(side.ask("GET", f"/api/luxalgo/indicators/{SLUG}").text) for side in bench.sides}
+    whole = answers[bench.python]["known"]
+    assert whole["more_runs"] and any(run["headline"] for run in whole["runs"]) and any(rule["paper"]["days"] != "0" for rule in whole["rules"]), whole
+    # None of its days on paper says whether it is outside its range: Python says that none is, the Go nothing (docs/go-port/README.md).
+    for side, answer in answers.items():
+        outside = {rule["paper"].pop("outside") for rule in answer["known"]["rules"] if rule["paper"]["days"] != "0"}
+        assert outside == {"0" if side.name == "python" or side.front else None}, side.name
+    assert not compare.differences(*answers.values(), own=runs.OWN)
     bench.get(f"/api/luxalgo/indicators/{OTHER}", own=runs.OWN)
 
 

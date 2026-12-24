@@ -213,13 +213,20 @@ def test_a_benchmark_measures_the_same_runs(watactl, made, name, arguments):
     ("bench", ["--rule", "@Cross", "--day", "2026-10-15", "--files", "@files"], 1),
     ("bench", ["--rule", "@Cross", *SMALL, "--files", "@files", "--against", "0" * 12], 1),
     ("bench", ["--rule", "@Cross", *SMALL], 1),
-    ("bench", ["--rule", "@Cross", *SMALL, "--files", "@files", "--restart-time", "noon"], 1),
 ))
 def test_what_cannot_be_done_is_said_alike(watactl, made, command, arguments, code):
     arguments = with_ids({**made, "ids": {**made["ids"], "files": str(made["root"] / "files")}}, arguments)
     done = both(watactl, command, [*arguments, "--root", str(made["root"] / "ta"), "--prices", str(made["root"] / "prices")])
     alike(done)
     assert done[1][0] == code
+
+
+def test_a_restart_time_that_is_none_is_refused(watactl, made):
+    """In the words of the settings, where Python says what its int() makes of it (docs/go-port/README.md)."""
+    asked = [*with_ids(made, ["--rule", "@Cross", *SMALL]), "--files", str(made["root"] / "files"), "--root", str(made["root"] / "ta"), "--restart-time", "noon"]
+    (theirs, _, said), (ours, _, refused) = both(watactl, "bench", asked)
+    assert theirs == ours == 1 and "invalid literal for int()" in said
+    assert json.loads(refused) == {"error": "A restart time is a time of day, HH:MM (UTC), not 'noon'"}
 
 
 @pytest.mark.parametrize("command, arguments", (

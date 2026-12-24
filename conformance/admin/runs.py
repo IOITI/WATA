@@ -223,7 +223,9 @@ def _moment(text: str | None) -> datetime.datetime | None:
 def _traded(place, days: list[markets.Day]) -> None:
     """The signals received and raised on those days, the positions, and the orders with what became of them."""
     draw = random.Random("what WATA did")
-    journal = backtests.journal_of(draw, days)
+    # What WATA's orders took is drawn from in the order that the database gives the signals and the orders. The Go asks for that of
+    # their moments, the Python for none (docs/go-port/README.md): it reads them as they lie, so they are written in that order.
+    journal = sorted(backtests.journal_of(draw, days), key=lambda row: (row["decided_at"], row["signal_uuid"]))
     for number, row in enumerate(journal):
         row["position_id"] = f"p{number}" if row["outcome"] == "executed" else None
     place.sql("""INSERT INTO account_balance_history (date_day, total_value, recorded_at)
@@ -267,10 +269,10 @@ def _traded(place, days: list[markets.Day]) -> None:
     _insert(place, "turbo_data_position", "action position_id position_amount position_open_price position_close_price position_close_reason "
                                           "position_total_performance_percent position_max_performance_percent position_status execution_time_open "
                                           "execution_time_close order_id instrument_name instrument_uic", positions)
-    _insert(place, "order_execution", "order_id purpose position_id sent_at accepted_at confirmed_at outcome recorded_by", orders)
+    _insert(place, "order_execution", "order_id purpose position_id sent_at accepted_at confirmed_at outcome recorded_by",
+            sorted(orders, key=lambda order: (order[3], order[0])))
     _insert(place, "order_request", "request_id requested_at answered_at recorded_by operation purpose position_id outcome error_code", requests)
-    # The orders are measured in the order the database gives them, which is the same on both once both know their tables.
-    # Python reads the orders in no order, so in that of the database's plan: left to itself, autovacuum changes one side's alone.
+    # The Python's order is that of the database's plan too: left to itself, autovacuum changes one side's alone.
     place.sql("VACUUM ANALYZE")
 
 
