@@ -59,6 +59,9 @@ func (w *Watch) say(ctx context.Context, judged *Judgements) error {
 			was, _ := before.(string)
 			if w.Notify != nil && (notable(verdict) || notable(was)) {
 				if err := w.Notify(ctx, edgewatch.Said(named(entry, name), tracks[i].Judgement)); err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err() // cut by the stop: nothing is kept as said, and all of it is said at the next start
+					}
 					w.Log.Warn("Edge Watch could not say " + key + "'s verdict: " + err.Error())
 				}
 			}
