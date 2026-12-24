@@ -46,6 +46,9 @@ func inLine(status string) []field {
 	return []field{{path: status + ".position", why: "the place in the line, held in memory by the console that makes the runs"}}
 }
 
+// judged is when Edge Watch last judged: the Python's at its watcher's last turn, the console that only looks at the read.
+var judged = []field{{path: "judged_at", why: "when the console that judges last did; one that only looks judges as it is read"}}
+
 var reads = []read{
 	{path: "/api/healthz"},
 	{path: "/api/backtests", out: inLine("items.*.status")},
@@ -93,8 +96,8 @@ var reads = []read{
 	{path: "/api/market-days/notes"},
 	{path: "/api/market-days/days/{day}"},
 	{path: "/api/market-days/days/{day}/alike"},
-	{path: "/api/edge-watch"},
-	{path: "/api/edge-watch/{owner}"},
+	{path: "/api/edge-watch", out: judged},
+	{path: "/api/edge-watch/{owner}", out: judged},
 	{path: "/api/ta/rules"},
 	{path: "/api/ta/rules/{rule_id}"},
 	{path: "/api/ta/rules/{rule_id}/comparison"},
