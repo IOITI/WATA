@@ -96,15 +96,18 @@ def a_failure(draw):
 # How the market is in a search, each in its turn: most of the time, something can be bought.
 MOODS = ("open", "bare", "open", "late", "open", "half", "open", "closed", "open", "dear", "none", "open", "bare", "open", "cheap", "open")
 # What is met once in a while, met here for sure by both searches.
-SELDOM = ("no bids", "bids at last", "empty bids", "nothing readable", "no terms", "found again", "nothing listed")
+SELDOM = ("no bids", "bids at last", "empty bids", "nothing readable", "no terms", "found again", "nothing listed", "one closed", "one dear", "no number",
+          "no quotes", "all dear", "no answer", "all wide")
+# The one bid among turbos that have none, which cannot be bought either: Saxo is asked again.
+OF_NO_USE = {"one closed": {"Bid": 5.07, "MarketState": "Closed"}, "one dear": {"Bid": 40.1, "MarketState": "Open", "PriceTypeAsk": "Tradable", "PriceTypeBid": "Tradable"}}
 
 
 def a_script(draw, mood):
     """What Saxo answers to each question, as often as it may be asked: what is asked at once may come in any order."""
-    sure = mood in SELDOM
+    sure, mood = mood in SELDOM, {"no quotes": "none", "all dear": "dear"}.get(mood, mood)
     odd = not sure and draw.random() < 0.12
     found = [a_listed(draw, number, odd) for number in draw.sample(range(1000, 9999), draw.choice((0,) if mood == "nothing listed" else (4, 5) if sure else (0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 24)))]
-    if draw.random() < 0.85:
+    if sure or draw.random() < 0.85:
         for row in found:
             if row.get("AssetType"):
                 row["AssetType"] = TYPES[0]
@@ -121,7 +124,7 @@ def a_script(draw, mood):
         return {"body": json.dumps(body), "kind": "", "text": "", "takes": draw.choice((0, 30, 45, 120))}
 
     script = {"search": [an_answer(found, 0 if sure else 0.04) for _ in range(2)]}
-    failing = 0 if sure else draw.choice((0, 0, 0, 0.5, 1))
+    failing = 1 if mood == "no answer" else 0 if sure else draw.choice((0, 0, 0, 0.5, 1))
     for kind in sorted(set(TYPES)):
         quotes, terms = [], []
         for turn in range(9):
@@ -131,7 +134,13 @@ def a_script(draw, mood):
                     continue
                 one = {"AssetType": kind, "Identifier": row["Identifier"], "Uic": row["Identifier"] + 50000}
                 if mood != "none" and (sure or draw.random() < 0.97):
-                    one["Quote"] = a_quote(draw, {"bids at last": "no bids" if turn < 2 else "open"}.get(mood, mood))
+                    one["Quote"] = a_quote(draw, "no bids" if mood in OF_NO_USE or mood == "bids at last" and turn < 2 else mood)
+                    if not rows:
+                        one["Quote"] |= OF_NO_USE.get(mood, {})
+                    if mood == "all wide":
+                        one["Quote"]["Ask"] = 9.99
+                if mood == "no number" and not rows:
+                    del one["Uic"]
                 if draw.random() < 0.05:
                     del one["Identifier"]
                 if odd and draw.random() < 0.05:
@@ -175,7 +184,7 @@ def a_name(row):
     return [row.get("Symbol"), parsed["name"], parsed["kind"], parsed["buysell"], parsed["price"], parsed["from"]]
 
 
-@answers(FINDER, "searches", count=27)
+@answers(FINDER, "searches", count=25)
 def searches(draw, count):
     """Searches, one after the other: what is asked of Saxo and when, what is found, and what the log says."""
     import src.trade.async_services as services
@@ -186,9 +195,9 @@ def searches(draw, count):
         steps = [{"wait": draw.choice((0, 1000, 2600, 31000)), "what": draw.choice(("find", "find", "candidates")), "direction": draw.choice(("long", "long", "long", "short")),
                   "underlying": json.dumps(draw.choice(("1909050", "1909050", 1909050)))} for _ in range(draw.choice((1, 1, 2, 3)))]
         if mood in SELDOM:
-            settings |= {"trade.config.turbo_preference.price_range": {"min": 4, "max": 15}, "trade.config.turbo_preference.max_spread_percent": None,
+            settings |= {"trade.config.turbo_preference.price_range": {"min": 4, "max": 15}, "trade.config.turbo_preference.max_spread_percent": 1.5 if mood == "all wide" else None,
                          "trade.config.general.retry_config": {"max_retries": 3}, "trade.config.turbo_cache": {"enabled": mood == "found again", "ttl_seconds": 30}}
-            steps = [{**steps[0], "what": what, "wait": wait} for what, wait in (("find", 0), ("candidates", 0), ("find", 2600), ("find", 31000))[:4 if mood == "found again" else 2]]
+            steps = [{**steps[0], "what": what, "wait": wait} for what, wait in (("find", 0), ("candidates", 0), ("find", 2600), ("find", 31000), ("find", 30000))[:5 if mood == "found again" else 2]]
 
         async def played():
             loop = asyncio.get_running_loop()

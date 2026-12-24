@@ -309,7 +309,7 @@ func (f *Finder) quotes(ctx context.Context, s Search, groups []group) ([]*pyjso
 		if err != nil {
 			return nil, err
 		}
-		if len(rows) > 0 && slices.ContainsFunc(rows, f.wants) {
+		if slices.ContainsFunc(rows, f.wants) {
 			return rows, nil
 		}
 		quoted, without := 0, 0
