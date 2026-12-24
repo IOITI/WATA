@@ -400,13 +400,20 @@ ENDS = {
 
 
 @pytest.mark.parametrize("end", ENDS)
-def test_an_order_is_never_sent_twice_whatever_becomes_of_it(service, saxo, end):
+def test_an_order_is_never_sent_twice_whatever_becomes_of_it(service, saxo, runtime, end):
     answer, said = ENDS[end]
     saxo.answers(ORDERS, answer)
-    raised = service.do("order", side="Buy", uic=211, amount=3)
-    assert raised.startswith("raised ") and said in raised
-    assert ACCOUNT not in raised and CLIENT not in raised and "access-" not in raised
-    assert len(saxo.of(ORDERS)) == 1
+    raised, sent = service.do("order", side="Buy", uic=211, amount=3), saxo.of(ORDERS)
+    # Two faults that the Go does not have (docs/go-port/README.md).
+    if runtime.name == "go" and end == "the token refused":  # which made nothing: it leaves once more, with the login's next one
+        assert raised.isdigit() and len({one.headers["x-request-id"] for one in sent}) == 1
+        assert len(sent) == len({one.headers["authorization"] for one in sent}) == 2
+    elif runtime.name == "go" and end == "taken, but not as an order is":
+        assert raised == "77" and len(sent) == 1
+    else:
+        assert raised.startswith("raised ") and said in raised
+        assert ACCOUNT not in raised and CLIENT not in raised and "access-" not in raised
+        assert len(sent) == 1
     time.sleep(1)
     assert service.do("order", side="Buy", uic=211, amount=3).isdigit()  # and the next goes as if nothing had been
 
@@ -497,12 +504,19 @@ def test_a_connection_lost_goes_on_from_the_last_message_read(followed, saxo, cl
     assert re.fullmatch(rf"/oapi/streaming/ws/connect\?authorization=BEARER\+access-\d+&contextId={context}&messageid={read}", back.path)
 
 
-def test_a_connection_that_does_not_open_is_tried_again(followed, saxo):
+def test_a_connection_that_does_not_open_is_tried_again(followed, saxo, runtime):
     saxo.answers("GET /oapi/streaming/ws/connect", CUT, Answer(503), Answer(401))
     saxo.drops()
     followed.tells(lambda told: told["connected"] and saxo.connected() == 1)
-    tries = [one.at for one in saxo.asked]
+    tries = [one.at for one in saxo.of("GET /oapi/streaming/ws/connect")]
     assert len(tries) == 4 and tries[1] - tries[0] >= 0.2 and tries[2] - tries[1] >= 0.4 and tries[3] - tries[2] >= 0.8
+    others = [one.method + " " + one.path.split("/")[-1].split("?")[0] for one in saxo.asked if one not in saxo.of("GET /oapi/streaming/ws/connect")]
+    if runtime.name == "python":
+        assert others == []
+    else:  # another token for the one refused; and what is followed asked for anew, nothing having been read on the connection before
+        until(lambda: len(saxo.asked) >= 11)
+        others = [one.method for one in saxo.asked if one not in saxo.of("GET /oapi/streaming/ws/connect")]
+        assert others[0] == "POST" and others.count("POST") == 4 and others.count("DELETE") == 3
     saxo.quotes(212, 3.4, 3.41)
     followed.tells(lambda told: bids(told)["212"] == 3.4)
 

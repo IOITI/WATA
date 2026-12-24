@@ -7,6 +7,10 @@ again. Then the feed falls behind.
 
 What it sent, kept and said is compared, line by line, with ta_engine.txt: what the Python engine did. WATA_KEEP=1, with
 ``--runtime python``, writes it again. What the machine's pace decides is left out, by name.
+
+The Go is held to ta_engine_go.txt, the same but for one fault that it does not have (docs/go-port/README.md): a script that
+ends its runner is left alone for five minutes, where Python runs it again at the next tick, before the rules that wait for
+the runner.
 """
 
 import asyncio
@@ -29,7 +33,9 @@ from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Service, until
 
 ROLE = "ta_engine"
-KEPT = os.path.join(os.path.dirname(__file__), "ta_engine.txt")
+KEPT = {language: os.path.join(os.path.dirname(__file__), name) for language, name in (("python", "ta_engine.txt"), ("go", "ta_engine_go.txt"))}
+# What the two have of different: that script, the tick that runs the rules of its runner instead, and when a runner starts.
+APART = re.compile(r"Endless|(?:tick|updated)_at=21:14:5\.|Pine runner started|sent to Telegram directly")
 TOKEN, ROTATED = "made-up-token-of-the-tests-0123456789abcdefghi", "made-up-token-once-rotated-0123456789abcdefgh"
 BOT, CHAT = "123456:made-up-bot-of-the-tests", 4242
 DAY = "2026-10-15"
@@ -411,12 +417,26 @@ def story(place, led):
 
 def test_it_does_what_the_python_engine_did(story, runtime):
     lines = told(story)
-    if os.environ.get("WATA_KEEP") and runtime.name == "python":
-        with open(KEPT, "w", encoding="utf-8") as kept:
+    if os.environ.get("WATA_KEEP"):
+        with open(KEPT[runtime.name], "w", encoding="utf-8") as kept:
             kept.writelines(f"{line}\n" for line in lines)
-    with open(KEPT, encoding="utf-8") as kept:
-        differs = list(difflib.unified_diff(kept.read().splitlines(), lines, "Python's", "now", n=0, lineterm=""))
+    differs = parted(kept_of(runtime.name), lines)
     assert not differs, "\n".join(differs)
+
+
+def kept_of(language: str) -> list[str]:
+    with open(KEPT[language], encoding="utf-8") as kept:
+        return kept.read().splitlines()
+
+
+def parted(kept: list[str], now: list[str]) -> list[str]:
+    return list(difflib.unified_diff(kept, now, "kept", "now", n=0, lineterm=""))[2:]
+
+
+def test_the_go_parts_from_the_python_by_a_script_that_never_ends_alone():
+    differs = [line for line in parted(kept_of("python"), kept_of("go")) if not line.startswith("@@")]
+    assert any("Endless" in line for line in differs)
+    assert not (more := [line for line in differs if not APART.search(line)]), "\n".join(more)
 
 
 def test_a_signals_way_is_rehearsed_all_the_while(story):

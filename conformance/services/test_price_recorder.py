@@ -357,7 +357,7 @@ def test_the_bars_wait_for_a_database_that_is_gone(lives):
     assert f"WARNING src.price_recorder.recorder: Price history upkeep failed: {UNREACHABLE}" in lived["said"]
 
 
-def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(lives):
+def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(lives, led):
     recorder, lived = lives[a_volume_that_is_refused].result(120)
     assert lived["ended"][0] == 0
     (message,) = recorder.telegram.sent
@@ -367,14 +367,15 @@ def test_a_volume_that_saxo_refuses_costs_the_quotes_no_more_than_two_minutes(li
     assert first == (FOLLOWED[0], ["Quote", "PriceInfoDetails"]) and sorted(then) == [(reference, ["Quote"]) for reference in FOLLOWED]
     assert collections.Counter(lived["asked"])[ASKED[3]] == 3  # the first search was one too many, and is asked again
     said = [re.sub(r"http://127\.0\.0\.1:\d+", "HERE", line) for line in lived["said"]]
-    assert said[-10:] == [
+    # Python makes its tables for the month at the next search, which the refusal put off (docs/go-port/README.md).
+    unwritten = """WARNING src.price_recorder.recorder: The last bars could not be written: no partition of relation "price_bar_10s" found for row"""
+    end = [
         "INFO src.price_recorder.recorder: Recording 3 more instrument(s), 4 in all.",
         """ERROR src.saxo_openapi.async_client: AsyncAPI: POST HERE/openapi/trade/v1/infoprices/subscriptions → 400 {"ErrorInfo": {"ErrorCode": "InvalidRequest", "Message": "Not for this account"}}""",
         "ERROR src.trade.async_services: Saxo API Error (async): Status=400, Code=InvalidRequest, Msg=Not for this account, Endpoint=CreateInfoPriceSubscription",
         "ERROR src.price_recorder.recorder: Refresh of the instruments failed: Saxo API Error (400): Not for this account (Status: 400) (Saxo: Not for this account [InvalidRequest])",
-        f"WARNING src.price_recorder.recorder: {message}", DIRECTLY,
-        # Its tables for the month are made at the next search, which the refusal put off.
-        """WARNING src.price_recorder.recorder: The last bars could not be written: no partition of relation "price_bar_10s" found for row""", *ENDED]
+        f"WARNING src.price_recorder.recorder: {message}", DIRECTLY, *([unwritten] if led.name == "python" else []), *ENDED]
+    assert said[-len(end):] == end
     assert "WARNING src.saxo_openapi.async_client: Rate limit exceeded (429). Waiting 1 seconds…" in said
 
 

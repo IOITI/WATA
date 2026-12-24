@@ -28,6 +28,12 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
   changed since 3.12) is marked `image=True`: CI makes it, says which answers are new or differ from those kept, and
   gives them all as the artifact `reference-answers` of its job `go`, to commit once the difference is understood.
   A function that changed between the two versions is ported from 3.14's source, not from what an older Python does here.
+- **A question is the same on every machine**, or CI finds another in the place of the one kept: a draw of a Gaussian goes through
+  `a_gauss` (the C library's last digit), a file compressed in Python through `gzipped` (its header names the system), a folder is
+  walked in order, and a letter is one that every Unicode since 15.0 knows. `words.py` says a usage of argparse's as the image's
+  Python does, where versions write it otherwise.
+- **What the Python does wrong and the Go does not** (`docs/go-port/README.md`) is asked by no question: a comment says so where it
+  was, and the Go's own test holds it.
 - **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
 - **No question leaves this machine**: WATA's code knows where the real services are, and what a question leaves running may
   ask them. The command refuses any connection beyond the machine and fails (`here.py`, which also holds the services run in
@@ -85,7 +91,8 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   Python is led to it by `run_python.py`. The Go is only when it is built with the tag `conformance`, as `conftest.py` does,
   and then never reaches Saxo; a program that is shipped has no variable that could send an order elsewhere.
 - `services/test_ta_engine.py` lives two minutes with two engines, on the real Pine runner: the test writes the feed's rows
-  as the hours go, and is the web server. What an engine sent, wrote and logged is kept as `services/ta_engine.txt`, which
+  as the hours go, and is the web server. What an engine sent, wrote and logged is kept as `services/ta_engine.txt` (`ta_engine_go.txt` for the Go, which lacks a fault
+  of the Python's and parts from it by that alone), which
   both languages are held to; `WATA_KEEP=1 pytest conformance/services/test_ta_engine.py --runtime python` writes it again
   after a change of the test or of the Python. `WATA_TA_DIR` names the folder of the scripts and of the rules.
 - `admin/` is the console's bench: the two consoles side by side, each on a WATA made up alike, are asked the same

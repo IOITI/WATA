@@ -1,0 +1,285 @@
+# What the web server was asked
+POST /internal/signal application/json Bearer <token> Live:1 {"action": "long", "indice": "us100", "signal_timestamp": "2026-10-15T21:14:30Z", "alert_timestamp": "2026-10-15T21:14:3."}, on the connection of the request before
+POST /internal/signal application/json Bearer <token> Live:8 {"action": "short", "indice": "us100", "signal_timestamp": "2026-10-15T21:14:40Z", "alert_timestamp": "2026-10-15T21:14:4."}, on the connection of the request before
+POST /internal/signal application/json Bearer <token> Live:8 {"action": "short", "indice": "us100", "signal_timestamp": "2026-10-15T21:14:40Z", "alert_timestamp": "2026-10-15T21:14:4."}, on another connection
+POST /internal/signal application/json Bearer <token> Live:8 {"action": "short", "indice": "us100", "signal_timestamp": "2026-10-15T21:14:40Z", "alert_timestamp": "2026-10-15T21:14:4."}, on another connection
+POST /internal/signal application/json Bearer <token> Live:9 {"action": "long", "indice": "us100", "signal_timestamp": "2026-10-15T21:14:50Z", "alert_timestamp": "2026-10-15T21:14:5."}, on the connection of the request before
+POST /internal/signal application/json Bearer <token> Live:11 {"action": "close-position", "indice": "us100", "signal_timestamp": "2026-10-15T21:15:20Z", "alert_timestamp": "2026-10-15T21:15:2."}, on the connection of the request before
+POST /internal/signal application/json Bearer <rotated> Live:11 {"action": "close-position", "indice": "us100", "signal_timestamp": "2026-10-15T21:15:20Z", "alert_timestamp": "2026-10-15T21:15:2."}, on the connection of the request before
+POST /internal/signal application/json Bearer <rotated> Live:18 {"action": "short", "indice": "us100", "signal_timestamp": "2026-10-15T21:15:40Z", "alert_timestamp": "2026-10-15T21:15:4."}, on the connection of the request before
+POST /internal/signal application/json Bearer <rotated> Live:20 {"action": "long", "indice": "us100", "signal_timestamp": "2026-10-15T21:15:50Z", "alert_timestamp": "2026-10-15T21:15:5."}, on the connection of the request before
+POST /internal/signal application/json Bearer <rotated> Live:28 {"action": "long", "indice": "us100", "signal_timestamp": "2026-10-15T21:16:10Z", "alert_timestamp": "2026-10-15T21:16:3."}, on the connection of the request before
+POST /internal/signal application/json Bearer <rotated> Live:29 {"action": "long", "indice": "us100", "signal_timestamp": "2026-10-15T21:16:30Z", "alert_timestamp": "2026-10-15T21:16:3."}, on the connection of the request before
+# How a signal's way is rehearsed
+POST /internal/warm application/json Bearer <token> {"action": "daily_stats", "indice": "us100", "signal_timestamp": ".", "alert_timestamp": "."}
+POST /internal/warm application/json Bearer <rotated> {"action": "daily_stats", "indice": "us100", "signal_timestamp": ".", "alert_timestamp": "."}
+# What the operator was told
+⚠️ WATA TA engine, rule 'Broken': The script does not run: Undeclared identifier "unknown"
+⚠️ WATA TA engine, rule 'One of two': long not sent. More than one rule is live on dax: none of them sends.
+⚠️ WATA TA engine, rule "TradingView's": short not sent. TradingView's signals trade sp500 (trade.config.signal_sources): the engine sends it none.
+⚠️ WATA TA engine: The Pine runner took longer than 5 s: it was stopped, while running 'Endless'.
+❌ WATA TA engine, rule 'Live': long on us100 could not be sent (unavailable).
+⚠️ WATA TA engine, rule 'Broken': The script does not run: Undeclared identifier "unknown"
+⚠️ WATA TA engine, rule 'Live, renamed': short not sent. The Capital.com feed is stale.
+# The signals
+id=1 rule_id=Live rule_name=Live script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:14:20 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=up at 24002.1 action=long indice=us100 mode=live raised_at=21:14:3. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000001
+id=2 rule_id=One of two rule_name=One of two script_id=Digits script_version=1 asset=capital/DE40 side=bid bars=10S bar_time=21:14:20 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=up at 19002.1 action=long indice=dax mode=live raised_at=21:14:3. outcome=refused detail=More than one rule is live on dax: none of them sends
+id=3 rule_id=TradingView's rule_name=TradingView's script_id=Digits script_version=1 asset=capital/US500 side=bid bars=10S bar_time=21:14:20 bar_closed_at=21:14:30 alert_key=alertcondition:Down alert_title=Down alert_message= action=short indice=sp500 mode=live raised_at=21:14:3. outcome=refused detail=TradingView's signals trade sp500 (trade.config.signal_sources): the engine sends it none
+id=4 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:14:13 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:14:3. outcome=shadow
+id=5 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:14:20 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:14:3. outcome=shadow
+id=6 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:14:21 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=24003.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:14:3. outcome=shadow
+id=7 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:14:24 bar_closed_at=21:14:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:14:3. outcome=shadow
+id=8 rule_id=Live rule_name=Live script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:14:30 bar_closed_at=21:14:40 alert_key=alertcondition:Down alert_title=Down alert_message= action=short indice=us100 mode=live raised_at=21:14:4. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000002 detail=Sent at attempt 3: the web server had not taken it before
+id=9 rule_id=Live rule_name=Live script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:14:40 bar_closed_at=21:14:50 alert_key=alertcondition:Up alert_title=Up alert_message=up at 24001.4 action=long indice=us100 mode=live raised_at=21:14:5. outcome=failed http_status=503 detail=unavailable
+id=10 rule_id=Live rule_name=Live script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:14:40 bar_closed_at=21:14:50 alert_key=alertcondition:Exit alert_title=Exit alert_message= indice=us100 mode=live raised_at=21:14:5. outcome=refused detail=close-position not sent: the same bar raised an entry, which sells the other side first (sent after it, the close would sell the position just opened)
+id=11 rule_id=Live rule_name=Live script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:15:10 bar_closed_at=21:15:20 alert_key=alertcondition:Exit alert_title=Exit alert_message= action=close-position indice=us100 mode=live raised_at=21:15:2. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000003 detail=Sent at attempt 2: the web server had not taken it before
+id=12 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:03 bar_closed_at=21:15:20 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:2. outcome=shadow
+id=13 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:10 bar_closed_at=21:15:20 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:2. outcome=shadow
+id=14 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:13 bar_closed_at=21:15:20 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:2. outcome=shadow
+id=15 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:14 bar_closed_at=21:15:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24003 and NaN action=long indice=us100 mode=shadow raised_at=21:15:3. outcome=shadow
+id=16 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:21 bar_closed_at=21:15:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24003 and NaN action=long indice=us100 mode=shadow raised_at=21:15:3. outcome=shadow
+id=17 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:22 bar_closed_at=21:15:30 alert_key=alertcondition:Up alert_title=Up alert_message=24003.0 beside 24003 and NaN action=long indice=us100 mode=shadow raised_at=21:15:3. outcome=shadow
+id=18 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:15:30 bar_closed_at=21:15:40 alert_key=alertcondition:Down alert_title=Down alert_message= action=short indice=us100 mode=live raised_at=21:15:4. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000004
+id=19 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:33 bar_closed_at=21:15:40 alert_key=alertcondition:Up alert_title=Up alert_message=24000.0 beside 24000 and NaN action=long indice=us100 mode=shadow raised_at=21:15:4. outcome=shadow
+id=20 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:15:40 bar_closed_at=21:15:50 alert_key=alertcondition:Up alert_title=Up alert_message=up at 24001.1 action=long indice=us100 mode=live raised_at=21:15:5. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000005
+id=21 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:34 bar_closed_at=21:15:50 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:5. outcome=shadow
+id=22 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:40 bar_closed_at=21:15:50 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:5. outcome=shadow
+id=23 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:43 bar_closed_at=21:15:50 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24001 and NaN action=long indice=us100 mode=shadow raised_at=21:15:5. outcome=shadow
+id=24 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:15:50 bar_closed_at=21:16:00 alert_key=alertcondition:Down alert_title=Down alert_message= action=short indice=us100 mode=live raised_at=21:16:2. outcome=refused detail=The Capital.com feed is stale
+id=25 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:44 bar_closed_at=21:16:00 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and 19002 action=long indice=us100 mode=shadow raised_at=21:16:2. outcome=shadow
+id=26 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:50 bar_closed_at=21:16:00 alert_key=alertcondition:Up alert_title=Up alert_message=24003.0 beside 24002 and 19002 action=long indice=us100 mode=shadow raised_at=21:16:2. outcome=shadow
+id=27 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:15:53 bar_closed_at=21:16:00 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and 19002 action=long indice=us100 mode=shadow raised_at=21:16:2. outcome=shadow
+id=28 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:16:00 bar_closed_at=21:16:10 alert_key=alertcondition:Up alert_title=Up alert_message=up at 24000.1 action=long indice=us100 mode=live raised_at=21:16:3. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000006
+id=29 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:16:20 bar_closed_at=21:16:30 alert_key=alertcondition:Up alert_title=Up alert_message=up at 24002.4 action=long indice=us100 mode=live raised_at=21:16:3. outcome=sent http_status=200 signal_uuid=00000000-0000-4000-8000-000000000007
+id=30 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:16:20 bar_closed_at=21:16:30 alert_key=alertcondition:Exit alert_title=Exit alert_message= indice=us100 mode=live raised_at=21:16:3. outcome=refused detail=close-position not sent: the same bar raised an entry, which sells the other side first (sent after it, the close would sell the position just opened)
+id=31 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:02 bar_closed_at=21:16:10 alert_key=alertcondition:Up alert_title=Up alert_message=24000.0 beside 24000 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=32 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:03 bar_closed_at=21:16:20 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=33 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:11 bar_closed_at=21:16:20 alert_key=alertcondition:Up alert_title=Up alert_message=24001.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=34 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:12 bar_closed_at=21:16:20 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=35 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:13 bar_closed_at=21:16:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.5 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=36 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:22 bar_closed_at=21:16:30 alert_key=alertcondition:Up alert_title=Up alert_message=24002.0 beside 24002 and NaN action=long indice=us100 mode=shadow raised_at=21:16:3. outcome=shadow
+id=37 rule_id=It reads messages rule_name=It reads messages script_id=Digits script_version=1 asset=capital/US100 side=bid bars=20S bar_time=21:16:00 bar_closed_at=21:16:20 alert_key=alert:alert_0:{"action": "close-position", "indice": "us100"} alert_message={"action": "close-position", "indice": "us100"} action=close-position indice=us100 confidence=1.25 mode=shadow raised_at=21:16:3. outcome=shadow
+id=38 rule_id=Live rule_name=Live, renamed script_id=Digits script_version=1 asset=capital/US100 side=bid bars=10S bar_time=21:16:30 bar_closed_at=21:16:40 alert_key=alertcondition:Exit alert_title=Exit alert_message= action=close-position indice=us100 mode=live raised_at=21:17:1. outcome=refused detail=The bar closed . s ago, more than 30 s
+id=39 rule_id=Range bars rule_name=Range bars script_id=Other bars script_version=1 asset=capital/US100 side=bid bars=R10 bar_time=21:16:32 bar_closed_at=21:16:40 alert_key=alertcondition:Up alert_title=Up alert_message=24000.0 beside 24000 and NaN action=long indice=us100 mode=shadow raised_at=21:17:1. outcome=shadow
+# The ticks
+tick_at=21:14:2. rows_read=60 covered_until=21:14:20 rules_on=7 runs=7 loads=7 failed=1 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"first": true}
+tick_at=21:14:3. rows_read=3 covered_until=21:14:30 rules_on=7 runs=5 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 21, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "Live", "compared": 1, "differences": []}]}
+tick_at=21:14:4. rows_read=3 covered_until=21:14:40 rules_on=8 runs=4 loads=1 failed=1 deferred_rules=[] skipped=2 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 22, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "One of two", "compared": 2, "differences": []}]}
+tick_at=21:14:5. rows_read=3 covered_until=21:14:50 rules_on=8 runs=7 loads=3 failed=1 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=2 figures={"checks": [{"bars": 19, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "Two of two", "compared": 2, "differences": []}]}
+tick_at=21:15:0. rows_read=0 covered_until=21:15:00 rules_on=7 runs=0 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=True runner_starts=2 shadow_runner_starts=3 figures={}
+tick_at=21:15:1. rows_read=3 covered_until=21:15:10 rules_on=7 runs=6 loads=6 failed=1 deferred_rules=[] skipped=0 restarted=False runner_starts=2 shadow_runner_starts=3 figures={}
+tick_at=21:15:2. rows_read=3 covered_until=21:15:20 rules_on=7 runs=6 loads=1 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=2 shadow_runner_starts=3 figures={"checks": [{"bars": 2, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "Live", "compared": 1, "differences": []}]}
+tick_at=21:15:3. rows_read=3 covered_until=21:15:30 rules_on=7 runs=5 loads=4 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=3 shadow_runner_starts=3 figures={}
+tick_at=21:15:4. rows_read=3 covered_until=21:15:40 rules_on=7 runs=6 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=3 shadow_runner_starts=3 figures={"checks": [{"bars": 2, "mode": "shadow", "same": true, "detail": null, "runner": "shadow", "outcome": "ok", "rule_id": "It reads messages", "compared": 1, "differences": []}]}
+tick_at=21:15:4. rows_read=12 covered_until=21:15:40 rules_on=7 runs=7 loads=7 failed=1 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"first": true}
+tick_at=21:15:5. rows_read=3 covered_until=21:15:50 rules_on=7 runs=4 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={}
+tick_at=21:16:1. rows_read=0 covered_until=21:15:50 rules_on=7 runs=0 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 5, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "Live", "compared": 1, "differences": []}]}
+tick_at=21:16:2. rows_read=3 covered_until=21:16:00 rules_on=7 runs=6 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 6, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "One of two", "compared": 2, "differences": []}]}
+tick_at=21:16:3. rows_read=9 covered_until=21:16:30 rules_on=7 runs=6 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={}
+tick_at=21:17:1. rows_read=3 covered_until=21:16:40 rules_on=7 runs=6 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 9, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "Two of two", "compared": 5, "differences": []}]}
+tick_at=21:17:2. rows_read=0 covered_until=21:16:40 rules_on=7 runs=0 loads=0 failed=0 deferred_rules=[] skipped=0 restarted=False runner_starts=1 shadow_runner_starts=1 figures={"checks": [{"bars": 10, "mode": "live", "same": true, "detail": null, "runner": "live", "outcome": "ok", "rule_id": "TradingView's", "compared": 6, "differences": []}]}
+# The runs
+rule_id=Live tick_at=21:14:2. mode=live runner=live kind=load bars_given=20 bars_held=20 bar_closed_at=21:14:20 asks=0 alerts=1 signals=0 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:14:2. mode=live runner=live kind=load bars_given=20 bars_held=20 bar_closed_at=21:14:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:14:2. mode=live runner=live kind=load bars_given=17 bars_held=17 bar_closed_at=21:14:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:14:2. mode=live runner=live kind=load bars_given=20 bars_held=20 bar_closed_at=21:14:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:14:2. mode=shadow runner=shadow kind=load bars_given=85 bars_held=85 bar_closed_at=21:14:20 asks=2 alerts=39 signals=0 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:14:2. mode=shadow runner=shadow kind=load bars_given=10 bars_held=10 bar_closed_at=21:14:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Broken tick_at=21:14:2. mode=shadow runner=shadow kind=load bars_given=20 bar_closed_at=21:14:20 asks=0 alerts=0 signals=0 outcome=failed detail=Undeclared identifier "unknown" figures={}
+rule_id=Live tick_at=21:14:3. mode=live runner=live kind=append bars_given=1 bars_held=21 bar_closed_at=21:14:30 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:14:3. mode=live runner=live kind=append bars_given=1 bars_held=21 bar_closed_at=21:14:30 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:14:3. mode=live runner=live kind=append bars_given=1 bars_held=18 bar_closed_at=21:14:30 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:14:3. mode=live runner=live kind=append bars_given=1 bars_held=21 bar_closed_at=21:14:30 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:14:3. mode=shadow runner=shadow kind=append bars_given=6 bars_held=91 bar_closed_at=21:14:30 asks=2 alerts=4 signals=4 outcome=ok figures={}
+rule_id=Live tick_at=21:14:4. mode=live runner=live kind=append bars_given=1 bars_held=22 bar_closed_at=21:14:40 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:14:4. mode=live runner=live kind=append bars_given=1 bars_held=22 bar_closed_at=21:14:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:14:4. mode=live runner=live kind=append bars_given=1 bars_held=22 bar_closed_at=21:14:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Endless tick_at=21:14:4. mode=shadow runner=shadow kind=load bars_given=22 bar_closed_at=21:14:40 asks=0 alerts=0 signals=0 outcome=ended detail=The Pine runner took longer than 5 s: it was stopped figures={}
+rule_id=Live tick_at=21:14:5. mode=live runner=live kind=append bars_given=1 bars_held=23 bar_closed_at=21:14:50 asks=0 alerts=2 signals=2 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:14:5. mode=live runner=live kind=append bars_given=1 bars_held=23 bar_closed_at=21:14:50 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:14:5. mode=live runner=live kind=append bars_given=1 bars_held=19 bar_closed_at=21:14:50 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:14:5. mode=live runner=live kind=append bars_given=1 bars_held=23 bar_closed_at=21:14:50 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:14:5. mode=shadow runner=shadow kind=load bars_given=100 bars_held=100 bar_closed_at=21:14:50 asks=2 alerts=47 signals=0 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:14:5. mode=shadow runner=shadow kind=load bars_given=11 bars_held=11 bar_closed_at=21:14:40 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=Broken tick_at=21:14:5. mode=shadow runner=shadow kind=load bars_given=23 bar_closed_at=21:14:50 asks=0 alerts=0 signals=0 outcome=failed detail=Undeclared identifier "unknown" figures={}
+rule_id=Live tick_at=21:15:1. mode=live runner=live kind=load bars_given=1 bars_held=1 bar_closed_at=21:15:10 asks=0 alerts=1 signals=0 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:15:1. mode=live runner=live kind=load bars_given=1 bars_held=1 bar_closed_at=21:15:10 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:15:1. mode=live runner=live kind=load bars_given=1 bars_held=1 bar_closed_at=21:15:10 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:15:1. mode=live runner=live kind=load bars_given=1 bars_held=1 bar_closed_at=21:15:10 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:15:1. mode=shadow runner=shadow kind=load bars_given=3 bars_held=3 bar_closed_at=21:15:10 asks=2 alerts=1 signals=0 outcome=ok figures={}
+rule_id=Broken tick_at=21:15:1. mode=shadow runner=shadow kind=load bars_given=1 bar_closed_at=21:15:10 asks=0 alerts=0 signals=0 outcome=failed detail=Undeclared identifier "unknown" figures={}
+rule_id=Live tick_at=21:15:2. mode=live runner=live kind=append bars_given=1 bars_held=2 bar_closed_at=21:15:20 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:15:2. mode=live runner=live kind=append bars_given=1 bars_held=2 bar_closed_at=21:15:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:15:2. mode=live runner=live kind=append bars_given=1 bars_held=2 bar_closed_at=21:15:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:15:2. mode=live runner=live kind=append bars_given=1 bars_held=2 bar_closed_at=21:15:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:15:2. mode=shadow runner=shadow kind=append bars_given=5 bars_held=8 bar_closed_at=21:15:20 asks=2 alerts=3 signals=3 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:15:2. mode=shadow runner=shadow kind=load bars_given=1 bars_held=1 bar_closed_at=21:15:20 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Live tick_at=21:15:3. mode=live runner=live kind=load bars_given=3 bars_held=3 bar_closed_at=21:15:30 asks=0 alerts=2 signals=0 outcome=ok figures={}
+rule_id=One of two tick_at=21:15:3. mode=live runner=live kind=load bars_given=3 bars_held=3 bar_closed_at=21:15:30 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=Two of two tick_at=21:15:3. mode=live runner=live kind=load bars_given=3 bars_held=3 bar_closed_at=21:15:30 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=TradingView's tick_at=21:15:3. mode=live runner=live kind=load bars_given=3 bars_held=3 bar_closed_at=21:15:30 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=Range bars tick_at=21:15:3. mode=shadow runner=shadow kind=append bars_given=4 bars_held=12 bar_closed_at=21:15:30 asks=2 alerts=3 signals=3 outcome=ok figures={}
+rule_id=Live tick_at=21:15:4. mode=live runner=live kind=append bars_given=1 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=1 signals=1 outcome=ok figures={}
+rule_id=One of two tick_at=21:15:4. mode=live runner=live kind=append bars_given=1 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=Two of two tick_at=21:15:4. mode=live runner=live kind=append bars_given=1 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=TradingView's tick_at=21:15:4. mode=live runner=live kind=append bars_given=1 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={}
+rule_id=Range bars tick_at=21:15:4. mode=shadow runner=shadow kind=append bars_given=5 bars_held=17 bar_closed_at=21:15:40 asks=2 alerts=1 signals=1 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:15:4. mode=shadow runner=shadow kind=append bars_given=1 bars_held=2 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Live tick_at=21:15:4. mode=live runner=live kind=load bars_given=4 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=3 signals=0 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:15:4. mode=live runner=live kind=load bars_given=4 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:15:4. mode=live runner=live kind=load bars_given=4 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:15:4. mode=live runner=live kind=load bars_given=4 bars_held=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:15:4. mode=shadow runner=shadow kind=load bars_given=17 bars_held=17 bar_closed_at=21:15:40 asks=2 alerts=8 signals=0 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:15:4. mode=shadow runner=shadow kind=load bars_given=2 bars_held=2 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Broken tick_at=21:15:4. mode=shadow runner=shadow kind=load bars_given=4 bar_closed_at=21:15:40 asks=0 alerts=0 signals=0 outcome=failed detail=Undeclared identifier "unknown" figures={}
+rule_id=Live tick_at=21:15:5. mode=live runner=live kind=append bars_given=1 bars_held=5 bar_closed_at=21:15:50 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:15:5. mode=live runner=live kind=append bars_given=1 bars_held=5 bar_closed_at=21:15:50 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:15:5. mode=live runner=live kind=append bars_given=1 bars_held=5 bar_closed_at=21:15:50 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:15:5. mode=shadow runner=shadow kind=append bars_given=5 bars_held=22 bar_closed_at=21:15:50 asks=2 alerts=3 signals=3 outcome=ok figures={}
+rule_id=Live tick_at=21:16:2. mode=live runner=live kind=append bars_given=1 bars_held=6 bar_closed_at=21:16:00 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:16:2. mode=live runner=live kind=append bars_given=1 bars_held=6 bar_closed_at=21:16:00 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:16:2. mode=live runner=live kind=append bars_given=1 bars_held=5 bar_closed_at=21:16:00 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:16:2. mode=live runner=live kind=append bars_given=1 bars_held=6 bar_closed_at=21:16:00 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:16:2. mode=shadow runner=shadow kind=append bars_given=5 bars_held=27 bar_closed_at=21:16:00 asks=2 alerts=3 signals=3 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:16:2. mode=shadow runner=shadow kind=append bars_given=1 bars_held=3 bar_closed_at=21:16:00 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Live tick_at=21:16:3. mode=live runner=live kind=append bars_given=3 bars_held=9 bar_closed_at=21:16:30 asks=0 alerts=3 signals=3 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:16:3. mode=live runner=live kind=append bars_given=3 bars_held=9 bar_closed_at=21:16:30 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:16:3. mode=live runner=live kind=append bars_given=3 bars_held=8 bar_closed_at=21:16:30 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:16:3. mode=live runner=live kind=append bars_given=3 bars_held=9 bar_closed_at=21:16:30 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:16:3. mode=shadow runner=shadow kind=append bars_given=12 bars_held=39 bar_closed_at=21:16:30 asks=2 alerts=6 signals=6 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:16:3. mode=shadow runner=shadow kind=append bars_given=1 bars_held=4 bar_closed_at=21:16:20 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=Live tick_at=21:17:1. mode=live runner=live kind=append bars_given=1 bars_held=10 bar_closed_at=21:16:40 asks=0 alerts=1 signals=1 outcome=ok figures={"continued": true}
+rule_id=One of two tick_at=21:17:1. mode=live runner=live kind=append bars_given=1 bars_held=10 bar_closed_at=21:16:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Two of two tick_at=21:17:1. mode=live runner=live kind=append bars_given=1 bars_held=9 bar_closed_at=21:16:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=TradingView's tick_at=21:17:1. mode=live runner=live kind=append bars_given=1 bars_held=10 bar_closed_at=21:16:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+rule_id=Range bars tick_at=21:17:1. mode=shadow runner=shadow kind=append bars_given=4 bars_held=43 bar_closed_at=21:16:40 asks=2 alerts=1 signals=1 outcome=ok figures={}
+rule_id=It reads messages tick_at=21:17:1. mode=shadow runner=shadow kind=append bars_given=1 bars_held=5 bar_closed_at=21:16:40 asks=0 alerts=0 signals=0 outcome=ok figures={"continued": true}
+# What it said of itself at 21:14:35
+id=1 updated_at=21:14:3. state=running detail=7 rule(s) on, 1 failing figures={"live": 4, "rules": 8, "runner": {}, "shadow": 3, "failing": 1, "monitoring": {"days": 7, "error": null, "dropped": 0, "waiting": 0}, "covered_until": 1792098870, "runner_starts": 1, "shadow_runner_starts": 1}
+rule_id=Live updated_at=21:14:3. state=running mode=live script_version=1 bars=21 last_bar_time=21:14:20 last_alert_at=21:14:3. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=One of two updated_at=21:14:3. state=running mode=live script_version=1 bars=21 last_bar_time=21:14:20 last_alert_at=21:14:3. figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Two of two updated_at=21:14:3. state=running mode=live script_version=1 bars=18 last_bar_time=21:14:20 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=TradingView's updated_at=21:14:3. state=running mode=live script_version=1 bars=21 last_bar_time=21:14:20 last_alert_at=21:14:3. figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Range bars updated_at=21:14:3. state=running mode=shadow script_version=1 bars=91 last_bar_time=21:14:24 last_alert_at=21:14:3. figures={"whole": "its script reads request.security", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=It reads messages updated_at=21:14:3. state=running mode=shadow script_version=1 bars=10 last_bar_time=21:14:00 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Broken updated_at=21:14:3. state=error detail=The script does not run: Undeclared identifier "unknown" mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Off updated_at=21:14:3. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Spoilt updated_at=21:14:3. state=error detail=The script of 'Spoilt' changed on disk since the rule was saved mode=off figures={}
+# What it said of itself at 21:14:58
+id=1 updated_at=21:14:5. state=running detail=8 rule(s) on, 2 failing figures={"live": 4, "rules": 9, "runner": {}, "shadow": 4, "failing": 2, "monitoring": {"days": 7, "error": null, "dropped": 0, "waiting": 0}, "covered_until": 1792098890, "runner_starts": 1, "shadow_runner_starts": 2}
+rule_id=Live updated_at=21:14:5. state=running mode=live script_version=1 bars=23 last_bar_time=21:14:40 last_alert_at=21:14:5. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=One of two updated_at=21:14:5. state=running mode=live script_version=1 bars=23 last_bar_time=21:14:40 last_alert_at=21:14:3. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Two of two updated_at=21:14:5. state=running mode=live script_version=1 bars=19 last_bar_time=21:14:40 figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=TradingView's updated_at=21:14:5. state=running mode=live script_version=1 bars=23 last_bar_time=21:14:40 last_alert_at=21:14:3. figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Range bars updated_at=21:14:5. state=running mode=shadow script_version=1 bars=100 last_bar_time=21:14:43 figures={"whole": "its runner ended while it held continued runs, until 2026-10-15T21:15:00+00:00", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=It reads messages updated_at=21:14:5. state=running mode=shadow script_version=1 bars=11 last_bar_time=21:14:20 figures={"whole": "its runner ended while it held continued runs, until 2026-10-15T21:15:00+00:00", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Broken updated_at=21:14:5. state=error detail=The script does not run: Undeclared identifier "unknown" mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Off updated_at=21:14:5. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Spoilt updated_at=21:14:5. state=error detail=The script of 'Spoilt' changed on disk since the rule was saved mode=off figures={}
+rule_id=Endless updated_at=21:14:5. state=error detail=The Pine runner took longer than 5 s: it was stopped mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+# What it said of itself at 21:15:24
+id=1 updated_at=21:15:2. state=running detail=7 rule(s) on, 1 failing figures={"live": 4, "rules": 9, "runner": {}, "shadow": 3, "failing": 1, "monitoring": {"days": 7, "error": null, "dropped": 0, "waiting": 0}, "covered_until": 1792098920, "runner_starts": 2, "shadow_runner_starts": 3}
+rule_id=Live updated_at=21:15:2. state=running mode=live script_version=1 bars=2 last_bar_time=21:15:10 last_alert_at=21:15:2. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=One of two updated_at=21:15:2. state=running mode=live script_version=1 bars=2 last_bar_time=21:15:10 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Two of two updated_at=21:15:2. state=running mode=live script_version=1 bars=2 last_bar_time=21:15:10 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=TradingView's updated_at=21:15:2. state=running mode=live script_version=1 bars=2 last_bar_time=21:15:10 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Range bars updated_at=21:15:2. state=running mode=shadow script_version=1 bars=8 last_bar_time=21:15:13 last_alert_at=21:15:2. figures={"whole": "its script reads request.security", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=It reads messages updated_at=21:15:2. state=running mode=shadow script_version=1 bars=1 last_bar_time=21:15:00 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Broken updated_at=21:15:2. state=error detail=The script does not run: Undeclared identifier "unknown" mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Off updated_at=21:15:2. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Spoilt updated_at=21:15:2. state=error detail=The script of 'Spoilt' changed on disk since the rule was saved mode=off figures={}
+rule_id=Endless updated_at=21:15:2. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+# What it said of itself at 21:16:15
+id=1 updated_at=21:16:1. state=stale_feed detail=The Capital.com feed is not recording: nothing is sent figures={"live": 4, "rules": 9, "runner": {}, "shadow": 3, "failing": 1, "monitoring": {"days": 7, "error": null, "dropped": 0, "waiting": 0}, "covered_until": 1792098950, "runner_starts": 1, "shadow_runner_starts": 1}
+rule_id=Live updated_at=21:16:1. state=running mode=live script_version=1 bars=5 last_bar_time=21:15:40 last_alert_at=21:15:5. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=One of two updated_at=21:16:1. state=running mode=live script_version=1 bars=5 last_bar_time=21:15:40 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Two of two updated_at=21:16:1. state=running mode=live script_version=1 bars=4 last_bar_time=21:15:30 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=TradingView's updated_at=21:16:1. state=running mode=live script_version=1 bars=5 last_bar_time=21:15:40 figures={"whole": null, "checks": 0, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Range bars updated_at=21:16:1. state=running mode=shadow script_version=1 bars=22 last_bar_time=21:15:43 last_alert_at=21:15:5. figures={"whole": "its script reads request.security", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=It reads messages updated_at=21:16:1. state=running mode=shadow script_version=1 bars=2 last_bar_time=21:15:20 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Broken updated_at=21:16:1. state=error detail=The script does not run: Undeclared identifier "unknown" mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Off updated_at=21:16:1. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Spoilt updated_at=21:16:1. state=error detail=The script of 'Spoilt' changed on disk since the rule was saved mode=off figures={}
+rule_id=Endless updated_at=21:16:1. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+# What it said of itself at 21:17:25
+id=1 updated_at=21:17:2. state=stale_feed detail=The Capital.com feed is not recording: nothing is sent figures={"live": 4, "rules": 9, "runner": {}, "shadow": 3, "failing": 1, "monitoring": {"days": 7, "error": null, "dropped": 0, "waiting": 0}, "covered_until": 1792099000, "runner_starts": 1, "shadow_runner_starts": 1}
+rule_id=Live updated_at=21:17:2. state=running mode=live script_version=1 bars=10 last_bar_time=21:16:30 last_alert_at=21:17:1. figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=One of two updated_at=21:17:2. state=running mode=live script_version=1 bars=10 last_bar_time=21:16:30 figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Two of two updated_at=21:17:2. state=running mode=live script_version=1 bars=9 last_bar_time=21:16:30 figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=TradingView's updated_at=21:17:2. state=running mode=live script_version=1 bars=10 last_bar_time=21:16:30 figures={"whole": null, "checks": 1, "runner": "live", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Range bars updated_at=21:17:2. state=running mode=shadow script_version=1 bars=43 last_bar_time=21:16:32 last_alert_at=21:17:1. figures={"whole": "its script reads request.security", "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=It reads messages updated_at=21:17:2. state=running mode=shadow script_version=1 bars=5 last_bar_time=21:16:20 last_alert_at=21:16:3. figures={"whole": null, "checks": 0, "runner": "shadow", "continued": true, "whole_for": null, "whole_since": null}
+rule_id=Broken updated_at=21:17:2. state=error detail=The script does not run: Undeclared identifier "unknown" mode=shadow script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "shadow", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Off updated_at=21:17:2. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+rule_id=Spoilt updated_at=21:17:2. state=error detail=The script of 'Spoilt' changed on disk since the rule was saved mode=off figures={}
+rule_id=Endless updated_at=21:17:2. state=off mode=off script_version=1 bars=0 figures={"whole": null, "checks": 0, "runner": "live", "continued": false, "whole_for": null, "whole_since": null}
+# Its log
+INFO root: -------------------------------- Started wata-ta-engine application
+INFO __main__: --- Starting WATA TA Engine v. ---
+INFO src.vault.loader: Credentials of the ta_engine service: telegram.bot from the database, internal.token from the database
+INFO __main__: TA Engine startup complete: rules from <folder>, 0 day(s) of history, restart at 21:15 UTC, measures kept 7 day(s).
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Live (Live) loaded on 20 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule One of two (One of two) loaded on 20 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule Two of two (Two of two) loaded on 17 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule TradingView's (TradingView's) loaded on 20 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Range bars (Range bars) loaded on 85 bars in . ms; each new bar runs it whole: its script reads request.security.
+INFO src.ta_engine.engine: Rule It reads messages (It reads messages) loaded on 10 bars in . ms; its new bars continue its run.
+WARNING src.ta_engine.engine: Rule Broken (Broken): The script does not run: Undeclared identifier "unknown"
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+INFO src.vault.loader: Credentials of the ta_engine service: internal.token from the database
+INFO src.ta_engine.engine: Rule Live sent long on us100 (bar 2026-10-15T21:14:30Z).
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+WARNING src.ta_engine.sender: The web server gave no answer to a signal (RemoteProtocolError: Server disconnected without sending a response.): sent again in 0.25 s.
+WARNING src.ta_engine.sender: The web server gave no answer to a signal (RemoteProtocolError: Server disconnected without sending a response.): sent again in 0.75 s.
+INFO src.ta_engine.engine: Rule Live sent short on us100 (bar 2026-10-15T21:14:40Z), at attempt 3.
+ERROR src.ta_engine.engine: TA engine: The Pine runner took longer than 5 s: it was stopped (rule Endless)
+WARNING src.ta_engine.engine: TA engine: the shadow runner ended while it held continued runs: its rules run whole at each new bar until 2026-10-15T21:15:00+00:00.
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Range bars (Range bars) loaded on 100 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-15T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule It reads messages (It reads messages) loaded on 11 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-15T21:15:00+00:00.
+WARNING src.ta_engine.engine: Rule Broken (Broken): The script does not run: Undeclared identifier "unknown"
+INFO src.ta_engine.engine: TA engine: each rule starts again from its history before now (0 day(s) unless it says).
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Live (Live) loaded on 1 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule One of two (One of two) loaded on 1 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule Two of two (Two of two) loaded on 1 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule TradingView's (TradingView's) loaded on 1 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule Range bars (Range bars) loaded on 3 bars in . ms; each new bar runs it whole: its script reads request.security.
+WARNING src.ta_engine.engine: Rule Broken (Broken): The script does not run: Undeclared identifier "unknown"
+INFO src.vault.loader: Credentials of the ta_engine service: internal.token from the database
+INFO src.ta_engine.engine: Rule Live sent close-position on us100 (bar 2026-10-15T21:15:20Z), at attempt 2.
+INFO src.ta_engine.engine: Rule It reads messages (It reads messages) loaded on 1 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+WARNING src.ta_engine.engine: TA engine: the live runner ended while it held continued runs: its rules run whole at each new bar until 2026-10-16T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule Live (Live, renamed) loaded on 3 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-16T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule One of two (One of two) loaded on 3 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-16T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule Two of two (Two of two) loaded on 3 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-16T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule TradingView's (TradingView's) loaded on 3 bars in . ms; each new bar runs it whole: its runner ended while it held continued runs, until 2026-10-16T21:15:00+00:00.
+INFO src.ta_engine.engine: Rule Live sent short on us100 (bar 2026-10-15T21:15:40Z).
+INFO __main__: --- Shutting down WATA TA Engine ---
+INFO root: -------------------------------- Started wata-ta-engine application
+INFO __main__: --- Starting WATA TA Engine v. ---
+INFO src.vault.loader: Credentials of the ta_engine service: telegram.bot from the database, internal.token from the database
+INFO __main__: TA Engine startup complete: rules from <folder>, 0 day(s) of history, restart at 21:15 UTC, measures kept 7 day(s).
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Live (Live, renamed) loaded on 4 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule One of two (One of two) loaded on 4 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule Two of two (Two of two) loaded on 4 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.engine: Rule TradingView's (TradingView's) loaded on 4 bars in . ms; its new bars continue its run.
+INFO src.ta_engine.runner: Pine runner started: PineTS . on Node ..
+INFO src.ta_engine.engine: Rule Range bars (Range bars) loaded on 17 bars in . ms; each new bar runs it whole: its script reads request.security.
+INFO src.ta_engine.engine: Rule It reads messages (It reads messages) loaded on 2 bars in . ms; its new bars continue its run.
+WARNING src.ta_engine.engine: Rule Broken (Broken): The script does not run: Undeclared identifier "unknown"
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+INFO src.vault.loader: Credentials of the ta_engine service: internal.token from the database
+INFO src.ta_engine.engine: Rule Live sent long on us100 (bar 2026-10-15T21:15:50Z).
+WARNING src.mq_telegram.async_tools: RabbitMQ did not take a Telegram message (AMQPConnectionError): sent to Telegram directly.
+INFO src.ta_engine.engine: Rule Live sent long on us100 (bar 2026-10-15T21:16:10Z).
+INFO src.ta_engine.engine: Rule Live sent long on us100 (bar 2026-10-15T21:16:30Z).
+INFO __main__: --- Shutting down WATA TA Engine ---
