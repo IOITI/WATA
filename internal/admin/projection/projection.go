@@ -369,11 +369,9 @@ func firstDay(now time.Time, zone *time.Location) pytime.Date {
 	return day
 }
 
+// lastDay is the day before the same date some years later: from a 29 February too, a year without one giving 1 March.
 func lastDay(first pytime.Date) pytime.Date {
 	year, month, day := first.Parts()
-	if month == time.February && day == 29 {
-		return pytime.NewDate(year+years, month, 28)
-	}
 	return pytime.NewDate(year+years, month, day).Add(-1)
 }
 

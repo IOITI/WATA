@@ -1,6 +1,7 @@
 package trades
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -76,6 +77,27 @@ func TestHowTradesEndedIsPythons(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestTheBandsArePythons(t *testing.T) {
+	reference.Each(t, "bands", func(c struct {
+		Value      *reference.Float
+		Confidence string
+		Price      *string
+	}) error {
+		value := (*float64)(c.Value)
+		price, known := Price(value)
+		if Confidence(value) != c.Confidence || known != (c.Price != nil) || known && price != *c.Price {
+			return fmt.Errorf("confidence %q, price %q, wanted %+v", Confidence(value), price, c)
+		}
+		if !slices.Contains(Confidences(), c.Confidence) || known && !slices.Contains(Prices(), price) {
+			return fmt.Errorf("%q or %q is in no list", c.Confidence, price)
+		}
+		return nil
+	})
+	if len(Confidences()) != 5 || len(Prices()) != 5 {
+		t.Errorf("%q, %q", Confidences(), Prices())
+	}
 }
 
 func TestTradesAreGroupedAsPythonGroupsThem(t *testing.T) {

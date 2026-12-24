@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -39,6 +40,17 @@ func TestNYSEsRulesArePythons(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestTheLastDayProjected(t *testing.T) {
+	for first, last := range map[pytime.Date]string{
+		pytime.NewDate(2028, time.February, 29): "2030-02-28", pytime.NewDate(2028, time.March, 1): "2030-02-28",
+		pytime.NewDate(2026, time.November, 30): "2028-11-29",
+	} {
+		if got := lastDay(first).String(); got != last {
+			t.Errorf("from %v: %s, want %s", first, got, last)
+		}
+	}
 }
 
 // The rules are held to every row of the calendar: a holiday NYSE adds shows here.

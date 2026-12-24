@@ -85,6 +85,38 @@ func TestARequestIsHeldToItsLimits(t *testing.T) {
 	}
 }
 
+// Once four fifths of a limit are used, the agent is told what it used, once, after the calls it asked for.
+func TestARequestNearItsLimitsIsToldOnce(t *testing.T) {
+	const once = "This request has used "
+	for name, c := range map[string]struct {
+		calls, backtests int // used before its first answer, which calls one tool more
+		dollars          float64
+		said             string
+	}{
+		"under them all":  {calls: 1, backtests: 3, dollars: 0.79},
+		"its calls":       {calls: 3, said: "4 of its 5 tool calls: answer now"},
+		"its backtests":   {backtests: 4, said: "4 of its 5 backtests: answer now"},
+		"its cost":        {dollars: 0.8, said: "$0.80 of its $1.00: answer now"},
+		"all three of it": {calls: 3, backtests: 5, dollars: 0.904, said: "4 of its 5 tool calls and 5 of its 5 backtests and $0.90 of its $1.00: answer now"},
+	} {
+		tools := &scripted{tools: toolDefinitions(9), answers: []*pyjson.Object{pyjson.Obj("text", "done")}}
+		asked := &counted{answers: answers{said: []*pyjson.Object{calls("tool_use", "write_one"), calls("tool_use", "write_one"), calls("end_turn")}}}
+		run := aRun(t, asked, tools, &bytes.Buffer{})
+		run.Settings.ToolCalls, run.Settings.Backtests, run.Settings.Dollars = 5, 5, 1
+		run.Used.ToolCalls, run.Used.Backtests, run.Used.USD = c.calls, c.backtests, c.dollars
+		if outcome, err := run.Do(context.Background()); err != nil || outcome.Status != Done {
+			t.Errorf("%s: %+v, %v", name, outcome, err)
+		}
+		said, times := transcriptOf(t, run), 1
+		if c.said == "" {
+			times = 0
+		}
+		if strings.Count(said, once) != times || !strings.Contains(said, once[:len(once)*times]+c.said) {
+			t.Errorf("%s: told\n%s", name, said)
+		}
+	}
+}
+
 type counted struct {
 	answers
 	times int

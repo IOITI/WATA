@@ -179,9 +179,14 @@ def blocked(draw, count):
 
     for i in range(count):
         rules, now = _rules(draw, draw.choice(("day_trading", "day_trading", "other"))), _moment(draw)
+        if i == count - 1:  # a Sunday closed, no date that cannot be read, and what is held sold a minute before a release
+            rules = [{"rule_type": "market_closed_dates", "rule_config": {"market_closed_dates": ["27/12/2026"]}},
+                     {"rule_type": "macro_news", "rule_config": {"events": ["FOMC"], "flatten_minutes_before": 1}}]
         answer = blocked_days(rules, draw.choice(("Europe/Paris", "UTC")) if i else "Europe/Paris", now)
         answer["closed_dates"]["link"] = answer["news"]["link"] = None  # the catalog's own answers hold them
-        if i % 6:  # the whole list is long: these days say enough of it
+        if i == count - 1:
+            answer["days"] = [day for day in answer["days"] if day["day"] >= "2026-12-01" and (day["weekday"] == 7 or "FOMC" in str(day))]
+        elif i % 6:  # the whole list is long: these days say enough of it
             answer["days"] = [day for j, day in enumerate(answer["days"]) if j % 23 == i % 23]
         yield {"rules": text(rules), "zone": answer["timezone"], "now": now.timestamp(), "answer": text(answer)}
 

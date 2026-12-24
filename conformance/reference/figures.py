@@ -117,6 +117,16 @@ def groups(draw, count):
         yield {"trades": written(trades), "of": of, "order": order, "want": written(stats_by(trades, lambda _: of[next(places)], order, name="price"))}
 
 
+@answers(TRADES, "bands", count=30)
+def bands(draw, count):
+    """What a trade's confidence and its turbo's price are said to be, at each band's edges and between them."""
+    from src.admin.backtests import _confidence_group, _price_group
+
+    edges = (None, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 5.0, 6.0, 7.0, 8.5, 10.0, 12.0, 15.0, 20.0)
+    for value in (*edges, *(round(draw.uniform(0, 18), 2) for _ in range(count - len(edges)))):
+        yield {"value": value, "confidence": _confidence_group(value), "price": _price_group(value)}
+
+
 @answers(TRADES, "holding", count=60)
 def holding(draw, count):
     from src.admin.analysis import HOLDING_LABELS, holding_bucket

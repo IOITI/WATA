@@ -1,0 +1,30 @@
+{"value": null, "confidence": "Not given", "price": null}
+{"value": "0x0.0p+0", "confidence": "Under 0.5", "price": "Under 5"}
+{"value": "0x1.0000000000000p-2", "confidence": "Under 0.5", "price": "Under 5"}
+{"value": "0x1.0000000000000p-1", "confidence": "0.5 to 1", "price": "Under 5"}
+{"value": "0x1.8000000000000p-1", "confidence": "0.5 to 1", "price": "Under 5"}
+{"value": "0x1.0000000000000p+0", "confidence": "1 to 1.5", "price": "Under 5"}
+{"value": "0x1.4000000000000p+0", "confidence": "1 to 1.5", "price": "Under 5"}
+{"value": "0x1.8000000000000p+0", "confidence": "1.5 and above", "price": "Under 5"}
+{"value": "0x1.0000000000000p+1", "confidence": "1.5 and above", "price": "Under 5"}
+{"value": "0x1.4000000000000p+2", "confidence": "1.5 and above", "price": "5 to 7"}
+{"value": "0x1.8000000000000p+2", "confidence": "1.5 and above", "price": "5 to 7"}
+{"value": "0x1.c000000000000p+2", "confidence": "1.5 and above", "price": "7 to 10"}
+{"value": "0x1.1000000000000p+3", "confidence": "1.5 and above", "price": "7 to 10"}
+{"value": "0x1.4000000000000p+3", "confidence": "1.5 and above", "price": "10 to 15"}
+{"value": "0x1.8000000000000p+3", "confidence": "1.5 and above", "price": "10 to 15"}
+{"value": "0x1.e000000000000p+3", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.4000000000000p+4", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.75c28f5c28f5cp+3", "confidence": "1.5 and above", "price": "10 to 15"}
+{"value": "0x1.f99999999999ap+3", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.975c28f5c28f6p+3", "confidence": "1.5 and above", "price": "10 to 15"}
+{"value": "0x1.b333333333333p+2", "confidence": "1.5 and above", "price": "5 to 7"}
+{"value": "0x1.1c7ae147ae148p+3", "confidence": "1.5 and above", "price": "7 to 10"}
+{"value": "0x1.1d47ae147ae14p+4", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.c3d70a3d70a3dp+2", "confidence": "1.5 and above", "price": "7 to 10"}
+{"value": "0x1.91eb851eb851fp+2", "confidence": "1.5 and above", "price": "5 to 7"}
+{"value": "0x1.0e147ae147ae1p+4", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.d23d70a3d70a4p+3", "confidence": "1.5 and above", "price": "10 to 15"}
+{"value": "0x1.f8f5c28f5c28fp+3", "confidence": "1.5 and above", "price": "15 and above"}
+{"value": "0x1.0000000000000p-1", "confidence": "0.5 to 1", "price": "Under 5"}
+{"value": "0x1.27ae147ae147bp+1", "confidence": "1.5 and above", "price": "Under 5"}
