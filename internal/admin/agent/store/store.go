@@ -170,7 +170,7 @@ func (s *Store) UpdateMeta(id string, changes *pyjson.Object) (*pyjson.Object, e
 func (s *Store) IDs() []string {
 	entries, err := os.ReadDir(filepath.Join(s.root, "conversations"))
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // a folder that cannot be read holds none, as Python has it
 	}
 	var ids []string
 	for _, entry := range entries { // sorted by name

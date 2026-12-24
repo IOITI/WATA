@@ -267,7 +267,7 @@ func (u *Uploads) remove(id string) error {
 func (u *Uploads) staged() []string {
 	entries, err := os.ReadDir(u.root)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // a folder that cannot be read holds none, as Python has it
 	}
 	var ids []string
 	for _, entry := range entries {
