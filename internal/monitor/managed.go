@@ -146,7 +146,7 @@ func (m *monitor) save(ctx context.Context) (best []result, failed int) {
 
 func (m *monitor) write(ctx context.Context, all *unsaved, what string, keep func(ctx context.Context, id string, percent float64) error) (written []result, err error) {
 	for _, one := range slices.Clone(*all) {
-		if m.resting() {
+		if m.resting() || ctx.Err() != nil {
 			break
 		}
 		if err := m.ofTables(ctx, func(ctx context.Context) error { return keep(ctx, one.id, one.percent) }); err != nil {

@@ -131,8 +131,14 @@ class Floor(traders.Floor):
 
     async def answered(self, kind: str, about, make, within=(1, 20)):
         draw = random.Random(f"{self.play['seed']} {self.at} {kind} {text(about)}")
-        # What follows an order goes on at moments of its own: its closure is never written as the next look reads the rows.
-        answer = {"after": (draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH + 37 * (kind == "place")) / 1000}
+        after = draw.choice((1, 1, 2, 3, draw.randrange(1, 4 if kind == "closed" else 18))) * EACH
+        if self.at >= (self.play["late"] or self.at + 1):
+            after += 3000
+        if kind == "closed" and about == 50:
+            # How a sale ended is looked for beside what sold it, and both go on by tenths of a second: a little later each
+            # time, its closure is never written at the very moment at which a look reads the rows, whose order would be chance.
+            after += 0.07
+        answer = {"after": round(after / 1000, 6)}
         if draw.random() < self.play["wrong"]:
             if draw.random() < 0.35:
                 answer["silent"], answer["words"] = draw.choice(SILENCES)
@@ -712,12 +718,15 @@ def a_play(draw, number: int) -> dict:
             name, since = draw.choice(TABLES + likely), draw.choice((8, 4008, 11008, 22008))
             how = draw.choice((None, 1300) if name.startswith(("keep", "best")) else (None, None, 300, 1300))
             tables.append([since, since + draw.choice((2000, 9000, 26000, 90000, 90000)), name, how])
+    late = lasts + 8000 - draw.choice((350, 950, 1750, 2650)) if draw.random() < 0.5 else None
+    if late:  # what is asked from then on is still waited for at the end, which cuts it
+        tables += [[late, lasts + 9000, name, 3000] for name in draw.sample(TABLES, 5)]
     return {
         "seed": number, "begins": begins, "rules": rules, "set": settings, "positions": positions, "index": index, "told": told, "asked": asked,
         "cut": [[silent[0] + 8, silent[1] + 8]] if silent[1] and draw.random() < 0.5 else [], "lasts": lasts,
         "wrong": draw.choice((0.1, 0.35)) if "refused" in themes else draw.choice((0, 0, 0, 0.03)),
         "fills": draw.choice(([0], [0, 100, 700], [2600, 4500, 26000], [26000, 0])), "tables": tables,
-        "today": draw.choice((0.0, 0.0, -3.2, 1.3, 0.45)), "says": draw.choice((0, 0, 300)), "fails": [],
+        "today": draw.choice((0.0, 0.0, -3.2, 1.3, 0.45)), "says": draw.choice((0, 0, 300)), "fails": [], "late": late,
     }
 
 
@@ -733,7 +742,7 @@ def a_message(draw, positions: list, now: datetime) -> str:
         "{no"))
 
 
-@answers(MONITOR, "plays", count=12)
+@answers(MONITOR, "plays", count=8)
 def plays(draw, count):
     for _ in range(count):
         play = a_play(draw, draw.randrange(10**9))

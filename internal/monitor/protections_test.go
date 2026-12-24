@@ -306,6 +306,37 @@ func TestTheTriesOfASaleAreSpacedWhateverIsSeenMeanwhile(t *testing.T) {
 	})
 }
 
+func TestASaleThatFailsForLongIsTriedSoonerOnceThePriceMoves(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) { // from a price that may be older than the purchase, on which nothing else is decided
+		d.positions[0].In("one").In("PositionBase").Set("ExecutionTimeOpen", "2026-11-18T14:09:55.000000Z")
+		d.refuses, d.takes["place"] = 1000, 10*time.Millisecond
+		d.told(t.Context())
+		d.m.operation(t.Context(), d.closes("5001"))
+		tried := func(seconds int) int {
+			before := len(d.ordered())
+			for n := range seconds {
+				time.Sleep(time.Second)
+				d.told(t.Context())
+				d.locked(func() { d.m.flatten(t.Context()) })
+				if len(d.ordered()) > before {
+					return n + 1
+				}
+			}
+			return 0
+		}
+		for time.Since(d.Begun) < 11*time.Minute {
+			tried(100)
+		}
+		if after := tried(100); after < 55 {
+			t.Errorf("after eleven minutes it is tried again after %d s", after)
+		}
+		d.bid("5001", 5.01)
+		if after := tried(100); after == 0 || after > 16 {
+			t.Errorf("once its price moved, it is tried again after %d s", after)
+		}
+	})
+}
+
 func TestAnExitIsDecidedOnce(t *testing.T) {
 	led(t, 1, `[[0, 1000, "best", 300]]`, func(t *testing.T, d *desk) {
 		d.fills, d.unlisted = time.Minute, true
@@ -480,6 +511,72 @@ func TestAStopWaitsForASaleThatIsStillLookedAt(t *testing.T) {
 }
 
 // Python's periodic reconciliation ends for good there.
+// A task of Python's is ended where it waits. What followed here would be decided without what was waited for: a loss
+// noted of a sale that never leaves, a sale of WATA's said to be somebody else's.
+func TestNothingFollowsAWaitThatTheStopCuts(t *testing.T) {
+	const long = 3 * time.Second
+	sold := func(ctx context.Context, d *desk) { // both by somebody else, at a loss
+		d.told(ctx)
+		for _, id := range []string{"5001", "5002"} {
+			d.bid(id, 4)
+			d.leaves(id)
+		}
+	}
+	look := func(ctx context.Context, d *desk) { d.told(ctx) }
+	ask := func(ctx context.Context, d *desk) { d.m.operation(ctx, d.closes("5001")) }
+	settled := func(ctx context.Context, d *desk) { d.locked(func() { d.m.closeSold(ctx, ids{}) }) }
+	for name, is := range map[string]struct {
+		tables string
+		set    func(ctx context.Context, d *desk)
+		waits  func(ctx context.Context, d *desk)
+	}{
+		"the best result is read": {`[[0, 90000, "best", 60000]]`, func(_ context.Context, d *desk) { d.bid("5001", 4); d.bid("5002", 4) }, look},
+		"it is written":           {`[[0, 90000, "keep best", 60000]]`, func(_ context.Context, d *desk) { d.bid("5001", 5.5); d.bid("5002", 4.9) }, look},
+		"the order is sent":       {`[]`, func(_ context.Context, d *desk) { d.takes["place"] = long }, ask},
+		"the orders are read":     {`[]`, func(_ context.Context, d *desk) { d.takes["orders"] = long }, ask},
+		"the reasons are read":    {`[[0, 90000, "reasons", 60000]]`, sold, settled},
+		"the loss is noted":       {`[[0, 90000, "loss", 60000]]`, sold, settled},
+		"the purchase of a lost one is looked for": {`[[0, 90000, "purchases", 60000]]`, func(ctx context.Context, d *desk) {
+			d.positions[1].Set("row", []any{nil, nil, false})
+			d.told(ctx)
+			d.locked(func() { d.m.reconcile(ctx) })
+			time.Sleep(time.Minute)
+		}, func(ctx context.Context, d *desk) { d.locked(func() { d.m.reconcile(ctx) }) }},
+		"the operator is told": {`[[0, 90000, "closure", null]]`, func(ctx context.Context, d *desk) {
+			sold(ctx, d)
+			say := d.m.say
+			d.m.say = func(ctx context.Context, text string) error {
+				if strings.HasPrefix(text, "CRITICAL") && !pause(ctx, long) {
+					return ctx.Err()
+				}
+				return say(ctx, text)
+			}
+		}, settled},
+	} {
+		led(t, 2, is.tables, func(t *testing.T, d *desk) {
+			is.set(t.Context(), d)
+			seen := func() (all []string) {
+				for _, kind := range []string{"log", "said", "loss", "closure", "best", "worst"} {
+					all = append(all, d.Told(kind)...)
+				}
+				return append(all, d.ordered()...)
+			}
+			working, end := context.WithCancel(t.Context())
+			defer end()
+			var over sync.WaitGroup
+			over.Go(func() { is.waits(working, d) })
+			time.Sleep(500 * time.Millisecond)
+			before := seen()
+			end()
+			over.Wait()
+			time.Sleep(10 * time.Second)
+			if after := seen(); !slices.Equal(after, before) {
+				t.Errorf("cut while %s, it goes on: from\n%s\nto\n%s", name, strings.Join(before, "\n"), strings.Join(after, "\n"))
+			}
+		})
+	}
+}
+
 func TestAMessageThatCannotBeSentEndsNothing(t *testing.T) {
 	led(t, 1, `[[0, 1000, "closure", null]]`, func(t *testing.T, d *desk) {
 		var lost atomic.Bool
