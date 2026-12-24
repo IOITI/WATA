@@ -165,3 +165,57 @@ func TestTheTableIsMadeBeforeItIsFirstRead(t *testing.T) {
 		t.Error("read")
 	}
 }
+
+// A token opens with its own secret alone, until the second it ends, and is never shown by its digest.
+func TestATokenOpensByItsSecretUntilItEnds(t *testing.T) {
+	rows := &kept{}
+	store := New(rows, "", slog.New(slog.DiscardHandler))
+	if len(store.Entries()) != 0 {
+		t.Error("entries before any was made")
+	}
+	token, made, err := store.Create(t.Context(), "claude-mac", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row := rows.tokens[0]; row.Digest != digest(token) || row.EndsAt.Sub(row.CreatedAt) != 24*time.Hour {
+		t.Errorf("kept %+v", row)
+	}
+	if _, ok := store.Verify(t.Context(), "wata_mcp_"+rows.tokens[0].ID+"_"+strings.Repeat("A", 43)); ok {
+		t.Error("the right id with another secret opens")
+	}
+	for _, shapeless := range []string{"", "wata_mcp_", "Bearer x", "wata_mcp_0123abcd_short", token + "A"} {
+		if _, ok := store.Verify(t.Context(), shapeless); ok {
+			t.Errorf("%q opens", shapeless)
+		}
+	}
+	entry := store.Entries()[0]
+	if entry.Has("sha256") || made.Has("sha256") || entry.Get("last_used_at") != nil || entry.Get("state") != Active {
+		t.Errorf("listed %v", entry)
+	}
+	rows.tokens[0].EndsAt = time.Now().Add(-time.Second)
+	store.Refresh(t.Context())
+	if _, ok := store.Verify(t.Context(), token); ok {
+		t.Error("an ended token opens")
+	}
+	if got := store.Entries()[0].Get("state"); got != Expired {
+		t.Error(got)
+	}
+	// An ended token's name may be used again.
+	if _, _, err := store.Create(t.Context(), "claude-mac", 1); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestANameIsLowercaseLettersDigitsAndDashes(t *testing.T) {
+	store := New(&kept{}, "", slog.New(slog.DiscardHandler))
+	for _, name := range []string{"", "Claude", "claude mac", "-claude", strings.Repeat("a", 41), "claude_mac"} {
+		if _, _, err := store.Create(t.Context(), name, 1); err == nil || !strings.Contains(err.Error(), "lowercase") {
+			t.Errorf("%q: %v", name, err)
+		}
+	}
+	for _, days := range []int{0, 366, -1} {
+		if _, _, err := store.Create(t.Context(), "claude", days); err == nil {
+			t.Error("lasts", days)
+		}
+	}
+}
