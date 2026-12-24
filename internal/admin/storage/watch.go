@@ -429,6 +429,9 @@ func (w *Watch) Tick(ctx context.Context) error {
 			mark = "🛑"
 		}
 		if err := w.Notify(ctx, fmt.Sprintf("%s WATA: %s%s", mark, judged.Said(), again)); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err() // cut by the stop: the level is not kept as said, and is said at the next start
+			}
 			w.Log.Warn(fmt.Sprintf("The disk's level could not be said on Telegram: %s", err))
 		}
 	}
