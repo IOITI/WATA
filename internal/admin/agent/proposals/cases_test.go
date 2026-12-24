@@ -90,3 +90,41 @@ func TestAnActionIsAppliedFreshAndOnce(t *testing.T) {
 		t.Error("applied twice")
 	}
 }
+
+// Only a script of Claude's becomes a version or a script of the operator's, and never a library.
+func TestWhatOfAScriptMayBecomeTheOperators(t *testing.T) {
+	scripts := pine.NewScripts(t.TempDir())
+	made := func(name, source, by string) string {
+		script, err := scripts.Create(pine.Draft{Name: name, Source: source, MadeBy: by})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return script.ID
+	}
+	mine := made("Mine", "//@version=6\nindicator(\"Mine\")\nplot(close)\n", "")
+	other := made("Other", "//@version=6\nindicator(\"Other\")\nplot(open)\n", "")
+	library := made("Helpers", "//@version=6\nlibrary(\"Helpers\")\nexport f(float x) =>\n    x\n", "claude")
+	p := &Proposals{Store: &memory{}, Scripts: scripts, Now: time.Now}
+	asked := func(more ...any) *pyjson.Object {
+		return pyjson.Obj(append(more, "from_version", 1, "name", "New", "title", "Now", "rationale", "Read.")...)
+	}
+
+	for _, one := range []struct {
+		said string
+		make func() (*pyjson.Object, error)
+	}{
+		{"saved with pine_save", func() (*pyjson.Object, error) {
+			return p.ForScript(conversation, 1, asked("script_id", mine, "from_script_id", other))
+		}},
+		{"saved with pine_save", func() (*pyjson.Object, error) {
+			return p.ForNewScript(conversation, 1, asked("from_script_id", mine))
+		}},
+		{"A library is", func() (*pyjson.Object, error) {
+			return p.ForNewScript(conversation, 1, asked("from_script_id", library))
+		}},
+	} {
+		if _, err := one.make(); err == nil || !strings.Contains(err.Error(), one.said) {
+			t.Errorf("%v, not %q", err, one.said)
+		}
+	}
+}
