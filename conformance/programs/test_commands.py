@@ -13,10 +13,13 @@ import base64
 import json
 import os
 import re
+import select
 import shutil
 import stat
 import subprocess
 import sys
+import termios
+import time
 import uuid
 
 import pytest
@@ -379,3 +382,44 @@ def test_mcp_tokens(server, watactl):
         return [*steps, rows]
 
     both(server, watactl, scenario, changes={"logging.persistant.log_path": f"{server.folder}/var/log"})
+
+
+def on_a_terminal(server: Server, language: str, watactl: str, keys: list[bytes]) -> tuple:
+    """The password asked on a terminal of its own, each of ``keys`` typed once it is asked for: the exit code, what the
+    terminal showed, and whether what is typed is shown again afterwards."""
+    main, other = os.openpty()
+    process = subprocess.Popen(command(language, watactl, ["admin", "--set-password"]), cwd=ROOT, env=server.environment("admin"),
+                               stdin=other, stdout=other, stderr=other, preexec_fn=lambda: os.login_tty(0), close_fds=True)
+    shown, asked = b"", 0
+
+    def read(until: float) -> bytes:
+        return os.read(main, 4096) if select.select([main], [], [], until)[0] else b""
+
+    try:
+        ends = time.monotonic() + 30
+        while time.monotonic() < ends and process.poll() is None:
+            shown += read(0.05)
+            # Asked, and the echo off: what is typed before is thrown away.
+            if asked < len(keys) and shown.count(b"will not be shown") + shown.count(b"Repeat the password") > asked \
+                    and not termios.tcgetattr(main)[3] & termios.ECHO:
+                os.write(main, keys[asked])
+                asked += 1
+        process.wait(timeout=10)
+        while chunk := read(0.2):
+            shown += chunk
+        echoes = bool(termios.tcgetattr(main)[3] & termios.ECHO)
+    finally:
+        process.kill()
+        os.close(main)
+        os.close(other)
+    return process.returncode, said(shown.decode().replace("\r\n", "\n")), echoes
+
+
+@pytest.mark.parametrize("keys", [[b"one made-up password\n", b"one made-up password\n"], [b"one made-up password\n", b"\x03"], [b"\x04"]])
+def test_password_typed_on_a_terminal(server, watactl, keys):
+    def scenario(language):
+        ran = on_a_terminal(server, language, watactl, keys)
+        assert "made-up password" not in ran[1] and ran[2], ran
+        return [ran, sorted(server.files())]
+
+    both(server, watactl, scenario)
