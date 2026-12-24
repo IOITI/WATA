@@ -352,6 +352,64 @@ def test_what_other_pages_read_of_the_runs(bench, really):
     assert after[0] == after[1] and not after[0][1], after
 
 
+def test_what_claude_reads_of_the_runs(bench, told, really):
+    """Claude's tools on finished runs, on a sweep, and on runs that did not finish: the parts, the pages of rows, what is refused."""
+    for more in ({}, {"limit": 3, "offset": 2}, {"made_by": "claude"}, {"made_by": "operator", "limit": 2}, {"limit": 0}):
+        call(bench, "backtest_list", more)
+    call(bench, "backtest_options", {})
+    parts = ("summary", "edge", "breakdowns", "baseline", "sweep", "reconciliation", "model_check", "settings", "r_series",
+             "autopsy", "decomposition", "everything")
+    names = ["<signals>", "<swept>", "<with caps>", "<made up>",
+             *(told[name] for name in ("capped", "failed", "killed", "cancelled", "journal", "sweep"))]
+    for run in names:
+        for part in parts:
+            # Its tail is drawn from the run's id, which each side gave its own run.
+            if part == "decomposition" and run.startswith("<"):
+                continue
+            call(bench, "backtest_result", {"run_id": run, "part": part})
+    for group in ("direction", "nothing"):
+        call(bench, "backtest_result", {"run_id": "<signals>", "part": "breakdowns", "group": group})
+    for more in ({"order": "best"}, {"order": "worst", "limit": 3}, {"order": "luck"}, {"candidates": True, "limit": 2}, {"format": "csv"},
+                 {"format": "csv", "candidates": True}, {"format": "xml"}, {"direction": "long", "day": WEEK.isoformat()},
+                 {"exit_group": "Stop-loss"}, {"offset": 1000}, {"offset": 1000, "format": "csv"}):
+        call(bench, "backtest_trades", {"run_id": "<signals>", **more})
+    for more in ({}, {"format": "csv"}, {"day": WEEK.isoformat()}, {"limit": 1, "offset": 1}):
+        call(bench, "backtest_days", {"run_id": "<signals>", **more})
+    for more in ({}, {"format": "csv"}, {"day": WEEK.isoformat()}, {"fate": "refused"}, {"fate": "luck"}, {"limit": 2, "offset": 1}):
+        call(bench, "backtest_signals", {"run_id": "<signals>", **more})
+    call(bench, "backtest_trades", {"run_id": "<swept>"})
+    call(bench, "backtest_compare", {"run_ids": ["<signals>", "<with caps>", told["journal"]]})
+    call(bench, "backtest_compare", {"run_ids": ["<signals>", "<swept>"]})
+    call(bench, "backtest_compare", {"run_ids": ["<signals>", NONE[0]]})
+    for more in ({"day": WEEK.isoformat()}, {"day": WEEK.isoformat(), "bars": "R60", "inputs": {"in_0": 7}, "rows": 20},
+                 {"day": LAST.isoformat(), "asset": "capital/US100", "side": "ask", "picture": False}):
+        call(bench, "chart_view", {"run_id": "<signals>", **more})
+        if runs.runs_scripts():
+            call(bench, "chart_view", {"run_id": "<scripted>", **more})
+
+
+    call(bench, "rule_list", {})
+    for owner in ({}, {"owner": "live"}, {"owner": RULE}, {"owner": "nothing"}):
+        call(bench, "edge_watch", owner)
+    for more in ({}, {"part": "calibration"}, {"part": "day", "day": WEEK.isoformat()}, {"part": "day"}, {"part": "nothing"}):
+        call(bench, "rule_live_check", {"rule_id": RULE, **more})
+    for more in ({}, {"tolerance_seconds": 3600}):
+        call(bench, "rule_compare", {"rule_id": RULE, "day": WEEK.isoformat(), **more})
+
+
+def test_what_claude_reads_of_what_was_recorded(bench):
+    """The data tools over days that have trades, orders and refusals."""
+    since = {"start_day": PERIOD["from"], "end_day": PERIOD["to"]}
+    for tool, more in (("data_trades", {}), ("data_trades", {"format": "csv"}), ("data_trades", {"format": "xml"}),
+                       ("data_trades", {"limit": 2, "offset": 1}), ("data_orders", {}), ("data_execution", {}),
+                       ("data_execution", {"part": "ledger"}), ("data_execution", {"part": "trades", "limit": 3}),
+                       ("data_signals", {}), ("data_signals", {"kind": "engine", "rule_id": RULE}), ("data_signals", {"kind": "nothing"})):
+        call(bench, tool, {**since, **more})
+    orders = call(bench, "data_trades", since)
+    for row in (orders.get("items") or [])[:3] if isinstance(orders, dict) else []:
+        call(bench, "data_position", {"position_id": str(row["position_id"])})
+
+
 def test_what_is_made_again(bench, told, really):
     """A run made with older code, whose days nobody recorded: made again, and folded under the new one."""
     names = ("fixed", "raised") if runs.runs_scripts() else ("raised",)

@@ -3,6 +3,7 @@ package loop
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -196,6 +197,66 @@ func TestACallThatFailedKeepsNoPicture(t *testing.T) {
 	}
 }
 
+// asked keeps what the API was asked, to read what each call sent.
+type asked struct {
+	answers
+	sent []string
+}
+
+func (a *asked) Stream(ctx context.Context, params *pyjson.Object, told func(*pyjson.Object)) (*pyjson.Object, error) {
+	a.sent = append(a.sent, string(pyjson.MustMarshal(params, pyjson.Style{Compact: true, Unicode: true})))
+	return a.answers.Stream(ctx, params, told)
+}
+
+// A tool's picture is kept with the conversation, listed for its page, and sent the model again as bytes inside the
+// call's result; the transcript holds only its reference.
+func TestAToolsPictureIsKeptAndSentTheModelInItsResult(t *testing.T) {
+	tools := &scripted{tools: toolDefinitions(9), answers: []*pyjson.Object{
+		pyjson.Obj("text", "rows", "picture", "png", "picture_title", "Cross · 14 Oct")}}
+	api := &asked{answers: answers{said: []*pyjson.Object{calls("tool_use", "write_one"), calls("end_turn")}}}
+	run := aRun(t, api, tools, &bytes.Buffer{})
+	run.Request = 1
+	if outcome, err := run.Do(context.Background()); err != nil || outcome.Status != Done {
+		t.Fatal(outcome, err)
+	}
+	meta, err := run.Store.Meta(conversation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pictures := meta.Objects("pictures")
+	if len(pictures) != 1 {
+		t.Fatal(meta.Get("pictures"))
+	}
+	kept, id := pictures[0], pictures[0].Text("id")
+	for key, want := range map[string]any{"type": "image", "media_type": "image/png", "tool": "write_one",
+		"title": "Cross · 14 Oct", "size": int64(3), "request": int64(1)} {
+		if got := kept.Get(key); fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Error(key, got)
+		}
+	}
+	if data, there, err := run.Store.ReadAttachment(conversation, id); err != nil || !there || string(data) != "png" {
+		t.Error("not kept", there, err)
+	}
+	image := `{"type":"image","source":{"type":"base64","media_type":"image/png","data":"cG5n"}}`
+	if len(api.sent) != 2 || !strings.Contains(api.sent[1], `"text":"rows"},`+image) {
+		t.Error("not sent in the result", api.sent)
+	}
+	if said := transcriptOf(t, run); strings.Contains(said, "cG5n") || !strings.Contains(said, id) {
+		t.Error("the transcript holds the reference alone", said)
+	}
+	events, err := run.Store.Read(conversation, store.Activity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen []string
+	for _, event := range events {
+		seen = append(seen, event.Text("event"))
+	}
+	if got := strings.Join(seen, " "); got != "started tool picture tool_done answer ended" {
+		t.Error(got)
+	}
+}
+
 // A page that stopped reading holds nobody up, and is told to read the conversation again.
 func TestAPageThatStoppedReadingIsToldToReadAgain(t *testing.T) {
 	var hub Hub
@@ -206,5 +267,32 @@ func TestAPageThatStoppedReadingIsToldToReadAgain(t *testing.T) {
 	}
 	if len(events) != 1 || (<-events).Get("type") != "changed" {
 		t.Fatal(len(events))
+	}
+}
+
+// A page that opens a conversation while its answer is written is given what was written so far, block by block in the
+// order they came, and the call being written; nothing once the answer ended.
+func TestWhatIsWrittenSoFarIsReadWhileTheAnswerComes(t *testing.T) {
+	var p Pending
+	if p.Snapshot() != nil {
+		t.Error("something before an answer")
+	}
+	p.begin(2)
+	p.add("note", "n1", "Looking", 7)
+	p.add("text", "b2", "It ", 3)
+	p.add("text", "b1", "Then.", 5)
+	if at := p.add("text", "b2", "holds é", 7); at != 3 {
+		t.Error("at", at)
+	}
+	p.call("pine_run")
+	p.wrote(4)
+	p.wrote(2)
+	const want = `{"request":2,"text":{"b2":"It holds é","b1":"Then."},"note":{"n1":"Looking"},"writing":{"tool":"pine_run","chars":6}}`
+	if got := string(pyjson.MustMarshal(p.Snapshot(), pyjson.Style{Compact: true, Unicode: true})); got != want {
+		t.Error(got)
+	}
+	p.clear()
+	if p.Snapshot() != nil {
+		t.Error("kept once ended")
 	}
 }
