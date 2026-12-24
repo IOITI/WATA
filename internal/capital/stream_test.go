@@ -462,3 +462,26 @@ func TestWhyTheStreamIsNotOpened(t *testing.T) {
 		}
 	}
 }
+
+// A stream that says nothing while every market is closed is kept: its silence is the normal state then.
+func TestASilentStreamIsKeptWhileTheMarketsAreClosed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, logger := newBook()
+		capitalCom := &otherEnd{
+			begun:       time.Now(),
+			logins:      []loggingIn{{Status: 200, Headers: map[string]string{"CST": "cst-1", "X-SECURITY-TOKEN": "token-1"}, Answer: "{}"}},
+			connections: []taking{{Opens: "yes", Answers: true}},
+		}
+		stream := NewStream(reaching(roundTrip(capitalCom.logsIn), logger), []string{"US100"}, func(Quote) {}, func() bool { return false })
+		stream.http.Transport = roundTrip(capitalCom.opens)
+		ctx, stop := context.WithCancel(t.Context())
+		over := make(chan struct{})
+		go func() { stream.Run(ctx); close(over) }()
+		time.Sleep(3 * longestSilence)
+		if status := stream.Status(); status.Since.IsZero() || status.Connections != 1 || status.LastBreak != "" {
+			t.Errorf("the stream: %+v", status)
+		}
+		stop()
+		<-over
+	})
+}

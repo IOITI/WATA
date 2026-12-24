@@ -587,3 +587,39 @@ func TestASessionPrintsNothingOfItsTokens(t *testing.T) {
 		}
 	}
 }
+
+// Once a login is accepted, the waits after a refusal start again from the first.
+func TestAnAcceptedLoginStartsTheWaitsAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		refused := true
+		_, logger := newBook()
+		client := reaching(roundTrip(func(r *http.Request) (*http.Response, error) {
+			answer := &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}")), Request: r}
+			if refused {
+				answer.StatusCode = 401
+			} else {
+				answer.Header.Set("CST", "cst-1")
+				answer.Header.Set("X-SECURITY-TOKEN", "token-1")
+			}
+			return answer, nil
+		}), logger)
+		refusedThen := func(want time.Duration) {
+			t.Helper()
+			time.Sleep(client.retryIn() + time.Second)
+			if _, err := client.Session(t.Context()); !errors.Is(err, ErrLoginRefused) || client.retryIn() != want {
+				t.Errorf("%v: next try in %v, want %v", err, client.retryIn(), want)
+			}
+		}
+		refusedThen(time.Minute)
+		refusedThen(2 * time.Minute)
+		refused = false
+		time.Sleep(client.retryIn())
+		session, err := client.Session(t.Context())
+		if err != nil || client.retryIn() != 0 || client.Refusal() != "" {
+			t.Fatalf("accepted: %v, %v, %q", err, client.retryIn(), client.Refusal())
+		}
+		client.forget(session)
+		refused = true
+		refusedThen(time.Minute)
+	})
+}
