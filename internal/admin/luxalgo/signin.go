@@ -240,7 +240,7 @@ func (s *SignIn) Begin(ctx context.Context, origin string) (string, error) {
 	s.prune()
 	s.pending[digest(state)] = pendingSignIn{verifier, redirect, client, s.now()}
 	s.mu.Unlock()
-	return standingIn(authorize) + "?" + form("response_type", "code", "client_id", client, "redirect_uri", redirect,
+	return authorize + "?" + form("response_type", "code", "client_id", client, "redirect_uri", redirect,
 		"scope", scopes, "state", state, "code_challenge", challenge(verifier), "code_challenge_method", "S256",
 		"resource", Address, "prompt", "consent"), nil
 }
