@@ -1,0 +1,74 @@
+# A whole server deployed, on a real Docker and a real systemd, when something of a deploy changes, and by hand.
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+    - VERSION
+    - Dockerfile
+    - requirements.txt
+    - '*.sh'
+    - 'deploy/**'
+    - 'cmd/watactl/**'
+    - 'cmd/watadeploy/**'
+    - 'internal/deploy/**'
+    - 'internal/release/**'
+    - 'internal/tools/**'
+    - 'src/release/**'
+    - conformance/whole_deploy.py
+    - .github/workflows/deploy.yml
+  pull_request:
+    paths:
+    - VERSION
+    - Dockerfile
+    - requirements.txt
+    - '*.sh'
+    - 'deploy/**'
+    - 'cmd/watactl/**'
+    - 'cmd/watadeploy/**'
+    - 'internal/deploy/**'
+    - 'internal/release/**'
+    - 'internal/tools/**'
+    - 'src/release/**'
+    - conformance/whole_deploy.py
+    - .github/workflows/deploy.yml
+
+jobs:
+  # A server from nothing, then a next release applied, undone and cleaned up by the server's commands in Go: the package
+  # made and sent as the operator does, on this machine's own Docker and systemd (conformance/whole_deploy.py).
+  whole-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: admin_ui/.nvmrc
+        cache: npm
+        cache-dependency-path: admin_ui/package-lock.json
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    # The Node above, not one of this machine's nvm.
+    - name: Package the release as the operator does
+      run: NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
+
+    - name: Make a next release of it, and one that does not start
+      run: python3 conformance/whole_deploy.py packages "wata_app_v$(cat VERSION).zip" rehearsed
+
+    - name: Install Ansible, as the operator has it
+      run: |
+        python3 -m venv ansible
+        ansible/bin/pip install --quiet ansible-core==2.18.4
+        command -v ufw || sudo apt-get install --yes ufw
+
+    - name: Deploy it, apply the next one, undo it, clean up
+      run: sudo --preserve-env=GITHUB_ACTIONS python3 conformance/whole_deploy.py take-this-machine rehearsed ansible/bin/ansible-playbook

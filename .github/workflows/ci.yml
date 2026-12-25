@@ -1,58 +1,39 @@
-name: Python CI
+name: CI
 
 on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 jobs:
-  build-and-test:
+  # What the image, the compose file, the scripts of a deploy and these workflows say of one another; and the Python, which
+  # goes no further, as it was ported (docs/go-port/README.md). Its own tests, and the answers the Go was held to, are
+  # python.yml's: they run when it changes.
+  files:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # The Python the image is built with (Dockerfile), and the one it was built
-        # with before: kept until 3.14 has run in production, so that going back
-        # to 3.12 stays something that is tested.
-        python-version: ['3.12', '3.14']
 
     steps:
     - uses: actions/checkout@v3
 
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: '3.14'
+
+    - name: Every Python file is as it was ported
+      run: python -m conformance.ledger check
 
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install --only-binary=:all: -r requirements.txt
 
-    - name: requirements.txt is the whole environment
-      run: |
-        pip check
-        pip freeze > installed.txt
-        python tests/requirements_lock.py requirements.txt installed.txt
-
-    - name: Run tests with coverage
-      run: |
-        ./tests.sh
-
-    - name: Upload coverage report
-      uses: actions/upload-artifact@v4
-      with:
-        name: coverage-report-${{ matrix.python-version }}
-        path: htmlcov
+    - name: The files of a deploy agree
+      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_release_manifest.py tests/test_go_port.py
 
   # The image, built as the server builds it.
   image:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.12', '3.14']
 
     steps:
     - uses: actions/checkout@v3
@@ -79,11 +60,10 @@ jobs:
       run: ./go_build.sh
 
     - name: Build the image
-      run: docker build -t wata-base:ci --platform=linux/amd64 --build-arg PYTHON_VERSION=${{ matrix.python-version }} .
+      run: docker build -t wata-base:ci --platform=linux/amd64 .
 
-    - name: It has the Python asked for, and the libraries of requirements.txt and no other
+    - name: It has the libraries of requirements.txt and no other
       run: |
-        docker run --rm wata-base:ci python --version | grep -F "Python ${{ matrix.python-version }}."
         docker run --rm wata-base:ci python -m pip check
         docker run --rm wata-base:ci python -m pip freeze > installed.txt
         python3 tests/requirements_lock.py requirements.txt installed.txt
@@ -318,51 +298,9 @@ jobs:
         docker rm -f backup-db
         docker network rm backup-check
 
-  # A server from nothing, then a next release applied, undone and cleaned up by the server's commands in Go: the package
-  # made and sent as the operator does, on this machine's own Docker and systemd (conformance/whole_deploy.py).
-  whole-deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version-file: admin_ui/.nvmrc
-        cache: npm
-        cache-dependency-path: admin_ui/package-lock.json
-
-    - name: Set up Go
-      uses: actions/setup-go@v7
-      with:
-        go-version-file: go.mod
-
-    # The Node above, not one of this machine's nvm.
-    - name: Package the release as the operator does
-      run: NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
-
-    - name: Make a next release of it, and one that does not start
-      run: python3 conformance/whole_deploy.py packages "wata_app_v$(cat VERSION).zip" rehearsed
-
-    - name: Install Ansible, as the operator has it
-      run: |
-        python3 -m venv ansible
-        ansible/bin/pip install --quiet ansible-core==2.18.4
-        command -v ufw || sudo apt-get install --yes ufw
-
-    - name: Deploy it, apply the next one, undo it, clean up
-      run: sudo --preserve-env=GITHUB_ACTIONS python3 conformance/whole_deploy.py take-this-machine rehearsed ansible/bin/ansible-playbook
-
-  # The Go beside the Python (docs/go-port/README.md), held to what the image's own Python answers: the Dockerfile's
-  # version, on the Debian it starts from, whose C library gives a logarithm its last digit.
+  # The Go, held to the answers that are kept of the Python (internal/reference).
   go:
     runs-on: ubuntu-latest
-    container: python:3.14
-    defaults:
-      run:
-        shell: bash
 
     steps:
     - uses: actions/checkout@v3
@@ -371,46 +309,17 @@ jobs:
       uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
-
-    - name: Install dependencies
-      run: |
-        git config --global --add safe.directory "$PWD"
-        python -m pip install --upgrade pip
-        pip install --only-binary=:all: -r requirements.txt
-
-    # A Python file changed since it was ported fails here until the Go has the change too.
-    - name: Every Python file is accounted for
-      run: python -m conformance.ledger check
-
-    - name: Python still gives the answers the Go is held to
-      run: |
-        python -m conformance.reference write --to answers --jobs 4
-        python -m conformance.reference check --jobs 4
-        python -m conformance.recording check
-
-    # Those only this Python gives (the C library's, the words of 3.14), to commit when they are not kept yet.
-    - name: Keep the answers it gave
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: reference-answers
-        path: answers
 
     - name: Vet
       run: |
         go vet ./...
         go vet -tags conformance ./...
 
-    - name: Test, with the answers kept
+    - name: Test
       run: |
         go test -race ./...
         # What is built for the outside tests alone, and must never reach the world.
         go test -tags conformance -run 'BuiltForTheTests' ./internal/capital ./internal/telegram ./internal/saxo ./internal/history/fetch
-
-    - name: Test, with many more answers
-      run: |
-        python -m conformance.reference write --to more --seed 2027 --scale 10 --jobs 4
-        WATA_REFERENCE="$PWD/more" go test ./internal/...
 
   go-lint:
     runs-on: ubuntu-latest
@@ -431,10 +340,6 @@ jobs:
   # The database and the queue for real, with the libraries that talk to them.
   infrastructure:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.12', '3.14']
 
     services:
       postgres:
@@ -466,17 +371,18 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Set up Python ${{ matrix.python-version }}
+    # The Python's own calls are made beside the Go's, on the same rows (internal/postgres/postgrestest).
+    - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: '3.14'
 
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install --only-binary=:all: -r requirements.txt
 
-    - name: PostgreSQL and RabbitMQ through the services' own code
+    - name: PostgreSQL and RabbitMQ through the Python's code
       env:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
@@ -486,22 +392,19 @@ jobs:
         PYTHONPATH=./:src/ pytest -vv tests/test_infrastructure_live.py
 
     - name: Set up Go
-      if: matrix.python-version == '3.14'
       uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
 
-    # The same on the Go's side.
-    - name: The Go on them
-      if: matrix.python-version == '3.14'
+    - name: And through the Go's
       env:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
         WATA_TEST_REQUIRE_LIVE: '1'
       run: go test -count=1 ./internal/...
 
-  # The two languages looked at from outside (conformance/README.md): each service in Python, then in Go; the console, the
-  # programs it starts and the server's own, both side by side. Each part has a database and a queue of its own.
+  # WATA looked at from outside (conformance/README.md): each service; the console, the programs it starts and the server's
+  # own, beside the Python's. Each part has a database and a queue of its own.
   side-by-side:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -509,8 +412,8 @@ jobs:
       fail-fast: false
       matrix:
         part:
-        - conformance/services --runtime python
-        - conformance/services --runtime go
+        - conformance/services/test_[a-p]*.py --runtime go
+        - conformance/services/test_[q-z]*.py --runtime go
         - conformance/admin
         - conformance/programs conformance/test_agent_core.py
         - conformance/shadow --runtime python

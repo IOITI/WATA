@@ -1,0 +1,185 @@
+# The Python that WATA ran in until December 2026. It goes no further: these run when it changes all the same, or a question
+# that the Go's answers come from, and by hand.
+name: Python
+
+on:
+  workflow_dispatch:
+    inputs:
+      more:
+        description: How many times more questions the Go is asked, for a change that is to change nothing
+        default: '10'
+  push:
+    branches: [ main ]
+    paths:
+    - 'src/**'
+    - 'tests/**'
+    - 'conformance/**'
+    - '!conformance/admin/**'
+    - '!conformance/programs/**'
+    - '!conformance/shadow/**'
+    - '!conformance/README.md'
+    - '!conformance/whole_deploy.py'
+    - requirements.txt
+    - Dockerfile
+    - .github/workflows/python.yml
+  pull_request:
+    paths:
+    - 'src/**'
+    - 'tests/**'
+    - 'conformance/**'
+    - '!conformance/admin/**'
+    - '!conformance/programs/**'
+    - '!conformance/shadow/**'
+    - '!conformance/README.md'
+    - '!conformance/whole_deploy.py'
+    - requirements.txt
+    - Dockerfile
+    - .github/workflows/python.yml
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install --only-binary=:all: -r requirements.txt
+
+    - name: requirements.txt is the whole environment
+      run: |
+        pip check
+        pip freeze > installed.txt
+        python tests/requirements_lock.py requirements.txt installed.txt
+
+    - name: Run tests with coverage
+      run: |
+        ./tests.sh
+
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: htmlcov
+
+  # What the image's own Python answers is still what is kept: the Dockerfile's version, on the Debian it starts from, whose C
+  # library gives a logarithm its last digit.
+  answers:
+    runs-on: ubuntu-latest
+    container: python:3.14
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Install dependencies
+      run: |
+        git config --global --add safe.directory "$PWD"
+        python -m pip install --upgrade pip
+        pip install --only-binary=:all: -r requirements.txt
+
+    - name: Python still gives the answers the Go is held to
+      run: |
+        python -m conformance.reference write --to answers --jobs 4
+        python -m conformance.reference check --jobs 4
+        python -m conformance.recording check
+
+    # Those only this Python gives (the C library's, the words of 3.14), to commit when they are not kept yet.
+    - name: Keep the answers it gave
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: reference-answers
+        path: answers
+
+    # The Go is asked many more: by hand, for a change of it that is to change no answer.
+    - name: The Go gives many more
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        MORE: ${{ inputs.more }}
+      run: |
+        python -m conformance.reference write --to more --seed 2027 --scale "$MORE" --jobs 4
+        WATA_REFERENCE="$PWD/more" go test ./internal/...
+
+  # Each service looked at from outside (conformance/README.md): the tests that the Go passes are still the Python's.
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wata
+          POSTGRES_PASSWORD: wata
+          POSTGRES_DB: wata
+        ports:
+        - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wata"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      rabbitmq:
+        image: rabbitmq:3-management
+        env:
+          RABBITMQ_DEFAULT_USER: wata
+          RABBITMQ_DEFAULT_PASS: wata
+        ports:
+        - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install --only-binary=:all: -r requirements.txt
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: admin_ui/.nvmrc
+        cache: npm
+        cache-dependency-path: admin_ui/package-lock.json
+
+    # What the backtests and the studies run the Pine scripts with, whichever language they are in.
+    - name: Build the Pine runner and the checker
+      working-directory: admin_ui
+      run: npm ci && npm run build:runner && npm run build:checker
+
+    - name: The services in Python
+      env:
+        WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
+        WATA_TEST_RABBITMQ: wata:wata@localhost
+        WATA_TEST_REQUIRE_LIVE: '1'
+      run: PYTHONPATH=./:src/ pytest conformance/services --runtime python

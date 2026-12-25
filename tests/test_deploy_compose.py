@@ -364,31 +364,47 @@ def test_a_release_holds_its_go_programs_built_before_its_image(ci_jobs):
     assert "src.release.check --go-used" in checked
 
 
+def _runs(job) -> str:
+    return "\n".join(step.get("run", "") for step in job["steps"])
+
+
 def test_ci_holds_the_go_to_the_answers_of_the_images_own_python(dockerfile, ci_jobs):
-    job = ci_jobs["go"]
-    runs = "\n".join(step.get("run", "") for step in job["steps"])
-
     # The C library's last digit and the words of a refusal are the image's: the same Python, on the same Debian.
-    assert job["container"] == f"python:{_image_python(dockerfile)}"
-    assert "conformance.ledger check" in runs and "conformance.reference check" in runs and "conformance.recording check" in runs
-    assert "go vet ./..." in runs and "go test -race ./..." in runs and "WATA_REFERENCE=" in runs
+    assert ci_jobs["answers"]["container"] == f"python:{_image_python(dockerfile)}"
+    asked = _runs(ci_jobs["answers"])
+    assert "conformance.reference check" in asked and "conformance.recording check" in asked and "WATA_REFERENCE=" in asked
+    # At every change: the Go gives the answers kept, and the Python is the one that gave them.
+    assert "go vet ./..." in _runs(ci_jobs["go"]) and "go test -race ./..." in _runs(ci_jobs["go"])
+    assert "conformance.ledger check" in _runs(ci_jobs["files"])
 
 
-def test_ci_looks_at_both_languages_from_outside(dockerfile, ci_jobs):
+def test_ci_looks_at_wata_from_outside(ci_jobs):
     job = ci_jobs["side-by-side"]
     parts = job["strategy"]["matrix"]["part"]
     run = next(step for step in job["steps"] if "pytest" in step.get("run", ""))
-    python = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/setup-python@"))
 
-    assert python["with"]["python-version"] == _image_python(dockerfile)
     assert run["run"] == "PYTHONPATH=./:src/ pytest ${{ matrix.part }}" and run["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
-    assert {f"conformance/services --runtime {language}" for language in ("python", "go")} <= set(parts)
-    # A folder of tests that no part names would never run.
-    named = {word for part in parts for word in part.split()}
-    held = {os.path.dirname(path) if os.path.dirname(path) != "conformance" else path
-            for path in glob.glob("conformance/**/test_*.py", recursive=True)}
-    assert held <= named, held - named
-    assert job["services"] == ci_jobs["infrastructure"]["services"]
+    assert job["services"] == ci_jobs["infrastructure"]["services"] == ci_jobs["services"]["services"]
+    # A test that no part names would never run, and one that two name would run twice.
+    ran = [path for part in parts for word in part.split() for name in glob.glob(word)
+           for path in (glob.glob(f"{name}/**/test_*.py", recursive=True) if os.path.isdir(name) else [name])]
+    assert sorted(ran) == sorted(glob.glob("conformance/**/test_*.py", recursive=True))
+    assert all("--runtime go" in part for part in parts if "conformance/services" in part)
+    assert "pytest conformance/services --runtime python" in _runs(ci_jobs["services"])
+
+
+def test_the_checks_that_wait_for_a_change_know_what_they_look_at(workflows):
+    for name in ("python.yml", "deploy.yml"):
+        events = workflows[name][True]  # "on", as YAML 1.1 reads it
+        assert "workflow_dispatch" in events and events["push"]["branches"] == ["main"]
+        paths = events["push"]["paths"]
+        assert paths == events["pull_request"]["paths"] and f".github/workflows/{name}" in paths
+        for path in paths:
+            assert glob.glob(path.removeprefix("!"), recursive=True), f"{name}: {path} names nothing"
+    # What a deploy goes through.
+    deploy = workflows["deploy.yml"][True]["push"]["paths"]
+    for path in ("VERSION", "'*.sh'", "'deploy/**'", "'cmd/watadeploy/**'", "'internal/release/**'"):
+        assert path.strip("'") in deploy, path
 
 
 def test_ci_sees_a_service_stop_at_once_and_cleanly(ci_jobs):
@@ -785,9 +801,20 @@ def dockerfile():
 
 
 @pytest.fixture(scope="module")
-def ci_jobs():
-    with open(".github/workflows/ci.yml") as workflow:
-        return yaml.safe_load(workflow)["jobs"]
+def workflows():
+    found = {}
+    for path in glob.glob(".github/workflows/*.yml"):
+        with open(path) as workflow:
+            found[os.path.basename(path)] = yaml.safe_load(workflow)
+    return found
+
+
+@pytest.fixture(scope="module")
+def ci_jobs(workflows):
+    """Every job, whichever its workflow: ci.yml's at each change, those of the others when what they look at does."""
+    jobs = [job for workflow in workflows.values() for job in workflow["jobs"].items()]
+    assert len(dict(jobs)) == len(jobs), "two jobs have one name"
+    return dict(jobs)
 
 
 def _image_python(dockerfile) -> str:
@@ -839,28 +866,24 @@ def test_the_image_installs_its_libraries_before_it_copies_the_code(dockerfile):
     assert "--only-binary=:all:" in dockerfile[libraries]
 
 
-@pytest.mark.parametrize("job", ["build-and-test", "image", "infrastructure"])
-def test_ci_runs_on_the_python_of_the_image(dockerfile, ci_jobs, job):
-    assert _image_python(dockerfile) in ci_jobs[job]["strategy"]["matrix"]["python-version"]
+def test_ci_runs_on_the_python_of_the_image(dockerfile, ci_jobs):
+    asked = {name: step["with"]["python-version"] for name, job in ci_jobs.items() for step in job["steps"]
+             if step.get("uses", "").startswith("actions/setup-python@")}
+
+    assert {"files", "tests", "services", "infrastructure", "side-by-side"} <= set(asked)
+    assert set(asked.values()) == {_image_python(dockerfile)}, asked
 
 
-def test_ci_builds_the_image_for_each_python_and_as_the_server_does(ci_jobs):
+def test_ci_builds_the_image_as_the_server_does(ci_jobs):
     build = next(step["run"] for step in ci_jobs["image"]["steps"] if step.get("name") == "Build the image")
     on_the_server = open("docker_build.sh").read()
 
-    assert "--build-arg PYTHON_VERSION=${{ matrix.python-version }}" in build
+    assert "--build-arg" not in build
     assert "--platform=linux/amd64" in build and "--platform=linux/amd64" in on_the_server
 
 
-def test_each_python_keeps_its_own_coverage_report(ci_jobs):
-    """Two uploads under one name make the second one fail."""
-    upload = next(step for step in ci_jobs["build-and-test"]["steps"] if "upload-artifact" in step.get("uses", ""))
-
-    assert "${{ matrix.python-version }}" in upload["with"]["name"]
-
-
 def test_ci_checks_that_nothing_is_installed_that_requirements_does_not_name(ci_jobs):
-    for job in ("build-and-test", "image"):
+    for job in ("tests", "image"):
         commands = "\n".join(step.get("run", "") for step in ci_jobs[job]["steps"])
         assert "pip freeze > installed.txt" in commands, job
         assert "tests/requirements_lock.py requirements.txt installed.txt" in commands, job
