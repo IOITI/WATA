@@ -405,7 +405,7 @@ func TestARecorderLivesAsPythons(t *testing.T) {
 	reference.Each(t, "lives", func(l life) (err error) {
 		synctest.Test(t, func(t *testing.T) { err = l.relive(t) })
 		return err
-	})
+	}, reference.Renamed{Was: "python -m src.price_recorder.probe", Is: "wataprices probe"})
 }
 
 // A total that could not be written waits, unless a newer one came meanwhile; an instrument that left and is found again

@@ -1,5 +1,5 @@
 ---
-# A release installed beside the one that runs, then applied container by container (src/release/):
+# A release installed beside the one that runs, then applied container by container (internal/release):
 # nothing stops for the install, and each container is recreated only if the release changes what it runs
 # and its guards allow (no position open and the market closed for the trading path and the recorders,
 # no backtest or agent request for the admin...). What is held back waits for `watadeploy apply`, from the
@@ -10,7 +10,6 @@
 #   ./deploy_app_to_your_server.sh -e services=admin1   install, then apply these containers alone
 #   ./deploy_app_to_your_server.sh -e force=true        whatever holds them back (said in the history)
 #   ./deploy_app_to_your_server.sh -e full=true         every container stopped and started again
-#   ./deploy_app_to_your_server.sh -e tools=python      in Python (or tools=go), whatever the server's commands are in
 - name: Deploy application to server
   hosts: wata_server
   become: yes
@@ -21,10 +20,6 @@
     services: ""
     force: false
     full: false
-    tools: ""
-  # The language that the install and watadeploy run in: the server's commands' (watadeploy runtime tools) unless said.
-  environment:
-    WATA_TOOLS: "{{ tools }}"
 
   tasks:
     - name: Ensure the base directory exists with specific permissions

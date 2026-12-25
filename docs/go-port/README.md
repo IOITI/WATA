@@ -1,9 +1,9 @@
 # WATA in Go
 
 WATA's backend was ported from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
-regression. The server's containers were all switched in the night of 24 December 2026. **New work is written in the Go, and in
-the Go alone.** The Python stays in the repository, frozen: the reference of what was ported, and the way back as long as an
-image holds it. What is left is the image without Python, the end of phase 6.
+regression. The server's containers were all switched in the night of 24 December 2026, and since v1.2.0 their image holds no
+Python. **New work is written in the Go, and in the Go alone.** The Python stays in the repository, frozen: the reference of what
+was ported.
 
 | File | What it holds |
 |---|---|
@@ -26,90 +26,35 @@ image holds it. What is left is the image without Python, the end of phase 6.
 A service was switched once it gave the same answers from outside (`conformance/`). It was to run five trading days beside its
 Python version first, ordering nothing. The operator went without those days: on a copy of the server's data, both languages
 were given whole recorded days instead, and the first five trading days of the Go were read one by one.
-`watadeploy runtime <container> python` brings a service back, `go` returns; `rollback` undoes a release, never a switch.
 
-## One image, two languages
+## The releases whose image held both
 
-- `./go_build.sh` builds `cmd/` into `bin/` for the server, and `package.sh` ships it beside `src/`. The same code gives
-  the same bytes on the Mac and in CI: both print each program's sha256, to compare before a release that switches one.
-- `bin/manifest.json` says what each program is made of. A deploy compares a container in the language it runs: a change
-  of the Go leaves those that run Python alone, and the other way round. The programs a service starts itself (the
-  admin's backtests and studies) are the service's in either language.
-- A switch goes to the newest release, once what that release changes of the language it runs is applied. The language is
-  on trial until the service is seen at work: only then does its pin say it.
-- A fix made in both languages moves the containers of both together.
-- A release is refused at its install when a container that runs Go has no program in it, or when the Go does not take
-  the server's `config.json` as the Python does.
-- The server's own commands have a language too (`watadeploy runtime tools go`, `python` for the way back), and an install
-  goes by it, with the programs of the release being installed (`deploy/commands.sh`). `conformance/whole_deploy.py` leads
-  them through the life of a server, on GitHub's machine.
+Until v1.2.0, an image held both languages. Each container ran the one that its pin named, a service could go back to its Python
+by itself, and there were ways to set both side by side on the server: the console's backtests made twice, two consoles behind
+one, services that followed the live ones and ordered nothing. All of it is gone, with the choice. What is left serves one thing,
+that one of those releases may still be put back:
 
-The admin makes its backtests and studies in a language of their own, said by `watadeploy runtime backtests`: `python`,
-`go`, or `both`. With `both` nothing changes for whoever reads the pages: each answer is the Python's. The Go then makes
-the same run or study again, once nothing else runs, and every place where its files part from the Python's is written
-down; while the market is closed, older runs of each kind are made again by both. What was compared, how long each
-language took and what differs, on the server:
+- `images.env` keeps its lines `WATA_RUNTIME_<CONTAINER>=go`, and each container its `WATA_RUNTIME=go`: without them, a release
+  that knew two languages would start every service in Python.
+- What a deploy asks of an image (what each container runs of it, whether a server answers) is asked of its own `watactl`, and of
+  the Python of those releases' (`inPython`, `internal/release/docker.go`).
+- A release without Python is refused at its install, before anything changes, while a container still runs Python.
+- The last of those releases is never cleaned up.
 
-```bash
-watatool admin1 python -m src.admin.go_beside --since 2027-01-04
-```
+They go at the operator's word, by a release that takes these lines out of the code.
 
-The admin itself may run in both too: `watadeploy runtime admin1 both`, and `python` to leave it. A Go program then stands in
-front of the Python one in `admin1` and hands it every request as it came: the Python answers everything, and it alone writes,
-trades and speaks. Each answer it gives to a read is then asked of a Go console that can act on nothing (its connections to
-the database refuse to write, it has no way to any other service, none of its work goes on), and compared, one at a time. What
-differs is asked of both again, then once more a minute later, when neither holds what it had read; what still differs is
-written down by its place, never its value, in `var/lib/admin/compared/`. What was found, on the server:
-
-```bash
-docker exec admin1 /app/bin/wata-admin --compared
-```
-
-- The operator's answer has left before anything is compared; when eight wait, the next is let go. A fault in the comparing
-  ends nothing. The Python's end is the program's, with its exit code.
-- Not compared, each with why in `internal/admin/front/reads.go`: streams, files as they are kept, logs, what asks another
-  service, LuxAlgo or Anthropic, and what the running console alone holds in memory. The outside tests hold those.
-- The Go holds itself to 512 MB (`GOMEMLIMIT` says otherwise): the container's memory is shared with the Python.
-
-## While an image holds both
+## What holds since
 
 - **The Go alone changes.** What used to be written twice is kept there: the calendars (`internal/market/data`), the tables
   (`internal/postgres/schema`), the list of settings (`internal/admin/catalog`), the words of the AI agent and of Claude's
   endpoint. CI refuses a Python file changed since it was ported (`python -m conformance.ledger check`); a fix that the operator
   asks for in both languages goes in one change, and the file's line says it again.
-- **No format changes**: tables, files, messages, log lines and texts stay what they are, so that the Python can take over from
-  the Go. What the Go keeps more goes beside, in a table or a file that the Python knows nothing of.
+- **What is kept stays readable by the release before**: tables, files, messages and settings. A rollback puts it back on them.
 - **A backtest's fingerprint is of the Go** (`internal/tools/programs/backtests.go`): a change of a package that decides a
   result, or of the built Pine runner, makes every kept run one of older code, which its page then says. When it changes no
   result, and only then, `sameAs` says so there, with how that is known.
-
-## Five days beside the live services
-
-`wata-shadow` runs a Go service on the server beside the Python one, for the five trading days that come before its switch. It
-reads what the live service reads and decides as it would; it orders nothing, sends nothing, renews no login. Its program does
-not hold the code that sends an order (a test lists what it links), its user of the database may write in schemas of its own
-alone, and its containers (`deploy/docker-compose.shadow.yml`, a project of their own) are the last served and the first
-stopped when the server is short of anything.
-
-```bash
-watashadow setup                                # once: the user of the database it reads with
-watashadow up trader position_monitor           # beside the live ones, from now on
-watashadow report --day 2027-01-14              # what the two languages did differently that day
-watashadow down                                 # before the next install, whose image they would hold
-```
-
-The position monitor, the watchlist manager and the price recorder open a stream of their own at Saxo, on the session of the
-live services. Nobody has seen yet whether that disturbs the live ones: start the first of them with the market closed, one at a
-time, and look at the live one's log and page before the next.
-
-| Service | Beside the live one |
-|---|---|
-| Trader, position monitor, scheduler | what each would have done, for the same signals, positions and hours |
-| Web server, watchlist manager | the same signals and questions given to both, their answers compared |
-| TA engine, price recorder | their signals and bars, in tables of their own; `watashadow after-close` works the engine's day through again when the server has no memory for two more Pine runners |
-| Capital.com feed | `watashadow replay`: the quotes the live feed kept, made into bars again; a second session of the same login is never opened |
-| Telegram, control service | nothing: two readers would share the bot's messages, and restarts are not to be made twice. Both are proven by the outside tests |
-| Backtests | `watadeploy runtime backtests both` |
+- **The same code gives the same bytes** on the Mac and in CI (`./go_build.sh`, `cmd/` into `bin/`, which `package.sh` ships):
+  both print each program's sha256. `bin/manifest.json` says what each is made of, which a deploy compares two releases on.
 
 ## Python's habits, which Go has to copy
 
@@ -133,7 +78,7 @@ time, and look at the live one's log and page before the next.
   twice, an hour apart.
 - A secret stuck to an accented letter is masked in the logs; Python takes the letter for a part of the word.
 - `logging.format` holds the four fields WATA's lines are read by, written whole (`%(levelname)s`), and no other: a
-  configuration with another is refused before a switch, by `watactl check-config`.
+  configuration with another is refused before a deploy, by `watactl check-config`.
 - A log whose files cannot turn goes on in the one there is, past its size, and says why on stderr; Python loses the line.
 - After a loss, RabbitMQ is tried again after 1, 2, then 5 s, instead of 5 s each time.
 - The web server writes each line of its log once; its Python entry loads itself a second time and writes it twice.
@@ -195,21 +140,16 @@ the log says it with where it happened (`internal/fault`). No other line of a Go
 - **AI agent.** The text of an answer of Anthropic that is no JSON is Go's own in the log.
 - **Deploy tool** (`watadeploy`). A terminal that is closed no longer cuts an apply short, from its first lock to its end; every
   error is one line, `watadeploy: …`, where Python sometimes shows a traceback; the console asks the control service for its list
-  once more when a kept connection was cut, never for a restart. What reads an image from within
-  (`src/release/manifest.py`, `check.py`) stays Python while the images hold it.
+  once more when a kept connection was cut, never for a restart. An image says itself what each container runs of it, and
+  whether it would start (`internal/release/shipped`).
 - **Commands** (`watactl web-token`, `saxo-login`, `admin`, `vault`): their usage is said in Go's words.
 - **Schemas.** What a schema asks that WATA's do not use, some regular expressions among them, is refused aloud.
 
 ## What the Python does wrong and the Go does not
 
 The port found faults in the Python. They are corrected in the Go alone, at the operator's word (24 December 2026): the
-Python runs as it did. So:
-
-- a service's switch brings its corrections, and going back to Python brings its faults back;
-- when one of them happens during the days beside the live services, `watashadow report` and the comparison of the two
-  consoles show a difference that is no fault of the Go's;
-- each has a Go test that fails on the Python's way (the files `corrected_test.go`, and those beside them), and the tests run
-  on both languages say which of the two does what.
+Python stays as it was. Each has a Go test that fails on the Python's way (the files `corrected_test.go`, and those beside
+them), and the tests run on both languages say which of the two does what.
 
 **Trading: the trader and the position monitor**
 
@@ -319,8 +259,7 @@ Python runs as it did. So:
 - `watawebtoken` says its help without a configuration, and no longer writes in the web server's log that it runs.
 - The removal of the credentials' former places asks for Capital.com's login when its lines are in `.env`, which it then says to
   delete. A salt made again is for its owner alone.
-- `watadeploy`: a moment written with a fraction keeps its offset from UTC, and a console put back has the language of its
-  backtests back even when its pin was there and empty.
+- `watadeploy`: a moment written with a fraction keeps its offset from UTC.
 - No name, id, day or password takes a line break after it any more, wherever one is asked for.
 
 ## Known limits, in both languages

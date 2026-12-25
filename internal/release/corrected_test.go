@@ -84,21 +84,3 @@ func TestFoldersThatAreNoneHoldBackWhatIsInThem(t *testing.T) {
 		t.Errorf("the console is held by %q", held)
 	}
 }
-
-// A pin that is there and empty is the compose file's own language. Python leaves the new one to a console it puts back.
-func TestAConsolePutBackHasTheLanguageOfItsBacktestsBackWhateverItsPinSaid(t *testing.T) {
-	m := aServer(t)
-	m.now = marketClosed
-	m.makesBacktests(oldRelease, newRelease)
-	kept, err := os.ReadFile(m.at.pins())
-	m.must(err)
-	m.must(os.WriteFile(m.at.pins(), append(kept, "WATA_RUNTIME_BACKTESTS=\n"...), 0o600))
-	m.crash[m.containers[console].id] = true
-	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
-		m.crash[idOf(name)] = true
-	}
-	state := m.step(m.switches("backtests", "both")).Text("state")
-	if state != string(rolledBack) || m.pins().language(backtestsName) != deploy.Python {
-		t.Errorf("it is %s, and its backtests are made in %s", state, m.pins().language(backtestsName))
-	}
-}

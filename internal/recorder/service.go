@@ -97,26 +97,19 @@ func record(
 	}
 	defer exchange.Close()
 
-	return serve(ctx, c, settings, Given{
-		Saxo: exchange, Account: exchange.Account, Turbos: finder.New(c, exchange, exchange.Account, log.Logger), Rows: db, Say: tell,
-		Stream: exchange.Streamed(c, log.Logger),
-	}, log, own, ending)
-}
-
-// serve records what it is given to record until ctx ends.
-func serve(ctx context.Context, c *config.Config, settings *history.Recorder, g Given, log *logging.Log, own *slog.Logger, ending func()) error {
 	indices := c.Rule("allowed_indices").In("indice_ids")
-	underlyings, err := underlyingsOf(ctx, g.Saxo, g.Account, indices, settings.Extras, logging.Named(log.Logger, "src.price_recorder.instruments"))
+	underlyings, err := underlyingsOf(ctx, exchange, exchange.Account, indices, settings.Extras, logging.Named(log.Logger, "src.price_recorder.instruments"))
 	if err != nil {
 		return err
 	}
 	r := newRecorder(settings, underlyings, log.Logger)
+	turbos := finder.New(c, exchange, exchange.Account, log.Logger)
 	place := c.Text("trade.config.turbo_preference.exchange_id", "")
-	r.tables, r.tell = g.Rows, g.Say
+	r.tables, r.tell = db, tell
 	r.find = func(ctx context.Context) ([]instrument, error) {
-		return turbosNow(ctx, g.Turbos, place, indices, r.ofThem)
+		return turbosNow(ctx, turbos, place, indices, r.ofThem)
 	}
-	following := g.Stream
+	following := exchange.Streamed(c, log.Logger)
 	following.RefreshEvery, following.Prices = time.Duration(settings.RefreshRate)*time.Millisecond, r.take
 	quotes := stream.New(following)
 	r.prices = quotes

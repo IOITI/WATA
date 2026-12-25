@@ -33,6 +33,8 @@ DSN = os.environ.get("WATA_TEST_POSTGRES_DSN", "")
 pytestmark = pytest.mark.skipif(not DSN, reason="WATA_TEST_POSTGRES_DSN names no database that can be thrown away")
 
 PYTHON = {"web-token": "src.web_server.cli", "saxo-login": "src.saxo_authen.cli", "admin": "src.admin.cli", "vault": "src.vault"}
+# What the Python calls itself in what it says, for what the Go does: until its 3.14, by the name of its file.
+NAMED = [("cli.py", "watactl admin"), *((f"python -m {module}", f"watactl {name}") for name, module in PYTHON.items())]
 
 APP_KEY, APP_SECRET = "appkey0123456789abcdef", "appsecret0123456789abcdef"
 CHAT, BOT = "-100200300400", "123456789:" + "b" * 35
@@ -189,7 +191,9 @@ def command(language: str, watactl: str, words: list[str]) -> list[str]:
 def said(text: str) -> str:
     """Words with what differs from one run to the next, or from one version of Python to another, told by its place."""
     lines = [line for line in text.split("\n") if not re.search(r"GetPassWarning|fallback_getpass|Password input may be echoed", line)]
-    text = "\n".join(lines).replace("cli.py", "python -m src.admin.cli")
+    text = "\n".join(lines)
+    for pythons, own in NAMED:
+        text = text.replace(pythons, own)
     for pattern, place in (
         # A test's build asks a stand-in that is nowhere, in the place of Saxo's page.
         (r"https?://[^\s]*/authorize\?", "<saxo>/authorize?"),

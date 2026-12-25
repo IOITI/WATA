@@ -3,9 +3,9 @@ package release
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
-	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/reference"
 )
@@ -20,9 +20,6 @@ func TestTheNamesAndTheSizesArePythons(t *testing.T) {
 		}
 		if got := imageVariable(c.Container); got != c.Pin {
 			return reference.Different(c.Container, got, c.Pin)
-		}
-		if got := languageVariable(c.Container); got != c.Language {
-			return reference.Different(c.Container, got, c.Language)
 		}
 		if got := pyjson.OrNull(reclaimed(c.Printed)); got != pyjson.OrNull(c.Reclaimed) {
 			return reference.Different(c.Printed, got, pyjson.OrNull(c.Reclaimed))
@@ -57,7 +54,7 @@ func TestTheFilesAreReadAndWrittenAsPythonDoes(t *testing.T) {
 		if err := read.write(path); err != nil {
 			return err
 		}
-		if written, err := os.ReadFile(path); err != nil || string(written) != c.Written {
+		if written, err := os.ReadFile(path); err != nil || afterItsHead(string(written)) != afterItsHead(c.Written) {
 			return reference.Different(c.Pins, string(written), c.Written)
 		}
 		if project, err := at.project(); err != nil || project != c.Project {
@@ -65,6 +62,12 @@ func TestTheFilesAreReadAndWrittenAsPythonDoes(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// afterItsHead is images.env without its first two lines, which say what the file is: Python's name the languages too.
+func afterItsHead(text string) string {
+	parts := strings.SplitN(text, "\n", 3)
+	return parts[len(parts)-1]
 }
 
 // fingerprinted is what a container runs of an image, as Python says it.
@@ -83,21 +86,19 @@ func TestWhatAnImageRunsIsReadAsPythonDoes(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		for language, want := range map[string]*fingerprinted{deploy.Python: c.Python, deploy.Go: c.Go} {
-			got := fingerprint(manifest.(*pyjson.Object), c.Container, language)
-			if got == nil && want == nil {
-				continue
+		got := fingerprint(manifest.(*pyjson.Object), c.Container)
+		if got == nil || c.Go == nil {
+			if got == nil && c.Go == nil {
+				return nil
 			}
-			if got == nil || want == nil {
-				return reference.Different(language, got, want)
-			}
-			as := fingerprinted{
-				Code: got.Code, Libraries: got.Libraries, Platform: got.Platform, Files: got.Files, Distributions: got.Distributions,
-				PlatformSaid: got.PlatformSaid,
-			}
-			if a, b := pyjson.MustMarshal(plain(as), pyjson.Style{SortKeys: true}), pyjson.MustMarshal(plain(*want), pyjson.Style{SortKeys: true}); string(a) != string(b) {
-				return reference.Different(language, string(a), string(b))
-			}
+			return reference.Different(c.Manifest, got, c.Go)
+		}
+		as := fingerprinted{
+			Code: got.Code, Libraries: got.Libraries, Platform: got.Platform, Files: got.Files, Distributions: got.Distributions,
+			PlatformSaid: got.PlatformSaid,
+		}
+		if a, b := pyjson.MustMarshal(plain(as), pyjson.Style{SortKeys: true}), pyjson.MustMarshal(plain(*c.Go), pyjson.Style{SortKeys: true}); string(a) != string(b) {
+			return reference.Different(c.Manifest, string(a), string(b))
 		}
 		return nil
 	})

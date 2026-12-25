@@ -3543,7 +3543,7 @@
    "kind": "text",
    "help": "The database of WATA before v0.7.0.",
    "access": "unused",
-   "reason": "PostgreSQL replaced DuckDB in v0.7.0: only the one-time migration (src/database/migration.py) reads it."
+   "reason": "PostgreSQL replaced DuckDB in v0.7.0: nothing on the server reads it."
   },
   {
    "path": "authentication.saxo.app_config_object.AppKey",
@@ -3574,7 +3574,7 @@
    "kind": "text",
    "help": "live.logonvalidation.net for the live account, sim.logonvalidation.net for the simulation.",
    "access": "server",
-   "reason": "Read only while the tokens are kept in their file of before: WATA otherwise uses Saxo's own address for the environment (src/saxo_authen/endpoints.py).",
+   "reason": "Read only while the tokens are kept in their file of before: WATA otherwise uses Saxo's own address for the environment (internal/saxo/login).",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",
    "readers": ["trader", "position_monitor", "watchlist_manager", "price_recorder"]
   },
@@ -3585,7 +3585,7 @@
    "kind": "text",
    "help": "Of the same environment as the login page.",
    "access": "server",
-   "reason": "Read only while the tokens are kept in their file of before: WATA otherwise uses Saxo's own address for the environment (src/saxo_authen/endpoints.py).",
+   "reason": "Read only while the tokens are kept in their file of before: WATA otherwise uses Saxo's own address for the environment (internal/saxo/login).",
    "how": "Edit /app/wata/etc/config.json on the server, then restart the services that read it.",
    "readers": ["trader", "position_monitor", "watchlist_manager", "price_recorder"]
   },

@@ -1,5 +1,5 @@
 file,containers,state,go,python,note
-src/admin/__init__.py,admin1 ta_engine1,done,cmd/wata-admin internal/admin internal/admin/front,f655418bf0630950,
+src/admin/__init__.py,admin1 ta_engine1,done,cmd/wata-admin internal/admin,f655418bf0630950,
 src/admin/agent/__init__.py,admin1,done,internal/admin/agent,931098dc5dff6793,
 src/admin/agent/charts.py,admin1,done,internal/admin/agent/charts,3565fcef2bdf312e,
 src/admin/agent/loop.py,admin1,done,internal/admin/agent/loop,f56eb1f407ba8b34,
@@ -59,7 +59,7 @@ src/admin/errors.py,admin1,done,internal/admin/refuse,567ff79042d4dc01,
 src/admin/events.py,admin1,done,internal/admin/events,d82f62b8f13aaf1c,
 src/admin/execution_ledger.py,admin1,done,internal/admin/ledger,04ab6cb819782a7b,
 src/admin/forward_checks.py,admin1,done,internal/admin/forward,21cbfc565459f030,
-src/admin/go_beside.py,admin1,skipped,,,sets the Go beside the Python: gone once everything runs in Go
+src/admin/go_beside.py,admin1,skipped,,,set the Go beside the Python: over since everything runs in Go
 src/admin/health.py,admin1,done,internal/admin/health,0a4682d8d6176e22,
 src/admin/images.py,admin1,done,internal/admin/indicators,31e6388ccb6257d9,
 src/admin/live_breakdowns.py,admin1,done,internal/admin/trading internal/admin/book,844dcbd021e2d0d6,
@@ -231,12 +231,12 @@ src/price_recorder/recorder.py,price_recorder1,done,internal/recorder,964fcc1454
 src/price_recorder/settings.py,admin1 price_recorder1,done,internal/history,01d4fa6033ed8d31,
 src/price_recorder/tradable_probe.py,,done,internal/recorder/prices,0d96c8e2b26f287b,
 src/price_recorder/volume.py,price_recorder1,done,internal/recorder,5eaa3ae35e303551,
-src/release/__init__.py,admin1,skipped,,,"stays Python: read inside each image by watadeploy, while an image holds Python"
-src/release/check.py,,skipped,,,"stays Python: read inside each image by watadeploy, while an image holds Python"
+src/release/__init__.py,admin1,done,internal/release/shipped cmd/watactl,2d926bb9ea19943a,
+src/release/check.py,,done,internal/release/shipped cmd/watactl,21ff05560c524d10,
 src/release/cli.py,,done,internal/release,80c0883fffd96b96,
 src/release/guards.py,admin1,done,internal/deploy,5bb225a0991c1fd0,
 src/release/host.py,,done,internal/release,52cf01d668a1e890,
-src/release/manifest.py,,skipped,,,"stays Python: read inside each image by watadeploy, while an image holds Python"
+src/release/manifest.py,,done,internal/release/shipped cmd/watactl,c74c3efabdeb68cf,
 src/release/plan.py,,done,internal/deploy,ad8dd6f947dc62aa,
 src/research/__init__.py,admin1,done,internal/research,6a125a7cc29852ab,
 src/research/chart_picture.py,admin1,done,internal/research/picture,6d446f8e05038142,
@@ -449,12 +449,12 @@ tests/test_admin_backtest_indicator.py,,done,internal/admin/dayindicator conform
 tests/test_admin_backtest_nightly.py,,done,internal/admin/nightly,5ddc460122b03da0,
 tests/test_admin_backtests.py,,done,internal/admin/backtests,33e5bd528bcfa67b,
 tests/test_admin_backtests_agents.py,,done,internal/admin/backtests,a5c7a2145844ec51,
-tests/test_admin_behind.py,,done,conformance/admin/test_front.py internal/admin/front,9288cadaf16274bd,
+tests/test_admin_behind.py,,skipped,,,"tests the Python console behind the Go one, a comparison that is over"
 tests/test_admin_blocked_days.py,,done,internal/admin/calendar conformance/admin/test_trading.py,144758500a68d8f6,
 tests/test_admin_capital.py,,done,internal/admin/datapages internal/admin/providers internal/admin/health conformance/admin/test_data.py conformance/reference/health.py,0fc54aeda1189645,
 tests/test_admin_client_errors.py,,done,internal/admin/system internal/admin/logs conformance/admin/test_frame.py,68fda8165a574fb0,
 tests/test_admin_config_editor.py,,done,internal/admin/editor,7e3752f350f96040,
-tests/test_admin_context.py,,done,internal/admin internal/postgres conformance/admin/test_front.py,fa2d30ac5e32b69a,
+tests/test_admin_context.py,,done,internal/admin internal/postgres,fa2d30ac5e32b69a,
 tests/test_admin_data.py,,done,internal/admin/providers internal/admin/datapages internal/history internal/admin/health conformance/reference/data.py conformance/reference/health.py conformance/admin/test_data.py,f39eaf93c1a8c7ea,
 tests/test_admin_disk.py,,done,internal/admin/storage,cb7fda8eddb8683c,
 tests/test_admin_downloads.py,,done,internal/admin/downloads,f866f40ef29b13ae,
@@ -462,7 +462,7 @@ tests/test_admin_edge_watch.py,,done,internal/admin/edgewatch,8ff00f49379ba471,
 tests/test_admin_edge_watch_service.py,,done,internal/admin/edgeguard,4764fc0cd76e1e08,
 tests/test_admin_events.py,,done,internal/admin/events,0108fae93f127050,
 tests/test_admin_forward_checks.py,,done,internal/admin/forward,918295f5aa46563b,
-tests/test_admin_go_beside.py,,skipped,,,tests the Python-only tool that runs Go beside it
+tests/test_admin_go_beside.py,,skipped,,,tests the Python-only tool that set the Go beside it
 tests/test_admin_health_sources.py,,done,internal/admin/health conformance/reference/health.py,aa02e392671c4aef,
 tests/test_admin_live_breakdowns.py,,done,internal/admin/book,be03c4b02d8c503c,
 tests/test_admin_live_check.py,,done,internal/admin/livecheck,10572120890349d3,
@@ -614,10 +614,10 @@ tests/test_price_recorder.py,,done,internal/recorder conformance/reference/recor
 tests/test_price_settings.py,,done,internal/recorder,40b078c846352fa3,
 tests/test_refused_entry.py,,done,internal/rules internal/trader internal/admin/catalog,a26ada1dc856c2d1,
 tests/test_rehearsal.py,,done,internal/trader,103a59409dc1e5a4,
-tests/test_release_check.py,,skipped,,,src/release/check.py stays Python
+tests/test_release_check.py,,done,internal/release/shipped cmd/watactl conformance/programs/test_image.py,9c3a98b05c220f4f,
 tests/test_release_guards.py,,done,internal/deploy,d1c90237c0d8f397,
 tests/test_release_host.py,,done,internal/release conformance/programs/test_watadeploy.py,e8cb09d93b2cc94c,
-tests/test_release_manifest.py,,skipped,,,src/release/manifest.py stays Python
+tests/test_release_manifest.py,,done,internal/release/shipped cmd/watactl conformance/programs/test_image.py,caa235168f4944be,
 tests/test_release_plan.py,,done,internal/deploy,97c1cc64a6cebeb9,
 tests/test_requirements.py,,skipped,,,Python's packaging
 tests/test_research_brief.py,,done,internal/admin/brief internal/admin,669318f9176e2591,

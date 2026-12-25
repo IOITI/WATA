@@ -47,7 +47,7 @@ func TestTheFirstPinsAreTheImagesThatRunSoThatNothingIsMadeAgain(t *testing.T) {
 
 func TestTheFirstDeployMovesTheBackupsWhoseImageNamesNoRelease(t *testing.T) {
 	m := aServer(t)
-	m.must(m.pin(backups, backupsOurs+":before-"+strings.Repeat("a", 12), "", ""))
+	m.must(m.pin(backups, backupsOurs+":before-"+strings.Repeat("a", 12)))
 	if step := m.plan()[backups]; step.Change != deploy.Changed || step.Reasons.Unknown == "" {
 		t.Error("they are", step.Change, step.Reasons)
 	}
@@ -124,7 +124,8 @@ func TestAReleaseIsKeptForARollbackOnlyWhileItsImageIsThereAndEachKeptOneSaysWhy
 	if removed, err := m.prune(t.Context(), 1); err != nil || !slices.Equal(removed, []string{"0.52.1"}) {
 		t.Error("removed:", removed, err)
 	}
-	// Five changes of language do not take the place of the applies that a rollback may need, and five applies do.
+	// Five changes of language, which the releases before 1.2.0 made, do not take the place of the applies that a rollback may
+	// need, and five applies do.
 	for range 5 {
 		m.must(m.remember(pyjson.Obj("kind", "runtime", "steps", []any{})))
 	}
@@ -140,6 +141,30 @@ func TestAReleaseIsKeptForARollbackOnlyWhileItsImageIsThereAndEachKeptOneSaysWhy
 	if found, err := m.keptBy(t.Context(), installed, -2); err != nil || found[older] == nil == slices.Contains(installed[:2], older) {
 		t.Error("counted from the oldest:", found[older], err)
 	}
+}
+
+func TestTheLastReleaseWithPythonStaysHoweverManyComeAfterIt(t *testing.T) {
+	m := aServer(t)
+	for _, one := range []struct {
+		version, letter string
+		python          bool
+	}{{"0.52.0", "5", true}, {"0.52.1", "6", true}, {"0.52.2", "7", false}} {
+		m.folder(one.version)
+		m.images[ours+":"+one.version] = idOf(one.letter)
+		m.inside[idOf(one.letter)] = &content{version: one.version, python: one.python}
+	}
+	if removed, err := m.prune(t.Context(), 1); err != nil || slices.Contains(removed, "0.52.1") || !slices.Contains(removed, "0.52.0") ||
+		!slices.Contains(removed, "0.52.2") {
+		t.Error("removed:", removed, err)
+	}
+	status := &pyjson.Object{}
+	m.must(m.releases(t.Context(), status))
+	for _, one := range status.Objects("kept") {
+		if one.Text("version") == "0.52.1" && slices.Contains(one.List("why"), any("python")) {
+			return
+		}
+	}
+	t.Error("the status does not say why it stays:", string(pyjson.MustMarshal(status, pyjson.Style{})))
 }
 
 func TestACleanupSaysWhatItGaveBackAndWhichReleasesAreLeft(t *testing.T) {
@@ -219,47 +244,57 @@ func TestACleanupWaitsForNoApplyAndOnePartThatFailsLeavesTheOthersDone(t *testin
 	}
 }
 
-func TestConfigJSONIsCheckedByEveryImageInUseInTheLanguageThatWillReadIt(t *testing.T) {
-	m := withGo(t, engine)
-	m.switches(engine, deploy.Go)
-	m.refuses[onOld+" python"] = "REFUSED ValueError: Missing required configuration sections: x"
+func TestConfigJSONIsCheckedByEveryImageInUse(t *testing.T) {
+	m := aServer(t)
+	m.apply(console)
+	m.installs(nextOne)
+	m.refuses[onOld] = "REFUSED ValueError: Missing required configuration sections: x"
 	code, printed := m.types("check-config")
-	want := onOld + " (admin1, price_recorder1, trader1) REFUSES it: ValueError: Missing required configuration sections: x\n" +
-		onNew + ", in Go (" + engine + ") accepts it\n" + onNew + " (the newest release) accepts it\n"
+	want := onOld + " (price_recorder1, ta_engine1, trader1) REFUSES it: ValueError: Missing required configuration sections: x\n" +
+		onNew + " (admin1) accepts it\n" + ours + ":" + nextOne + " (the newest release) accepts it\n"
 	if code != refused || printed != want {
 		t.Errorf("it ends with %d, and says:\n%s", code, printed)
 	}
 	var uses []string
 	for _, one := range m.readStatus().In("config").Objects("images") {
-		uses = append(uses, fmt.Sprint(one.Text("image"), one.Text("version"), one.Text("runtime"), one.Get("accepted"), len(one.List("containers"))))
+		uses = append(uses, fmt.Sprint(one.Text("image"), one.Text("version"), one.Get("accepted"), len(one.List("containers"))))
 	}
-	if !slices.Equal(uses, []string{fmt.Sprint(onOld, oldRelease, "python", false, 3), fmt.Sprint(onNew, newRelease, "go", true, 1), fmt.Sprint(onNew, newRelease, "python", true, 0)}) {
+	if !slices.Equal(uses, []string{fmt.Sprint(onOld, oldRelease, false, 3), fmt.Sprint(onNew, newRelease, true, 1), fmt.Sprint(ours+":"+nextOne, nextOne, true, 0)}) {
 		t.Error("the status has", uses)
 	}
-	delete(m.refuses, onOld+" python")
+	delete(m.refuses, onOld)
 	if code, _ := m.types("check-config"); code != done {
 		t.Error("when each accepts it, it ends with", code)
 	}
 }
 
-func TestAnImageIsCheckedForTheContainersThatRunItsGo(t *testing.T) {
-	m := withGo(t, engine)
-	last := func() string { return strings.Join(m.calls[len(m.calls)-1].words, " ") }
-	want := "run --rm --network none -v " + m.at.config() + ":/app/etc/config.json:ro --entrypoint python " + onNew + " -m src.release.check"
-	if code, printed := m.types("check-image", newRelease); code != done || printed != "ACCEPTED\n" || last() != want {
-		t.Errorf("it ends with %d, says %q, and asks %s", code, printed, last())
+func TestAnImageIsCheckedBeforeItIsTheNewest(t *testing.T) {
+	m := aServer(t)
+	if code, printed := m.types("check-image", newRelease); code != done || printed != "ACCEPTED\n" {
+		t.Errorf("it ends with %d, and says %q", code, printed)
 	}
-	m.switches(engine, deploy.Go)
-	m.must(m.pin("trader1", onOld, deploy.Go, "")) // pinned to Go, and not made again yet
-	m.refuses[onNew+" python"] = "Error: a service does not load"
-	if code, printed := m.types("check-image", newRelease); code != refused || !strings.Contains(printed, "Error: a service does not load\n") || last() != want+" --go-used trader1 "+engine {
-		t.Errorf("it ends with %d, says %q, and asks %s", code, printed, last())
-	}
-	if m.calls[len(m.calls)-1].within.Minutes() != 15 {
-		t.Error("it may take", m.calls[len(m.calls)-1].within)
+	m.refuses[onNew] = "FAILED  the system's certificates: none"
+	if code, printed := m.types("check-image", newRelease); code != refused || !strings.Contains(printed, "FAILED  the system's certificates: none\n") {
+		t.Errorf("it ends with %d, and says %q", code, printed)
 	}
 	if said := m.refused("check-image", "latest"); said != "Not a release: 'latest'" {
 		t.Errorf("of what is no release: %q", said)
+	}
+}
+
+// Its operator chose Python for it: it never comes back in Go without a word.
+func TestAReleaseWithoutPythonIsRefusedWhileAContainerRunsIt(t *testing.T) {
+	m := aServer(t)
+	for _, env := range [][]string{{"PATH=/usr/bin", "WATA_RUNTIME=python"}, {"WATA_RUNTIME=both"}, {}} {
+		m.containers["trader1"].env, m.calls = env, nil
+		want := "trader1 still runs Python, which 0.61.0 does not hold: have it run Go first, with the release that is there now (watadeploy runtime trader1 go)"
+		if said := m.refused("check-image", newRelease); said != want || m.asked("check-image") {
+			t.Errorf("with %q: %q", env, said)
+		}
+	}
+	delete(m.containers, "trader1")
+	if said := m.refused("check-image", newRelease); said != "" {
+		t.Errorf("without that container: %q", said)
 	}
 }
 

@@ -261,9 +261,11 @@ type container struct {
 	Target        *fingerprint `json:"target"`
 	Compose       []string     `json:"compose"`
 	ImageSettings bool         `json:"image_settings"`
-	Runtime       string       `json:"runtime"`
-	Pinned        string       `json:"pinned"`
-	Linked        []string     `json:"linked"`
+
+	// The language that its service runs, of which there were two until 1.2.0: a plan knows of one.
+	Runtime string   `json:"runtime"`
+	Pinned  string   `json:"pinned"`
+	Linked  []string `json:"linked"`
 }
 
 func (c container) asked() Container {
@@ -271,7 +273,7 @@ func (c container) asked() Container {
 	return Container{
 		Name: c.Name, Role: c.Role, Kind: kinds[c.Kind], Running: c.Running, Image: c.Image, Version: c.Version,
 		Current: c.Current.asked(), Target: c.Target.asked(), Compose: c.Compose, ComposeGone: c.Compose == nil,
-		ImageSettings: c.ImageSettings, Runtime: c.Runtime, Pinned: c.Pinned, Linked: c.Linked,
+		ImageSettings: c.ImageSettings,
 	}
 }
 

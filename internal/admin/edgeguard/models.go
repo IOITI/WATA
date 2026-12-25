@@ -22,8 +22,6 @@ var Indented = pyjson.Style{Indent: 2}
 type Models struct {
 	Folder string
 	Runs   *backtests.Runs
-	// LooksOnly keeps what is made in memory alone, and removes nothing.
-	LooksOnly bool
 
 	mu   sync.Mutex
 	made map[string]*edgewatch.Model
@@ -90,9 +88,6 @@ func (m *Models) Of(run string) (*edgewatch.Model, error) {
 }
 
 func (m *Models) keep(run string, made *edgewatch.Model) error {
-	if m.LooksOnly {
-		return nil
-	}
 	if err := os.MkdirAll(m.Folder, 0o755); err != nil {
 		return err
 	}
@@ -107,9 +102,6 @@ func (m *Models) Prune(kept map[string]bool) {
 		if !kept[run] {
 			delete(m.made, run)
 		}
-	}
-	if m.LooksOnly {
-		return
 	}
 	entries, err := os.ReadDir(m.Folder)
 	if err != nil {

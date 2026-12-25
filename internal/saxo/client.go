@@ -26,7 +26,7 @@ type Tokens interface {
 }
 
 // distrusting is a login that may be told that Saxo refused a token of its own before its hour: it then gives another, when it
-// can. One that is only read (a shadow's) is not.
+// can.
 type distrusting interface{ Distrust(token string) }
 
 // Options are what a Client is made of.

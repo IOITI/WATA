@@ -1,6 +1,9 @@
 // Command watactl is what is asked of WATA's Go by hand or by a deploy.
 //
 //	watactl check-config [/app/etc/config.json]    would the services start on it? What the configuration's checks say
+//	watactl check-image                            would this release run here? Its programs, the system's certificates, config.json
+//	watactl manifest [--root <folder>]             what each container runs of this release, for a deploy to compare two
+//	watactl answers <address>                      the status a server of this machine answers with, whatever it is
 //	watactl prices export --from 2026-10-12        what the price recorder kept, as a file
 //	watactl prices probe --keywords "US Tech 100"  does Saxo give this account a price for an instrument?
 //	watactl prices tradable [--minutes 10]         which orders Saxo takes on the turbos, and its tradable price beside the
@@ -42,6 +45,9 @@ import (
 const configPath = "/app/etc/config.json"
 
 const usage = `usage: watactl check-config [config.json]
+       watactl check-image
+       watactl manifest [--root <folder>]
+       watactl answers <address>
        watactl prices export|probe|tradable [arguments]
        watactl ta-runner
        watactl ta-replay (--rule <id> | --script <id> --asset <asset>) --from <day> [--to <day>] ...
@@ -65,11 +71,16 @@ func run(ctx context.Context, arguments []string, out, wrong io.Writer) int {
 	if len(arguments) > 0 {
 		switch command, given := arguments[0], arguments[1:]; {
 		case (command == "--help" || command == "-h") && len(given) == 0:
-			// Asked before the server's commands are put in Go (watadeploy runtime tools go): does it run here?
 			fmt.Fprint(out, usage)
 			return 0
 		case command == "check-config" && len(given) < 2:
 			return checkConfig(given, out)
+		case command == "check-image" && len(given) == 0:
+			return checkImage(ctx, out, wrong)
+		case command == "manifest" && (len(given) == 0 || len(given) == 2 && given[0] == "--root"):
+			return sayManifest(ctx, given, out, wrong)
+		case command == "answers" && len(given) == 1:
+			return sayAnswer(ctx, given[0], out, wrong)
 		case command == "prices" && len(given) > 0:
 			switch rest := given[1:]; given[0] {
 			case "export":
@@ -105,7 +116,7 @@ func checkConfig(given []string, out io.Writer) int {
 		path = given[0]
 	}
 	if err := check(path); err != nil {
-		// On one line, and cleaned as a log line is: src/release/host.py reads it, and says it to whoever deploys.
+		// On one line, and cleaned as a log line is: watadeploy reads it, and says it to whoever deploys.
 		var secrets logging.Secrets
 		fmt.Fprintln(out, "REFUSED", pytext.Head(strings.ReplaceAll(secrets.Redact(err.Error()), "\n", " "), 300))
 		return 1

@@ -80,7 +80,7 @@ func TestWithoutTheKeysTheListSaysWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = some.Set(t.Context(), vault.AnthropicAPI, pyjson.Obj("key", "sk-ant-of-the-tests-0123456789"), "someone")
-	if listed, _ := some.Listed(t.Context()); listed.Get("keys") != "No key for "+vault.Roles[0]+": the install script makes them (python -m src.vault keygen)" {
+	if listed, _ := some.Listed(t.Context()); listed.Get("keys") != "No key for "+vault.Roles[0]+": the install script makes them (watactl vault keygen)" {
 		t.Errorf("keys: %v (%v)", listed.Get("keys"), err)
 	}
 	refused(t, err, "No key for "+vault.Roles[0])

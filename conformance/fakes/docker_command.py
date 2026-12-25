@@ -3,9 +3,9 @@ A stand-in for Docker's own command, for what a deploy asks of it (``watadeploy`
 ``conformance/drivers/docker``, which hands each call to the test and prints what is answered here: the containers, the
 images and what is in them are plain objects that a test fills and changes, and each call is kept (``calls``).
 
-Compose is done as far as a deploy goes: the variables of a container's image and language are read from the files that it
-is given, and one of its own environment counts before them. A container made again has a start of its own, and writes what
-its service writes once at work, unless it is ``mute``; on an image, or in a language, that is in ``crash``, it exits at once.
+Compose is done as far as a deploy goes: the variable of a container's image is read from the files that it is given, and one
+of its own environment counts before them. A container made again has a start of its own, and writes what its service writes
+once at work, unless it is ``mute``; when it or its image is in ``crash``, it exits at once.
 """
 
 import base64
@@ -26,17 +26,16 @@ from collections.abc import Callable
 STARTS = 1768554000
 # What runs beside WATA's own, whose images the compose file names.
 INFRASTRUCTURE = {"traefik": "traefik:v3", "postgres1": "postgres:16-alpine", "rabbitmq1": "rabbitmq:4"}
+# In the environment of an image that holds Python too, as those of the releases before 1.2.0 do, and of what is made on it.
+HOLDS_PYTHON = "PYTHON_VERSION=3.14.10"
 
 
-def container(name: str, image_id: str, reference: str, language: str, files: str, started: str, backtests: str = "python") -> dict:
-    """
-    A container of the compose project, as ``docker inspect`` says it, less what nobody reads. The console's has a second
-    language, the one of the backtests it makes.
-    """
+def container(name: str, image: dict, reference: str, files: str, started: str) -> dict:
+    """A container of the compose project, as ``docker inspect`` says it, less what nobody reads."""
     return {
-        "Id": hashlib.sha256(name.encode()).hexdigest(), "Image": image_id,
+        "Id": hashlib.sha256(name.encode()).hexdigest(), "Image": image["Id"],
         "Name": "/" + {"postgres1": "postgres", "rabbitmq1": "rabbitmq"}.get(name, name),
-        "Config": {"Image": reference, "Env": ["PATH=/usr/bin", f"WATA_RUNTIME={language}", *([f"WATA_RUNTIME_BACKTESTS={backtests}"] if name == "admin1" else [])], "Labels": {
+        "Config": {"Image": reference, "Env": [*(image["Config"].get("Env") or []), *([] if name in INFRASTRUCTURE else ["WATA_RUNTIME=go"])], "Labels": {
             "com.docker.compose.project": "deploy", "com.docker.compose.service": name, "com.docker.compose.oneoff": "False",
             "com.docker.compose.project.config_files": files}},
         "State": {"Status": "running", "Running": True, "Restarting": False, "ExitCode": 0, "StartedAt": started},
@@ -91,8 +90,6 @@ class Docker:
         variables = dict(one.split("=", 1) for one in asked["given"])
         call = {"words": asked["words"], "from": asked["from"], "hangups": asked["hangups"],
                 "given": {name: value for name, value in sorted(variables.items()) if name.startswith(("WATA_IMAGE_", "WATA_RUNTIME_"))}}
-        if asked["read"]:
-            call["read"] = hashlib.sha256(base64.b64decode(asked["read"])).hexdigest()
         with self._one_at_a_time:
             self.calls.append(call)
             fault = self._fault(" ".join(asked["words"]))
@@ -100,6 +97,8 @@ class Docker:
             os.kill(asked["caller"], getattr(signal, fault.signal))
             if fault.signal == "SIGINT":
                 reading.read()  # until whoever called has ended it
+            else:
+                self._until_gone(asked["caller"])  # or it might be told first that the call failed
             return
         with self._one_at_a_time:
             if fault and fault.then:
@@ -114,6 +113,15 @@ class Docker:
             writing.write(json.dumps(said).encode() + b"\n")
         except OSError:
             pass  # ended meanwhile
+
+    @staticmethod
+    def _until_gone(process: int) -> None:
+        for _ in range(400):
+            try:
+                os.kill(process, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.005)
 
     def _fault(self, words: str) -> Fault | None:
         for fault in self.faults:
@@ -139,15 +147,9 @@ class Docker:
     def container(self, name: str) -> dict | None:
         return next((one for one in self.known["containers"] if name in (one["Id"], one["Name"][1:])), None)
 
-    def language(self, name: str) -> str:
-        return "go" if "WATA_RUNTIME=go" in (self.container(name)["Config"]["Env"] or []) else "python"
-
     def image(self, reference: str) -> dict | None:
         by_id = (image for image in self.known["images"].values() if image["Id"] == reference)
         return self.known["images"].get(reference) or next(by_id, None)
-
-    def mute(self, name: str) -> bool:
-        return name in self.known["mute"] or f"{name} {self.language(name)}" in self.known["mute"]
 
     def _newest_row(self, name: str) -> str:
         """The second of the last row that its service wrote: just after its start, or long before when it is mute."""
@@ -155,23 +157,23 @@ class Docker:
             return ""
         started = re.match(r"2026-01-16T09:(\d\d):(\d\d)\.", self.container(name)["State"]["StartedAt"])
         second = STARTS + 60 * int(started[1]) + int(started[2]) if started else STARTS - 7200
-        return f"{second - 3600 if self.mute(name) else second + 1}.500000"
+        return f"{second - 3600 if name in self.known['mute'] else second + 1}.500000"
 
-    def _make(self, name: str, reference: str, language: str, files: str, backtests: str) -> None:
+    def _make(self, name: str, reference: str, files: str) -> None:
         image = self.image(reference)
         if image is None:
             raise Refused(f"Error response from daemon: No such image: {reference}")
         self.known["starts"] += 1
         minute, second = divmod(self.known["starts"], 60)
-        made = container(name, image["Id"], reference, language, files, f"2026-01-16T09:{minute:02d}:{second:02d}.000123456Z", backtests)
-        if image["Id"] in self.known["crash"] or f"{name} {language}" in self.known["crash"]:
+        made = container(name, image, reference, files, f"2026-01-16T09:{minute:02d}:{second:02d}.000123456Z")
+        if {name, image["Id"]} & set(self.known["crash"]):
             made["State"].update(Running=False, Status="exited", ExitCode=1)
         containers = self.known["containers"]
         at = next((place for place, one in enumerate(containers) if one["Name"] == made["Name"]), len(containers))
         containers[at:at + 1] = [made]
         log = os.path.join(self.server, "app/wata/var/log/wata-scheduler/wata-scheduler.log")
         writes = os.path.isfile(log) or not os.path.lexists(log)
-        if name == "scheduler1" and made["State"]["Running"] and not self.mute(name) and writes:
+        if name == "scheduler1" and made["State"]["Running"] and name not in self.known["mute"] and writes:
             os.makedirs(os.path.dirname(log), exist_ok=True)
             with open(log, "a", encoding="utf-8") as lines:
                 lines.write(f"2026-01-16 09:{minute:02d}:{second:02d},000 - INFO - WATA scheduler is running\n")
@@ -192,16 +194,13 @@ class Docker:
                 if (image := self.image(reference)) is None:
                     raise Refused(f"Error response from daemon: No such image: {reference}", "[]\n")
                 return json.dumps([image], indent=4)
-            case ["run", "--rm", "-i", "--network", "none", "--entrypoint", "python", image, "-", "--root", "/app"]:
-                return json.dumps(self.known["manifests"][self.image(image)["Id"]])
-            case ["run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl", image, "--help"]:
-                if image in self.known.get("no watactl", []):
-                    raise Refused(f'exec: "/app/bin/watactl": stat /app/bin/watactl: no such file or directory')
-                if self.image(image) is None:
-                    raise Refused(f"Error response from daemon: No such image: {image}")
-                return "usage: watactl check-config [config.json]\n"
-            case ["run", "--rm", "--network", "none", "-v", config, "--entrypoint", entry, image, *more]:
-                return self._on_config(config, image, entry, more)
+            case ["run", "--rm", "--network", "none", "--entrypoint", program, image, *more]:
+                about = self.image(image)
+                self._holds(about, program)
+                assert more == (["/app/src/release/manifest.py", "--root", "/app"] if program == "python" else ["manifest"])
+                return json.dumps(self.known["manifests"][about["Id"]])
+            case ["run", "--rm", "--network", "none", "-v", config, "--entrypoint", "/app/bin/watactl", image, *more]:
+                return self._on_config(config, image, more)
             case ["exec", name, *more]:
                 return self._execute(name, more)
             case ["top", name, "-eo", "pid,args"]:
@@ -252,14 +251,18 @@ class Docker:
                 names = [name]
         for name in names:
             own = {} if name in self.known["stubborn"] else call["given"]
-            variable = re.sub(r"[^A-Z0-9]", "_", name.upper())
-            image, language = f"WATA_IMAGE_{variable}", f"WATA_RUNTIME_{variable}"
+            image = f"WATA_IMAGE_{re.sub(r'[^A-Z0-9]', '_', name.upper())}"
             reference = INFRASTRUCTURE.get(name) or own.get(image) or given.get(image)
             if reference is None:
                 raise Refused(f"error while interpolating services.{name}.image: required variable {image} is missing a value")
-            self._make(name, reference, own.get(language) or given.get(language) or "python", os.path.join(call["from"], "docker-compose.yml"),
-                       own.get("WATA_RUNTIME_BACKTESTS") or given.get("WATA_RUNTIME_BACKTESTS") or "python")
+            self._make(name, reference, os.path.join(call["from"], "docker-compose.yml"))
         return ""
+
+    @staticmethod
+    def _holds(one: dict, program: str) -> None:
+        """What a deploy asks of an image, or of what runs on it, is asked of its Python if it holds one, of its watactl if not."""
+        if (program == "python") is not (HOLDS_PYTHON in ((one.get("Config") or {}).get("Env") or [])):
+            raise Refused(f'exec: "{program}": executable file not found in $PATH')
 
     def _execute(self, name: str, words: list[str]) -> str:
         """What is asked inside a container."""
@@ -272,9 +275,11 @@ class Docker:
                 return self.known["queues"]
             case ["sh", "/pg_backup.sh", "now"]:
                 return "dumped\n"
-            case ["python", "-c", probe, url] if "urlopen(sys.argv[1], timeout=10)" in probe:
-                if self.mute(name):
-                    raise Refused("urllib.error.URLError: <urlopen error [Errno 111] Connection refused>")
+            case ["python" | "/app/bin/watactl" as program, *probe, url]:
+                assert probe == ["answers"] or "urlopen(sys.argv[1], timeout=10)" in probe[1]
+                self._holds(self.container(name), program)
+                if name in self.known["mute"]:
+                    raise Refused("connect: connection refused")
                 return "404\n" if url.endswith("/services") else "200\n"
         raise ValueError("a deploy asks no container anything like it")
 
@@ -289,16 +294,14 @@ class Docker:
         assert column == ("ts" if name == "price_recorder1" else "started_at")
         return self._newest_row(name)
 
-    def _on_config(self, mounted: str, reference: str, entry: str, words: list[str]) -> str:
+    def _on_config(self, mounted: str, reference: str, words: list[str]) -> str:
         """A check of an image on config.json, which must be there as its container would see it."""
         assert os.path.exists(mounted.removesuffix(":/app/etc/config.json:ro"))
-        if words[:2] == ["-m", "src.release.check"]:
+        if words == ["check-image"]:
             if reference in self.known["fails"]:
                 raise Refused("Error: a service does not load\nAnd another line", "3 checks passed\n")
-            return f"{reference}: every check passed\n" if len(words) == 2 else f"{reference}: Go is used: {' '.join(words[2:])}\n"
-        in_go = [entry, *words] == ["/app/bin/watactl", "check-config", "/app/etc/config.json"]
-        assert in_go or entry == "python" and words[0] == "-c" and "ConfigurationManager(" in words[1]
-        why = self.known["refuses"].get(f"{reference} {'go' if in_go else 'python'}")
-        if why is not None:
+            return f"{reference}: every check passed\n"
+        assert words == ["check-config", "/app/etc/config.json"]
+        if (why := self.known["refuses"].get(reference)) is not None:
             raise Refused("", why)
         return "a line of its own\nACCEPTED\n\n"

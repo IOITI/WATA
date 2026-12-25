@@ -43,9 +43,6 @@ type Options struct {
 	Min, Max int
 	Settings map[string]string
 	Within   time.Duration
-	// Refused is told of each statement the server refused because the user may not (wata-shadow's, which reads live
-	// tables it may not write); nil for no one.
-	Refused func(statement string)
 }
 
 // ReadOnly are the settings of a pool that cannot write: the server refuses it.
@@ -76,9 +73,6 @@ func Open(dsn string, o Options, log *slog.Logger) (*DB, error) {
 	}
 	connection.BuildContextWatcherHandler = func(c *pgconn.PgConn) ctxwatch.Handler {
 		return &pgconn.CancelRequestContextWatcherHandler{Conn: c, DeadlineDelay: cancelTimeout}
-	}
-	if o.Refused != nil {
-		connection.Tracer = denials{o.Refused}
 	}
 	settings.AfterConnect = func(_ context.Context, c *pgx.Conn) error {
 		readInUTC(c.TypeMap())

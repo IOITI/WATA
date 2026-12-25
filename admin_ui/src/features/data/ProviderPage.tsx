@@ -294,7 +294,7 @@ function SettingUp() {
           the feed on here, then <code>watastop</code> and <code>watastart</code>.
         </li>
         <li>
-          To see what Capital.com gives the key: <code>docker exec capital_feed1 python -m src.capital_feed.probe --epic US100</code>{' '}
+          To see what Capital.com gives the key: <code>docker exec capital_feed1 /app/bin/wata-capital-feed probe --epic US100</code>{' '}
           (its quotes, how late they are, and what its volume counts).
         </li>
       </ol>

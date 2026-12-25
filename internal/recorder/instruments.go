@@ -151,7 +151,7 @@ func underlyingsOf(
 	const (
 		notRecorded = "Its index is not recorded; "
 		nameIt      = "name the instrument to record in " + section + ".instruments."
-		lookForIt   = "find one with `python -m src.price_recorder.probe --keywords ...` and name it in " + section + ".instruments."
+		lookForIt   = "find one with `wataprices probe --keywords ...` and name it in " + section + ".instruments."
 	)
 	var found []instrument
 	for _, extra := range extras {

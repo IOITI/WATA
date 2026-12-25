@@ -29,16 +29,17 @@ jobs:
         pip install --only-binary=:all: -r requirements.txt
 
     - name: The files of a deploy agree
-      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_release_manifest.py tests/test_go_port.py
+      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_go_port.py
 
-  # The image, built as the server builds it.
+  # The image, built as the server builds it, and what a deploy rests on, on a real Docker. A whole server is deployed by
+  # deploy.yml, when something of a deploy changes.
   image:
     runs-on: ubuntu-latest
 
     steps:
     - uses: actions/checkout@v3
 
-    # The TA engine's Pine runner, built into src/ as package.sh builds it for the server.
+    # What package.sh builds before the image: the console's pages, the TA engine's Pine runner and the checker of a study.
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
@@ -46,11 +47,11 @@ jobs:
         cache: npm
         cache-dependency-path: admin_ui/package-lock.json
 
-    - name: Build the Pine runner
+    - name: Build the pages, the Pine runner and the checker
       working-directory: admin_ui
-      run: npm ci && npm run build:runner && npm run build:checker
+      run: npm ci && npm run build && npm run build:runner && npm run build:checker
 
-    # The Go programs, into bin/ as package.sh builds them: the same bytes, whose sha256 it prints.
+    # And the Go programs: the same bytes as the Mac's, whose sha256 are printed.
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
@@ -59,39 +60,43 @@ jobs:
     - name: Build the Go programs
       run: ./go_build.sh
 
-    - name: Build the image
-      run: docker build -t wata-base:ci --platform=linux/amd64 .
-
-    - name: It has the libraries of requirements.txt and no other
+    # wata-base:<VERSION> and wata-backup:<VERSION>, as the install builds them, the checkout standing for a release's folder.
+    - name: Build the images with the server's own script
       run: |
-        docker run --rm wata-base:ci python -m pip check
-        docker run --rm wata-base:ci python -m pip freeze > installed.txt
-        python3 tests/requirements_lock.py requirements.txt installed.txt
+        ./docker_build.sh
+        docker tag "wata-base:$(cat VERSION)" wata-base:ci
+        docker images
 
-    # What the install checks of a release's image before naming it the newest (src/release/check.py):
-    # every file compiles, every service loads, the libraries are requirements.txt's, the validators take the
-    # configuration, the Pine runner runs confined. --go-used: what is wrong with the Go programs refuses it too.
-    - name: Every service can be loaded in it
+    # What the install asks of it before it names the release the newest: its programs, the console's pages, the
+    # authorities that TLS needs, the configuration read as every service reads it, the Pine runner, confined.
+    - name: It says by itself that it would run
       run: |
         docker run --rm --network none -v "$PWD/tests/test_config.json:/app/etc/config.json:ro" wata-base:ci \
-          python -m src.release.check --go-used
+          /app/bin/watactl check-image
 
-    # The fingerprints a deploy compares (src/release/manifest.py), read inside the image as the server
-    # reads them: given on stdin to its Python, and what the entries load inside them.
-    - name: What each container runs is fingerprinted inside the image
-      run: |
-        docker run --rm -i --network none --entrypoint python wata-base:ci - --root /app \
-          < src/release/manifest.py > manifest.json
-        python3 -c "import json; found = json.load(open('manifest.json')); assert len(found['containers']) == 11, found['containers'].keys(); assert all(entry['distributions'] for entry in found['containers'].values()); print({name: entry['code'] for name, entry in found['containers'].items()})"
-
-    - name: The TA engine's Pine runner runs in it, confined
+    - name: It has the Node of the console, and no Python
       run: |
         docker run --rm wata-base:ci node --version | grep -F "v$(cat admin_ui/.nvmrc)."
-        docker run --rm wata-base:ci python -m src.ta_engine.runner
+        docker run --rm wata-base:ci sh -c 'for one in python python3 pip; do ! command -v $one || exit 1; done; ! find /app -name "*.py" | grep .'
 
-    # As the compose file starts a service (init: true): tini hands Docker's stop to Python, which the start
-    # script exec'd. The scheduler then leaves its loop and says so; a shell left in between would have kept
-    # the signal from it, and Docker killed it after the time allowed, its stopping code never run.
+    # What a deploy compares two releases on, asked as the server asks it.
+    - name: It says what each container runs
+      run: |
+        docker run --rm --network none --entrypoint /app/bin/watactl wata-base:ci manifest > manifest.json
+        python3 -c "
+        import json
+        found = json.load(open('manifest.json'))
+        runs = {name: entry['go'] for name, entry in found['containers'].items()}
+        assert len(runs) == 11 and all(entry['files'] and entry['distributions'] for entry in runs.values()), runs.keys()
+        assert 'src/admin/static/index.html' in runs['admin1']['files'] and 'src/ta_engine/runner/runner.mjs' in runs['ta_engine1']['files']
+        print({name: entry['code'] for name, entry in runs.items()}, found['platform'])
+        "
+
+    - name: The TA engine's Pine runner runs in it, confined
+      run: docker run --rm wata-base:ci /app/bin/watactl ta-runner
+
+    # As the compose file starts a service (init: true): tini hands Docker's stop to the program, which leaves what it waits
+    # for and says so. One that did not hear it would be killed after the time allowed.
     - name: A service stops at once and cleanly on Docker's stop
       run: |
         # A whole configuration (the tests' has no day_trading rule, without which the scheduler stops at its
@@ -104,8 +109,8 @@ jobs:
         config['postgresql']['dsn'] = 'postgresql://wata:wata@127.0.0.1:9/wata'
         json.dump(config, open('stopping.json', 'w'))
         "
-        docker run -d --init --network none --name stopping -e WATA_APP_ROLE=scheduler \
-          -v "$PWD/stopping.json:/app/etc/config.json:ro" wata-base:ci
+        docker run -d --init --network none --name stopping -v "$PWD/stopping.json:/app/etc/config.json:ro" \
+          wata-base:ci /app/bin/wata-scheduler
         sleep 5
         test "$(docker inspect -f '{{.State.Running}}' stopping)" = true
         started=$(date +%s)
@@ -128,9 +133,8 @@ jobs:
         docker run -d --init --name scheduler1 --label com.docker.compose.service=scheduler1 \
           -v "$PWD/watched.json:/app/etc/config.json:ro" wata-base:ci sleep 3600
         docker run -d --name trader1 alpine:3.20 sleep 3600
-        docker run -d --init --name service_control1 -e WATA_APP_ROLE=service_control -p 127.0.0.1:8090:8090 \
-          -v /var/run/docker.sock:/var/run/docker.sock \
-          -v "$PWD/control_token:/run/secrets/service_control_token:ro" wata-base:ci
+        docker run -d --init --name service_control1 -p 127.0.0.1:8090:8090 -v /var/run/docker.sock:/var/run/docker.sock \
+          -v "$PWD/control_token:/run/secrets/service_control_token:ro" wata-base:ci /app/bin/wata-service-control
         for attempt in $(seq 30); do curl -sf http://127.0.0.1:8090/health && break; sleep 1; done
         auth="Authorization: Bearer $(cat control_token)"
         test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/services)" = 401
@@ -173,35 +177,9 @@ jobs:
         docker logs service_control1
         docker rm -f scheduler1 trader1 service_control1
 
-  # The image exactly as the server builds it: no Python asked for.
-  image-as-deployed:
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Set up Go
-      uses: actions/setup-go@v7
-      with:
-        go-version-file: go.mod
-
-    - name: Build the Go programs
-      run: ./go_build.sh
-
-    # wata-base:<VERSION> and wata-backup:<VERSION>, as the install builds them (docker_build.sh, the
-    # checkout standing for a release's folder).
-    - name: Build the images with the server's own script
-      run: ./docker_build.sh
-
-    - name: It has the Python the Dockerfile names
-      run: |
-        expected=$(sed -n 's/^ARG PYTHON_VERSION=//p' Dockerfile)
-        test -n "$expected"
-        docker run --rm wata-base:$(cat VERSION) python --version | grep -F "Python $expected."
-
-    # What a deploy by service rests on, seen on real Docker (src/release/host.py): containers pinned by a
-    # second env file, a start that recreates nothing, one container recreated alone on another image, the
-    # commands watadeploy runs read back, and a command run in a container of its own, out of Traefik's routes.
+    # What a deploy by service rests on (internal/release): containers pinned by a second env file, a start that recreates
+    # nothing, one container recreated alone on another image, and a command run in a container of its own, out of
+    # Traefik's routes.
     - name: One container moves to another image, and the other is not touched
       run: |
         set -eux
@@ -212,7 +190,6 @@ jobs:
         printf '%s\n' 'services:' \
           '  trader1:' '    image: ${WATA_IMAGE_TRADER1:-wata-base:latest}' '    init: true' '    command: ["sleep", "3600"]' \
           '  admin1:' '    image: ${WATA_IMAGE_ADMIN1:-wata-base:latest}' '    init: true' '    profiles: ["admin"]' \
-          '    environment: ["WATA_RUNTIME=${WATA_RUNTIME_ADMIN1:-python}"]' \
           '    labels: ["traefik.enable=true"]' '    command: ["sleep", "3600"]' > toy/1.0.0/deploy/docker-compose.yml
         printf 'COMPOSE_PROJECT_NAME=toy\nCOMPOSE_PROFILES=admin\n' > toy/.env
         printf 'WATA_IMAGE_TRADER1=wata-base:toy-old\nWATA_IMAGE_ADMIN1=wata-base:toy-old\n' > toy/release/images.env
@@ -226,32 +203,6 @@ jobs:
         # The one container asked for, on its new image; the other untouched.
         compose up -d --no-deps --force-recreate --pull never admin1
         test "$(docker inspect -f '{{.Config.Image}}' toy-admin1-1)" = wata-base:toy-new
-        test "$(docker inspect -f '{{.Id}}' toy-trader1-1)" = "$trader"
-        # What watadeploy reads, through its own code.
-        PYTHONPATH=. python3 -c "
-        from src.release.host import Docker, Layout
-        docker = Docker(Layout(base='$PWD/toy'))
-        found = docker.containers()
-        assert set(found) == {'trader1', 'admin1'}, found
-        assert found['admin1']['Config']['Image'] == 'wata-base:toy-new'
-        assert set(docker.compose('1.0.0', ['config', '--services']).stdout.split()) == {'trader1', 'admin1'}
-        print('read back:', sorted(found))
-        "
-        # A language on trial (watadeploy runtime), its image with it: given to that one start before what the pins'
-        # file says of both, which stays as it was, and which the next start goes by.
-        printf 'WATA_RUNTIME_ADMIN1=go\n' >> toy/release/images.env
-        cp toy/release/images.env toy/pins-before
-        PYTHONPATH=. python3 -c "
-        from src.release.host import Host, Layout, Move, runtime_of
-        host = Host(Layout(base='$PWD/toy'))
-        host._recreate('1.0.0', 'admin1', Move('admin1', 'admin', 'wata-base:toy-new', 'wata-base:toy-old', runtime_after='python'))
-        tried = host.docker.inspect('toy-admin1-1')
-        assert (tried['Config']['Image'], runtime_of(tried)) == ('wata-base:toy-old', 'python'), tried['Config']
-        host._recreate('1.0.0', 'admin1')
-        back = host.docker.inspect('toy-admin1-1')
-        assert (back['Config']['Image'], runtime_of(back)) == ('wata-base:toy-new', 'go'), back['Config']
-        "
-        cmp toy/pins-before toy/release/images.env
         test "$(docker inspect -f '{{.Id}}' toy-trader1-1)" = "$trader"
         # A command of its own, on another image than its service's, never one of Traefik's servers.
         one=$(WATA_IMAGE_TRADER1=wata-base:toy-new compose run -d --no-deps --label traefik.enable=false trader1 sleep 30)
@@ -416,7 +367,6 @@ jobs:
         - conformance/services/test_[q-z]*.py --runtime go
         - conformance/admin
         - conformance/programs conformance/test_agent_core.py
-        - conformance/shadow --runtime python
 
     services:
       postgres:

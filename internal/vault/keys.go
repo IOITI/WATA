@@ -37,7 +37,7 @@ func (k Keys) own() string { return filepath.Join(k.Folder, "own", privateName) 
 func privateKey(path string) (*ecdh.PrivateKey, error) {
 	block, err := readPEM(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("No private key at %s: the keys are made by the install script (python -m src.vault keygen)", path)
+		return nil, fmt.Errorf("No private key at %s: the keys are made by the install script (watactl vault keygen)", path)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("The private key at %s cannot be read (%s)", path, kindOf(err))

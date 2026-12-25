@@ -34,14 +34,13 @@ func TestACommandLineIsReadOrRefusedInArgparsesWords(t *testing.T) {
 	for _, c := range []struct{ line, wrong string }{
 		{"", "watadeploy: error: the following arguments are required: command"},
 		{"--json", "watadeploy: error: the following arguments are required: command"},
-		{"stat", "watadeploy: error: argument command: invalid choice: 'stat' (choose from 'status', 'plan', 'apply', 'rollback', 'runtime', 'full', 'check-config', 'check-image', 'serve-requests', 'bootstrap', 'prune')"},
+		{"stat", "watadeploy: error: argument command: invalid choice: 'stat' (choose from 'status', 'plan', 'apply', 'rollback', 'full', 'check-config', 'check-image', 'serve-requests', 'bootstrap', 'prune')"},
 		{"status --json", "watadeploy: error: unrecognized arguments: --json"},
 		{"--nothing plan more", "watadeploy: error: unrecognized arguments: --nothing more"},
 		{"plan --services", "watadeploy plan: error: argument --services: expected one argument"},
 		{"plan --services --force", "watadeploy plan: error: argument --services: expected one argument"},
 		{"apply --force=yes", "watadeploy apply: error: argument --force: ignored explicit argument 'yes'"},
-		{"runtime trader1 rust", "watadeploy runtime: error: argument language: invalid choice: 'rust' (choose from 'python', 'go', 'both')"},
-		{"runtime trader1 go more", "watadeploy: error: unrecognized arguments: more"},
+		{"check-image 1.2.3 more", "watadeploy: error: unrecognized arguments: more"},
 		{"check-image", "watadeploy check-image: error: the following arguments are required: version"},
 		{"prune --keep x", "watadeploy prune: error: argument --keep: invalid int value: 'x'"},
 		{"prune --keep=", "watadeploy prune: error: argument --keep: invalid int value: ''"},
@@ -71,9 +70,7 @@ func TestWhatACommandLineAsks(t *testing.T) {
 		{"apply --services  --by -1", asked{command: "apply", by: "-1", keep: 3}},
 		{"rollback a --force b", asked{command: "rollback", force: true, containers: []string{"a"}, by: "watadeploy", keep: 3}},
 		{"rollback a b", asked{command: "rollback", containers: []string{"a", "b"}, by: "watadeploy", keep: 3}},
-		{"runtime", asked{command: "runtime", by: "watadeploy", keep: 3}},
-		{"runtime a --no-dump", asked{command: "runtime", containers: []string{"a"}, noDump: true, by: "watadeploy", keep: 3}},
-		{"runtime --force a go", asked{command: "runtime", containers: []string{"a"}, language: "go", force: true, by: "watadeploy", keep: 3}},
+		{"rollback --force a", asked{command: "rollback", containers: []string{"a"}, force: true, by: "watadeploy", keep: 3}},
 		{"check-image 1.2.3", asked{command: "check-image", version: "1.2.3", by: "watadeploy", keep: 3}},
 		{"prune --keep -2", asked{command: "prune", by: "watadeploy", keep: -2}},
 	} {
@@ -86,7 +83,7 @@ func TestWhatACommandLineAsks(t *testing.T) {
 		}
 		if err != nil || got.command != c.want.command || got.json != c.want.json || said(got.services) != said(c.want.services) || got.force != c.want.force ||
 			got.platform != c.want.platform || got.noDump != c.want.noDump || got.by != c.want.by || said(got.containers) != said(c.want.containers) ||
-			got.language != c.want.language || got.version != c.want.version || got.keep != c.want.keep {
+			got.version != c.want.version || got.keep != c.want.keep {
 			t.Errorf("%q asks %+v (%v), for %+v", c.line, got, err, c.want)
 		}
 	}
@@ -95,7 +92,7 @@ func TestWhatACommandLineAsks(t *testing.T) {
 func TestWatadeploySaysThePlanAndWhatBecameOfAnApply(t *testing.T) {
 	m := aServer(t)
 	code, printed := m.types("plan")
-	if want := "Newest release installed: " + newRelease + "\n"; code != done || !strings.HasPrefix(printed, want) || !strings.Contains(printed, "\n  admin1: code (1 file: src/admin/app.py) → now\n") {
+	if want := "Newest release installed: " + newRelease + "\n"; code != done || !strings.HasPrefix(printed, want) || !strings.Contains(printed, "\n  admin1: code (1 file: internal/admin/server.go) → now\n") {
 		t.Errorf("a plan ends with %d, and says:\n%s", code, printed)
 	}
 	code, printed = m.types("--json", "plan", "--services", "trader1")

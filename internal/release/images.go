@@ -2,18 +2,15 @@ package release
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/release/shipped"
 )
 
 var imageID = regexp.MustCompile(`^[0-9a-f]{12,64}$`)
@@ -38,23 +35,17 @@ func (h *host) manifest(ctx context.Context, id string) (*pyjson.Object, error) 
 	return found, write(path, pyjson.MustMarshal(found, pyjson.Style{SortKeys: true}))
 }
 
-// fingerprint is what a container runs of an image, in one language, nil when the image holds nothing of it.
-func fingerprint(manifest *pyjson.Object, container, language string) *deploy.Fingerprint {
-	if language == deploy.Both {
-		return ofBoth(fingerprint(manifest, container, deploy.Python), fingerprint(manifest, container, deploy.Go))
-	}
-	entry, platform := manifest.In("containers").In(container), manifest.In("platform")
-	digest, said := "digest", "Python "+pytext.Str(platform.Get("python"))
-	if language == deploy.Go {
-		entry, digest, said = entry.In("go"), "go_digest", "Go "+strings.TrimPrefix(orDash(platform.Get("go")), "go")
-	}
+// fingerprint is what a container runs of an image, nil when the image holds no program of its service.
+func fingerprint(manifest *pyjson.Object, container string) *deploy.Fingerprint {
+	entry, platform := manifest.In("containers").In(container).In("go"), manifest.In("platform")
 	if entry == nil {
 		return nil
 	}
 	found := &deploy.Fingerprint{
 		Code: entry.Text("code"), Files: map[string]string{},
 		Libraries: entry.Text("libraries"), Distributions: map[string]string{},
-		Platform: platform.Text(digest), PlatformSaid: said + ", Node " + orDash(platform.Get("node")),
+		Platform:     platform.Text("go_digest"),
+		PlatformSaid: "Go " + strings.TrimPrefix(orDash(platform.Get("go")), "go") + ", Node " + orDash(platform.Get("node")),
 	}
 	for _, path := range entry.List("files") {
 		path, _ := path.(string)
@@ -66,37 +57,11 @@ func fingerprint(manifest *pyjson.Object, container, language string) *deploy.Fi
 	return found
 }
 
-// ofBoth is what a container that runs in both languages runs: a change of either is one of it. There is none unless both
-// are there.
-func ofBoth(python, golang *deploy.Fingerprint) *deploy.Fingerprint {
-	if python == nil || golang == nil {
-		return nil
-	}
-	found := &deploy.Fingerprint{
-		Code: python.Code + "+" + golang.Code, Files: maps.Clone(python.Files),
-		Libraries: python.Libraries + "+" + golang.Libraries, Distributions: maps.Clone(python.Distributions),
-		Platform: python.Platform + "+" + golang.Platform, PlatformSaid: python.PlatformSaid + "; " + golang.PlatformSaid,
-	}
-	maps.Copy(found.Files, golang.Files)
-	maps.Copy(found.Distributions, golang.Distributions)
-	return found
-}
-
 func orDash(value any) string {
 	if !pyjson.Truthy(value) {
 		return "-"
 	}
 	return pytext.Str(value)
-}
-
-// languageOf is the language that a container was made to run in, by its environment.
-func languageOf(container *pyjson.Object) string {
-	for _, language := range []string{deploy.Go, deploy.Both} {
-		if slices.Contains(container.In("Config").List("Env"), any("WATA_RUNTIME="+language)) {
-			return language
-		}
-	}
-	return deploy.Python
 }
 
 // backupsFingerprint is the one of the backups' image, which is made of two files of a release's folder. There is none of a
@@ -113,19 +78,9 @@ func (l layout) backupsFingerprint(version string) *deploy.Fingerprint {
 			return nil //nolint:nilerr // not known, which is what a plan says of it
 		}
 		path := "deploy/" + name
-		found.Files[path] = digest(content)
+		found.Files[path] = shipped.Digest(content)
 		parts = append(parts, []byte(path+"="+found.Files[path]))
 	}
-	found.Code = digest(parts...)
+	found.Code = shipped.Digest(parts...)
 	return found
-}
-
-// digest is the one the manifests have.
-func digest(parts ...[]byte) string {
-	var all []byte
-	for _, part := range parts {
-		all = append(append(all, part...), 0)
-	}
-	sum := sha256.Sum256(all)
-	return hex.EncodeToString(sum[:])[:16]
 }

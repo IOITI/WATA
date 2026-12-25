@@ -36,6 +36,7 @@ services:
     image: wata-base:latest
     hostname: web_server1
     container_name: 'web_server1'
+    command: ["/app/bin/wata-web-server"]
     environment:
       - WATA_APP_ROLE=web_server
     ports:
@@ -64,6 +65,7 @@ services:
     image: wata-base:latest
     hostname: telegram1
     container_name: 'telegram1'
+    command: ["/app/bin/wata-telegram"]
     environment:
       - WATA_APP_ROLE=telegram
     volumes:
@@ -88,6 +90,7 @@ services:
     image: wata-base:latest
     hostname: scheduler1
     container_name: 'scheduler1'
+    command: ["/app/bin/wata-scheduler"]
     environment:
       - WATA_APP_ROLE=scheduler
     volumes:
@@ -112,6 +115,7 @@ services:
     image: wata-base:latest
     hostname: trader1
     container_name: 'trader1'
+    command: ["/app/bin/wata-trader"]
     environment:
       - WATA_APP_ROLE=trader
     volumes:

@@ -311,13 +311,6 @@ def test_every_module_run_by_name_is_a_string_the_closure_sees():
     assert launched and launched <= set(modules)
 
 
-def test_the_servers_commands_run_on_the_newest_release_never_inside_a_service():
-    """A command run with ``docker exec`` would run its container's code, and bring its files into the closure."""
-    script = pathlib.Path("deploy/install_package.sh").read_text()
-    assert not re.search(r"docker exec[^\n]* python -m", script)
-    assert re.findall(r"watatool (\w+) python -m ([\w.]+)", script)
-
-
 def test_no_module_imports_a_folder_of_src_without_its_prefix():
     """Services run as scripts have their own folder on sys.path: `import trade` would load src/trade."""
     top = {path.name for path in pathlib.Path("src").iterdir() if path.is_dir() or path.suffix == ".py"}

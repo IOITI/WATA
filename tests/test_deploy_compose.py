@@ -25,7 +25,7 @@ def compose_services(compose):
     return compose["services"]
 
 
-# Each service's own key and every service's public one (src/vault/), both read-only.
+# Each service's own key and every service's public one (internal/vault), both read-only.
 KEYS = {"/app/keys/own": "ro", "/app/keys/public": "ro"}
 
 
@@ -98,8 +98,7 @@ def test_price_recorder_is_only_started_on_request_and_reachable_by_nothing(comp
     recorder = compose_services["price_recorder1"]
 
     assert recorder["profiles"] == ["recorder"]
-    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "WATA_RUNTIME=${WATA_RUNTIME_PRICE_RECORDER1:-python}",
-                                       "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
+    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "WATA_RUNTIME=go", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
     # It serves nothing: no port, no route.
     assert "ports" not in recorder and "expose" not in recorder and "labels" not in recorder
 
@@ -138,7 +137,7 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
     variables = ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_PASSWORD")
 
     assert compose_services["capital_feed1"]["environment"] == [
-        "WATA_APP_ROLE=capital_feed", "WATA_RUNTIME=${WATA_RUNTIME_CAPITAL_FEED1:-python}",
+        "WATA_APP_ROLE=capital_feed", "WATA_RUNTIME=go",
         *(f"{name}=${{{name}:-}}" for name in variables),
     ]
     for name, service in compose_services.items():
@@ -152,9 +151,7 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
 
 def test_the_outside_watchers_address_is_handed_to_the_position_monitor_alone(compose_services):
     assert compose_services["position_monitor1"]["environment"] == [
-        "WATA_APP_ROLE=position_monitor", "WATA_RUNTIME=${WATA_RUNTIME_POSITION_MONITOR1:-python}",
-        "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}",
-        "WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}",
+        "WATA_APP_ROLE=position_monitor", "WATA_RUNTIME=go", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}", "WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}",
     ]
     for name, service in compose_services.items():
         if name == "position_monitor1":
@@ -187,7 +184,7 @@ def test_the_ta_engine_is_only_started_on_request_and_reachable_by_nothing(compo
     engine = compose_services["ta_engine1"]
 
     assert engine["profiles"] == ["ta"]
-    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine", "WATA_RUNTIME=${WATA_RUNTIME_TA_ENGINE1:-python}"]
+    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine", "WATA_RUNTIME=go"]
     # It serves nothing: no port, no route. Its signals leave through the web server.
     assert "ports" not in engine and "expose" not in engine and "labels" not in engine
     for name, service in compose_services.items():
@@ -228,16 +225,11 @@ def test_the_install_script_makes_the_folders_of_the_ta_engine():
 def test_the_install_script_gives_the_operator_the_command_that_makes_mcp_tokens():
     script = open("deploy/install_package.sh").read()
 
-    assert "cat << 'EOF' > /usr/local/bin/watamcptoken" in script
-    assert 'exec watatool admin1 python -m src.admin.cli --mcp-token "$@"' in script
-    assert "chmod +x /usr/local/bin/watamcptoken" in script
+    assert "cat << 'EOF' > /usr/local/bin/watamcptoken" in script and "chmod +x /usr/local/bin/watamcptoken" in script
     assert "watamcptoken create <name>" in script
 
 
-def test_the_mcp_tokens_stay_in_the_admins_folder_out_of_the_ta_engines_reach(compose_services):
-    from src.admin.context import AdminSettings
-
-    assert AdminSettings.mcp_tokens_path.startswith("/app/var/lib/admin/")
+def test_the_admins_own_folder_is_out_of_the_ta_engines_reach(compose_services):
     assert _mount_modes(compose_services["admin1"])["/app/var/lib/admin"] == "rw"
     assert "/app/var/lib/admin" not in _mount_modes(compose_services["ta_engine1"])
 
@@ -251,7 +243,7 @@ def test_every_wata_service_is_handed_dockers_stop(compose_services):
 
     assert len(services) == 11
     for name, service in services.items():
-        # tini as PID 1 hands SIGTERM to Python. Without it, a Python with no handler would ignore the
+        # tini as PID 1 hands SIGTERM to the program. Without it, one with no handler yet would ignore the
         # signal (PID 1 is spared what it does not handle) and Docker kill it once the time allowed is up.
         assert service.get("init") is True, name
     # The signal in hand (trader) and the sale under way (position monitor) are finished first.
@@ -259,29 +251,30 @@ def test_every_wata_service_is_handed_dockers_stop(compose_services):
     assert compose_services["position_monitor1"]["stop_grace_period"] == "45s"
 
 
-def test_each_container_runs_the_image_its_pin_names(compose_services):
+def test_each_container_starts_its_own_program_on_the_image_its_pin_names(compose_services):
     """/app/wata/release/images.env, read after .env by every command: watadeploy moves one container at a time."""
-    from src.release.host import BACKUP_CONTAINER, TOOLS_VARIABLE, pin_variable
-    from src.release.manifest import CONTAINERS
+    services = {name: service for name, service in compose_services.items() if _runs_wata(service)}
 
-    for name in CONTAINERS:
-        assert compose_services[name]["image"] == f"${{{pin_variable(name)}:-wata-base:latest}}", name
-    assert compose_services[BACKUP_CONTAINER]["image"] == f"${{{pin_variable(BACKUP_CONTAINER)}:-wata-backup:latest}}"
-    assert compose_services["vault_tools"]["image"] == f"${{{TOOLS_VARIABLE}:-wata-base:latest}}"
+    for name, service in services.items():
+        program = f"wata-{_role(service).replace('_', '-')}"
+        # No shell in between: Docker's stop reaches the program itself.
+        assert service["command"] == [f"/app/bin/{program}"] and "entrypoint" not in service, name
+        assert os.path.isfile(f"cmd/{program}/main.go"), name
+        assert service["image"] == f"${{WATA_IMAGE_{name.upper()}:-wata-base:latest}}", name
+        # Read by the releases before 1.2.0 alone, whose image held Python too: going back to one, what runs is known for Go.
+        assert [line for line in service["environment"] if "RUNTIME" in line] == ["WATA_RUNTIME=go"], name
+    assert compose_services["pg_backup1"]["image"] == "${WATA_IMAGE_PG_BACKUP1:-wata-backup:latest}"
+    assert compose_services["vault_tools"]["image"] == "${WATA_IMAGE_TOOLS:-wata-base:latest}"
 
 
-def test_each_container_runs_the_language_its_pin_names_python_without_one(compose_services):
-    from src.release.host import runtime_variable
-    from src.release.manifest import CONTAINERS
-
-    for name in CONTAINERS:
-        assert f"WATA_RUNTIME=${{{runtime_variable(name)}:-python}}" in compose_services[name]["environment"], name
-    said = [line for service in compose_services.values() for line in service.get("environment") or []
-            if line.startswith("WATA_RUNTIME=")]
-    assert len(said) == len(CONTAINERS)
-    # What the admin makes its backtests with is a pin of its own (src/admin/go_beside.py).
-    of_the_backtests = f"WATA_RUNTIME_BACKTESTS=${{{runtime_variable('backtests')}:-python}}"
-    assert [name for name, service in compose_services.items() if of_the_backtests in (service.get("environment") or [])] == ["admin1"]
+def test_no_python_is_left_in_what_runs_on_the_server():
+    """The server keeps its own for Ansible, which installs."""
+    shipped = [*glob.glob("deploy/*.yml"), *glob.glob("deploy/*.sh"), "deploy/pg_backup.Dockerfile", "Dockerfile", "docker_build.sh", "package.sh",
+               "deploy/tools/ansible/playbooks/deploy_app.yml"]
+    assert "deploy/install_package.sh" in shipped and "deploy/docker-compose.yml" in shipped
+    for path in shipped:
+        text = open(path).read()
+        assert not re.search(r"python|\.py\b|\bpip\b", re.sub(r"(?m)^\s*#.*$", "", text)), path
 
 
 def test_no_container_names_a_file_of_a_releases_folder(compose_services):
@@ -292,88 +285,47 @@ def test_no_container_names_a_file_of_a_releases_folder(compose_services):
             assert not volume.startswith("./"), (name, volume)
 
 
-def test_the_start_script_hands_its_place_to_python():
-    script = open("src/start_python_script.sh").read()
-    starts = [line.strip() for line in script.splitlines() if "python -u" in line and not line.strip().startswith("#")]
-
-    # A shell left in between would never pass Docker's stop on to Python.
-    assert len(starts) == 11
-    assert all(line.startswith("exec python -u ") for line in starts)
-
-
-@pytest.fixture
-def start(tmp_path):
-    """The start script as an image runs it, with programs that say how they were started."""
-    import subprocess
-
-    script = tmp_path / "start.sh"
-    script.write_text(open("src/start_python_script.sh").read().replace("/app/bin/", f"{tmp_path}/bin/"))
-    (tmp_path / "bin").mkdir()
-    for name in ("python", "wata-web-server", "wata-trader", "wata-admin"):
-        (tmp_path / "bin" / name).write_text(f'#!/bin/bash\necho "{name} $$ $*"\n')
-        (tmp_path / "bin" / name).chmod(0o755)
-
-    def run(**environment):
-        started = subprocess.Popen(["bash", str(script)], stdout=subprocess.PIPE, text=True,
-                                   env={"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", **environment})
-        said = started.communicate(timeout=20)[0].strip()
-        return started.returncode, said, started.pid
-
-    return run
-
-
-def test_the_start_script_starts_the_language_asked_for_in_its_own_place(start):
-    code, said, pid = start(WATA_APP_ROLE="web_server", WATA_RUNTIME="go")
-    # The program has the shell's own process: Docker's stop reaches it.
-    assert (code, said) == (0, f"wata-web-server {pid}")
-    for environment in ({}, {"WATA_RUNTIME": "python"}, {"WATA_RUNTIME": ""}):
-        code, said, pid = start(WATA_APP_ROLE="trader", **environment)
-        assert (code, said) == (0, f"python {pid} -u /app/src/trader/__init__.py")
-
-
-def test_the_start_script_never_starts_one_language_for_want_of_the_other(start):
-    code, said, _ = start(WATA_APP_ROLE="ta_engine", WATA_RUNTIME="go")
-    assert code == 1 and "This image holds no Go version of ta_engine" in said
-    code, said, _ = start(WATA_APP_ROLE="trader", WATA_RUNTIME="Go")
-    assert code == 1 and "WATA_RUNTIME: Go" in said
-    code, said, _ = start(WATA_RUNTIME="go")
-    assert code == 1 and "WATA_APP_ROLE is not set" in said
-
-
-def test_the_start_script_starts_the_admin_in_both_languages_and_no_other_container(start):
-    code, said, pid = start(WATA_APP_ROLE="admin", WATA_RUNTIME="both")
-    assert (code, said) == (0, f"wata-admin {pid} --both")
-    code, said, _ = start(WATA_APP_ROLE="trader", WATA_RUNTIME="both")
-    assert (code, said) == (1, "Only the admin runs in both languages (WATA_APP_ROLE is trader).")
-
-
-def test_a_release_holds_its_go_programs_built_before_its_image(ci_jobs):
-    package = open("package.sh").read()
+def test_a_release_holds_what_its_image_is_made_of_built_before_it(ci_jobs, dockerfile):
+    package, build = open("package.sh").read(), open("docker_build.sh").read()
     assert package.index("./go_build.sh") < package.index("cp -r ./bin _tmp_package/wata/$VERSION/") < package.index("zip -r")
-    # Executable whatever the playbook made of the files' modes, and what an image is made of.
-    assert "COPY --chmod=755 ./bin /app/bin" in open("Dockerfile").read()
-    assert 'content Dockerfile requirements.txt VERSION bin src' in open("docker_build.sh").read()
-    for job in ("image", "image-as-deployed"):
-        steps = ci_jobs[job]["steps"]
-        built = next(index for index, step in enumerate(steps) if "./go_build.sh" in step.get("run", ""))
-        assert built < next(index for index, step in enumerate(steps) if "docker" in step.get("run", "")), job
-        go = next(step for step in steps[:built] if step.get("uses", "").startswith("actions/setup-go@"))
-        assert go["with"]["go-version-file"] == "go.mod"
-    # What is wrong with the Go refuses CI's image, though no container runs it yet.
-    checked = next(step["run"] for step in ci_jobs["image"]["steps"] if "src.release.check" in step.get("run", ""))
-    assert "src.release.check --go-used" in checked
+    assert package.index("npm run build:runner") < package.index("cp -r ./src/admin/static ")
+    # Executable whatever the playbook made of the files' modes.
+    assert "COPY --chmod=755 ./bin /app/bin" in dockerfile
+    # Each thing copied into the image is shipped, and a change of it builds the image again.
+    copied = [line.split()[-2].removeprefix("./") for line in dockerfile if line.startswith("COPY ")]
+    assert sorted(copied) == ["VERSION", "bin", "src/admin/static", "src/ta_engine/checker", "src/ta_engine/runner"]
+    content = re.search(r'BASE_CONTENT="\$\(content (.*)\)"', build)[1].split()
+    assert sorted(content) == sorted(["Dockerfile", *copied])
+    for path in copied:
+        assert re.search(rf"^cp (-r )?.*\./{re.escape(path)}\b.* _tmp_package/wata/\$VERSION/", package, re.M), path
+    # Nothing else of src/ leaves the repository.
+    assert not re.search(r"^cp (-r )?\./src ", package, re.M)
+
+    steps = ci_jobs["image"]["steps"]
+    built = {name: next(index for index, step in enumerate(steps) if name in step.get("run", ""))
+             for name in ("./go_build.sh", "npm run build:checker", "./docker_build.sh")}
+    assert max(built["./go_build.sh"], built["npm run build:checker"]) < built["./docker_build.sh"]
+    go = next(step for step in steps if step.get("uses", "").startswith("actions/setup-go@"))
+    assert go["with"]["go-version-file"] == "go.mod"
+    # What an install checks before it names the release the newest.
+    assert "/app/bin/watactl check-image" in _runs(ci_jobs["image"])
 
 
 def _runs(job) -> str:
     return "\n".join(step.get("run", "") for step in job["steps"])
 
 
-def test_ci_holds_the_go_to_the_answers_of_the_images_own_python(dockerfile, ci_jobs):
-    # The C library's last digit and the words of a refusal are the image's: the same Python, on the same Debian.
-    assert ci_jobs["answers"]["container"] == f"python:{_image_python(dockerfile)}"
+def _python(ci_jobs) -> str:
+    """The Python that WATA ran in, whose answers are kept, and that its tests still run in."""
+    return ci_jobs["answers"]["container"].removeprefix("python:")
+
+
+def test_ci_holds_the_go_to_the_answers_of_the_python_it_was_ported_from(ci_jobs):
+    # The C library's last digit and the words of a refusal are those of the last image that held it: this one's.
+    assert _python(ci_jobs) == "3.14"
     asked = _runs(ci_jobs["answers"])
     assert "conformance.reference check" in asked and "conformance.recording check" in asked and "WATA_REFERENCE=" in asked
-    # At every change: the Go gives the answers kept, and the Python is the one that gave them.
+    # At every change: the Go gives the answers kept, and the Python in the repository is the one that gave them.
     assert "go vet ./..." in _runs(ci_jobs["go"]) and "go test -race ./..." in _runs(ci_jobs["go"])
     assert "conformance.ledger check" in _runs(ci_jobs["files"])
 
@@ -426,27 +378,13 @@ def test_a_deploy_stops_nothing():
     # Built, checked, keyed, named the newest, pinned: in that order, so that a release whose image fails its
     # checks leaves the running one as it was.
     named = "printf '%s' \"$VERSION\" > \"$APP_BASE_DIR/VERSION\""
-    steps = ['"$VERSION_DIR/docker_build.sh"', 'deploy check-image "$VERSION"', "python -m src.vault keygen", named,
-             "deploy bootstrap"]
+    steps = ['"$VERSION_DIR/docker_build.sh"', '"$VERSION_DIR/bin/watadeploy" check-image "$VERSION"', "/app/bin/watactl vault keygen", named,
+             '"$VERSION_DIR/bin/watadeploy" bootstrap']
     positions = [install.index(step) for step in steps]
     assert positions == sorted(positions)
     # The package no longer names the newest release itself.
     assert "cp ./VERSION _tmp_package/wata/\n" not in open("package.sh").read()
     assert "cp ./VERSION _tmp_package/wata/$VERSION/" in open("package.sh").read()
-
-
-def test_the_start_script_knows_every_role_of_the_compose_file(compose_services):
-    script = open("src/start_python_script.sh").read()
-    roles = {
-        variable.split("=", 1)[1]
-        for service in compose_services.values()
-        for variable in service.get("environment") or []
-        if isinstance(variable, str) and variable.startswith("WATA_APP_ROLE=")
-    }
-
-    assert "price_recorder" in roles
-    for role in roles:
-        assert f'"{role}")' in script, role
 
 
 # ── The credentials' keys ──
@@ -460,19 +398,19 @@ def _role(service) -> str | None:
 
 
 def test_each_service_is_given_its_own_key_and_no_other(compose_services):
-    from src.vault.keys import ROLES
-
+    # Those that read a credential (internal/vault holds its list to this one): all but the control service.
+    readers = {_role(service) for service in compose_services.values() if _runs_wata(service)} - {"service_control"}
     given = {}
     for name, service in compose_services.items():
         private = [volume for volume in service.get("volumes") or [] if volume.startswith("../../keys/") and "/public" not in volume]
-        if _role(service) in ROLES:
+        if _role(service) in readers:
             assert private == [f"../../keys/{_role(service)}:/app/keys/own:ro"], name
             assert "../../keys/public:/app/keys/public:ro" in service["volumes"], name
             given[_role(service)] = name
         else:
             # The control service, PostgreSQL, RabbitMQ, Traefik, the backups and the tools: no private key.
             assert private == [], name
-    assert sorted(given) == sorted(ROLES)
+    assert set(given) == readers and len(readers) == 10
     # The keys are nowhere else: not under var/lib, which five services mount whole, nor etc.
     for name, service in compose_services.items():
         for volume in service.get("volumes") or []:
@@ -488,7 +426,7 @@ def test_the_credentials_are_moved_by_a_tool_run_by_hand_that_holds_no_private_k
     tools = compose_services["vault_tools"]
 
     assert tools["profiles"] == ["tools"]
-    assert tools["entrypoint"] == ["python", "-m", "src.vault"] and tools["command"] == ["migrate", "--dry-run"]
+    assert tools["entrypoint"] == ["/app/bin/watactl", "vault"] and tools["command"] == ["migrate", "--dry-run"]
     modes = _mount_modes(tools)
     # .env is read as lines, never run, and never written.
     assert modes["/app/wata.env"] == "ro" and modes["/app/keys/public"] == "ro"
@@ -496,17 +434,6 @@ def test_the_credentials_are_moved_by_a_tool_run_by_hand_that_holds_no_private_k
     assert "ports" not in tools and "labels" not in tools
     # Run with every service stopped, at a deploy: it starts the database itself.
     assert tools["depends_on"]["postgres1"] == {"condition": "service_healthy"}
-
-
-def test_the_install_script_gives_the_operator_the_command_that_moves_the_credentials():
-    script = open("deploy/install_package.sh").read()
-
-    assert "cat << 'EOF' > /usr/local/bin/watavault" in script
-    assert ('exec docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" '
-            '--profile tools run --rm vault_tools "$@"') in script
-    # Saxo's login is written back by a container that can open it.
-    assert "exec watatool trader1 python -m src.vault export-saxo" in script
-    assert "chmod +x /usr/local/bin/watavault" in script
 
 
 def test_the_servers_commands_run_on_the_newest_release_in_a_container_of_their_own():
@@ -517,20 +444,13 @@ def test_the_servers_commands_run_on_the_newest_release_in_a_container_of_their_
     # Its mounts and key, never its dependencies, and never one of Traefik's servers: a container of the web
     # server's taking part of TradingView's webhooks would answer none of them.
     assert "run --rm --no-deps --label traefik.enable=false" in tool
-    for wrapper, line in (("watasaxoauth", "exec watatool trader1 python -m src.saxo_authen.cli"),
-                          ("watawebtoken", "exec watatool web_server1 python -m src.web_server.cli $OPTIONS"),
-                          ("wataadminpasswd", "exec watatool admin1 python -m src.admin.cli --set-password"),
-                          ("watamcptoken", 'exec watatool admin1 python -m src.admin.cli --mcp-token "$@"'),
-                          ("wataprices", 'exec watatool price_recorder1 python -m src.price_recorder.probe "$@"'),
-                          ("wataprices", 'exec watatool price_recorder1 python -m src.price_recorder.tradable_probe "$@"')):
-        assert line in script.split(f"/usr/local/bin/{wrapper}\n")[1].split("\nEOF\n")[0], wrapper
+    # Run inside a service, it would be the program of the release that its container was last made with.
+    assert not re.search(r"^\s*(exec )?docker (compose .*)?exec ", script, re.M)
 
 
 def test_every_compose_command_of_the_server_reads_the_pins_after_env():
     script = open("deploy/install_package.sh").read()
-    # The shadows' own project has no pin: they always run the newest release (docker-compose.shadow.yml).
-    lines = [line for line in script.splitlines() if "docker compose" in line and not line.lstrip().startswith("#")
-             and "-f docker-compose.shadow.yml" not in line]
+    lines = [line for line in script.splitlines() if "docker compose" in line and not line.lstrip().startswith("#")]
 
     assert len(lines) >= 5
     for line in lines:
@@ -542,39 +462,33 @@ def test_every_compose_command_of_the_server_reads_the_pins_after_env():
 
 
 def test_the_admins_requests_and_config_changes_reach_watadeploy_through_systemd():
-    from src.release.host import Layout
-
     script = open("deploy/install_package.sh").read()
     requests = script.split("/etc/systemd/system/watadeploy-requests.path")[1].split("\nEOF\n")[0]
     served = script.split("/etc/systemd/system/watadeploy-requests.service")[1].split("\nEOF\n")[0]
     config = script.split("/etc/systemd/system/watadeploy-config.path")[1].split("\nEOF\n")[0]
 
-    assert f"DirectoryNotEmpty={Layout().requests_in}" in requests
+    assert "DirectoryNotEmpty=/app/wata/var/lib/admin/deploy/requests" in requests
     assert "ExecStart=/usr/local/bin/watadeploy serve-requests" in served and "Type=oneshot" in served
-    assert f"PathChanged={Layout().config}" in config
+    assert "PathChanged=/app/wata/etc/config.json" in config
     assert "systemctl enable --now watadeploy-requests.path watadeploy-config.path" in script
 
 
 def test_the_disk_is_sampled_every_hour_on_the_host_and_only_read_by_the_admin(compose_services):
-    from src.disk.collect import BASE, FOLDER
-    from src.admin.disk import DISK_PATH
-
     script = open("deploy/install_package.sh").read()
     wrapper = script.split("/usr/local/bin/watadisk\n")[1].split("\nEOF\n")[0]
     timer = script.split("/etc/systemd/system/watadisk.timer")[1].split("\nEOF\n")[0]
     service = script.split("/etc/systemd/system/watadisk.service")[1].split("\nEOF\n")[0]
 
-    # On the server's own python3, from the newest release, as watadeploy.
-    assert 'PYTHONPATH="$VERSION_DIR" exec python3 -m src.disk.collect "$@"' in wrapper
+    # The newest release's own program, on the server itself, as watadeploy.
+    assert 'exec "/app/wata/$VERSION/bin/watadisk" "$@"' in wrapper
     assert "OnCalendar=*-*-* *:07:00" in timer and "Persistent=true" in timer
     # Never in the trading services' way.
     assert "ExecStart=/usr/local/bin/watadisk now" in service and "Type=oneshot" in service
     assert "Nice=19" in service and "IOSchedulingClass=idle" in service
     assert "watadisk.timer" in script.split("systemctl enable --now")[1].splitlines()[0]
     # What the collector writes is what the admin reads, and only reads.
-    assert f"mkdir -p {BASE}/{FOLDER}" in script
-    assert _mount_modes(compose_services["admin1"])[DISK_PATH] == "ro"
-    assert f"../../{FOLDER}:{DISK_PATH}:ro" in compose_services["admin1"]["volumes"]
+    assert "mkdir -p /app/wata/var/lib/disk\n" in script
+    assert "../../var/lib/disk:/app/var/lib/disk:ro" in compose_services["admin1"]["volumes"]
     # The scheduler reads it through the whole of var/lib, which it mounts already.
     assert "/app/var/lib" in _container_paths(compose_services["scheduler1"])
 
@@ -582,7 +496,7 @@ def test_the_disk_is_sampled_every_hour_on_the_host_and_only_read_by_the_admin(c
 def test_the_install_script_makes_the_keys_once_for_root_alone():
     script = open("deploy/install_package.sh").read()
 
-    keygen = 'docker run --rm -v "$APP_BASE_DIR/keys:/keys" "wata-base:$VERSION" python -m src.vault keygen --root /keys'
+    keygen = 'docker run --rm -v "$APP_BASE_DIR/keys:/keys" "wata-base:$VERSION" /app/bin/watactl vault keygen --root /keys'
     assert keygen in script
     # After the image it runs in is built and checked, and after the playbook loosened /app/wata.
     assert script.index('"$VERSION_DIR/docker_build.sh"') < script.index(keygen)
@@ -628,7 +542,7 @@ def test_the_control_service_is_reached_by_the_admin_alone(compose, compose_serv
     assert "ports" not in control and "expose" not in control and "labels" not in control
     # Started with the admin, which is what it serves.
     assert control["profiles"] == ["admin"]
-    assert control["environment"] == ["WATA_APP_ROLE=service_control", "WATA_RUNTIME=${WATA_RUNTIME_SERVICE_CONTROL1:-python}"]
+    assert control["environment"] == ["WATA_APP_ROLE=service_control", "WATA_RUNTIME=go"]
     assert control["init"] is True
 
 
@@ -817,76 +731,54 @@ def ci_jobs(workflows):
     return dict(jobs)
 
 
-def _image_python(dockerfile) -> str:
-    """The Python the server builds the image with: the one named when nothing else is asked."""
-    return next(line.split("=", 1)[1] for line in dockerfile if line.startswith("ARG PYTHON_VERSION="))
-
-
-def test_the_image_is_built_on_the_python_named_at_its_top(dockerfile):
-    assert dockerfile[0].startswith("ARG PYTHON_VERSION=3.")
-    assert dockerfile[1] == "FROM python:${PYTHON_VERSION}"
-
-
-def test_the_image_has_the_node_the_interface_is_built_with_before_the_code(dockerfile):
-    node = next(index for index, line in enumerate(dockerfile) if line.startswith("COPY --from=node:"))
-    code = next(index for index, line in enumerate(dockerfile) if line.startswith("COPY ./src"))
+def test_the_image_is_nodes_small_one_and_starts_nothing_by_itself(dockerfile):
     version = open("admin_ui/.nvmrc").read().strip()
 
-    # The binary alone, from Node's own image: no npm, the runner being one file built by package.sh.
-    assert dockerfile[node] == f"COPY --from=node:{version}-bookworm-slim /usr/local/bin/node /usr/local/bin/node"
-    assert node < code
-    assert "npm run build:runner" in open("package.sh").read()
+    # The Node that the Pine runner is built and tested with, which runs it.
+    assert dockerfile[0] == f"FROM node:{version}-trixie-slim" and sum(line.startswith("FROM") for line in dockerfile) == 1
+    # Node's own entry point would have Node read the program that the compose file names.
+    assert "ENTRYPOINT []" in dockerfile and not any(line.startswith("CMD") for line in dockerfile)
+    assert dockerfile[1] == "WORKDIR /app" and 'ENV WATA_CONFIG_PATH="/app/etc/config.json"' in dockerfile
+
+
+def test_the_image_knows_the_authorities_before_it_holds_the_release(dockerfile):
+    """Node's small image has none: nobody could be asked over TLS. Before the release, or each deploy would fetch them again."""
+    fetched = next(i for i, line in enumerate(dockerfile) if line.startswith("RUN apt-get update"))
+    assert "ca-certificates" in " ".join(dockerfile[fetched:fetched + 3])
+    assert fetched < min(i for i, line in enumerate(dockerfile) if line.startswith("COPY "))
 
 
 def test_the_checker_of_tradingviews_rules_is_built_beside_the_runner_never_inside_it(ci_jobs):
-    assert "npm run build:runner && npm run build:checker" in open("package.sh").read()
-    built = next(step["run"] for step in ci_jobs["image"]["steps"] if step.get("name") == "Build the Pine runner")
-    assert "npm run build:checker" in built
+    built = "npm ci && npm run build && npm run build:runner && npm run build:checker"
+    assert built in open("package.sh").read() and built in _runs(ci_jobs["image"])
     config = open("admin_ui/vite.checker.config.ts").read()
     assert "outDir: '../src/ta_engine/checker'" in config and "entryFileNames: 'check.mjs'" in config
     assert "src/ta_engine/checker/" in open(".gitignore").read()
 
 
-def test_ci_builds_the_pine_runner_into_the_image_and_runs_it_there(ci_jobs):
-    steps = ci_jobs["image"]["steps"]
-    names = [step.get("name") for step in steps]
-
-    assert names.index("Build the Pine runner") < names.index("Build the image")
-    check = next(step["run"] for step in steps if step.get("name") == "The TA engine's Pine runner runs in it, confined")
-    assert "node --version" in check and "python -m src.ta_engine.runner" in check
+def test_ci_runs_the_images_own_checks_and_its_pine_runner_in_it(ci_jobs):
+    asked = _runs(ci_jobs["image"])
+    for command in ("check-image", "manifest", "ta-runner"):
+        assert re.search(rf"/app/bin/watactl (wata-base:ci )?{command}\b", asked), command
+    assert "node --version" in asked and "no Python" in " ".join(step.get("name", "") for step in ci_jobs["image"]["steps"])
 
 
-def test_the_image_installs_its_libraries_before_it_copies_the_code(dockerfile):
-    """Otherwise every deploy downloads them again, while the trading services are stopped."""
-    libraries = next(i for i, line in enumerate(dockerfile) if line.startswith("RUN pip install"))
-    code = next(i for i, line in enumerate(dockerfile) if line.startswith("COPY ./src"))
-
-    assert dockerfile.index("COPY ./requirements.txt /app/requirements.txt") < libraries < code
-    # Nothing compiled on the server: a library with no ready-made build fails at once.
-    assert "--only-binary=:all:" in dockerfile[libraries]
-
-
-def test_ci_runs_on_the_python_of_the_image(dockerfile, ci_jobs):
+def test_ci_runs_on_one_python(ci_jobs):
     asked = {name: step["with"]["python-version"] for name, job in ci_jobs.items() for step in job["steps"]
              if step.get("uses", "").startswith("actions/setup-python@")}
 
     assert {"files", "tests", "services", "infrastructure", "side-by-side"} <= set(asked)
-    assert set(asked.values()) == {_image_python(dockerfile)}, asked
+    assert set(asked.values()) == {_python(ci_jobs)}, asked
 
 
-def test_ci_builds_the_image_as_the_server_does(ci_jobs):
-    build = next(step["run"] for step in ci_jobs["image"]["steps"] if step.get("name") == "Build the image")
-    on_the_server = open("docker_build.sh").read()
-
-    assert "--build-arg" not in build
-    assert "--platform=linux/amd64" in build and "--platform=linux/amd64" in on_the_server
+def test_ci_builds_the_images_as_the_server_does(ci_jobs):
+    assert "./docker_build.sh" in _runs(ci_jobs["image"]) and "docker build ." not in _runs(ci_jobs["image"])
+    assert open("docker_build.sh").read().count("--platform=linux/amd64") == 2
 
 
 def test_ci_checks_that_nothing_is_installed_that_requirements_does_not_name(ci_jobs):
-    for job in ("tests", "image"):
-        commands = "\n".join(step.get("run", "") for step in ci_jobs[job]["steps"])
-        assert "pip freeze > installed.txt" in commands, job
-        assert "tests/requirements_lock.py requirements.txt installed.txt" in commands, job
+    commands = _runs(ci_jobs["tests"])
+    assert "pip freeze > installed.txt" in commands and "tests/requirements_lock.py requirements.txt installed.txt" in commands
 
 
 def test_the_live_tests_get_the_database_and_the_queue_of_the_compose_file(compose_services, ci_jobs):
@@ -898,18 +790,6 @@ def test_the_live_tests_get_the_database_and_the_queue_of_the_compose_file(compo
     # Without it the tests would be skipped, and the job green for nothing.
     assert step["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
     assert step["env"]["WATA_TEST_POSTGRES_DSN"].endswith("@localhost:5432/wata")
-
-
-def test_ci_builds_the_images_once_with_the_servers_own_script(dockerfile, ci_jobs):
-    """The server asks for no Python: what it gets is the one the Dockerfile names."""
-    steps = ci_jobs["image-as-deployed"]["steps"]
-    build = next(step["run"] for step in steps if step.get("name") == "Build the images with the server's own script")
-
-    assert build.strip() == "./docker_build.sh"
-    assert "--build-arg" not in open("docker_build.sh").read()
-    check = next(step["run"] for step in steps if "python --version" in step.get("run", ""))
-    assert "ARG PYTHON_VERSION=" in check and 'grep -F "Python $expected."' in check
-    assert 'wata-base:$(cat VERSION)' in check
 
 
 def test_the_documents_name_the_go_that_the_programs_are_built_with():
@@ -1058,7 +938,7 @@ def test_the_env_example_names_every_variable_of_the_backups():
 
 
 def test_ci_sends_a_dump_off_the_server_and_opens_it_with_the_key_kept_elsewhere(ci_jobs):
-    step = next(step for step in ci_jobs["image-as-deployed"]["steps"] if "/pg_backup.sh now" in step.get("run", ""))
+    step = next(step for step in ci_jobs["image"]["steps"] if "/pg_backup.sh now" in step.get("run", ""))
 
     assert "RCLONE_CONFIG_OFFSITE_TYPE=local" in step["run"] and "age-keygen" in step["run"]
     assert "age -d -i /key/identity.txt" in step["run"] and "pg_restore --list" in step["run"]
@@ -1068,8 +948,10 @@ def test_ci_sends_a_dump_off_the_server_and_opens_it_with_the_key_kept_elsewhere
 
 def test_ci_deploys_a_whole_server_from_the_operators_package(ci_jobs):
     said = "\n".join(step.get("run", "") for step in ci_jobs["whole-deploy"]["steps"])
-    order = [said.index(command) for command in ("./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
+    order = [said.index(command) for command in ("git worktree add", "./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
     assert order == sorted(order)
+    # The former release is found in the history.
+    assert ci_jobs["whole-deploy"]["steps"][0]["with"]["fetch-depth"] == 0
 
 
 def test_the_whole_deploy_takes_no_machine_but_githubs():
@@ -1133,8 +1015,8 @@ sys.exit(2)
 """)
     binary.chmod(0o755)
     release = tmp_path / "release"
-    for path in ("Dockerfile", "requirements.txt", "src/app.py", "bin/manifest.json", "deploy/pg_backup.Dockerfile",
-                 "deploy/pg_backup.sh"):
+    for path in ("Dockerfile", "bin/manifest.json", "src/admin/static/index.html", "src/ta_engine/checker/check.mjs",
+                 "src/ta_engine/runner/runner.mjs", "deploy/pg_backup.Dockerfile", "deploy/pg_backup.sh"):
         (release / path).parent.mkdir(parents=True, exist_ok=True)
         (release / path).write_text(path)
     (release / "VERSION").write_text("0.61.0")
@@ -1166,14 +1048,12 @@ def test_a_release_is_built_once_under_its_version_its_backup_image_from_its_two
     assert run().returncode == 0
     assert [build["tag"] for build in builds()] == ["wata-base:0.61.0", "wata-backup:0.61.0"]
     assert builds()[1]["sent"] == ["pg_backup.Dockerfile", "pg_backup.sh"]
-    # Installed again, nothing is built; a file of the code changed, its image alone is built again.
+    # Installed again, nothing is built; something that the image is made of changed, it alone is built again.
     assert run().returncode == 0 and len(builds()) == 2
-    (release / "src" / "app.py").write_text("changed")
-    assert run().returncode == 0
-    assert [build["tag"] for build in builds()][2:] == ["wata-base:0.61.0"]
-    (release / "bin" / "wata-trader").write_text("a Go program")
-    assert run().returncode == 0
-    assert [build["tag"] for build in builds()][3:] == ["wata-base:0.61.0"]
+    for number, path in enumerate(("src/ta_engine/runner/runner.mjs", "src/admin/static/index.html", "bin/wata-trader"), 1):
+        (release / path).write_text("changed")
+        assert run().returncode == 0
+        assert [build["tag"] for build in builds()][2:] == ["wata-base:0.61.0"] * number, path
 
 
 def test_a_failed_build_fails_the_script(stand_in_docker):
@@ -1186,36 +1066,9 @@ def test_a_failed_build_fails_the_script(stand_in_docker):
     assert builds() == []
 
 
-def test_the_shadows_can_touch_nothing_of_the_live_services(compose):
-    """The Go services beside the Python ones: what is theirs alone is the only thing they may write (watashadow)."""
-    shadow = yaml.safe_load(open("deploy/docker-compose.shadow.yml"))
-    roles = {name.removeprefix("shadow_"): one for name, one in shadow["services"].items()}
-
-    assert shadow["name"] == "wata-shadow"  # a project of its own: watastop, watadeploy and the live file never see them
-    assert not set(shadow["services"]) & set(compose["services"])
-    for role, one in roles.items():
-        assert one["entrypoint"] == ["/app/bin/wata-shadow", "run", role] and "command" not in one
-        assert one["read_only"] is True and one["oom_score_adj"] == 1000 and one["cpu_shares"] == 2 and one["mem_limit"]
-        assert not {"ports", "secrets", "privileged", "cap_add", "labels", "env_file"} & set(one)
-        assert one["networks"] == ["trade-net"]
-        written = [volume for volume in one["volumes"] if not volume.endswith(":ro")]
-        assert written == [f"../../var/shadow/{role}:/app/shadow"]
-        assert f"../../keys/{role}:/app/keys/own:ro" in one["volumes"] and not any("docker.sock" in volume for volume in one["volumes"])
-        # Neither the owner's password nor the queue's: what it is given opens nothing that may write.
-        assert set(one["environment"]) == {"WATA_CONFIG_PATH", "WATA_SHADOW_DSN", "WATA_SHADOW_DIR", "WATA_SHADOW_REQUESTS"}
-    program = open("cmd/wata-shadow/main.go").read()
-    assert all(re.search(rf'"{role}": +\{{role:', program) for role in roles)
-    assert shadow["networks"]["trade-net"]["external"] is True and "trade-net" in compose["networks"]
-
-    script = open("deploy/install_package.sh").read()
-    tool = script.split("cat << 'EOF' > /usr/local/bin/watashadow")[1].split("\nEOF\n")[0]
-    assert "-p wata-shadow -f docker-compose.shadow.yml" in tool and "docker compose --env-file" not in tool
-    assert "deploy/docker-compose.shadow.yml" in open("package.sh").read()
-
-
-# The server's commands in either language: the wrappers of the install script, taken out of it and run by bash in a
-# folder made up as the server's, with a docker, a python3 and Go programs that only write down how they were called. And
-# the install itself, up to where it changes anything.
+# The server's commands: the wrappers of the install script, taken out of it and run by bash in a folder made up as the
+# server's, with a docker and programs that only write down how they were called. And the install itself, up to where it
+# changes anything.
 
 INSTALLED = ("watadeploy", "watadisk", "watatool", "watasaxoauth", "watawebtoken", "wataadminpasswd", "wataadmintotp",
              "watamcptoken", "watavault", "wataprices")
@@ -1229,7 +1082,7 @@ def _written(script, path):
 @pytest.fixture
 def commands(tmp_path):
     script = open("deploy/install_package.sh").read()
-    base, commands, library, log = tmp_path / "wata", tmp_path / "bin", tmp_path / "tools.sh", tmp_path / "called"
+    base, commands, log = tmp_path / "wata", tmp_path / "bin", tmp_path / "called"
 
     def put(path, text):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1237,10 +1090,8 @@ def commands(tmp_path):
         path.chmod(0o755)
 
     def moved(text):
-        return text.replace("/usr/local/lib/wata/tools.sh", str(library)).replace('"/app/wata"', f'"{base}"')
+        return text.replace("/app/wata", str(base)).replace("/usr/local/bin/", f"{commands}/")
 
-    shared = open("deploy/commands.sh").read()
-    put(library, shared)
     for name in INSTALLED:
         put(commands / name, moved(_written(script, f"/usr/local/bin/{name}")))
 
@@ -1248,27 +1099,23 @@ def commands(tmp_path):
         put(path, f'#!/bin/bash\nprintf "%s\\n" "{name} $*" >> "{log}"\nexit "${{STAND_IN_ENDS:-0}}"\n')
 
     stand_in(commands / "docker", "docker")
+    # For whoever still asks it something: it would be seen.
     stand_in(commands / "python3", "python3")
     for name in ("watadeploy", "watadisk"):
-        stand_in(base / "0.61.0" / "bin" / name, f"go-{name}")
-    put(base / "0.61.0" / "deploy" / "commands.sh", shared)
-    # An install: what it does before it changes anything, then two of the deploy's commands as it calls them.
+        stand_in(base / "0.61.0" / "bin" / name, name)
+    # An install: what it does before it changes anything, then the deploy's own commands as it calls them.
     first, then = script.split("# Create necessary directories\n")
-    asked = re.findall(r"^(?:if ! )?((?:deploy check-image|watadeploy prune)[^;|]*)", then, re.MULTILINE)
+    asked = re.findall(r'^(?:if ! )?("\$VERSION_DIR/bin/watadeploy" [^;>|]*|watadeploy prune)', then, re.MULTILINE)
     put(base / "0.61.0" / "deploy" / "install_package.sh", moved(first) + "\n".join(asked) + "\n")
     (base / "0.61.0" / "VERSION").write_text("0.61.0")
     (base / "VERSION").write_text("0.61.0")
     (base / ".env").write_text("POSTGRES_PASSWORD=one\nRABBITMQ_PASSWORD=two\n")
-    (base / "release").mkdir()
 
     class Server:
         folder = base
 
-        def pins(self, text):
-            (base / "release" / "images.env").write_text(text)
-
-        def install(self, **variables):
-            return self.run(base / "0.61.0" / "deploy" / "install_package.sh", **variables)
+        def install(self):
+            return self.run(base / "0.61.0" / "deploy" / "install_package.sh")
 
         def run(self, *words, **variables):
             """What was called, as one line each, the code the command ended with and what it said."""
@@ -1284,117 +1131,63 @@ def commands(tmp_path):
     return Server()
 
 
-# Each command, what it calls in Python (as before there was a choice) and in Go.
+# Each command, and what it calls.
 CALLED = [
-    (("watadeploy", "apply", "--services", "a b"), "python3 -m src.release.cli apply --services a b",
-     "go-watadeploy apply --services a b"),
-    (("watadisk", "now"), "python3 -m src.disk.collect now", "go-watadisk now"),
-    (("watasaxoauth",), "compose tool: trader1 python -m src.saxo_authen.cli",
-     "compose tool: trader1 /app/bin/watactl saxo-login"),
-    (("watawebtoken",), "compose tool: web_server1 python -m src.web_server.cli",
-     "compose tool: web_server1 /app/bin/watactl web-token"),
-    (("watawebtoken", "--new"), "compose tool: web_server1 python -m src.web_server.cli --new",
-     "compose tool: web_server1 /app/bin/watactl web-token --new"),
-    (("wataadminpasswd",), "compose tool: admin1 python -m src.admin.cli --set-password",
-     "compose tool: admin1 /app/bin/watactl admin --set-password"),
-    (("wataadmintotp",), "compose tool: admin1 python -m src.admin.cli --enable-totp",
-     "compose tool: admin1 /app/bin/watactl admin --enable-totp"),
-    (("wataadmintotp", "--disable"), "compose tool: admin1 python -m src.admin.cli --disable-totp",
-     "compose tool: admin1 /app/bin/watactl admin --disable-totp"),
-    (("watamcptoken",), "compose tool: admin1 python -m src.admin.cli --mcp-token list",
-     "compose tool: admin1 /app/bin/watactl admin --mcp-token list"),
-    (("watamcptoken", "create", "a", "--days", "9"), "compose tool: admin1 python -m src.admin.cli --mcp-token create a --days 9",
-     "compose tool: admin1 /app/bin/watactl admin --mcp-token create a --days 9"),
-    (("watavault", "export-saxo"), "compose tool: trader1 python -m src.vault export-saxo",
-     "compose tool: trader1 /app/bin/watactl vault export-saxo"),
-    (("watavault", "migrate", "--purge-old"), "compose --profile tools run --rm vault_tools migrate --purge-old",
-     "compose --profile tools run --rm --entrypoint /app/bin/watactl vault_tools vault migrate --purge-old"),
-    (("watavault",), "compose --profile tools run --rm vault_tools",
-     "compose --profile tools run --rm --entrypoint /app/bin/watactl vault_tools vault migrate --dry-run"),
-    (("wataprices", "--from", "2026-10-12"), "compose tool: price_recorder1 python -m src.price_recorder.export --from 2026-10-12",
-     "compose tool: price_recorder1 /app/bin/watactl prices export --from 2026-10-12"),
-    (("wataprices", "probe", "--keywords", "US Tech 100"),
-     "compose tool: price_recorder1 python -m src.price_recorder.probe --keywords US Tech 100",
-     "compose tool: price_recorder1 /app/bin/watactl prices probe --keywords US Tech 100"),
-    (("wataprices", "tradable"), "compose tool: price_recorder1 python -m src.price_recorder.tradable_probe",
-     "compose tool: price_recorder1 /app/bin/watactl prices tradable"),
+    (("watadeploy", "apply", "--services", "a b"), "watadeploy apply --services a b"),
+    (("watadisk", "now"), "watadisk now"),
+    (("watasaxoauth",), "compose tool: trader1 /app/bin/watactl saxo-login"),
+    (("watawebtoken",), "compose tool: web_server1 /app/bin/watactl web-token"),
+    (("watawebtoken", "--new"), "compose tool: web_server1 /app/bin/watactl web-token --new"),
+    (("wataadminpasswd",), "compose tool: admin1 /app/bin/watactl admin --set-password"),
+    (("wataadmintotp",), "compose tool: admin1 /app/bin/watactl admin --enable-totp"),
+    (("wataadmintotp", "--disable"), "compose tool: admin1 /app/bin/watactl admin --disable-totp"),
+    (("watamcptoken",), "compose tool: admin1 /app/bin/watactl admin --mcp-token list"),
+    (("watamcptoken", "create", "a", "--days", "9"), "compose tool: admin1 /app/bin/watactl admin --mcp-token create a --days 9"),
+    # Saxo's login is written back by a container that can open it.
+    (("watavault", "export-saxo"), "compose tool: trader1 /app/bin/watactl vault export-saxo"),
+    (("watavault", "migrate", "--purge-old"), "compose --profile tools run --rm vault_tools migrate --purge-old"),
+    (("watavault",), "compose --profile tools run --rm vault_tools"),
+    (("wataprices", "--from", "2026-10-12"), "compose tool: price_recorder1 /app/bin/watactl prices export --from 2026-10-12"),
+    (("wataprices",), "compose tool: price_recorder1 /app/bin/watactl prices export"),
+    (("wataprices", "probe", "--keywords", "US Tech 100"), "compose tool: price_recorder1 /app/bin/watactl prices probe --keywords US Tech 100"),
+    (("wataprices", "tradable"), "compose tool: price_recorder1 /app/bin/watactl prices tradable"),
 ]
 
 
-@pytest.mark.parametrize("words, in_python, in_go", CALLED, ids=[" ".join(words) for words, _, _ in CALLED])
-def test_each_command_runs_in_the_language_the_pin_or_the_variable_says(commands, words, in_python, in_go):
-    # No file of pins, none of the tools', and anything but "go": Python.
-    assert commands.run(*words)[:2] == ([in_python], 0)
-    for text in ("", "WATA_IMAGE_TOOLS=wata-base:0.61.0\n", "WATA_RUNTIME_TOOLS=\n", "WATA_RUNTIME_TOOLS=Go\n",
-                 "# WATA_RUNTIME_TOOLS=go\n", "WATA_RUNTIME_TOOLS=go\nWATA_RUNTIME_TOOLS=python\n",
-                 "WATA_RUNTIME_TRADER1=go\n"):
-        commands.pins(text)
-        assert commands.run(*words)[:2] == ([in_python], 0), text
-    assert commands.run(*words, WATA_TOOLS="go")[:2] == ([in_go], 0)
-    for text in ("WATA_RUNTIME_TOOLS=go\n", " WATA_RUNTIME_TOOLS = go \r\n", "WATA_RUNTIME_TOOLS=rust\nWATA_RUNTIME_TOOLS=go\n"):
-        commands.pins(text)
-        assert commands.run(*words)[:2] == ([in_go], 0), text
-    # Said for one command, the variable counts before the pin; empty, it says nothing.
-    assert commands.run(*words, WATA_TOOLS="python")[:2] == ([in_python], 0)
-    assert commands.run(*words, WATA_TOOLS="")[:2] == ([in_go], 0)
+@pytest.mark.parametrize("words, calls", CALLED, ids=[" ".join(words) for words, _ in CALLED])
+def test_what_each_command_of_the_server_runs(commands, words, calls):
+    assert commands.run(*words) == ([calls], 0, "")
+    # What it ends with is the program's.
+    assert commands.run(*words, STAND_IN_ENDS="3")[:2] == ([calls], 3)
 
 
-def test_a_command_run_in_go_that_fails_says_the_way_back(commands):
-    commands.pins("WATA_RUNTIME_TOOLS=go\n")
-    for words in (("watawebtoken",), ("watavault", "migrate"), ("watavault", "export-saxo")):
-        _, code, said = commands.run(*words, STAND_IN_ENDS="127")
-        assert code == 127 and f"The same in Python: WATA_TOOLS=python {words[0]}" in said
-    # What the host's own programs end with is theirs.
-    assert commands.run("watadeploy", "status", STAND_IN_ENDS="3")[1:] == (3, "")
-    _, code, said = commands.run("watawebtoken", WATA_TOOLS="python", STAND_IN_ENDS="1")
-    assert (code, said) == (1, "")
+def test_every_command_of_the_server_may_be_run():
+    script = open("deploy/install_package.sh").read()
+    written = re.findall(r"^cat << '?EOF'? > /usr/local/bin/(\w+)$", script, re.M)
+    assert set(INSTALLED) < set(written) and {words[0] for words, _ in CALLED} | {"watatool"} == set(INSTALLED)
+    for name in written:
+        assert script.count(f"chmod +x /usr/local/bin/{name}\n") == 1, name
+    # What the releases with two languages left on the server goes.
+    assert "rm -f /usr/local/lib/wata/tools.sh /usr/local/bin/watashadow\n" in script
 
 
-@pytest.mark.parametrize("broken", ["missing", "closed", "no program", "no interpreter"])
-def test_a_go_program_that_cannot_be_started_is_said_and_never_replaced_by_the_python(commands, broken):
-    commands.pins("WATA_RUNTIME_TOOLS=go\n")
-    program = commands.folder / "0.61.0" / "bin" / "watadeploy"
-    match broken:
-        case "missing":
-            program.unlink()
-        case "closed":
-            program.chmod(0o644)
-        case "no program":
-            program.write_bytes(b"\x7fELF\x00\x00of another machine\x00")
-        case "no interpreter":
-            program.write_text("#!/nonexistent/sh\n")
-    called, code, said = commands.run("watadeploy", "runtime", "tools", "python")
-    assert called == [] and code != 0
-    assert "could not be started" in said and "WATA_TOOLS=python watadeploy runtime tools python" in said
-    assert commands.run("watadeploy", "runtime", "tools", "python", WATA_TOOLS="python")[:2] == (
-        ["python3 -m src.release.cli runtime tools python"], 0)
-
-
-def test_an_install_runs_in_the_language_of_the_servers_commands(commands):
-    in_python = ["python3 -c import sys; sys.exit(sys.version_info < (3, 10))",
-                 "python3 -m src.release.cli check-image 0.61.0", "python3 -m src.release.cli prune"]
-    # Its programs are seen to run first: it is refused before it changes anything when they do not.
-    in_go = ["go-watadeploy --help", "go-watadisk --help", "go-watadeploy check-image 0.61.0", "go-watadeploy prune"]
-    assert commands.install()[:2] == (in_python, 0)
-    assert commands.install(WATA_TOOLS="go")[:2] == (in_go, 0)
-    commands.pins("WATA_RUNTIME_TOOLS=go\n")
-    assert commands.install()[:2] == commands.install(WATA_TOOLS="")[:2] == (in_go, 0)
-    assert commands.install(WATA_TOOLS="python")[:2] == (in_python, 0)
+def test_an_install_goes_by_the_programs_of_the_release_it_installs(commands):
+    called, code, _ = commands.install()
+    # They are seen to run first: it is refused before it changes anything when they do not.
+    assert code == 0 and called == ["watadeploy --help", "watadisk --help", "watadeploy check-image 0.61.0", "watadeploy bootstrap", "watadeploy prune"]
 
 
 @pytest.mark.parametrize("program", ["watadeploy", "watadisk"])
-def test_an_install_in_go_is_refused_before_it_changes_anything_when_its_programs_do_not_run(commands, program):
-    (commands.folder / "0.61.0" / "bin" / program).write_bytes(b"\x7fELF\x00\x00of another machine\x00")
-    called, code, said = commands.install(WATA_TOOLS="go")
-    assert code == 1 and called == ["go-watadeploy --help"][:program == "watadisk"]
-    assert f"bin/{program} does not run here" in said and "nothing was changed" in said and "WATA_TOOLS=python" in said
-
-
-def test_the_playbook_leaves_the_language_to_the_server_unless_it_is_told_one():
-    with open("deploy/tools/ansible/playbooks/deploy_app.yml") as playbook:
-        play = yaml.safe_load(playbook)[0]
-    # For the install and for every watadeploy after it: empty, the pin of the server's commands says.
-    assert play["environment"] == {"WATA_TOOLS": "{{ tools }}"} and play["vars"]["tools"] == ""
-    assert not any("environment" in task for task in play["tasks"])
-    assert "cp ./deploy/commands.sh _tmp_package/wata/$VERSION/deploy/" in open("package.sh").read()
-    assert 'cp "$VERSION_DIR/deploy/commands.sh" /usr/local/lib/wata/tools.sh' in open("deploy/install_package.sh").read()
+@pytest.mark.parametrize("broken", ["missing", "closed", "of another machine"])
+def test_an_install_is_refused_before_it_changes_anything_when_its_programs_do_not_run(commands, program, broken):
+    path = commands.folder / "0.61.0" / "bin" / program
+    match broken:
+        case "missing":
+            path.unlink()
+        case "closed":
+            path.chmod(0o644)
+        case _:
+            path.write_bytes(b"\x7fELF\x00\x00of another machine\x00")
+    called, code, said = commands.install()
+    assert code == 1 and called == ["watadeploy --help"][:program == "watadisk"]
+    assert f"bin/{program} does not run here" in said and "nothing was changed" in said

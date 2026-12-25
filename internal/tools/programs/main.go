@@ -2,7 +2,7 @@
 //
 //	go run ./internal/tools/programs -o bin      (./go_build.sh, which package.sh and CI run)
 //
-// bin/manifest.json is what a deploy compares two releases on (src/release/manifest.py): a container that runs a Go
+// bin/manifest.json is what a deploy compares two releases on (internal/release/shipped): a container that runs a Go
 // program is recreated when a file of that program changed, comments and layout left out, or a library's version, and
 // not when another program's did.
 package main

@@ -264,7 +264,7 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
           path={['instruments']}
           columns={INSTRUMENT_COLUMNS}
           newRow={() => ({ epic: '', label: '' })}
-          hint={`The epic is Capital.com's name of the instrument (US100 for the Nasdaq 100; python -m src.capital_feed.probe --search finds others), the label WATA's${config.indices.length > 0 ? ` (${config.indices.join(', ')} for an indice of the rules)` : ''}. Day files go under the label.`}
+          hint={`The epic is Capital.com's name of the instrument (US100 for the Nasdaq 100; wata-capital-feed probe --search finds others), the label WATA's${config.indices.length > 0 ? ` (${config.indices.join(', ')} for an indice of the rules)` : ''}. Day files go under the label.`}
         />
       </DraftProvider>
 

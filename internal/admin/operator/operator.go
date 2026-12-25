@@ -44,17 +44,6 @@ func (d *Desk) token(r *http.Request) string {
 	return cookie.Value
 }
 
-// Stand makes a request one of the operator's, with a session of the desk's own, held in token and opened again once it
-// has ended: the request by which the front asks its own console what the browser was answered.
-func (d *Desk) Stand(r *http.Request, token *string) {
-	version := d.Credentials.Version()
-	if !d.Sessions.Alive(*token, version) {
-		*token = d.Sessions.Open(version)
-	}
-	r.Header.Del("Cookie")
-	r.AddCookie(&http.Cookie{Name: d.cookie(), Value: *token})
-}
-
 // SignedIn is the guard of what only the operator is answered.
 func (d *Desk) SignedIn(r *http.Request) error {
 	if token := d.token(r); token == "" || !d.Sessions.Use(token, d.Credentials.Version()) {

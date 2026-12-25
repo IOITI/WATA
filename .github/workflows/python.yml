@@ -16,11 +16,9 @@ on:
     - 'conformance/**'
     - '!conformance/admin/**'
     - '!conformance/programs/**'
-    - '!conformance/shadow/**'
     - '!conformance/README.md'
     - '!conformance/whole_deploy.py'
     - requirements.txt
-    - Dockerfile
     - .github/workflows/python.yml
   pull_request:
     paths:
@@ -29,11 +27,9 @@ on:
     - 'conformance/**'
     - '!conformance/admin/**'
     - '!conformance/programs/**'
-    - '!conformance/shadow/**'
     - '!conformance/README.md'
     - '!conformance/whole_deploy.py'
     - requirements.txt
-    - Dockerfile
     - .github/workflows/python.yml
 
 jobs:
@@ -69,8 +65,8 @@ jobs:
         name: coverage-report
         path: htmlcov
 
-  # What the image's own Python answers is still what is kept: the Dockerfile's version, on the Debian it starts from, whose C
-  # library gives a logarithm its last digit.
+  # What is kept is the answers of the Python of the last image that held one: its version, on the Debian that it started from,
+  # whose C library gives a logarithm its last digit.
   answers:
     runs-on: ubuntu-latest
     container: python:3.14

@@ -84,8 +84,7 @@ type Running interface {
 // Launch starts the downloader with its arguments, its output added to a file.
 type Launch func(arguments []string, output string) (Running, error)
 
-// Program is a Launch of a command, run from a folder: WATA's downloader, or the Python one while both live side by side
-// (python -u -m src.price_history.dukascopy).
+// Program is a Launch of a command, run from a folder: WATA's downloader (wata-dukascopy).
 func Program(folder string, command ...string) Launch {
 	return func(arguments []string, output string) (Running, error) {
 		child, err := process.Start(append(slices.Clone(command), arguments...), folder, output)
@@ -105,8 +104,6 @@ type Downloads struct {
 	// Config is the configuration as it is on the disk now: it may have been edited since the admin started.
 	Config func() (*pyjson.Object, error)
 	Now    func() time.Time // the clock, pytime.Now without one
-	// LooksOnly takes the file's word for a download under way: it is another console's.
-	LooksOnly bool
 
 	mu       sync.Mutex
 	task     chan struct{} // closed once the download under way has been written down; nil before the first
@@ -357,7 +354,7 @@ func (d *Downloads) Status() *pyjson.Object {
 		status = pyjson.Obj("state", idle)
 	}
 	// Written by an admin that is no longer there.
-	if status.Get("state") == running && !d.LooksOnly && !d.Fetching() {
+	if status.Get("state") == running && !d.Fetching() {
 		status.Set("state", interrupted)
 	}
 	lines := []string{}

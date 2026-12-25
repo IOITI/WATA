@@ -36,8 +36,8 @@ func TestAChangeOfTheConsoleGoesWithTheMarketOpenAndNothingElseMoves(t *testing.
 	c := m.calls[made]
 	want := []string{"compose", "--env-file", m.path(".env"), "--env-file", m.path("release/images.env"), "up", "-d", "--no-deps",
 		"--force-recreate", "--pull", "never", console}
-	if !slices.Equal(c.words, want) || c.folder != m.path(newRelease+"/deploy") || len(c.given) > 0 {
-		t.Errorf("made again by %q from %s, with %q", c.words, c.folder, c.given)
+	if !slices.Equal(c.words, want) || c.folder != m.path(newRelease+"/deploy") {
+		t.Errorf("made again by %q from %s", c.words, c.folder)
 	}
 	status := m.readStatus()
 	if last := m.past(); len(last) != 1 || last[0].Get("id") != record.Get("id") || status.In("last").Get("id") != record.Get("id") {
@@ -99,20 +99,17 @@ func TestWhatHoldsTheTraderBack(t *testing.T) {
 }
 
 func TestWhatHoldsTheConsoleBack(t *testing.T) {
-	const running = "python -u /app/src/admin/__init__.py"
+	const running = "/app/bin/wata-admin"
 	for _, c := range []struct{ top, held string }{
 		{running, ""},
+		{running + "\n/app/bin/wata-backtest --run x", "1 backtest running"},
+		{running + "\n/app/bin/wata-turbo-model calibrate\nnice /app/bin/wata-backtest --run x", "2 backtests running"},
+		{running + "\n/app/bin/wata-study", "one of Claude's studies is running"},
+		{running + "\n/app/bin/watactl", ""},
+		// Those of a console of before 1.2.0, which may make them in Python.
 		{running + "\npython -u -m src.backtest.run --run x", "1 backtest running"},
-		{running + "\npython -m src.backtest.turbo_model calibrate\nnice python -m src.backtest.run --run x", "2 backtests running"},
+		{running + "\npython -m src.backtest.turbo_model calibrate", "1 backtest running"},
 		{running + "\npython -m src.research.study", "one of Claude's studies is running"},
-		{"/app/bin/wata-admin\n/app/bin/wata-backtest --run x", "1 backtest running"},
-		{"/app/bin/wata-admin\n/app/bin/wata-turbo-model calibrate", "1 backtest running"},
-		{"/app/bin/wata-admin\n/app/bin/wata-study", "one of Claude's studies is running"},
-		{"/app/bin/wata-admin\n/app/bin/watactl", ""},
-		// One made again to be compared is nobody's, and may be made again later.
-		{running + "\npython -u -m src.backtest.run --run /app/var/lib/backtests/_go/work/python", ""},
-		{running + "\n/app/bin/wata-study view --request /app/var/lib/backtests/_go/waiting/study-1-1/request.json", ""},
-		{running + "\n/app/bin/wata-backtest --run /app/var/lib/backtests/_go/work/go\n/app/bin/wata-backtest --run /app/var/lib/backtests/runs/x", "1 backtest running"},
 		{"", ""},
 	} {
 		m := aServer(t)
@@ -252,7 +249,7 @@ func TestAContainerThatDockerCannotMakeIsPutBack(t *testing.T) {
 
 func TestAContainerNotSeenAtWorkStopsTheApplyAndStays(t *testing.T) {
 	m := aServer(t)
-	m.changes("src/web/none.py", services["price_recorder1"])
+	m.changes("internal/web/none.go", services["price_recorder1"])
 	m.now = marketClosed
 	m.mute["price_recorder1"] = true
 	record := m.apply()
@@ -349,6 +346,9 @@ func TestHowEachServiceIsSeenAtWork(t *testing.T) {
 		m.write("var/log/wata-scheduler/wata-scheduler.log", c.scripts)
 		m.docker.run = func(_ context.Context, asked command) (answer, error) {
 			words := strings.Join(asked.words, " ")
+			if words == "inspect "+c.role+"1" { // which program of it to ask with
+				return answer{}, nil
+			}
 			if asked.within != shortWait {
 				t.Errorf("%s: %s may take %s", c.role, words, asked.within)
 			}
@@ -435,54 +435,61 @@ func TestARollbackHeldBackIsNotSaidDone(t *testing.T) {
 	}
 }
 
-func TestARollbackUndoesTheLastReleaseWhateverWasSwitchedSince(t *testing.T) {
-	m := aServer(t)
-	m.now = marketClosed
-	m.inGo("ta_engine1", newRelease)
-	m.runs("ta_engine1", newRelease, deploy.Python)
-	m.apply()
-	// A switch made, one refused, one that did not work: none is what a rollback undoes.
-	if state := m.step(m.switches("ta_engine1", deploy.Go)).Text("state"); state != string(ready) {
-		t.Fatal("the engine in Go is", state)
-	}
-	if m.refused("runtime", "trader1", "go") == "" {
-		t.Error("the trader goes to Go on an image that holds none of it")
-	}
-	m.mute["ta_engine1 python"] = true
-	if state := m.step(m.switches("ta_engine1", deploy.Python)).Text("state"); state != string(rolledBack) {
-		t.Error("the engine back in Python is", state)
-	}
-	if said := m.refused("rollback"); said != "" || m.pins().image(console) != onOld || m.pins().language("ta_engine1") != deploy.Go {
-		t.Errorf("%q: the console is on %s, and the engine in %s", said, m.pins().image(console), m.pins().language("ta_engine1"))
-	}
-}
-
-func TestAContainerInGoIsRolledBackInGoAndFromTheImageItRuns(t *testing.T) {
+// What it ran since the apply is what it goes back to when the image of before does not work any more.
+func TestARollbackThatDoesNotStayUpGoesBackToTheImageThatRan(t *testing.T) {
 	m := aServer(t)
 	m.now = marketClosed
 	m.apply()
 	m.installs(nextOne)
-	m.inGo(console, newRelease, nextOne)
-	if after := m.step(m.switches(console, deploy.Go)).Text("after"); after != ours+":"+nextOne {
-		t.Error("it goes to Go on", after)
-	}
-	// The image before the last apply holds no Go: said, and nothing moves.
-	before := len(m.remade())
-	code, said := m.types("rollback")
-	if want := onOld + " holds no Go version of it: watadeploy runtime admin1 python first"; code != refused || !strings.Contains(said, want) || len(m.remade()) != before {
-		t.Errorf("it ends with %d, and says %s", code, said)
-	}
-	// It does not stay up there: back on the image that it ran, and not on the one that the apply had put.
-	m.inGo(console, oldRelease)
+	m.must(m.pin(console, ours+":"+nextOne))
+	m.containers[console] = m.box(console, ours+":"+nextOne, nextOne)
 	m.crash[idOf("a")] = true
-	code, _ = m.types("rollback")
+	code, _ := m.types("rollback")
 	last := m.past()[len(m.past())-1]
 	if step := last.Objects("steps")[0]; code != stopped || step.Text("before") != ours+":"+nextOne || step.Text("after") != onOld {
 		t.Error("rolled back from", step.Text("before"), "to", step.Text("after"), "and ends with", code)
 	}
-	if m.containers[console].id != idOf("f") || m.containers[console].language != deploy.Go || m.pins().language(console) != deploy.Go {
-		t.Error("it is left on", m.containers[console].image, "in", m.containers[console].language)
+	if m.containers[console].id != idOf("f") || m.pins().image(console) != ours+":"+nextOne {
+		t.Error("it is left on", m.containers[console].image)
 	}
+}
+
+// The evening of 1.2.0: every container leaves an image that holds Python for one that does not, and may go back to it. What a
+// deploy asks of each image, and of the containers made on it, is asked of a program that it holds (made.inImage and within).
+func TestARollbackGoesBackToTheLastReleaseThatHeldPython(t *testing.T) {
+	m := aServer(t)
+	m.now = marketClosed
+	m.of(oldRelease).python = true
+	languages := "WATA_RUNTIME_ADMIN1=go\nWATA_RUNTIME_BACKTESTS=go\nWATA_RUNTIME_TOOLS=go\n"
+	before, err := os.ReadFile(m.at.pins())
+	m.must(err)
+	m.must(os.WriteFile(m.at.pins(), append(before, languages...), 0o600))
+	for name := range services {
+		m.containers[name] = m.box(name, onOld, oldRelease)
+	}
+	if step := m.plan()["trader1"]; step.Change != deploy.Changed || step.Reasons.Image == "" {
+		t.Error("the trader is", step)
+	}
+	on := func(image string) {
+		t.Helper()
+		for name := range services {
+			if one := m.containers[name]; one.image != image || inPython(one.inspected()) != (image == onOld) {
+				t.Error(name, "is on", one.image, "with", one.env)
+			}
+		}
+		// What the last release with Python reads of them, when it is installed again.
+		if kept, _ := os.ReadFile(m.at.pins()); !strings.HasSuffix(string(kept), languages) {
+			t.Errorf("the pins are left so:\n%s", kept)
+		}
+	}
+	if states := became(m.apply()); len(states) != len(services) {
+		t.Error("moved:", states)
+	}
+	on(onNew)
+	if code, said := m.types("rollback"); code != done {
+		t.Errorf("the way back ends with %d, and says %s", code, said)
+	}
+	on(onOld)
 }
 
 func TestAFullRestart(t *testing.T) {
@@ -506,7 +513,7 @@ func TestAFullRestart(t *testing.T) {
 	if m.refused("rollback", "trader1") != "" || m.containers["trader1"].image != onOld {
 		t.Error("the trader is not put back from it")
 	}
-	m.mute["ta_engine1"], m.crash["trader1 python"] = true, true
+	m.mute["ta_engine1"], m.crash["trader1"] = true, true
 	record, err = m.full(t.Context(), errand{by: "a test"})
 	if states := became(record); err != nil || states["ta_engine1"] != string(notReady) || states["trader1"] != string(failed) || states[console] != string(ready) || codeOf(record) != stopped {
 		t.Error("with one that does not work and one that exits:", states, err)
@@ -548,7 +555,7 @@ func TestOneApplyAtATime(t *testing.T) {
 	m.apply()
 	free, err := hold(m.at.lock(), false)
 	m.must(err)
-	for _, words := range [][]string{{"apply"}, {"rollback"}, {"runtime", "trader1", "go"}, {"full"}, {"prune"}} {
+	for _, words := range [][]string{{"apply"}, {"rollback"}, {"full"}, {"prune"}} {
 		if said := m.refused(words...); said != "Another apply is under way: one at a time" {
 			t.Errorf("%s beside another: %q", words, said)
 		}
@@ -569,7 +576,7 @@ func TestOneApplyAtATime(t *testing.T) {
 // What a killed command leaves: a status that says an apply runs, and no line in the history.
 func TestAnApplyThatWasKilledIsTheOneARollbackUndoes(t *testing.T) {
 	m := aServer(t)
-	m.killed(console, onNew, deploy.Python, func() { m.apply(console) })
+	m.killed(console, onNew, func() { m.apply(console) })
 	if len(m.past()) != 0 || m.readStatus().In("applying").Objects("steps")[0].Text("state") != string(starting) {
 		t.Fatal("the kill left something else")
 	}
@@ -585,7 +592,7 @@ func TestAnApplyThatWasKilledIsTheOneARollbackUndoes(t *testing.T) {
 }
 
 // killed does something until it has made a container again, and no more: the files are put back as they were then.
-func (m *made) killed(name, image, language string, doing func()) {
+func (m *made) killed(name, image string, doing func()) {
 	m.t.Helper()
 	type left struct{ status, pins, history []byte }
 	read := func() (l left) {
@@ -612,7 +619,7 @@ func (m *made) killed(name, image, language string, doing func()) {
 			m.must(os.WriteFile(path, text, 0o600))
 		}
 	}
-	m.containers[name] = m.box(name, image, language, filepath.Base(m.path(newRelease)))
+	m.containers[name] = m.box(name, image, newRelease)
 }
 
 func TestAnErrorIsWrittenDownByItsKind(t *testing.T) {

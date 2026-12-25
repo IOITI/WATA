@@ -2,7 +2,8 @@
 A made-up server that WATA is deployed on, as ``watadeploy`` finds it: its releases' folders, its pins, its configuration, and
 a stand-in for Docker (``fakes/docker_command.py``). It is laid down twice, and each command run on one by the Python
 (``src.release.cli``, through ``drivers/watadeploy.py``) and on the other by the Go (``cmd/watadeploy``): what they say, the
-code they end with, each call to Docker and every file they leave must be the same, but for the moments and ids of a run.
+code they end with, each call to Docker and every file they leave must be the same, but for the moments and ids of a run, and
+for what the Python said of the language that each service ran in (``WORDS``, and ``of_one_language`` of its driver).
 """
 
 import difflib
@@ -20,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from conformance.fakes import docker_command
-from conformance.fakes.docker_command import INFRASTRUCTURE, Docker, Fault
+from conformance.fakes.docker_command import HOLDS_PYTHON, INFRASTRUCTURE, Docker, Fault
 from conformance.harness import ROOT
 from conformance.here import held_here
 from conformance.words import of_the_image
@@ -33,8 +34,8 @@ SERVICES = {
     "service_control1": "service_control", "price_recorder1": "price_recorder", "capital_feed1": "capital_feed", "ta_engine1": "ta_engine",
 }
 BACKUPS = "pg_backup1"
-RULES, IN_GO = "src/trade/rules.py", "internal/rules/rules.go"
-CHILD = "cmd/wata-backtest/main.go"  # a program that the console starts, and is made of too, in either language
+RULES = "internal/rules/rules.go"
+CHILD = "cmd/wata-backtest/main.go"  # a program that the console starts, and is made of too
 WITH_THE_RULES = ("trader1", "position_monitor1", "admin1", "price_recorder1", "ta_engine1")
 # Friday 2026-01-16, 03:00 in New York, then 17:00, and Thanksgiving 2026 at 08:00.
 OPEN, CLOSED, HOLIDAY = 1768550400, 1768600800, 1795698000
@@ -42,28 +43,48 @@ BASE = "app/wata"
 REQUESTS = f"{BASE}/var/lib/admin/deploy/requests"
 
 
+# What the Python said of a language, and what is said since there is none to choose.
+WORDS = (
+    ("each container runs, and its language, written", "each container runs, written"), (r"\(apply, rollback, runtime\)", "(apply, rollback)"),
+    ("rollback,runtime,full", "rollback,full"), (r"('?)rollback\1, \1runtime\1, ", r"\1rollback\1, "),
+    ("whose Python or system alone changed", "whose Go, Node or system alone changed"), ("this release holds no Go version of it", "what it runs could not be read"),
+    (r'\n *"runtime": "\w+",', ""),
+)
+
+
+def program(role: str) -> str:
+    """The file that a service has of its own."""
+    return f"cmd/wata-{role.replace('_', '-')}/main.go"
+
+
 def image_id(version: str) -> str:
     return "sha256:" + hashlib.sha256(version.encode()).hexdigest()
 
 
-def manifest(version: str, **changed) -> dict:
-    """What an image runs: each service a file of its own, and those that trade the rules, which they share, in both languages."""
-    files, containers = {"src/start_python_script.sh": "s1", RULES: "r1", IN_GO: "gr1", CHILD: "gc1"}, {}
+def manifest(version: str, in_python: bool = False, **changed) -> dict:
+    """
+    What an image runs, as it says it itself: each service a file of its own, and those that trade the rules, which they share.
+    The images of the releases before 1.2.0 held each in Python too, and were started by a script whichever language ran.
+    """
+    script = ["src/start_python_script.sh"] if in_python else []
+    files, containers = {RULES: "r1", CHILD: "c1", **dict.fromkeys(script, "s1")}, {}
     for name, role in SERVICES.items():
-        own, in_go = f"src/{role}/__init__.py", f"cmd/wata-{role}/main.go"
-        files.setdefault(own, "1")
-        files.setdefault(in_go, "1")
-        shares, child = name in WITH_THE_RULES, [CHILD] if name == "admin1" else []
-        containers[name] = {
-            "role": role, "files": sorted([own, "src/start_python_script.sh", *([RULES] if shares else []), *child]), "libraries": "l",
-            "distributions": {"fastapi": "1.0", "uvicorn": "0.30"}, "imports": [],
-            "go": {"files": sorted([in_go, *([IN_GO] if shares else []), *child]), "libraries": "gl", "distributions": {"golang.org/x/sys": "v0.30.0"}}}
+        shares, child = [RULES] if name in WITH_THE_RULES else [], [CHILD] if name == "admin1" else []
+        containers[name] = {"role": role, "go": {
+            "files": sorted([program(role), *shares, *child, *script]), "libraries": "l", "distributions": {"golang.org/x/net": "v0.40.0", "golang.org/x/sys": "v0.30.0"}}}
+        files[program(role)] = "1"
+        if in_python:
+            own = f"src/{role}/__init__.py"
+            files[own] = "1"
+            containers[name] |= {"files": sorted([own, *child, *script]), "libraries": "pl", "distributions": {"fastapi": "1.0"}, "imports": []}
     files.update(changed)
     for entry in containers.values():
         for one in (entry, entry["go"]):
-            one["code"] = hashlib.sha256(json.dumps([(path, files[path]) for path in one["files"]]).encode()).hexdigest()[:16]
+            if "files" in one:
+                one["code"] = hashlib.sha256(json.dumps([(path, files[path]) for path in one["files"]]).encode()).hexdigest()[:16]
+    platform = {"go": "go1.27.5", "node": "v24.1.0", "go_digest": "gp"}
     return {"manifest": 1, "version": version, "files": files, "containers": containers,
-            "platform": {"digest": "p", "python": "3.14.10", "node": "v24.1.0", "go": "go1.27.5", "go_digest": "gp"}}
+            "platform": {**platform, "digest": "p", "python": "3.14.10"} if in_python else platform}
 
 
 def definitions() -> dict:
@@ -91,27 +112,24 @@ class Made:
         self.docker = {
             "project": "deploy", "images": images, "manifests": {image_id(version): manifest(version) for version in (OLD, NEW, *OLDER)},
             "services": [*SERVICES, BACKUPS, *INFRASTRUCTURE], "definitions": {version: definitions() for version in (OLD, NEW, *OLDER)},
-            "containers": [docker_command.container(
-                name, image_id(OLD if name in SERVICES else f"backup {OLD}" if name == BACKUPS else name),
-                f"wata-base:{OLD}" if name in SERVICES else f"wata-backup:{OLD}" if name == BACKUPS else INFRASTRUCTURE[name],
-                "python", files, f"2026-01-16T07:00:{at:02d}.000000001Z") for at, name in enumerate((*SERVICES, BACKUPS, *INFRASTRUCTURE))],
+            "containers": [docker_command.container(name, images[reference], reference, files, f"2026-01-16T07:00:{at:02d}.000000001Z") for at, (name, reference) in enumerate(
+                {**dict.fromkeys(SERVICES, f"wata-base:{OLD}"), BACKUPS: f"wata-backup:{OLD}", **INFRASTRUCTURE}.items())],
             "starts": 0, "crash": [], "mute": [], "stubborn": [], "without rows": [], "refuses": {}, "fails": [], "positions": "0", "beat": "",
             "queues": "name\tconsumers\ntrading-ops\t1\ntelegram_channel\t1\n",
-            "top": {"admin1": ["/sbin/docker-init -- src/start_python_script.sh", "python -u /app/src/admin/__init__.py"], BACKUPS: ["sh /pg_backup.sh"]},
+            "top": {"admin1": ["/sbin/docker-init -- /app/bin/wata-admin", "/app/bin/wata-admin"], BACKUPS: ["sh /pg_backup.sh"]},
             "pruned": {"images": "Total reclaimed space: 4.857kB\n", "cache": "ID\tRECLAIMABLE\tSIZE\nabc\ttrue\t\t933.2MB\nTotal:\t902.6MB\n"},
         }
         # The configuration, or its text; the pins, or none; the newest release, or none; other files, folders, links and pipes.
         self.config, self.pins, self.newest = config(), {}, NEW
         self.files, self.folders, self.links, self.pipes = {f"{BASE}/.env": "ADMIN_PORT=8443\n# a comment\nPOSTGRES_PASSWORD='of the tests'\n"}, [], {}, []
         for name in SERVICES:
-            self.pins[pin(name)] = f"wata-base:{OLD}"
-        self.pins |= {pin(BACKUPS): f"wata-backup:{OLD}", "WATA_IMAGE_TOOLS": f"wata-base:{NEW}"}
+            # With the language that each release before 1.2.0 read there, which it would start in Python without.
+            self.pins |= {pin(name): f"wata-base:{OLD}", pin(name, "RUNTIME"): "go"}
+        self.pins |= {pin(BACKUPS): f"wata-backup:{OLD}", "WATA_IMAGE_TOOLS": f"wata-base:{NEW}", "WATA_RUNTIME_TOOLS": "go", "WATA_RUNTIME_BACKTESTS": "go"}
         for version in (OLD, NEW, *OLDER):
             self._release(version)
 
     def _release(self, version: str) -> None:
-        with open(os.path.join(ROOT, "src", "release", "manifest.py"), encoding="utf-8") as own:
-            self.files[f"{BASE}/{version}/src/release/manifest.py"] = own.read()
         self.files[f"{BASE}/{version}/deploy/docker-compose.yml"] = "services: {}\n"
         self.files[f"{BASE}/{version}/deploy/pg_backup.Dockerfile"] = "FROM postgres:16-alpine\n"
         self.files[f"{BASE}/{version}/deploy/pg_backup.sh"] = "echo dump\n"
@@ -123,14 +141,21 @@ class Made:
         """What that release's image runs."""
         return self.docker["manifests"][image_id(version)]
 
-    def runs(self, name: str, version: str, language: str = "python") -> None:
-        """A container that is on another release already, or in Go, and its pins with it."""
-        found = self.container(name)
-        found["Image"], found["Config"]["Image"], self.pins[pin(name)] = image_id(version), f"wata-base:{version}", f"wata-base:{version}"
-        found["Config"]["Env"][1] = f"WATA_RUNTIME={language}"
-        self.pins.pop(pin(name, "RUNTIME"), None)
-        if language == "go":
-            self.pins[pin(name, "RUNTIME")] = "go"
+    def runs(self, name: str, version: str) -> None:
+        """A container that is on another release already, and its pin with it."""
+        found, reference = self.container(name), f"wata-base:{version}"
+        image = self.docker["images"][reference]
+        found["Image"], found["Config"]["Image"], self.pins[pin(name)] = image["Id"], reference, reference
+        found["Config"]["Env"] = [*image["Config"]["Env"], "WATA_RUNTIME=go"]
+
+    def held_python(self, *versions: str) -> None:
+        """Releases of before 1.2.0: their images hold each service in Python too, and what runs on them is made of them."""
+        for version in versions:
+            self.docker["images"][f"wata-base:{version}"]["Config"]["Env"].append(HOLDS_PYTHON)
+            self.docker["manifests"][image_id(version)] = manifest(version, in_python=True)
+        for one in self.docker["containers"]:
+            if one["Image"] in map(image_id, versions):
+                one["Config"]["Env"].insert(1, HOLDS_PYTHON)
 
     def changes(self, *paths: str, version: str = NEW, to: str = "2") -> None:
         """Files that a release changes."""
@@ -234,8 +259,8 @@ class Watadeploy:
 class Side:
     """The server as one of the two languages has it."""
 
-    def __init__(self, folder: str, command: Callable[..., int], stand_in: str, made: Made):
-        self.server, self.command, self.ids = folder, command, {}
+    def __init__(self, folder: str, command: Callable[..., int], stand_in: str, made: Made, words: tuple[tuple[str, str], ...] = ()):
+        self.server, self.command, self.ids, self.words = folder, command, {}, words
         self.docker = Docker(stand_in, folder, made.lay(folder))
 
     def path(self, name: str) -> str:
@@ -256,6 +281,8 @@ class Side:
 
     def plainly(self, text: str) -> str:
         """Without what a run has of its own: where its server is, its moments, and its ids, by the order they come in."""
+        for theirs, now in self.words:
+            text = re.sub(theirs, now, text)
         text = text.replace(os.path.realpath(self.server), "<server>").replace(self.server, "<server>")
         text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", "<now>", text)
         return re.sub(r'"([0-9a-f]{16})"', lambda found: f'"<id {self.ids.setdefault(found[1], len(self.ids) + 1)}>"', text)
@@ -271,7 +298,7 @@ class Side:
                 what = stat.filemode(about.st_mode)
                 if stat.S_ISLNK(about.st_mode):
                     what += f" to {os.readlink(path)}"
-                elif stat.S_ISREG(about.st_mode) and not path.endswith("/src/release/manifest.py"):
+                elif stat.S_ISREG(about.st_mode):
                     with open(path, "rb") as data:
                         what += "\n" + data.read().decode(errors="replace")
                 found[os.path.relpath(path, self.server)] = what
@@ -305,9 +332,9 @@ class Servers:
 
     def __init__(self, folder, watadeploy: Watadeploy, stand_in: str, made: Made):
         self.sides, self.at = [], CLOSED
-        for name, command in (("python", watadeploy.python), ("go", watadeploy.go)):
+        for name, command, words in (("python", watadeploy.python, WORDS), ("go", watadeploy.go, ())):
             os.makedirs(folder / name)
-            self.sides.append(Side(str(folder / name), command, stand_in, made))
+            self.sides.append(Side(str(folder / name), command, stand_in, made, words))
         self.files = self.sides[0].left()
 
     def close(self) -> None:

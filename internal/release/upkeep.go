@@ -10,17 +10,16 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
 
-// use is an image, in the language that some containers run it in.
+// use is an image, and the containers that run it.
 type use struct {
-	image, language string
-	containers      []string
-	accepted        bool
-	detail          string
+	image      string
+	containers []string
+	accepted   bool
+	detail     string
 }
 
 // checkConfig says whether every image in use, and the newest, still starts on config.json as it is.
@@ -38,61 +37,51 @@ func (h *host) checkConfig(ctx context.Context) ([]use, error) {
 		return nil, err
 	}
 	var uses []use
-	add := func(image, language string, containers ...string) {
-		at := slices.IndexFunc(uses, func(u use) bool { return u.image == image && u.language == language })
+	add := func(image string, containers ...string) {
+		at := slices.IndexFunc(uses, func(u use) bool { return u.image == image })
 		if at < 0 {
-			at, uses = len(uses), append(uses, use{image: image, language: language, containers: []string{}})
+			at, uses = len(uses), append(uses, use{image: image, containers: []string{}})
 		}
 		uses[at].containers = append(uses[at].containers, containers...)
 	}
 	for name := range containers.Keys() {
-		made := containers.In(name)
-		image, language := made.In("Config").Text("Image"), languageOf(made)
-		if image == "" || !slices.Contains(watas(), name) {
-			continue
+		if image := containers.In(name).In("Config").Text("Image"); image != "" && slices.Contains(watas(), name) {
+			add(cmp.Or(pinned.image(name), image), name)
 		}
-		if language == pinned.language(name) {
-			image = cmp.Or(pinned.image(name), image)
-		}
-		add(image, language, name)
 	}
-	add(ours+":"+newest, deploy.Python)
-	slices.SortFunc(uses, func(a, b use) int {
-		return cmp.Or(cmp.Compare(a.image, b.image), cmp.Compare(a.language, b.language))
-	})
+	add(ours + ":" + newest)
+	slices.SortFunc(uses, func(a, b use) int { return cmp.Compare(a.image, b.image) })
 	images := make([]*pyjson.Object, len(uses))
 	for i := range uses {
 		u := &uses[i]
-		if u.accepted, u.detail, err = h.docker.accepts(ctx, u.image, u.language); err != nil {
+		if u.accepted, u.detail, err = h.docker.accepts(ctx, u.image); err != nil {
 			return nil, err
 		}
 		slices.Sort(u.containers)
-		images[i] = pyjson.Obj("image", u.image, "version", pyjson.TextOrNull(versionOf(u.image)), "runtime", u.language,
+		images[i] = pyjson.Obj("image", u.image, "version", pyjson.TextOrNull(versionOf(u.image)),
 			"containers", u.containers, "accepted", u.accepted, "detail", u.detail)
 	}
 	return uses, h.tell(ctx, news{config: pyjson.Obj("at", utcNow(), "images", images)})
 }
 
-// checkImage runs the checks of src/release/check.py in a release's image, says what they said, and whether they passed.
+// checkImage has a release's image check itself, says what it said, and whether it would run here. This comes first of all that
+// an install does: a container that still runs Python, by the choice that the releases before 1.2.0 gave, would come back in Go
+// without a word.
 func (h *host) checkImage(ctx context.Context, version string) (bool, error) {
 	if !isRelease(version) {
 		return false, refusef("Not a release: %s", pytext.Repr(version))
 	}
-	languages, err := h.languages(ctx)
+	containers, err := h.docker.containers(ctx)
 	if err != nil {
 		return false, err
 	}
-	var inGo []string
-	for _, one := range languages {
-		if one.language != deploy.Python || one.pinned != deploy.Python {
-			inGo = append(inGo, one.container)
+	for _, name := range watas() {
+		if made := containers.In(name); made != nil && !slices.Contains(made.In("Config").List("Env"), any("WATA_RUNTIME=go")) {
+			return false, refusef("%s still runs Python, which %s does not hold: have it run Go first, with the release that is there now (watadeploy runtime %s go)",
+				name, version, name)
 		}
 	}
-	pinned, err := readPins(h.at.pins())
-	if err != nil {
-		return false, err
-	}
-	a, err := h.docker.check(ctx, version, inGo, pinned.language(backtestsName) != deploy.Python)
+	a, err := h.docker.check(ctx, version)
 	if err != nil {
 		return false, err
 	}
@@ -168,9 +157,9 @@ const keptReleases = 3
 type kept struct{ why, containers []string }
 
 // keptBy are the releases that a prune keeps: the newest; one that a container is pinned to; one whose compose files made a
-// container (Traefik, PostgreSQL and RabbitMQ keep the release they were last made from); and one that the last five applies
-// moved a container from or to, as long as that image is there. A rollback makes a container again on it with the newest
-// release's files: the folder of a release whose image is gone serves nothing.
+// container (Traefik, PostgreSQL and RabbitMQ keep the release they were last made from); one that the last five applies moved a
+// container from or to, as long as that image is there (a rollback makes a container again on it with the newest release's
+// files: the folder of a release whose image is gone serves nothing); and the last whose image holds Python.
 func (h *host) keptBy(ctx context.Context, installed []string, newest int) (map[string]*kept, error) {
 	found := map[string]*kept{}
 	keep := func(version, why, container string) {
@@ -244,6 +233,17 @@ func (h *host) keptBy(ctx context.Context, installed []string, newest int) (map[
 					keep(version, "rollback", step.Text("container"))
 				}
 			}
+		}
+	}
+	// It is WATA as it was before the port, and goes at the operator's word: a release without these lines.
+	for _, version := range installed {
+		image, err := h.docker.image(ctx, ours+":"+version)
+		if err != nil {
+			return nil, err
+		}
+		if inPython(image) {
+			keep(version, "python", "")
+			break
 		}
 	}
 	return found, nil

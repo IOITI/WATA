@@ -23,7 +23,7 @@ type Change string
 const (
 	Unchanged   Change = "unchanged"      // nothing it runs differs: it is not touched
 	Changed     Change = "change"         // its code, its libraries, its compose definition or its image's own settings differ
-	Optional    Change = "optional"       // only Python, Node or the system's packages: applied when asked, or with the next change
+	Optional    Change = "optional"       // only Go, Node or the system's packages: applied when asked, or with the next change
 	FullRestart Change = "infrastructure" // one of the infrastructure's changed, which nothing else applies
 	Absent      Change = "absent"         // its compose profile is on, and it has no container: watastart makes one
 )
@@ -37,27 +37,6 @@ const (
 	Pending When = "pending"
 )
 
-// The languages a service may run in, as its pin names them.
-const (
-	Python = "python"
-	Go     = "go"
-	// Both is the admin's alone: its Go program in front of its Python one, comparing what they answer.
-	Both = "both"
-)
-
-// LanguageName is how a language is written for people. Python said None of one it does not know.
-func LanguageName(language string) string {
-	switch language {
-	case Python:
-		return "Python"
-	case Go:
-		return "Go"
-	case Both:
-		return "Python and Go"
-	}
-	return "None"
-}
-
 // Fingerprint is what a container runs of an image, by digests: two that are equal run the same.
 type Fingerprint struct {
 	Code          string
@@ -65,7 +44,7 @@ type Fingerprint struct {
 	Libraries     string
 	Distributions map[string]string // each library's version
 	Platform      string
-	PlatformSaid  string // "Python 3.14.11, Node v24.1.0"
+	PlatformSaid  string // "Go 1.27.5, Node v24.21.0"
 }
 
 // Container is one of the compose project's as it runs, and what it would run on the newest release.
@@ -83,11 +62,6 @@ type Container struct {
 	ComposeGone bool
 	// ImageSettings says that the image's own (its environment, its command, its user) differ from the newest's.
 	ImageSettings bool
-	// Runtime is the language it runs in and Pinned the one its pin names: two only when a switch was cut short.
-	Runtime, Pinned string
-	// Linked are, for one that runs Go, the files of its Python that changed: none of what it runs, but what others may change
-	// with. A fix is made in both languages at once, and neither may go without the other.
-	Linked []string
 }
 
 // Library is one that changes, "" where it is not there.
@@ -95,9 +69,8 @@ type Library struct{ Name, From, To string }
 
 // Reasons are what differs between what a container runs and the newest release.
 type Reasons struct {
-	Language string
-	Unknown  string
-	Code     []string // the files that differ
+	Unknown string
+	Code    []string // the files that differ
 	// Libraries is nil when none differs; empty when they do and none is named.
 	Libraries []Library
 	Compose   []string
@@ -108,9 +81,6 @@ type Reasons struct {
 // Object is them as the status and the pages have them: what differs, and nothing of the rest.
 func (r *Reasons) Object() *pyjson.Object {
 	said := &pyjson.Object{}
-	if r.Language != "" {
-		said.Set("language", r.Language)
-	}
 	if r.Unknown != "" {
 		said.Set("unknown", r.Unknown)
 	}
@@ -134,18 +104,6 @@ func (r *Reasons) Object() *pyjson.Object {
 		said.Set("platform", r.Platform)
 	}
 	return said
-}
-
-// ChangedFiles are the files whose content differs from one fingerprint to another, or that one of them has not.
-func ChangedFiles(before, after *Fingerprint) []string {
-	return differing(before.files(), after.files())
-}
-
-func (f *Fingerprint) files() map[string]string {
-	if f == nil {
-		return nil
-	}
-	return f.Files
 }
 
 // differing are the keys whose value differs, sorted.
@@ -177,19 +135,12 @@ func (c *Container) Change() (Change, Reasons) {
 	if !c.Running {
 		return Absent, reasons
 	}
-	switch {
-	case c.Runtime != c.Pinned:
-		// Every file differs, being another language's: that is all there is to say.
-		reasons.Language = fmt.Sprintf("it runs %s and its pin says %s: a switch was cut short",
-			LanguageName(c.Runtime), LanguageName(c.Pinned))
-	case c.Current != nil && c.Target == nil && c.Runtime != Python:
-		reasons.Unknown = "this release holds no Go version of it"
-	case c.Current == nil || c.Target == nil:
+	if c.Current == nil || c.Target == nil {
 		// What it runs cannot be read: changed, rather than left behind unseen.
 		reasons.Unknown = "what it runs could not be read"
-	default:
+	} else {
 		if c.Current.Code != c.Target.Code {
-			if reasons.Code = ChangedFiles(c.Current, c.Target); reasons.Code == nil {
+			if reasons.Code = differing(c.Current.Files, c.Target.Files); reasons.Code == nil {
 				reasons.Code = []string{"(its files differ)"}
 			}
 		}
@@ -215,7 +166,7 @@ func (c *Container) Change() (Change, Reasons) {
 	if c.Current.Platform != c.Target.Platform {
 		reasons.Platform = c.Target.PlatformSaid
 		if reasons.Platform == "" {
-			reasons.Platform = "Python, Node or the system's packages"
+			reasons.Platform = "Go, Node or the system's packages"
 		}
 		return Optional, reasons
 	}
@@ -232,14 +183,12 @@ type Step struct {
 	// Held is what holds it back, "" for nothing.
 	Held string
 	// Group numbers those that change because of the same file, 0 for one that does not change. A group moves together: a newer
-	// src/admin/ta_rules.py in the console than in the TA engine would let one write rules that the other refuses.
+	// internal/pine/rule.go in the console than in the TA engine would let one write rules that the other refuses.
 	Group int
 	// HeldWith are the members of its group that are held back, when it waits for them.
 	HeldWith []string
 	// AheadOf are the other members of its group, when it was asked for without them: said, and not refused.
 	AheadOf []string
-
-	linked []string
 }
 
 // Object is the step as the status has it.
@@ -273,7 +222,7 @@ func Plan(containers []Container, situation *Situation, asked Asked) ([]*Step, e
 	for i := range containers {
 		c := &containers[i]
 		change, reasons := c.Change()
-		step := &Step{Container: c.Name, Role: c.Role, Change: change, When: Skip, Version: c.Version, Reasons: reasons, linked: c.Linked}
+		step := &Step{Container: c.Name, Role: c.Role, Change: change, When: Skip, Version: c.Version, Reasons: reasons}
 		if change == Changed || change == Optional {
 			step.Target = asked.Target
 			step.Held = situation.HoldsDeploy(c.Role)
@@ -392,7 +341,7 @@ func group(steps []*Step) {
 		}
 		changing = append(changing, step)
 		first[step] = step
-		for _, path := range slices.Concat(step.Reasons.Code, step.linked) {
+		for _, path := range step.Reasons.Code {
 			if owner, known := owners[path]; known {
 				first[root(step)] = root(owner)
 			} else {
@@ -459,9 +408,6 @@ func (s *Step) String() string {
 // String is what differs, for a person.
 func (r *Reasons) String() string {
 	var parts []string
-	if r.Language != "" {
-		parts = append(parts, r.Language)
-	}
 	if n := len(r.Code); n > 0 {
 		shown, more, s := strings.Join(r.Code[:min(n, shownFiles)], ", "), "", "s"
 		if n > shownFiles {

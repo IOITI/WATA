@@ -55,16 +55,23 @@ func led(t *testing.T, held int, tables string, test func(t *testing.T, d *desk)
 				"dont_enter_trade_if_day_profit_is_more_than": 40.0, "close_position_time": "21:55"}, "allowed_indices": {"indice_ids": {"us100": "1909050"}}}`),
 			"set", object(t, `{"trade.config.position_management": {"index_between_quotes": true, "performance_thresholds": {"stoploss_percent": -15, "max_profit_percent": 60}},
 				"trade.config.capital_feed": {"enabled": true}}`))
-		d := &desk{floor: newFloor(t, play, &pyjson.Object{}), takes: map[string]time.Duration{"place": 300 * time.Millisecond}, bids: map[string]float64{}, gone: map[string]time.Time{}}
-		d.floor.Answer = d.saxo
+		d := deskOf(t, play, folder)
+		d.takes["place"] = 300 * time.Millisecond
 		for n := range held {
 			d.bids[strconv.Itoa(5001+n)] = 5
 		}
-		d.m = over(t, d.floor, d, folder)
 		test(t, d)
 		d.m.sales.Wait(time.Minute)
 		d.m.records.Wait()
 	})
+}
+
+// deskOf is the desk of a play.
+func deskOf(t *testing.T, play *pyjson.Object, folder string) *desk {
+	d := &desk{floor: newFloor(t, play, &pyjson.Object{}), takes: map[string]time.Duration{}, bids: map[string]float64{}, gone: map[string]time.Time{}}
+	d.floor.Answer = d.saxo
+	d.m = over(t, d.floor, d, folder)
+	return d
 }
 
 func object(t *testing.T, text string) *pyjson.Object {

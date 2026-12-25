@@ -82,16 +82,6 @@ func secretsOf(c *config.Config) *Secrets {
 	return secrets
 }
 
-// OnStderr is the log of a program that writes no file: on stderr, which Docker keeps, from a level up.
-func OnStderr(c *config.Config, least slog.Level) (*Log, error) {
-	secrets := secretsOf(c)
-	handler, err := newHandler(os.Stderr, secrets, c.Text("logging.format", config.DefaultLogFormat), least)
-	if err != nil {
-		return nil, err
-	}
-	return &Log{Logger: slog.New(handler), Secrets: secrets}, nil
-}
-
 // OpenAt opens the log of a program that reads no configuration: the file named, its lines as those of a configuration
 // that says nothing of them.
 func OpenAt(path string) (*Log, error) {

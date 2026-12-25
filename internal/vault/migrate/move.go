@@ -70,7 +70,7 @@ func migrate(ctx context.Context, dryRun, purgeOld bool, out, wrong io.Writer) e
 		}
 	}
 	if len(missing) > 0 && !dryRun {
-		s.say("No public key for %s: run python -m src.vault keygen first", strings.Join(missing, ", "))
+		s.say("No public key for %s: run watactl vault keygen first", strings.Join(missing, ", "))
 		return silent(1)
 	}
 	if dryRun {

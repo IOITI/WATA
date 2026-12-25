@@ -4,5 +4,5 @@ options:
   -h, --help           show this help message and exit
   --services SERVICES  containers, comma-separated (all that changed when left
                        out)
-  --platform           also those whose Python or system alone changed
+  --platform           also those whose Go, Node or system alone changed
   --force              whatever holds them back (said in the history)

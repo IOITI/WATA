@@ -157,6 +157,7 @@ func (s *sealing) keepCredential() {
 		keys.Folder = s.short
 	}
 	python := s.asked("src.vault.writer:put", name, value, postgrestest.By{Object: pyjson.Obj("by", null(by), "keys_dir", keys.Folder, "only_if_missing", missing)})
+	python.refused = strings.ReplaceAll(python.refused, "python -m src.vault keygen", "watactl vault keygen") // the Go's own command
 	row, err := vault.SealRow(name, value, by, keys)
 	written := err == nil
 	if err == nil && missing {

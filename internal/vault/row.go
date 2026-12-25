@@ -33,7 +33,7 @@ func SealRow(name string, value *pyjson.Object, by string, keys Keys) (Row, erro
 		return Row{}, err
 	}
 	if len(missing) > 0 {
-		return Row{}, fmt.Errorf("No public key for %s: the keys are made by the install script (python -m src.vault keygen)", strings.Join(missing, ", "))
+		return Row{}, fmt.Errorf("No public key for %s: the keys are made by the install script (watactl vault keygen)", strings.Join(missing, ", "))
 	}
 	envelope, err := Seal(name, value, readers)
 	if err != nil {

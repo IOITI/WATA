@@ -380,7 +380,7 @@ func (r *recorder) sayUnquoted(now time.Time) {
 		}
 		r.log.Warn(fmt.Sprintf(
 			"Saxo sends no quote for %s (UIC %d, %s): the index of %s is not being recorded. Look for an instrument your account gets prices for with "+
-				"`python -m src.price_recorder.probe --keywords ...` and name it in %s.instruments.", name, one.UIC, one.AssetType, one.Index, section))
+				"`wataprices probe --keywords ...` and name it in %s.instruments.", name, one.UIC, one.AssetType, one.Index, section))
 	}
 }
 

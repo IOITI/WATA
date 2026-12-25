@@ -47,134 +47,7 @@ func (h *host) apply(ctx context.Context, w wanted, e errand) (*pyjson.Object, e
 	return record, h.refresh(ctx)
 }
 
-// switchTo has a container's service run in the other language: a switch of the port to Go, and the way back from it. It is
-// recreated alone, under the guards of an apply. One that does not stay up, or is not seen at work, goes back to the language
-// it had.
-//
-// It runs the newest release's version in that language, which a plan says nothing of while the container runs the other. A
-// change of the newest release that waits for what it runs is applied first, on its own: two things changed at once could not
-// be told apart. The way back to Python never waits for that: it is made on the image that the container runs.
-//
-// "backtests" in the place of a container is what the console makes its backtests and studies in, "tools" the server's own
-// commands.
-func (h *host) switchTo(ctx context.Context, language, container string, e errand) (*pyjson.Object, error) {
-	switch container {
-	case toolsName:
-		return h.switchTools(ctx, language, e)
-	case backtestsName:
-		return h.switchBacktests(ctx, language, e)
-	}
-	if !slices.Contains(watas(), container) {
-		return nil, refusef("Not a container of WATA's: %s", container)
-	}
-	if language != deploy.Python && language != deploy.Go && !(language == deploy.Both && container == console) {
-		return nil, refusef("Not a language of WATA's: %s (%s or %s)", language, deploy.Python, deploy.Go)
-	}
-	end, err := h.begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer end()
-	found, err := h.look(ctx)
-	if err != nil {
-		return nil, err
-	}
-	c := found.container(container)
-	// The way back is there for one that stopped too: that may be why it is asked for.
-	if c == nil || c.Image == "" || language != deploy.Python && !c.Running {
-		return nil, refusef("%s does not run here", container)
-	}
-	if language == c.Runtime && language == c.Pinned {
-		h.say(container + " runs " + language + " already")
-		return pyjson.Obj("steps", []any{}), nil
-	}
-	after := imageFor(container, found.newest)
-	waits, err := h.waits(ctx, found.newest, *c)
-	if err != nil {
-		return nil, err
-	}
-	if waits {
-		if language != deploy.Python {
-			return nil, refusef("%s changes %s, which waits for it: apply that first (watadeploy apply --services %s)",
-				found.newest, container, container)
-		}
-		after = c.Image
-	}
-	// The one it runs, or that its pin says when it already runs the one asked for.
-	from := c.Runtime
-	if from == language {
-		from = c.Pinned
-	}
-	m := &move{container: container, role: c.Role, state: waiting, before: c.Image, after: after, from: from, to: language}
-	// Refused here, where the move would hold it back and write that down as one.
-	missing, err := h.withoutGo(ctx, m)
-	if err != nil {
-		return nil, err
-	}
-	if missing != "" {
-		return nil, refusal(missing)
-	}
-	if !e.force {
-		if why := holding(container, c.Role, found.situation, found.holds); why != "" {
-			return nil, refusef("%s is held back: %s", container, why)
-		}
-		accepted, said, err := h.docker.accepts(ctx, after, language)
-		if err != nil {
-			return nil, err
-		}
-		if !accepted {
-			return nil, refusef("%s would not start on config.json in %s: %s", after, deploy.LanguageName(language), said)
-		}
-	}
-	e.kind, e.version = "runtime", found.newest
-	record, err := h.move(ctx, []*move{m}, e)
-	if err != nil {
-		return nil, err
-	}
-	return record, h.refresh(ctx)
-}
-
-// waits says whether the newest release changes what a container runs, in the language it runs.
-func (h *host) waits(ctx context.Context, newest string, c deploy.Container) (bool, error) {
-	image, err := h.docker.image(ctx, ours+":"+newest)
-	if err != nil {
-		return false, err
-	}
-	manifest, err := h.manifest(ctx, image.Text("Id"))
-	if err != nil {
-		return false, err
-	}
-	c.Target, c.Pinned, c.Running = fingerprint(manifest, c.Name, c.Runtime), c.Runtime, true
-	change, _ := c.Change()
-	return change == deploy.Changed, nil
-}
-
-// running is the language that a container runs in, and its pin's. They differ only when a switch was cut short.
-type running struct{ container, language, pinned string }
-
-// languages are those of WATA's containers, the pin's for one that has no container.
-func (h *host) languages(ctx context.Context) ([]running, error) {
-	containers, err := h.docker.containers(ctx)
-	if err != nil {
-		return nil, err
-	}
-	pinned, err := readPins(h.at.pins())
-	if err != nil {
-		return nil, err
-	}
-	var found []running
-	for _, name := range watas() {
-		one := running{name, pinned.language(name), pinned.language(name)}
-		if made := containers.In(name); made != nil {
-			one.language = languageOf(made)
-		}
-		found = append(found, one)
-	}
-	return found, nil
-}
-
-// rollback puts the containers of the last apply back on the images they ran before it, in the language they run now: a
-// switch since then is undone by its own command, and never hides the release.
+// rollback puts the containers of the last apply back on the images they ran before it.
 func (h *host) rollback(ctx context.Context, containers []string, e errand) (*pyjson.Object, error) {
 	end, err := h.begin(ctx)
 	if err != nil {
@@ -263,7 +136,6 @@ func (h *host) full(ctx context.Context, e errand) (*pyjson.Object, error) {
 		return nil, err
 	}
 	var moves []*move
-	var missing []string
 	for _, c := range found.containers {
 		if c.Kind == deploy.Infrastructure {
 			continue
@@ -273,18 +145,6 @@ func (h *host) full(ctx context.Context, e errand) (*pyjson.Object, error) {
 		pinned.Set(imageVariable(c.Name), m.after)
 	}
 	pinned.Set(toolsVariable, ours+":"+found.newest)
-	for _, m := range moves {
-		why, err := h.withoutGo(ctx, m)
-		if err != nil {
-			return nil, err
-		}
-		if why != "" {
-			missing = append(missing, m.container+": "+why)
-		}
-	}
-	if len(missing) > 0 {
-		return nil, refusal(strings.Join(missing, "; "))
-	}
 	inOrder(moves)
 	record := pyjson.Obj("id", newID(), "kind", "full", "by", e.by, "force", e.force, "version", found.newest,
 		"started_at", utcNow(), "steps", objects(moves), "done", false)

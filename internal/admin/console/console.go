@@ -33,10 +33,9 @@ const (
 )
 
 var parser = argparse.Parser{
-	Program: "python -m src.admin.cli",
-	Usage: `usage: python -m src.admin.cli [-h] [--set-password] [--enable-totp]
-                               [--disable-totp]
-                               [--mcp-token ACTION [ACTION ...]] [--days DAYS]
+	Program: "watactl admin",
+	Usage: `usage: watactl admin [-h] [--set-password] [--enable-totp] [--disable-totp]
+                     [--mcp-token ACTION [ACTION ...]] [--days DAYS]
 `,
 	Help: `
 WATA Admin CLI

@@ -22,7 +22,7 @@ if [ -f "$PACKAGE_NAME" ]; then
         echo "Old package $PACKAGE_NAME has been removed."
     fi
 fi
-# Build the admin interface: admin_ui/ compiles into src/admin/static, which ships with ./src
+# Build the admin interface: admin_ui/ compiles into src/admin/static
 build_admin_interface() {
     (
         cd admin_ui || exit 1
@@ -51,11 +51,12 @@ if ! ./go_build.sh; then
 fi
 
 # Build the new package with the versioned name
-mkdir -p _tmp_package/wata/$VERSION
-cp -r ./src _tmp_package/wata/$VERSION/
+mkdir -p _tmp_package/wata/$VERSION/src/ta_engine _tmp_package/wata/$VERSION/src/admin
+# What the image is made of, and nothing else of src/: the Python stays in the repository.
+cp -r ./src/admin/static _tmp_package/wata/$VERSION/src/admin/
+cp -r ./src/ta_engine/runner ./src/ta_engine/checker _tmp_package/wata/$VERSION/src/ta_engine/
 cp -r ./bin _tmp_package/wata/$VERSION/
 cp -r ./etc _tmp_package/wata/
-cp ./requirements.txt _tmp_package/wata/$VERSION/
 cp ./Dockerfile _tmp_package/wata/$VERSION/
 # No top-level VERSION: the install names the release the newest (/app/wata/VERSION) once its image passed its
 # checks, so that a release that fails them leaves the running one as it was.
@@ -64,9 +65,7 @@ cp ./docker_build.sh _tmp_package/wata/$VERSION/
 mkdir -p _tmp_package/wata/$VERSION/deploy
 cp -r ./deploy/docker-compose.yml _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/docker-compose.override.yml _tmp_package/wata/$VERSION/deploy/
-cp ./deploy/docker-compose.shadow.yml _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/install_package.sh _tmp_package/wata/$VERSION/deploy/
-cp ./deploy/commands.sh _tmp_package/wata/$VERSION/deploy/
 cp -r ./deploy/update_rabbit_password.sh _tmp_package/wata/$VERSION/deploy/
 cp ./deploy/pg_backup.sh _tmp_package/wata/$VERSION/deploy/
 cp ./deploy/pg_backup.Dockerfile _tmp_package/wata/$VERSION/deploy/

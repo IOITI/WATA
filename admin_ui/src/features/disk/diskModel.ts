@@ -259,8 +259,9 @@ export function cleanupSentence(offer: DiskCleanupOffer): string {
   }
 }
 
-// Why a release stays, the strongest first: what runs, what the infrastructure was made from, the newest, a rollback.
-const KEPT_ORDER: DiskKeptWhy[] = ['pinned', 'created', 'newest', 'rollback']
+// Why a release stays, the strongest first: what runs, what the infrastructure was made from, the newest, a rollback, and the
+// last whose image holds Python.
+const KEPT_ORDER: DiskKeptWhy[] = ['pinned', 'created', 'newest', 'rollback', 'python']
 
 function andJoined(items: string[]): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
@@ -289,6 +290,8 @@ export function keptSentence(offer: DiskCleanupOffer): string | null {
         return `${versions} (among the newest three)`
       case 'rollback':
         return `${versions} (a rollback may go back to ${one ? 'it' : 'them'})`
+      case 'python':
+        return `${versions} (the last that also holds WATA in Python)`
     }
   })
   return parts.length ? `Kept: ${parts.join('; ')}.` : null

@@ -43,7 +43,7 @@ type outside struct {
 	say func(ctx context.Context, text string) error
 	// hand gives the position monitor a sale to make, and says whether it was given.
 	hand func(ctx context.Context, positionID, reason string) bool
-	// between keeps the position monitor from selling what the trader sells, nil for a trader that sells nothing for real.
+	// between keeps the position monitor from selling what the trader sells, nil for a test's.
 	between broker.Claims
 }
 
@@ -103,7 +103,8 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
-	if _, err := settingsOf(c); err != nil {
+	settings, err := settingsOf(c)
+	if err != nil {
 		return err
 	}
 	lines, wrong := rules.Lines(c.Text("trade.config.general.timezone", "Europe/Paris"), c.Rule("risk_management"))
@@ -126,28 +127,15 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	defer queue.Close()
 	claims := db.Claims()
 	defer claims.Close()
-	return serve(ctx, c, version, outside{
-		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
-		rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger), between: claims,
-	}, reader.WebTokens(credentials).Internal, db.Beat, log)
-}
-
-// serve runs the trader over what it reaches, until ctx ends.
-func serve(ctx context.Context, c *config.Config, version string, o outside, token func() (string, error),
-	beat Beat, log *logging.Log) error {
-	main := logging.Named(log.Logger, mainLog)
-	settings, err := settingsOf(c)
-	if err != nil {
-		return err
-	}
 	list := newWatchlist(c)
 	defer list.client.Close()
-	o.watchlist = list
-	t, err := newTrader(c, settings, o, log.Logger)
+	t, err := newTrader(c, settings, outside{
+		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
+		watchlist: list, rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger), between: claims,
+	}, log.Logger)
 	if err != nil {
 		return err
 	}
-	say := o.say
 	defer t.finish()
 
 	var beside sync.WaitGroup
@@ -155,13 +143,13 @@ func serve(ctx context.Context, c *config.Config, version string, o outside, tok
 	between, end := context.WithCancel(context.WithoutCancel(ctx)) // a signal in hand at the stop is finished first
 	defer end()
 	beside.Go(func() {
-		program.Heartbeat{Service: role, Version: version, Figures: t.watch.figures, Write: beat, Log: log.Logger}.Run(between)
+		program.Heartbeat{Service: role, Version: version, Figures: t.watch.figures, Write: db.Beat, Log: log.Logger}.Run(between)
 	})
 	if every := c.Number("trade.config.general.keep_warm_interval_seconds", 30); every > 0 {
 		beside.Go(func() { t.keepReady(between, seconds(every)) })
 	}
 
-	signals := newPoller(c, token, log.Logger)
+	signals := newPoller(c, reader.WebTokens(credentials).Internal, log.Logger)
 	defer signals.client.Close()
 	mode := fmt.Sprintf("polling every %sms", signals.every)
 	if signals.holds.Float() > 0 {

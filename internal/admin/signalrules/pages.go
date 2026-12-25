@@ -532,17 +532,16 @@ func (p *Pages) historyBars(r *http.Request, in *barsCounted) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	restart := lastRestart(now, restartMinute)
-	count := &historyCount{start: restart - int64(historyDays)*daySeconds, restart: restart, now: now}
-	rows, err := p.DB.CapitalBars(ctx, instrument.ID, time.Unix(count.first(), 0).UTC(), pytime.FromTimestamp(now, time.UTC))
+	count := CountHistory(historyDays, restartMinute, now)
+	rows, err := p.DB.CapitalBars(ctx, instrument.ID, time.Unix(count.First(), 0).UTC(), pytime.FromTimestamp(now, time.UTC))
 	if err != nil && !postgres.NotMade(err) {
 		return nil, err
 	}
 	side := bars.Side(in.Side)
-	if err := count.count(chart, side, instrument.Decimals, rows); err != nil {
+	if err := count.Count(chart, side, instrument.Decimals, rows); err != nil {
 		return nil, err
 	}
 	return pyjson.Obj("asset", asset.Object(), "side", in.Side, "bars", chart.Object(), "history_days", historyDays,
-		"restart_time", settings.RestartTime, "restarted_at", moment(float64(restart)), "starts_at", moment(float64(count.start)),
-		"at_restart", count.atRestart, "now", count.loaded, "engine_days", count.engineDays()), nil
+		"restart_time", settings.RestartTime, "restarted_at", moment(float64(count.restart)), "starts_at", moment(float64(count.start)),
+		"at_restart", count.AtRestart, "now", count.Loaded, "engine_days", count.engineDays()), nil
 }

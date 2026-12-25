@@ -177,24 +177,28 @@ services:
   web_server1:
     # The release each WATA container runs is its own: /app/wata/release/images.env, which every
     # command passes after .env, pins it (WATA_IMAGE_<container>=wata-base:<version>), and only
-    # watadeploy changes a pin, recreating that container alone (src/release/). So on every WATA
+    # watadeploy changes a pin, recreating that container alone (internal/release). So on every WATA
     # service below; the default is for CI and a machine without pins.
     image: ${WATA_IMAGE_WEB_SERVER1:-wata-base:latest}
-    # tini as PID 1 hands Docker's stop (SIGTERM) to the service, started with exec by
-    # src/start_python_script.sh, which then stops cleanly. So on every WATA service below.
+    # tini as PID 1 hands Docker's stop (SIGTERM) to the service's program, which then stops cleanly.
+    # So on every WATA service below.
     init: true
+    command: ["/app/bin/wata-web-server"]
     hostname: web_server1
     container_name: 'web_server1'
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=web_server
-      - WATA_RUNTIME=${WATA_RUNTIME_WEB_SERVER1:-python}
+      # Said for the releases before 1.2.0, whose image and watadeploy knew two languages: a container
+      # that runs Go, gone back to with one of them, is still known for one. So on every WATA service
+      # below, until the last of those releases is gone from the server.
+      - WATA_RUNTIME=go
     volumes:
         - ../../var/log:/app/var/log/
         - ../../var/lib:/app/var/lib/
         - ../../etc/config.json:/app/etc/config.json
         # Its own key, read-only, and every service's public key: the credentials sealed for it in
-        # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+        # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
         - ../../keys/web_server:/app/keys/own:ro
         - ../../keys/public:/app/keys/public:ro
     labels:
@@ -234,17 +238,18 @@ services:
   telegram1:
     image: ${WATA_IMAGE_TELEGRAM1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-telegram"]
     hostname: telegram1
     container_name: 'telegram1'
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=telegram
-      - WATA_RUNTIME=${WATA_RUNTIME_TELEGRAM1:-python}
+      - WATA_RUNTIME=go
     volumes:
       - ../../var/log:/app/var/log/
       - ../../etc/config.json:/app/etc/config.json
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/telegram:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -269,18 +274,19 @@ services:
   scheduler1:
     image: ${WATA_IMAGE_SCHEDULER1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-scheduler"]
     hostname: scheduler1
     container_name: 'scheduler1'
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=scheduler
-      - WATA_RUNTIME=${WATA_RUNTIME_SCHEDULER1:-python}
+      - WATA_RUNTIME=go
     volumes:
       - ../../var/log:/app/var/log/
       - ../../var/lib:/app/var/lib/
       - ../../etc/config.json:/app/etc/config.json
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/scheduler:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -305,6 +311,7 @@ services:
   trader1:
     image: ${WATA_IMAGE_TRADER1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-trader"]
     # A signal in hand is finished before the trader stops: a sale, a buy, the position looked
     # up (up to 11 s), each request to Saxo allowed 30 s.
     stop_grace_period: 60s
@@ -313,15 +320,15 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=trader
-      - WATA_RUNTIME=${WATA_RUNTIME_TRADER1:-python}
-      # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
+      - WATA_RUNTIME=go
+      # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
       - ../../var/log:/app/var/log/
       - ../../var/lib:/app/var/lib/
       - ../../etc/config.json:/app/etc/config.json
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/trader:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -342,6 +349,7 @@ services:
   position_monitor1:
     image: ${WATA_IMAGE_POSITION_MONITOR1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-position-monitor"]
     # A sale sent to Saxo is waited for (15 s at most), then the closures being recorded.
     stop_grace_period: 45s
     hostname: position_monitor1
@@ -349,8 +357,8 @@ services:
     oom_score_adj: -500
     environment:
       - WATA_APP_ROLE=position_monitor
-      - WATA_RUNTIME=${WATA_RUNTIME_POSITION_MONITOR1:-python}
-      # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
+      - WATA_RUNTIME=go
+      # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       - WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}
     volumes:
@@ -358,7 +366,7 @@ services:
       - ../../var/lib:/app/var/lib/
       - ../../etc/config.json:/app/etc/config.json
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/position_monitor:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -382,12 +390,13 @@ services:
   watchlist_manager1:
     image: ${WATA_IMAGE_WATCHLIST_MANAGER1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-watchlist-manager"]
     hostname: watchlist_manager1
     container_name: 'watchlist_manager1'
     environment:
       - WATA_APP_ROLE=watchlist_manager
-      - WATA_RUNTIME=${WATA_RUNTIME_WATCHLIST_MANAGER1:-python}
-      # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
+      - WATA_RUNTIME=go
+      # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     expose:
       - '8081'
@@ -396,7 +405,7 @@ services:
       - ../../var/lib:/app/var/lib/
       - ../../etc/config.json:/app/etc/config.json
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/watchlist_manager:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -422,16 +431,15 @@ services:
   admin1:
     image: ${WATA_IMAGE_ADMIN1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-admin"]
     hostname: admin1
     container_name: 'admin1'
     oom_score_adj: 500
     profiles: ["admin"]
     environment:
       - WATA_APP_ROLE=admin
-      - WATA_RUNTIME=${WATA_RUNTIME_ADMIN1:-python}
-      # What its backtests and studies are made in: python, go, or both compared (src/admin/go_beside.py).
-      - WATA_RUNTIME_BACKTESTS=${WATA_RUNTIME_BACKTESTS:-python}
-      # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
+      - WATA_RUNTIME=go
+      # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       # The address of TradingView's webhook, shown on request with its token (Credentials).
       - WATA_API_DOMAIN=${API_DOMAIN:-}
@@ -452,16 +460,16 @@ services:
       # The database's dumps, only read: health says the last one (pg_backup1).
       - ../../var/lib/backups:/app/var/lib/backups:ro
       # What each container runs and what waits for the newest release, only read: watadeploy writes it
-      # (src/release/host.py). A request to apply goes into var/lib/admin/deploy/requests, above.
+      # (internal/release). A request to apply goes into var/lib/admin/deploy/requests, above.
       - ../../release/status:/app/var/lib/release:ro
-      # The hourly samples of the server's disk, only read: watadisk writes them on the host (src/disk/collect.py).
+      # The hourly samples of the server's disk, only read: watadisk writes them on the host (internal/disk).
       - ../../var/lib/disk:/app/var/lib/disk:ro
       # The directory rather than the file: the config editor replaces config.json atomically.
       # The RabbitMQ configuration kept beside it is not the admin's to change.
       - ../../etc:/app/etc
       - ../../etc/rabbitmq:/app/etc/rabbitmq:ro
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/admin:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     labels:
@@ -512,18 +520,19 @@ services:
         condition: service_healthy
 
   # The control service: the one container that holds Docker's socket, so that the admin can
-  # restart WATA's own services (src/service_control/containers.py) without holding it. Mounted
+  # restart WATA's own services (internal/control) without holding it. Mounted
   # read-only or not, the socket answers anything: its code makes two calls, nothing else. Only
   # the admin reaches it (control-net, internal), with the token both are given.
   service_control1:
     image: ${WATA_IMAGE_SERVICE_CONTROL1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-service-control"]
     hostname: service_control1
     container_name: 'service_control1'
     profiles: ["admin"]
     environment:
       - WATA_APP_ROLE=service_control
-      - WATA_RUNTIME=${WATA_RUNTIME_SERVICE_CONTROL1:-python}
+      - WATA_RUNTIME=go
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ../../var/log/wata-service-control:/app/var/log/wata-service-control
@@ -549,13 +558,14 @@ services:
   price_recorder1:
     image: ${WATA_IMAGE_PRICE_RECORDER1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-price-recorder"]
     hostname: price_recorder1
     container_name: 'price_recorder1'
     profiles: ["recorder"]
     environment:
       - WATA_APP_ROLE=price_recorder
-      - WATA_RUNTIME=${WATA_RUNTIME_PRICE_RECORDER1:-python}
-      # Where Saxo sends the browser back with a login's code: registered in the app (src/saxo_authen/endpoints.py).
+      - WATA_RUNTIME=go
+      # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
       # Only what it needs: its own log, the Saxo token it shares with the other
@@ -565,7 +575,7 @@ services:
       - ../../var/lib/price_export:/app/var/lib/price_export
       - ../../etc/config.json:/app/etc/config.json:ro
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/price_recorder:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -596,12 +606,13 @@ services:
   capital_feed1:
     image: ${WATA_IMAGE_CAPITAL_FEED1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-capital-feed"]
     hostname: capital_feed1
     container_name: 'capital_feed1'
     profiles: ["capital"]
     environment:
       - WATA_APP_ROLE=capital_feed
-      - WATA_RUNTIME=${WATA_RUNTIME_CAPITAL_FEED1:-python}
+      - WATA_RUNTIME=go
       - CAPITAL_API_KEY=${CAPITAL_API_KEY:-}
       - CAPITAL_IDENTIFIER=${CAPITAL_IDENTIFIER:-}
       - CAPITAL_PASSWORD=${CAPITAL_PASSWORD:-}
@@ -612,7 +623,7 @@ services:
       - ../../var/lib/price_history/capital:/app/var/lib/price_history/capital
       - ../../etc/config.json:/app/etc/config.json:ro
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/capital_feed:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -642,12 +653,13 @@ services:
   ta_engine1:
     image: ${WATA_IMAGE_TA_ENGINE1:-wata-base:latest}
     init: true
+    command: ["/app/bin/wata-ta-engine"]
     hostname: ta_engine1
     container_name: 'ta_engine1'
     profiles: ["ta"]
     environment:
       - WATA_APP_ROLE=ta_engine
-      - WATA_RUNTIME=${WATA_RUNTIME_TA_ENGINE1:-python}
+      - WATA_RUNTIME=go
     volumes:
       # Only what it needs, and only its log written: the rules and scripts the
       # admin keeps, the web server's token to send signals with, and the
@@ -657,7 +669,7 @@ services:
       - ../../var/lib/web_server:/app/var/lib/web_server:ro
       - ../../etc/config.json:/app/etc/config.json:ro
       # Its own key, read-only, and every service's public key: the credentials sealed for it in
-      # PostgreSQL open with the first; what it writes is sealed with the others (src/vault/).
+      # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/ta_engine:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
     networks:
@@ -684,7 +696,7 @@ services:
         condition: service_healthy
 
   # The credentials moved into PostgreSQL once, at the deploy of v0.43.0, and their old places cleared
-  # later at the operator's word (src/vault/migrate.py). Never started by up:
+  # later at the operator's word (internal/vault/migrate). Never started by up:
   #   docker compose --profile tools run --rm vault_tools migrate --dry-run
   vault_tools:
     image: ${WATA_IMAGE_TOOLS:-wata-base:latest}
@@ -706,7 +718,7 @@ services:
     depends_on:
       postgres1:
         condition: service_healthy
-    entrypoint: ["python", "-m", "src.vault"]
+    entrypoint: ["/app/bin/watactl", "vault"]
     command: ["migrate", "--dry-run"]
 
 networks:

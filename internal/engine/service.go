@@ -77,44 +77,20 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 	defer client.Close()
 
 	folder := cmp.Or(os.Getenv("WATA_TA_DIR"), pine.EngineFolder) // the variable is a test's
-	r := reached{
-		db: db, tell: operator.Send, ask: client.Do, folder: folder,
-		token: func(ctx context.Context) (string, error) { return internalToken(ctx, credentials) },
-		ended: func() { _ = over(ctx, own, operator, nil) },
-	}
-	if err := serveOn(ctx, c, version, settings, node, script, r, log); err != nil {
-		return over(ctx, own, operator, err)
-	}
-	return nil
-}
-
-// reached is what the engine reaches outside itself.
-type reached struct {
-	db     *postgres.DB // the feed's tables and its own
-	tell   func(ctx context.Context, text string) error
-	ask    func(ctx context.Context, request ask.Request) (*ask.Answer, error) // the web server's
-	token  func(ctx context.Context) (string, error)
-	folder string // of the scripts and the rules
-	ended  func() // said once it has stopped looking
-}
-
-// serveOn builds the engine on what it reaches and runs it until ctx ends.
-func serveOn(ctx context.Context, c *config.Config, version string, settings pine.EngineSettings, node, script string, r reached, log *logging.Log) error {
-	own := logging.Named(log.Logger, "__main__")
 	e, err := newEngine(settings)
 	if err != nil {
-		return err
+		return over(ctx, own, operator, err)
 	}
 	e.version, e.log = version, logging.Named(log.Logger, "src.ta_engine.engine")
 	e.sources = rules.SourcesFrom(c.Value(rules.SignalSourcesPath))
-	e.feed, e.journal, e.tell = r.db, r.db, r.tell
-	e.measured = newMonitoring(r.db, settings.MonitoringDays, logging.Named(log.Logger, "src.ta_engine.monitoring"))
+	e.feed, e.journal, e.tell = db, db, operator.Send
+	e.measured = newMonitoring(db, settings.MonitoringDays, logging.Named(log.Logger, "src.ta_engine.monitoring"))
 	e.hand = &sender{
-		address: settings.WebServer, ask: r.ask, log: logging.Named(log.Logger, "src.ta_engine.sender"),
+		address: settings.WebServer, ask: client.Do, log: logging.Named(log.Logger, "src.ta_engine.sender"),
 		// Read at the first signal, and once it was refused: it may have been rotated since the start.
-		read: r.token,
+		read: func(ctx context.Context) (string, error) { return internalToken(ctx, credentials) },
 	}
-	e.programs = pine.NewRules(pine.NewScripts(r.folder)).Watch().Programs
+	e.programs = pine.NewRules(pine.NewScripts(folder)).Watch().Programs
 	options := runner.Options{
 		Timeout: settings.RunTimeout, Log: log.Logger,
 		Series: func(ctx context.Context, ask runner.Ask) ([]bars.Candle, error) { return e.series(ctx, ask) },
@@ -129,9 +105,9 @@ func serveOn(ctx context.Context, c *config.Config, version string, settings pin
 
 	own.Info(fmt.Sprintf(
 		"TA Engine startup complete: rules from %s, %d day(s) of history, restart at %s UTC, measures kept %d day(s).",
-		r.folder, settings.HistoryDays, settings.RestartTime, settings.MonitoringDays,
+		folder, settings.HistoryDays, settings.RestartTime, settings.MonitoringDays,
 	))
-	e.serve(ctx, r.ended)
+	e.serve(ctx, func() { _ = over(ctx, own, operator, nil) })
 	return nil
 }
 

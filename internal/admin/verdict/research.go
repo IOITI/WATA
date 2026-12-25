@@ -229,15 +229,6 @@ func Kept(runsRoot, runID string) *pyjson.Object {
 // WorkOut works out the research figures of a finished run of an experiment and keeps them beside it; nil for any other
 // run.
 func WorkOut(runsRoot, runID string, journal *experiments.Journal) (*pyjson.Object, error) {
-	found, err := Found(runsRoot, runID, journal)
-	if err != nil || found == nil {
-		return nil, err
-	}
-	return found, jsonfile.Write(filepath.Join(runsRoot, runID, ResearchFile), found, pyjson.Style{Indent: 2})
-}
-
-// Found is what WorkOut would write, left unwritten.
-func Found(runsRoot, runID string, journal *experiments.Journal) (*pyjson.Object, error) {
 	folder := filepath.Join(runsRoot, runID)
 	request := object(readObject(filepath.Join(folder, "request.json")))
 	if !pyjson.Truthy(request.Get("experiment")) {
@@ -251,5 +242,9 @@ func Found(runsRoot, runID string, journal *experiments.Journal) (*pyjson.Object
 	if err != nil {
 		return nil, err
 	}
-	return ResearchOf(runID, request, summary, all, curvesIn(runsRoot), time.Now), nil
+	found := ResearchOf(runID, request, summary, all, curvesIn(runsRoot), time.Now)
+	if found == nil {
+		return nil, nil
+	}
+	return found, jsonfile.Write(filepath.Join(folder, ResearchFile), found, pyjson.Style{Indent: 2})
 }
