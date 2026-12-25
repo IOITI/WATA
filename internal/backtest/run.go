@@ -118,12 +118,15 @@ func Run(ctx context.Context, asked Asked) error {
 func read(asked Asked) (*run, error) {
 	r := &run{asked: asked, folder: folder(asked.Folder), progress: progress{folder: folder(asked.Folder)}, shapes: map[string]*regimes.Day{}}
 	var resolved *pyjson.Object
-	for name, into := range map[string]**pyjson.Object{"request.json": &r.request, "settings.json": &resolved} {
-		object, err := jsonfile.Object(r.folder.path(name))
+	for _, file := range []struct {
+		name string
+		into **pyjson.Object
+	}{{"request.json", &r.request}, {"settings.json", &resolved}} {
+		object, err := jsonfile.Object(r.folder.path(file.name))
 		if err != nil {
 			return nil, &NotARun{"The run's folder cannot be read: " + pytext.OSError(err)}
 		}
-		*into = object
+		*file.into = object
 	}
 	given, _ := resolved.Get("settings").(*pyjson.Object)
 	var err error
