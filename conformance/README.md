@@ -118,6 +118,10 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   crash or say nothing, a database, queues, commands cut by a signal), and the command `docker` a program that hands it
   what it was asked (`drivers/docker`). A `watadeploy` built with the tag `conformance` knows no other: **run none on this
   machine that was built without it**, it would find the real Docker.
+- `whole_deploy.py` is what is not made up: the operator's package and playbook, the commands as they are shipped, WATA's
+  own containers on a real Docker and a real systemd. A server is made from nothing, updated, undone, restarted and cleaned
+  up; the Go does it, and what only reads is asked of both languages. It takes the machine it runs on, and refuses any but
+  GitHub's (CI's job `whole-deploy`). Its releases have no way out to the network: nothing is asked of Saxo.
 
 ## 4. How long it takes today
 

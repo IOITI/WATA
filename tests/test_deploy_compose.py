@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -1039,6 +1040,18 @@ def test_ci_sends_a_dump_off_the_server_and_opens_it_with_the_key_kept_elsewhere
     assert "age -d -i /key/identity.txt" in step["run"] and "pg_restore --list" in step["run"]
     # Read without the key, the step fails (a "!" would not fail it under bash -e).
     assert 'pg_restore --list "/bucket/$sealed"; then' in step["run"] and "exit 1" in step["run"]
+
+
+def test_ci_deploys_a_whole_server_from_the_operators_package(ci_jobs):
+    said = "\n".join(step.get("run", "") for step in ci_jobs["whole-deploy"]["steps"])
+    order = [said.index(command) for command in ("./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
+    assert order == sorted(order)
+
+
+def test_the_whole_deploy_takes_no_machine_but_githubs():
+    asked = subprocess.run([sys.executable, "conformance/whole_deploy.py", "take-this-machine", "rehearsed", "ansible-playbook"],
+                           env={"PATH": os.environ["PATH"]}, capture_output=True, text=True, timeout=60)
+    assert asked.returncode == 2 and "takes the whole machine" in asked.stderr and not asked.stdout
 
 
 def test_the_mac_does_not_pull_a_dump_being_encrypted():
