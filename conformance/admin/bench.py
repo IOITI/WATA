@@ -198,8 +198,8 @@ class Bench:
 
     # ── what each did ──
 
-    def same_messages(self, queue: str, least: int = 1, **more) -> list:
-        """What each put in a queue since the last look."""
+    def same_messages(self, queue: str, least: int = 1, *, sorted_by: str = "", **more) -> list:
+        """What each put in a queue since the last look; ``sorted_by`` what puts in an order those that owe each other none."""
         found = [[], []]
 
         def there():
@@ -210,6 +210,8 @@ class Bench:
         until(there)
         time.sleep(0.1)  # for one too many
         there()
+        for one in found if sorted_by else ():
+            one.sort(key=lambda message: message[sorted_by])
         self._compared(f"the messages of {queue}", *found, **more)
         return found[0]
 

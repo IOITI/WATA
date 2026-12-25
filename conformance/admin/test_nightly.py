@@ -97,7 +97,8 @@ def test_what_an_evening_asked_for(bench, evening):
         traded += len(left["trades.json"])
     assert traded
     runs.same_folder(bench, "configurations")
-    said = [one["message"] for one in bench.same_messages("telegram_channel", least=len(evening))]
+    # The operator signs in while the night's runs are made: which is said first is each machine's.
+    said = [one["message"] for one in bench.same_messages("telegram_channel", least=len(evening), sorted_by="message")]
     assert len([one for one in said if one.startswith("Nightly backtest")]) == len(evening), said
     for side in bench.sides:  # the runs of October each replaced are let go, but for those something rests on
         assert runs.nothing_under_way(side)
