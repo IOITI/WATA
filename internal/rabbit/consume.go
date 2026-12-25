@@ -122,10 +122,9 @@ func (s Server) read(ctx context.Context, open func(*amqp.Channel) (<-chan amqp.
 	}
 	defer l.hangUp()
 	reading()
-	for {
+	for ctx.Err() == nil { // asked by itself: of a select whose cases are all ready, one is taken at random
 		select {
 		case <-ctx.Done():
-			return nil
 		case message, is := <-messages:
 			if !is {
 				return errLost
@@ -135,4 +134,5 @@ func (s Server) read(ctx context.Context, open func(*amqp.Channel) (<-chan amqp.
 			}
 		}
 	}
+	return nil
 }

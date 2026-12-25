@@ -199,3 +199,31 @@ func TestRabbitMQIsLeftAloneOnceItFailed(t *testing.T) {
 		}
 	})
 }
+
+// away is a RabbitMQ that takes nothing: what it is sent waits until that is given up.
+type away struct{ asked int }
+
+func (a *away) Send(ctx context.Context, _ string, _ []byte, _ time.Duration) error {
+	a.asked++
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+// The feed stops while RabbitMQ is taking a price: those that wait behind it are not offered, here as in the Python.
+func TestNothingIsSentOnceTheFeedStops(t *testing.T) {
+	for range 40 { // of a select whose cases are all ready, Go takes one at random
+		synctest.Test(t, func(t *testing.T) {
+			rabbit := &away{}
+			p := newPublisher(rabbit, slog.New(slog.DiscardHandler))
+			for range 5 {
+				p.state("US100", "TRADEABLE")
+			}
+			ctx, stop := context.WithCancel(t.Context())
+			time.AfterFunc(time.Second, stop)
+			p.run(ctx)
+			if rabbit.asked != 1 {
+				t.Fatalf("%d prices were offered, all but one to a RabbitMQ that the feed had left", rabbit.asked)
+			}
+		})
+	}
+}

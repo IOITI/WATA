@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.4 - Whole recorded days through the Go, and four small faults
+## v1.0.4 - Whole recorded days through the Go, and five small faults
 
 **Release date:** 2026-12-25
 
@@ -9,9 +9,10 @@ On the copy of the server's data, cut off from everything, both languages were g
 - **Fixed: at a search of the watchlist, its turbos could be missing for an instant**, in the Go alone. A list that changed is unsubscribed from, then subscribed to again; when a price came just before, its turbos were left out until the second was done. A signal at that very moment would have had the trader search for itself, which is slower.
 - **Fixed: the best that a past day stood at, in the daily reports and on the dashboard, depended on where its rows lie in the table**, in both languages: a day that never rose above its start could be shown well above it. It is read in the order in which the trades closed.
 - **Fixed: the Capital.com feed's probe, a command run by hand, ended without its answer while a market is open**, in both languages: it asked for the minutes until a minute from now, which Capital.com refuses. What it heard is told, whatever is answered.
+- **Fixed: a service that stops could take one more message of RabbitMQ, or offer it one more live price**, in the Go alone: when the stop and the message were both there, one of the two was chosen at random. Nothing was lost by it: Telegram's goes back to the queue, and a sale the position monitor could not finish is handed to its next start. Now the stop is looked at first, as in Python. GitHub's tests showed it, once in many.
 - A backtest asked without its two files names the same one first each time, as Python's does.
 - The console is asked the same thing twelve times at one instant, in both languages: scripts, rules, the agent's memory, its queue and routines, `config.json`, tokens, Claude's journal and tasks, the sign-in. Nothing is written over and nothing drawn twice.
-- `internal/saxo/stream/`, `internal/postgres/days.go`, `internal/feed/probe.go`, `internal/backtest/run.go`; `conformance/`.
+- `internal/saxo/stream/`, `internal/postgres/days.go`, `internal/feed/`, `internal/rabbit/consume.go`, `internal/backtest/run.go`; `conformance/`.
 
 **On the live path:** the watchlist manager keeps its turbos while their subscription is replaced; the trader's and the position monitor's daily report reads its days in order. Nothing of what is bought or sold, nor when.
 

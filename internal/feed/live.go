@@ -164,7 +164,7 @@ func (p *publisher) figures() published {
 
 // run sends what waits, one after the other, until ctx ends.
 func (p *publisher) run(ctx context.Context) {
-	for {
+	for ctx.Err() == nil { // asked by itself: of a select whose cases are all ready, one is taken at random
 		select {
 		case <-ctx.Done():
 			return

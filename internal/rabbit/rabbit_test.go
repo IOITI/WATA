@@ -388,6 +388,45 @@ func TestPricesReachWhoFollowsThemAndNobodyElse(t *testing.T) {
 	followed()
 }
 
+func TestNothingIsTakenOnceItStops(t *testing.T) {
+	l := newLine(t)
+	key := "quote." + rand.Text()
+	sender := l.server.Broadcaster()
+	defer sender.Close()
+	ctx, stop := context.WithCancel(t.Context())
+	var taken int
+	first, over := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(over)
+		l.server.Listen(ctx, key, 50, func([]byte) {
+			if taken++; taken > 1 {
+				return
+			}
+			close(first)
+			time.Sleep(300 * time.Millisecond) // the others come meanwhile, and wait beside the stop
+			stop()
+		})
+	}()
+	for followed := false; !followed; {
+		if err := sender.Send(within(t, 5*time.Second), key, []byte("a price"), 10*time.Second); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case <-first:
+			followed = true
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	for range 30 {
+		if err := sender.Send(within(t, 5*time.Second), key, []byte("a price"), 10*time.Second); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if <-over; taken != 1 {
+		t.Errorf("%d prices were taken, all but one of them once it was stopped", taken)
+	}
+}
+
 func TestWhatCannotBeSentIsSaidInTime(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	// A server that takes the call and never says a word.
