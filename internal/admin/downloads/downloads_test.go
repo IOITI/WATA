@@ -41,6 +41,10 @@ func TestADownloadIsAChildOfTheConsole(t *testing.T) {
 	if lines, _ := status.Get("lines").([]string); status.Get("exit_code") != int64(1) || len(lines) != 1 || lines[0] != "two days" {
 		t.Fatal(status.Get("exit_code"), status.Get("lines"))
 	}
+	d.mu.Lock()
+	first := d.task
+	d.mu.Unlock()
+	<-first // it still counts as under way as it is told, and there is one at a time
 
 	d.Launch = Program(root, "/bin/sh", "-c", `exec sleep 30`, "downloader")
 	if _, err := d.Start(day, day, false, ""); err != nil {
