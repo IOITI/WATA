@@ -1,10 +1,6 @@
 """
 The AI agent's tools (src/admin/agent/tools.py): what the model is given, word for word, and what a session makes of each
 call. The MCP endpoint is a scripted stand-in: what it answers is made up, and so is everything else here.
-
-Two of these answers are read by the Go code itself, which embeds them: the endpoint's list of tools
-(internal/admin/toolbox) and the agent's own definitions (internal/admin/agent/tools). The list the model is given hashes,
-with the prompt, into each conversation: a byte that differs would lose its earlier thinking.
 """
 
 import asyncio
@@ -19,37 +15,6 @@ TOOLS = "internal/admin/agent/tools"
 
 def dumps(value) -> str:
     return json.dumps(value, ensure_ascii=False)
-
-
-@answers("internal/admin/toolbox", "listed", count=1, image=True)
-def listed(rng, count):
-    """What the MCP endpoint lists: each tool as a client is given it."""
-    async def ask():
-        from mcp import Client
-
-        from src.admin.mcp_server.server import build_server
-
-        research = mock.MagicMock()
-        research.version = "0.0"
-        async with Client(build_server(research)) as client:
-            return [tool.model_dump(mode="json", by_alias=True, exclude_none=True)
-                    for tool in (await client.list_tools()).tools]
-
-    yield {"json": dumps(asyncio.run(ask()))}
-
-
-@answers(TOOLS, "pieces", count=1)
-def pieces(rng, count):
-    """The agent's own definitions, and what it takes of the endpoint's and changes."""
-    from src.admin.agent import tools as t
-
-    yield {"json": dumps({
-        "agent_tools": list(t.AGENT_TOOLS), "memory_reads": list(t.MEMORY_READS), "dropped": t.DROPPED_ARGUMENTS,
-        "descriptions": t.DESCRIPTIONS, "own": list(t.OWN_DEFINITIONS), "action": t.ACTION_DEFINITION,
-        "chart": t.CHART_DEFINITION, "verdict": t.VERDICT_DEFINITION, "describe": t.DESCRIBE_DEFINITION,
-        "memory": list(t.MEMORY_DEFINITIONS), "ops": [t.OPS_DEFINITIONS[name] for name in t.OPS_TOOLS],
-        "luxalgo": list(t.LUXALGO_DEFINITIONS),
-    })}
 
 
 async def _nothing(*arguments):

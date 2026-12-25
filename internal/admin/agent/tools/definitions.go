@@ -9,8 +9,8 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// The agent's own definitions, taken from the Python as they are (python -m conformance.reference build, held to it by a
-// test): never written by hand, since they hash into each conversation.
+// The agent's own definitions, and what it takes of the endpoint's. They hash into each conversation: one that goes on after
+// a change of them loses its earlier thinking.
 //
 //go:embed definitions.json
 var definitions []byte

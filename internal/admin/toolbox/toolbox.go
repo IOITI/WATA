@@ -1,8 +1,7 @@
 // Package toolbox is the list of the tools of Claude's MCP endpoint, which the AI agent is given too.
 //
-// The list is Python's to the letter (tools.json, written by python -m conformance.reference build and held to the Python
-// endpoint by a test): the agent's list of tools hashes, with its prompt, into each conversation, and a letter that
-// differs would lose a conversation's earlier thinking.
+// The list is a file, tools.json. A word changed there is a change for the conversations under way: the agent's list of tools
+// hashes, with its prompt, into each of them, and one that goes on after the change loses its earlier thinking.
 package toolbox
 
 import (

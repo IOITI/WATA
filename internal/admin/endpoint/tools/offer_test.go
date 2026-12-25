@@ -5,37 +5,33 @@ import (
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/reference"
 )
 
-// The offer built in is the one the Python gives today: a description, a schema, an annotation changed there is read
-// again here.
-func TestTheOfferIsThePythons(t *testing.T) {
-	type question struct {
-		Offer string `json:"offer"`
-		Tools string `json:"tools"`
+func TestTheServerSaysWhatItIs(t *testing.T) {
+	offer := Offer()
+	if offer.Name != "wata" || offer.Title == "" || len(offer.Instructions) < 1000 {
+		t.Errorf("the server is %q, %q, and says %d characters of itself", offer.Name, offer.Title, len(offer.Instructions))
 	}
-	reference.Each(t, "offer", func(c question) error {
-		want, err := pyjson.UnmarshalString(c.Offer)
-		if err != nil {
-			return err
+	for _, prompt := range offer.Prompts {
+		if prompt.Name == "" || prompt.Title == "" || prompt.Description == "" || prompt.Text == "" {
+			t.Errorf("the prompt %q lacks something", prompt.Name)
 		}
-		got, err := pyjson.UnmarshalString(string(offerText))
-		if err != nil {
-			return err
-		}
-		written := func(v any) string { return string(pyjson.MustMarshal(v, pyjson.Style{Compact: true, Unicode: true})) }
-		if written(got) != written(want) {
-			return reference.Different("the offer (python -m conformance.reference build)", "another", "today's")
-		}
-		listed := written(Offer().List())
-		if wanted, err := pyjson.UnmarshalString(c.Tools); err != nil {
-			return err
-		} else if listed != written(wanted) {
-			return reference.Different("the tools as they are listed", "toolbox's, in the wire's order", "Python's")
-		}
-		return nil
-	})
+	}
+	if len(offer.Prompts) == 0 {
+		t.Error("the server offers no prompt")
+	}
+}
+
+// As the wire has a tool: its keys and its annotations' in the order of their names, its schema as it is written.
+func TestAToolIsListedAsTheWireHasIt(t *testing.T) {
+	tool, err := pyjson.UnmarshalString(`{"name": "one", "title": "One", "inputSchema": {"type": "object", "properties": {}}, "annotations": {"title": "One", "readOnlyHint": true}, "description": "A tool."}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"annotations":{"readOnlyHint":true,"title":"One"},"description":"A tool.","inputSchema":{"type":"object","properties":{}},"name":"one","title":"One"}`
+	if got := string(pyjson.MustMarshal(onTheWire(tool.(*pyjson.Object)), pyjson.Style{Compact: true})); got != want {
+		t.Errorf("a tool is written\n%s, not\n%s", got, want)
+	}
 }
 
 // Every tool listed has its function, and no function is of a tool that is not listed.

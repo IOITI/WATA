@@ -83,8 +83,13 @@ func SettingsFrom(c *config.Config) (*Settings, error) {
 		name  string
 		into  *int
 		usual int
-	}{{"workers", &s.Workers, 1}, {"max_queued", &s.Queued, 10}, {"max_period_days", &s.Longest, 365}, {"signal_cache_mb", &s.AnswersKept, 1024}} {
-		if *one.into, err = wholeOf(own, "backtests_"+one.name, one.usual); err != nil {
+	}{
+		{"backtests_workers", &s.Workers, 1},
+		{"backtests_max_queued", &s.Queued, 10},
+		{"backtests_max_period_days", &s.Longest, 365},
+		{"backtests_signal_cache_mb", &s.AnswersKept, 1024},
+	} {
+		if *one.into, err = wholeOf(own, one.name, one.usual); err != nil {
 			return nil, err
 		}
 	}

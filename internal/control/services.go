@@ -14,7 +14,7 @@ type service struct {
 
 // services are those that may be restarted, and nothing else is: neither PostgreSQL, RabbitMQ and Traefik, nor the backups
 // and this service itself. None of these reads config.json, and one of them restarted from a page would stop everything at
-// once. A test holds the list to the compose file.
+// once. A test holds the list to the compose file (internal/architecture).
 var services = []service{
 	{"web_server", "web_server1", true},
 	{"trader", "trader1", true},
@@ -26,6 +26,21 @@ var services = []service{
 	{"price_recorder", "price_recorder1", false},
 	{"capital_feed", "capital_feed1", false},
 	{"ta_engine", "ta_engine1", false},
+}
+
+// Containers are the services that may be restarted, each with its container.
+func Containers() map[string]string {
+	containers := map[string]string{}
+	for _, one := range services {
+		containers[one.id] = one.container
+	}
+	return containers
+}
+
+// Trades says whether a service trades, or decides when to.
+func Trades(id string) bool {
+	one, _ := named(id)
+	return one.trades
 }
 
 func named(id string) (service, bool) {
