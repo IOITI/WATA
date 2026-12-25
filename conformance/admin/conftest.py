@@ -1,5 +1,6 @@
 """The bench of the console's tests: they compare the two languages, so they need both, whatever --runtime says."""
 
+import json
 import os
 import subprocess
 
@@ -22,6 +23,11 @@ def programs(request, tmp_path_factory) -> str:
     folder = str(tmp_path_factory.mktemp("console"))
     for name in ("admin", "study", "backtest", "turbo-model", "dukascopy"):
         subprocess.run(["go", "build", "-tags", "conformance", "-buildvcs=false", "-o", os.path.join(folder, go_program(name)), f"./cmd/wata-{name}"], cwd=ROOT, check=True)
+    from src.backtest.figures import code_digest
+
+    # What a build writes beside them: the code that a run is made with, here the Python's own word, for both.
+    with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as manifest:
+        json.dump({"backtests": code_digest()}, manifest)
     return folder
 
 

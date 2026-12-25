@@ -10,7 +10,6 @@ import (
 	"github.com/IOITI/wata/internal/admin/nightly"
 	"github.com/IOITI/wata/internal/admin/paper"
 	"github.com/IOITI/wata/internal/history"
-	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 )
@@ -20,7 +19,7 @@ import (
 func (c *console) backtests() {
 	c.runs = backtests.New(backtests.Options{
 		LooksOnly: c.looking,
-		Folder:    c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: c.scripts, Code: backtests.Digest(program.Root()),
+		Folder:    c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: c.scripts, Code: backtests.MadeWith(),
 		Workers: c.Workers, Queued: c.Queued, Longest: c.Longest, AnswersKept: new(int64(c.AnswersKept) << 20),
 		Log: c.as("backtests"), Publish: c.hub.Publish,
 	})
