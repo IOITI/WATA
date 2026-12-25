@@ -44,7 +44,7 @@ from conformance.services.test_trader import INDEX, TOKEN, Trading
 DAY = f"{NOW:%Y-%m-%d}"
 LIVE_TABLES = ("turbo_data_position", "turbo_data_order", "order_request", "order_execution", "signal_journal", "trade_risk_state")
 # What is never the same twice.
-MOMENT = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)?")
+MOMENT = re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)?|(?<=Remaining: )\d+s")  # and what is left of a cooldown
 
 
 @pytest.fixture(scope="module")
