@@ -484,6 +484,47 @@ func TestASubscriptionBeingMadeAgainIsAskedForOnce(t *testing.T) {
 	})
 }
 
+// The watchlist keeps the turbos that are followed, and is asked for them at any moment: at each of its searches, a list that
+// changed is ended a moment before the new one is there.
+func TestASubscriptionBeingReplacedIsFollowed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var s *Stream
+		var refused error
+		followed := []string{}
+		notes := func(_ context.Context, asked string) error {
+			if strings.HasSuffix(asked, "scribe long") {
+				time.Sleep(50 * time.Millisecond)
+				followed = append(followed, fmt.Sprint(asked, " ", s.Follows("long"), " ", s.Follows("another")))
+			}
+			if asked == "subscribe long" {
+				return refused
+			}
+			return nil
+		}
+		s, _ = streaming(t, Options{Client: &desk{does: notes}}, connection{Opens: "yes"})
+		over := running(t, s)
+		time.Sleep(time.Second)
+		for _, one := range []struct {
+			uics    []int
+			refused error
+			after   bool
+		}{{[]int{211}, nil, true}, {[]int{211, 212}, nil, true}, {[]int{212}, &saxo.Refusal{Status: 400}, false}, {[]int{211}, nil, true}, {nil, nil, false}} {
+			refused = one.refused
+			if err := s.Follow(t.Context(), []Subscription{{Reference: "long", UICs: one.uics}}); !errors.Is(err, one.refused) || s.Follows("long") != one.after {
+				t.Errorf("%v: %v, and it is followed: %t", one.uics, err, s.Follows("long"))
+			}
+		}
+		if want := []string{
+			"subscribe long true false", "unsubscribe long true false", "subscribe long true false", "unsubscribe long true false", "subscribe long true false",
+			"subscribe long true false", "unsubscribe long true false",
+		}; !slices.Equal(followed, want) {
+			t.Errorf("%q, not %q", followed, want)
+		}
+		s.Stop(t.Context())
+		over()
+	})
+}
+
 // messageOf is what Saxo says under a reference, as a connection's script holds it.
 func messageOf(reference, payload string) string {
 	said := []byte{7, 0, 0, 0, 0, 0, 0, 0, 0, 0, byte(len(reference))}

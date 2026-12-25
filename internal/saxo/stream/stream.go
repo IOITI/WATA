@@ -90,6 +90,7 @@ type Stream struct {
 	held    told      // the positions
 	changes int       // how many times they changed
 	wanted  ordered[string, Subscription]
+	asking  int // how many are asking for what is wanted
 	active  ordered[string, *followed]
 	resets  resets
 }

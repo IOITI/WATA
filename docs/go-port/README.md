@@ -250,7 +250,7 @@ Python runs as it did. So:
 
 **Prices: the watchlist manager, the price recorder, the Capital.com feed**
 
-- A turbo whose subscription has ended is no candidate until it is followed again.
+- A turbo whose subscription has ended, without another being asked for in its place, is no candidate until it is followed again.
 - The tables of a new month are made whatever Saxo refuses, and what is said of the volume is what is done.
 - The feed opens one session as it starts, which its stream and its recorder share. Python opens two, a second apart, and
   Capital.com may refuse the second (429).
