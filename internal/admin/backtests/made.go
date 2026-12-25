@@ -603,16 +603,22 @@ func (r *Runs) Decomposition(id string) (*pyjson.Object, error) {
 	return found, write(run.file(decompositionFile), found)
 }
 
-// keptRows are rows of the database as a file of a run keeps them: a moment is a time of UTC, a day its date.
+// keptRows are rows of the database as a file of a run keeps them: a moment is a time of UTC, a day its date, and so in what
+// a row holds in turn (a signal that was sent has what the trader made of it).
 func keptRows(rows []*pyjson.Object) []*pyjson.Object {
 	all := make([]*pyjson.Object, len(rows))
 	for i, row := range rows {
-		all[i] = &pyjson.Object{}
-		for key, value := range row.All() {
-			all[i].Set(key, plain(value))
-		}
+		all[i] = plainRow(row)
 	}
 	return all
+}
+
+func plainRow(row *pyjson.Object) *pyjson.Object {
+	kept := &pyjson.Object{}
+	for key, value := range row.All() {
+		kept.Set(key, plain(value))
+	}
+	return kept
 }
 
 func plain(value any) any {
@@ -621,6 +627,14 @@ func plain(value any) any {
 		return strings.Replace(pytime.ISO(value.UTC()), "+00:00", "Z", 1)
 	case pytime.Date:
 		return value.String()
+	case *pyjson.Object:
+		return plainRow(value)
+	case []any:
+		kept := make([]any, len(value))
+		for i, one := range value {
+			kept[i] = plain(one)
+		}
+		return kept
 	}
 	return value
 }

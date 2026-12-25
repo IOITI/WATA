@@ -235,15 +235,17 @@ def _traded(place, days: list[markets.Day]) -> None:
         rows.append((row["signal_uuid"], row["action"], row["indice"], row["confidence"], _moment(row["signal_timestamp"]), _moment(row["received_timestamp"]),
                      _moment(row["decided_at"]), row["outcome"], row["reason"], row["position_id"]))
     _insert(place, "signal_journal", "signal_uuid action indice confidence signal_timestamp received_timestamp decided_at outcome reason position_id", rows)
-    rows = []
+    rows, received = [], iter(journal)
     for mode, rule in (("shadow", RULE), ("live", OTHER_RULE)):
         for row in backtests.raised_of(draw, days):
-            raised = _moment(row["raised_at"])
+            raised, action = _moment(row["raised_at"]), row["action"] if row["action"] != "message" else None
+            # A live rule's are sent, and the trader made something of them, while there are some of the journal's left.
+            sent = next(received, None) if mode == "live" and action else None
             rows.append((rule, "Cross on R60", "cccccccccccc", 1, "capital/US100", "ask", "R60", _moment(row["bar_time"]), _moment(row["bar_closed_at"]) or raised,
-                         f"k{row['id']}", row["alert_title"], row["alert_message"], row["action"] if row["action"] != "message" else None, "us100", row["confidence"],
-                         mode, raised, "shadow"))
+                         f"k{row['id']}", row["alert_title"], row["alert_message"], action, "us100", row["confidence"], mode, raised,
+                         "sent" if sent else "shadow", sent and raised + datetime.timedelta(milliseconds=180), sent and 200, sent and sent["signal_uuid"]))
     _insert(place, "ta_signal", "rule_id rule_name script_id script_version asset side bars bar_time bar_closed_at alert_key alert_title alert_message action "
-                                "indice confidence mode raised_at outcome", rows)
+                                "indice confidence mode raised_at outcome sent_at http_status signal_uuid", rows)
     positions, orders, requests = [], [], []
     at = datetime.timezone.utc
     for number, row in enumerate([row for row in journal if row["position_id"]] + [None] * 20):
