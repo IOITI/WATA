@@ -39,13 +39,13 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
 - The trader and the position monitor are asked whole hours of trading, each with its clock, its Saxo and its database made up
   (`plays`). The few that are kept are chosen by the seed of their draw (`CHOSEN`) for the ways they go; a run draws as
   many others as it wants (`--scale`).
-- The reference is the image's Python (3.14, Linux, x86-64). What differs elsewhere (the C library's last digit, words
-  changed since 3.12) is marked `image=True`: GitHub makes it, says which answers differ from those kept, and gives them
+- The reference is the Python of the last image that held one (3.14, Linux, x86-64). What differs elsewhere (the C library's
+  last digit, words changed since 3.12) is marked `image=True`: GitHub makes it, says which answers differ from those kept, and gives them
   all as the artifact `reference-answers` of the workflow `Python` (job `answers`).
 - **A question is the same on every machine**, or CI finds another in the place of the one kept: a draw of a Gaussian goes through
   `a_gauss` (the C library's last digit), a file compressed in Python through `gzipped` (its header names the system), a folder is
-  walked in order, and a letter is one that every Unicode since 15.0 knows. `words.py` says a usage of argparse's as the image's
-  Python does, where versions write it otherwise.
+  walked in order, and a letter is one that every Unicode since 15.0 knows. `words.py` says a usage of argparse's as that Python
+  does, where versions write it otherwise.
 - **What the Python does wrong and the Go does not** (`docs/go-port/README.md`) is asked by no question: a comment says so where it
   was, and the Go's own test holds it.
 - **Nothing WATA recorded is ever asked**: the repository is public. The questions are made up.
@@ -119,30 +119,19 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   in `NOT_ASKED` the pages whose answer there is each console's own. `test_at_once.py` asks the same thing of a
   console twelve times at one instant: nothing is written over, nothing drawn twice. `test_whole.py`, the last, fails when one
   of the console's routes was asked by none of them, or only refused.
-- `shadow/` holds the services that run beside the live ones (`cmd/wata-shadow`): the Python lives, the shadow follows it, and
-  neither an order nor a row of the live tables is ever its own (`pytest conformance/shadow --runtime python`).
 - `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up
   folder, whatever `--runtime` says, and compares their files, their answers and their exit codes.
 - `drivers/` holds two small programs that do on demand what several services do, one in each language: what WATA asks of
   Saxo (`services/test_saxo.py`), in the place of a service (`Place.start("trader", program="saxo")`). A driver in Go
   exists for the tag `conformance` alone.
 - `deployed.py` is a server where WATA is deployed, made up and laid down twice, for `watadeploy` in both languages
-  (`programs/test_watadeploy.py`, `drivers/watadeploy.py`): the same command on each, then what it printed, what it asked
-  of Docker and every file it left are compared. Docker is made up too (`fakes/docker_command.py`: containers that start,
+  (`programs/test_watadeploy.py`): the same command on each, then what it printed, what it asked of Docker and every file it left
+  are compared. The frozen Python is driven as if it had never known two languages, which is all that the Go does otherwise
+  (`drivers/watadeploy.py`). Docker is made up too (`fakes/docker_command.py`: containers that start,
   crash or say nothing, a database, queues, commands cut by a signal), and the command `docker` a program that hands it
   what it was asked (`drivers/docker`). A `watadeploy` built with the tag `conformance` knows no other: **run none on this
   machine that was built without it**, it would find the real Docker.
 - `whole_deploy.py` is what is not made up: the operator's package and playbook, the commands as they are shipped, WATA's
-  own containers on a real Docker and a real systemd. A server is made from nothing, updated, undone, restarted and cleaned
-  up; the Go does it, and what only reads is asked of both languages. It takes the machine it runs on, and refuses any but
-  GitHub's (CI's job `whole-deploy`). Its releases have no way out to the network: nothing is asked of Saxo.
-
-## 4. How long it takes today
-
-`backtest_parts.py` makes a finished backtest again on the server's own prices, in a copy of its folder that is removed at
-the end, with a clock around each part: what the Go has to beat, and whether the same run gives the same files twice. The
-operator runs it, while no backtest is under way; it prints durations and counts alone.
-
-```bash
-ssh <server> docker exec -i admin1 nice -n 19 python3 - < conformance/backtest_parts.py
-```
+  own containers on a real Docker and a real systemd. A server is made from nothing on the last release whose image held Python,
+  moved to the one of today, back and forward again, then updated, undone, restarted and cleaned up. It takes the machine it runs
+  on, and refuses any but GitHub's (the workflow `Deploy`). Its releases have no way out to the network: nothing is asked of Saxo.

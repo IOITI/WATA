@@ -63,8 +63,7 @@ The system is particularly suited for traders who:
 ## 🏗️ Architecture
 
 WATA runs as a set of Docker Compose services, written in Go (`cmd/`, `internal/`). The Python they were
-[ported from](docs/go-port/README.md) stays in the repository (`src/`), and in the image as
-[the way back](#the-way-back-to-python).
+[ported from](docs/go-port/README.md) stays in the repository (`src/`), and nothing of it is installed.
 
 | Component (role) | Purpose |
 |------------------|---------|
@@ -311,8 +310,9 @@ For detailed setup instructions, refer to our [HOW-TO Guide](https://ioiti.githu
 ### Deploying a release
 
 A deploy installs a release beside the one that runs and stops nothing for it: its image (`wata-base:<version>`)
-is built on the server and checked there (every service loads, the libraries are `requirements.txt`'s, the
-validators take the server's `config.json`, the Pine runner runs), and only then is the release named the newest.
+is built on the server and checks itself there (its programs, the console's pages, the Pine runner and the
+authorities that TLS needs are in it, every service takes the server's `config.json`, the Pine runner runs), and only
+then is the release named the newest.
 A release whose image fails its checks leaves the server as it was.
 
 Then each container is recreated on the new image only if the release changes what it runs, and only when its
@@ -339,7 +339,6 @@ older release keeps it through restarts and `watastart`; the System page shows e
 ./deploy_app_to_your_server.sh -e services=admin1    # install, then apply these containers alone
 ./deploy_app_to_your_server.sh -e force=true         # whatever holds them back (said in the history)
 ./deploy_app_to_your_server.sh -e full=true          # every container stopped and started again
-./deploy_app_to_your_server.sh -e tools=python       # in Python, whatever the server's commands are in (or tools=go)
 ```
 
 On the server:
@@ -349,36 +348,23 @@ watadeploy status                # each container, its release, what waits and w
 watadeploy plan                  # what the newest release changes, and what may go now
 watadeploy apply                 # recreate what changed and may go now (--services a,b; --force)
 watadeploy rollback [container]  # the last apply's containers back on their images of before
-watadeploy runtime               # the language each service runs in, Python or Go
-watadeploy runtime trader1 python   # one service back to Python, on the newest release; "go" to return, never rollback
 watadeploy full                  # every container stopped and started again, on the newest release
 watadeploy check-config          # does every image in use still start on config.json?
 watadeploy prune                 # older releases' folders and images (the install runs it)
 ```
-
-A service is switched to the other language under the same guards as an apply, once the release it would run is applied to it. One that does not stay up, or is not seen at work, is put back in the language it had, and so is one whose switch is stopped by hand; one whose switch was cut short (the server restarted) is said by `watadeploy status`, and put back by the next apply.
 
 An apply dumps the database first, then recreates one container at a time (the backups first, the admin last),
 each once the one before is at work again: one that does not stay up is put back on its image of before and the
 rest waits. Its history is `/app/wata/release/history.jsonl`. Each time `config.json` changes, the server checks
 that every image in use still starts on it; one that would not is said on the System page and on Telegram.
 
-### The way back to Python
+### Going back
 
-Every service has run in Go since 24 December 2026. The image still holds the Python it was ported from, which gives the
-same answers, but for its faults that were corrected in the Go alone ([both listed](docs/go-port/README.md)): should the Go
-fail a service, that service goes back by itself while the others stay.
-
-```bash
-watadeploy runtime trader1 python                       # that container alone is recreated, under the guards of an apply
-watadeploy runtime trader1 go                           # and returns
-WATA_TOOLS=python watadeploy runtime tools python       # the server's own commands (watadeploy, watadisk, watavault...)
-```
-
-A container that does not stay up, or is not seen at work, is put back by itself in the language it had. A command that
-runs in Go and does not start is said, never replaced by the Python in silence: `WATA_TOOLS=python` before it runs it in
-Python, for that call alone. A release is installed in the language of these commands, by its own programs: when they do not
-run on the server, the install says so before it changes anything.
+`watadeploy rollback` puts the containers that the last apply moved back on the release they ran before, and
+`watadeploy rollback trader1` one of them. The older releases go from the server as new ones come, but for those that
+something still needs: the newest three, those a container runs or was made from, those a rollback may go back to, and
+the last whose image also holds WATA in Python, as it was before v1.2.0. To go back to an older one still, install it
+again with its own package.
 
 ### Docker Compose Setup
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.0 - The image holds no Python
+
+**Release date:** to come
+
+Everything runs in Go: the services since the night of 24 December 2026, the server's own commands since v1.1.0. The image still held the Python and its 67 libraries, and WATA the choice of a language. Both go. The Python stays in the repository, frozen, as the reference of what was ported.
+
+- **The image starts from Node's small one** (`node:24-trixie-slim`) and holds the Go programs, the console's pages, the TA engine's Pine runner and the checker of TradingView's rules. Its Debian is the one that the image of before stood on, so that Saxo, Capital.com, Telegram and Anthropic are known by the same authorities. Node's image comes without them: they are added. Nothing else is fetched on the server to build it, and nothing compiled. A release's package holds what the image is made of, and nothing of the Python.
+- **Each container starts its program itself** (`command` in `deploy/docker-compose.yml`), where a script chose the language.
+- **An image says itself what it holds.** What each container runs of it, which a deploy compares two releases on; whether it would run here (its programs, its pages, the Pine runner confined, the authorities, the server's `config.json` as every service reads it), asked before the release is named the newest; whether a service answers. It was asked of the image's Python, and still is for the releases before this one (`watactl manifest`, `check-image`, `answers`).
+- **What served two languages is gone**: `watadeploy runtime`, `WATA_TOOLS`, `-e tools=`, the two consoles behind one, the backtests and studies made again by the Go, and `watashadow`, which the server never used.
+- **The way back is a release.** `watadeploy rollback` puts a container back on the image of before, in Go as it ran there; an older package installed again brings that release back whole. The pins keep the lines that say so to a release of two languages.
+- **The last release that holds Python stays on the server** however many come after it, until you say that it may go. The Disk page says why it is kept.
+- **A container that still ran Python would stop the install**, before anything changes: this release has nothing to start it with.
+- **A whole server goes there and back on GitHub's machine**: made from nothing on the last release with Python, moved to this one container by container, back by the former's own package, forward again, two containers undone and applied again; then the next release, as before (`conformance/whole_deploy.py`).
+- `AGENTS.md`, `README.md`, `docs/go-port/README.md` and `conformance/README.md` say what runs from now on.
+
+**On the live path:** the same programs, on another image. Every container is recreated once, since what starts it changes. All of them share that one file, so that they go together: while one is held back (a position, the market open), all wait, unless some are named (`-e services=`). With the market closed and nothing held, they go one after the other.
+
 ## v1.1.1 - What is new is written in Go alone
 
 **Release date:** to come
