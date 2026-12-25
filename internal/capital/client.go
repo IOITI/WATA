@@ -82,13 +82,17 @@ func NewClient(address string, login *Login, log *slog.Logger) *Client {
 
 // Session gives the session that is open, or opens one.
 func (c *Client) Session(ctx context.Context) (*Session, error) {
-	c.mu.Lock()
-	session := c.session
-	c.mu.Unlock()
-	if session != nil {
+	if session := c.open(); session != nil {
 		return session, nil
 	}
 	return c.logIn(ctx)
+}
+
+// open is the session that is open, nil for none.
+func (c *Client) open() *Session {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.session
 }
 
 // Refusal is Capital.com's word for a login it refused, until it accepts one; "" when it refuses none.
@@ -105,13 +109,16 @@ func (c *Client) retryIn() time.Duration {
 	return max(0, time.Until(c.refused.until))
 }
 
-// logIn opens a session, one login at a time.
+// logIn opens a session, one login at a time: who waited for its turn takes the session opened meanwhile.
 func (c *Client) logIn(ctx context.Context) (*Session, error) {
 	select {
 	case c.turn <- struct{}{}:
 		defer func() { <-c.turn }()
 	case <-ctx.Done():
 		return nil, ctx.Err()
+	}
+	if session := c.open(); session != nil {
+		return session, nil
 	}
 	if wait := c.retryIn(); wait > 0 {
 		why := c.Refusal()

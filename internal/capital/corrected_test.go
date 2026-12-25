@@ -41,6 +41,34 @@ func TestTheTokensGoToCapitalAlone(t *testing.T) {
 	}
 }
 
+// The stream and the recorder both ask for a session as the feed starts: a second login one second after the first is one that
+// Capital.com may refuse (429), as it did on 24 December 2026.
+func TestThoseWhoWaitForALoginShareItsSession(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, logger := newBook()
+		signedIn := loggingIn{Takes: 300, Status: 200, Headers: map[string]string{"CST": "cst-1", "X-SECURITY-TOKEN": "token-1"}, Answer: "{}"}
+		capitalCom := &otherEnd{begun: time.Now(), logins: []loggingIn{signedIn, signedIn}}
+		client := reaching(roundTrip(capitalCom.logsIn), logger)
+		opened := make(chan *Session, 2)
+		for range 2 {
+			go func() {
+				session, err := client.Session(t.Context())
+				if err != nil {
+					t.Error(err)
+				}
+				opened <- session
+			}()
+		}
+		if first, second := <-opened, <-opened; first == nil || first != second || len(capitalCom.asked) != 1 {
+			t.Errorf("%d logins for two who asked at once; the same session for both: %v", len(capitalCom.asked), first == second)
+		}
+		client.forget(client.open())
+		if again, err := client.Session(t.Context()); err != nil || again == nil || len(capitalCom.asked) != 2 {
+			t.Errorf("once its tokens are no longer taken: %d logins, %v", len(capitalCom.asked), err)
+		}
+	})
+}
+
 func TestAQuoteWhoseMomentIsNoNumberIsAQuote(t *testing.T) {
 	for _, at := range []any{math.NaN(), math.Inf(1), math.Inf(-1), 1e300, "soon", nil} {
 		quote, whole := readQuote(pyjson.Obj("epic", "US100", "bid", 25000.1, "ofr", 25001.9, "timestamp", at))

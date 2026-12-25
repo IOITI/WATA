@@ -299,11 +299,11 @@ def conversations(draw, count):
                      "volume": c.volume} for c in candles]
         return await getattr(rest, name)()
 
-    for _ in range(count):
+    while count:
         # In milliseconds, which never add up to what a refusal is waited after: at that very moment Python's floats decide.
         steps = [{"after": draw.choice((0, 0, 250, 900, 1500, 30_011, 61_000, 300_017, 2_000_000)), "times": draw.choice((1, 1, 1, 2)), "call": a_call(draw)}
                  for _ in range(draw.randint(2, 9))]
-        heard, number = [], 0
+        heard, number, again = [], 0, False
 
         async def conversation(loop):
             async def answer(request):
@@ -342,8 +342,16 @@ def conversations(draw, count):
                 except Exception as e:
                     return {"gives": None, **refusal_of(e)}
 
+            class Turn(asyncio.Lock):
+                async def acquire(self):
+                    nonlocal again
+                    await super().acquire()
+                    again = again or rest._session is not None
+                    return True
+
             client = httpx.AsyncClient(base_url="https://demo.example/", transport=httpx.MockTransport(answer))
             rest = CapitalRest("https://demo.example/", Credentials(KEY, EMAIL, PASSWORD), client=client, clock=loop.time)
+            rest._login_lock = Turn()
             for step in steps:
                 await asyncio.sleep(step["after"] / 1000)
                 step["results"] = await asyncio.gather(*(one(step["call"]) for _ in range(step["times"])))
@@ -351,6 +359,9 @@ def conversations(draw, count):
 
         with lines_of(CLIENT) as said:
             hurried(conversation)
+        if again:
+            continue  # Python logs in once more for who waited while another did, and the Go does not (its corrected_test.go)
+        count -= 1
         yield {"steps": steps, "heard": heard, "said": [f"{level}: {text}" for _, level, text in said]}
 
 

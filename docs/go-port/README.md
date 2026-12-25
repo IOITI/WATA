@@ -252,6 +252,8 @@ Python runs as it did. So:
 
 - A turbo whose subscription has ended is no candidate until it is followed again.
 - The tables of a new month are made whatever Saxo refuses, and what is said of the volume is what is done.
+- The feed opens one session as it starts, which its stream and its recorder share. Python opens two, a second apart, and
+  Capital.com may refuse the second (429).
 - The feed sends its session's tokens to Capital.com's own addresses alone; a quote dated by something that is no moment is kept
   without its date; the 90 s after which a silent stream is opened again are counted from the opening of the markets.
 
