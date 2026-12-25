@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.0.4 - Whole recorded days through the Go, and four small faults
+
+**Release date:** 2026-12-25
+
+On the copy of the server's data, cut off from everything, both languages were given again every signal received since October, every position held since, and whole recorded days: the five trading services together, with one made-up Saxo that quotes the turbos as the price recorder kept them. What they decided, ordered and sold is the same. Four small faults showed, two of them in both languages. The Go is corrected; the Python changes in nothing.
+
+- **Fixed: at a search of the watchlist, its turbos could be missing for an instant**, in the Go alone. A list that changed is unsubscribed from, then subscribed to again; when a price came just before, its turbos were left out until the second was done. A signal at that very moment would have had the trader search for itself, which is slower.
+- **Fixed: the best that a past day stood at, in the daily reports and on the dashboard, depended on where its rows lie in the table**, in both languages: a day that never rose above its start could be shown well above it. It is read in the order in which the trades closed.
+- **Fixed: the Capital.com feed's probe, a command run by hand, ended without its answer while a market is open**, in both languages: it asked for the minutes until a minute from now, which Capital.com refuses. What it heard is told, whatever is answered.
+- A backtest asked without its two files names the same one first each time, as Python's does.
+- The console is asked the same thing twelve times at one instant, in both languages: scripts, rules, the agent's memory, its queue and routines, `config.json`, tokens, Claude's journal and tasks, the sign-in. Nothing is written over and nothing drawn twice.
+- `internal/saxo/stream/`, `internal/postgres/days.go`, `internal/feed/probe.go`, `internal/backtest/run.go`; `conformance/`.
+
+**On the live path:** the watchlist manager keeps its turbos while their subscription is replaced; the trader's and the position monitor's daily report reads its days in order. Nothing of what is bought or sold, nor when.
+
+**Verification status:** each correction has a test that fails without it.
+
+**Not verified:** an order, a sale or a live signal through the Go at Saxo: the market is closed until 28 December.
+
 ## v1.0.3 - A script's rule check and the market days, in Go
 
 **Release date:** 2026-12-25
