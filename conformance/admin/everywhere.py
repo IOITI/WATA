@@ -11,6 +11,9 @@ SETTLES = 75
 # What each side has by itself, and what counts up to now, whatever the page.
 OWN = ("revision", "run_id", "paper_run_id", "bytes")
 NEAR = ("version", "detail", "seconds", "age_hours", "days_to_critical", "uptime_seconds")
+# What the Go says otherwise on purpose (docs/go-port/README.md), by page: the best a day stood at is that of the order in which
+# its trades closed, Python's that of the order in which its table gives them. test_trading.py holds it where they are the same.
+CORRECTED = {"/api/report": ("best",)}
 
 # Left out: the events, a stream; what asks something of LuxAlgo or of the Claude API; the two addresses a sign-in comes back to.
 PAGES = (
@@ -35,7 +38,7 @@ def parted(bench, without=()) -> list[str]:
     while left and time.monotonic() < end:
         for page in tuple(left):
             try:
-                bench.get(page, status=None, own=OWN, near=NEAR)
+                bench.get(page, status=None, own=OWN + CORRECTED.get(page, ()), near=NEAR)
                 del left[page]
             except AssertionError as different:
                 left[page] = str(different)[:1500]
