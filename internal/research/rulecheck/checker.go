@@ -61,10 +61,13 @@ func NewChecker(node string) *Checker { return &Checker{Node: node, Path: Checke
 // Versions are those of the validator, the rule check and Node, once it has started.
 func (c *Checker) Versions() *pyjson.Object { return c.versions }
 
+// started is the process, started when there is none. It lives until Stop: the console asks for its pages, and one that is
+// answered must not take the process along that the next will ask.
 func (c *Checker) started(ctx context.Context) (*runner.Runner, error) {
 	if c.running != nil && c.running.Running() {
 		return c.running, nil
 	}
+	ctx = context.WithoutCancel(ctx)
 	node, found := runner.FindNode(c.Node)
 	if info, err := os.Stat(c.Path); !found || err != nil || !info.Mode().IsRegular() {
 		return nil, ErrNoChecker
