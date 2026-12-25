@@ -27,6 +27,7 @@ import pytest
 
 from conformance.conftest import needed
 from conformance.fakes.capital import Capital, market, refused
+from conformance.fakes.scripted import Answer
 from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, free_port, until
 from conformance.here import held_here
@@ -421,6 +422,7 @@ def ended(ran: subprocess.Popen) -> tuple[int, str, str]:
 def test_the_probe_says_what_an_instrument_gives(runtime, capital, minutes, cut_short):
     minute = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     capital.prices["US100"] = [candle(minute + timedelta(minutes=number)) for number in range(3)]
+    capital.foresees = runtime.name == "python"  # which asks until a minute from now: Capital.com refuses it, and all is lost
     quotes = 10
     ran = probe(runtime, capital, "--epic", "US100", "--minutes", minutes)
     until(lambda: capital.listeners("US100"), 20)
@@ -465,6 +467,18 @@ Stream: ws://HERE/connect
 No whole minute to compare with Capital.com's volume (run it longer, while the market is open).
 """)
     assert [f"{request.method} {request.name}" for request in capital.asked] == ["POST session", "GET US100", "GET US100", "DELETE session"]
+
+
+def test_the_probe_tells_what_it_heard_without_its_minutes(runtime, capital):
+    capital.answers("US100", Answer(200, capital.markets["US100"]), refused(400, "error.invalid.daterange"))
+    ran = probe(runtime, capital, "--epic", "US100", "--minutes", "0.05")
+    until(lambda: capital.listeners("US100"), 20)
+    capital.quotes("US100", 21000.5, 21001.3, int(time.time() * 1000) - 40)
+    code, said, wrong = ended(ran)
+    refusal = "Capital.com answered 400 for GET /api/v1/prices/US100 (error.invalid.daterange)"
+    assert code == 1 and wrong.endswith(f"{refusal}\n") and ("  1 quote(s) in " in said) == (runtime.name == "go")
+    if runtime.name == "go":
+        assert wrong == f"{refusal}\n" and re.search(r"\d\d:\d\d {14}1 {8}1 {19}-   21000\.50/21000\.50/21000\.50/21000\.50  \|  -\n", said), said
 
 
 FOUND = """Logged in to the demo account.

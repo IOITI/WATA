@@ -149,12 +149,11 @@ func (q question) answer(ctx context.Context, client *capital.Client, out io.Wri
 			return ctx.Err()
 		}
 		first := slices.MinFunc(quotes, inTime)
-		if candles, err = client.Minutes(ctx, q.epic, first.minute(), time.Now().Add(time.Minute), 1000); err != nil {
-			return err
-		}
+		// Until now: a moment to come is refused. What was heard is told, whatever becomes of its minutes.
+		candles, err = client.Minutes(ctx, q.epic, first.minute(), time.Now().Add(-time.Second), 1000)
 	}
 	fmt.Fprintln(out, report(described, session.Stream, quotes, took.Seconds(), candles))
-	return nil
+	return err
 }
 
 // listen gives the quotes of an instrument that the stream sends for so long, and how long that was.

@@ -8,6 +8,7 @@ as Capital.com's does.
 
 import collections
 import contextlib
+import datetime
 import itertools
 import json
 import socket
@@ -47,13 +48,13 @@ def refused(status: int, code: str) -> Answer:
 class Capital(Scripted):
     """
     The account ``login`` opens (api_key, identifier, password), and what it is shown: ``markets`` by epic (``market``),
-    ``prices`` by epic, the candles of GET /prices. Unless the test says otherwise (``answers``, by the end of the path:
+    ``prices`` by epic, the candles of GET /prices, asked until a moment to come only where ``foresees``. Unless the test says otherwise (``answers``, by the end of the path:
     session, ping, markets, or an epic), each request is answered as Capital.com does.
     """
 
     def __init__(self, login: dict, markets: dict[str, dict]):
         super().__init__(self._as_capital_does)
-        self.login, self.markets, self.prices = login, markets, {}
+        self.login, self.markets, self.prices, self.foresees = login, markets, {}, False
         self.told: list[dict] = []  # what the stream was told, in order
         self.openings = 0  # of the stream, those refused included
         self._refusals: collections.deque[int] = collections.deque()
@@ -94,6 +95,8 @@ class Capital(Scripted):
             if path.startswith("/api/v1/markets/") and request.name in self.markets:
                 return Answer(200, self.markets[request.name])
             if path.startswith("/api/v1/prices/") and request.name in self.markets:
+                if asked["to"] > f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%M:%S}" and not self.foresees:
+                    return refused(400, "error.invalid.daterange")
                 within = [candle for candle in self.prices.get(request.name, []) if asked["from"] <= candle["snapshotTimeUTC"] <= asked["to"]]
                 return Answer(200, {"prices": within[-int(asked["max"]):], "instrumentType": "INDICES"})
         return refused(404, "error.not-found.epic")
