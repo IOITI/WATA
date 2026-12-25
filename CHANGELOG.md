@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.0.5 - Two faults of the console, met on the evenings and the pages to come
+
+**Release date:** 2026-12-25
+
+On the copy of the server's data, the Go's console was led through its next evenings and the turn of the year, and asked for the same pages again and again. Two faults showed, both in the console, none in the trading. The Go is corrected; the Python changes in nothing.
+
+- **Fixed: the report and the paper day of a live signal rule could not be made**, in the Go alone. A signal that was sent holds what the trader made of it, with moments of its own, and those were written in a form that JSON does not take: the console said so in its log at each look, a quarter of an hour apart, and left the rest of that look undone. It would have shown for the first time in the night of 25 December, after midnight.
+- **Fixed: a page asked for six times could take half a minute, then be refused**, in both languages: what WATA's orders took and cost (the measured values of the backtest form, Claude's `data_execution`), and a turbo's chart over several weeks. PostgreSQL plans a question asked six times on a connection for any value at all, and then reads far more than it needs: over 30 seconds instead of 2 or 3, past what a command is given. Each of the pages' questions is now planned for its values. Python's pages meet it when they are asked that often within five minutes; the Go's could meet it for an hour.
+- `internal/admin/backtests/made.go`, `internal/admin/admin.go`; `conformance/admin/runs.py`.
+
+**On the live path:** nothing. A deploy recreates the admin alone.
+
+**Verification status:** each correction has a test that fails without it. On that copy, the live rule's paper day and report of 24 December, made again by the corrected Go, are those that the server's Python had made, but for their moments and version; the pages asked nine times each take no longer the ninth time than the first.
+
+**Not verified:** an order, a sale or a live signal through the Go at Saxo: the market is closed until 28 December.
+
 ## v1.0.4 - Whole recorded days through the Go, and five small faults
 
 **Release date:** 2026-12-25
