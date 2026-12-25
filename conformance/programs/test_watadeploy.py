@@ -783,6 +783,15 @@ def test_a_release_without_python_moves_every_container_and_a_rollback_brings_ea
     assert both.run("apply").code == 3 and both.step("trader1")["state"] == "rolled_back" and both.pins[pin("admin1")] == ON_OLD
 
 
+def test_the_last_release_that_holds_python_stays_when_the_others_go(servers):
+    made = Made()
+    made.held_python(*OLDER)
+    both = servers(made)
+    both.run("prune", "--keep", "1")
+    kept = {one["version"]: one["why"] for one in both.status["kept"]}
+    assert kept[OLDER[0]] == ["newest", "python"] and OLDER[1] not in both.status["installed"]
+
+
 def test_a_container_that_runs_python_keeps_a_release_without_it_from_being_the_newest(servers):
     """The install stops there, before it changes anything. The Python would go on, and the container come back in Go."""
     made = Made()
@@ -793,7 +802,6 @@ def test_a_container_that_runs_python_keeps_a_release_without_it_from_being_the_
     assert not any("check-image" in call["words"] for call in ours.calls)
 
 
-# Any server, any commands.
 # Any server, any commands.
 
 def drawn(rng: random.Random) -> Made:

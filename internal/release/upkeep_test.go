@@ -143,6 +143,30 @@ func TestAReleaseIsKeptForARollbackOnlyWhileItsImageIsThereAndEachKeptOneSaysWhy
 	}
 }
 
+func TestTheLastReleaseWithPythonStaysHoweverManyComeAfterIt(t *testing.T) {
+	m := aServer(t)
+	for _, one := range []struct {
+		version, letter string
+		python          bool
+	}{{"0.52.0", "5", true}, {"0.52.1", "6", true}, {"0.52.2", "7", false}} {
+		m.folder(one.version)
+		m.images[ours+":"+one.version] = idOf(one.letter)
+		m.inside[idOf(one.letter)] = &content{version: one.version, python: one.python}
+	}
+	if removed, err := m.prune(t.Context(), 1); err != nil || slices.Contains(removed, "0.52.1") || !slices.Contains(removed, "0.52.0") ||
+		!slices.Contains(removed, "0.52.2") {
+		t.Error("removed:", removed, err)
+	}
+	status := &pyjson.Object{}
+	m.must(m.releases(t.Context(), status))
+	for _, one := range status.Objects("kept") {
+		if one.Text("version") == "0.52.1" && slices.Contains(one.List("why"), any("python")) {
+			return
+		}
+	}
+	t.Error("the status does not say why it stays:", string(pyjson.MustMarshal(status, pyjson.Style{})))
+}
+
 func TestACleanupSaysWhatItGaveBackAndWhichReleasesAreLeft(t *testing.T) {
 	m := aServer(t)
 	m.folder("0.52.1")

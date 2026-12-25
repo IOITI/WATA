@@ -6095,7 +6095,7 @@ export interface DiskCleanupRecord {
 
 /** Why watadeploy keeps a release: the newest three, a container pinned to it, a container made from its compose
  * files, or a rollback that may go back to its image. */
-export type DiskKeptWhy = 'newest' | 'pinned' | 'created' | 'rollback'
+export type DiskKeptWhy = 'newest' | 'pinned' | 'created' | 'rollback' | 'python'
 
 export interface DiskKeptRelease {
   version: string

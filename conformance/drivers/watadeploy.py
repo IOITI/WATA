@@ -4,8 +4,8 @@
 ``cmd/watadeploy`` built with the tag ``conformance``, which reads the same two. Docker is the program that ``WATA_DOCKER``
 names, or none.
 
-The Python knew two languages, which one image held. ``of_one_language`` is all that the Go does otherwise since 1.2.0, where
-no image holds Python any more: the rest of the two is held to be the same.
+The Python knew two languages, which one image held. ``of_one_language`` is all that the Go does otherwise since 1.2.0, whose
+image holds no Python any more: the rest of the two is held to be the same.
 
 Started without a word, it runs each command that it is given to read, a line of JSON each, in a process of its own, and
 answers with the code that it ended with: Python and WATA's code are read once.
@@ -54,7 +54,8 @@ WATACTL = "/app/bin/watactl"
 def of_one_language(cli, host):
     """
     The Python with no language to choose, and its Docker: what a deploy asks of an image, or of what runs on it, is asked of
-    its ``watactl``, and of its Python only where it holds one, as those of the releases before 1.2.0 do.
+    its ``watactl``, and of its Python only where it holds one, as those of the releases before 1.2.0 do. The last of these is
+    never cleaned up.
     """
     host.PYTHON = host.GO  # what a service runs in where nothing says it
     host.Host.runtimes, host.Host.tools_language = lambda self: {}, lambda self: None
@@ -62,6 +63,18 @@ def of_one_language(cli, host):
 
     def in_python(one: dict | None) -> bool:
         return any(variable.startswith("PYTHON_VERSION=") for variable in ((one or {}).get("Config") or {}).get("Env") or [])
+
+    those_kept = host.Host.kept_releases
+
+    def kept_releases(self, keep: int = host.KEEP_RELEASES) -> dict[str, dict]:
+        kept = those_kept(self, keep)
+        for version in self.layout.installed():
+            if in_python(self.docker.image(f"{host.WATA_IMAGE}:{version}")):
+                kept.setdefault(version, {"why": [], "containers": []})["why"].append("python")
+                break
+        return kept
+
+    host.Host.kept_releases = kept_releases
 
     class Docker(host.Docker):
         def manifest(self, image_id: str) -> dict:

@@ -154,6 +154,9 @@ describe('the cleanups', () => {
     expect(keptSentence({ ...server, kept: [kept[3], { ...kept[3], version: '0.88.0' }] })).toBe(
       'Kept: 0.90.0, 0.88.0 (a rollback may go back to them).',
     )
+    expect(keptSentence({ ...server, kept: [{ version: '1.1.1', why: ['python'], containers: [] }] })).toBe(
+      'Kept: 1.1.1 (the last that also holds WATA in Python).',
+    )
     // A watadeploy that does not say it: nothing is made up.
     expect(keptSentence(server)).toBeNull()
     expect(keptSentence({ ...server, kept: null })).toBeNull()
