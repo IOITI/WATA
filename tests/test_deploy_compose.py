@@ -948,8 +948,10 @@ def test_ci_sends_a_dump_off_the_server_and_opens_it_with_the_key_kept_elsewhere
 
 def test_ci_deploys_a_whole_server_from_the_operators_package(ci_jobs):
     said = "\n".join(step.get("run", "") for step in ci_jobs["whole-deploy"]["steps"])
-    order = [said.index(command) for command in ("./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
+    order = [said.index(command) for command in ("git worktree add", "./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
     assert order == sorted(order)
+    # The former release is found in the history: the last commit whose image was made of Python's.
+    assert ci_jobs["whole-deploy"]["steps"][0]["with"]["fetch-depth"] == 0
 
 
 def test_the_whole_deploy_takes_no_machine_but_githubs():

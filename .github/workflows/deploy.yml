@@ -8,7 +8,6 @@ on:
     paths:
     - VERSION
     - Dockerfile
-    - requirements.txt
     - '*.sh'
     - 'deploy/**'
     - 'cmd/watactl/**'
@@ -16,14 +15,12 @@ on:
     - 'internal/deploy/**'
     - 'internal/release/**'
     - 'internal/tools/**'
-    - 'src/release/**'
     - conformance/whole_deploy.py
     - .github/workflows/deploy.yml
   pull_request:
     paths:
     - VERSION
     - Dockerfile
-    - requirements.txt
     - '*.sh'
     - 'deploy/**'
     - 'cmd/watactl/**'
@@ -31,19 +28,21 @@ on:
     - 'internal/deploy/**'
     - 'internal/release/**'
     - 'internal/tools/**'
-    - 'src/release/**'
     - conformance/whole_deploy.py
     - .github/workflows/deploy.yml
 
 jobs:
-  # A server from nothing, then a next release applied, undone and cleaned up by the server's commands in Go: the package
-  # made and sent as the operator does, on this machine's own Docker and systemd (conformance/whole_deploy.py).
+  # A server from nothing on the last release whose image held Python, moved to the one of today, back and forward again, then
+  # a next release applied, undone and cleaned up: each package made and sent as the operator does, on this machine's own
+  # Docker and systemd (conformance/whole_deploy.py).
   whole-deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
     - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0  # for the former release
 
     - name: Set up Node.js
       uses: actions/setup-node@v4
@@ -57,12 +56,16 @@ jobs:
       with:
         go-version-file: go.mod
 
-    # The Node above, not one of this machine's nvm.
-    - name: Package the release as the operator does
-      run: NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
+    # The Node above, not one of this machine's nvm. The former release is that of before the image lost its Python.
+    - name: Package the release as the operator does, and the last one whose image held Python
+      run: |
+        git worktree add "$RUNNER_TEMP/former" "$(git log -1 --format=%H -S'FROM python:' -- Dockerfile)^"
+        (cd "$RUNNER_TEMP/former" && NVM_DIR=/none ./package.sh > package.log) &
+        NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
+        wait $! || { tail -n 50 "$RUNNER_TEMP/former/package.log"; exit 1; }
 
     - name: Make a next release of it, and one that does not start
-      run: python3 conformance/whole_deploy.py packages "wata_app_v$(cat VERSION).zip" rehearsed
+      run: python3 conformance/whole_deploy.py packages "wata_app_v$(cat VERSION).zip" "$RUNNER_TEMP/former" rehearsed
 
     - name: Install Ansible, as the operator has it
       run: |
@@ -70,5 +73,5 @@ jobs:
         ansible/bin/pip install --quiet ansible-core==2.18.4
         command -v ufw || sudo apt-get install --yes ufw
 
-    - name: Deploy it, apply the next one, undo it, clean up
+    - name: Deploy the former one, then it, back and forward, and the next one
       run: sudo --preserve-env=GITHUB_ACTIONS python3 conformance/whole_deploy.py take-this-machine rehearsed ansible/bin/ansible-playbook

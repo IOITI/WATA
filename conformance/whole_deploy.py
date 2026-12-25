@@ -1,22 +1,22 @@
 """
-A server of WATA made from nothing on the machine that this runs on, which is given away for it: GitHub's. The package that the
-operator makes is installed by the playbook. A next release is then installed, applied, undone, and asked for again as the
+A server of WATA made from nothing on the machine that this runs on, which is given away for it: GitHub's. The last release
+whose image held each service in Python too is installed on it by its own playbook, and every service runs in Go, as they did
+in production. The package that the operator makes is then installed over it: each service goes to the image without Python,
+back to the former release, and to the new one again. A next release is installed, applied, undone, and asked for again as the
 console asks; every container is restarted; a release that a service does not start on is put back; what is old is cleaned up.
-All of it is done by the server's commands in Go, on a real Docker, a real systemd and WATA's own containers. What only reads
-is asked in both languages, which must say the same.
+All of it on a real Docker, a real systemd and WATA's own containers.
 
-    python3 conformance/whole_deploy.py packages wata_app_v1.0.5.zip <folder>     the three releases it deploys, made from that one
+    python3 conformance/whole_deploy.py packages wata_app_v1.2.0.zip <the former release's checkout, packaged> <folder>
     sudo python3 conformance/whole_deploy.py take-this-machine <that folder> <the operator's ansible-playbook>
 
 The containers have no login, and no way out of the machine: these packages cut their network off, so they are kept in a folder
 apart, and take the place of the operator's on GitHub's machine alone. The services that wait for a login to Saxo run, and are
-never seen at work: no story moves them.
+never seen at work: no deploy moves them, they are made again by compose alone.
 """
 
 import contextlib
 import copy
 import datetime
-import difflib
 import json
 import os
 import pathlib
@@ -34,7 +34,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = pathlib.Path("/app/wata")
 CONFIG, PINS, STATUS = BASE / "etc/config.json", BASE / "release/images.env", BASE / "release/status/status.json"
 
-# The release that was packaged, one that changes three containers, and one that the telegram service does not start on.
+# The last release whose image held Python, the one that was packaged, one that changes three containers, and one that the
+# telegram service does not start on.
+FORMER = "0.99.0"
 FIRST = (ROOT / "VERSION").read_text().strip()
 NEXT, BROKEN = (re.sub(r"\d+$", lambda patch, more=more: str(int(patch[0]) + more), FIRST) for more in (1, 2))
 IN_ITS_CODE, IN_THEIR_DEFINITION = "web_server1", ("admin1", "service_control1")
@@ -58,23 +60,50 @@ def rewritten(text: str, *changes: tuple[str, str]) -> str:
     return text
 
 
-def packages(built: str, folder: str) -> None:
-    """The three releases, the first the one that was built, but for its network."""
-    rehearsed = pathlib.Path(folder)
-    rehearsed.mkdir()
-    with zipfile.ZipFile(ROOT / built) as package:
-        held = {info.filename: (info, package.read(info)) for info in package.infolist() if not info.is_dir()}
-    own = f"wata/{FIRST}/"
+def opened(package: pathlib.Path) -> tuple[str, dict[str, tuple[zipfile.ZipInfo, bytes]]]:
+    """The release of a package, and its files."""
+    release = re.fullmatch(r"wata_app_v(.+)\.zip", package.name)[1]
+    with zipfile.ZipFile(package) as held:
+        return release, {info.filename: (info, held.read(info)) for info in held.infolist() if not info.is_dir()}
 
+
+def packed(folder: pathlib.Path, version: str, release: str, held: dict, changes: dict[str, str | bytes]) -> None:
+    """The package of a release under another number, with these files changed."""
+    own = f"wata/{release}/"
+    with zipfile.ZipFile(folder / f"wata_app_v{version}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=1) as package:
+        for name, (info, content) in held.items():
+            info = copy.copy(info)
+            if name.startswith(own):
+                content = changes.get(name.removeprefix(own), content)
+                info.filename = f"wata/{version}/{name.removeprefix(own)}"
+            package.writestr(info, content)
+
+
+def cut_off(release: str, held: dict) -> dict[str, str]:
+    """The compose files of a release whose containers have no way out."""
     def text(name: str) -> str:
-        return held[own + name][1].decode()
+        return held[f"wata/{release}/deploy/{name}"][1].decode()
 
-    compose = rewritten(text("deploy/docker-compose.yml"), ("\nnetworks:\n  trade-net:\n", "\nnetworks:\n  trade-net:\n    internal: true\n"))
-    cut_off = {
-        "deploy/docker-compose.yml": compose,
+    return {
+        "deploy/docker-compose.yml": rewritten(text("docker-compose.yml"), ("\nnetworks:\n  trade-net:\n", "\nnetworks:\n  trade-net:\n    internal: true\n")),
         "deploy/docker-compose.override.yml": rewritten(
-            text("deploy/docker-compose.override.yml"), ("image: alpine:latest", f"image: {SET_UP}"), ("        apk add --no-cache jq bash &&\n", "")),
+            text("docker-compose.override.yml"), ("image: alpine:latest", f"image: {SET_UP}"), ("        apk add --no-cache jq bash &&\n", "")),
     }
+
+
+def packages(built: str, former: str, folder: str) -> None:
+    """The four releases: the former with its own playbook, and three of the one that was built, the first but for its network."""
+    rehearsed = pathlib.Path(folder)
+    (rehearsed / "former/deploy").mkdir(parents=True)
+    [package] = pathlib.Path(former).glob("wata_app_v*.zip")
+    release, held = opened(package)
+    packed(rehearsed / "former", FORMER, release, held, {**cut_off(release, held), "VERSION": FORMER})
+    (rehearsed / "former/VERSION").write_text(FORMER)
+    shutil.copytree(pathlib.Path(former) / "deploy/tools", rehearsed / "former/deploy/tools")
+
+    release, held = opened(ROOT / built)
+    assert release == FIRST, release
+    first = cut_off(release, held)
     # A program changes for real: only the web server's is made of this file.
     source = ROOT / "internal/webserver/webserver.go"
     before = source.read_text()
@@ -85,25 +114,20 @@ def packages(built: str, folder: str) -> None:
         finally:
             source.write_text(before)
         programs = {f"bin/{one.name}": one.read_bytes() for one in pathlib.Path(aside, "bin").iterdir()}
-    changed = sorted(name for name, program in programs.items() if program != held[own + name][1])
+    changed = sorted(name for name, program in programs.items() if program != held[f"wata/{release}/{name}"][1])
     print("The next release changes", *changed)
     assert "bin/wata-web-server" in changed and "bin/wata-telegram" not in changed, changed
     later = {
-        **cut_off, **programs, "VERSION": NEXT,
-        "deploy/docker-compose.yml": rewritten(compose, *(
+        **first, **programs, "VERSION": NEXT,
+        "deploy/docker-compose.yml": rewritten(first["deploy/docker-compose.yml"], *(
             (f"      - WATA_APP_ROLE={role}\n", f"      - WATA_APP_ROLE={role}\n      - WATA_REHEARSAL=next\n") for role in ("admin", "service_control"))),
     }
-    unstarted = {**later, "VERSION": BROKEN, "src/start_python_script.sh": rewritten(
-        text("src/start_python_script.sh"), ("# Check if the environment variable is set\n",
-                                             'if [ "$WATA_APP_ROLE" = telegram ]; then\n    echo "This release does not start."\n    exit 1\nfi\n\n'))}
-    for version, changes in ((FIRST, cut_off), (NEXT, later), (BROKEN, unstarted)):
-        with zipfile.ZipFile(rehearsed / f"wata_app_v{version}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=1) as package:
-            for name, (info, content) in held.items():
-                info = copy.copy(info)
-                if name.startswith(own):
-                    content = changes.get(name.removeprefix(own), content)
-                    info.filename = f"wata/{version}/{name.removeprefix(own)}"
-                package.writestr(info, content)
+    made_of = json.loads(programs["bin/manifest.json"])
+    made_of["files"]["cmd/wata-telegram/main.go"] = "of a rehearsal"
+    unstarted = {**later, "VERSION": BROKEN, "bin/manifest.json": json.dumps(made_of),
+                 "bin/wata-telegram": '#!/bin/sh\necho "This release does not start."\nexit 1\n'}
+    for version, changes in ((FIRST, first), (NEXT, later), (BROKEN, unstarted)):
+        packed(rehearsed, version, release, held, changes)
 
 
 # What is asked of the machine.
@@ -135,21 +159,6 @@ def run(*words, **how) -> str:
     return said(*words, **how).stdout
 
 
-def same(in_python: str, in_go: str) -> None:
-    assert in_python == in_go, "\n".join(difflib.unified_diff(in_python.splitlines(), in_go.splitlines(), "python", "go", lineterm=""))
-
-
-def both(*words, code: int | None = 0, stderr: bool = True, **how) -> str:
-    """What a command that only reads says in both languages: the same."""
-    in_python, in_go = (said(*words, code=code, quiet=language == "python", WATA_TOOLS=language, **how) for language in ("python", "go"))
-    same(in_python.stdout, in_go.stdout)
-    if stderr:
-        same(in_python.stderr, in_go.stderr)
-    assert in_python.returncode == in_go.returncode, (in_python.returncode, in_go.returncode)
-    python_asked()
-    return in_go.stdout
-
-
 def until(true, seconds: float = 180, every: float = 1.0):
     """What ``true()`` gives once it is something."""
     end = time.monotonic() + seconds
@@ -173,7 +182,8 @@ def in_go_alone() -> None:
 
 def deploy(version: str, *options: str) -> str:
     """The release sent and installed, as the operator does."""
-    return run("bash", "deploy_app_to_your_server.sh", "-e", f"version={version}", *options, folder=ROOT / "deploy/tools", within=1800,
+    checkout = ROOT / "former" if version == FORMER else ROOT
+    return run("bash", "deploy_app_to_your_server.sh", "-e", f"version={version}", *options, folder=checkout / "deploy/tools", within=1800,
                ANSIBLE_NOCOLOR="1", ANSIBLE_STDOUT_CALLBACK="default", ANSIBLE_CALLBACK_RESULT_FORMAT="yaml")
 
 
@@ -181,10 +191,11 @@ def inspected(name: str) -> dict:
     return json.loads(run("docker", "inspect", name, quiet=True))[0]
 
 
-def runs(name: str) -> tuple[str, str]:
-    """The release and the language a container runs."""
+def runs(name: str) -> str:
+    """The release that a container runs, in Go always."""
     config = inspected(name)["Config"]
-    return config["Image"].rpartition(":")[2], next((one.partition("=")[2] for one in config["Env"] if one.startswith("WATA_RUNTIME=")), "")
+    assert "WATA_RUNTIME=go" in config["Env"], f"{name}: {config['Env']}"
+    return config["Image"].rpartition(":")[2]
 
 
 def containers() -> dict[str, str]:
@@ -218,6 +229,21 @@ def pins() -> dict[str, str]:
 
 def image(name: str) -> bool:
     return said("docker", "image", "inspect", name, code=None, quiet=True).returncode == 0
+
+
+def made_again_by_compose(names: tuple[str, ...], version: str) -> None:
+    """Containers that no deploy moves, on a release's image and as its files say. They stay up, and wait."""
+    text = PINS.read_text()
+    for name in names:
+        text = re.sub(rf"^(WATA_IMAGE_{name.upper()}=wata-base):.*$", rf"\1:{version}", text, flags=re.MULTILINE)
+    PINS.write_text(text)
+    run("docker", "compose", "--env-file", BASE / ".env", "--env-file", PINS, "up", "-d", "--no-deps", "--force-recreate", "--pull", "never", *names,
+        folder=BASE / version / "deploy")
+    time.sleep(20)
+    for name in names:
+        found = inspected(name)
+        print(run("docker", "logs", "--tail", "5", name, quiet=True), end="")
+        assert found["State"]["Running"] and found["RestartCount"] == 0 and runs(name) == version, (name, found["State"], found["RestartCount"])
 
 
 def older(version: str) -> None:
@@ -278,77 +304,89 @@ def configuration() -> dict:
 
 
 def a_server_from_nothing():
-    """A server from nothing, installed by the playbook in Go alone"""
+    """A server from nothing, installed by the playbook of the last release whose image held Python"""
     run("docker", "build", "-t", SET_UP, "-", quiet=True, reads="FROM alpine:latest\nRUN apk add --no-cache jq bash\n")
     CONFIG.parent.mkdir(parents=True)
     write_config(configuration())
     settings = {**PASSWORDS, "ACME_EMAIL": "nobody@wata.invalid", "API_DOMAIN": "wata.invalid", "COMPOSE_PROFILES": "admin,capital,ta"}
     (BASE / ".env").write_text("".join(f"{name}={value}\n" for name, value in settings.items()))
-    deploy(FIRST, "-e", "tools=go", "-e", "apply=none")
-    # The first sample of the disk is systemd's to take, which goes by the pin: there is none yet.
-    assert not [line for line in python_asked() if "src.disk.collect" not in line]
-    assert (BASE / "VERSION").read_text() == FIRST
+    deploy(FORMER, "-e", "tools=go", "-e", "apply=none")
+    assert (BASE / "VERSION").read_text() == FORMER
     pinned = pins()
-    assert {pinned.pop(f"WATA_IMAGE_{name.upper()}") for name in (*AT_WORK, *WAITING, "price_recorder1", "tools")} == {f"wata-base:{FIRST}"}
-    assert pinned == {f"WATA_IMAGE_{BACKUPS.upper()}": f"wata-backup:{FIRST}"}
+    assert {pinned.pop(f"WATA_IMAGE_{name.upper()}") for name in (*AT_WORK, *WAITING, "price_recorder1", "tools")} == {f"wata-base:{FORMER}"}
+    assert pinned == {f"WATA_IMAGE_{BACKUPS.upper()}": f"wata-backup:{FORMER}"}
     keys_are_roots_alone()
-    for unit in ("watadeploy-requests.path", "watadeploy-config.path", "watadisk.timer"):
-        run("systemctl", "is-active", unit)
 
 
 def its_containers_start():
-    """Its containers start: in Go, all but one"""
+    """Its containers start, in Go as in production, and so do the server's commands"""
     with PINS.open("a") as pinned:
-        pinned.writelines(f"WATA_RUNTIME_{name.upper()}=go\n" for name in (*AT_WORK, *WAITING) if name != UNSTARTED)
+        pinned.writelines(f"WATA_RUNTIME_{name.upper()}=go\n" for name in (*AT_WORK, *WAITING, "backtests", "tools"))
     run("watastart")
     until(lambda: sql("SELECT count(*) FROM turbo_data_position", code=None) == "0")  # the trader makes the tables
-    assert {name: runs(name) for name in (*AT_WORK, *WAITING)} == {
-        name: (FIRST, "python" if name == UNSTARTED else "go") for name in (*AT_WORK, *WAITING)}
-    both("watadeploy", "status")
+    assert {name: runs(name) for name in (*AT_WORK, *WAITING)} == dict.fromkeys((*AT_WORK, *WAITING), FORMER)
+    run("watadeploy", "status")
     assert status()["plan"]["now"] == status()["plan"]["pending"] == status()["plan"]["infrastructure"] == [], status()["plan"]
-    both("watadeploy", "--json", "plan", "--force", "--platform")
-    both("watadeploy", "runtime")
+    python_asked()
 
 
-def the_commands_go_over_to_go():
-    """The server's commands go over to Go, as the operator asks of the Python"""
-    run("watadeploy", "runtime", "tools", "go")
-    assert any("runtime tools go" in line for line in python_asked())
-    assert run("watadeploy", "runtime").splitlines()[-1] == "tools: go"
+def the_release_without_python():
+    """The release without Python, installed by the playbook: each service goes to its image, one after the other"""
+    with moves(*AT_WORK):
+        deploy(FIRST, "-e", f"services={','.join(AT_WORK)}")
+    assert (BASE / "VERSION").read_text() == FIRST
+    assert {name: runs(name) for name in AT_WORK} == dict.fromkeys(AT_WORK, FIRST)
+    assert sorted(status()["plan"]["now"]) == sorted(WAITING) and status()["plan"]["pending"] == [], status()["plan"]
+    assert not pathlib.Path("/usr/local/lib/wata/tools.sh").exists()
+    keys_are_roots_alone()
+    for unit in ("watadeploy-requests.path", "watadeploy-config.path", "watadisk.timer"):
+        run("systemctl", "is-active", unit)
+    with moves(*WAITING):
+        made_again_by_compose(WAITING, FIRST)
+    run("watadeploy", "status")
+    assert status()["plan"]["now"] == status()["plan"]["pending"] == status()["plan"]["infrastructure"] == [], status()["plan"]
     in_go_alone()
 
 
-def a_service_changes_its_language():
-    """A service goes over to Go, back to Python, and to Go again"""
-    for language, options in (("go", []), ("python", ["--no-dump"]), ("go", ["--no-dump"])):
-        with moves(UNSTARTED):
-            run("watadeploy", "runtime", UNSTARTED, language, *options)
-        assert runs(UNSTARTED) == (FIRST, language)
+def back_to_the_former_release_and_forward():
+    """Back to the former release, installed again by its playbook: each service runs in Go on it. Then forward again"""
+    for version in (FORMER, FIRST):
+        with moves(*AT_WORK):
+            deploy(version, "-e", f"services={','.join(AT_WORK)}")
+        assert (BASE / "VERSION").read_text() == version
+        assert {name: runs(name) for name in AT_WORK} == dict.fromkeys(AT_WORK, version)
+        in_go_alone()
+
+
+def two_of_them_are_undone_and_applied_again():
+    """Two of them undone by the new release's command alone, then applied again"""
+    for version, words in ((FORMER, ["rollback", *IN_THEIR_DEFINITION]), (FIRST, ["apply", "--services", ",".join(IN_THEIR_DEFINITION)])):
+        with moves(*IN_THEIR_DEFINITION):
+            run("watadeploy", *words)
+        assert {name: runs(name) for name in IN_THEIR_DEFINITION} == dict.fromkeys(IN_THEIR_DEFINITION, version)
     in_go_alone()
 
 
 def the_next_release_waits_for_a_position():
-    """The next release, installed by the playbook in Go: what changed is made again, but the web server, held by a position"""
-    older("0.9.7")
+    """The next release, installed by the playbook: what changed is made again, but the web server, held by a position"""
     older("0.9.8")
     sql("INSERT INTO turbo_data_position (position_id, action, position_status) VALUES ('rehearsal', 'long', 'Open')")
     dumped = json.loads((BASE / "var/lib/backups/last.json").read_text())
     with moves(*IN_THEIR_DEFINITION):
         deploy(NEXT)
     in_go_alone()
-    assert {name: runs(name) for name in (IN_ITS_CODE, *IN_THEIR_DEFINITION)} == {
-        IN_ITS_CODE: (FIRST, "go"), **dict.fromkeys(IN_THEIR_DEFINITION, (NEXT, "go"))}
+    assert {name: runs(name) for name in (IN_ITS_CODE, *IN_THEIR_DEFINITION)} == {IN_ITS_CODE: FIRST, **dict.fromkeys(IN_THEIR_DEFINITION, NEXT)}
     assert json.loads((BASE / "var/lib/backups/last.json").read_text()) != dumped, "the database was not dumped before"
     # The newest three releases are kept: the install cleaned up what was before them.
-    assert is_gone("0.9.7") and not is_gone("0.9.8")
+    assert is_gone("0.9.8") and not is_gone(FORMER)
     keys_are_roots_alone()
     # What the position monitor's heartbeat says counts too.
     sql("INSERT INTO service_heartbeat (service, beat_at, figures) "
         "VALUES ('position_monitor', now(), '{\"positions_listed\": 2, \"close_intents\": []}')")
-    assert "2 positions open" in both("watadeploy", "plan")
+    assert "2 positions open" in run("watadeploy", "plan")
     assert status()["plan"]["pending"] == [IN_ITS_CODE], status()["plan"]
-    said("watadeploy", "apply", "--services", IN_ITS_CODE)
-    assert runs(IN_ITS_CODE) == (FIRST, "go")
+    run("watadeploy", "apply", "--services", IN_ITS_CODE)
+    assert runs(IN_ITS_CODE) == FIRST
 
 
 def what_waited_goes_once_the_position_is_closed():
@@ -356,7 +394,7 @@ def what_waited_goes_once_the_position_is_closed():
     sql("DELETE FROM service_heartbeat; DELETE FROM turbo_data_position")
     with moves(IN_ITS_CODE):
         run("watadeploy", "apply")
-    assert runs(IN_ITS_CODE) == (NEXT, "go")
+    assert runs(IN_ITS_CODE) == NEXT
     in_go_alone()
 
 
@@ -364,12 +402,12 @@ def it_is_undone_then_asked_for_by_the_console():
     """It is undone, then asked for again as the console asks"""
     with moves(IN_ITS_CODE):
         run("watadeploy", "rollback", IN_ITS_CODE)
-    assert runs(IN_ITS_CODE) == (FIRST, "go")
-    both("watadeploy", "plan")
+    assert runs(IN_ITS_CODE) == FIRST
+    run("watadeploy", "plan")
     assert status()["plan"]["now"] == [IN_ITS_CODE], status()["plan"]
     with moves(IN_ITS_CODE):
         asks(version=NEXT, containers=[IN_ITS_CODE], force=False)
-    assert runs(IN_ITS_CODE) == (NEXT, "go")
+    assert runs(IN_ITS_CODE) == NEXT
     in_go_alone()
 
 
@@ -382,27 +420,17 @@ def the_configuration_is_checked_at_each_change():
         write_config(config)  # systemd sees it, and has it checked
         checked = until(lambda taken=taken: (one := status().get("config")) and all(use["accepted"] is taken for use in one["images"]) and one)
         assert {use["version"] for use in checked["images"]} == {FIRST, NEXT}, checked
-        both("watadeploy", "check-config", code=code)
-    python_asked()
+        run("watadeploy", "check-config", code=code)
+    in_go_alone()
     assert run("systemctl", "show", "-p", "Result", "--value", "watadeploy-config.service").strip() == "success"
 
 
-def shape(sample, depth: int = 3):
-    """What a sample is made of, without its figures."""
-    if isinstance(sample, dict) and depth:
-        return {name: shape(value, depth - 1) for name, value in sample.items()}
-    return "a figure" if sample is None or isinstance(sample, int | float) else type(sample).__name__
-
-
 def the_disk_is_sampled():
-    """The disk, sampled in both languages"""
-    samples = {}
-    for language in ("python", "go"):
-        run("watadisk", "now", WATA_TOOLS=language)
-        samples[language] = json.loads((BASE / "var/disk/latest.json").read_text())
-        assert not samples[language]["errors"], samples[language]["errors"]
-    same(*(json.dumps(shape(sample), indent=1, sort_keys=True) for sample in samples.values()))
-    both("watadisk", "show")
+    """The disk is sampled"""
+    run("watadisk", "now")
+    sample = json.loads((BASE / "var/disk/latest.json").read_text())
+    assert not sample["errors"], sample["errors"]
+    run("watadisk", "show")
     run("systemctl", "start", "watadisk.service")
     in_go_alone()
 
@@ -410,14 +438,13 @@ def the_disk_is_sampled():
 def the_commands_that_run_in_a_container():
     """The commands that run in a container of their own, and touch no other"""
     with moves():
-        run("watawebtoken", "--new")
-        # Compose says on stderr which container it makes, under a name of its own.
-        both("watawebtoken", stderr=False)
+        made = run("watawebtoken", "--new")
+        assert made and run("watawebtoken") == made
         run("watamcptoken", "create", "rehearsal", "--days", "3")
-        assert "rehearsal" in both("watamcptoken", "list", stderr=False)
+        assert "rehearsal" in run("watamcptoken", "list")
         run("watamcptoken", "revoke", "rehearsal")
-        both("watamcptoken", "list", stderr=False)
-        both("watavault", "migrate", "--dry-run", code=None, stderr=False)
+        run("watamcptoken", "list")
+        assert "dry run" in run("watavault", "migrate", "--dry-run", code=None).lower()
     in_go_alone()
 
 
@@ -431,20 +458,19 @@ def every_container_is_stopped_and_started_again():
     run("watadeploy", "full", "--force", within=1500)
     after = containers()
     assert after.keys() == before.keys() and not set(after.values()) & set(before.values()), (before, after)
-    assert {name: runs(name) for name in AT_WORK} == dict.fromkeys(AT_WORK, (NEXT, "go"))
+    assert {name: runs(name) for name in AT_WORK} == dict.fromkeys(AT_WORK, NEXT)
     in_go_alone()
 
 
 def a_release_that_does_not_start_is_put_back():
     """A release that a service does not start on: the service goes back to its image of before"""
     deploy(BROKEN, "-e", "apply=none")
-    assert is_gone("0.9.8")
     with moves(UNSTARTED):
         told = run("watadeploy", "apply", "--services", UNSTARTED, code=3)
-    assert f"back to wata-base:{NEXT}" in told and runs(UNSTARTED) == (NEXT, "go"), told
+    assert f"back to wata-base:{NEXT}" in told and runs(UNSTARTED) == NEXT, told
     assert status()["last"]["steps"][0]["state"] == "rolled_back", status()["last"]
     assert inspected(UNSTARTED)["State"]["Status"] == "running"
-    both("watadeploy", "status")
+    run("watadeploy", "status")
     in_go_alone()
 
 
@@ -456,28 +482,18 @@ def the_console_asks_for_a_cleanup():
     asks(action="cleanup")
     done = status()["cleanup"]
     print("    the clean-up:", done)
-    assert done["removed"] == ["0.9.9"] and is_gone("0.9.9"), done
+    assert "0.9.9" in done["removed"] and is_gone("0.9.9"), done
     # What Docker gave back is read from what it prints.
     assert isinstance(done["images_bytes"], int) and isinstance(done["build_cache_bytes"], int) and not done.get("errors"), done
     in_go_alone()
 
 
-def the_way_back():
-    """The way back: the commands in Python again, and an install by them"""
-    run("watadeploy", "runtime", "tools", "python", WATA_TOOLS="python")
-    assert run("watadeploy", "runtime").splitlines()[-1] == "tools: python"
-    python_asked()
-    deploy(BROKEN, "-e", "apply=none")
-    asked = python_asked()  # by systemd too, for the disk and for a configuration whose file was touched
-    assert [line for line in asked if line.startswith("-m src.release.cli") and "check-config" not in line] == [
-        f"-m src.release.cli {words}" for words in (f"check-image {BROKEN}", "bootstrap", "prune", "plan")], asked
-
-
 STORIES = (
-    a_server_from_nothing, its_containers_start, the_commands_go_over_to_go, a_service_changes_its_language,
-    the_next_release_waits_for_a_position, what_waited_goes_once_the_position_is_closed, it_is_undone_then_asked_for_by_the_console,
-    the_configuration_is_checked_at_each_change, the_disk_is_sampled, the_commands_that_run_in_a_container,
-    every_container_is_stopped_and_started_again, a_release_that_does_not_start_is_put_back, the_console_asks_for_a_cleanup, the_way_back,
+    a_server_from_nothing, its_containers_start, the_release_without_python, back_to_the_former_release_and_forward,
+    two_of_them_are_undone_and_applied_again, the_next_release_waits_for_a_position, what_waited_goes_once_the_position_is_closed,
+    it_is_undone_then_asked_for_by_the_console, the_configuration_is_checked_at_each_change, the_disk_is_sampled,
+    the_commands_that_run_in_a_container, every_container_is_stopped_and_started_again, a_release_that_does_not_start_is_put_back,
+    the_console_asks_for_a_cleanup,
 )
 
 
@@ -485,14 +501,15 @@ def take_this_machine(rehearsed: str, ansible: str) -> int:
     if sys.platform != "linux" or os.getuid() != 0 or os.environ.get("GITHUB_ACTIONS") != "true" or BASE.parent.exists():
         print("This takes the whole machine: run by root on one of GitHub's, where there is no /app", file=sys.stderr)
         return 2
-    for package in pathlib.Path(rehearsed).iterdir():
-        shutil.move(package, ROOT / package.name)
+    for made in pathlib.Path(rehearsed).iterdir():  # the three packages, and the former release with its playbook
+        shutil.move(made, ROOT / made.name)
     first = pathlib.Path("/usr/local/sbin")
     (first / "ansible-playbook").symlink_to(pathlib.Path(ansible).resolve(strict=True))
     (first / "python3").write_text(STAND_IN)
     (first / "python3").chmod(0o755)
-    (ROOT / "deploy/tools/ansible/inventory/inventory.ini").write_text(
-        "[wata_server]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n")
+    for checkout in (ROOT, ROOT / "former"):
+        (checkout / "deploy/tools/ansible/inventory/inventory.ini").write_text(
+            "[wata_server]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n")
     failed = []
     for story in STORIES:
         print(f"::group::{story.__doc__}", flush=True)
@@ -521,8 +538,8 @@ def take_this_machine(rehearsed: str, ansible: str) -> int:
 
 if __name__ == "__main__":
     match sys.argv[1:]:
-        case ["packages", built, folder]:
-            packages(built, folder)
+        case ["packages", built, former, folder]:
+            packages(built, former, folder)
         case ["take-this-machine", rehearsed, ansible]:
             sys.exit(take_this_machine(rehearsed, ansible))
         case _:
