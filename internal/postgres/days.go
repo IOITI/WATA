@@ -183,8 +183,8 @@ type DayPercents struct {
 
 // LastDays are the results of the last days, today first; a day without a closed position is at 0.
 //
-// One query for all of them, where the Python asks one for each figure of each day. Like it, it asks for no order within
-// a day: the best is that of the order in which the table gives them.
+// One query for all of them, where the Python asks one for each figure of each day; and in the order in which they closed,
+// where the Python asks for none: its best is that of the order in which the table gives them.
 func (db *DB) LastDays(ctx context.Context, days int) ([]DayPercents, error) {
 	type closed struct {
 		day          time.Time
@@ -195,11 +195,12 @@ func (db *DB) LastDays(ctx context.Context, days int) ([]DayPercents, error) {
 		err = row.Scan(&c.day, &c.result, &c.best)
 		return c, err
 	}, `
-            SELECT execution_time_close::date, position_total_performance_percent, position_max_performance_percent
+            SELECT execution_time_close::date AS day, position_total_performance_percent, position_max_performance_percent
             FROM turbo_data_position
             WHERE position_status = 'Closed'
               AND execution_time_close::date > $1::date
               AND execution_time_close::date <= $2::date
+            ORDER BY execution_time_close, position_id
             `, last.Add(-days).String(), last.String())
 	if err != nil {
 		return nil, err

@@ -202,8 +202,11 @@ func (b *beside) readDays() {
 		atBest.Set(day, one.AtBest)
 	}
 	b.same("the last days", b.gave(real, err), b.asked(positions+"get_percent_of_last_n_days", days))
-	b.same("the last days at their best", b.gave(best, err), b.asked(positions+"get_best_percent_of_last_n_days", days))
 	b.same("the last days, each sold at its best", b.gave(atBest, err), b.asked(positions+"get_theoretical_percent_of_last_n_days_on_max", days))
+	// Python has the best of a day in the order in which its table gives the trades: it is right once they are laid as they closed.
+	b.both("CREATE INDEX IF NOT EXISTS closed ON turbo_data_position (execution_time_close, position_id)")
+	b.both("CLUSTER turbo_data_position USING closed")
+	b.same("the last days at their best", b.gave(best, err), b.asked(positions+"get_best_percent_of_last_n_days", days))
 
 	from, to := pytime.DateOf(b.recently()), pytime.DateOf(b.recently())
 	closed, err := b.db.ClosedTrades(ctx, from, to)

@@ -270,6 +270,9 @@ Python runs as it did. So:
 **Console**
 
 - The body of a sign-in, which anyone may send, is read up to 16 kB (413 past it).
+- The best that a past day stood at (the reports' last seven days, the dashboard's) is that of its trades in the order in which
+  they closed. Python asks its table for no order, and takes the one in which the rows happen to lie: a day that never rose above
+  its start could be shown at +7 %.
 - **Signal rules that cannot be read hold the TA engine back** while the market is open, from a deploy as from a restart of the
   console: Python counts them as none live. So does a configuration written so oddly that its hours or its jobs cannot be read,
   which ended Python's deploy with a traceback and its page of restarts with a 500: the reason is said.
