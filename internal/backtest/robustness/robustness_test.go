@@ -159,6 +159,18 @@ func TestTheChanceBehindADeflatedRatioIsPythons(t *testing.T) {
 	})
 }
 
+// Bailey and López de Prado's own example: 2.5 a year over 1,250 days, 100 trials whose ratios vary by 0.5 a year, a skewness
+// of -3 and a kurtosis of 10.
+func TestTheDeflatedRatioOfThePaper(t *testing.T) {
+	probability, found := deflated(2.5/math.Sqrt(250), 1250, 100, 0.5/250, -3, 10)
+	if !found || math.Abs(probability-0.9004) > 1e-4 {
+		t.Errorf("%v, %v: the paper says 0.9004", probability, found)
+	}
+	if one, ten, many := expectedBest(1, 0.01), expectedBest(10, 0.01), expectedBest(100, 0.01); one != 0 || ten <= one || many <= ten {
+		t.Errorf("the best that 1, 10 and 100 trials without an edge show: %v, %v, %v", one, ten, many)
+	}
+}
+
 func TestTheDaysDrawnAgainArePythons(t *testing.T) {
 	type question struct {
 		Days     string `json:"days"`
