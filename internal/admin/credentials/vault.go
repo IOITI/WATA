@@ -130,9 +130,9 @@ func (v *Vault) missingKeys() string {
 		return err.Error()
 	case len(found) == 0:
 		return "No key here: credentials are sealed with the services' keys, which the install script makes on the server " +
-			"(python -m src.vault keygen)"
+			"(watactl vault keygen)"
 	case len(missing) > 0:
-		return "No key for " + strings.Join(missing, ", ") + ": the install script makes them (python -m src.vault keygen)"
+		return "No key for " + strings.Join(missing, ", ") + ": the install script makes them (watactl vault keygen)"
 	}
 	return ""
 }

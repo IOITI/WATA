@@ -18,17 +18,12 @@ import (
 	"github.com/IOITI/wata/internal/pytime"
 )
 
-// The command is wata-dukascopy, and says of itself what Python's did: the console keeps what it says, and shows the end
-// of it when a download fails.
-const program = "python -m src.price_history.dukascopy"
+// The console keeps what the command says of itself, and shows the end of it when a download fails.
+const program = "wata-dukascopy"
 
-const usage = `usage: python -m src.price_history.dukascopy [-h] --from FIRST_DAY
-                                             [--to LAST_DAY] [--root ROOT]
-                                             [--symbol SYMBOL] [--label LABEL]
-                                             [--workers WORKERS]
-                                             [--attempts ATTEMPTS]
-                                             [--low-priority]
-                                             [--report REPORT]
+const usage = `usage: wata-dukascopy [-h] --from FIRST_DAY [--to LAST_DAY] [--root ROOT]
+                      [--symbol SYMBOL] [--label LABEL] [--workers WORKERS]
+                      [--attempts ATTEMPTS] [--low-priority] [--report REPORT]
 `
 
 const help = usage + `

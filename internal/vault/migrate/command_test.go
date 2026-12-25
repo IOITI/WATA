@@ -32,7 +32,7 @@ func TestKeysAreMadeOnceAndNoneReplaced(t *testing.T) {
 		t.Error("a key was replaced")
 	}
 	for _, wrongly := range [][]string{nil, {"other"}, {"keygen", "--what"}} {
-		if code, out, wrong := ask(wrongly...); code != 2 || out != "" || !strings.HasPrefix(wrong, "usage: python -m src.vault ") {
+		if code, out, wrong := ask(wrongly...); code != 2 || out != "" || !strings.HasPrefix(wrong, "usage: watactl vault ") {
 			t.Errorf("%v: %d %q %q", wrongly, code, out, wrong)
 		}
 	}

@@ -14,7 +14,6 @@ package reference
 
 import (
 	"bufio"
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -65,21 +64,24 @@ const told = 8
 // differs from it, or nil. What WATA's own tests asked of the Python (<name>.recorded.jsonl, conformance/recording.py)
 // is asked too, where there is some. With WATA_REFERENCE naming a folder, the answers are read there, under the
 // package's own path: how a run makes many more of them than the repository keeps, for a change that is to change nothing.
-func Each[C any](t *testing.T, name string, check func(c C) error) {
+//
+// renamed are words of the Python's that the Go says otherwise since it goes on alone (a command's name), each followed by
+// the Go's: the answers are read with those.
+func Each[C any](t *testing.T, name string, check func(c C) error, renamed ...string) {
 	t.Helper()
-	path := answers(t, name)
-	asked, found := each(t, path, name, check)
+	path, words := answers(t, name), strings.NewReplacer(renamed...)
+	asked, found := each(t, path, name, check, words)
 	if !found {
 		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
 	}
 	if asked == 0 {
 		t.Fatalf("%s holds no answer: this test goes with the last of them", path)
 	}
-	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check)
+	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check, words)
 }
 
 // each asks what one file holds: how many questions, and whether the file is there.
-func each[C any](t *testing.T, path, name string, check func(c C) error) (asked int, found bool) {
+func each[C any](t *testing.T, path, name string, check func(c C) error, words *strings.Replacer) (asked int, found bool) {
 	t.Helper()
 	file, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -95,7 +97,7 @@ func each[C any](t *testing.T, path, name string, check func(c C) error) (asked 
 	lines.Buffer(nil, 1<<26)
 	for lines.Scan() {
 		var c C
-		decoder := json.NewDecoder(bytes.NewReader(lines.Bytes()))
+		decoder := json.NewDecoder(strings.NewReader(words.Replace(lines.Text())))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&c); err != nil {
 			t.Fatalf("%s, line %d: %v", path, asked+1, err)

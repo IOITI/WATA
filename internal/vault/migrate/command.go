@@ -30,8 +30,8 @@ const (
 
 var (
 	keygenParser = argparse.Parser{
-		Program: "python -m src.vault",
-		Usage:   "usage: python -m src.vault [-h] [--root ROOT] {keygen}\n",
+		Program: "watactl vault",
+		Usage:   "usage: watactl vault [-h] [--root ROOT] {keygen}\n",
 		Help: `
 positional arguments:
   {keygen}
@@ -43,8 +43,8 @@ options:
 		Argument: "command", Choices: []string{"keygen"},
 	}
 	migrateParser = argparse.Parser{
-		Program: "python -m src.vault migrate",
-		Usage:   "usage: python -m src.vault migrate [-h] [--dry-run] [--purge-old]\n",
+		Program: "watactl vault migrate",
+		Usage:   "usage: watactl vault migrate [-h] [--dry-run] [--purge-old]\n",
 		Help: `
 options:
   -h, --help   show this help message and exit

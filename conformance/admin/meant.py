@@ -20,6 +20,8 @@ WORDS: tuple[tuple[str, str], ...] = (
     ("internal/market/data/us_market_calendar.csv", "src/trade/data/us_market_calendar.csv"),
     ("Add the next ones to internal/market/data/macro_calendar.csv", "Update it (python -m lab calendar check)"),
     ("add the next ones to internal/market/data/macro_calendar.csv", "update it (python -m lab calendar check)"),
+    # The command that makes the services' keys: there is no Python where they are made.
+    ("watactl vault keygen", "python -m src.vault keygen"),
 )
 
 MEANT: dict[str, tuple[str, ...]] = {

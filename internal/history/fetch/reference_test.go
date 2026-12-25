@@ -124,6 +124,14 @@ type run struct {
 	Files   map[string]string `json:"files"`
 }
 
+// onOneLine is a text as it is, a usage on one line: where it is cut depends on the length of the command's name.
+func onOneLine(text string) string {
+	if strings.HasPrefix(text, "usage: ") {
+		return strings.Join(strings.Fields(text), " ")
+	}
+	return text
+}
+
 func TestTheCommandDoesWhatPythonsDoes(t *testing.T) {
 	reference.Each(t, "command", func(c struct {
 		Served []map[string]string `json:"served"`
@@ -151,9 +159,9 @@ func TestTheCommandDoesWhatPythonsDoes(t *testing.T) {
 			switch {
 			case code != want.Code:
 				return reference.Different(asked, fmt.Sprint(code, errs.String()), want.Code)
-			case got != want.Out:
+			case onOneLine(got) != onOneLine(want.Out):
 				return reference.Different(asked, got, want.Out)
-			case !want.Crashed && errs.String() != want.Err:
+			case !want.Crashed && onOneLine(errs.String()) != onOneLine(want.Err):
 				return reference.Different(asked, errs.String(), want.Err)
 			case !slices.Equal(s.asked, want.Asked):
 				return reference.Different(asked, s.asked, want.Asked)
@@ -183,7 +191,7 @@ func TestTheCommandDoesWhatPythonsDoes(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, "python -m src.price_history.dukascopy", program)
 }
 
 // filesUnder says what is left in a folder: each hour's size and each day's rows.

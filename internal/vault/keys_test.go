@@ -214,7 +214,7 @@ func TestACredentialIsNotSealedWithoutItsReadersKeys(t *testing.T) {
 	}
 	keys, value := Keys{Folder: root}, pyjson.Obj("app_key", "a key", "app_secret", "a secret")
 	if _, err := SealRow(SaxoLiveApp, value, "console", keys); err == nil || err.Error() != "No public key for position_monitor, "+
-		"watchlist_manager, price_recorder: the keys are made by the install script (python -m src.vault keygen)" {
+		"watchlist_manager, price_recorder: the keys are made by the install script (watactl vault keygen)" {
 		t.Errorf("sealed for one of its readers: %v", err)
 	}
 	if _, err := MakeKeys(root, Roles); err != nil {

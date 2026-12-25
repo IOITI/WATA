@@ -61,7 +61,7 @@ func TestWhatIsNotAskedAsItShouldBeIsNotDone(t *testing.T) {
 		"prices buy":                      {2, "usage: watactl check-config"},
 		"prices export":                   {2, "usage: wataprices [-h] --from FIRST_DAY"},
 		"prices export --from 2026-10-12": {10, "WATA_CONFIG_PATH not set\n"},
-		"prices probe":                    {2, "usage: python -m src.price_recorder.probe [-h]"},
+		"prices probe":                    {2, "usage: wataprices probe [-h]"},
 		"prices probe --uic 4910":         {10, "WATA_CONFIG_PATH not set\n"},
 		"prices tradable --minutes 31":    {2, "usage: wataprices tradable [-h]"},
 		"prices tradable":                 {10, "WATA_CONFIG_PATH not set\n"},

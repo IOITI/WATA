@@ -20,10 +20,8 @@ import (
 )
 
 const (
-	probeUsage = `usage: python -m src.price_recorder.probe [-h]
-                                          (--uic UIC | --keywords KEYWORDS)
-                                          [--asset-types ASSET_TYPES]
-                                          [--label LABEL]
+	probeUsage = `usage: wataprices probe [-h] (--uic UIC | --keywords KEYWORDS)
+                        [--asset-types ASSET_TYPES] [--label LABEL]
 `
 	probeHelp = `
 Check whether Saxo prices an instrument for this account.
@@ -55,7 +53,7 @@ type sought struct {
 
 func (s *sought) form() form {
 	return form{
-		program: "python -m src.price_recorder.probe", usage: probeUsage, help: probeHelp, oneOf: []string{"--uic", "--keywords"},
+		program: "wataprices probe", usage: probeUsage, help: probeHelp, oneOf: []string{"--uic", "--keywords"},
 		options: []option{
 			aWhole("--uic", func(uic int) { s.uic = &uic }), aText("--keywords", &s.keywords), aText("--asset-types", &s.assetTypes),
 			aText("--label", &s.label),

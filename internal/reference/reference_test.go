@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -26,8 +27,15 @@ func TestAnswersThatAChangeContradictsAreForgottenOnlyWhenAsked(t *testing.T) {
 	}
 	t.Setenv("WATA_FORGET", "1")
 	Each(t, "sums", twice)
-	if left, err := os.ReadFile(path); err != nil || string(left) != `{"a": 1, "sum": 2}`+"\n"+`{"a": 3, "sum": 6}`+"\n" {
-		t.Errorf("what is left is %q, %v", left, err)
+	const left = `{"a": 1, "sum": 2}` + "\n" + `{"a": 3, "sum": 6}` + "\n"
+	if kept, err := os.ReadFile(path); err != nil || string(kept) != left {
+		t.Errorf("what is left is %q, %v", kept, err)
+	}
+	// Read with other words, they are kept with their own.
+	var read []int
+	Each(t, "sums", func(c sum) error { read = append(read, c.Sum); return twice(sum{c.A, 2 * c.A}) }, `"sum": 6`, `"sum": 7`)
+	if kept, err := os.ReadFile(path); err != nil || string(kept) != left || !slices.Equal(read, []int{2, 7}) {
+		t.Errorf("read as %v, what is left is %q, %v", read, kept, err)
 	}
 	// What a run made of its own is nobody's to change.
 	folder := t.TempDir()

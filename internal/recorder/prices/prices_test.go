@@ -95,7 +95,7 @@ func TestALineIsReadAsArgparseReadsIt(t *testing.T) {
 			got = jsonOf(read())
 		}
 		return same(c.Command+" "+strings.Join(c.Line, " "), got, want)
-	})
+	}, "python -m src.price_recorder.probe", "wataprices probe")
 }
 
 func TestTheDaysAreThoseOfTheTradingTimezone(t *testing.T) {

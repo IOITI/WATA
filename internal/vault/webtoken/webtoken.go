@@ -29,8 +29,8 @@ const (
 )
 
 var parser = argparse.Parser{
-	Program: "python -m src.web_server.cli",
-	Usage:   "usage: python -m src.web_server.cli [-h] [--display] [--new]\n",
+	Program: "watactl web-token",
+	Usage:   "usage: watactl web-token [-h] [--display] [--new]\n",
 	Help: `
 WebServer Token CLI
 
