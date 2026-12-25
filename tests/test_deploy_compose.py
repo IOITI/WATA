@@ -1177,7 +1177,8 @@ def test_the_shadows_can_touch_nothing_of_the_live_services(compose):
 
 
 # The server's commands in either language: the wrappers of the install script, taken out of it and run by bash in a
-# folder made up as the server's, with a docker, a python3 and Go programs that only write down how they were called.
+# folder made up as the server's, with a docker, a python3 and Go programs that only write down how they were called. And
+# the install itself, up to where it changes anything.
 
 INSTALLED = ("watadeploy", "watadisk", "watatool", "watasaxoauth", "watawebtoken", "wataadminpasswd", "wataadmintotp",
              "watamcptoken", "watavault", "wataprices")
@@ -1201,7 +1202,8 @@ def commands(tmp_path):
     def moved(text):
         return text.replace("/usr/local/lib/wata/tools.sh", str(library)).replace('"/app/wata"', f'"{base}"')
 
-    put(library, _written(script, "/usr/local/lib/wata/tools.sh"))
+    shared = open("deploy/commands.sh").read()
+    put(library, shared)
     for name in INSTALLED:
         put(commands / name, moved(_written(script, f"/usr/local/bin/{name}")))
 
@@ -1212,8 +1214,14 @@ def commands(tmp_path):
     stand_in(commands / "python3", "python3")
     for name in ("watadeploy", "watadisk"):
         stand_in(base / "0.61.0" / "bin" / name, f"go-{name}")
-    (base / "0.61.0" / "deploy").mkdir(parents=True)
+    put(base / "0.61.0" / "deploy" / "commands.sh", shared)
+    # An install: what it does before it changes anything, then two of the deploy's commands as it calls them.
+    first, then = script.split("# Create necessary directories\n")
+    asked = re.findall(r"^(?:if ! )?((?:deploy check-image|watadeploy prune)[^;|]*)", then, re.MULTILINE)
+    put(base / "0.61.0" / "deploy" / "install_package.sh", moved(first) + "\n".join(asked) + "\n")
+    (base / "0.61.0" / "VERSION").write_text("0.61.0")
     (base / "VERSION").write_text("0.61.0")
+    (base / ".env").write_text("POSTGRES_PASSWORD=one\nRABBITMQ_PASSWORD=two\n")
     (base / "release").mkdir()
 
     class Server:
@@ -1221,6 +1229,9 @@ def commands(tmp_path):
 
         def pins(self, text):
             (base / "release" / "images.env").write_text(text)
+
+        def install(self, **variables):
+            return self.run(base / "0.61.0" / "deploy" / "install_package.sh", **variables)
 
         def run(self, *words, **variables):
             """What was called, as one line each, the code the command ended with and what it said."""
@@ -1322,12 +1333,31 @@ def test_a_go_program_that_cannot_be_started_is_said_and_never_replaced_by_the_p
         ["python3 -m src.release.cli runtime tools python"], 0)
 
 
-def test_an_install_runs_the_python_whatever_the_servers_commands_are_in():
-    script = open("deploy/install_package.sh").read()
-    # watadeploy's wrapper reads the pin: the one call the install makes of it says which.
-    calls = [line.strip() for line in script.splitlines() if re.match(r"^(WATA_TOOLS=\w+ )?wata(deploy|disk) ", line.strip())]
-    assert [line.split(" ||")[0] for line in calls] == ["WATA_TOOLS=python watadeploy prune"]
+def test_an_install_runs_in_the_language_of_the_servers_commands(commands):
+    in_python = ["python3 -c import sys; sys.exit(sys.version_info < (3, 10))",
+                 "python3 -m src.release.cli check-image 0.61.0", "python3 -m src.release.cli prune"]
+    # Its programs are seen to run first: it is refused before it changes anything when they do not.
+    in_go = ["go-watadeploy --help", "go-watadisk --help", "go-watadeploy check-image 0.61.0", "go-watadeploy prune"]
+    assert commands.install()[:2] == (in_python, 0)
+    assert commands.install(WATA_TOOLS="go")[:2] == (in_go, 0)
+    commands.pins("WATA_RUNTIME_TOOLS=go\n")
+    assert commands.install()[:2] == commands.install(WATA_TOOLS="")[:2] == (in_go, 0)
+    assert commands.install(WATA_TOOLS="python")[:2] == (in_python, 0)
+
+
+@pytest.mark.parametrize("program", ["watadeploy", "watadisk"])
+def test_an_install_in_go_is_refused_before_it_changes_anything_when_its_programs_do_not_run(commands, program):
+    (commands.folder / "0.61.0" / "bin" / program).write_bytes(b"\x7fELF\x00\x00of another machine\x00")
+    called, code, said = commands.install(WATA_TOOLS="go")
+    assert code == 1 and called == ["go-watadeploy --help"][:program == "watadisk"]
+    assert f"bin/{program} does not run here" in said and "nothing was changed" in said and "WATA_TOOLS=python" in said
+
+
+def test_the_playbook_leaves_the_language_to_the_server_unless_it_is_told_one():
     with open("deploy/tools/ansible/playbooks/deploy_app.yml") as playbook:
-        tasks = yaml.safe_load(playbook)[0]["tasks"]
-    wrapped = [task for task in tasks if "/usr/local/bin/wata" in str(task.get("command", ""))]
-    assert len(wrapped) == 3 and all(task["environment"] == {"WATA_TOOLS": "python"} for task in wrapped)
+        play = yaml.safe_load(playbook)[0]
+    # For the install and for every watadeploy after it: empty, the pin of the server's commands says.
+    assert play["environment"] == {"WATA_TOOLS": "{{ tools }}"} and play["vars"]["tools"] == ""
+    assert not any("environment" in task for task in play["tasks"])
+    assert "cp ./deploy/commands.sh _tmp_package/wata/$VERSION/deploy/" in open("package.sh").read()
+    assert 'cp "$VERSION_DIR/deploy/commands.sh" /usr/local/lib/wata/tools.sh' in open("deploy/install_package.sh").read()

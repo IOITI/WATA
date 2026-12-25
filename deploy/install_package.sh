@@ -16,8 +16,20 @@ if [ "$VERSION_DIR" != "$APP_BASE_DIR/$VERSION" ]; then
     echo "Error: the release $VERSION is installed from $APP_BASE_DIR/$VERSION, not from $VERSION_DIR" >&2
     exit 1
 fi
-# watadeploy runs on the server's own python3, with nothing WATA installs.
-if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+# An install is run in the language of the server's commands (watadeploy runtime tools), from the release being installed:
+# in Go by its own programs, in Python on the server's own python3 with nothing WATA installs. WATA_TOOLS=python|go before
+# it says it for this one (-e tools=python|go for the playbook).
+APP_BASE="$APP_BASE_DIR"
+. "$VERSION_DIR/deploy/commands.sh"
+if wata_in_go; then
+    for program in watadeploy watadisk; do
+        if ! "$VERSION_DIR/bin/$program" --help > /dev/null; then
+            echo "Error: $VERSION_DIR/bin/$program does not run here, and the server's commands are in Go: nothing was changed." >&2
+            echo "  The same install in Python: WATA_TOOLS=python before it, or -e tools=python for the playbook" >&2
+            exit 1
+        fi
+    done
+elif ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
     echo "Error: watadeploy needs python3 3.10 or newer on the server" >&2
     exit 1
 fi
@@ -52,7 +64,11 @@ required_password RABBITMQ_PASSWORD 23ab44d7c0b1e1c8d827094ad0080ca7a47c6d2570c5
 
 # The deploy's commands, from the release being installed (by its folder: it is not the newest yet).
 deploy() {
-    (cd "$VERSION_DIR" && PYTHONPATH="$VERSION_DIR" python3 -m src.release.cli "$@")
+    if wata_in_go; then
+        "$VERSION_DIR/bin/watadeploy" "$@"
+    else
+        (cd "$VERSION_DIR" && PYTHONPATH="$VERSION_DIR" python3 -m src.release.cli "$@")
+    fi
 }
 
 # Create necessary directories
@@ -189,61 +205,9 @@ deploy bootstrap > /dev/null
 # Create command wrappers
 echo "Creating command wrappers..."
 
-# Which language the commands below run in, one function for all of them (docs/go-port/README.md). Written
-# before the wrappers that source it.
+# What the commands below share, the language they run in first (deploy/commands.sh). There before those that source it.
 mkdir -p /usr/local/lib/wata
-cat << 'EOF' > /usr/local/lib/wata/tools.sh
-# Sourced by WATA's commands (/usr/local/bin/wata*), with APP_BASE set. They run in Python unless the pin
-# WATA_RUNTIME_TOOLS of release/images.env says go (watadeploy runtime tools python|go); it is read at each call.
-# WATA_TOOLS=python|go before a command says it for that one command. The way back never depends on the Go:
-#     WATA_TOOLS=python watadeploy runtime tools python
-
-# Whether this command runs in Go: Python for anything but "go".
-wata_in_go() {
-    local said="${WATA_TOOLS:-}"
-    if [ -z "$said" ]; then
-        # The last line that names it counts, as watadeploy reads the file.
-        said="$(sed -n 's/^[[:space:]]*WATA_RUNTIME_TOOLS[[:space:]]*=[[:space:]]*//p' "$APP_BASE/release/images.env" 2>/dev/null \
-            | tail -n 1 | sed 's/[[:space:]]*$//')" || said=""
-    fi
-    [ "$said" = "go" ]
-}
-
-# wata_host <program> <words...>: the newest release's Go program, on the server itself. One that cannot be
-# started is said, never replaced by the Python's in silence.
-wata_host() {
-    local program="$VERSION_DIR/bin/$1" status=0
-    shift
-    # Not by exec: a bash whose exec fails on a file of another machine ends there, and nothing would be said.
-    if [ -f "$program" ] && [ -x "$program" ]; then
-        "$program" "$@" || status=$?
-    else
-        status=127
-    fi
-    # 126 and 127 are the shell's own: not there, or not a program that starts.
-    if [ "$status" -eq 126 ] || [ "$status" -eq 127 ]; then
-        echo "Error: $program is not there or could not be started, and the server's commands are in Go." >&2
-        echo "Back to Python: WATA_TOOLS=python watadeploy runtime tools python (or WATA_TOOLS=python before one command)" >&2
-    fi
-    exit "$status"
-}
-
-# wata_ctl <container> <words of watactl...>: the image's watactl, in a container of its own as the Python's commands.
-wata_ctl() {
-    local service="$1" status=0
-    shift
-    watatool "$service" /app/bin/watactl "$@" || status=$?
-    wata_ran_in_go "$status"
-}
-
-# Ends with what a command run in Go in a container ended with, saying the way back when it is not 0.
-wata_ran_in_go() {
-    if [ "$1" -ne 0 ]; then
-        echo "${0##*/} ran in Go (/app/bin/watactl) and ended with $1. The same in Python: WATA_TOOLS=python ${0##*/}" >&2
-    fi
-    exit "$1"
-}
-EOF
+cp "$VERSION_DIR/deploy/commands.sh" /usr/local/lib/wata/tools.sh
 chmod 644 /usr/local/lib/wata/tools.sh
 
 # The deploy itself (src/release/cli.py), from the newest release, on the server's own python3.
@@ -722,9 +686,8 @@ systemctl enable --now watadeploy-requests.path watadeploy-config.path watadisk.
 # A first sample now, so that the admin has one before the hour.
 systemctl start --no-block watadisk.service || echo "WARNING: the disk's first sample could not be started." >&2
 
-# Older releases' folders and images, keeping the newest three and every one a container still names. In Python,
-# as all an install runs: it must not depend on what it installs.
-WATA_TOOLS=python watadeploy prune || echo "WARNING: the older releases could not all be removed (watadeploy prune)." >&2
+# Older releases' folders and images, keeping the newest three and every one a container still names.
+watadeploy prune || echo "WARNING: the older releases could not all be removed (watadeploy prune)." >&2
 
 
 echo ""
