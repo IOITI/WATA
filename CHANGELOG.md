@@ -13,6 +13,7 @@ Everything runs in Go: the services since the night of 24 December 2026, the ser
 - **The way back is a release.** `watadeploy rollback` puts a container back on the image of before, in Go as it ran there; an older package installed again brings that release back whole. The pins keep the lines that say so to a release of two languages.
 - **The last release that holds Python stays on the server** however many come after it, until you say that it may go. The Disk page says why it is kept.
 - **A container that still ran Python would stop the install**, before anything changes: this release has nothing to start it with.
+- **What WATA says names what is there.** The commands' own usages, the messages that name a command (`watactl vault keygen` where the services' keys are missing, `wataprices probe` for an instrument that Saxo does not price), and two settings of the Configuration page, which named files of the Python.
 - **A whole server goes there and back on GitHub's machine**: made from nothing on the last release with Python, moved to this one container by container, back by the former's own package, forward again, two containers undone and applied again; then the next release, as before (`conformance/whole_deploy.py`).
 - `AGENTS.md`, `README.md`, `docs/go-port/README.md` and `conformance/README.md` say what runs from now on.
 
