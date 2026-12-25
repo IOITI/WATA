@@ -57,6 +57,9 @@ func (f Floats) Values() []float64 {
 	return values
 }
 
+// Renamed is what the Python said and the Go says otherwise: a command's name.
+type Renamed struct{ Was, Is string }
+
 // told is how many of the answers that differ are written out; the others are counted.
 const told = 8
 
@@ -65,23 +68,22 @@ const told = 8
 // is asked too, where there is some. With WATA_REFERENCE naming a folder, the answers are read there, under the
 // package's own path: how a run makes many more of them than the repository keeps, for a change that is to change nothing.
 //
-// renamed are words of the Python's that the Go says otherwise since it goes on alone (a command's name), each followed by
-// the Go's: the answers are read with those.
-func Each[C any](t *testing.T, name string, check func(c C) error, renamed ...string) {
+// The answers are read with the words that the Go says since it goes on alone.
+func Each[C any](t *testing.T, name string, check func(c C) error, renamed ...Renamed) {
 	t.Helper()
-	path, words := answers(t, name), strings.NewReplacer(renamed...)
-	asked, found := each(t, path, name, check, words)
+	path := answers(t, name)
+	asked, found := each(t, path, name, check, renamed)
 	if !found {
 		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
 	}
 	if asked == 0 {
 		t.Fatalf("%s holds no answer: this test goes with the last of them", path)
 	}
-	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check, words)
+	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check, renamed)
 }
 
 // each asks what one file holds: how many questions, and whether the file is there.
-func each[C any](t *testing.T, path, name string, check func(c C) error, words *strings.Replacer) (asked int, found bool) {
+func each[C any](t *testing.T, path, name string, check func(c C) error, renamed []Renamed) (asked int, found bool) {
 	t.Helper()
 	file, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -96,8 +98,12 @@ func each[C any](t *testing.T, path, name string, check func(c C) error, words *
 	lines := bufio.NewScanner(file)
 	lines.Buffer(nil, 1<<26)
 	for lines.Scan() {
+		line := lines.Text()
+		for _, words := range renamed {
+			line = strings.ReplaceAll(line, words.Was, words.Is)
+		}
 		var c C
-		decoder := json.NewDecoder(strings.NewReader(words.Replace(lines.Text())))
+		decoder := json.NewDecoder(strings.NewReader(line))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&c); err != nil {
 			t.Fatalf("%s, line %d: %v", path, asked+1, err)

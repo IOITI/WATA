@@ -223,7 +223,7 @@ func TestUnderlyingsAsPython(t *testing.T) {
 		got, err := underlyingsOf(t.Context(), saxoSays, saxo.Account{Key: "AbC|dE=="}, objectOf(t, c.Indices), extras, log)
 		return same(fmt.Sprint(c.Indices, c.Extras),
 			fmt.Sprint(written(got), err, saxoSays.asked, *lines), fmt.Sprint(written(instrumentsOf(c.Found)), error(nil), c.Asked, c.Said))
-	}, "python -m src.price_recorder.probe", "wataprices probe")
+	}, reference.Renamed{Was: "python -m src.price_recorder.probe", Is: "wataprices probe"})
 }
 
 func TestSetsAsPython(t *testing.T) {

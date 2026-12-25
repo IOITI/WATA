@@ -33,7 +33,7 @@ func TestAnswersThatAChangeContradictsAreForgottenOnlyWhenAsked(t *testing.T) {
 	}
 	// Read with other words, they are kept with their own.
 	var read []int
-	Each(t, "sums", func(c sum) error { read = append(read, c.Sum); return twice(sum{c.A, 2 * c.A}) }, `"sum": 6`, `"sum": 7`)
+	Each(t, "sums", func(c sum) error { read = append(read, c.Sum); return twice(sum{c.A, 2 * c.A}) }, Renamed{`"sum": 6`, `"sum": 7`})
 	if kept, err := os.ReadFile(path); err != nil || string(kept) != left || !slices.Equal(read, []int{2, 7}) {
 		t.Errorf("read as %v, what is left is %q, %v", read, kept, err)
 	}

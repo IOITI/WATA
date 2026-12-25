@@ -191,7 +191,7 @@ func TestTheCommandDoesWhatPythonsDoes(t *testing.T) {
 			}
 		}
 		return nil
-	}, "python -m src.price_history.dukascopy", program)
+	}, reference.Renamed{Was: "python -m src.price_history.dukascopy", Is: program})
 }
 
 // filesUnder says what is left in a folder: each hour's size and each day's rows.
