@@ -29,7 +29,7 @@ jobs:
         pip install --only-binary=:all: -r requirements.txt
 
     - name: The files of a deploy agree
-      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_release_manifest.py tests/test_go_port.py
+      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_go_port.py
 
   # The image, built as the server builds it, and what a deploy rests on, on a real Docker. A whole server is deployed by
   # deploy.yml, when something of a deploy changes.
@@ -367,7 +367,6 @@ jobs:
         - conformance/services/test_[q-z]*.py --runtime go
         - conformance/admin
         - conformance/programs conformance/test_agent_core.py
-        - conformance/shadow --runtime python
 
     services:
       postgres:

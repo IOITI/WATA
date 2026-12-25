@@ -93,17 +93,6 @@ type untaken struct {
 }
 
 func newService(c *config.Config, log *slog.Logger) (*service, error) {
-	s, err := planned(c, log)
-	if err != nil {
-		return nil, err
-	}
-	s.post = toWebServer(c)
-	s.put = toQueue(rabbit.FromConfig(c, log))
-	return s, nil
-}
-
-// planned is the service with its hours, and no way yet to send anything.
-func planned(c *config.Config, log *slog.Logger) (*service, error) {
 	name := c.Text("trade.config.general.timezone", "Europe/Paris")
 	lines, wrong := rules.Lines(name, c.Rule("risk_management"))
 	for _, line := range lines {
@@ -141,6 +130,8 @@ func planned(c *config.Config, log *slog.Logger) (*service, error) {
 		}
 		s.releases = &releases
 	}
+	s.post = toWebServer(c)
+	s.put = toQueue(rabbit.FromConfig(c, log))
 	return s, nil
 }
 

@@ -49,11 +49,11 @@ type Services struct {
 }
 
 // New reads where they are.
-func New(c *config.Config, token func(ctx context.Context) (string, error), log *slog.Logger, options ...ask.Option) *Services {
+func New(c *config.Config, token func(ctx context.Context) (string, error), log *slog.Logger) *Services {
 	server := rabbit.FromConfig(c, log)
 	host, _, _ := strings.Cut(server.Host, ":")
 	s := &Services{
-		client: ask.New(patience, keep, options...), log: log, token: token,
+		client: ask.New(patience, keep), log: log, token: token,
 		webServer:    strings.TrimRight(c.Text("trade.config.signal_polling.service_url", "http://web_server1:80"), "/"),
 		watchlist:    strings.TrimRight(c.Text("trade.config.watchlist_manager.service_url", "http://watchlist_manager1:8081"), "/"),
 		WatchlistOn:  c.On("trade.config.watchlist_manager.enabled", true), // on unless false, as the trader reads it

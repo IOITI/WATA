@@ -28,13 +28,9 @@ func (c *console) data() {
 		Publish: c.hub.Publish,
 		Log:     c.as("downloads"),
 		Config:  c.written,
-
-		LooksOnly: c.looking,
 	}
 	// The switch and the days settled, kept there by the former backtester.
-	if !c.looking {
-		fetching.Adopt(filepath.Join(c.Backtests, "_fetch"))
-	}
+	fetching.Adopt(filepath.Join(c.Backtests, "_fetch"))
 	c.atEnd(fetching.Close)
 
 	broker := rabbit.FromConfig(c.config, slog.New(slog.DiscardHandler))

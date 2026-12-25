@@ -1,5 +1,5 @@
-// What the pages say of the release each container runs and of applying the newest one (src/admin/release.py,
-// src/release/): pure, so that what can be said wrong is tested.
+// What the pages say of the release each container runs and of applying the newest one (internal/admin/releases,
+// internal/release): pure, so that what can be said wrong is tested.
 
 import type { BadgeTone } from 'ioiti-ui'
 
@@ -14,7 +14,7 @@ import type {
 } from '@/lib/types'
 
 // What records what cannot be fetched again, and what trades or decides when to: a deploy holds them back while
-// the market is open (RECORDERS and TRADING_PATH of src/release/guards.py), so their confirmation asks for a slide.
+// the market is open (internal/deploy), so their confirmation asks for a slide.
 export const RECORDING_ROLES = new Set(['price_recorder', 'capital_feed'])
 const CAREFUL_ROLES = new Set(['trader', 'position_monitor', 'watchlist_manager', 'web_server', 'scheduler', ...RECORDING_ROLES])
 // The files of a reason named before "and N more".
@@ -68,7 +68,6 @@ export function isCareful(entry: Pick<ReleaseContainer, 'role'>): boolean {
 export function reasonsSaid(entry: ReleaseContainer): string {
   const reasons = entry.reasons ?? {}
   const parts: string[] = []
-  if (reasons.language) parts.push(reasons.language)
   if (reasons.code) {
     const shown = reasons.code.slice(0, SHOWN_FILES).join(', ')
     const more = reasons.code.length > SHOWN_FILES ? ` and ${reasons.code.length - SHOWN_FILES} more` : ''
@@ -95,7 +94,7 @@ export function changedFiles(entry: ReleaseContainer): string | null {
 export function versionSaid(entry: ReleaseContainer | undefined, newest: string | undefined): string {
   if (!entry) return '—'
   if (entry.kind === 'absent') return 'Not created'
-  const version = `${entry.version ?? 'unknown'}${entry.runtime === 'go' ? ' in Go' : entry.runtime === 'both' ? ' in both languages' : ''}`
+  const version = entry.version ?? 'unknown'
   if (entry.kind === 'change') return `${version} · waits for ${newest}`
   if (entry.kind === 'optional') return `${version} · ${newest} optional`
   if (newest && entry.version !== newest && entry.kind === 'unchanged') return `${version} · same code as ${newest}`
@@ -138,14 +137,9 @@ export function refusingImages(state: ReleaseState): ReleaseConfigImage[] {
   return (state.status.config?.images ?? []).filter((image) => image.accepted === false)
 }
 
-const LANGUAGE = { python: 'Python', go: 'Go', both: 'both languages' }
-
-/**
- * Whether anything was moved: a container not seen at work stays where it was put, but for a change of language, which
- * is then undone.
- */
+/** Whether anything was moved: a container not seen at work stays where it was put. */
 function movedAny(apply: ReleaseApply): boolean {
-  return apply.steps.some((step) => step.state === 'ready' || (step.state === 'not_ready' && apply.kind !== 'runtime'))
+  return apply.steps.some((step) => step.state === 'ready' || step.state === 'not_ready')
 }
 
 /** What watadeploy is doing, or has done: an apply's title. What was held back whole is not said done. */
@@ -158,22 +152,15 @@ export function applySaid(apply: ReleaseApply, running: boolean): string {
     case 'full':
       if (running) return `Restarting everything ${apply.version}`
       return moved ? 'Full restart done' : 'Nothing restarted'
-    // A service run in the other language: no release is applied.
-    case 'runtime':
-      if (running) return 'Changing the language of a service'
-      return moved ? 'Language changed' : 'Language not changed'
     default:
       if (running) return `Applying ${apply.version}`
       return moved ? 'Apply done' : 'Nothing applied'
   }
 }
 
-/** What a step moves its container from and to: an image, or a language. */
+/** What a step moves its container from and to. */
 export function stepMove(step: ReleaseStep): string {
-  const images = `${step.before ?? '—'} → ${step.after}`
-  if (!step.runtime_before || !step.runtime_after) return images
-  const languages = `${LANGUAGE[step.runtime_before]} → ${LANGUAGE[step.runtime_after]}`
-  return step.before === step.after ? `${languages}, on ${step.after}` : `${languages}, ${images}`
+  return `${step.before ?? '—'} → ${step.after}`
 }
 
 /** What an apply came to, in a sentence. */
@@ -181,8 +168,7 @@ export function applyOutcome(apply: ReleaseApply): string {
   const of = (...states: ReleaseStepState[]) => apply.steps.filter((step) => states.includes(step.state))
   const parts: string[] = []
   const ready = of('ready').map((step) => step.container)
-  const language = apply.steps.find((step) => step.runtime_after)?.runtime_after
-  if (ready.length) parts.push(`${listed(ready)}: at work ${language ? `in ${LANGUAGE[language]}` : `on ${apply.version}`}`)
+  if (ready.length) parts.push(`${listed(ready)}: at work on ${apply.version}`)
   for (const step of of('failed', 'rolled_back', 'not_ready', 'held')) parts.push(`${step.container}: ${step.detail ?? RELEASE_STEP_LABEL[step.state]}`)
   const skipped = of('skipped').map((step) => step.container)
   if (skipped.length) parts.push(`not applied: ${listed(skipped)}`)

@@ -1734,8 +1734,6 @@ export interface ReleaseReasons {
   compose?: string[]
   image?: string
   unknown?: string
-  /** It runs another language than its pin says: a switch (watadeploy runtime) was cut short. */
-  language?: string
   /** Python, Node or the system's packages alone: optional. */
   platform?: string
 }
@@ -1756,8 +1754,6 @@ export interface ReleaseContainer {
   group: number | null
   held_with: string[]
   image: string | null
-  /** The language its service runs in (watadeploy runtime); absent before v1.0.0. */
-  runtime?: 'python' | 'go' | 'both'
   said: string
 }
 
@@ -1780,14 +1776,11 @@ export interface ReleaseStep {
   state: ReleaseStepState
   detail: string | null
   started_at: string | null
-  /** Its service moved from one language to the other. */
-  runtime_before?: 'python' | 'go' | 'both'
-  runtime_after?: 'python' | 'go' | 'both'
 }
 
 export interface ReleaseApply {
   id: string
-  kind: 'apply' | 'rollback' | 'full' | 'runtime'
+  kind: 'apply' | 'rollback' | 'full'
   by: string
   force: boolean
   version: string

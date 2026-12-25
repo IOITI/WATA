@@ -158,10 +158,7 @@ class Releases(fake_api.FakeRelease):
         fake_api.Release.__init__(self, os.path.join(lib, "release", "status.json"), os.path.join(lib, "admin", "deploy", "requests"),
                                   os.path.join(lib, "admin", "deploy", "announced.json"))
         self._lock = fake_api.threading.Lock()
-        status = self.made_up()
-        for one in status["containers"]:
-            one["runtime"] = "go"
-        self._write(status)
+        self._write(self.made_up())
 
     async def go_on(self) -> None:
         done = set()

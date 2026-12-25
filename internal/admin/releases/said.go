@@ -17,7 +17,6 @@ var (
 		"ready": "at work", "not_ready": "not seen at work", "failed": "did not stay up", "rolled_back": "put back",
 		"held": "held back", "skipped": "not applied", "waiting": "waiting",
 	}
-	languages = map[string]string{"python": "Python", "go": "Go", "both": "Python and Go"}
 )
 
 // asker is who had something done.
@@ -28,7 +27,7 @@ func asker(record *pyjson.Object) string {
 	return "watadeploy"
 }
 
-// outcome is the message for an apply, a rollback, a full restart or a change of language that ended.
+// outcome is the message for an apply, a rollback or a full restart that ended.
 func outcome(record *pyjson.Object) string {
 	steps := record.Objects("steps")
 	reached := func(states ...string) bool {
@@ -39,8 +38,6 @@ func outcome(record *pyjson.Object) string {
 	version, kind := pytext.Str(record.Get("version")), cmp.Or(done[record.Text("kind")], "applied")
 	var head string
 	switch {
-	case record.Get("kind") == "runtime" && len(steps) > 0:
-		head = moved(steps[0], atWork && !wrong)
 	case wrong:
 		head = "⚠️ WATA: " + version + " " + kind + " only in part"
 	case atWork || len(steps) == 0:
@@ -61,22 +58,6 @@ func outcome(record *pyjson.Object) string {
 		lines = append(lines, pytext.Str(wrong))
 	}
 	return strings.Join(lines, "\n")
-}
-
-// moved says that a container runs in the other language, or the console's backtests in another, or that it does not: a
-// change of language is of one alone.
-func moved(step *pyjson.Object, is bool) string {
-	what, name := "runtime", pytext.Str(step.Get("container"))
-	if pyjson.Truthy(step.Get("backtests_after")) {
-		what, name = "backtests", "the backtests"
-	}
-	from, to := cmp.Or(languages[step.Text(what+"_before")], "?"), cmp.Or(languages[step.Text(what+"_after")], "?")
-	image := step.Text("after")
-	on := " from " + from + " to " + to + ", on " + image[strings.LastIndex(image, ":")+1:]
-	if is {
-		return "🚀 WATA: " + name + " moved" + on
-	}
-	return "⚠️ WATA: " + name + " not moved" + on
 }
 
 // cleanup is the message for a cleanup that ended.

@@ -83,7 +83,7 @@ func (w *Watch) now() time.Time {
 
 func (w *Watch) prepare() {
 	w.once.Do(func() {
-		w.models = Models{Folder: filepath.Join(w.folder(), "models"), Runs: w.Runs, LooksOnly: w.Runs.LooksOnly}
+		w.models = Models{Folder: filepath.Join(w.folder(), "models"), Runs: w.Runs}
 		w.paper = map[string]paperRun{}
 	})
 }

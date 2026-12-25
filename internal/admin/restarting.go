@@ -13,7 +13,7 @@ import (
 
 // restarting puts together the services' pages: what each does and runs without, and their restarts by the control service.
 func (c *console) restarting() {
-	control := restarts.NewControl(c.asking()...)
+	control := restarts.NewControl()
 	c.atEnd(control.Close)
 	beats := health.Database{DB: c.reader}.Beats
 	c.guards = &restarts.Guards{

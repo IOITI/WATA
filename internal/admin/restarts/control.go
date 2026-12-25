@@ -38,9 +38,9 @@ type Control struct {
 }
 
 // NewControl is the way to this WATA's.
-func NewControl(options ...ask.Option) *Control {
+func NewControl() *Control {
 	address, token := here()
-	return &Control{client: ask.New(patience, keep, options...), address: address, token: token}
+	return &Control{client: ask.New(patience, keep), address: address, token: token}
 }
 
 // Close closes what is open towards it.
