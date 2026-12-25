@@ -1,6 +1,7 @@
 package release
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -19,7 +20,7 @@ import (
 // The codes that watadeploy ends with.
 const (
 	done    = 0
-	refused = 1 // or impossible: a rollback or a change of language that was held back is not done
+	refused = 1 // or impossible: a rollback that was held back is not done
 	misused = 2
 	stopped = 3 // by hand, or on a container that did not come back or was not seen at work
 )
@@ -82,15 +83,6 @@ func (h *host) run(ctx context.Context, a *asked) (int, error) {
 		return codeOf(record), nil
 	case "rollback":
 		return h.ended(h.rollback(ctx, a.containers, errand{by: a.by, force: a.force}))
-	case "runtime":
-		if len(a.containers) == 0 {
-			return done, h.sayLanguages(ctx)
-		}
-		container := a.containers[0]
-		if a.language == "" {
-			return refused, refusef("Which language for %s: %s or %s?", container, deploy.Python, deploy.Go)
-		}
-		return h.ended(h.switchTo(ctx, a.language, container, errand{by: a.by, force: a.force, dump: !a.noDump}))
 	case "full":
 		return h.ended(h.full(ctx, errand{by: a.by, force: a.force}))
 	case "check-config":
@@ -150,13 +142,11 @@ func codeOf(record *pyjson.Object) int {
 	for _, step := range moved(record) {
 		states[state(step.Text("state"))] = true
 	}
-	// What an apply finds held back waits for the next one. The two others are asked for now, and were not made.
-	asForNow := record.Get("kind") == "rollback" || record.Get("kind") == "runtime"
 	switch {
 	case states[failed], states[rolledBack], states[notReady]:
 		return stopped
-	case asForNow && len(states) > 0 && !states[ready]:
-		return refused
+	case record.Get("kind") == "rollback" && len(states) > 0 && !states[ready]:
+		return refused // what an apply finds held back waits for the next one, but a rollback is asked for now
 	}
 	return done
 }
@@ -168,19 +158,8 @@ func (h *host) sayPlan(ctx context.Context, a *asked) error {
 		return err
 	}
 	h.say("Newest release installed: " + found.newest)
-	languages, err := h.languages(ctx)
-	if err != nil {
-		return err
-	}
 	for _, step := range steps {
-		line := "  " + step.String()
-		for _, one := range languages {
-			if one.container == step.Container {
-				line += map[string]string{deploy.Go: " [Go]", deploy.Both: " [both]"}[one.language]
-				break
-			}
-		}
-		h.say(line)
+		h.say("  " + step.String())
 	}
 	status, err := h.rewrite(ctx, news{facts: found, steps: steps})
 	if err == nil && a.json {
@@ -190,27 +169,6 @@ func (h *host) sayPlan(ctx context.Context, a *asked) error {
 	return err
 }
 
-func (h *host) sayLanguages(ctx context.Context) error {
-	languages, err := h.languages(ctx)
-	for _, one := range languages {
-		line := one.container + ": " + one.language
-		if one.pinned != one.language {
-			line += ", on trial when a switch was cut short: its pin says " + one.pinned + ", which the next apply puts back"
-		}
-		h.say(line)
-	}
-	if err != nil {
-		return err
-	}
-	pinned, err := readPins(h.at.pins())
-	if err != nil {
-		return err
-	}
-	h.say(backtestsName + ": " + pinned.language(backtestsName))
-	h.say(toolsName + ": " + pinned.tools())
-	return nil
-}
-
 func (h *host) sayConfig(ctx context.Context) (int, error) {
 	uses, err := h.checkConfig(ctx)
 	if err != nil {
@@ -218,13 +176,7 @@ func (h *host) sayConfig(ctx context.Context) (int, error) {
 	}
 	code := done
 	for _, u := range uses {
-		line := u.image
-		line += map[string]string{deploy.Go: ", in Go", deploy.Both: ", in both"}[u.language]
-		who := strings.Join(u.containers, ", ")
-		if who == "" {
-			who = "the newest release"
-		}
-		line += " (" + who + ") "
+		line := u.image + " (" + cmp.Or(strings.Join(u.containers, ", "), "the newest release") + ") "
 		if u.accepted {
 			line += "accepts it"
 		} else {

@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/program/argparse"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -54,10 +53,9 @@ type form struct {
 
 // place is one of a command's own words: a container, a release.
 type place struct {
-	name    string
-	many    bool // as many as there are
-	needed  bool
-	choices []string
+	name   string
+	many   bool // as many as there are
+	needed bool
 }
 
 // filled is a form once read.
@@ -116,9 +114,6 @@ func (f form) fill(words []string) (*filled, error) {
 				if left[0].many {
 					taken = len(said)
 				}
-				if choices := left[0].choices; choices != nil && !slices.Contains(choices, said[0]) {
-					return nil, misuse{f.of, argparse.WrongChoice(left[0].name, said[0], choices...)}
-				}
 				found.words[left[0].name] = said[:taken]
 				said = said[taken:]
 			}
@@ -161,9 +156,6 @@ var commands = []form{
 		"--services": true, "--platform": false, "--force": false, "--no-dump": false, "--by": true,
 	}},
 	{of: "rollback", options: map[string]bool{"--force": false}, places: []place{{name: "containers", many: true}}},
-	{of: "runtime", options: map[string]bool{"--force": false, "--no-dump": false}, places: []place{
-		{name: "container"}, {name: "language", choices: []string{deploy.Python, deploy.Go, both}},
-	}},
 	{of: "full", options: map[string]bool{"--force": false}},
 	{of: "check-config"},
 	{of: "check-image", places: []place{{name: "version", needed: true}}},
@@ -180,7 +172,7 @@ type asked struct {
 	force, platform, noDump bool
 	by                      string
 	containers              []string // those that are named
-	language, version       string
+	version                 string
 	keep                    int
 }
 
@@ -211,14 +203,11 @@ func read(line []string) (*asked, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &asked{
-		command: command.of, containers: append(rest.words["containers"], rest.words["container"]...), by: "watadeploy", keep: keptReleases,
-	}
+	a := &asked{command: command.of, containers: rest.words["containers"], by: "watadeploy", keep: keptReleases}
 	_, a.json = first.given["--json"]
 	_, a.force = rest.given["--force"]
 	_, a.platform = rest.given["--platform"]
 	_, a.noDump = rest.given["--no-dump"]
-	a.language = strings.Join(rest.words["language"], "")
 	a.version = strings.Join(rest.words["version"], "")
 	if by, is := rest.given["--by"]; is {
 		a.by = by

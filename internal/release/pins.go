@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 )
@@ -23,37 +22,12 @@ func imageVariable(container string) string {
 	return "WATA_IMAGE_" + notInAName.ReplaceAllString(strings.ToUpper(container), "_")
 }
 
-// languageVariable is the one of the language its service runs in. Both are in one image: the way back from Go needs no
-// other.
-func languageVariable(container string) string {
-	return "WATA_RUNTIME_" + notInAName.ReplaceAllString(strings.ToUpper(container), "_")
-}
-
-// pins are what images.env says: the image each container runs, and its language when it is not Python.
+// pins are what images.env says: the image each container runs. What else is there stays as it is: the language of each
+// service (WATA_RUNTIME_…), without which a release before 1.2.0 would run Python once more when one goes back to it.
 type pins struct{ *pyjson.Object }
 
 // image is the one a container is pinned to, "" when it is to none.
 func (p pins) image(container string) string { return p.Text(imageVariable(container)) }
-
-// language is the one a container is pinned to: Python, the compose file's own, unless it says another.
-func (p pins) language(container string) string {
-	// One that is empty says nothing, to compose either.
-	if language := p.Text(languageVariable(container)); language != "" {
-		return language
-	}
-	return deploy.Python
-}
-
-// speak pins a container to a language, "" to leave it the one it has.
-func (p pins) speak(container, language string) {
-	switch variable := languageVariable(container); language {
-	case "":
-	case deploy.Python:
-		p.Delete(variable) // the compose file's own
-	default:
-		p.Set(variable, language)
-	}
-}
 
 // readPins reads them, in the order of the file. There are none where there is no file.
 func readPins(path string) (pins, error) {
@@ -72,8 +46,8 @@ func readPins(path string) (pins, error) {
 }
 
 func (p pins) write(path string) error {
-	text := "# The image each container runs, and its language, written by watadeploy: compose reads it after /app/wata/.env.\n" +
-		"# Change it with watadeploy (apply, rollback, runtime), never by hand while one runs.\n"
+	text := "# The image each container runs, written by watadeploy: compose reads it after /app/wata/.env.\n" +
+		"# Change it with watadeploy (apply, rollback), never by hand while one runs.\n"
 	for _, name := range slices.Sorted(p.Keys()) {
 		text += name + "=" + p.Text(name) + "\n"
 	}

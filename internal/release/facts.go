@@ -28,16 +28,6 @@ type facts struct {
 	holds      map[string]string // what else holds a container back, by its name
 }
 
-// container is one of them, nil when it has none here and its profile is off.
-func (f *facts) container(name string) *deploy.Container {
-	for i := range f.containers {
-		if f.containers[i].Name == name {
-			return &f.containers[i]
-		}
-	}
-	return nil
-}
-
 // wanted is what is asked of a plan: the containers named, nil for all that change.
 type wanted struct {
 	containers      []string
@@ -104,7 +94,7 @@ func (h *host) look(ctx context.Context) (*facts, error) {
 		if !s.running.Has(one.name) && !slices.Contains(pytext.Fields(listed), one.name) {
 			continue
 		}
-		c := deploy.Container{Name: one.name, Role: one.role, Kind: one.kind, Runtime: deploy.Python, Pinned: deploy.Python}
+		c := deploy.Container{Name: one.name, Role: one.role, Kind: one.kind}
 		if err := s.describe(ctx, &c); err != nil {
 			return nil, err
 		}
@@ -153,13 +143,7 @@ func (s *survey) describe(ctx context.Context, c *deploy.Container) error {
 		c.Current, c.Target = s.at.backupsFingerprint(c.Version), s.at.backupsFingerprint(s.newest)
 		return nil
 	}
-	c.Pinned = s.pins.language(c.Name)
-	c.Runtime = c.Pinned
-	c.Target = fingerprint(s.manifest, c.Name, c.Pinned)
-	if made == nil {
-		return nil
-	}
-	c.Runtime = languageOf(made)
+	c.Target = fingerprint(s.manifest, c.Name)
 	id := made.Text("Image")
 	if id == "" {
 		return nil
@@ -169,10 +153,7 @@ func (s *survey) describe(ctx context.Context, c *deploy.Container) error {
 		return err
 	}
 	c.Version = current.Text("version")
-	c.Current = fingerprint(current, c.Name, c.Runtime)
-	if c.Runtime == deploy.Go {
-		c.Linked = deploy.ChangedFiles(fingerprint(current, c.Name, deploy.Python), fingerprint(s.manifest, c.Name, deploy.Python))
-	}
+	c.Current = fingerprint(current, c.Name)
 	image, err := s.docker.image(ctx, id)
 	c.ImageSettings = image != nil && !pyjson.Equal(settingsOf(image), settingsOf(s.image))
 	return err
@@ -221,17 +202,13 @@ func (s *survey) redefined(ctx context.Context, c *deploy.Container, made *pyjso
 	return nil
 }
 
-// The console's own processes that its restart would stop, as their command lines name them: Python's modules, and the Go
-// programs that take their place.
+// The console's own processes that its restart would stop, as their command lines name them: the Go programs, and the Python
+// modules that a console of before 1.2.0 may run in their place.
 var (
-	backtests = []string{"-m src.backtest.run", "-m src.backtest.turbo_model", "/bin/wata-backtest", "/bin/wata-turbo-model"}
-	studies   = []string{"-m src.research.study", "/bin/wata-study"}
+	backtests = []string{"/bin/wata-backtest", "/bin/wata-turbo-model", "-m src.backtest.run", "-m src.backtest.turbo_model"}
+	studies   = []string{"/bin/wata-study", "-m src.research.study"}
 	dumps     = []string{"pg_dump", "pg_restore"}
 )
-
-// onlyCompared is in the command line of one that is made again to be compared, by the folder it works in. It is nobody's,
-// and holds nothing back.
-const onlyCompared = "/backtests/_go/"
 
 // naming counts the lines that name one of those.
 func naming(lines, names []string) int {
@@ -262,7 +239,6 @@ func (h *host) situation(ctx context.Context, now time.Time, running *pyjson.Obj
 		if !known {
 			holds[console] = "its backtests and studies cannot be read"
 		}
-		lines = slices.DeleteFunc(lines, func(line string) bool { return strings.Contains(line, onlyCompared) })
 		found.BacktestsRunning, found.StudyRunning = naming(lines, backtests), naming(lines, studies) > 0
 	}
 	if running.Has(backups) {

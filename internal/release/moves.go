@@ -30,13 +30,10 @@ const (
 	skipped    state = "skipped"
 )
 
-// move is one container moved from an image to another, or from a language to the other, and what became of it.
+// move is one container moved from an image to another, and what became of it.
 type move struct {
 	container, role string
 	before, after   string // images; before is "" when nothing says which
-	from, to        string // languages, both "" for one that keeps its own
-	// The same of what the console makes its backtests and studies in.
-	backtestsFrom, backtestsTo string
 
 	state   state
 	detail  string
@@ -49,12 +46,6 @@ func (m *move) object() *pyjson.Object {
 	if !m.started.IsZero() {
 		said.Set("started_at", pytime.ISO(m.started))
 	}
-	if m.to != "" {
-		said.Set("runtime_before", m.from).Set("runtime_after", m.to)
-	}
-	if m.backtestsTo != "" {
-		said.Set("backtests_before", m.backtestsFrom).Set("backtests_after", m.backtestsTo)
-	}
 	return said
 }
 
@@ -64,19 +55,6 @@ func objects(moves []*move) []*pyjson.Object {
 		all[i] = m.object()
 	}
 	return all
-}
-
-// String is what moves, for a person.
-func (m *move) String() string {
-	switch {
-	case m.to != "" && m.before != m.after:
-		return fmt.Sprintf("%s → %s (%s → %s)", m.from, m.to, pytext.Str(pyjson.TextOrNull(m.before)), m.after)
-	case m.to != "":
-		return fmt.Sprintf("%s → %s on %s", m.from, m.to, m.after)
-	case m.backtestsTo != "":
-		return fmt.Sprintf("its backtests %s → %s, on %s", m.backtestsFrom, m.backtestsTo, m.after)
-	}
-	return orDash(m.before) + " → " + m.after
 }
 
 // inOrder sorts moves as they are made: the backups first, then what the others call, the console last.
@@ -95,7 +73,7 @@ func inOrder(moves []*move) {
 
 // errand is why containers are moved, and how.
 type errand struct {
-	kind    string // apply, rollback, full or runtime
+	kind    string // apply, rollback or full
 	by      string
 	request string // the console's, "" for none
 	version string // the release whose compose files make them
@@ -115,8 +93,7 @@ func utcNow() string { return pytime.ISOSeconds(time.Now().UTC()) }
 // back is read again before each, unless it is forced.
 //
 // One that does not stay up goes back to its image of before, and the rest waits. One that runs without being seen at work
-// stops the rest too, and stays, unless its language changed: it then goes back to the one it was at work in, and so does
-// one cut short.
+// stops the rest too, and stays.
 func (h *host) move(ctx context.Context, moves []*move, e errand) (*pyjson.Object, error) {
 	record := pyjson.Obj("id", newID(), "kind", e.kind, "by", e.by, "force", e.force, "version", e.version,
 		"request", pyjson.TextOrNull(e.request), "started_at", utcNow(), "steps", objects(moves), "done", false)
@@ -213,14 +190,6 @@ func (h *host) moveEach(ctx context.Context, moves []*move, e errand, tell func(
 		}
 		atWork, err := h.moveOne(ctx, m, e.version, tell)
 		if err != nil {
-			if m.to != "" && (m.state == recreating || m.state == starting) {
-				// Cut short with a language on trial, by Ctrl+C or by a disk that is full: it is not left so.
-				m.detail = "cut short before it was seen at work"
-				if err := h.putBack(ctx, m, e.version); err != nil {
-					return err
-				}
-				h.say(m.container + ": " + m.detail)
-			}
 			return err
 		}
 		if !atWork {
@@ -235,17 +204,8 @@ func (h *host) moveEach(ctx context.Context, moves []*move, e errand, tell func(
 	return nil
 }
 
-// heldNow says whether a container cannot be moved as asked, or not now, and says why in its move.
+// heldNow says whether a container cannot be moved now, and says why in its move.
 func (h *host) heldNow(ctx context.Context, m *move, force bool) (bool, error) {
-	missing, err := h.withoutGo(ctx, m)
-	if err != nil {
-		return false, err
-	}
-	if missing != "" {
-		m.state, m.detail = heldBack, missing
-		h.say(m.container + ": " + missing)
-		return true, nil
-	}
 	if force {
 		return false, nil
 	}
@@ -276,73 +236,17 @@ func holding(container, role string, situation *deploy.Situation, holds map[stri
 	return holds[container]
 }
 
-// withoutGo is why a container cannot be moved so: it is to run Go, and the image holds no Go version of it. "" when it can.
-func (h *host) withoutGo(ctx context.Context, m *move) (string, error) {
-	pinned, err := readPins(h.at.pins())
-	if err != nil {
-		return "", err
-	}
-	language := m.to
-	if language == "" {
-		language = pinned.language(m.container)
-	}
-	if language == deploy.Python {
-		return "", nil
-	}
-	image, err := h.docker.image(ctx, m.after)
-	if err != nil {
-		return "", err
-	}
-	if image != nil {
-		manifest, err := h.manifest(ctx, image.Text("Id"))
-		if err != nil || fingerprint(manifest, m.container, deploy.Go) != nil {
-			return "", err
-		}
-	}
-	missing := m.after + " holds no Go version of it"
-	if m.to == "" {
-		missing += ": watadeploy runtime " + m.container + " " + deploy.Python + " first"
-	}
-	return missing, nil
-}
-
-// pin says what a container runs from its next start on: an image, and the languages that are given, its service's and its
-// backtests'.
-func (h *host) pin(container, image, language, ofBacktests string) error {
+// pin says which image a container runs from its next start on.
+func (h *host) pin(container, image string) error {
 	pinned, err := readPins(h.at.pins())
 	if err != nil {
 		return err
 	}
 	pinned.Set(imageVariable(container), image)
-	pinned.speak(container, language)
-	pinned.speak(backtestsName, ofBacktests)
 	return pinned.write(h.at.pins())
 }
 
-// recreate makes one container again, alone, on what its pins name, even where compose would see nothing to change. A trial
-// is a change of language, which the pins name only once it is seen at work: it is made on what the move says.
-func (h *host) recreate(ctx context.Context, version, container string, trial *move) error {
-	c := command{words: []string{"up", "-d", "--no-deps", "--force-recreate", "--pull", "never", container}, within: 5 * time.Minute}
-	if trial != nil {
-		c.given = []string{imageVariable(container) + "=" + trial.after, languageVariable(container) + "=" + trial.to}
-	}
-	if _, err := h.docker.compose(ctx, version, nil, c); err != nil || trial == nil {
-		return err
-	}
-	made, err := h.docker.container(ctx, container)
-	if err != nil || made == nil {
-		return err
-	}
-	if image, language := made.In("Config").Get("Image"), languageOf(made); image != trial.after || language != trial.to {
-		return refusef("made again in %s on %s instead", language, pytext.Str(image))
-	}
-	return nil
-}
-
 // moveOne makes one container again as its move says, and says whether it is at work. It is put back when it must be.
-//
-// A change of language is pinned last, once it is at work: a command that ends before that without a word (killed, the
-// server restarted) leaves the pins on what worked, which the next plan sees and the next apply puts right.
 func (h *host) moveOne(ctx context.Context, m *move, version string, tell func() error) (bool, error) {
 	found, err := h.docker.container(ctx, m.container)
 	if err != nil {
@@ -356,15 +260,11 @@ func (h *host) moveOne(ctx context.Context, m *move, version string, tell func()
 	if err := tell(); err != nil {
 		return false, err
 	}
-	h.say(m.container + ": " + m.String())
-	trial := m
-	if m.to == "" {
-		trial = nil
-		if err := h.pin(m.container, m.after, "", m.backtestsTo); err != nil {
-			return false, err
-		}
+	h.say(m.container + ": " + orDash(m.before) + " → " + m.after)
+	if err := h.pin(m.container, m.after); err != nil {
+		return false, err
 	}
-	started, detail, err := h.again(ctx, version, m.container, trial, previous)
+	started, detail, err := h.again(ctx, version, m.container, previous)
 	if err != nil {
 		return false, err
 	}
@@ -387,27 +287,20 @@ func (h *host) moveOne(ctx context.Context, m *move, version string, tell func()
 		m.state = notReady
 		m.detail = fmt.Sprintf("running on %s, not seen at work within %.0f s: %s", m.after, readyWithin.Seconds(), detail)
 		h.say(m.container + ": " + m.detail)
-		if m.to == "" {
-			return false, nil
-		}
-		if err := tell(); err != nil {
-			return false, err
-		}
-		return false, h.putBack(ctx, m, version)
-	}
-	if m.to != "" {
-		if err := h.pin(m.container, m.after, m.to, ""); err != nil {
-			return false, err
-		}
+		return false, nil
 	}
 	m.state, m.detail = ready, detail
 	h.say(m.container + ": at work (" + detail + ")")
 	return true, tell()
 }
 
-// again makes a container again and waits for it to stay up. One that cannot be made has no start, and Docker's word for why.
-func (h *host) again(ctx context.Context, version, container string, trial *move, previous string) (time.Time, string, error) {
-	switch err := h.recreate(ctx, version, container, trial); {
+// again makes one container again, alone, on what its pin names, even where compose would see nothing to change, and waits for
+// it to stay up. One that cannot be made has no start, and Docker's word for why.
+func (h *host) again(ctx context.Context, version, container, previous string) (time.Time, string, error) {
+	_, err := h.docker.compose(ctx, version, nil, command{
+		words: []string{"up", "-d", "--no-deps", "--force-recreate", "--pull", "never", container}, within: 5 * time.Minute,
+	})
+	switch {
 	case isRefusal(err):
 		return time.Time{}, err.Error(), nil
 	case err != nil:
@@ -416,36 +309,24 @@ func (h *host) again(ctx context.Context, version, container string, trial *move
 	return h.untilRunning(ctx, container, previous)
 }
 
-// putBack puts a container that did not stay up on its new image, or in its new language, back on the one before: what its
-// pins still name, for a language. Ctrl+C may be why it is put back, and only another one ends it.
+// putBack puts a container that did not stay up on its new image back on the one before. Ctrl+C may be why it is put back, and
+// only another one ends it.
 func (h *host) putBack(ctx context.Context, m *move, version string) error {
 	if m.before == "" {
 		return nil
 	}
 	ctx, stop := interruptible(context.WithoutCancel(ctx))
 	defer stop()
-	before := m.before
-	if m.to == "" {
-		if err := h.pin(m.container, m.before, "", m.backtestsFrom); err != nil {
-			return err
-		}
-	} else {
-		pinned, err := readPins(h.at.pins())
-		if err != nil {
-			return err
-		}
-		before = pinned.language(m.container) + " on " + before
+	if err := h.pin(m.container, m.before); err != nil {
+		return err
 	}
-	h.say(m.container + ": back to " + before)
-	started, detail, err := h.again(ctx, version, m.container, nil, "")
-	if isRefusal(err) {
-		started, detail, err = time.Time{}, err.Error(), nil
-	}
+	h.say(m.container + ": back to " + m.before)
+	started, detail, err := h.again(ctx, version, m.container, "")
 	if err != nil {
 		return err
 	}
 	m.state = rolledBack
-	m.detail += "; back on " + before
+	m.detail += "; back on " + m.before
 	if started.IsZero() {
 		m.detail += ", which " + detail + " either"
 	}

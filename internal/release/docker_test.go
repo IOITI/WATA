@@ -26,14 +26,10 @@ func TestACommandIsRunWhereAndWithWhatItIsGiven(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("WATA_IMAGE_X", "before")
-	const script = `read line; printf '%s|%s|%s|%s\r\n' "$PWD" "$line" "$WATA_IMAGE_X" "$*"; echo wrong >&2; exit 3`
-	a, err := shell(t, t.Context(), script, command{words: []string{"a", "b c"}, folder: folder, input: "read\n", given: []string{"WATA_IMAGE_X=given"}})
-	if want := (answer{3, folder + "|read|given|a b c\n", "wrong\n"}); err != nil || a != want {
+	t.Setenv("WATA_IMAGE_X", "kept")
+	a, err := shell(t, t.Context(), `printf '%s|%s|%s\r\n' "$PWD" "$WATA_IMAGE_X" "$*"; echo wrong >&2; exit 3`, command{words: []string{"a", "b c"}, folder: folder})
+	if want := (answer{3, folder + "|kept|a b c\n", "wrong\n"}); err != nil || a != want {
 		t.Errorf("%+v, %v", a, err)
-	}
-	if a, err := shell(t, t.Context(), `printf '%s' "$WATA_IMAGE_X"`, command{}); err != nil || a.out != "before" {
-		t.Errorf("without a variable given: %+v, %v", a, err)
 	}
 	if a, err := shell(t, t.Context(), "kill -9 $$", command{}); err != nil || a.code != -9 {
 		t.Errorf("killed: %+v, %v", a, err)
@@ -130,14 +126,14 @@ func TestDockersCommandLinesAreTheOnesMeant(t *testing.T) {
 			_, _, err := m.docker.processes(ctx, console)
 			return err
 		}, []string{"top", console, "-eo", "pid,args"}, 30 * time.Second},
-		{"whether an image takes the configuration, in Go", func() error {
-			_, _, err := m.docker.accepts(ctx, onNew, "go")
+		{"whether an image takes the configuration", func() error {
+			_, _, err := m.docker.accepts(ctx, onNew)
 			return err
 		}, []string{"run", "--rm", "--network", "none", "-v", config, "--entrypoint", "/app/bin/watactl", onNew, "check-config", "/app/etc/config.json"}, 2 * time.Minute},
-		{"the same, in Python", func() error {
-			_, _, err := m.docker.accepts(ctx, onNew, "python")
+		{"whether a release would run", func() error {
+			_, err := m.docker.check(ctx, newRelease)
 			return err
-		}, []string{"run", "--rm", "--network", "none", "-v", config, "--entrypoint", "python", onNew, "-c", configProbe}, 2 * time.Minute},
+		}, []string{"run", "--rm", "--network", "none", "-v", config, "--entrypoint", "/app/bin/watactl", onNew, "check-image"}, 15 * time.Minute},
 		{"a name for an image", func() error { return m.docker.tag(ctx, "a", "b") }, []string{"tag", "a", "b"}, 2 * time.Minute},
 		{"an image that goes", func() error { return m.docker.removeImage(ctx, "a") }, []string{"image", "rm", "a"}, 2 * time.Minute},
 		{"the untagged images", func() error {
@@ -158,14 +154,41 @@ func TestDockersCommandLinesAreTheOnesMeant(t *testing.T) {
 	}
 }
 
+// An image says it itself. One of before 1.2.0 is asked through its Python, and so is one of its containers.
+func TestAnImageOfBeforeIsAskedThroughItsPython(t *testing.T) {
+	for _, c := range []struct {
+		env, manifest, answers string
+	}{
+		{"NODE_VERSION=24.1.0", "/app/bin/watactl " + idOf("b") + " manifest", "/app/bin/watactl answers http://localhost:80/docs"},
+		{"PYTHON_VERSION=3.14.11", "python " + idOf("b") + " /app/src/release/manifest.py --root /app", "python -c import sys, urllib.request, urllib.error\n"},
+	} {
+		var last string
+		d := &docker{run: func(_ context.Context, asked command) (answer, error) {
+			last = strings.Join(asked.words, " ")
+			if strings.Contains(last, "inspect") {
+				return answer{out: listed(pyjson.Obj("Config", pyjson.Obj("Env", []string{"PATH=/usr/bin", c.env})))}, nil
+			}
+			return answer{out: "200"}, nil
+		}}
+		if _, err := d.manifest(t.Context(), idOf("b")); err != nil || last != "run --rm --network none --entrypoint "+c.manifest {
+			t.Errorf("with %s, what it runs is asked by %s (%v)", c.env, last, err)
+		}
+		is, how, err := d.answers(t.Context(), "web_server1", "http://localhost:80/docs")
+		if !is || how != "answering (200)" || err != nil || !strings.HasPrefix(last, "exec web_server1 "+c.answers) || !strings.Contains(last, " http://localhost:80/docs") {
+			t.Errorf("with %s, its server is asked by %s: %v, %s (%v)", c.env, last, is, how, err)
+		}
+	}
+}
+
 func TestWhatAnImageRunsIsAskedOnceAndKept(t *testing.T) {
 	m := aServer(t)
 	reads := 0
-	m.docker.run = func(_ context.Context, c command) (answer, error) {
-		reads++
-		want := []string{"run", "--rm", "-i", "--network", "none", "--entrypoint", "python", idOf("b"), "-", "--root", "/app"}
-		if !slices.Equal(c.words, want) || c.input != "print('what this image runs')\n" || c.within != 3*time.Minute {
-			t.Errorf("%q within %s, fed with %q", c.words, c.within, c.input)
+	m.docker.run = func(ctx context.Context, c command) (answer, error) {
+		if c.words[0] == "image" {
+			return m.answer(ctx, c)
+		}
+		if reads++; c.within != 3*time.Minute {
+			t.Error("it may take", c.within)
 		}
 		return answer{out: `{"version": "é", "containers": {}}`}, nil
 	}
@@ -226,7 +249,7 @@ func TestTheContainersAreThoseOfTheProject(t *testing.T) {
 }
 
 func TestTheNamesOfPinsAndReleases(t *testing.T) {
-	if got := imageVariable("pg_backup1") + " " + languageVariable("a-b.c"); got != "WATA_IMAGE_PG_BACKUP1 WATA_RUNTIME_A_B_C" {
+	if got := imageVariable("pg_backup1") + " " + imageVariable("a-b.c"); got != "WATA_IMAGE_PG_BACKUP1 WATA_IMAGE_A_B_C" {
 		t.Error(got)
 	}
 	for image, want := range map[string]string{
@@ -250,8 +273,8 @@ func TestThePinsAreWrittenWholeAndReadBack(t *testing.T) {
 	if err := (pins{pyjson.Obj("WATA_RUNTIME_TRADER1", "go", "WATA_IMAGE_ADMIN1", onNew)}).write(path); err != nil {
 		t.Fatal(err)
 	}
-	want := "# The image each container runs, and its language, written by watadeploy: compose reads it after /app/wata/.env.\n" +
-		"# Change it with watadeploy (apply, rollback, runtime), never by hand while one runs.\nWATA_IMAGE_ADMIN1=" + onNew + "\nWATA_RUNTIME_TRADER1=go\n"
+	want := "# The image each container runs, written by watadeploy: compose reads it after /app/wata/.env.\n" +
+		"# Change it with watadeploy (apply, rollback), never by hand while one runs.\nWATA_IMAGE_ADMIN1=" + onNew + "\nWATA_RUNTIME_TRADER1=go\n"
 	written, _ := os.ReadFile(path)
 	about, err := os.Stat(path)
 	if string(written) != want || err != nil || about.Mode().Perm() != 0o644 {
@@ -261,7 +284,7 @@ func TestThePinsAreWrittenWholeAndReadBack(t *testing.T) {
 		t.Error("it leaves behind", left)
 	}
 	pinned, err := readPins(path)
-	if err != nil || pinned.image(console) != onNew || pinned.language("trader1") != "go" || pinned.language(console) != "python" || pinned.image("trader1") != "" {
+	if err != nil || pinned.image(console) != onNew || pinned.Text("WATA_RUNTIME_TRADER1") != "go" || pinned.image("trader1") != "" {
 		t.Error("read back as", pinned, err)
 	}
 	if err := os.WriteFile(path, []byte("#WATA_IMAGE_X=1\n  WATA_IMAGE_ADMIN1 =  a=b \r\nno pin\n"), 0o600); err != nil {

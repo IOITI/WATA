@@ -29,15 +29,17 @@ const (
 const (
 	onOld = ours + ":" + oldRelease
 	onNew = ours + ":" + newRelease
-	rules = "src/trade/rules.py" // which every service runs
+	rules = "internal/rules/rules.go" // which every service runs
+
+	engine = "ta_engine1"
 )
 
 // services are WATA's there, with the file that each has of its own.
 var services = map[string]string{
-	"admin1":          "src/admin/app.py",
-	"trader1":         "src/trader/__init__.py",
-	"ta_engine1":      "src/ta_engine/engine.py",
-	"price_recorder1": "src/price_recorder/__init__.py",
+	"admin1":          "internal/admin/server.go",
+	"trader1":         "internal/trader/trader.go",
+	"ta_engine1":      "internal/engine/engine.go",
+	"price_recorder1": "internal/recorder/recorder.go",
 }
 
 // Friday 15 January 2027, in the hours that the made-up configuration trades in (02:00 to 16:00 in New York), and after them.
@@ -60,9 +62,9 @@ type made struct {
 	containers map[string]*box
 	made       int // how many containers so far
 
-	crash     map[string]bool   // an image's id, or a container and a language ("trader1 go"): it exits at once
-	mute      map[string]bool   // a container, or one and a language: it runs, and is never seen at work
-	refuses   map[string]string // an image and a language: why it does not start on config.json
+	crash     map[string]bool   // an image's id, or a container: it exits at once
+	mute      map[string]bool   // a container: it runs, and is never seen at work
+	refuses   map[string]string // an image: why it does not start on config.json
 	positions string            // the open ones, "" for a database that does not answer
 	beat      string            // the position monitor's heartbeat
 	top       map[string]string // the commands that run in a container; none is a Docker that does not say
@@ -77,44 +79,42 @@ type made struct {
 type content struct {
 	version string
 	files   map[string]string   // the digest of each file
-	runs    map[string][]string // the files of a container in a language ("trader1 go")
-	python  string              // its platform
-	golang  string
+	runs    map[string][]string // the files of each container
+	golang  string              // its platform
+	python  bool                // one of before 1.2.0, which holds Python too
 }
 
 func (c *content) manifest() *pyjson.Object {
-	entry := func(container, language string) *pyjson.Object {
-		files, is := c.runs[container+" "+language]
-		if !is {
-			return nil
-		}
+	containers, files := &pyjson.Object{}, &pyjson.Object{}
+	for name, runs := range c.runs {
 		code := ""
-		for _, path := range files {
+		for _, path := range runs {
 			code += path + "=" + c.files[path] + " "
 		}
-		return pyjson.Obj("files", files, "code", code, "libraries", "l", "distributions", pyjson.Obj("fastapi", "1"))
-	}
-	containers, files := &pyjson.Object{}, &pyjson.Object{}
-	for name := range services {
-		one := entry(name, deploy.Python)
-		if inGo := entry(name, deploy.Go); inGo != nil {
-			one.Set("go", inGo)
-		}
-		containers.Set(name, one)
+		containers.Set(name, pyjson.Obj("go", pyjson.Obj("files", runs, "code", code, "libraries", "l", "distributions", pyjson.Obj("pgx", "1"))))
 	}
 	for path, digest := range c.files {
 		files.Set(path, digest)
 	}
-	return pyjson.Obj("manifest", 1, "version", c.version, "files", files, "containers", containers, "platform", pyjson.Obj(
-		"digest", c.python, "python", c.python, "go_digest", c.golang, "go", c.golang, "node", "v24"))
+	return pyjson.Obj("manifest", 1, "version", c.version, "files", files, "containers", containers,
+		"platform", pyjson.Obj("go_digest", c.golang, "go", c.golang, "node", "v24"))
+}
+
+// env is what the image gives its containers.
+func (c *content) env() []string {
+	if c != nil && c.python {
+		return []string{"PATH=/usr/local/bin", "PYTHON_VERSION=3.14.11"}
+	}
+	return []string{"PATH=/usr/local/bin", "NODE_VERSION=24.1.0"}
 }
 
 // box is a container.
 type box struct {
-	name, id, image, language string // image is the name of the one it was made on, and id is that image's
-	files                     string // compose's, which made it
-	started                   string
-	exited                    bool
+	name, id, image string // image is the name of the one it was made on, and id is that image's
+	env             []string
+	files           string // compose's, which made it
+	started         string
+	exited          bool
 }
 
 func (b *box) inspected() *pyjson.Object {
@@ -123,7 +123,7 @@ func (b *box) inspected() *pyjson.Object {
 		state = pyjson.Obj("Running", false, "Restarting", false, "Status", "exited", "ExitCode", 1, "StartedAt", b.started)
 	}
 	return pyjson.Obj("Id", b.name+"-id", "Image", b.id, "Name", "/"+b.name, "State", state, "Config", pyjson.Obj(
-		"Image", b.image, "Env", []string{"PATH=/usr/bin", "WATA_RUNTIME=" + b.language}, "Labels", pyjson.Obj(
+		"Image", b.image, "Env", b.env, "Labels", pyjson.Obj(
 			"com.docker.compose.service", b.name, "com.docker.compose.project", "deploy", "com.docker.compose.project.config_files", b.files)))
 }
 
@@ -135,7 +135,7 @@ func aServer(t *testing.T) *made {
 		t: t, now: marketOpen,
 		images: map[string]string{onOld: idOf("a"), onNew: idOf("b"), backupsOurs + ":" + oldRelease: idOf("c"), backupsOurs + ":" + newRelease: idOf("d")},
 		inside: map[string]*content{}, containers: map[string]*box{}, crash: map[string]bool{}, mute: map[string]bool{}, refuses: map[string]string{},
-		positions: "0", top: map[string]string{console: "python -u /app/src/admin/__init__.py", backups: "sh /pg_backup.sh"},
+		positions: "0", top: map[string]string{console: "/app/bin/wata-admin", backups: "sh /pg_backup.sh"},
 		pruned: map[string]string{"image": "Total reclaimed space: 0B\n", "builder": "Total:\t902.6MB\n"}, defines: map[string]string{},
 	}
 	m.host = &host{
@@ -156,21 +156,21 @@ func aServer(t *testing.T) *made {
 		{"rule_type": "market_hours", "rule_config": {"trading_start_hour": 2, "trading_end_hour": 16, "timezone": "America/New_York"}}]}}`)
 	pinned := pins{pyjson.Obj(toolsVariable, onNew)}
 	for name := range services {
-		m.containers[name] = m.box(name, onOld, deploy.Python, oldRelease)
+		m.containers[name] = m.box(name, onOld, oldRelease)
 		pinned.Set(imageVariable(name), onOld)
 	}
 	for _, id := range []string{idOf("a"), idOf("b")} {
-		one := &content{version: oldRelease, files: map[string]string{rules: "r1"}, runs: map[string][]string{}, python: "3.14.10", golang: "go1.27.5"}
+		one := &content{version: oldRelease, files: map[string]string{rules: "r1"}, runs: map[string][]string{}, golang: "go1.27.5"}
 		if id == idOf("b") {
 			one.version = newRelease
 		}
 		for name, path := range services {
-			one.files[path], one.runs[name+" "+deploy.Python] = "1", []string{path, rules}
+			one.files[path], one.runs[name] = "1", []string{path, rules}
 		}
 		m.inside[id] = one
 	}
-	m.containers[backups] = m.box(backups, backupsOurs+":"+oldRelease, deploy.Python, oldRelease)
-	m.containers["postgres1"] = m.box("postgres1", "postgres:16-alpine", deploy.Python, oldRelease)
+	m.containers[backups] = m.box(backups, backupsOurs+":"+oldRelease, oldRelease)
+	m.containers["postgres1"] = m.box("postgres1", "postgres:16-alpine", oldRelease)
 	pinned.Set(imageVariable(backups), backupsOurs+":"+oldRelease)
 	m.must(pinned.write(m.at.pins()))
 	m.changes(services[console])
@@ -197,15 +197,15 @@ func (m *made) folder(version string) {
 	m.t.Helper()
 	for name, text := range map[string]string{
 		"deploy/docker-compose.yml": "services: {}\n", "deploy/pg_backup.Dockerfile": "FROM postgres:16-alpine\n", "deploy/pg_backup.sh": "echo dump\n",
-		"src/release/manifest.py": "print('what this image runs')\n",
 	} {
 		m.write(version+"/"+name, text)
 	}
 }
 
-func (m *made) box(name, image, language, release string) *box {
+func (m *made) box(name, image, release string) *box {
 	m.made++
-	return &box{name: name, image: image, id: cmp.Or(m.images[image], idOf("e")), language: language, files: m.path(release + "/deploy/docker-compose.yml"),
+	id := cmp.Or(m.images[image], idOf("e"))
+	return &box{name: name, image: image, id: id, env: append(m.inside[id].env(), "WATA_RUNTIME=go"), files: m.path(release + "/deploy/docker-compose.yml"),
 		started: fmt.Sprintf("2027-01-15T%02d:%02d:00.000000001Z", m.made/60, m.made%60)}
 }
 
@@ -226,44 +226,17 @@ func (m *made) changes(paths ...string) {
 	}
 }
 
-// inGo gives some releases a Go program of a container's service, all of them the same.
-func (m *made) inGo(container string, versions ...string) {
-	m.t.Helper()
-	for _, version := range versions {
-		one := m.of(version)
-		one.runs[container+" "+deploy.Go], one.files["cmd/"+container+".go"] = []string{"cmd/" + container + ".go"}, "1"
-	}
-}
-
-// makesBacktests gives the console of some releases the Go program that makes backtests.
-func (m *made) makesBacktests(versions ...string) {
-	m.t.Helper()
-	const program = "cmd/wata-backtest/main.go"
-	for _, version := range versions {
-		one := m.of(version)
-		one.runs[console+" "+deploy.Python], one.files[program] = append(one.runs[console+" "+deploy.Python], program), "1"
-	}
-}
-
-// installs a newer release, whose content is that of the newest until now, without a Go program.
+// installs a newer release, whose content is that of the newest until now.
 func (m *made) installs(version string) {
 	m.t.Helper()
 	newest, err := m.at.newest()
 	m.must(err)
 	one := *m.of(newest)
 	one.version, one.files, one.runs = version, maps.Clone(one.files), maps.Clone(one.runs)
-	maps.DeleteFunc(one.runs, func(who string, _ []string) bool { return strings.HasSuffix(who, " "+deploy.Go) })
 	m.images[ours+":"+version], m.images[backupsOurs+":"+version] = idOf("f"), idOf("9")
 	m.inside[idOf("f")] = &one
 	m.folder(version)
 	m.write("VERSION", version)
-}
-
-// runs has a container run a release already, in a language, its pins saying so.
-func (m *made) runs(name, version, language string) {
-	m.t.Helper()
-	m.containers[name] = m.box(name, ours+":"+version, language, version)
-	m.must(m.pin(name, ours+":"+version, language, ""))
 }
 
 func (m *made) pins() pins {
@@ -296,13 +269,6 @@ func (m *made) plan() map[string]*deploy.Step {
 func (m *made) apply(containers ...string) *pyjson.Object {
 	m.t.Helper()
 	record, err := m.host.apply(m.t.Context(), wanted{containers: containers}, errand{by: "a test", dump: true})
-	m.must(err)
-	return record
-}
-
-func (m *made) switches(container, language string) *pyjson.Object {
-	m.t.Helper()
-	record, err := m.switchTo(m.t.Context(), language, container, errand{by: "a test", dump: true})
 	m.must(err)
 	return record
 }
@@ -410,7 +376,7 @@ func (m *made) does(c command) (string, error) {
 		case "inspect":
 			for name, id := range m.images {
 				if name == last || id == last {
-					return listed(pyjson.Obj("Id", id, "Config", pyjson.Obj("Env", []string{"A=1"}, "Cmd", []string{"start"}))), nil
+					return listed(pyjson.Obj("Id", id, "Config", pyjson.Obj("Env", m.inside[id].env(), "Cmd", []string{"start"}))), nil
 				}
 			}
 			return "[]\n", errNoSuch
@@ -440,26 +406,22 @@ func (m *made) does(c command) (string, error) {
 	return "", errNoSuch
 }
 
-// inImage is a program run in an image.
+// inImage is a program run in an image: its own, or its Python where only that says what it runs.
 func (m *made) inImage(c command) (string, error) {
 	at := slices.Index(c.words, "--entrypoint")
-	program, image, rest := c.words[at+1], c.words[at+2], strings.Join(c.words[at+3:], " ")
-	if c.input != "" {
-		if program != "python" || rest != "- --root /app" || c.input != "print('what this image runs')\n" {
-			m.t.Errorf("not how an image is read: %s", c.words)
+	program, image, asks := c.words[at+1], c.words[at+2], strings.Join(c.words[at+3:], " ")
+	inside := m.inside[cmp.Or(m.images[image], image)]
+	switch {
+	case program == "python" && inside.python && asks == "/app/src/release/manifest.py --root /app", program == watactl && !inside.python && asks == "manifest":
+		return string(pyjson.MustMarshal(inside.manifest(), pyjson.Style{})), nil
+	case program == watactl && asks == "check-config /app/etc/config.json", program == watactl && !inside.python && asks == "check-image":
+		if why, is := m.refuses[image]; is {
+			return "a line of its own\n" + why + "\n", errors.New("exit status 1")
 		}
-		return string(pyjson.MustMarshal(m.inside[image].manifest(), pyjson.Style{})), nil
+		return "ACCEPTED\n", nil
 	}
-	language := deploy.Python
-	if program == "/app/bin/watactl" && rest == "check-config /app/etc/config.json" {
-		language = deploy.Go
-	} else if program != "python" || !strings.HasPrefix(rest, "-c \nimport logging, sys") && !strings.HasPrefix(rest, "-m src.release.check") {
-		m.t.Errorf("not how an image is asked whether it takes the configuration: %s", c.words)
-	}
-	if why, is := m.refuses[image+" "+language]; is {
-		return "a line of its own\n" + why + "\n", errors.New("exit status 1")
-	}
-	return "ACCEPTED\n", nil
+	m.t.Errorf("not how an image is asked anything: %s", c.words)
+	return "", errNoSuch
 }
 
 // within is a program run in a container.
@@ -469,8 +431,9 @@ func (m *made) within(name string, words []string) (string, error) {
 		return "name\tconsumers\ntrading-ops\t1\ntelegram_channel\t1\n", nil
 	case name == backups && said == "sh /pg_backup.sh now":
 		return "dumped\n", nil
-	case strings.Contains(said, "urlopen"):
-		if m.silent(name) {
+	case strings.HasPrefix(said, watactl+" answers http://") && !inPython(m.containers[name].inspected()),
+		strings.HasPrefix(said, "python -c import sys, urllib.request") && inPython(m.containers[name].inspected()):
+		if m.mute[name] {
 			return "", errors.New("connection refused")
 		}
 		return "200\n", nil
@@ -483,7 +446,7 @@ func (m *made) within(name string, words []string) (string, error) {
 		return m.beat + "\n", nil
 	case name == database && strings.Contains(said, "SELECT extract(epoch FROM max("):
 		for table, of := range map[string]string{"service = 'trader'": "trader1", "ta_engine_state": "ta_engine1", "price_recorder_coverage": "price_recorder1"} {
-			if strings.Contains(said, table) && !m.silent(of) {
+			if strings.Contains(said, table) && !m.mute[of] {
 				started, _ := deploy.Moment(m.containers[of].started)
 				return fmt.Sprintf("%d.5\n", started.Unix()), nil
 			}
@@ -492,10 +455,6 @@ func (m *made) within(name string, words []string) (string, error) {
 	}
 	m.t.Errorf("a deploy asks %s nothing like it: %s", name, words)
 	return "", errNoSuch
-}
-
-func (m *made) silent(name string) bool {
-	return m.mute[name] || m.mute[name+" "+m.containers[name].language]
 }
 
 func (m *made) compose(c command) (string, error) {
@@ -544,14 +503,9 @@ func (m *made) compose(c command) (string, error) {
 // release is the one whose folder a compose command is run from.
 func (m *made) release(c command) string { return filepath.Base(filepath.Dir(c.folder)) }
 
-// makes a container on what its pins say, which a variable given to the command counts before.
+// makes a container on the image that its pin names.
 func (m *made) makes(name string, c command) {
-	pinned := m.pins()
-	for _, given := range c.given {
-		variable, value, _ := strings.Cut(given, "=")
-		pinned.Set(variable, value)
-	}
-	one := m.box(name, pinned.image(name), pinned.language(name), m.release(c))
-	one.exited = m.crash[one.id] || m.crash[name+" "+one.language]
+	one := m.box(name, m.pins().image(name), m.release(c))
+	one.exited = m.crash[one.id] || m.crash[name]
 	m.containers[name] = one
 }

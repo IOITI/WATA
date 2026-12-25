@@ -7,9 +7,9 @@
 // /app/wata/release/ is the deploy's own folder, out of every container's reach but the status, which the console mounts
 // read-only:
 //
-//	images.env          the image each container runs, and its language (compose reads it after .env)
-//	history.jsonl       each apply, rollback, full restart and change of language
-//	manifests/          what each image runs (src/release/manifest.py), by the image's id
+//	images.env          the image each container runs (compose reads it after .env)
+//	history.jsonl       each apply, rollback and full restart
+//	manifests/          what each image runs (internal/release/shipped), by the image's id
 //	requests/           the console's requests, once taken out of its folder
 //	status/status.json  what the System page shows
 //	.lock               one apply at a time
@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/release/shipped"
 )
 
 // refusal is something the deploy cannot do, said to whoever asked.
@@ -45,25 +46,17 @@ type host struct {
 }
 
 // project are the containers that a deploy knows of, in the order it looks at them.
-var project = []struct {
+var project = func() (all []known) {
+	for _, s := range shipped.Services {
+		all = append(all, known{s.Container, s.Role, deploy.Service})
+	}
+	return append(all, known{backups, backupsRole, deploy.Backups}, known{"traefik", "traefik", deploy.Infrastructure},
+		known{"postgres1", "postgres1", deploy.Infrastructure}, known{"rabbitmq1", "rabbitmq1", deploy.Infrastructure})
+}()
+
+type known struct {
 	name, role string
 	kind       deploy.Kind
-}{
-	{"web_server1", "web_server", deploy.Service},
-	{"telegram1", "telegram", deploy.Service},
-	{"scheduler1", "scheduler", deploy.Service},
-	{"trader1", "trader", deploy.Service},
-	{"position_monitor1", "position_monitor", deploy.Service},
-	{"watchlist_manager1", "watchlist_manager", deploy.Service},
-	{"admin1", "admin", deploy.Service},
-	{"service_control1", "service_control", deploy.Service},
-	{"price_recorder1", "price_recorder", deploy.Service},
-	{"capital_feed1", "capital_feed", deploy.Service},
-	{"ta_engine1", "ta_engine", deploy.Service},
-	{backups, backupsRole, deploy.Backups},
-	{"traefik", "traefik", deploy.Infrastructure},
-	{"postgres1", "postgres1", deploy.Infrastructure},
-	{"rabbitmq1", "rabbitmq1", deploy.Infrastructure},
 }
 
 const (
@@ -79,10 +72,8 @@ const (
 // watas are WATA's own, less the backups, whose image is another.
 func watas() []string {
 	var names []string
-	for _, one := range project {
-		if one.kind == deploy.Service {
-			names = append(names, one.name)
-		}
+	for _, s := range shipped.Services {
+		names = append(names, s.Container)
 	}
 	return names
 }

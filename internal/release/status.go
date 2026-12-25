@@ -215,16 +215,7 @@ func (h *host) rewrite(ctx context.Context, n news) (*pyjson.Object, error) {
 			return nil, err
 		}
 	}
-	// Said only once it is not Python, as the file was before there was a choice.
-	pinned, err := readPins(h.at.pins())
-	if err != nil {
-		return nil, err
-	}
-	if pinned.tools() == deploy.Go {
-		status.Set("tools", deploy.Go)
-	} else {
-		status.Delete("tools")
-	}
+	status.Delete("tools") // which the releases before 1.2.0 said: the language of the server's commands
 	status.Set("at", utcNow())
 	return status, write(h.at.status(), pyjson.MustMarshal(status, pyjson.Style{Indent: 1, SortKeys: true}))
 }
@@ -241,8 +232,7 @@ func (h *host) planned(ctx context.Context, status *pyjson.Object, found *facts,
 	}
 	containers := make([]*pyjson.Object, len(steps))
 	for i, step := range steps {
-		containers[i] = step.Object().Set("image", pinned.Get(imageVariable(step.Container))).
-			Set("runtime", found.container(step.Container).Runtime).Set("said", step.String())
+		containers[i] = step.Object().Set("image", pinned.Get(imageVariable(step.Container))).Set("said", step.String())
 	}
 	status.Set("containers", containers).Set("plan", deploy.Summary(steps)).Set("planned_at", utcNow())
 	status.Delete("error")

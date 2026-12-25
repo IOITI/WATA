@@ -8,14 +8,13 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
-	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
@@ -31,9 +30,7 @@ type docker struct {
 type command struct {
 	words  []string
 	folder string        // where from, this program's own unless said
-	input  string        // what it reads
 	within time.Duration // two minutes unless said
-	given  []string      // variables of its environment, which count before this program's own
 }
 
 // answer is what a command gave.
@@ -63,12 +60,6 @@ func run(ctx context.Context, program string, c command) (answer, error) {
 	var out, wrong bytes.Buffer
 	child, tooLong := exec.CommandContext(within, program, c.words...), false //nolint:gosec // Docker's, or the one WATA_DOCKER names
 	child.Dir, child.Stdin, child.Stdout, child.Stderr = c.folder, os.Stdin, &out, &wrong
-	if c.input != "" {
-		child.Stdin = strings.NewReader(c.input)
-	}
-	if len(c.given) > 0 {
-		child.Env = append(os.Environ(), c.given...)
-	}
 	child.Cancel = func() error {
 		if ctx.Err() == nil {
 			tooLong = true
@@ -121,8 +112,7 @@ func (d *docker) do(ctx context.Context, c command) (string, error) {
 	return "", refusef("docker %s failed: %s", strings.Join(c.words[:min(3, len(c.words))], " "), last)
 }
 
-// compose runs docker compose in a release's folder, on its files unless others are given, with .env and the pins. A variable
-// given to it counts before the same one of either file.
+// compose runs docker compose in a release's folder, on its files unless others are given, with .env and the pins.
 func (d *docker) compose(ctx context.Context, version string, files []string, c command) (string, error) {
 	words := []string{"compose"}
 	for _, file := range files {
@@ -201,20 +191,28 @@ func (d *docker) image(ctx context.Context, reference string) (*pyjson.Object, e
 	return d.look(ctx, "image", "inspect", reference)
 }
 
-// manifest is what an image runs: src/release/manifest.py says it, given to the image's own Python, so that images made
-// before it existed are read too.
+// inPython says whether an image, or a container made on it, is of the releases before 1.2.0. They held each service in Python
+// too, and what a deploy asks of them is asked of their Python.
+func inPython(one *pyjson.Object) bool {
+	return slices.ContainsFunc(one.In("Config").List("Env"), func(variable any) bool {
+		return strings.HasPrefix(pytext.Str(variable), "PYTHON_VERSION=")
+	})
+}
+
+const watactl = "/app/bin/watactl"
+
+// manifest is what an image runs, as it says it itself.
 func (d *docker) manifest(ctx context.Context, id string) (*pyjson.Object, error) {
-	newest, err := d.at.newest()
+	image, err := d.image(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	script, err := os.ReadFile(filepath.Join(d.at.base, newest, "src", "release", "manifest.py"))
-	if err != nil {
-		return nil, err
+	program, said := watactl, []string{"manifest"}
+	if inPython(image) {
+		program, said = "python", []string{"/app/src/release/manifest.py", "--root", "/app"}
 	}
 	printed, err := d.do(ctx, command{
-		words: []string{"run", "--rm", "-i", "--network", "none", "--entrypoint", "python", id, "-", "--root", "/app"},
-		input: string(script), within: 3 * time.Minute,
+		words: append([]string{"run", "--rm", "--network", "none", "--entrypoint", program, id}, said...), within: 3 * time.Minute,
 	})
 	if err != nil {
 		return nil, err
@@ -265,8 +263,8 @@ func (d *docker) processes(ctx context.Context, container string) (lines []strin
 	return lines, true, nil
 }
 
-// answers says whether a server inside a container answers an address at all, whatever its status, and how. The image's
-// Python asks: it is there whichever language the service runs in.
+// answers says whether a server inside a container answers an address at all, whatever its status, and how. A program of the
+// container's own image asks.
 func (d *docker) answers(ctx context.Context, container, url string) (bool, string, error) {
 	const probe = `import sys, urllib.request, urllib.error
 try:
@@ -274,7 +272,15 @@ try:
 except urllib.error.HTTPError as e:
     print(e.code)
 `
-	a, err := d.ask(ctx, command{words: []string{"exec", container, "python", "-c", probe, url}, within: shortWait})
+	made, err := d.container(ctx, container)
+	if err != nil {
+		return false, "", err
+	}
+	asks := []string{watactl, "answers", url}
+	if inPython(made) {
+		asks = []string{"python", "-c", probe, url}
+	}
+	a, err := d.ask(ctx, command{words: append([]string{"exec", container}, asks...), within: shortWait})
 	if status := pytext.Strip(a.out); err == nil && a.code == 0 && isDigits(status) {
 		return true, "answering (" + status + ")", nil
 	}
@@ -332,46 +338,17 @@ func reclaimed(printed string) *int64 {
 	return &bytes
 }
 
-// configProbe is run in an image on config.json: its own validator, whose refusal is cleaned as a log line is.
-const configProbe = `
-import logging, sys
-logging.disable(logging.CRITICAL)
-try:
-    from src.configuration import ConfigurationManager
-    ConfigurationManager("/app/etc/config.json")
-except Exception as e:
-    try:
-        from src.logging_helper.redaction import redact
-        said = redact(str(e))
-    except Exception:
-        said = ""
-    print("REFUSED", type(e).__name__ + ":", str(said).replace("\n", " ")[:300])
-    sys.exit(1)
-print("ACCEPTED")
-`
-
-// onConfig is a program of an image, run on config.json as it is now, without network.
-func (d *docker) onConfig(image, program string, arguments ...string) command {
+// onConfig is watactl of an image, on config.json as it is now, without network.
+func (d *docker) onConfig(image string, arguments ...string) command {
 	return command{words: append([]string{
-		"run", "--rm", "--network", "none", "-v", d.at.config() + ":/app/etc/config.json:ro", "--entrypoint", program, image,
+		"run", "--rm", "--network", "none", "-v", d.at.config() + ":/app/etc/config.json:ro", "--entrypoint", watactl, image,
 	}, arguments...)}
 }
 
-// accepts says whether an image would start on config.json, by the checks of the language it is to run in, and why not. No
-// value of the file is ever said as it is.
-func (d *docker) accepts(ctx context.Context, image, language string) (bool, string, error) {
-	if language == deploy.Both {
-		accepted, said, err := d.accepts(ctx, image, deploy.Python)
-		if err != nil || !accepted {
-			return accepted, said, err
-		}
-		return d.accepts(ctx, image, deploy.Go)
-	}
-	c := d.onConfig(image, "python", "-c", configProbe)
-	if language == deploy.Go {
-		c = d.onConfig(image, "/app/bin/watactl", "check-config", "/app/etc/config.json")
-	}
-	a, err := d.ask(ctx, c)
+// accepts says whether the services of an image would start on config.json, and why not. No value of the file is ever said as
+// it is.
+func (d *docker) accepts(ctx context.Context, image string) (bool, string, error) {
+	a, err := d.ask(ctx, d.onConfig(image, "check-config", "/app/etc/config.json"))
 	if err != nil {
 		return false, "", err
 	}
@@ -391,28 +368,9 @@ func (d *docker) accepts(ctx context.Context, image, language string) (bool, str
 	return false, pytext.Head(why, 300), nil
 }
 
-// check runs src/release/check.py in a release's image, on config.json as it is, without network. inGo are the containers
-// that run Go here: what is wrong with the Go then refuses the release, instead of being said.
-func (d *docker) check(ctx context.Context, version string, inGo []string, backtestsInGo bool) (answer, error) {
-	arguments := []string{"-m", "src.release.check"}
-	if len(inGo) > 0 {
-		arguments = append(append(arguments, "--go-used"), inGo...)
-	}
-	if backtestsInGo {
-		arguments = append(arguments, "--backtests-in-go")
-	}
-	c := d.onConfig(ours+":"+version, "python", arguments...)
+// check has a release's image check itself, on config.json as it is, without network.
+func (d *docker) check(ctx context.Context, version string) (answer, error) {
+	c := d.onConfig(ours+":"+version, "check-image")
 	c.within = 15 * time.Minute
 	return d.ask(ctx, c)
-}
-
-// runsWatactl says whether an image holds a watactl that runs.
-func (d *docker) runsWatactl(ctx context.Context, image string) (bool, error) {
-	a, err := d.ask(ctx, command{words: []string{
-		"run", "--rm", "--network", "none", "--pull", "never", "--entrypoint", "/app/bin/watactl", image, "--help",
-	}})
-	if isRefusal(err) { // no answer in time
-		return false, nil
-	}
-	return err == nil && a.code == 0, err
 }
