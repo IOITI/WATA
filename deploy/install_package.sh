@@ -4,7 +4,7 @@ set -euo pipefail
 # The release installed is the folder this script is in (/app/wata/<version>/deploy/..): the playbook runs
 # the new release's. Nothing is stopped: its images are built beside the ones that run, checked, and only
 # then is it named the newest (/app/wata/VERSION). watadeploy then recreates, container by container, what
-# it changes, when each one's guards allow (src/release/).
+# it changes, when each one's guards allow (internal/release).
 APP_BASE_DIR="/app/wata"
 VERSION_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(cat "$VERSION_DIR/VERSION")"
@@ -16,23 +16,13 @@ if [ "$VERSION_DIR" != "$APP_BASE_DIR/$VERSION" ]; then
     echo "Error: the release $VERSION is installed from $APP_BASE_DIR/$VERSION, not from $VERSION_DIR" >&2
     exit 1
 fi
-# An install is run in the language of the server's commands (watadeploy runtime tools), from the release being installed:
-# in Go by its own programs, in Python on the server's own python3 with nothing WATA installs. WATA_TOOLS=python|go before
-# it says it for this one (-e tools=python|go for the playbook).
-APP_BASE="$APP_BASE_DIR"
-. "$VERSION_DIR/deploy/commands.sh"
-if wata_in_go; then
-    for program in watadeploy watadisk; do
-        if ! "$VERSION_DIR/bin/$program" --help > /dev/null; then
-            echo "Error: $VERSION_DIR/bin/$program does not run here, and the server's commands are in Go: nothing was changed." >&2
-            echo "  The same install in Python: WATA_TOOLS=python before it, or -e tools=python for the playbook" >&2
-            exit 1
-        fi
-    done
-elif ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-    echo "Error: watadeploy needs python3 3.10 or newer on the server" >&2
-    exit 1
-fi
+# The release's own programs do all of it, from here on.
+for program in watadeploy watadisk; do
+    if ! "$VERSION_DIR/bin/$program" --help > /dev/null; then
+        echo "Error: $VERSION_DIR/bin/$program does not run here: nothing was changed." >&2
+        exit 1
+    fi
+done
 # The passwords of the database and of RabbitMQ, from .env: the compose files have no fallback (a password written
 # there is public, and the database and the broker were made with it whenever .env had none). Read without running
 # the file; refused before anything changes, the running release staying as it is.
@@ -61,15 +51,6 @@ required_password POSTGRES_PASSWORD 173111fd2e4299f52b050737f3f375ee4f4b9082143e
     "Give the role a new one (docker exec -it postgres psql -U wata -c \"ALTER ROLE wata PASSWORD '<new>'\"), then set it as POSTGRES_PASSWORD in .env and in the DSN of config.json (postgresql.dsn), with the market closed, and restart the services (watadeploy full)."
 required_password RABBITMQ_PASSWORD 23ab44d7c0b1e1c8d827094ad0080ca7a47c6d2570c5c1104c1a688cc2e3eda7 \
     "Give the broker's user a new one (docker exec rabbitmq rabbitmqctl change_password trade-app '<new>'), then set it as RABBITMQ_PASSWORD in .env, with the market closed, and restart the services (watadeploy full): the setup service writes it into config.json."
-
-# The deploy's commands, from the release being installed (by its folder: it is not the newest yet).
-deploy() {
-    if wata_in_go; then
-        "$VERSION_DIR/bin/watadeploy" "$@"
-    else
-        (cd "$VERSION_DIR" && PYTHONPATH="$VERSION_DIR" python3 -m src.release.cli "$@")
-    fi
-}
 
 # Create necessary directories
 echo "Creating required directories..."
@@ -161,19 +142,19 @@ echo "Building the images of $VERSION..."
 "$VERSION_DIR/docker_build.sh"
 
 # Checked before any container runs on it: when it fails, the release is not named the newest and nothing
-# changed. The checks of src/release/check.py, in the new image, on config.json as it is, without network.
+# changed. The image checks itself (watactl check-image), on config.json as it is, without network.
 echo "Checking wata-base:$VERSION..."
-if ! deploy check-image "$VERSION"; then
+if ! "$VERSION_DIR/bin/watadeploy" check-image "$VERSION"; then
     echo "Error: wata-base:$VERSION did not pass its checks: nothing was changed, the running release stays." >&2
     exit 1
 fi
 
-# The services' key pairs, which seal the credentials kept in PostgreSQL (src/vault/): the missing ones
+# The services' key pairs, which seal the credentials kept in PostgreSQL (internal/vault): the missing ones
 # made by the image just built, none ever replaced (what is sealed for a key opens with it alone). Kept
 # apart from var/lib, which five services mount whole, and owner-only: the playbook loosened /app/wata.
 # Keep a copy of /app/wata/keys: without it, every credential must be entered again.
 mkdir -p "$APP_BASE_DIR/keys"
-docker run --rm -v "$APP_BASE_DIR/keys:/keys" "wata-base:$VERSION" python -m src.vault keygen --root /keys
+docker run --rm -v "$APP_BASE_DIR/keys:/keys" "wata-base:$VERSION" /app/bin/watactl vault keygen --root /keys
 chmod 700 "$APP_BASE_DIR/keys" "$APP_BASE_DIR/keys"/*
 find "$APP_BASE_DIR/keys" -name private.key -exec chmod 600 {} +
 find "$APP_BASE_DIR/keys/public" -name '*.pub' -exec chmod 644 {} +
@@ -200,50 +181,31 @@ printf '%s' "$VERSION" > "$APP_BASE_DIR/VERSION"
 echo "$VERSION is the newest release installed."
 # The pins of a server that has none yet: each running container pinned to the image it runs, so that
 # switching to pins recreates nothing; what does not run yet, and the tools, on this release.
-deploy bootstrap > /dev/null
+"$VERSION_DIR/bin/watadeploy" bootstrap > /dev/null
 
 # Create command wrappers
 echo "Creating command wrappers..."
 
-# What the commands below share, the language they run in first (deploy/commands.sh). There before those that source it.
-mkdir -p /usr/local/lib/wata
-cp "$VERSION_DIR/deploy/commands.sh" /usr/local/lib/wata/tools.sh
-chmod 644 /usr/local/lib/wata/tools.sh
-
-# The deploy itself (src/release/cli.py), from the newest release, on the server's own python3.
+# Two that run on the server itself, from the newest release: the deploy (internal/release) and the disk's hourly sample
+# (internal/disk/sampling).
 cat << 'EOF' > /usr/local/bin/watadeploy
 #!/bin/bash
 set -euo pipefail
-# watadeploy status | plan | apply [--services a,b] [--force] | rollback [container...] | runtime [container go|python]
-#            | runtime backtests go|python|both | runtime tools go|python | full | check-config | prune
-# In Python, or in Go (bin/watadeploy) after `watadeploy runtime tools go`. The way back never depends on the Go:
-#     WATA_TOOLS=python watadeploy runtime tools python
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
-VERSION_DIR="$APP_BASE/$(cat "$APP_BASE/VERSION")"
-cd "$VERSION_DIR"
-if wata_in_go; then
-    wata_host watadeploy "$@"
-fi
-PYTHONPATH="$VERSION_DIR" exec python3 -m src.release.cli "$@"
+# watadeploy status | plan | apply [--services a,b] [--force] | rollback [container...] | full | check-config | prune
+VERSION="$(cat /app/wata/VERSION)"
+exec "/app/wata/$VERSION/bin/watadeploy" "$@"
 EOF
 chmod +x /usr/local/bin/watadeploy
-
-# The disk's hourly sample (src/disk/collect.py), from the newest release, on the server's own python3.
 cat << 'EOF' > /usr/local/bin/watadisk
 #!/bin/bash
 set -euo pipefail
 # watadisk now | show
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
-VERSION_DIR="$APP_BASE/$(cat "$APP_BASE/VERSION")"
-cd "$VERSION_DIR"
-if wata_in_go; then
-    wata_host watadisk "$@"
-fi
-PYTHONPATH="$VERSION_DIR" exec python3 -m src.disk.collect "$@"
+VERSION="$(cat /app/wata/VERSION)"
+exec "/app/wata/$VERSION/bin/watadisk" "$@"
 EOF
 chmod +x /usr/local/bin/watadisk
+# What the releases before 1.2.0 left there: the choice of a language, and the Go services beside the Python ones.
+rm -f /usr/local/lib/wata/tools.sh /usr/local/bin/watashadow
 
 # One of WATA's commands, run in a container of its own made from a service's (its mounts, its key, its
 # networks) on the newest release's image: a command run with docker exec would run the image its service
@@ -263,81 +225,11 @@ exec env "$VARIABLE=wata-base:$VERSION" docker compose --env-file "$APP_BASE/.en
 EOF
 chmod +x /usr/local/bin/watatool
 
-# The Go services beside the Python ones, before a switch (docs/go-port/README.md).
-cat << 'EOF' > /usr/local/bin/watashadow
-#!/bin/bash
-set -euo pipefail
-# watashadow setup                                      once: the user of the database they read with, kept in .env
-# watashadow up <role>...                               trader, position_monitor, ta_engine, web_server, watchlist_manager,
-#                                                       price_recorder or scheduler, beside the live one, ordering nothing
-# watashadow down [role]...                             all of them without a role
-# watashadow logs <role>
-# watashadow report [--day YYYY-MM-DD] [--role <role>]  what the two languages did differently that day
-# watashadow after-close [--day YYYY-MM-DD]             the TA engine's day, worked through again once it is over
-# watashadow replay [--day YYYY-MM-DD]                  the Capital.com feed's kept quotes, made into bars again
-APP_BASE="/app/wata"
-VERSION="$(cat "$APP_BASE/VERSION")"
-ASKED="${1:?setup, up, down, logs, report, after-close or replay}"
-shift
-cd "$APP_BASE/$VERSION/deploy"
-shadows() {
-    env WATA_IMAGE_SHADOW="wata-base:$VERSION" docker compose -p wata-shadow -f docker-compose.shadow.yml --env-file "$APP_BASE/.env" "$@"
-}
-once() { # <service> <words of wata-shadow...>
-    local service="$1"
-    shift
-    shadows run --rm --no-deps --entrypoint /app/bin/wata-shadow "$service" "$@"
-}
-case "$ASKED" in
-    setup)
-        if grep -q '^WATA_SHADOW_DSN=' "$APP_BASE/.env"; then
-            echo "WATA_SHADOW_DSN is in .env: this was done already" >&2
-            exit 1
-        fi
-        PASSWORD="$(openssl rand -hex 24)"
-        OWNER="$(docker exec postgres printenv POSTGRES_USER)"
-        DATABASE="$(docker exec postgres printenv POSTGRES_DB)"
-        # By psql's standard input alone: a command's words are shown to whoever lists the server's processes.
-        { printf "%sset password '''%s'''\n" '\' "$PASSWORD"; docker run --rm --network none --entrypoint /app/bin/wata-shadow "wata-base:$VERSION" setup --print-sql; } \
-            | docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -1 -U "$OWNER" -d "$DATABASE"
-        [ -z "$(tail -c 1 "$APP_BASE/.env")" ] || echo >> "$APP_BASE/.env"
-        printf 'WATA_SHADOW_DSN=postgresql://wata_shadow:%s@postgres1:5432/%s\n' "$PASSWORD" "$DATABASE" >> "$APP_BASE/.env"
-        echo "The shadows' user is made; its address is in $APP_BASE/.env"
-        ;;
-    up)
-        : "${1:?which role}"
-        shadows up -d --pull never "${@/#/shadow_}"
-        ;;
-    down)
-        if [ "$#" -eq 0 ]; then
-            shadows down
-        else
-            shadows rm --stop --force "${@/#/shadow_}"
-        fi
-        ;;
-    logs) shadows logs --follow --tail 100 "shadow_${1:?which role}" ;;
-    report) once shadow_trader report "$@" ;;
-    after-close) once shadow_ta_engine run ta_engine --after-close "$@" ;;
-    replay) once shadow_trader replay capital_feed "$@" ;;
-    *)
-        echo "watashadow setup | up <role>... | down [role]... | logs <role> | report | after-close | replay" >&2
-        exit 2
-        ;;
-esac
-EOF
-chmod +x /usr/local/bin/watashadow
-
 # Create the watasaxoauth command wrapper
 cat << 'EOF' > /usr/local/bin/watasaxoauth
 #!/bin/bash
 set -euo pipefail
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
-
-if wata_in_go; then
-    wata_ctl trader1 saxo-login
-fi
-exec watatool trader1 python -m src.saxo_authen.cli
+exec watatool trader1 /app/bin/watactl saxo-login
 EOF
 chmod +x /usr/local/bin/watasaxoauth
 
@@ -345,17 +237,11 @@ chmod +x /usr/local/bin/watasaxoauth
 cat << 'EOF' > /usr/local/bin/watawebtoken
 #!/bin/bash
 set -euo pipefail
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
 OPTIONS=""
 if [ "$#" -gt 0 ] && [ "$1" == "--new" ]; then
     OPTIONS="--new"
 fi
-
-if wata_in_go; then
-    wata_ctl web_server1 web-token $OPTIONS
-fi
-exec watatool web_server1 python -m src.web_server.cli $OPTIONS
+exec watatool web_server1 /app/bin/watactl web-token $OPTIONS
 EOF
 chmod +x /usr/local/bin/watawebtoken
 
@@ -363,13 +249,7 @@ chmod +x /usr/local/bin/watawebtoken
 cat << 'EOF' > /usr/local/bin/wataadminpasswd
 #!/bin/bash
 set -euo pipefail
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
-
-if wata_in_go; then
-    wata_ctl admin1 admin --set-password
-fi
-exec watatool admin1 python -m src.admin.cli --set-password
+exec watatool admin1 /app/bin/watactl admin --set-password
 EOF
 chmod +x /usr/local/bin/wataadminpasswd
 
@@ -377,17 +257,11 @@ chmod +x /usr/local/bin/wataadminpasswd
 cat << 'EOF' > /usr/local/bin/wataadmintotp
 #!/bin/bash
 set -euo pipefail
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
 OPTIONS="--enable-totp"
 if [ "$#" -gt 0 ] && [ "$1" == "--disable" ]; then
     OPTIONS="--disable-totp"
 fi
-
-if wata_in_go; then
-    wata_ctl admin1 admin $OPTIONS
-fi
-exec watatool admin1 python -m src.admin.cli $OPTIONS
+exec watatool admin1 /app/bin/watactl admin $OPTIONS
 EOF
 chmod +x /usr/local/bin/wataadmintotp
 
@@ -395,23 +269,17 @@ chmod +x /usr/local/bin/wataadmintotp
 cat << 'EOF' > /usr/local/bin/watamcptoken
 #!/bin/bash
 set -euo pipefail
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
 # watamcptoken create claude-mac [--days 90]   a new token, printed once
 # watamcptoken list                            the tokens, never their value
 # watamcptoken revoke claude-mac               no longer opens the endpoint
 if [ "$#" -eq 0 ]; then
     set -- list
 fi
-
-if wata_in_go; then
-    wata_ctl admin1 admin --mcp-token "$@"
-fi
-exec watatool admin1 python -m src.admin.cli --mcp-token "$@"
+exec watatool admin1 /app/bin/watactl admin --mcp-token "$@"
 EOF
 chmod +x /usr/local/bin/watamcptoken
 
-# Create the watavault command wrapper (the credentials sealed in PostgreSQL, src/vault/)
+# Create the watavault command wrapper (the credentials sealed in PostgreSQL, internal/vault)
 cat << 'EOF' > /usr/local/bin/watavault
 #!/bin/bash
 set -euo pipefail
@@ -420,23 +288,11 @@ set -euo pipefail
 # watavault migrate --purge-old   the old places cleared, once each credential has its row
 # watavault export-saxo           Saxo's login written back to its file, to go back to v0.43
 APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
 if [ "${1:-}" == "export-saxo" ]; then
     # In a container of the trader's: it can open Saxo's login, vault_tools cannot.
-    if wata_in_go; then
-        wata_ctl trader1 vault export-saxo
-    fi
-    exec watatool trader1 python -m src.vault export-saxo
+    exec watatool trader1 /app/bin/watactl vault export-saxo
 fi
 cd "$APP_BASE/$(cat "$APP_BASE/VERSION")/deploy"
-if wata_in_go; then
-    # The service's own entry point is Python's, and so is what it runs without a word.
-    [ "$#" -gt 0 ] || set -- migrate --dry-run
-    STATUS=0
-    docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" --profile tools run --rm \
-        --entrypoint /app/bin/watactl vault_tools vault "$@" || STATUS=$?
-    wata_ran_in_go "$STATUS"
-fi
 exec docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" --profile tools run --rm vault_tools "$@"
 EOF
 chmod +x /usr/local/bin/watavault
@@ -449,23 +305,11 @@ set -euo pipefail
 # wataprices probe --keywords "US Tech 100"        does Saxo price this instrument for the account?
 # wataprices tradable [--uic N] [--minutes 10]     the orders Saxo takes on the turbos, and its tradable price
 #                                                  beside the InfoPrice WATA reads (nothing is ordered)
-APP_BASE="/app/wata"
-. /usr/local/lib/wata/tools.sh
-if wata_in_go; then
-    case "${1:-}" in
-        probe | tradable) wata_ctl price_recorder1 prices "$@" ;;
-        *) wata_ctl price_recorder1 prices export "$@" ;;
-    esac
-fi
-if [ "$#" -gt 0 ] && [ "$1" == "probe" ]; then
-    shift
-    exec watatool price_recorder1 python -m src.price_recorder.probe "$@"
-elif [ "$#" -gt 0 ] && [ "$1" == "tradable" ]; then
-    shift
-    exec watatool price_recorder1 python -m src.price_recorder.tradable_probe "$@"
-else
-    exec watatool price_recorder1 python -m src.price_recorder.export "$@"
-fi
+case "${1:-}" in
+    probe | tradable) ;;
+    *) set -- export "$@" ;;
+esac
+exec watatool price_recorder1 /app/bin/watactl prices "$@"
 EOF
 chmod +x /usr/local/bin/wataprices
 

@@ -16,6 +16,9 @@ import (
 	"github.com/IOITI/wata/internal/admin/catalog"
 	"github.com/IOITI/wata/internal/control"
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/disk/sampling"
+	"github.com/IOITI/wata/internal/release/shipped"
+	"github.com/IOITI/wata/internal/vault"
 )
 
 // parsedIn is every file of a folder, and of those under it when asked, but for the tests'.
@@ -97,22 +100,55 @@ func TestTheConsoleWritesFiveTablesAndNoOther(t *testing.T) {
 	}
 }
 
-// The services of the compose file, those that may be restarted, their order, and those that the Configuration page names are the
-// same ones.
-func TestTheServicesAreTheSameEverywhere(t *testing.T) {
+// composed is what the compose file says of each of WATA's services: those of its image, by container, but for the tool that is
+// run by hand, which no start brings up.
+func composed(t *testing.T) map[string]string {
+	t.Helper()
 	compose, err := os.ReadFile(filepath.Join("..", "..", "deploy", "docker-compose.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, services, _ := strings.Cut("\n"+string(compose), "\nservices:\n")
-	var containers []string
+	found := map[string]string{}
 	for _, one := range regexp.MustCompile(`(?m)^  ([a-z0-9_]+):\n(?:    .*\n|\s*#.*\n|\n)*`).FindAllStringSubmatch("\n"+services, -1) {
-		// Not the tools that are run by hand, which no start brings up, nor the control service itself.
-		if strings.Contains(one[0], "wata-base") && !strings.Contains(one[0], `profiles: ["tools"]`) && one[1] != "service_control1" {
-			containers = append(containers, one[1])
+		if strings.Contains(one[0], "wata-base") && !strings.Contains(one[0], `profiles: ["tools"]`) {
+			found[one[1]] = one[0]
 		}
 	}
-	slices.Sort(containers)
+	return found
+}
+
+// A deploy compares and moves the services of the compose file, each started by its own program, and each that reads a
+// credential is given the key that opens it.
+func TestADeployKnowsTheServicesOfTheComposeFile(t *testing.T) {
+	services := composed(t)
+	for _, s := range shipped.Services {
+		said := services[s.Container]
+		for _, line := range []string{`    command: ["/app/bin/` + s.Program() + `"]`, "      - WATA_APP_ROLE=" + s.Role} {
+			if !strings.Contains(said, line+"\n") {
+				t.Errorf("%s: %q is not in the compose file", s.Container, line)
+			}
+		}
+		if key := "../../keys/" + s.Role + ":/app/keys/own:ro"; strings.Contains(said, key) != slices.Contains(vault.Roles, s.Role) {
+			t.Errorf("%s: reads credentials: %t, is given its key: %t", s.Container, slices.Contains(vault.Roles, s.Role), strings.Contains(said, key))
+		}
+		delete(services, s.Container)
+	}
+	if len(services) > 0 {
+		t.Errorf("a deploy knows nothing of %v", slices.Sorted(maps.Keys(services)))
+	}
+	// The samples of the disk, where the collector writes them on the server and where the console reads them.
+	if mounted := "../../" + sampling.Folder + ":/app/" + sampling.Folder + ":ro"; !strings.Contains(composed(t)["admin1"], mounted) {
+		t.Errorf("admin1 does not mount %s", mounted)
+	}
+}
+
+// The services of the compose file, those that may be restarted, their order, and those that the Configuration page names are the
+// same ones.
+func TestTheServicesAreTheSameEverywhere(t *testing.T) {
+	services := composed(t)
+	delete(services, "service_control1") // it restarts the others, and not itself
+	containers := slices.Sorted(maps.Keys(services))
 	may := control.Containers()
 	if held := slices.Sorted(maps.Values(may)); !slices.Equal(held, containers) {
 		t.Errorf("the control service may restart %v, and the compose file has %v", held, containers)

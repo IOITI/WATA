@@ -9,9 +9,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(cat VERSION)"
 
-# What an image is made of, as a digest: the files of its build, compiled ones left out.
+# What an image is made of, as a digest: the files of its build.
 content() {
-    find "$@" -type f ! -path '*/__pycache__/*' ! -name '.DS_Store' -print0 | LC_ALL=C sort -z \
+    find "$@" -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z \
         | xargs -0 sha256sum | sha256sum | cut -c1-16
 }
 
@@ -38,7 +38,7 @@ backup_image() {
             -f pg_backup.Dockerfile -
 }
 
-BASE_CONTENT="$(content Dockerfile requirements.txt VERSION bin src)"
+BASE_CONTENT="$(content Dockerfile VERSION bin src/admin/static src/ta_engine/checker src/ta_engine/runner)"
 build "wata-base:$VERSION" "$BASE_CONTENT" base_image
 BACKUP_CONTENT="$(content deploy/pg_backup.Dockerfile deploy/pg_backup.sh)"
 build "wata-backup:$VERSION" "$BACKUP_CONTENT" backup_image
