@@ -19,7 +19,7 @@ from src.capital_feed.day_files import day_path as capital_day_path
 from src.capital_feed.day_files import write_day_file as write_capital_day
 from src.price_recorder.export import COLUMNS
 
-DAYS = 8
+DAYS = 14
 BAR_SECONDS = 10
 
 

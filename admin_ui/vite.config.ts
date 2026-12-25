@@ -49,7 +49,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // The admin API, or the fake one started with `npm run dev:api`.
+      // The admin API: the development console, started with `npm run dev:api`.
       // The Host header is passed on as the browser sent it: the admin refuses a
       // change whose Origin is not its own Host, which is what signing in from
       // this dev server would otherwise look like.

@@ -72,13 +72,29 @@ type listed struct {
 
 func main() {
 	folder := flag.String("o", "bin", "the folder the programs are put in, in the place of an earlier build's")
+	backtests := flag.Bool("backtests", false, "build nothing, and say what a backtest is made with")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := build(ctx, *folder); err != nil {
+	do := func() error { return build(ctx, *folder) }
+	if *backtests {
+		do = func() error { return sayBacktests(ctx) }
+	}
+	if err := do(); err != nil {
 		fmt.Fprintln(os.Stderr, "programs:", err)
 		os.Exit(1)
 	}
+}
+
+// sayBacktests gives the fingerprint alone, for a console whose programs are built otherwise (admin_ui/dev/console.py).
+func sayBacktests(ctx context.Context) error {
+	packages, err := list(ctx)
+	if err != nil {
+		return err
+	}
+	made, err := describe(packages)
+	fmt.Println(made.Backtests)
+	return err
 }
 
 func build(ctx context.Context, folder string) error {

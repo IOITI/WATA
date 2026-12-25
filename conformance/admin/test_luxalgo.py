@@ -82,7 +82,9 @@ def begun(bench, origin=None) -> dict:
         states[side] = asked.pop("state")
         assert len(states[side]) == 32 and len(asked.pop("code_challenge")) == 43
         assert asked.pop("redirect_uri") == side.service.url + "/api/luxalgo/callback"
-        seen.append((list(answer.json()), address.netloc, address.path, list(asked.items())))
+        # A Go built for the tests leads the browser to the stand-in; internal/admin/luxalgo's tests hold where a shipped one does.
+        assert address.netloc == ("app.luxalgo.com" if side.name == "python" else urllib.parse.urlsplit(FAKES["go"].address).netloc)
+        seen.append((list(answer.json()), address.path, list(asked.items())))
     assert seen[0] == seen[1]
     return states
 

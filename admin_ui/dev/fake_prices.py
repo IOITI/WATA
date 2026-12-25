@@ -8,6 +8,7 @@ Everything is a function of the time asked for, so two requests for the same
 period get the same prices, and nothing is kept in memory.
 """
 
+import functools
 import math
 from datetime import datetime, timedelta, timezone
 
@@ -65,6 +66,7 @@ KNOCK_OUT_SLIDE_MINUTES = 20
 DAILY_VOLUMES = {2: 15300.0, 3: 2100.0, 5: 4200.0}
 
 
+@functools.lru_cache(100_000)  # a day's, asked again for each turbo
 def index_at(t: float) -> float:
     """A wandering index level: slow swings, quicker ones, and a little noise."""
     noise = ((int(t * 10) * 2654435761) % 1000) / 1000 - 0.5
@@ -93,6 +95,7 @@ def bid_ask_at(instrument: dict, t: float) -> tuple[float, float]:
     return bid, round(bid + 0.05, 2)
 
 
+@functools.lru_cache(100_000)
 def _local(t: float) -> datetime:
     return datetime.fromtimestamp(t, timezone.utc).astimezone(TRADING_TIMEZONE)
 
