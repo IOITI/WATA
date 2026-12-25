@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.2 - A backtest gives way to the trading on every one of its threads
+
+**Release date:** 2026-12-25
+
+- **Fixed: a backtest, a study or a download could keep a thread at the trading's own priority**, in Go alone. On Linux each thread has a priority of its own, and one that was being made as the program lowered itself was missed: it kept the normal one, as did what it started afterwards. Go's runtime lowers them all now, and holds new ones back meanwhile. It was rare (GitHub's checks met it once), and changed no result: only who went first on the server's two processors.
+- `internal/process/` (`lower_linux.go`, `lower_other.go`, `process.go`).
+
+**On the live path:** nothing of what it does. The TA engine loads the same package (it reads its runners' memory with it), so a deploy recreates it with the admin.
+
+**Verification status:** a test makes the missed thread happen each time, and fails without the correction; another starts twenty programs that make threads as they lower themselves, which only Linux can show: GitHub runs it.
+
+**Not verified:** whether it ever happened on the server.
+
 ## v1.0.1 - Claude's status tool and the Capital.com feed's login, in Go
 
 **Release date:** 2026-12-25
