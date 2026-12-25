@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/signalrules"
 	"github.com/IOITI/wata/internal/ask"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
@@ -509,6 +510,37 @@ func TestARuleHasTheHistoryItAsksFor(t *testing.T) {
 		w.after(6)
 		w.is("then", w.ran()+" "+openingOf(w.forShadow.given[0]).String(), "a append 1, b append 1 "+begins.Add(time.Minute).String())
 	}, aRule())
+}
+
+// The page of the signal rules says how many bars a rule would run on before it is made: as many as the engine loads.
+func TestTheConsoleCountsTheBarsThatTheEngineLoads(t *testing.T) {
+	minutes := func(timeframe string) *pyjson.Object { return pyjson.Obj("type", "time", "timeframe", timeframe) }
+	ticks := func(count int) *pyjson.Object { return pyjson.Obj("type", "range", "ticks", count) }
+	for _, asked := range []struct {
+		bars *pyjson.Object
+		days int
+	}{{minutes("1"), 0}, {minutes("1"), 1}, {minutes("45S"), 1}, {minutes("60"), 2}, {ticks(60), 1}, {ticks(25), 2}} {
+		rule := aRule("bars", asked.bars, "history_days", asked.days)
+		around(t, func(w *world) {
+			w.from = begins.Add(-60 * time.Hour).Unix()
+			w.tick()
+			loaded, atRestart := w.forShadow.loads[0].Bars, 0
+			for _, bar := range loaded {
+				if bar.CloseTime <= w.restarted.UnixMilli() {
+					atRestart++
+				}
+			}
+			count := signalrules.CountHistory(asked.days, 21*60+15, float64(begins.Unix()))
+			rows, _ := w.CapitalBars(w.ctx, 0, time.Unix(count.First(), 0), begins)
+			if err := count.Count(rule.Bars, rule.Side, new(1), rows); err != nil {
+				t.Fatal(err)
+			}
+			w.is(fmt.Sprintf("counted of %+v, %d days", rule.Bars, asked.days), []int{count.AtRestart, count.Loaded}, []int{atRestart, len(loaded)})
+			if len(loaded) == atRestart || (atRestart == 0) != (asked.days == 0) {
+				t.Errorf("%+v, %d days: %d bars loaded, %d of them before the restart: nothing is held", rule.Bars, asked.days, len(loaded), atRestart)
+			}
+		}, rule)
+	}
 }
 
 // What is read of an epic, and from when, is no other's.

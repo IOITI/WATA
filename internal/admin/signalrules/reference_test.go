@@ -109,12 +109,12 @@ func TestARulesBarsAreCountedAsPythonCountsThem(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		counted := historyCount{start: q.Start, restart: q.Restart, now: float64(q.Now)}
-		if err := counted.count(chart, bars.Side(q.Side), q.Decimals, rows); err != nil {
+		counted := HistoryCount{start: q.Start, restart: q.Restart, now: float64(q.Now)}
+		if err := counted.Count(chart, bars.Side(q.Side), q.Decimals, rows); err != nil {
 			return err
 		}
-		if counted.atRestart != q.AtStart || counted.loaded != q.Loaded {
-			return reference.Different("counted "+asked, []int{counted.atRestart, counted.loaded}, []int{q.AtStart, q.Loaded})
+		if counted.AtRestart != q.AtStart || counted.Loaded != q.Loaded {
+			return reference.Different("counted "+asked, []int{counted.AtRestart, counted.Loaded}, []int{q.AtStart, q.Loaded})
 		}
 		// No row at all: Python counts no day either.
 		want, err := pyjson.Unmarshal(q.Days)

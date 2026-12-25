@@ -30,22 +30,29 @@ func lastRestart(now float64, restartMinute int) int64 {
 	return restart
 }
 
-// historyCount is a rule's bars counted from the rows of its epic: those the engine makes from the rule's start (its days
+// HistoryCount is a rule's bars counted from the rows of its epic: those the engine makes from the rule's start (its days
 // before the last restart), and those of each of the last engine days. The bars are made by the engine's own builders, from
-// the rule's own start: what is counted is what the engine would load.
-type historyCount struct {
+// the rule's own start: what is counted is what the engine would load, which its own test holds.
+type HistoryCount struct {
 	start, restart int64
 	now            float64
 
-	atRestart, loaded int
+	AtRestart, Loaded int // what the engine loaded at its last restart, and what it runs on now
 	dayBars           [shownDays]int
 }
 
-// first is where the rows are read from: the rule's start, or the first engine day counted.
-func (c *historyCount) first() int64 { return min(c.start, c.restart-shownDays*daySeconds) }
+// CountHistory begins the count of a rule of some days of history, its engine starting every rule again at that minute of the
+// day (UTC).
+func CountHistory(days, restartMinute int, now float64) *HistoryCount {
+	restart := lastRestart(now, restartMinute)
+	return &HistoryCount{start: restart - int64(days)*daySeconds, restart: restart, now: now}
+}
 
-// count reads the rows from first, in time order, decimals being those the feed gives, nil for none.
-func (c *historyCount) count(chart pine.Bars, side bars.Side, decimals *int, rows bars.Rows) error {
+// First is where the rows are read from: the rule's start, or the first engine day counted.
+func (c *HistoryCount) First() int64 { return min(c.start, c.restart-shownDays*daySeconds) }
+
+// Count reads the rows from First to now, in time order, decimals being those the feed gives, nil for none.
+func (c *HistoryCount) Count(chart pine.Bars, side bars.Side, decimals *int, rows bars.Rows) error {
 	if rows.Len() == 0 {
 		return nil
 	}
@@ -60,7 +67,7 @@ func (c *historyCount) count(chart pine.Bars, side bars.Side, decimals *int, row
 		return err
 	}
 	// From the same moment, the same bars.
-	days, same := rule, c.first() == c.start
+	days, same := rule, c.First() == c.start
 	if !same {
 		if days, err = chart.Series(side, found); err != nil {
 			return err
@@ -80,13 +87,13 @@ func (c *historyCount) count(chart pine.Bars, side bars.Side, decimals *int, row
 	return nil
 }
 
-func (c *historyCount) tally(made []bars.Candle, rule, days bool) {
+func (c *HistoryCount) tally(made []bars.Candle, rule, days bool) {
 	for _, bar := range made {
 		closed := float64(bar.CloseTime) / 1000
 		if rule {
-			c.loaded++
+			c.Loaded++
 			if closed <= float64(c.restart) {
-				c.atRestart++
+				c.AtRestart++
 			}
 		}
 		if days && closed <= float64(c.restart) {
@@ -99,7 +106,7 @@ func (c *historyCount) tally(made []bars.Candle, rule, days bool) {
 }
 
 // engineDays are those counted, the oldest first: the start and end of each, and its bars.
-func (c *historyCount) engineDays() []any {
+func (c *HistoryCount) engineDays() []any {
 	days := make([]any, shownDays)
 	for i, count := range c.dayBars {
 		days[i] = pyjson.Obj("start", moment(float64(c.restart-int64(shownDays-i)*daySeconds)),
