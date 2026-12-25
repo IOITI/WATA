@@ -89,9 +89,9 @@ func TestTheConsoleHasPythonsRoutes(t *testing.T) {
 		delete(described, c.Route)
 		return nil
 	})
-	maps.DeleteFunc(described, func(name, _ string) bool { return slices.Contains(unsaid, name) })
+	maps.DeleteFunc(described, func(name, _ string) bool { return slices.Contains(unsaid, name) || newer[name] != nil })
 	if !t.Failed() && len(described) > 0 {
-		t.Errorf("Python has no such routes: %v", slices.Sorted(maps.Keys(described)))
+		t.Errorf("newer than the Python: say in doors_test.go who may ask %v", slices.Sorted(maps.Keys(described)))
 	}
 }
 

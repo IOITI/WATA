@@ -412,8 +412,8 @@ export function MarketCalendarPage() {
             <YearPanel calendar={calendar} year={year} days={days} view={view} />
             <DaysPanel calendar={calendar} days={days} />
             <p className="text-xs text-muted-foreground">
-              The US holidays and early closes come with WATA (<code>src/trade/data/us_market_calendar.csv</code>, known until{' '}
-              {calendar.us.until ?? 'nothing'}), as the release days do (<code>src/trade/data/macro_calendar.csv</code>
+              The US holidays and early closes come with WATA (<code>internal/market/data/us_market_calendar.csv</code>, known until{' '}
+              {calendar.us.until ?? 'nothing'}), as the release days do (<code>internal/market/data/macro_calendar.csv</code>
               {calendar.news.known_until ? `, known until ${calendar.news.known_until}` : ''}): a release brings their next year. The{' '}
               <Link className="underline underline-offset-2" to={closedHref}>
                 closed dates

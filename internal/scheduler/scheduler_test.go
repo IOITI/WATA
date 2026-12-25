@@ -21,6 +21,7 @@ import (
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rabbit"
@@ -227,6 +228,7 @@ func next(failures *[]*string) error {
 }
 
 func TestTheServiceDoesWhatPythonsDoes(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "days", func(q struct {
 		Changes          string
 		Start, Until     time.Time
@@ -293,6 +295,7 @@ func TestTheServiceDoesWhatPythonsDoes(t *testing.T) {
 			var got, want event
 			if i < len(did.events) {
 				got = did.events[i]
+				got[2] = markettest.Said(got[2])
 			}
 			if i < len(q.Events) {
 				want = q.Events[i]

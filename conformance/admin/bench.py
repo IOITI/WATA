@@ -19,7 +19,7 @@ import time
 
 import httpx
 
-from conformance.admin import compare, world
+from conformance.admin import compare, meant, world
 from conformance.fakes.scripted import Scripted
 from conformance.fakes.telegram import Telegram
 from conformance.harness import ONE_EACH, ROOT, Place, Runtime, until
@@ -167,7 +167,8 @@ class Bench:
         if self._attributes(cookies[0]) != self._attributes(cookies[1]):
             found.append(f"set-cookie: Go {cookies[1]!r}, Python {cookies[0]!r}")
         if python.headers.get("content-type", "").startswith("application/json") and go.headers.get("content-type", "").startswith("application/json"):
-            found += compare.differences(compare.read(self._here(self.python, python.text)), compare.read(self._here(self.go, go.text)), own=own, near=near)
+            answers = meant.left_out(path, compare.read(self._here(self.python, python.text)), compare.read(self._here(self.go, go.text)))
+            found += compare.differences(*answers, own=own, near=near)
         elif python.content != go.content:
             found.append(f"the body: Go {go.content[:300]!r}, Python {python.content[:300]!r}")
         assert not found, f"{method} {path}:\n  " + "\n  ".join(found[:30])
@@ -188,7 +189,7 @@ class Bench:
             (side.watchlist.address, "http://watchlist"), *((drawn, f"<{name}>") for name, drawn in side.own.items()),
         ):
             text = text.replace(its, everyones)
-        return text
+        return meant.in_pythons_words(text) if side.name == "go" else text
 
     def get(self, path: str, *, status: int = 200, **more) -> httpx.Response:
         return self.ask("GET", path, status=status, **more)
@@ -254,5 +255,5 @@ class Bench:
         return logs[0]
 
     def _compared(self, what: str, python, go, **more) -> None:
-        found = compare.differences(python, go, **more)
+        found = compare.differences(*meant.left_out(what, python, go), **more)
         assert not found, f"{what}:\n  " + "\n  ".join(found[:30])

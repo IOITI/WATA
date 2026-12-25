@@ -1,40 +1,22 @@
 package tools
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/IOITI/wata/internal/admin/toolbox"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/reference"
 )
 
-func TestTheDefinitionsBuiltInAreThePythons(t *testing.T) {
-	reference.Each(t, "pieces", func(c struct {
-		JSON string `json:"json"`
-	}) error {
-		want, err := pyjson.UnmarshalString(c.JSON)
-		if err != nil {
-			return err
-		}
-		got, err := pyjson.Unmarshal(definitions)
-		if err != nil {
-			return err
-		}
-		if string(pyjson.MustMarshal(got, pyjson.Style{})) != string(pyjson.MustMarshal(want, pyjson.Style{})) {
-			return reference.Different("the definitions (python -m conformance.reference build)", "others", "today's")
-		}
-		return nil
-	})
-}
-
-func TestTheListIsPythonsByteForByte(t *testing.T) {
+// What each state of the admin offers; the words of the definitions go on.
+func TestWhichToolsAStateOffersIsPythons(t *testing.T) {
 	reference.Each(t, "definitions", func(c struct {
 		State  json.RawMessage `json:"state"`
 		Names  []string        `json:"names"`
-		Digest string          `json:"digest"`
 		Read   []string        `json:"read"`
 		Review []string        `json:"review"`
 	}) error {
@@ -45,20 +27,15 @@ func TestTheListIsPythonsByteForByte(t *testing.T) {
 		flags := state.(*pyjson.Object)
 		made, _ := build(t, &world{replies: &pyjson.Object{}}, flags, t.TempDir())
 		var names, read, review []string
-		var list []any
 		for _, one := range made.Definitions() {
 			name := one.Text("name")
-			names, list = append(names, name), append(list, one)
+			names = append(names, name)
 			if made.IsRead(name) {
 				read = append(read, name)
 			}
 			if made.ReviewsMay(name) {
 				review = append(review, name)
 			}
-		}
-		text, err := written(list)
-		if err != nil {
-			return err
 		}
 		switch {
 		case !slices.Equal(names, c.Names):
@@ -67,11 +44,64 @@ func TestTheListIsPythonsByteForByte(t *testing.T) {
 			return fmt.Errorf("%s reads\n got %v\nwant %v", c.State, read, c.Read)
 		case !slices.Equal(review, c.Review):
 			return fmt.Errorf("%s a review may\n got %v\nwant %v", c.State, review, c.Review)
-		case fmt.Sprintf("%x", sha256.Sum256([]byte(text))) != c.Digest:
-			return fmt.Errorf("%s: the bytes differ", c.State)
 		}
 		return nil
 	})
+}
+
+// Each tool as the API takes it: the endpoint's without what is Claude Code's alone, in the agent's own words where it has some.
+func TestEachDefinitionIsWhole(t *testing.T) {
+	flags := &pyjson.Object{}
+	for _, flag := range strings.Fields("memory verdicts details actions ops logs trading changes engine release luxalgo known") {
+		flags.Set(flag, true)
+	}
+	made, _ := build(t, &world{replies: &pyjson.Object{}}, flags, t.TempDir())
+	given := map[string]*pyjson.Object{}
+	for _, one := range made.Definitions() {
+		name, schema := one.Text("name"), one.In("input_schema")
+		if keys := slices.Collect(one.Keys()); given[name] != nil || !slices.Equal(keys[:3], []string{"name", "description", "input_schema"}) {
+			t.Errorf("%s is there twice, or is given as %v", name, keys)
+		}
+		given[name] = one
+		if one.Text("description") == "" || schema.Text("type") != "object" || schema.Has("title") {
+			t.Errorf("%s: %q, %v", name, one.Text("description"), slices.Collect(schema.Keys()))
+		}
+		for _, required := range schema.List("required") {
+			if argument, _ := required.(string); !schema.In("properties").Has(argument) {
+				t.Errorf("%s requires %v, which it does not describe", name, required)
+			}
+		}
+	}
+	agents, err := readKit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints, err := toolbox.Listed()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range endpoints {
+		name := tool.Text("name")
+		if !slices.Contains(agents.agentTools, name) {
+			if agents.dropped[name] != nil || agents.descriptions.Has(name) {
+				t.Errorf("%s is changed for the agent, which is not given it", name)
+			}
+			continue
+		}
+		left, all := given[name].In("input_schema").In("properties"), tool.In("inputSchema").In("properties")
+		for argument := range all.Keys() {
+			if dropped := slices.Contains(agents.dropped[name], argument); dropped == left.Has(argument) {
+				t.Errorf("%s: %s is dropped (%v), and given (%v)", name, argument, dropped, left.Has(argument))
+			}
+		}
+		words := tool.Text("description")
+		if agents.descriptions.Has(name) {
+			words = agents.descriptions.Text(name)
+		}
+		if given[name].Text("description") != words {
+			t.Errorf("%s is described as %q", name, given[name].Text("description"))
+		}
+	}
 }
 
 func TestAnEndpointThatLacksAToolAllowedIsRefused(t *testing.T) {

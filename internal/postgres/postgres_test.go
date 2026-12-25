@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,29 +29,21 @@ import (
 	"github.com/IOITI/wata/internal/vault"
 )
 
-func TestTheTablesAreThoseOfThePython(t *testing.T) {
-	source, err := os.ReadFile("../../src/database/postgres.py")
-	if err != nil {
-		t.Fatal(err)
+// A database in service is never changed by a start: what a table lacks is another table's.
+func TestAStartOnlyMakesWhatIsNotThere(t *testing.T) {
+	files, err := filepath.Glob("schema/*.sql")
+	if err != nil || len(files) != 5 {
+		t.Fatal(files, err)
 	}
-	found := map[string]string{}
-	for _, one := range regexp.MustCompile(`(?ms)^([A-Z_]*SCHEMA_SQL) = (?:VAULT_SCHEMA_SQL \+ )?"""\n(.*?)"""`).FindAllStringSubmatch(string(source), -1) {
-		found[one[1]] = one[2]
-	}
-	files := map[string]string{
-		"VAULT_SCHEMA_SQL": "vault", "SCHEMA_SQL": "trading", "PRICE_HISTORY_SCHEMA_SQL": "prices",
-		"CAPITAL_SCHEMA_SQL": "capital", "TA_SCHEMA_SQL": "engine",
-	}
-	if len(found) != len(files) {
-		t.Errorf("src/database/postgres.py defines %d groups of tables, and Go knows %d", len(found), len(files))
-	}
-	for name, file := range files {
-		embedded, err := os.ReadFile("schema/" + file + ".sql")
+	for _, file := range files {
+		content, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(embedded) != found[name] {
-			t.Errorf("internal/postgres/schema/%s.sql is not %s of src/database/postgres.py: copy it", file, name)
+		for statement := range strings.SplitSeq(regexp.MustCompile(`--[^\n]*`).ReplaceAllString(string(content), ""), ";") {
+			if statement = strings.TrimSpace(statement); statement != "" && !regexp.MustCompile(`^CREATE (UNIQUE )?(TABLE|INDEX) IF NOT EXISTS `).MatchString(statement) {
+				t.Errorf("%s does more than make what is not there: %.80s", file, statement)
+			}
 		}
 	}
 }

@@ -7,8 +7,8 @@ API is (WATA_TELEGRAM_API), where the control service finds Docker and writes it
 WATA_CONTROL_LOG_FILE); where Capital.com, Saxo and LuxAlgo are (WATA_CAPITAL_API, WATA_TEST_SAXO and WATA_LUXALGO_API,
 which the Go reads when it is built with the tag conformance), and likewise the admin's control service, the file of its
 token, and the folder that the admin shares with watadeploy (WATA_TEST_CONTROL, WATA_TEST_CONTROL_TOKEN and
-WATA_TEST_RELEASES); where the admin keeps the signal rules (WATA_TA_DIR, which the Go reads too); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, and the moment it
-is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not use, its
+WATA_TEST_RELEASES); where the admin keeps the signal rules (WATA_TA_DIR, which the Go reads too); then the port of a RabbitMQ named ``host:port``, the folder that the image's /app is, the
+calendars, and the moment it is. Whatever it asks beyond this machine is refused. A command is run the same way, on a port it does not use, its
 arguments after it.
 """
 
@@ -20,6 +20,7 @@ import urllib.parse
 
 import uvicorn
 
+from conformance import calendars
 from conformance.fakes import clock
 from conformance.here import stay_here
 
@@ -170,6 +171,7 @@ def main() -> None:
         with_the_releases_of(os.environ["WATA_TEST_RELEASES"])
     with_ports_in_names()
     with_the_disk_sampled_here()
+    calendars.read_the_gos()
     sys.argv, sys.path[0] = [entry, *sys.argv[3:]], os.path.dirname(os.path.abspath(entry))
     runpy.run_path(entry, run_name="__main__")
 

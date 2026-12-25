@@ -97,7 +97,7 @@
    "id": "closed",
    "title": "Closed days",
    "paths": ["trade.rules[market_closed_dates]"],
-   "summary": "Days without trading, beside the US market's holidays (src/trade/data/us_market_calendar.csv)."
+   "summary": "Days without trading, beside the US market's holidays (internal/market/data/us_market_calendar.csv)."
   },
   {
    "group": "hours",
@@ -886,7 +886,7 @@
    "consumers": ["dashboard", "backtests"],
    "risk": "trading",
    "effects": ["The trader takes no entry on these days (in the market's timezone).", "The price recorder takes no silence on them for an incident."],
-   "caveats": ["The NYSE's holidays and early closes are already in src/trade/data/us_market_calendar.csv: list here only what it lacks.", "Written DD/MM/YYYY."]
+   "caveats": ["The NYSE's holidays and early closes are already in internal/market/data/us_market_calendar.csv: list here only what it lacks.", "Written DD/MM/YYYY."]
   },
   {
    "path": "trade.rules[macro_news]",

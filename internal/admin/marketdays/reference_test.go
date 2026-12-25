@@ -20,6 +20,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/marketdays"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -225,6 +226,7 @@ func ask(t *testing.T, s *marketdays.Service, call *pyjson.Object, clock *time.T
 }
 
 func TestService(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "service", func(c struct {
 		World, Calls string
 		Answers      []string

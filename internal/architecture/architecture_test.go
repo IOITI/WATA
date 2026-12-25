@@ -36,7 +36,8 @@ var (
 	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{
-		"reference", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "admin/backtests/runstest", "architecture",
+		"reference", "market/markettest", "postgres/postgrestest", "backtest/recorded/recordedtest", "broker/brokertest", "admin/backtests/runstest", "admin/skill",
+		"architecture",
 		"tools/programs",
 	}
 )

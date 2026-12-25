@@ -124,6 +124,13 @@ var (
 	seconds   = regexp.MustCompile(`"seconds":[0-9.]+`)
 )
 
+// withoutItsWords is what the agent sends or keeps, its system prompt left out: those words go on, and what the agent does is
+// asked whatever they are.
+func withoutItsWords(said string, tools []*pyjson.Object) string {
+	prompt := string(pyjson.MustMarshal(PromptFor(tools), pyjson.Style{Compact: true, Unicode: true}))
+	return strings.NewReplacer(prompt, `"<prompt>"`, DigestOf(tools), "<digest>").Replace(said)
+}
+
 // overHTTP leaves the requests to go to the API a program built for the tests is led to, rather than answering them here.
 func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversation) {
 	value, err := pyjson.UnmarshalString(q.Script)
@@ -160,6 +167,7 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 		got.Published = append(got.Published, string(pyjson.MustMarshal(event, pyjson.Style{Compact: true, Unicode: true})))
 	}
 
+	var last []*pyjson.Object
 	for index, asked := range value.(*pyjson.Object).Objects("requests") {
 		number := func(name string) float64 {
 			x, _ := pyjson.Number(asked.Get(name))
@@ -174,7 +182,7 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 			if err != nil {
 				return nil, err
 			}
-			said := request.Header.Get("anthropic-beta") + " " + string(body)
+			said := withoutItsWords(request.Header.Get("anthropic-beta")+" "+string(body), tools.tools)
 			sum := sha256.Sum256([]byte(said))
 			digest := hex.EncodeToString(sum[:])[:24]
 			if n := len(got.Bodies); n < len(q.Bodies) && q.Bodies[n] != digest {
@@ -258,7 +266,8 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 		must(err)
 		got.Outcomes = append(got.Outcomes, []any{outcome.Status, outcome.Detail, outcome.Retry, outcome.USD,
 			run.Used.ToolCalls, run.Used.Backtests})
-		_, err = files.UpdateMeta(conversation, pyjson.Obj("digest", DigestOf(tools.tools)))
+		last = tools.tools
+		_, err = files.UpdateMeta(conversation, pyjson.Obj("digest", DigestOf(last)))
 		must(err)
 	}
 	file := func(path ...string) string {
@@ -271,7 +280,7 @@ func play(t *testing.T, q playedConversation, overHTTP bool) (got playedConversa
 	}
 	got.Messages = file("conversations", conversation, "messages.jsonl")
 	got.Activity = file("conversations", conversation, "activity.jsonl")
-	got.Meta = file("conversations", conversation, "meta.json")
+	got.Meta = withoutItsWords(file("conversations", conversation, "meta.json"), last)
 	got.Artefacts = file("artefacts.jsonl")
 	got.Spend = file("spend.jsonl")
 	return got

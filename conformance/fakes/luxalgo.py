@@ -92,6 +92,11 @@ class LuxAlgo:
         status, answer = 200, {}
         if name == "oauth-authorization-server":
             answer = METADATA
+        elif name == "authorize":  # as if the operator had said yes on its page: straight back
+            asked = dict(urllib.parse.parse_qsl(scope["query_string"].decode()))
+            back = urllib.parse.urlencode({"code": "made-up-code-0001", "state": asked["state"], "iss": ISSUER})
+            await send({"type": "http.response.start", "status": 302, "headers": [(b"location", f"{asked['redirect_uri']}?{back}".encode()), (b"content-length", b"0")]})
+            return await send({"type": "http.response.body", "body": b""})
         elif name == "register":
             self.forms.append((name, json.loads(body)))
             status, answer = 201, {"client_id": "client-1"}

@@ -1,8 +1,15 @@
 // Package reference reads the answers Python gave, for the tests that hold Go to them.
 //
-// conformance/reference (Python) asks WATA's Python, or Python itself, many questions and writes each with its answer,
+// conformance/reference (Python) asked WATA's Python, or Python itself, many questions and wrote each with its answer,
 // one JSON object a line, in the testdata/python folder of the Go package that must answer the same. Only tests import
 // this package.
+//
+// The Go goes on alone since January 2027: these answers are what it did when it took the Python's place, and hold it to that
+// until a change means otherwise. Those that a change contradicts on purpose are taken out of their file by the test itself,
+//
+//	WATA_FORGET=1 go test ./internal/rules
+//
+// and what the Go answers from then on is held by a test of its own.
 package reference
 
 import (
@@ -57,21 +64,16 @@ const told = 8
 // Each reads testdata/python/<name>.jsonl and hands each question and its answer to check, which says how Go's answer
 // differs from it, or nil. What WATA's own tests asked of the Python (<name>.recorded.jsonl, conformance/recording.py)
 // is asked too, where there is some. With WATA_REFERENCE naming a folder, the answers are read there, under the
-// package's own path: how a run makes many more of them than the repository keeps.
+// package's own path: how a run makes many more of them than the repository keeps, for a change that is to change nothing.
 func Each[C any](t *testing.T, name string, check func(c C) error) {
 	t.Helper()
 	path := answers(t, name)
 	asked, found := each(t, path, name, check)
 	if !found {
-		if os.Getenv("WATA_REFERENCE") != "" {
-			t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
-		}
-		// Not kept yet: only the image's Python gives them, and CI asks it at each run.
-		t.Logf("%s: no answer is kept here, CI alone holds Go to them", path)
-		return
+		t.Fatalf("Python's answers are missing (python -m conformance.reference write): %s", path)
 	}
 	if asked == 0 {
-		t.Fatalf("%s holds no answer", path)
+		t.Fatalf("%s holds no answer: this test goes with the last of them", path)
 	}
 	each(t, strings.TrimSuffix(path, ".jsonl")+".recorded.jsonl", name+", recorded", check)
 }
@@ -87,7 +89,8 @@ func each[C any](t *testing.T, path, name string, check func(c C) error) (asked 
 		t.Fatal(err)
 	}
 	defer file.Close()
-	wrong := 0
+	wrong, kept := 0, []byte(nil)
+	forget := os.Getenv("WATA_FORGET") != "" && os.Getenv("WATA_REFERENCE") == ""
 	lines := bufio.NewScanner(file)
 	lines.Buffer(nil, 1<<26)
 	for lines.Scan() {
@@ -98,7 +101,13 @@ func each[C any](t *testing.T, path, name string, check func(c C) error) (asked 
 			t.Fatalf("%s, line %d: %v", path, asked+1, err)
 		}
 		asked++
-		if err := check(c); err != nil {
+		err := check(c)
+		switch {
+		case err == nil:
+			kept = append(append(kept, lines.Bytes()...), '\n')
+		case forget:
+			wrong++
+		default:
 			if wrong++; wrong <= told {
 				t.Errorf("%s: %v", name, err)
 			}
@@ -107,8 +116,15 @@ func each[C any](t *testing.T, path, name string, check func(c C) error) (asked 
 	if err := lines.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if wrong > told {
-		t.Errorf("%s: %d answers of %d differ from Python's", name, wrong, asked)
+	switch {
+	case wrong == 0:
+	case forget:
+		if err := os.WriteFile(path, kept, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%s: %d answers of %d are forgotten", name, wrong, asked)
+	default:
+		t.Errorf("%s: %d answers of %d differ from Python's (when the Go is to answer otherwise from now on: WATA_FORGET=1)", name, wrong, asked)
 	}
 	return asked, true
 }
@@ -119,22 +135,45 @@ func answers(t *testing.T, name string) string {
 	if folder == "" {
 		return filepath.Join("testdata", "python", name+".jsonl")
 	}
+	_, under := repository(t)
+	return filepath.Join(folder, under, name+".jsonl")
+}
+
+// repository is its root, and the folder of the package tested under it.
+func repository(t *testing.T) (root, under string) {
+	t.Helper()
 	here, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for root := here; ; root = filepath.Dir(root) {
+	for root = here; ; root = filepath.Dir(root) {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-			under, err := filepath.Rel(root, here)
-			if err != nil {
+			if under, err = filepath.Rel(root, here); err != nil {
 				t.Fatal(err)
 			}
-			return filepath.Join(folder, under, name+".jsonl")
+			return root, under
 		}
 		if root == filepath.Dir(root) {
 			t.Fatal("no go.mod above " + here)
 		}
 	}
+}
+
+// Root is the repository's.
+func Root(t *testing.T) string {
+	t.Helper()
+	root, _ := repository(t)
+	return root
+}
+
+// File is a file of the repository, by its path from the root.
+func File(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(Root(t), filepath.FromSlash(path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }
 
 // Different says that an answer is not Python's: what was asked, Go's answer, Python's.

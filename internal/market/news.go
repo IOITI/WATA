@@ -141,10 +141,10 @@ func (c *NewsCalendar) Upkeep(today pytime.Date, kinds []string) string {
 	}
 	if left < 0 {
 		return fmt.Sprintf("The calendar of US releases%s ended on %s: no window is kept around them since. "+
-			"Update it (python -m lab calendar check), then deploy", which, until)
+			"Add the next ones to internal/market/data/macro_calendar.csv, then deploy", which, until)
 	}
 	return fmt.Sprintf("The calendar of US releases%s ends on %s, in %d day(s): "+
-		"update it (python -m lab calendar check), then deploy", which, until, left)
+		"add the next ones to internal/market/data/macro_calendar.csv, then deploy", which, until, left)
 }
 
 // NewsRule is the macro_news rule of trade.rules: which releases, and how long before and after each no entry is made.

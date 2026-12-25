@@ -7,15 +7,15 @@ the Go tests read (``internal/reference``). A float is written as ``float.hex()`
 
     python -m conformance.reference write [name...]    the answers the repository keeps
     python -m conformance.reference check              made again, and compared with those kept (--jobs 4: by four at once)
-    python -m conformance.reference build              what the Go programs hold of them, written again (BUILT)
     python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
                                                        many more of them, for one run of the Go tests:
                                                        WATA_REFERENCE=/tmp/answers go test ./internal/...
 
 **Which Python.** The reference is the image's: Python 3.14 on Debian, x86-64. Most answers are the same everywhere.
 Those marked ``image=True`` are not (the C library's last digit in a logarithm, words that changed after 3.12): they
-are written there and nowhere else. CI's ``go`` job makes every answer again there, and fails when one differs from what
-is kept.
+are written there and nowhere else. The workflow ``python.yml`` makes every answer again there when the Python or a
+question changed, and fails when one differs from what is kept. ``write`` gives back the answers that the Go no longer
+gives on purpose (``WATA_FORGET``, internal/reference): the tests take them out again.
 
 Nothing WATA recorded is ever asked: the repository is public. The questions are made up, from a seed. And none leaves
 this machine: the command refuses it, and fails (``stay_here``).
@@ -154,33 +154,18 @@ def write(path: str, lines: list[str]) -> None:
         out.write("".join(f"{text}\n" for text in lines))
 
 
-# What the Go programs hold of Python's, each a file beside the code that reads it: the question whose answer it is, and
-# which part of it. A test of that package holds the two to the same.
-BUILT = {
-    "internal/admin/toolbox/tools.json": ("listed", "json"),
-    "internal/admin/agent/tools/definitions.json": ("pieces", "json"),
-    "internal/admin/endpoint/tools/offer.json": ("offer", "offer"),
-}
-
-
-def build() -> None:
-    """Writes those files again from the answers kept."""
-    for path, (name, part) in BUILT.items():
-        path = os.path.join(ROOT, path)
-        with open(os.path.join(os.path.dirname(path), "testdata", "python", f"{name}.jsonl"), encoding="ascii") as kept:
-            said = json.loads(json.loads(kept.readline())[part])
-        with open(path, "w", encoding="utf-8") as out:
-            out.write(json.dumps(said, ensure_ascii=False, indent=1) + "\n")
-
-
 def difference(name: str, path: str, lines: list[str]) -> str:
-    """How the answers kept in ``path`` differ from ``lines``, "" when they are the same."""
+    """
+    How the answers kept in ``path`` differ from ``lines``, "" when they are the same: those that a change of the Go took out of
+    the file (WATA_FORGET, internal/reference) are missed by nobody.
+    """
     try:
         with open(path, encoding="ascii") as kept:
             before = kept.read().splitlines()
     except FileNotFoundError:
         before = []
-    if before == lines:
+    now = iter(lines)
+    if before and all(kept in now for kept in before):  # each of them, in their order
         return ""
     first = next((i for i, (old, new) in enumerate(zip(before, lines)) if old != new), min(len(before), len(lines)))
     return (f"{name}: {len(before)} answers kept, {len(lines)} given now; the first to differ is line {first + 1}\n"

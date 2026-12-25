@@ -16,20 +16,31 @@ Node.js is required, in the version of `.nvmrc` (`nvm use`).
 
 ```bash
 npm ci
-npm run dev:api     # the real admin application over fake data, on 127.0.0.1:8082
+npm run dev:api     # the console as the server runs it (Go), over a made-up WATA, on 127.0.0.1:8082
 npm run dev         # Vite dev server; /api is proxied to the server above
 ```
 
-`npm run dev:api` needs the Python dependencies of the repository. It prints the password to sign in with,
-keeps everything in memory and in a temporary directory, and never talks to Saxo, PostgreSQL or RabbitMQ.
-Its recorded prices (`dev/fake_prices.py`) are made up from the time asked for: an index, six turbos that
-follow it, two recording gaps a day, and a couple of trades and signals on them. Three of the turbos are not
-quoted all day, each in its own way (holes, a stop, a knock-out), and three have a volume. Its Dukascopy
-provider is the real one, on the days kept under `var/lib/price_history` of the checkout: an instrument added
-from the Providers page goes to `var/lib/price_history/dukascopy/instruments.json` there. Its backtests are
-real runs of `python -m src.backtest.run` (Pine scripts through the real runner, which `npm run build:runner`
-builds) on the last eight weekdays of those made-up prices, written at start as the files the command reads
-(`dev/fake_recorded.py`); the runs are kept under `var/lib/backtests` of the checkout.
+`npm run dev:api` (`dev/console.py`) needs Go, the Python libraries of `requirements.txt` and a PostgreSQL:
+`pip install pgserver` gives one that it makes and throws away, or `WATA_TEST_POSTGRES_DSN` names one. It builds
+the console from the checkout, so a change of the Go is seen once it is started again (about 20 s), and prints the
+password to sign in with. Everything around the console is made up on this machine: nothing reaches Saxo,
+Telegram, Capital.com or Anthropic.
+
+- **The rows of the database** (`dev/made_up.py`) are what WATA's services would have left: trades, orders, their
+  requests, signals, an engine's work of a week, and prices made up from the time asked for (`dev/fake_prices.py`,
+  `dev/fake_capital.py`): an index, six turbos that follow it, two recording gaps a day. Three of the turbos are not
+  quoted all day, each in its own way (holes, a stop, a knock-out), and three have a volume. All of it goes on while
+  the console runs: quotes, live values, a close asked from the pages.
+- **Its backtests are real ones**, of the real program and Pine runner (`npm run build:runner` builds it), on the last
+  fourteen weekdays of those prices; the runs are kept under `var/lib/backtests` of the checkout. A run of ten days or
+  more can be chosen as the reference that Edge Watch judges the trades by.
+- **Its Dukascopy provider is the real one**, on the days kept under `var/lib/price_history` of the checkout: an
+  instrument added from the Providers page goes to `var/lib/price_history/dukascopy/instruments.json` there.
+- **What it is started with** changes what there is to see: `FAKE_AI=1` for the AI agent, `FAKE_EVENING=1` for what the
+  console does once the market has closed, and the others that the head of `dev/console.py` lists.
+
+`dev/fake_api.py` is the development console of before, over the console's Python: it runs still, and lends its
+made-up trades to the one above.
 
 The proxy of `vite.config.ts` passes the `Host` header on as the browser sent it. The admin refuses a change
 whose `Origin` is not its own `Host`; with the header rewritten to the API's address, signing in from the dev
@@ -55,7 +66,8 @@ npm run build       # writes ../src/admin/static (ignored by git; ./package.sh r
 | `src/test/` | Test setup, and the stand-ins for the charting library, the logo and the system's theme |
 | `public/` | Files served as they are: the favicon (`.ico`, `.svg`), the home screen's icons and the web manifest, all from the logo kit (`docs/brand/README.md`), and the third parties' notices |
 | `src/styles/` | `index.css`: Tailwind and ioiti-ui's design, in one import |
-| `dev/fake_api.py`, `dev/fake_prices.py`, `dev/fake_recorded.py` | The fake-data server, its made-up recorded prices, and those prices written as the days its real backtests trade on |
+| `dev/console.py`, `dev/made_up.py`, `dev/made_up_claude.py` | The development console: what it starts, the rows it makes up, the Claude API it makes up |
+| `dev/fake_*.py` | What is made up: the trades (`fake_api.py`), the recorded prices, the index's, the engine's work, the agent's answers, LuxAlgo's Library, the disk's samples |
 
 ## Themes
 
@@ -292,7 +304,7 @@ which is the source the AGPL asks to offer.
   `monitor/monitorModel.ts` (the monitor's address, its tiles against their limits, the gaps of its charts, the bars
   of the delivery steps, the results beside the days on paper). The editor itself (CodeMirror) and the charts are replaced in page tests, and
   checked in a browser against `npm run dev:api`.
-- **The fake server** keeps the scripts and the rules in the real store, on its temporary directory, seeded
+- **The development console** keeps the scripts and the rules where the console reads them, in its temporary folder, seeded
   with examples, a live rule and one of Claude's in shadow on ten-second bars (`dev/fake_ta.py`), and makes up
   what a TA engine would have done with the rules: its state, a week of signals, TradingView's near them, and what
   it measured of itself for the Engine monitor (`FAKE_TA_TROUBLE=slow` makes a live run slow now, for its warning

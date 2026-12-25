@@ -215,11 +215,11 @@ class Place:
         return config
 
     def start(self, role: str, *, changes: dict | None = None, environment: dict | None = None, program: str = "",
-              runtime: Runtime | None = None, within: str = ROOT) -> Service:
+              runtime: Runtime | None = None, within: str = ROOT, port: int = 0) -> Service:
         """
         The service, started on the configuration with ``changes``. ``program`` runs another one in its place, with its role
         and its key; ``runtime`` in another language than the others; ``within`` a folder, where it finds what it looks for
-        in its image's /app without a setting that names it.
+        in its image's /app without a setting that names it; ``port`` what it listens on, a free one unless said.
         """
         number, config = len(self.services), self.configured(changes or {})
         config_path = os.path.join(self.folder, "etc", f"config-{number}.json")
@@ -227,7 +227,7 @@ class Place:
             json.dump(config, written, indent=2)
         application = LOGS.get(role, go_program(role))
         log = os.path.join(config["logging"]["persistant"]["log_path"], application, f"{application}.log")
-        port, output = free_port(), os.path.join(self.folder, f"{role}-{number}.out")
+        port, output = port or free_port(), os.path.join(self.folder, f"{role}-{number}.out")
         service = Service(role, port, config_path, log, output)
         own = os.path.join(self.folder, f"keys-{role}-{number}")
         os.makedirs(own)

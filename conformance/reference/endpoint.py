@@ -56,35 +56,6 @@ def shortened(heard: dict) -> dict:
     return heard
 
 
-def offer() -> dict:
-    """The server's instructions and its prompt, and its list of tools as a client is given it."""
-    from src.admin.mcp_server.instructions import INSTRUCTIONS, RESEARCH_PROMPT
-
-    with client() as http:
-        def ask(method):
-            # The shape that carries itself writes a schema as the server holds it; the other sorts its first keys.
-            headers = {"Accept": "application/json", "Content-Type": "application/json",
-                       "MCP-Protocol-Version": MODERN, "Mcp-Method": method}
-            return post(http, json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": {"_meta": meta()}}), headers)
-
-        listed, prompts = ask("tools/list"), ask("prompts/list")
-    prompt = json.loads(prompts["answer"])["result"]["prompts"][0]
-    return {
-        "name": "wata", "title": "WATA research", "instructions": INSTRUCTIONS,
-        "prompts": [{"name": prompt["name"], "title": prompt["title"], "description": prompt["description"],
-                     "text": RESEARCH_PROMPT}],
-        "tools": json.loads(listed["answer"])["result"]["tools"],
-    }
-
-
-@answers(TOOLS, "offer", count=1)
-def offered(draw: random.Random, count: int):
-    said = offer()
-    listed = said.pop("tools")
-    written = lambda of: json.dumps(of, ensure_ascii=False, separators=(",", ":"))
-    yield {"offer": written(said), "tools": written(listed)}
-
-
 # What may stand where an argument of each kind is asked: what a client should send, and what it should not.
 TEXTS = ["", "x", "a b", "é☃", "1", " 12 ", "+3", "-0", "1_000", "1__0", "_1", "12.0", "12.00", "12.5", "1e3", ".5", "5.",
          "inf", "-Infinity", "nan", "true", "True", "false", "null", "yes", "NO", "on", "off", "t", "f", "y", "n", " true",

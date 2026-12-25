@@ -42,7 +42,6 @@
 {"part": "blocks", "at": 0, "name": "result", "digest": "a2612edc47d9e609"}
 {"part": "blocks", "at": 1, "name": "pace", "digest": "eb206632a48436cc"}
 {"part": "blocks", "at": 2, "name": "day", "digest": "9aac1e52f94fb910"}
-{"part": "blocks", "at": 3, "name": "closed", "digest": "4a187ec1bc7872b4"}
 {"part": "blocks", "at": 4, "name": "news", "digest": "109b5a4283c7db2d"}
 {"part": "blocks", "at": 5, "name": "traded", "digest": "0e8a1e3958ea6a80"}
 {"part": "blocks", "at": 6, "name": "taken", "digest": "c62dce21e176db8a"}
@@ -130,7 +129,6 @@
 {"part": "params", "at": 18, "name": "trade.rules[market_hours].rule_config.timezone", "digest": "20f3aff8b33b58f0"}
 {"part": "params", "at": 19, "name": "trade.rules[day_trading].rule_config.close_position_time", "digest": "ba3550c471f2acab"}
 {"part": "params", "at": 20, "name": "trade.rules[market_closed_dates]", "digest": "c63e9349d0f498e7"}
-{"part": "params", "at": 21, "name": "trade.rules[market_closed_dates].rule_config.market_closed_dates", "digest": "db2270712e9e336f"}
 {"part": "params", "at": 22, "name": "trade.rules[macro_news]", "digest": "a4a917a79966af9e"}
 {"part": "params", "at": 23, "name": "trade.rules[macro_news].rule_config.events", "digest": "ad35465cbc8bf40c"}
 {"part": "params", "at": 24, "name": "trade.rules[macro_news].rule_config.minutes_before", "digest": "f20c956f4d39cf7c"}

@@ -12,9 +12,8 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// offer.json is what the server says of itself, its instructions and its prompt, as the Python writes them (python -m
-// conformance.reference build, held to it by a test). The list of its tools is package toolbox's, which the AI agent reads
-// too.
+// offer.json is what the server says of itself: its instructions and its prompt. The list of its tools is package
+// toolbox's, which the AI agent reads too.
 //
 //go:embed offer.json
 var offerText []byte

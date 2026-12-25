@@ -62,9 +62,9 @@ The system is particularly suited for traders who:
 
 ## 🏗️ Architecture
 
-WATA runs as a set of Docker Compose services, written in Python and moving to Go one at a time (`cmd/`, `internal/`;
-[how the port goes](docs/go-port/README.md)). Both languages are in one image, and each service runs in Python until
-its own switch.
+WATA runs as a set of Docker Compose services, written in Go (`cmd/`, `internal/`). The Python they were
+[ported from](docs/go-port/README.md) stays in the repository (`src/`), and in the image as
+[the way back](#the-way-back-to-python).
 
 | Component (role) | Purpose |
 |------------------|---------|
@@ -168,20 +168,20 @@ flowchart TD
 
 ## 💾 Database System
 
-PostgreSQL 16 is the primary runtime database. The application uses an `asyncpg` connection pool and creates its schema on startup.
+PostgreSQL 16 is the primary runtime database. Each service holds a connection pool of its own (pgx) and creates its tables on startup (`internal/postgres/schema`).
 
 - **Order tracking**: Orders and execution details
 - **Order follow-up**: for each order Saxo accepted, when it left, when Saxo answered and when its position was seen open or closed, or when the service gave up (`order_execution`, written in the background for the admin interface)
 - **Requests to Saxo**: every request sent to Saxo's order endpoint (an order placed, orders cancelled, a protective stop), accepted or not, with what was sent (without the account's keys), why it was sent, and Saxo's answer: its HTTP status, its code, its message, its body as received (`order_request`, written in the background too; nothing trades on it)
 - **Position management**: Open and closed positions, including profit/loss data
 - **Performance analytics**: Trade performance and daily statistics
-- **DuckDB migration**: `src/database/migration.py` imports existing DuckDB data into PostgreSQL. DuckDB is no longer used by the live trading services.
+- **DuckDB migration**: `src/database/migration.py`, in Python alone, imports existing DuckDB data into PostgreSQL. DuckDB is no longer used by the live trading services.
 
 ## 🔐 Authentication and Security
 
 ### Saxo Bank API Authentication
 
-WATA logs in to Saxo with OAuth 2.0 (the authorisation code grant), with the app of the account it trades on: `saxo_auth.env` in `config.json`, `live` unless it says `simulation`, set on the server. Each account's app (its App Key and App Secret) is set on the admin's Configuration page, Credentials, where the app object copied from Saxo's developer portal is enough. Saxo's login and token addresses are WATA's own, one pair per account (`src/saxo_authen/endpoints.py`), never read from a file or a database row.
+WATA logs in to Saxo with OAuth 2.0 (the authorisation code grant), with the app of the account it trades on: `saxo_auth.env` in `config.json`, `live` unless it says `simulation`, set on the server. Each account's app (its App Key and App Secret) is set on the admin's Configuration page, Credentials, where the app object copied from Saxo's developer portal is enough. Saxo's login and token addresses are WATA's own, one pair per account (`internal/saxo/environment.go`), never read from a file or a database row.
 
 **The login is kept in PostgreSQL** (`saxo_token`), sealed for the four services that log in to Saxo: the trader, the position monitor, the watchlist manager and the price recorder. They renew it in turn, one at a time under a lock in `var/lib/saxo_auth`, and a renewal is written only when no other service renewed it meanwhile: a refresh token is used once, and Saxo refuses it the second time. While PostgreSQL cannot be written, a renewed token waits beside the lock, sealed, and the next service to renew writes it.
 
@@ -219,7 +219,7 @@ In the Docker Compose deployment, Traefik redirects HTTP to HTTPS and obtains ce
 No service writes a secret in its log: every line is cleaned before it is written.
 - **By shape:** a token in an address (the webhook's `?token=`), a Bearer header, Saxo's stream address, Telegram's bot address, Saxo's `AccountKey`/`ClientKey`, a password in an `amqp://` or `postgresql://` address.
 - **By value:** the secrets of `config.json`, the webhook token, Saxo's tokens, the Capital.com login and the outside watcher's address.
-- uvicorn's own output (the web server's access log) is cleaned the same way.
+- The web server's access log is cleaned the same way.
 - The HTTP and WebSocket libraries, which name whole addresses, stay at `WARNING` whatever `logging.level` says.
 - The admin's Logs page shows, and searches, the lines written before this cleaned as well.
 
@@ -258,7 +258,7 @@ Please refer to our detailed [HOW-TO Guide](https://ioiti.github.io/wata-docs/do
    - Saxo Bank account with API access
    - Dedicated Ubuntu server (on VPS or local machine)
    - Docker and Docker Compose installed
-   - Python 3.12+
+   - Python 3 on the server and on the machine that deploys: Ansible needs it
    - Node.js (`admin_ui/.nvmrc`) and Go (`go.mod`) on the machine that builds a release (`./package.sh`); the server needs neither
    - Ansible (for automated deployment)
    - Telegram bot for notifications
@@ -318,16 +318,15 @@ A release whose image fails its checks leaves the server as it was.
 Then each container is recreated on the new image only if the release changes what it runs, and only when its
 guards allow:
 
-- **What changes** is read from inside the images (`src/release/manifest.py`): a container's code is every file its
-  service can load (its imports, inside functions too, and the files they read), its libraries are the packages
-  those imports need. A change of comments or layout changes nothing. Traefik, PostgreSQL and RabbitMQ are never
+- **What changes** is read from inside the images (`bin/manifest.json`): a container's code is every file its program
+  is built from, its libraries are the modules those files need. A change of comments or layout changes nothing. Traefik, PostgreSQL and RabbitMQ are never
   recreated by a deploy; a change of theirs needs a full restart (`watadeploy full`).
 - **What holds a container back** is what holds a restart back from the System page: the trading services wait
   for the market to close by WATA's hours and no position open, the price recorder and the Capital.com feed for the
   market to close (the bars they would miss are never fetched again), the TA engine for the close while a rule is
   live, the admin for its backtests, studies and AI agent requests. A fact that cannot be read holds back.
-- **Containers that change because of the same file move together**: the admin never runs a newer
-  `src/admin/ta_rules.py` than the TA engine.
+- **Containers that change because of the same file move together**: the admin never reads the signal rules
+  otherwise than the TA engine.
 
 What is held back waits, running the release it runs, until it is applied: from the admin's System page (the
 Release panel: *Apply*, or *Apply anyway*, recorded in the audit trail) or on the server. Nothing restarts
@@ -351,7 +350,7 @@ watadeploy plan                  # what the newest release changes, and what may
 watadeploy apply                 # recreate what changed and may go now (--services a,b; --force)
 watadeploy rollback [container]  # the last apply's containers back on their images of before
 watadeploy runtime               # the language each service runs in, Python or Go
-watadeploy runtime trader1 go    # one service switched, on the newest release; back with "python", never with rollback
+watadeploy runtime trader1 python   # one service back to Python, on the newest release; "go" to return, never rollback
 watadeploy full                  # every container stopped and started again, on the newest release
 watadeploy check-config          # does every image in use still start on config.json?
 watadeploy prune                 # older releases' folders and images (the install runs it)
@@ -364,48 +363,22 @@ each once the one before is at work again: one that does not stay up is put back
 rest waits. Its history is `/app/wata/release/history.jsonl`. Each time `config.json` changes, the server checks
 that every image in use still starts on it; one that would not is said on the System page and on Telegram.
 
-### From Python to Go, one service at a time
+### The way back to Python
 
-A release carries every service twice: in Python (`src/`), and in Go (`cmd/`, `internal/`), which gives the same answers,
-faster and in less memory. Nothing moves to Go by itself: a container runs the language its pin names, and
-Python without one. `docs/go-port/README.md` says how the two are held to the same answers, and what to do in which order.
-The faults found in the Python on the way are corrected in the Go alone: they go with each service's switch, and come back
-with `python` (the same document lists them).
-
-1. **Beside the live one, five trading days.** The Go version works on the server beside the Python one, orders nothing,
-   sends nothing, and each day's differences are listed.
-2. **The switch**, after the close and with no position open: `watadeploy runtime trader1 go`. That container alone is
-   recreated, under the same guards as an apply, and is put back by itself when it does not stay up or is not seen at work.
-3. **Two trading days** before the next one. The way back is the same command with `python`, at any time.
+Every service has run in Go since 24 December 2026. The image still holds the Python it was ported from, which gives the
+same answers, but for its faults that were corrected in the Go alone ([both listed](docs/go-port/README.md)): should the Go
+fail a service, that service goes back by itself while the others stay.
 
 ```bash
-watashadow setup                        # once: a user of the database that writes in no live table
-watashadow up trader position_monitor   # beside the live ones, from now on
-watashadow report --day 2027-01-14      # what the two did differently that day
-watashadow down                         # stopped, before the next install
+watadeploy runtime trader1 python                       # that container alone is recreated, under the guards of an apply
+watadeploy runtime trader1 go                           # and returns
+WATA_TOOLS=python watadeploy runtime tools python       # the server's own commands (watadeploy, watadisk, watavault...)
 ```
 
-| What moves | How it is tried first | The switch |
-|---|---|---|
-| Backtests and studies | `watadeploy runtime backtests both`: the Python's are shown, each is made again in Go and compared | `watadeploy runtime backtests go` |
-| Web server, watchlist manager, scheduler, price recorder, TA engine, trader, position monitor | `watashadow up <service>` | `watadeploy runtime <container> go` |
-| Capital.com feed | `watashadow replay`: the quotes it kept, made into bars again | `watadeploy runtime capital_feed1 go` |
-| Telegram, control service | nothing on the server: they cannot be doubled | the same, `telegram1` and `service_control1` |
-| Admin, its MCP endpoint and its AI agent | `watadeploy runtime admin1 both`: the Python answers, the Go is asked the same and compared | `watadeploy runtime admin1 go` |
-| The server's commands (`watadeploy`, `watadisk`, `watasaxoauth`, `watawebtoken`, `wataadminpasswd`, `wataadmintotp`, `watamcptoken`, `watavault`, `wataprices`) | `WATA_TOOLS=go` before one command, for that call alone | `watadeploy runtime tools go` |
-
-What the comparisons found, for the backtests, then for the admin's pages:
-
-```bash
-watatool admin1 python -m src.admin.go_beside --since 2027-01-04
-docker exec admin1 /app/bin/wata-admin --compared
-```
-
-A command that runs in Go and does not start is said, never replaced by the Python in silence. Whatever becomes of the
-Go, `WATA_TOOLS=python watadeploy runtime tools python` brings the server's commands back. A release is installed in the
-language of these commands, by its own programs: when they do not run on the server, the install says so before it changes
-anything.
-
+A container that does not stay up, or is not seen at work, is put back by itself in the language it had. A command that
+runs in Go and does not start is said, never replaced by the Python in silence: `WATA_TOOLS=python` before it runs it in
+Python, for that call alone. A release is installed in the language of these commands, by its own programs: when they do not
+run on the server, the install says so before it changes anything.
 
 ### Docker Compose Setup
 
@@ -449,10 +422,10 @@ After deployment, you need to set up your configuration:
 
    - **Trading Rules**
      - `allowed_indices`: Configure allowed trading indices
-     - `market_closed_dates`: Set market holidays, beside the US market's own (`src/trade/data/us_market_calendar.csv`, NYSE's days, which Nasdaq keeps): no entry on a US holiday, and on a day the US market closes early (the day after Thanksgiving, Christmas Eve) none from the early close less the risky minutes, and what is held is sold as long before it as `close_position_time` is before `trading_end_hour`
+     - `market_closed_dates`: Set market holidays, beside the US market's own (`internal/market/data/us_market_calendar.csv`, NYSE's days, which Nasdaq keeps): no entry on a US holiday, and on a day the US market closes early (the day after Thanksgiving, Christmas Eve) none from the early close less the risky minutes, and what is held is sold as long before it as `close_position_time` is before `trading_end_hour`
      - `market_hours`: the trading hours and the risky minutes before their end; with `"timezone": "America/New_York"` these hours and `close_position_time` are New York's, so that the US session's hours hold the weeks Europe and the US change clocks apart (late March, late October)
      - `day_trading`: Define profit targets and limits
-     - `macro_news` (optional, off unless it is there): no new entry around the US releases that move the Nasdaq. From `minutes_before` (5) a release to `minutes_after` (15) it, and to `minutes_after_fomc` (45) after an FOMC statement, whose press conference follows; `events` names which of FOMC, CPI, NFP and PCE (all four unless it names others), and, kept from late 2026, producer prices (`PPI`), retail sales (`RETAIL`), the GDP's advance estimate (`GDP`) and job openings (`JOLTS`), which apply only once named. CPI, the jobs report, PCE, PPI, retail sales and the GDP come out at 08:30 in New York, 14:30 in Paris most of the year, JOLTS at 10:00; WATA reads New York's hours whatever either side's clocks. With `flatten_minutes_before` (0 unless given), the position monitor also sells what is held from that long before a release until the window ends, and no entry is taken from then: around a release Saxo can stop quoting a turbo for minutes (250 s at the CPI of 14 October 2026), when no stop can be sold. The admin's Configuration page switches it on and off (US releases). The releases come from `src/trade/data/macro_calendar.csv`: past its last day nothing is known and the trader trades on, so from 30 days before it Telegram says so each morning and the admin's health warns; `python -m lab calendar check` says what to add, then deploy.
+     - `macro_news` (optional, off unless it is there): no new entry around the US releases that move the Nasdaq. From `minutes_before` (5) a release to `minutes_after` (15) it, and to `minutes_after_fomc` (45) after an FOMC statement, whose press conference follows; `events` names which of FOMC, CPI, NFP and PCE (all four unless it names others), and, kept from late 2026, producer prices (`PPI`), retail sales (`RETAIL`), the GDP's advance estimate (`GDP`) and job openings (`JOLTS`), which apply only once named. CPI, the jobs report, PCE, PPI, retail sales and the GDP come out at 08:30 in New York, 14:30 in Paris most of the year, JOLTS at 10:00; WATA reads New York's hours whatever either side's clocks. With `flatten_minutes_before` (0 unless given), the position monitor also sells what is held from that long before a release until the window ends, and no entry is taken from then: around a release Saxo can stop quoting a turbo for minutes (250 s at the CPI of 14 October 2026), when no stop can be sold. The admin's Configuration page switches it on and off (US releases). The releases come from `internal/market/data/macro_calendar.csv`: past its last day nothing is known and the trader trades on, so from 30 days before it Telegram says so each morning and the admin's health warns: add the next ones to that file, each with the official page it was read from, then deploy.
 
        ```json
        {"rule_name": "No entry around US releases", "rule_type": "macro_news",
@@ -672,7 +645,7 @@ The credentials the services use are kept in PostgreSQL, each sealed for the ser
 | Saxo's login (its tokens, renewed by those four in turn; authorised on the System page) | trader, position monitor, watchlist manager, price recorder |
 | Claude API key (set under Configuration › AI agent) | the admin alone, for its [AI agent](#-the-ai-agent-in-the-admin) |
 
-- **Sealed**: a value is encrypted once (AES-256-GCM) and its key wrapped for each reader (X25519): only a reader's private key opens it, and the credential's name is bound in, so that a row moved under another name opens no more. Each service has its key pair, made by the install script in `/app/wata/keys` (`python -m src.vault keygen`, never replacing one) and mounted into its own container alone, the public keys into every one. The keys are in no dump and no export: a copy of the database is ciphertext. **Keep a copy of `/app/wata/keys`**: without it, every credential must be entered again.
+- **Sealed**: a value is encrypted once (AES-256-GCM) and its key wrapped for each reader (X25519): only a reader's private key opens it, and the credential's name is bound in, so that a row moved under another name opens no more. Each service has its key pair, made by the install script in `/app/wata/keys` (never replacing one) and mounted into its own container alone, the public keys into every one. The keys are in no dump and no export: a copy of the database is ciphertext. **Keep a copy of `/app/wata/keys`**: without it, every credential must be entered again.
 - **Never read back**: the admin seals what you enter with the readers' public keys and shows only its last four characters, when it was set and from where, and what each service last saw when it used it (a message sent, a ping answered, the feed's login). It opens only what it uses itself: the internal token (signals sent from the pages), the Telegram bot (its own fallback, and "Send a test message") and the webhook token, shown on request and audited; and the Claude API key, opened at each request of its AI agent, so that a key set applies at once.
 - **Applied at the next start** of the services that read it: the card offers to restart them (see above). A token rotated stays accepted for a while (an hour for TradingView's, fifteen minutes for the internal one), the time to change the alerts or restart the services.
 - **Not in PostgreSQL**: what is needed to reach it (the database's password, RabbitMQ's), the keys, the control service's token, Traefik's certificates, and your own sign-in (`wataadminpasswd`, `wataadmintotp`).
@@ -830,11 +803,9 @@ It is a separate service: no trading service uses it, and it cannot slow one dow
 Before relying on it, ask what Capital.com gives the key, in a market's opening hours:
 
 ```bash
-docker exec capital_feed1 python -m src.capital_feed.probe --epic US100 --minutes 3
-docker exec capital_feed1 python -m src.capital_feed.probe --search "US Tech 100"
+docker exec capital_feed1 /app/bin/wata-capital-feed probe --epic US100 --minutes 3
+docker exec capital_feed1 /app/bin/wata-capital-feed probe --search "US Tech 100"
 ```
-
-Once the feed runs in Go, `/app/bin/wata-capital-feed probe` takes the place of `python -m src.capital_feed.probe`.
 
 It prints the instrument with its opening hours, the quotes per second and how late they arrive. Minute by minute, it sets the quotes received and the price changes counted beside Capital.com's volume of the same minute. Capital.com does not say what its volume counts: this says which of the two it matches, if either. In the feed's container it reads the login sealed for the feed; anywhere else, the three variables of the environment (`CAPITAL_API_KEY`, `CAPITAL_IDENTIFIER`, `CAPITAL_PASSWORD`) when they are exported.
 
@@ -927,7 +898,7 @@ They are written in the background once the tick's signals are sent, and never h
 
 1. Add `ta` to the profiles in `/app/wata/.env`: `COMPOSE_PROFILES=admin,capital,ta`. The engine needs the Capital.com feed for its bars.
 2. Switch it on: `trade.config.ta_engine.enabled` (Configuration page).
-3. `watastop`, then `watastart`. `docker exec ta_engine1 python -m src.ta_engine.runner` checks the runner in the image.
+3. `watastop`, then `watastart`. `docker exec ta_engine1 /app/bin/watactl ta-runner` checks the runner in the image.
 
 | Setting (`trade.config.ta_engine`) | Default | Meaning |
 |---|---|---|
@@ -949,9 +920,9 @@ The signals go to `trade.config.signal_polling.service_url`, as the scheduler's 
 What a rule, or a script, would have raised on recorded days, through the same runner with the engine's daily restart. Nothing is sent or written; it prints JSON:
 
 ```bash
-docker exec ta_engine1 python -m src.ta_engine.replay --rule <id> --from 2026-09-15 --to 2026-09-17
+docker exec ta_engine1 /app/bin/watactl ta-replay --rule <id> --from 2026-09-15 --to 2026-09-17
 # A script on the Dukascopy history, its alerts read as WATA's webhook JSON
-docker exec ta_engine1 python -m src.ta_engine.replay --script <id> --asset dukascopy/us100 --bars R6000 \
+docker exec ta_engine1 /app/bin/watactl ta-replay --script <id> --asset dukascopy/us100 --bars R6000 \
     --from 2026-09-15 --messages --inputs '{"in_16": "DUKASCOPY_US100"}'
 ```
 
@@ -1061,7 +1032,7 @@ With the [Admin Interface](#️-admin-interface) enabled, the **Backtests** page
 
 **Configurations** (since v0.94.0): the page opens on them. A configuration is every run of the same strategy and settings, whatever its days: the same script, version, inputs, alerts, asset and bars (or the same signals received, or the same rule's), the same turbos, and every setting as the run resolved it, the starting capital included (a setting at its default and `2` against `2.0` change nothing). A run asked again over a longer period is one more run of the same configuration; with another capital, another configuration, which its page names among "Same strategy, other settings". Each row shows the configuration's latest result and its verdict, and opens on its newest runs; its name leads to its page: its latest result, its nightly re-run, what each evening's run found, what it runs and what differs from WATA's settings now, every run of it (with "Remove the N older runs"), and the configurations of its strategy. A run's page names its configuration, and so does its trail. "Every run" (`?view=runs`) is the table of runs as before.
 
-**Made again each evening**: on a configuration's page, "Switch on" (or "Make it again each evening…" in a run's menu) opens its dialog: from which day, and a line on Telegram once each run ends. Once the market is closed by the live rules, its latest run is asked again with the same settings, script, inputs, turbo model and measured fills, over its days stretched to the day just over (`debriefed_day`: today once its trading hours are over): 365 days at most, then its first day moves on, held to `admin.backtests_max_period_days`. The signals WATA received, or a rule's, are read again for the new days. It waits behind every run you ask for, one nightly run at a time. Once it is done, the nightly run before it is removed, unless it is a favourite, a reference, stressed or checked, or carries the AI agent's verdict; runs you asked for yourself are never removed. One that fails leaves the one before and is asked again the next day. Each evening's result stays in the configuration's history ("What each evening found"), and the old address of a replaced run leads to its configuration. "Bring it up to date" asks it at once, at any hour, switched on or not.
+**Made again each evening**: on a configuration's page, "Switch on" (or "Make it again each evening…" in a run's menu) opens its dialog: from which day, and a line on Telegram once each run ends. Once the market is closed by the live rules, its latest run is asked again with the same settings, script, inputs, turbo model and measured fills, over its days stretched to the day just over (today once its trading hours are over): 365 days at most, then its first day moves on, held to `admin.backtests_max_period_days`. The signals WATA received, or a rule's, are read again for the new days. It waits behind every run you ask for, one nightly run at a time. Once it is done, the nightly run before it is removed, unless it is a favourite, a reference, stressed or checked, or carries the AI agent's verdict; runs you asked for yourself are never removed. One that fails leaves the one before and is asked again the next day. Each evening's result stays in the configuration's history ("What each evening found"), and the old address of a replaced run leads to its configuration. "Bring it up to date" asks it at once, at any hour, switched on or not.
 
 **The list of runs** says of each whether it can be believed (since v0.74.0): its **Verdict**, "Passes", "N open" or "Fails", from the same checks as the run's own page, how many of them passed, and on hover which failed or are open. A stress test or a model check names the run it judges instead. The list can be narrowed to the favourites, to a verdict, and to a tag (a tag in a row narrows it to that tag), with the state, the maker, the experiment, the turbos and the code, all kept in the address.
 
@@ -1163,7 +1134,7 @@ When a strategy loses, is it broken, or in a drawdown it was always going to hav
 
 A conclusion of the research is a claim about days not yet seen. Since v0.95.0, every experiment concluded **kept** names the run it keeps (its candidate), and that run is judged on the days after it, which no run of its family had seen: each evening once the market is closed, after the nightly runs and while nothing else waits, the candidate is asked again over those days (the same settings, script and inputs, no random entries), and its trades are judged by Edge Watch's model of the candidate (above): as expected, worth watching, broken, or better than expected. Ten run at once at most; each ends at its model's horizon, after 60 days, once broken, or when stopped. One Telegram line when a check turns worth watching or broken, and one when it ends.
 
-**Backtests › Experiments** (an entry of the menu now) shows it: the journal with each conclusion's candidate, how it stood against the bar when it was kept, and how its forward check stands; the forward checks, each with its cone, its path and what each evening said, and a form to judge an older conclusion; and the **track record**, how each family's and each maker's kept conclusions held. The bar is also said in Python now (`src/admin/run_verdict.py`, held to the pages' by a shared fixture), with two checks more: a run's Sharpe ratio deflated by **every trial its family had been tried with** (the best of two hundred tries looks good by chance), and its result **without the days its idea came from** (an experiment names them: a hypothesis drawn from two losing days, tested on the same days, is fitted to them). An experiment may also set itself criteria before any run, checked on its candidate at its conclusion: its result, its Sharpe ratio, how it does against random entries, and for a run made from a sweep's combination, what it made on the days that sweep held out.
+**Backtests › Experiments** (an entry of the menu now) shows it: the journal with each conclusion's candidate, how it stood against the bar when it was kept, and how its forward check stands; the forward checks, each with its cone, its path and what each evening said, and a form to judge an older conclusion; and the **track record**, how each family's and each maker's kept conclusions held. The bar is also said on the server (`internal/admin/verdict`, held to the pages' by a shared fixture), with two checks more: a run's Sharpe ratio deflated by **every trial its family had been tried with** (the best of two hundred tries looks good by chance), and its result **without the days its idea came from** (an experiment names them: a hypothesis drawn from two losing days, tested on the same days, is fitted to them). An experiment may also set itself criteria before any run, checked on its candidate at its conclusion: its result, its Sharpe ratio, how it does against random entries, and for a run made from a sweep's combination, what it made on the days that sweep held out.
 
 ### Why a run wins or loses
 
@@ -1224,7 +1195,7 @@ The Nasdaq 100 (and other indices) from Dukascopy's public tick files, since 201
 A strategy can read it (step 1); the turbos traded are always the recorded ones. From a checkout:
 
 ```bash
-PYTHONPATH=./:src/ python3 -m src.price_history.dukascopy --from 2026-09-14 --to 2026-10-12
+go run ./cmd/wata-dukascopy --from 2026-09-14 --to 2026-10-12
 ```
 
 - **Fetching is slow and has to be repeated.** Dukascopy's server refuses many requests, and stops answering altogether for a while when it is asked too much (two downloads at the same time are enough). Each run keeps what it got, says which days are incomplete, and stops by itself when nothing is answered any more; the next run only asks for what is missing. A day with a missing hour is never written. Count hours, not minutes, for a month of prices.
@@ -1235,7 +1206,7 @@ PYTHONPATH=./:src/ python3 -m src.price_history.dukascopy --from 2026-09-14 --to
 A run's folder holds everything it was asked: `request.json`, `settings.json`, the script under `sources/`, and `journal.json` for a replay. The admin runs it with:
 
 ```bash
-python -m src.backtest.run --run <folder> --data database --low-priority
+wata-backtest --run <folder> --data database --low-priority    # from a checkout: go run ./cmd/wata-backtest
 ```
 
 `--data files:<folder>` reads the recorded turbos from files instead (what the tests and the development server do); `--data model:<calibration.json>` makes them up from the index (`--files <folder>` to read the index from files). The command writes its results beside the request, `summary.json` last.
@@ -1243,7 +1214,7 @@ python -m src.backtest.run --run <folder> --data database --low-priority
 ### What to keep in mind
 
 - **Only the recorded days, or a model.** The recorder has run on the server since mid-October 2026: runs will say for a while that they rest on too few trades and days. Retention may drop old days later. Longer histories are on made-up turbos, which are a model.
-- **The macro calendar must be kept ahead.** The news a day is known by come from `src/trade/data/macro_calendar.csv`, read from the Fed's, BLS's, BEA's and Census's calendars; a run past its end warns, and so does a run that keeps entries away from a release kept from late 2026 on days before it. `python -m lab calendar check` says when to add the next dates.
+- **The macro calendar must be kept ahead.** The news a day is known by come from `internal/market/data/macro_calendar.csv`, read from the Fed's, BLS's, BEA's and Census's calendars; a run past its end warns, and so does a run that keeps entries away from a release kept from late 2026 on days before it. From 30 days before its end the scheduler says so each morning, and health warns.
 - **A total proves nothing by itself.** Read it with the random entries it beat, and with the number of trades and days it rests on.
 - **Ten seconds is the resolution**, against a monitor that looks about every second. The order of prices inside ten seconds is assumed, and how a stop is filled there is a setting.
 - **The turbos the trader looked at are worked out again**: those recorded and quoted, the twenty closest to their knock-out level. That approximates Saxo's search. A new issue is seen up to five minutes late, and turbos beyond the recorder's limit are missing.
@@ -1272,7 +1243,7 @@ Claude Code and Claude Desktop, on the operator's Mac, can do strategy research 
 
 Fifty-six tools, in groups: `status`; the data (`data_assets`, `data_coverage`, `data_bars`, `data_signals`, `data_trades`, `data_execution`, `data_position`, `data_orders`); Pine (`pine_list`, `pine_get`, `pine_check`, `pine_rule_check`, `pine_run`, `pine_signals`, `pine_compare`, `chart_view`, `pine_save`, `pine_delete`); backtests (`backtest_options`, `backtest_start`, `backtest_derive`, `backtest_wait`, `backtest_list`, `backtest_result`, `backtest_trades`, `backtest_days`, `backtest_signals`, `backtest_compare`, `backtest_remove`, `turbo_model`, `turbo_model_measure`); the journal (`exp_new`, `exp_get`, `exp_trials`, `exp_conclude`, `lockbox_set`); rules (`rule_list`, `rule_compare`, `rule_live_check`, `edge_watch`, `rule_shadow_save`, `rule_shadow_remove`, `rule_set_reference`); the kinds of day (`market_days`, `day_map`, `day_map_note`); the AI agent's memory (`memory_list`, `memory_read`, `memory_write`) and its research tasks (`task_get`, `task_new`, `task_note`, `task_take`, `task_done`); `job_wait`. A prompt, `/wata:research`, gives the research loop of the lab's skill (`.claude/skills/wata-lab/SKILL.md`).
 
-- **Pine studies** run in a child process of the admin (`python -m src.research.study`), one at a time, at nice 10, with their own Node heap and time limit, the first process stopped if memory runs short. A check also reads TradingView's v6 rules (`src/ta_engine/checker/check.mjs`, confined as the runner is).
+- **Pine studies** run in a child process of the admin (`wata-study`), one at a time, at nice 10, with their own Node heap and time limit, the first process stopped if memory runs short. A check also reads TradingView's v6 rules (`src/ta_engine/checker/check.mjs`, confined as the runner is).
 - **No call lasts a minute.** Claude Code ends an HTTP call after 60 s, so every tool answers within 50 s. A tool that runs a study (`pine_*`, `rule_shadow_save`) gives its answer within 45 s, or a job while the study goes on: `job_wait` gives the answer once there is one (a job is kept 15 minutes after it ends). `backtest_wait` waits 45 s at most, and is called again.
 - **When a run or a study dies**, its error says how (the kernel stopping it for memory, Node's full heap), where it was (the engine day and its bars, the runner's memory) and the admin's memory then; `backtest_list` gives the same as `failure`.
 - **Backtests** are the admin's own, in the same line: Claude's runs wait behind the operator's and the paper runs.
@@ -1576,7 +1547,7 @@ Here are some of the most common questions about WATA:
 
 ### General
 - **Is WATA suitable for beginners?**  
-  WATA requires understanding of trading concepts, Python, and server management. It's recommended for users with intermediate technical skills.
+  WATA requires understanding of trading concepts and server management, and Go to change it. It's recommended for users with intermediate technical skills.
 
 ### Trading
 - **What markets can I trade with WATA?**  
@@ -1591,6 +1562,7 @@ For a comprehensive list of questions and answers, please see our detailed [FAQ 
 ## 🤝 Acknowledgements
 
 - [@hootnot](https://github.com/hootnot): [Saxo OpenAPI library](https://github.com/hootnot/saxo_openapi)
+- [Go](https://go.dev/), [pgx](https://github.com/jackc/pgx), [amqp091-go](https://github.com/rabbitmq/amqp091-go), [coder/websocket](https://github.com/coder/websocket), [Anthropic's Go SDK](https://github.com/anthropics/anthropic-sdk-go)
 - [PostgreSQL](https://www.postgresql.org/), [asyncpg](https://github.com/MagicStack/asyncpg), [HTTPX](https://www.python-httpx.org/), [Observable Framework](https://observablehq.com/framework), [DuckDB](https://duckdb.org/) (migration and legacy reporting), [FastAPI](https://fastapi.tiangolo.com/), [RabbitMQ](https://www.rabbitmq.com/), [Traefik](https://traefik.io/), [Ansible](https://www.ansible.com/)
 
 ## 🛠️ Contributors

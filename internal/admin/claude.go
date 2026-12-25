@@ -78,7 +78,7 @@ func (c *console) reach() *tools.Research {
 		Limits:   c.Endpoint,
 		Requests: c.requests, Bars: minutesOf(c.assets), FreeDisk: func() (float64, bool) { return freeGigabytes(c.Backtests) },
 		Now: time.Now, Signals: enginemonitor.Records{DB: c.reader, Zone: c.Zone}, Memory: c.memory, MarketDays: c.market,
-		Version: c.version, Code: backtests.Digest(program.Root()), Release: c.releaseSummary, Export: c.research,
+		Version: c.version, Code: backtests.MadeWith(), Release: c.releaseSummary, Export: c.research,
 		PineRunner: func() bool {
 			_, there := runner.FindNode("node")
 			kept, err := os.Stat(runtime)

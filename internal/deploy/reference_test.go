@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -65,6 +66,7 @@ func configuration(t *testing.T, text string) *pyjson.Object {
 }
 
 func TestTheHoursAreTheDeploys(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "hours", func(c struct {
 		Config   string          `json:"config"`
 		Now      reference.Float `json:"now"`

@@ -7,6 +7,7 @@ import (
 
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -40,6 +41,7 @@ func amount(value any) *float64 {
 }
 
 func TestPythonSaysTheSameProtections(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "checks", func(c struct{ Which, Given, Said string }) error {
 		given := read(t, c.Given).(*pyjson.Object)
 		object := func(key string) *pyjson.Object { found, _ := given.Get(key).(*pyjson.Object); return found }

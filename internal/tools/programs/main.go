@@ -43,6 +43,8 @@ type manifest struct {
 	Go       string             `json:"go"`
 	Programs map[string]program `json:"programs"`
 	Files    map[string]string  `json:"files"`
+	// What a backtest is known to be made with (backtests.go).
+	Backtests string `json:"backtests"`
 }
 
 // program is one of them: the files of WATA it is made of, and the version of each library.
@@ -70,13 +72,29 @@ type listed struct {
 
 func main() {
 	folder := flag.String("o", "bin", "the folder the programs are put in, in the place of an earlier build's")
+	backtests := flag.Bool("backtests", false, "build nothing, and say what a backtest is made with")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := build(ctx, *folder); err != nil {
+	do := func() error { return build(ctx, *folder) }
+	if *backtests {
+		do = func() error { return sayBacktests(ctx) }
+	}
+	if err := do(); err != nil {
 		fmt.Fprintln(os.Stderr, "programs:", err)
 		os.Exit(1)
 	}
+}
+
+// sayBacktests gives the fingerprint alone, for a console whose programs are built otherwise (admin_ui/dev/console.py).
+func sayBacktests(ctx context.Context) error {
+	packages, err := list(ctx)
+	if err != nil {
+		return err
+	}
+	made, err := describe(packages)
+	fmt.Println(made.Backtests)
+	return err
 }
 
 func build(ctx context.Context, folder string) error {
@@ -130,6 +148,7 @@ func compile(ctx context.Context, made manifest, folder string) error {
 		fmt.Printf("%s: %d files, %d libraries, %.1f MB, sha256 %x\n", name, len(made.Programs[name].Files), len(made.Programs[name].Modules),
 			float64(len(built))/1e6, sha256.Sum256(built))
 	}
+	fmt.Println("backtests: made with", made.Backtests)
 	return nil
 }
 
@@ -228,7 +247,9 @@ func describe(packages map[string]listed) (manifest, error) {
 		slices.Sort(one.Files)
 		made.Programs[filepath.Base(path)] = one
 	}
-	return made, nil
+	runner, err := runnerDigest(runnerFile)
+	made.Backtests = backtestsMadeWith(made.Files, runner)
+	return made, err
 }
 
 // digest is a file's fingerprint: of what the compiler reads of a Go file (its comments and its layout left out, its

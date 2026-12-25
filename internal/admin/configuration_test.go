@@ -537,3 +537,79 @@ func TestSignalRulesThatCannotBeReadAreNotSaidToBeNone(t *testing.T) {
 		}
 	}
 }
+
+// The bounds that the page offers are those of a save: at a bound a value is taken, and past it refused.
+func TestThePagesBoundsAreThoseOfASave(t *testing.T) {
+	console, _ := made(t, nil)
+	example, err := os.ReadFile(filepath.Join("..", "..", "etc", "config_example.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e := &editor.Editor{Path: path, Checks: console.editor.Checks, Log: console.editor.Log}
+	taken := func(at string, value any) bool {
+		sent, err := pyjson.Unmarshal(example)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := catalog.Place(sent.(*pyjson.Object), at, value); err != nil {
+			t.Fatal(err)
+		}
+		_, err = e.Preview(sent.(*pyjson.Object), nil)
+		if err != nil && !refuse.Is(err, refuse.Invalid) {
+			t.Fatal(at, err)
+		}
+		return err == nil
+	}
+	const hours, polling, streaming = "trade.rules[market_hours].rule_config.", "trade.config.signal_polling.", "trade.config.general.streaming."
+	// Narrowed by another parameter, which they are checked against.
+	narrowed := []string{
+		hours + "trading_start_hour most", hours + "trading_end_hour least", hours + "risky_trading_start_hour least",
+		hours + "risky_trading_start_hour most", "trade.config.turbo_preference.price_range.max least",
+	}
+	// Held to by the page alone: the services read these without refusing another value.
+	thePages := []string{
+		"trade.rules[risk_management].rule_config.cooldown_after_loss_minutes", "trade.rules[risk_management].rule_config.max_trades_per_day",
+		"trade.config.buying_power.reserve_cash_percent", "trade.config.buying_power.balance_cache_max_age_seconds",
+		"trade.config.position_sizing.confidence_scaling.default_confidence", "trade.config.position_sizing.confidence_scaling.min_confidence_threshold",
+		"trade.config.turbo_cache.ttl_seconds", polling + "interval_ms", polling + "long_poll_wait_ms", polling + "startup_replay_max_age_seconds",
+		polling + "request_timeout_seconds", streaming + "refresh_rate_ms", streaming + "reconnect_delay_seconds",
+		streaming + "max_reconnect_delay_seconds", streaming + "reauth_interval_seconds", streaming + "reconcile_interval_seconds",
+		streaming + "live_value_interval_seconds", "trade.config.general.keep_warm_interval_seconds", "reporting.signal_silence_minutes",
+	}
+	tried := 0
+	for _, param := range catalog.Object().Objects("params") {
+		at, kind := param.Text("path"), param.Text("kind")
+		if param.Text("access") != catalog.Editable || kind != "int" && kind != "number" {
+			continue
+		}
+		for side, beyond := range map[string]float64{"least": -1, "most": 1} {
+			bound, bounded := pyjson.Number(param.Get(map[string]string{"least": "minimum", "most": "maximum"}[side]))
+			if !bounded || slices.Contains(narrowed, at+" "+side) {
+				continue
+			}
+			value := func(number float64) any {
+				if kind == "int" {
+					return int64(number)
+				}
+				return number
+			}
+			if kind == "number" {
+				beyond /= 2
+			}
+			tried++
+			if !taken(at, value(bound)) {
+				t.Errorf("%s: %v, its bound on the page, is refused", at, bound)
+			}
+			if !slices.Contains(thePages, at) && taken(at, value(bound+beyond)) {
+				t.Errorf("%s: %v, past its bound on the page, is taken", at, bound+beyond)
+			}
+		}
+	}
+	if tried < 150 {
+		t.Errorf("%d bounds were tried", tried)
+	}
+}
