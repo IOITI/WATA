@@ -88,6 +88,8 @@ func (s *Service) rows(ctx context.Context, config *pyjson.Object, found *settin
 	thresholds *pyjson.Object,
 ) ([]*pyjson.Object, error) {
 	others := without(Tracked(config), asset)
+	// Before what is read of the files: a session kept meanwhile is then read at the next page, never taken for read.
+	tokens := s.tokens(append([]Asset{asset}, others...))
 	kept, err := s.store.sessions(asset)
 	if err != nil {
 		return nil, err
@@ -99,10 +101,6 @@ func (s *Service) rows(ctx context.Context, config *pyjson.Object, found *settin
 	}
 	if thresholds == nil {
 		thresholds = found.thresholds
-	}
-	tokens := []int64{s.store.token(asset)}
-	for _, other := range others {
-		tokens = append(tokens, s.store.token(other))
 	}
 	minuteOfToday := int64(-1)
 	if today != nil {
@@ -168,14 +166,21 @@ func (s *Service) reference(ctx context.Context, config *pyjson.Object, found *s
 
 // state is what the answers computed from the reference rest on.
 func (s *Service) state(config *pyjson.Object, found *settings, asset Asset, window string) string {
-	var tokens []int64
-	for _, one := range Tracked(config) {
-		tokens = append(tokens, s.store.token(one))
+	return fmt.Sprint(asset.Ref(), window, s.tokens(Tracked(config)), thresholdsKey(found.thresholds), found.minCoverage,
+		found.digest())
+}
+
+// tokens change when the file of one of the indexes does.
+func (s *Service) tokens(assets []Asset) []int64 {
+	tokens := make([]int64, len(assets))
+	for i, asset := range assets {
+		tokens[i] = s.store.token(asset)
 	}
-	return fmt.Sprint(asset.Ref(), window, tokens, thresholdsKey(found.thresholds), found.minCoverage, found.digest())
+	return tokens
 }
 
 type analysis struct {
+	state     string // of what it was read from, or of just before
 	reference []*pyjson.Object
 	byDay     map[string]*pyjson.Object
 	pairs     map[int][]daykind.Pair
@@ -187,16 +192,17 @@ type analysis struct {
 
 func (s *Service) analysis(ctx context.Context, config *pyjson.Object, found *settings, asset Asset, window string,
 ) (*analysis, error) {
+	state := s.state(config, found, asset, window)
 	reference, err := s.reference(ctx, config, found, asset, window)
 	if err != nil {
 		return nil, err
 	}
-	key := fmt.Sprint(s.state(config, found, asset, window), " ", int64(s.now()/todaySeconds))
+	key := fmt.Sprint(state, " ", int64(s.now()/todaySeconds))
 	if known, is := read(s, &s.analyses, key); is {
 		return known, nil
 	}
 	a := &analysis{
-		reference: reference, byDay: map[string]*pyjson.Object{}, pairs: map[int][]daykind.Pair{},
+		state: state, reference: reference, byDay: map[string]*pyjson.Object{}, pairs: map[int][]daykind.Pair{},
 		looks: map[int]map[string]*pyjson.Object{}, skills: map[int]*pyjson.Object{},
 	}
 	for _, row := range reference {
@@ -221,9 +227,7 @@ func (s *Service) analysis(ctx context.Context, config *pyjson.Object, found *se
 }
 
 // ready are the sessions compared one way, with each day's figures.
-func (s *Service) ready(config *pyjson.Object, found *settings, asset Asset, window string, a *analysis, way string,
-	minutes int,
-) (*daykind.Prepared, map[string]*pyjson.Object) {
+func (s *Service) ready(a *analysis, way string, minutes int) (*daykind.Prepared, map[string]*pyjson.Object) {
 	figures := map[string]*pyjson.Object{}
 	if way == daykind.Whole {
 		for _, row := range a.reference {
@@ -232,7 +236,7 @@ func (s *Service) ready(config *pyjson.Object, found *settings, asset Asset, win
 	} else {
 		figures = daykind.StartFigures(a.reference, a.pairs[minutes], minutes)
 	}
-	key := fmt.Sprint(s.state(config, found, asset, window), way, minutes)
+	key := fmt.Sprint(a.state, way, minutes)
 	if known, is := read(s, &s.prepared, key); is {
 		return known, figures
 	}

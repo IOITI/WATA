@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/IOITI/wata/internal/admin/daykind"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -13,6 +14,9 @@ import (
 
 const newYorkHours = `{"trade": {"rules": [{"rule_type": "market_hours", "rule_config": {"timezone": "America/New_York",
 	"trading_start_hour": 2, "trading_end_hour": 16}}], "config": {"capital_feed": {"enabled": true}}}}`
+
+// No session is under way then.
+var aSaturday = time.Date(2026, 11, 7, 15, 0, 0, 0, time.UTC)
 
 // Every two sessions are measured against each other once a way, whatever session is asked for and when, and again only
 // once a session was computed.
@@ -22,14 +26,18 @@ func TestTheTwinsScalesAreKeptUntilASessionIsComputed(t *testing.T) {
 	if err := os.WriteFile(path, []byte(newYorkHours), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s := New(Options{Backtests: folder, ConfigPath: path})
+	s := New(Options{Backtests: folder, ConfigPath: path, Clock: func() time.Time { return aSaturday }})
 	config, found, err := s.current()
 	if err != nil {
 		t.Fatal(err)
 	}
 	asset := Tracked(config)[0]
 	scales := func(way string) *daykind.Prepared {
-		prepared, _ := s.ready(config, found, asset, "whole", &analysis{}, way, 60)
+		a, err := s.analysis(t.Context(), config, found, asset, "day")
+		if err != nil {
+			t.Fatal(err)
+		}
+		prepared, _ := s.ready(a, way, 60)
 		return prepared
 	}
 	whole, start := scales(daykind.Whole), scales(daykind.Start)
@@ -41,6 +49,59 @@ func TestTheTwinsScalesAreKeptUntilASessionIsComputed(t *testing.T) {
 	}
 	if scales(daykind.Whole) == whole {
 		t.Error("the scales of before a session was computed are kept")
+	}
+}
+
+// A page may be read while a session is being kept. It may miss it, the next may not: Python read the state of the files
+// after their sessions, and kept what it had read before one came as what there was with it, until another came.
+func TestASessionKeptWhileAPageIsReadIsThereAtTheNext(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "config.json")
+	if err := os.WriteFile(path, []byte(newYorkHours), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	meanwhile := func() {}
+	s := New(Options{Backtests: folder, ConfigPath: path, Clock: func() time.Time { meanwhile(); return aSaturday }})
+	config, found, err := s.current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset := Tracked(config)[0]
+	keeps := func(day string) func() {
+		return func() {
+			meanwhile = func() {}
+			if err := s.store.change(asset, map[string]*pyjson.Object{day: pyjson.Obj("day", day)}); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	rows := func() int {
+		rows, err := s.rows(t.Context(), config, found, asset, "day", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(rows)
+	}
+	compared := func() *analysis {
+		a, err := s.analysis(t.Context(), config, found, asset, "day")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	meanwhile = keeps("2026-10-19")
+	if missed, there := rows(), rows(); missed != 0 || there != 1 {
+		t.Errorf("%d sessions while the first is kept, then %d", missed, there)
+	}
+	meanwhile = keeps("2026-10-20")
+	if missed, there := len(compared().reference), len(compared().reference); missed != 1 || there != 2 {
+		t.Errorf("%d sessions compared while the second is kept, then %d", missed, there)
+	}
+	a := compared()
+	keeps("2026-10-21")()
+	before, _ := s.ready(a, daykind.Whole, 0)
+	if after, _ := s.ready(compared(), daykind.Whole, 0); after == before {
+		t.Error("the scales of before a session was kept are taken for those with it")
 	}
 }
 

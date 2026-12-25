@@ -365,7 +365,7 @@ func (s *Service) Alike(ctx context.Context, q AlikeAsked) (*pyjson.Object, erro
 		if way.name == daykind.Whole && !pyjson.Truthy(own.Get("type")) || way.name == daykind.Start && way.minutes == 0 {
 			continue
 		}
-		ready, figures := s.ready(config, found, asset, chosen.Name, a, way.name, way.minutes)
+		ready, figures := s.ready(a, way.name, way.minutes)
 		if figures[name] == nil || figures[name].Len() == 0 {
 			continue
 		}

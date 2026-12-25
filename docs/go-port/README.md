@@ -279,6 +279,10 @@ Python runs as it did. So:
   and a size of price list written `inf` is refused.
 - A run to make again that is stopped from its page is no longer asked; the chart of a rule's day is drawn when none of the day's
   signals names its script; a computation of the market days asked for while another ends is said to wait.
+- A session of the market days kept while a page is read is there at the next page. Python may compare the days without it until
+  another is kept.
+- The page of the services' health is shown when the console cannot open the web server's token, which it then says of the web
+  server. Python refuses the whole page (409).
 - An indicator of LuxAlgo's says nothing of paper days outside their range when nobody knows it, and every verdict on it is read.
 - A sample of the disk that is not UTF-8 is left out, where Python's page stops.
 
