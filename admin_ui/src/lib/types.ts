@@ -460,7 +460,7 @@ export interface ConfigKeyLink {
   config: { group: string; path: string; block?: string }
 }
 
-/** The US market closed all day (src/trade/data/us_market_calendar.csv). */
+/** The US market closed all day (internal/market/data/us_market_calendar.csv). */
 export interface UsClosedBlock {
   kind: 'us_closed'
   name: string

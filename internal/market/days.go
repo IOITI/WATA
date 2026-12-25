@@ -109,10 +109,10 @@ func (c *DaysCalendar) Upkeep(today pytime.Date) string {
 		return ""
 	case left < 0:
 		return fmt.Sprintf("The calendar of US market days ended on %s: holidays and early closes "+
-			"are not known since. Add the next year to src/trade/data/us_market_calendar.csv, then deploy", c.Until)
+			"are not known since. Add the next year to internal/market/data/us_market_calendar.csv, then deploy", c.Until)
 	default:
 		return fmt.Sprintf("The calendar of US market days ends on %s, in %d day(s): add the next "+
-			"year to src/trade/data/us_market_calendar.csv, then deploy", c.Until, left)
+			"year to internal/market/data/us_market_calendar.csv, then deploy", c.Until, left)
 	}
 }
 

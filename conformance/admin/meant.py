@@ -9,14 +9,29 @@ under before it, ``[]`` for each item of a list:
     "/api/positions": ("[].note", "totals.fees"),        # a note on each position, and what they cost: new in 1.3.0
 
 What the Go gives there is held by a test of its own.
+
+Words that the Go has everywhere in the place of the Python's are in ``WORDS``: its own, then the Python's.
 """
 
 import re
+
+WORDS: tuple[tuple[str, str], ...] = (
+    # Where the next days of the calendars go: each language is built with its own.
+    ("internal/market/data/us_market_calendar.csv", "src/trade/data/us_market_calendar.csv"),
+    ("Add the next ones to internal/market/data/macro_calendar.csv", "Update it (python -m lab calendar check)"),
+    ("add the next ones to internal/market/data/macro_calendar.csv", "update it (python -m lab calendar check)"),
+)
 
 MEANT: dict[str, tuple[str, ...]] = {
     # The best a day stood at is that of the order in which its trades closed; Python's, of the order its table gives them in.
     "/api/report": ("last_7_days[].best",),
 }
+
+
+def in_pythons_words(go: str) -> str:
+    for own, pythons in WORDS:
+        go = go.replace(own, pythons)
+    return go
 
 
 def left_out(what: str, *answers) -> tuple:

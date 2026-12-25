@@ -36,8 +36,9 @@ const runnerFile = "src/ta_engine/runner/runner.mjs"
 // sameAs gives, for a fingerprint, the one before it whose results are the same: the runs made with that one are not
 // outdated. Each says how that is known.
 var sameAs = map[string]string{
-	// The Go in the Python's place: the same files for every run made by both (docs/go-port/README.md).
-	"5b4a28fcc955ec0a": "c4722d13d251cc35",
+	// The Go in the Python's place: the same files for every run made by both (docs/go-port/README.md). Changed since then:
+	// what Upkeep says when a calendar nears its end, which no run asks.
+	"09445c9196deeabb": "c4722d13d251cc35",
 }
 
 // backtestsMadeWith is the fingerprint, from those of every file of the programs and from the runner's.

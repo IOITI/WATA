@@ -19,6 +19,12 @@ def test_what_is_meant_to_differ_is_left_out_of_both_answers(monkeypatch):
     assert meant.left_out("/api/positions", None, "text", 5) == (None, "text", 5)
 
 
+def test_the_words_of_the_go_are_read_as_the_pythons():
+    for own, pythons in meant.WORDS:
+        assert meant.in_pythons_words(f"a {own}, then b") == f"a {pythons}, then b" and own != pythons
+    assert meant.in_pythons_words("nothing of these") == "nothing of these"
+
+
 @pytest.mark.parametrize("what, places", meant.MEANT.items())
 def test_each_place_is_written_as_one(what, places):
     assert "?" not in what

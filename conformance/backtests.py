@@ -27,7 +27,7 @@ from datetime import date, datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [path for path in (ROOT, os.path.join(ROOT, "src")) if path not in sys.path]
 
-from conformance import markets  # noqa: E402
+from conformance import calendars, markets  # noqa: E402
 from conformance.here import held_here  # noqa: E402
 from src.admin.go_beside import without_its_maker  # noqa: E402
 
@@ -390,6 +390,7 @@ def _python(asked: list[dict]) -> None:
 
     from src.backtest import run
 
+    calendars.read_the_gos()
     for one in asked:
         os.environ.pop("WATA_CONFIG_PATH", None)
         if one["config"]:

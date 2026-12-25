@@ -13,6 +13,7 @@ import os
 import signal
 import sys
 
+from conformance import calendars
 from conformance.here import stay_here
 
 
@@ -57,6 +58,7 @@ def each_command() -> list[str]:
     """The words of each command read, in the process that is to run it."""
     from src.release import cli  # noqa: F401 (once for all of them)
 
+    calendars.read_the_gos()
     for line in sys.stdin:
         asked = json.loads(line)
         if (command := os.fork()) == 0:

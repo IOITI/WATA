@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -132,6 +133,7 @@ func TestTheEngineSaysWhereItIs(t *testing.T) {
 }
 
 func TestTheCalendarsSayWhenTheyEnd(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "calendars", func(c struct {
 		Read  bool
 		Kinds []string
@@ -147,7 +149,7 @@ func TestTheCalendarsSayWhenTheyEnd(t *testing.T) {
 			return err
 		}
 		for i, entry := range []Entry{newsEntry(news, today, c.Kinds), daysEntry(days, today)} {
-			if err := c.Said[i].of(c.Today, entry.Status, entry.Detail); err != nil {
+			if err := c.Said[i].of(c.Today, entry.Status, markettest.Said(entry.Detail)); err != nil {
 				return err
 			}
 		}

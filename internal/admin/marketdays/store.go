@@ -22,10 +22,12 @@ const storeVersion = 1
 
 var assetKey = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`)
 
-// Unreadable is a file of the market days that is there and cannot be read: it is left as it is.
+// Unreadable is a file of the market days that is there and cannot be read: it is left as it is. It is a refusal too, so that
+// whoever has no word of their own for it (Claude's tools) still says why.
 type Unreadable struct{ said string }
 
 func (e *Unreadable) Error() string { return e.said }
+func (e *Unreadable) Unwrap() error { return refuse.NotPossiblef("%s", e.said) }
 
 // IsUnreadable says whether an error is such a file.
 func IsUnreadable(err error) bool {

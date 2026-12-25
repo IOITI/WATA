@@ -189,7 +189,7 @@ class Bench:
             (side.watchlist.address, "http://watchlist"), *((drawn, f"<{name}>") for name, drawn in side.own.items()),
         ):
             text = text.replace(its, everyones)
-        return text
+        return meant.in_pythons_words(text) if side.name == "go" else text
 
     def get(self, path: str, *, status: int = 200, **more) -> httpx.Response:
         return self.ask("GET", path, status=status, **more)

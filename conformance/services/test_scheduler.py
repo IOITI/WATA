@@ -16,10 +16,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from conformance import calendars
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
 from conformance.fakes.scripted import CUT, Answer, Scripted
-from conformance.harness import ROOT, Place, Service, until
+from conformance.harness import Place, Service, until
 from conformance.queues import DURABLE, Queues
 
 ROLE = "scheduler"
@@ -72,9 +73,13 @@ def minute(moment: datetime) -> str:
     return f"{moment.astimezone(timezone.utc):%Y-%m-%dT%H:%M}"
 
 
+# The folder that each language names for the next days of the calendars. Both read the Go's here (conformance/calendars.py).
+CALENDARS = {"python": "src/trade/data", "go": "internal/market/data"}
+
+
 def days(calendar: str, **row) -> list[date]:
     """The days that a calendar of the repository holds, of the rows that have these values."""
-    with open(os.path.join(ROOT, "src", "trade", "data", f"{calendar}.csv"), encoding="utf-8") as file:
+    with open(calendars.path(calendar), encoding="utf-8") as file:
         rows = csv.DictReader(line for line in file if not line.startswith("#"))
         return [date.fromisoformat(one["date"]) for one in rows if row.items() <= one.items()]
 
@@ -107,7 +112,7 @@ def living(led, server, queues, running, tmp_path):
     return begin
 
 
-def test_the_jobs_of_a_day(living, queues, tmp_path):
+def test_the_jobs_of_a_day(runtime, living, queues, tmp_path):
     """A day on which the US market closes early, at 13:00. Its hours are New York's here, the mornings and the evenings Paris's."""
     day = last("us_market_calendar", name="The day after Thanksgiving", close_new_york="13:00")
     os.makedirs(tmp_path / "var" / "lib" / "disk")
@@ -152,7 +157,7 @@ def test_the_jobs_of_a_day(living, queues, tmp_path):
         {"action": "daily_stats", "indice": "n/a", "signal_timestamp": never, "alert_timestamp": never, "mqsend_timestamp": asked})
     warnings = [body.decode() for body, _ in queues.taken("telegram_channel")]
     assert warnings == [json.dumps({"message": text}) for text in (
-        *said_of_the_releases(last("macro_calendar", event="FOMC"), day),
+        *said_of_the_releases(runtime, last("macro_calendar", event="FOMC"), day),
         "🛑 WATA: Disk: 12.0 GB free of 100.0 GB (12.0 %): under the critical level of 20 %.")]
     written = [(moment[:16].replace(" ", "T"), level, line) for moment, level, line in service.written()]
     assert written[written.index((minute(at(day, "08:00", PARIS)), "INFO", "root: WATA scheduler is running")) + 1:] == [
@@ -164,18 +169,19 @@ def test_the_jobs_of_a_day(living, queues, tmp_path):
         (evening, "INFO", "root: WATA scheduler stopped")]
 
 
-def said_of_the_releases(until: date, day: date) -> list[str]:
+def said_of_the_releases(runtime, until: date, day: date) -> list[str]:
     """From 30 days before the last release that the calendar of the repository holds."""
     left = (until - day).days
+    what = {"python": "update it (python -m lab calendar check)", "go": f"add the next ones to {CALENDARS['go']}/macro_calendar.csv"}[runtime.name]
     if left > 30:
         return []
     if left >= 0:
-        return [f"⚠️ WATA: The calendar of US releases ends on {until}, in {left} day(s): update it (python -m lab calendar check), then deploy."]
+        return [f"⚠️ WATA: The calendar of US releases ends on {until}, in {left} day(s): {what}, then deploy."]
     return [f"⚠️ WATA: The calendar of US releases ended on {until}: no window is kept around them since. "
-            "Update it (python -m lab calendar check), then deploy."]
+            f"{what[0].upper()}{what[1:]}, then deploy."]
 
 
-def test_the_end_of_the_market_calendar_is_said_each_morning(living, queues):
+def test_the_end_of_the_market_calendar_is_said_each_morning(runtime, living, queues):
     ends = last("us_market_calendar").replace(month=12, day=31)  # it holds whole years
     day = ends - timedelta(days=3)
     clock, service, _ = living(at(day, "08:00", PARIS))
@@ -183,7 +189,7 @@ def test_the_end_of_the_market_calendar_is_said_each_morning(living, queues):
     service.says("Send message to channel telegram_channel")
     [(body, _)] = queues.taken("telegram_channel")
     assert json.loads(body) == {"message": (
-        f"⚠️ WATA: The calendar of US market days ends on {ends}, in 3 day(s): add the next year to src/trade/data/us_market_calendar.csv, then deploy.")}
+        f"⚠️ WATA: The calendar of US market days ends on {ends}, in 3 day(s): add the next year to {CALENDARS[runtime.name]}/us_market_calendar.csv, then deploy.")}
 
 
 def test_a_daily_job_is_done_once_on_the_saturday_before_the_clocks_go_back(runtime, living, queues):

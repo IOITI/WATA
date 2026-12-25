@@ -168,7 +168,7 @@ def answers(made, tmp_path_factory) -> dict[str, list]:
 
     def python():
         asked = [[*arguments, "--out", os.path.join(os.path.dirname(arguments[2]), "python.json")] for arguments in folders.values()]
-        program = ("import json, sys\nfrom src.research import study\n"
+        program = ("import json, sys\nfrom conformance import calendars\nfrom src.research import study\ncalendars.read_the_gos()\n"
                    "print(json.dumps([study.main(one) for one in json.load(sys.stdin)]))")
         done = subprocess.run(held_here([sys.executable, "-W", "ignore", "-c", program]), input=json.dumps(asked), text=True, cwd=ROOT,
                               capture_output=True, env=around, timeout=300)

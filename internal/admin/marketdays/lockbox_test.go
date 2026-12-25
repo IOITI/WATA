@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/daynotes"
 	"github.com/IOITI/wata/internal/admin/marketdays"
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -20,6 +21,7 @@ import (
 
 // A session of the lock box is never noted, the one the same service notes without it.
 func TestADayOfTheLockBoxIsNeverNoted(t *testing.T) {
+	markettest.Pythons(t)
 	noted := 0
 	reference.Each(t, "service", func(c struct {
 		World, Calls string

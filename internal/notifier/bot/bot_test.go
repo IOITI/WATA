@@ -20,6 +20,7 @@ import (
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -220,6 +221,7 @@ func answering(t *testing.T, settings json.RawMessage, open func() (reader, erro
 }
 
 func TestTheAnswersArePythons(t *testing.T) {
+	markettest.Pythons(t)
 	type question struct {
 		Command  string
 		Now      time.Time

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -21,6 +22,7 @@ func rule(rules any, kind string) *pyjson.Object {
 }
 
 func TestTheDaysWithoutEntries(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "blocked", func(c struct {
 		Rules, Zone, Answer string
 		Now                 reference.Float
@@ -51,7 +53,7 @@ func TestTheDaysWithoutEntries(t *testing.T) {
 			}
 		}
 		answer.Set("days", days)
-		said := string(pyjson.MustMarshal(answer, pyjson.Style{Unicode: true}))
+		said := markettest.Said(string(pyjson.MustMarshal(answer, pyjson.Style{Unicode: true})))
 		if said != c.Answer {
 			i := 0
 			for i < min(len(said), len(c.Answer)) && said[i] == c.Answer[i] {

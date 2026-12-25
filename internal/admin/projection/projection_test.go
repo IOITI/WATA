@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/market"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -87,6 +88,7 @@ func objects(value any) (found []*pyjson.Object) {
 }
 
 func TestProjectionsArePythons(t *testing.T) {
+	markettest.Pythons(t)
 	reference.Each(t, "projections", func(c struct{ In, Short, Whole string }) error {
 		value, err := pyjson.UnmarshalString(c.In)
 		if err != nil {

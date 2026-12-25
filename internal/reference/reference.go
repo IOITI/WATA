@@ -135,22 +135,45 @@ func answers(t *testing.T, name string) string {
 	if folder == "" {
 		return filepath.Join("testdata", "python", name+".jsonl")
 	}
+	_, under := repository(t)
+	return filepath.Join(folder, under, name+".jsonl")
+}
+
+// repository is its root, and the folder of the package tested under it.
+func repository(t *testing.T) (root, under string) {
+	t.Helper()
 	here, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for root := here; ; root = filepath.Dir(root) {
+	for root = here; ; root = filepath.Dir(root) {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-			under, err := filepath.Rel(root, here)
-			if err != nil {
+			if under, err = filepath.Rel(root, here); err != nil {
 				t.Fatal(err)
 			}
-			return filepath.Join(folder, under, name+".jsonl")
+			return root, under
 		}
 		if root == filepath.Dir(root) {
 			t.Fatal("no go.mod above " + here)
 		}
 	}
+}
+
+// Root is the repository's.
+func Root(t *testing.T) string {
+	t.Helper()
+	root, _ := repository(t)
+	return root
+}
+
+// File is a file of the repository, by its path from the root.
+func File(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(Root(t), filepath.FromSlash(path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }
 
 // Different says that an answer is not Python's: what was asked, Go's answer, Python's.

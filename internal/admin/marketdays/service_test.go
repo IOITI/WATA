@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/marketdays"
+	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -233,6 +234,8 @@ func TestAFileThatCannotBeReadIsSaidAndNeverWrittenOver(t *testing.T) {
 	}
 	if _, err := service.Overview(t.Context(), marketdays.Asked{}); !marketdays.IsUnreadable(err) {
 		t.Errorf("the page: %v", err)
+	} else if !refuse.Is(err, refuse.NotPossible) { // what Claude's tools say in its words
+		t.Errorf("Claude is not told why: %v", err)
 	}
 	first, last := pytime.DateOf(clock).Add(-12), pytime.DateOf(clock)
 	if found, err := service.KindsBetween(t.Context(), first, last); found != nil || err != nil {

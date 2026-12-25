@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/calendar"
 	"github.com/IOITI/wata/internal/admin/health"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/market/markettest"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/reference"
@@ -44,6 +45,7 @@ func configured(t *testing.T, rules []any) *config.Config {
 }
 
 func TestTheDayByTheRules(t *testing.T) {
+	markettest.Pythons(t)
 	written := pyjson.Style{Unicode: true, Default: func(value any) (any, error) {
 		if day, is := value.(pytime.Date); is {
 			return day.String(), nil
