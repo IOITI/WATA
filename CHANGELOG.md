@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.3 - A script's rule check and the market days, in Go
+
+**Release date:** 2026-12-25
+
+In the first night of the Go, both languages were asked the same things on a copy of the server's real data, cut off from everything: some 5,100 pages of the console, 1,160 of Claude's calls, backtests, studies, and what each writes. They showed one fault, GitHub's checks another. Both are in the Go's console alone, none in the trading, and the Python changes in nothing.
+
+- **Fixed: a script's rule check could answer with an error** ("The Pine runner ended (exit code -9)") when its pages followed one another. The program that reads the scripts was started for a page and ended with it: the next page started another, a second more, or met the one that was ending. It lives as long as the console now, as the Python's does.
+- **Fixed: the market days could go without their newest session until the next one**, when a page was read at the very moment it was kept: what had been read before it was kept as what there was with it. The state of the files is read before what they hold.
+- Seven of the tests run in both languages could fail by a hair at GitHub (a moment a second apart, a wait measured at 0.9993 s, a connection closed as it is used again): they hold what matters, no longer the clock of the machine that runs them.
+- `internal/research/rulecheck/checker.go`, `internal/admin/marketdays/rows.go`; `conformance/`.
+
+**On the live path:** nothing of what it does. A deploy recreates the admin and, for v1.0.2 below, which was never applied, the TA engine.
+
+**Verification status:** each correction has a test that fails without it. On that copy, nothing else differs between the two languages but what `docs/go-port/README.md` lists.
+
+**Not verified:** an order, a sale or a live signal through the Go at Saxo: the market is closed until 28 December.
+
 ## v1.0.2 - A backtest gives way to the trading on every one of its threads
 
 **Release date:** 2026-12-25
