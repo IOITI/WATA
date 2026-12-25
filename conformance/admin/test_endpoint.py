@@ -9,7 +9,7 @@ import re
 import httpx
 import pytest
 
-from conformance.admin import compare
+from conformance.admin import compare, test_release
 
 SETTINGS = {"admin.mcp_enabled": True, "admin.mcp.shadow_rules": True}
 
@@ -22,6 +22,11 @@ plot(a, "Fast")
 alertcondition(ta.crossover(a, b), "Up", "up")
 alertcondition(ta.crossunder(a, b), "Down", "down")
 """
+
+
+def environment(side) -> dict:
+    return {"WATA_TEST_RELEASES": test_release.lib(side.place)}
+
 
 # What differs for no fault: moments of the call, what the machine has left, and the digests of what holds an id each
 # side drew by itself.
@@ -139,3 +144,11 @@ EMPTY = [
 @pytest.mark.parametrize("tool,arguments", EMPTY, ids=[f"{i}-{name}" for i, (name, _) in enumerate(EMPTY)])
 def test_an_empty_wata(bench, tool, arguments):
     call(bench, tool, arguments)
+
+
+def test_the_status_says_what_the_server_runs(bench):
+    """Every server has watadeploy's word of its containers: the one part of the status that an empty WATA leaves out."""
+    test_release.both_say(bench, test_release.status())
+    said = call(bench, "status", {}, refused=False)["server"]["release"]
+    assert said["newest"] == "0.61.0" and said["containers"]["trader1"] == "0.59.1" and said["waiting"], said
+    test_release.both_say(bench, None)

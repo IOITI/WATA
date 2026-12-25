@@ -29,7 +29,10 @@ func (r *Research) release() any {
 	if r.Release == nil {
 		return nil
 	}
-	return pyjson.OrNull(r.Release())
+	if status := r.Release(); status != nil {
+		return status
+	}
+	return nil
 }
 
 // data is what there is to work on, in a few figures: the days recorded lately, the feeds, the long history.
