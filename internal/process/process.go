@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strconv"
 	"syscall"
+	"time"
 )
 
 // LowestPriority is the niceness that gives way the most.
@@ -54,19 +55,25 @@ func (e Exit) Said() string {
 // stops when memory runs out. What the system refuses is left as it was. The programs it starts afterwards do the same.
 func Yield(by int) {
 	nice := min(niceness()+by, LowestPriority)
-	// On Linux each thread has a niceness of its own, and one made later has that of the thread that made it: the list is
-	// read again until it holds no new one.
-	lowered := map[int]bool{}
-	for known := -1; known < len(lowered); {
-		known = len(lowered)
-		for _, thread := range threads() {
-			if !lowered[thread] {
-				_ = syscall.Setpriority(syscall.PRIO_PROCESS, thread, nice)
-				lowered[thread] = true
-			}
-		}
+	if !lowerAll(nice) {
+		lowerListed(threads, func(thread int) { _ = syscall.Setpriority(syscall.PRIO_PROCESS, thread, nice) })
 	}
 	Kernel{}.StopFirst(os.Getpid())
+}
+
+// lowerListed lowers one thread after the other, the list read again until it has held no new one for a while: a thread
+// that is being made has the niceness of the one that makes it, and is listed only once it is there.
+func lowerListed(listed func() []int, lower func(thread int)) {
+	lowered := map[int]bool{}
+	for quiet := 0; quiet < 5; quiet++ {
+		for _, thread := range listed() {
+			if !lowered[thread] {
+				lower(thread)
+				lowered[thread], quiet = true, 0
+			}
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
 }
 
 // niceness is this program's own: that of the thread asking, which is every thread's until one is changed.

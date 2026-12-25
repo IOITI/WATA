@@ -2,6 +2,7 @@ package process
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -105,7 +106,7 @@ const yielding = "WATA_TEST_YIELDS"
 func TestAProgramThatYieldsGivesWayOnEveryThread(t *testing.T) {
 	if os.Getenv(yielding) != "" {
 		wait := make(chan struct{})
-		for range 4 { // each goroutine that holds a thread of its own makes the runtime have more
+		for range 16 { // each goroutine that holds a thread of its own makes the runtime have more, as it yields
 			go func() { runtime.LockOSThread(); <-wait }()
 		}
 		Yield(3)
@@ -122,19 +123,35 @@ func TestAProgramThatYieldsGivesWayOnEveryThread(t *testing.T) {
 		close(wait)
 		return
 	}
-	command := exec.Command(os.Args[0], "-test.run", "^"+t.Name()+"$")
-	command.Env = append(os.Environ(), yielding+"=1")
-	out, err := command.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, said, _ := strings.Cut(string(out), "niceness,")
-	said, _, _ = strings.Cut(said, "\n")
 	want := fmt.Sprint(min(niceness()+7, LowestPriority), nil)
-	for thread := range strings.SplitSeq(said, ",") {
-		if thread != want {
-			t.Errorf("a thread has %s, not %s: %s", thread, want, said)
+	for range 20 { // a thread made at that very moment is missed once in a while only
+		command := exec.Command(os.Args[0], "-test.run", "^"+t.Name()+"$")
+		command.Env = append(os.Environ(), yielding+"=1", "GORACE=atexit_sleep_ms=0") // the race detector waits a second otherwise
+		out, err := command.Output()
+		if err != nil {
+			t.Fatal(err)
 		}
+		_, said, _ := strings.Cut(string(out), "niceness,")
+		said, _, _ = strings.Cut(said, "\n")
+		for thread := range strings.SplitSeq(said, ",") {
+			if thread != want {
+				t.Fatalf("a thread has %s, not %s: %s", thread, want, said)
+			}
+		}
+	}
+}
+
+func TestAThreadThatWasBeingMadeIsLoweredOnceItIsListed(t *testing.T) {
+	reads, lowered := 0, map[int]int{}
+	listed := func() []int {
+		if reads++; reads < 4 {
+			return []int{1, 2} // the third is on its way, with the niceness that its maker had
+		}
+		return []int{1, 2, 3}
+	}
+	lowerListed(listed, func(thread int) { lowered[thread]++ })
+	if want := map[int]int{1: 1, 2: 1, 3: 1}; !maps.Equal(lowered, want) {
+		t.Errorf("lowered %v, not %v", lowered, want)
 	}
 }
 
