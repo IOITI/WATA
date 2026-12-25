@@ -92,6 +92,7 @@ def test_pages_that_follow_each_other(bench):
         numbers.append(range(number + 1, number + 9))
         until(lambda: not side.browser.get(f"{path(side)}/versions/{number + 8}/rule-check").json()["state"]["checking"], 60, 0.2)
         # As a console that has kept nothing of them, whose checker has not started: each page has its own source read.
+        until(lambda: checkers(side), 10, 0.05)
         folder = os.path.join(side.place.folder, "var", "lib", "admin", "ta", "rule_checks")
         for name in os.listdir(folder):
             os.remove(os.path.join(folder, name))
@@ -106,11 +107,14 @@ def test_pages_that_follow_each_other(bench):
         assert began in ([None, None], running), f"version {number}: other programs read it: {running}, not {began}"
         began = running
     assert all(len(one) == 1 for one in began), began
+    for side in bench.sides:  # what the test that follows finds under way is its own
+        until(lambda: not side.browser.get("/api/ta/rule-checks").json()["state"]["checking"], 60, 0.2)
 
 
 def checkers(side) -> list[int]:
     """The programs that read sources for a console."""
-    listed = subprocess.run(["ps", "-axo", "pid=,ppid=,args="], capture_output=True, text=True, check=True).stdout
+    # As macOS and Linux both read it: every program, terminal or not, its line whole.
+    listed = subprocess.run(["ps", "-A", "-ww", "-o", "pid=", "-o", "ppid=", "-o", "args="], capture_output=True, text=True, check=True).stdout
     rows = [line.split(None, 2) for line in listed.splitlines()]
     return [int(pid) for pid, parent, words in rows if int(parent) == side.service.process.pid and words.endswith("check.mjs")]
 

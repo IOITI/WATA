@@ -87,7 +87,7 @@ def call(bench, tool: str, arguments: dict, *, takes: str | None = None, key: st
                 "images": sum(block["type"] == "image" for block in result["content"])})
         for side, result, value in zip(bench.sides, said, values)
     )
-    found = compare.differences(python, go)
+    found = compare.differences(python, go, near=("deadline",))  # an hour from when each was asked
     assert not found, f"{tool} {arguments}:\n  " + "\n  ".join(found[:30]) + f"\n  Python: {json.dumps(python)[:1500]}\n  Go: {json.dumps(go)[:1500]}"
     if refused is not None:
         assert python["isError"] is refused, f"{tool} {arguments}: {json.dumps(python)[:800]}"
