@@ -16,7 +16,9 @@ import types
 import warnings
 
 from conformance.reference import answers
-from conformance.reference.agent_core import MODELS, TOOLS, READS, a_message, a_reply, a_tool_answer, words
+from conformance.reference.agent_core import (
+    MODELS, TOOLS, READS, a_message, a_reply, a_tool_answer, without_its_words, words,
+)
 
 PACKAGE = "internal/admin/agent/conversations"
 
@@ -84,7 +86,7 @@ class Names:
             text = text.replace(identity, f"file-{number}")
         for number, identity in enumerate(self.known):
             text = text.replace(identity, f"conversation-{number}")
-        return text
+        return without_its_words(text, TOOLS)
 
 
 def an_attachment(draw, state):

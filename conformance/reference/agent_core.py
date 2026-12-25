@@ -231,6 +231,16 @@ class Dies(BaseException):
     """The admin stopped, in the middle of a request: what the loop catches nothing of."""
 
 
+def without_its_words(said: str, tools: list[dict]) -> str:
+    """
+    What the agent sends or keeps, its system prompt left out: those words go on in the Go alone, and what the agent
+    does is asked whatever they are.
+    """
+    from src.admin.agent import loop
+
+    return said.replace(json.dumps(loop.prompt_for(tools), ensure_ascii=False), '"<prompt>"').replace(loop.digest_of(tools), "<digest>")
+
+
 async def play(script: dict, root: str, over=None) -> dict:
     """``over`` is a stand-in for the API to ask over HTTP (conformance/fakes/anthropic.py), else it is answered here."""
     import anthropic
@@ -259,8 +269,8 @@ async def play(script: dict, root: str, over=None) -> dict:
         state = {"stopped": False}
 
         def answered(request):
-            # A digest each: a body holds the prompt, the tools and the whole conversation.
-            said = f"{request.headers.get('anthropic-beta')} {request.content.decode()}"
+            # A digest each: a body holds the tools and the whole conversation.
+            said = without_its_words(f"{request.headers.get('anthropic-beta')} {request.content.decode()}", tools)
             bodies.append(hashlib.sha256(said.encode()).hexdigest()[:24])
             reply = replies.pop(0) if len(replies) > 1 else replies[0]
             kind = "text/event-stream" if reply["status"] == 200 else "application/json"
@@ -375,7 +385,7 @@ async def play(script: dict, root: str, over=None) -> dict:
     return {"bodies": bodies, "published": published, "outcomes": outcomes,
             "messages": file("conversations", conversation, "messages.jsonl"),
             "activity": file("conversations", conversation, "activity.jsonl"),
-            "meta": file("conversations", conversation, "meta.json"),
+            "meta": without_its_words(file("conversations", conversation, "meta.json"), tools),
             "artefacts": file("artefacts.jsonl"), "spend": file("spend.jsonl")}
 
 

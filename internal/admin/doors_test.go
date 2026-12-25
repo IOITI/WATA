@@ -15,9 +15,13 @@ import (
 
 var inPath = regexp.MustCompile(`\{[^}]*\}`)
 
-// Nothing is answered to a visitor but what Python answers one, and what acts on WATA or changes its configuration is
-// refused while the settings say it may not. Every route is asked, so that one put behind the wrong door is seen.
-func TestEveryRouteIsBehindPythonsDoors(t *testing.T) {
+// newer are the routes made since the Python ("GET /api/orders/{id}"), by the guards they are behind: "session" (only those of
+// a sign-in go without), and "acting" for what acts on WATA or "editing" for what changes its configuration.
+var newer = map[string][]string{}
+
+// Nothing is answered to a visitor but the sign-in, and what acts on WATA or changes its configuration is refused while the
+// settings say it may not. Every route is asked, so that one put behind the wrong door is seen.
+func TestEveryRouteIsBehindItsDoors(t *testing.T) {
 	one, handler := made(t, func(c *pyjson.Object) {
 		admin, _ := c.Get("admin").(*pyjson.Object)
 		admin.Set("actions_enabled", false)
@@ -37,10 +41,11 @@ func TestEveryRouteIsBehindPythonsDoors(t *testing.T) {
 		handler.ServeHTTP(answer, request)
 		return answer.Code, answer.Body.String()
 	}
-	reference.Each(t, "doors", func(c struct {
+	type door struct {
 		Route  string   `json:"route"`
 		Guards []string `json:"guards"`
-	}) error {
+	}
+	held := func(c door) error {
 		method, path, _ := strings.Cut(c.Route, " ")
 		path = inPath.ReplaceAllString(path, "x")
 		if !slices.Contains(c.Guards, "session") {
@@ -65,5 +70,11 @@ func TestEveryRouteIsBehindPythonsDoors(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}
+	reference.Each(t, "doors", held)
+	for route, guards := range newer {
+		if err := held(door{route, guards}); err != nil {
+			t.Error(err)
+		}
+	}
 }

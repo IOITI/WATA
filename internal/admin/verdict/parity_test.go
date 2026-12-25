@@ -8,8 +8,9 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
-// The cases the pages' verdict.ts is held to.
-func TestTheBarGivesThePagesChecks(t *testing.T) {
+// pageCases are the cases the pages' verdict.ts is held to.
+func pageCases(t *testing.T) (cases []*pyjson.Object) {
+	t.Helper()
 	content, err := os.ReadFile("../../../admin_ui/src/features/backtests/verdictParity.json")
 	if err != nil {
 		t.Fatal(err)
@@ -18,12 +19,17 @@ func TestTheBarGivesThePagesChecks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cases := list(object(value).Get("cases"))
+	for _, one := range list(object(value).Get("cases")) {
+		cases = append(cases, object(one))
+	}
 	if len(cases) == 0 {
 		t.Fatal("no case")
 	}
-	for _, entry := range cases {
-		c := object(entry)
+	return cases
+}
+
+func TestTheBarGivesThePagesChecks(t *testing.T) {
+	for _, c := range pageCases(t) {
 		var runs []*pyjson.Object
 		for _, run := range list(c.Get("runs")) {
 			runs = append(runs, object(run))

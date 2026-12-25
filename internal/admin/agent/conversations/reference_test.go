@@ -44,7 +44,15 @@ func (w *world) said(text string) string {
 	for number, id := range w.files {
 		text = strings.ReplaceAll(text, id, "file-"+strconv.Itoa(number))
 	}
-	return w.names.said(text)
+	return withoutItsWords(w.names.said(text))
+}
+
+// withoutItsWords is what the agent sends or keeps, its system prompt left out: those words go on, and what the agent does is
+// asked whatever they are.
+func withoutItsWords(said string) string {
+	tools := fakeTools{}.Definitions()
+	prompt := string(pyjson.MustMarshal(loop.PromptFor(tools), pyjson.Style{Compact: true, Unicode: true}))
+	return strings.NewReplacer(prompt, `"<prompt>"`, loop.DigestOf(tools), "<digest>").Replace(said)
 }
 
 func (n names) said(text string) string {

@@ -41,6 +41,6 @@ The zip is not kept in git. A skill changed here is not changed there: build it 
 
 ## Changing it
 
-`tests/test_skill_optimizer.py` holds the skill to WATA's code: every tool, argument, setting, cause and check it names
+`go test ./internal/admin/...` holds the skill to WATA's code: every tool, argument, setting, cause and check it names
 exists, every tool that writes has its rule, your guardrails stand word for word, its examples pass the server's own
 checks. A tool added to the endpoint that writes needs its row in `SKILL.md`.

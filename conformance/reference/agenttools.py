@@ -4,17 +4,11 @@ call. The MCP endpoint is a scripted stand-in: what it answers is made up, and s
 """
 
 import asyncio
-import hashlib
-import json
 from unittest import mock
 
 from conformance.reference import answers
 
 TOOLS = "internal/admin/agent/tools"
-
-
-def dumps(value) -> str:
-    return json.dumps(value, ensure_ascii=False)
 
 
 async def _nothing(*arguments):
@@ -46,7 +40,7 @@ FLAGS = ("memory", "verdicts", "details", "actions", "ops", "logs", "trading", "
 
 @answers(TOOLS, "definitions", count=24, image=True)
 def definitions(rng, count):
-    """The list of each state the admin may be in: the digest of its bytes, its names, what reads and what a review may."""
+    """The list of each state the admin may be in: its names, what reads and what a review may."""
     states = [{flag: True for flag in FLAGS}, {flag: False for flag in FLAGS}]
     states += [{flag: rng.random() < 0.5 for flag in FLAGS} for _ in range(max(0, count - 2))]
     for state in states:
@@ -54,6 +48,6 @@ def definitions(rng, count):
         asyncio.run(tools.start())
         given = tools.definitions()
         names = [definition["name"] for definition in given]
-        yield {"state": state, "names": names, "digest": hashlib.sha256(dumps(given).encode()).hexdigest(),
+        yield {"state": state, "names": names,
                "read": [name for name in names if tools.is_read(name)],
                "review": [name for name in names if tools.reviews_may(name)]}

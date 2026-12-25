@@ -1,5 +1,5 @@
 {
- "_comment": "Each case: a run as the list describes it, the runs listed with it (newest first), and the checks both src/admin/run_verdict.py and verdict.ts give it, in order, as [id, state]. Read by tests/test_run_verdict.py and verdict.test.ts.",
+ "_comment": "Each case: a run as the list describes it, the runs listed with it (newest first), and the checks both the server (internal/admin/verdict) and verdict.ts give it, in order, as [id, state]. Read by parity_test.go there and by verdict.test.ts.",
  "cases": [
   {
    "name": "a run that passes every check",
