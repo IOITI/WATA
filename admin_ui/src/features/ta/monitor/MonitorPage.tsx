@@ -74,19 +74,23 @@ function NowPanel({ now }: { now: TaMonitorNow }) {
   )
 }
 
+/** How often what the engine does now is read again. */
+const NOW_EVERY_MS = 10_000
+
 export function MonitorPage() {
   const { timezone, backtests_enabled: backtestsEnabled } = useSession()
   const [params, setParams] = useSearchParams()
   const address = readAddress(params)
-  const nowQuery = useQuery({ queryKey: ['ta-monitor-now'], queryFn: api.taMonitorNow, refetchInterval: 10_000 })
+  const nowQuery = useQuery({ queryKey: ['ta-monitor-now'], queryFn: api.taMonitorNow, refetchInterval: NOW_EVERY_MS })
+  // A day in bars of ten minutes moves each minute; longer periods, in bars of half an hour or more, hardly.
+  const periodEvery = address.hours <= 24 ? 60_000 : 300_000
   const periodQuery = useQuery({
     queryKey: ['ta-monitor', address.hours, address.rule],
     queryFn: () => api.taMonitor(address),
-    // A day in bars of ten minutes moves each minute; longer periods, in bars of half an hour or more, hardly.
-    refetchInterval: address.hours <= 24 ? 60_000 : 300_000,
+    refetchInterval: periodEvery,
     placeholderData: keepPreviousData,
   })
-  const engineQuery = useQuery({ queryKey: ['ta-engine'], queryFn: api.taEngine, refetchInterval: 10_000 })
+  const engineQuery = useQuery({ queryKey: ['ta-engine'], queryFn: api.taEngine, refetchInterval: NOW_EVERY_MS })
   // Each shadow rule's finished days traded on paper, by the backtests.
   const paperQuery = useQuery({ queryKey: ['backtest-paper'], queryFn: api.backtestPaper, enabled: backtestsEnabled, staleTime: 60_000 })
   const now = nowQuery.data
@@ -148,11 +152,11 @@ export function MonitorPage() {
         </Alert>
       )}
 
-      <QueryState query={nowQuery}>
+      <QueryState query={nowQuery} every={NOW_EVERY_MS}>
         {(now) => <NowPanel now={now} />}
       </QueryState>
 
-      <QueryState query={periodQuery}>
+      <QueryState query={periodQuery} every={periodEvery}>
         {(period) => (
           <>
             <RulesPanel period={period} timeZone={timezone} />

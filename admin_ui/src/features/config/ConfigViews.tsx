@@ -3,7 +3,7 @@ import { RouterLink } from 'ioiti-ui/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import type { MenuSection } from '@/components/navigation'
 import { NotFoundState } from '@/components/NotFoundState'
@@ -221,20 +221,6 @@ export function ConfigOverview() {
   )
 }
 
-/** Scrolls to the parameter the address names (#p-…) and marks it a moment. */
-function useScrollToParameter(): void {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!hash) return
-    const element = document.getElementById(decodeURIComponent(hash.slice(1)))
-    if (!element) return
-    element.scrollIntoView?.({ block: 'center' })
-    element.classList.add('ring-2', 'ring-warning/60')
-    const timer = window.setTimeout(() => element.classList.remove('ring-2', 'ring-warning/60'), 2500)
-    return () => window.clearTimeout(timer)
-  }, [hash])
-}
-
 /** The groups of parameters by section of the menu: down the side on a wide screen, across the top on a phone. */
 function GroupsNav({ current }: { current: string }) {
   const { catalog, unsaved } = useConfigEditor()
@@ -293,7 +279,7 @@ function BlockView({ group, placed }: { group: string; placed: PlacedBlock }) {
   return (
     <AnnotatedSection
       id={blockAnchorOf(block.id)}
-      className="scroll-mt-24"
+      className="scroll-mt-18"
       title={
         <span className="inline-flex items-center gap-2">
           <BlockMark group={group} block={block.id} />
@@ -315,12 +301,14 @@ function BlockView({ group, placed }: { group: string; placed: PlacedBlock }) {
   )
 }
 
-/** One group of parameters, beside the list of groups: its blocks, each under its heading. */
+/**
+ * One group of parameters, beside the list of groups: its blocks, each under its heading. The one the address names
+ * (#p-…) is brought in sight and marked by the shell.
+ */
 export function ConfigGroupPage() {
   const { group: groupId } = useParams()
   const { catalog, formVersion } = useConfigEditor()
   const group = catalog.groups.find((candidate) => candidate.id === groupId)
-  useScrollToParameter()
 
   if (!group) {
     return (

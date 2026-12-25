@@ -20,12 +20,14 @@ export interface LiveStatus {
   live: boolean
   /** Why it is not live. */
   detail: string | null
+  /** When the last quote arrived here, by this browser's clock. */
+  at: number | null
   /** How long ago Capital.com quoted the last quote received, as the server's clock counts. */
   delayMs: number | null
   market: 'open' | 'closed' | null
 }
 
-const IDLE: LiveStatus = { connected: false, live: false, detail: null, delayMs: null, market: null }
+const IDLE: LiveStatus = { connected: false, live: false, detail: null, at: null, delayMs: null, market: null }
 
 interface UseLiveTailOptions {
   /** The asset whose prices are followed (its ref); null follows nothing. */
@@ -136,14 +138,14 @@ export function useLiveTail({ assetRef, prices, side, onBar, onResync }: UseLive
       const { quote } = snapshot
       if (quote) {
         followed.current.move((now) => withQuote(now, quote.bar))
-        report({ delayMs: quoteAge(quote, offsetMs, Date.now()) })
+        report({ at: Date.now(), delayMs: quoteAge(quote, offsetMs, Date.now()) })
       }
     })
     source.addEventListener('quote', (message) => {
       const quote = parse<LiveQuoteMessage>(message as MessageEvent<string>)
       if (!quote) return
       followed.current.move((now) => withQuote(now, quote.bar))
-      report({ delayMs: quoteAge(quote, offsetMs, Date.now()), market: 'open' })
+      report({ at: Date.now(), delayMs: quoteAge(quote, offsetMs, Date.now()), market: 'open' })
     })
     source.addEventListener('bar', (message) => {
       const closed = parse<LiveBarMessage>(message as MessageEvent<string>)

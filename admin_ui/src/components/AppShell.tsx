@@ -12,10 +12,12 @@ import { ADMIN_MENU, isWidePage } from '@/components/navigation'
 import type { MenuSection } from '@/components/navigation'
 import { stateItems } from '@/components/stateItems'
 import { WataBrand } from '@/components/WataBrand'
+import { AGENT_EVERY_MS } from '@/features/agent/useConversation'
 import { useAuth, useSession } from '@/features/auth/auth-context'
 import { EventLogProvider } from '@/features/live/EventLogProvider'
 import { PendingRemovalsProvider } from '@/features/backtests/PendingRemovalsProvider'
 import { LivePill } from '@/features/dashboard/LivePill'
+import { overviewEvery } from '@/features/dashboard/overviewEvery'
 import { EventsBell } from '@/features/live/EventsBell'
 import { FollowProvider } from '@/features/live/FollowProvider'
 import { recordLiveValues } from '@/features/positions/liveSamples'
@@ -57,16 +59,15 @@ function Shell() {
   const { logout } = useAuth()
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
   // Shared with the dashboard, which refreshes it more often; a pause or a
-  // resume is also announced by a live event, which refreshes it at once. While
-  // a position is open its live value is read as often as the dashboard reads it.
+  // resume is also announced by a live event, which refreshes it at once.
   const overviewQuery = useQuery({
     queryKey: ['overview'],
     queryFn: api.overview,
-    refetchInterval: (query) => (query.state.data?.open_positions?.length ? 5_000 : 60_000),
+    refetchInterval: (query) => overviewEvery(query.state.data),
   })
   // The AI agent's state, for its entry's badge (a question waiting, its pause, what it does); its live events read
   // it again at once (liveEvents.ts).
-  const agentQuery = useQuery({ queryKey: ['agent'], queryFn: api.agent, staleTime: 10_000, refetchInterval: 60_000 })
+  const agentQuery = useQuery({ queryKey: ['agent'], queryFn: api.agent, staleTime: 10_000, refetchInterval: AGENT_EVERY_MS })
   // Every page's reading of the live values, kept for the lines of the open positions.
   useEffect(() => {
     if (overviewQuery.data) recordLiveValues(overviewQuery.data.open_positions ?? [])

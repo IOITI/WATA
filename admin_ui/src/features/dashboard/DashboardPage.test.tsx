@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { ToastProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 
 import { AuthContext } from '@/features/auth/auth-context'
 import { forgetLiveSamples } from '@/features/positions/liveSamples'
-import type { Health, MarketCalendar, MarketDayToday, Overview, Session } from '@/lib/types'
+import type { Health, MarketCalendar, MarketDayToday, Overview, Session, Signal } from '@/lib/types'
 import { marketCalendar } from '@/test/marketCalendar'
 import { early, marketDayToday } from '@/test/marketDays'
 import { openPosition, overview } from '@/test/overview'
@@ -35,6 +35,15 @@ const HEALTH: Health = {
   config_modified_at: '2026-10-23T12:00:00Z',
 }
 
+/** What the web server keeps of the signals, and whether it still answers: changed by a test between two reads. */
+let signals: Signal[] = []
+let stopped = false
+
+function signal(seq: number, indice = 'us100'): Signal {
+  const at = new Date(Date.now() - 60_000).toISOString()
+  return { action: 'long', indice, signal_uuid: `signal-${seq}`, signal_timestamp: at, alert_timestamp: at, received_timestamp: at, seq }
+}
+
 // A weekend unless a test says otherwise: no session, and no line of it.
 const NO_SESSION = marketDayToday({ session: 'none', current: null, windows: [] })
 
@@ -42,13 +51,14 @@ function serve(answer: Overview, calendar: MarketCalendar = marketCalendar(), to
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) => {
+      if (stopped) throw new TypeError('Failed to fetch')
       const body =
         path === '/api/overview'
           ? answer
           : path === '/api/health'
             ? HEALTH
             : path === '/api/signals'
-              ? { items: [] }
+              ? { items: signals }
               : path === '/api/market-calendar'
                 ? calendar
                 : path === '/api/market-days/today'
@@ -75,11 +85,14 @@ function renderDashboard() {
       </QueryClientProvider>
     </AuthContext.Provider>,
   )
+  return queryClient
 }
 
 beforeEach(() => {
   sessionStorage.clear()
   forgetLiveSamples()
+  signals = []
+  stopped = false
 })
 
 afterEach(() => {
@@ -156,6 +169,57 @@ describe('the dashboard', () => {
       'href',
       '/market-days?day=2026-11-06&month=2026-11&window=us',
     )
+  })
+
+  it('marks the signal that comes in, and none of those there before', async () => {
+    signals = [signal(2), signal(1, 'germany40')]
+    serve(overview())
+    const queryClient = renderDashboard()
+    const list = await screen.findByRole('list', { name: 'Latest signals' })
+    const rows = () => within(list).getAllByRole('listitem')
+    expect(rows().map((row) => row.hasAttribute('data-arrived'))).toEqual([false, false])
+
+    signals = [signal(3), ...signals]
+    await act(() => queryClient.refetchQueries({ queryKey: ['signals'] }))
+
+    await waitFor(() => expect(rows().map((row) => row.hasAttribute('data-arrived'))).toEqual([true, false, false]))
+  })
+
+  it('marks a position that opens, in the table and in the list of a phone', async () => {
+    const answer = overview({ open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG')] })
+    serve(answer)
+    const queryClient = renderDashboard()
+    const table = await screen.findByRole('table', { name: 'Open positions' })
+    const list = screen.getByRole('list', { name: 'Open positions' })
+
+    serve({ ...answer, open_positions: [openPosition('5003', 'TURBO LONG NASDAQ-100 KO 24200 SG'), ...answer.open_positions!] })
+    await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+
+    const rows = () => within(table).getAllByRole('row').slice(1)
+    await waitFor(() => expect(rows().map((row) => row.hasAttribute('data-arrived'))).toEqual([true, false]))
+    expect(within(list).getAllByRole('listitem').map((row) => row.hasAttribute('data-arrived'))).toEqual([true, false])
+  })
+
+  it('says its figures live, then cut off and old once the server no longer answers', async () => {
+    serve(overview({ open_positions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG')] }))
+    const queryClient = renderDashboard()
+    const table = await screen.findByRole('table', { name: 'Open positions' })
+    // The page, in its header, and the position's own chart.
+    expect(screen.getAllByText('Live')).toHaveLength(2)
+    expect(within(table).queryByText('(stale)', { exact: false })).not.toBeInTheDocument()
+
+    stopped = true
+    await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+
+    expect(await screen.findByText('Cut off')).toBeInTheDocument()
+    expect(screen.queryByText('Live')).not.toBeInTheDocument()
+    // The performance now, what selling would bring, the bid, and the best so far.
+    expect(within(table).getAllByText('(stale)', { exact: false })).toHaveLength(4)
+
+    stopped = false
+    await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+    await waitFor(() => expect(screen.getAllByText('Live')).toHaveLength(2))
+    expect(within(table).queryByText('(stale)', { exact: false })).not.toBeInTheDocument()
   })
 
   it('draws nothing live without an open position', async () => {

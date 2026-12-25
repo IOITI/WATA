@@ -19,9 +19,12 @@ const OUTCOMES = TRADER_OUTCOMES
 
 const OUTCOME_FILTER = Object.entries(OUTCOMES).map(([value, { label }]) => ({ value, label }))
 
+/** How often the journal is read again: what QueryState counts the answers by. */
+const EVERY_MS = 15_000
+
 /** What the trader did with each signal it received, and why when it did not trade it. */
 export function JournalPanel({ timeZone }: { timeZone: string }) {
-  const journalQuery = useQuery({ queryKey: ['journal'], queryFn: () => api.journal(), refetchInterval: 15_000 })
+  const journalQuery = useQuery({ queryKey: ['journal'], queryFn: () => api.journal(), refetchInterval: EVERY_MS })
   const entries = journalQuery.data?.items
   const funnel = useMemo(() => (entries ? journalFunnel(entries) : null), [entries])
 
@@ -104,7 +107,7 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
   )
 
   return (
-    <QueryState query={journalQuery}>
+    <QueryState query={journalQuery} every={EVERY_MS}>
       {({ items, total }) => (
         <>
       {funnel && (
@@ -123,6 +126,7 @@ export function JournalPanel({ timeZone }: { timeZone: string }) {
         </Panel>
       )}
       <AdvancedDataTable<JournalEntry>
+          live
           title="Signal journal"
           searchPlaceholder="Search signal, reason…"
           emptyTitle="No signal handled yet"

@@ -236,7 +236,9 @@ function reportDay(params: URLSearchParams): string | null {
 export function ReportPage() {
   const [params] = useSearchParams()
   const day = reportDay(params)
-  const reportQuery = useQuery({ queryKey: ['report', day], queryFn: () => api.report(day ?? undefined), refetchInterval: day ? false : 120_000 })
+  // Today's changes; the report of a day that is over does not.
+  const every = day ? false : 120_000
+  const reportQuery = useQuery({ queryKey: ['report', day], queryFn: () => api.report(day ?? undefined), refetchInterval: every })
   const report = reportQuery.data
   const shown = report?.report_date.slice(0, 10)
 
@@ -257,7 +259,7 @@ export function ReportPage() {
         ) : undefined}
       />
       {shown && <AgentVerdict about={`day:${shown}`} className="mb-4" />}
-      <QueryState query={reportQuery}>
+      <QueryState query={reportQuery} every={every}>
         {(report) => <ReportContent report={report} past={!!day} />}
       </QueryState>
       <AgentSheet />

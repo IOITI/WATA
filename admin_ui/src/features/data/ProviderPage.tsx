@@ -554,6 +554,9 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
   )
 }
 
+/** The feed writes what it does every ten seconds. */
+const FEED_REFRESH_MS = 10_000
+
 /** One provider: what it is doing, how it is set, and what it holds. */
 export function ProviderPage() {
   const { providerId = '' } = useParams()
@@ -573,27 +576,26 @@ export function ProviderPage() {
     queryKey: ['data-provider', 'capital'],
     queryFn: api.capitalProvider,
     enabled: providerId === 'capital',
-    // The feed writes what it does every ten seconds.
-    refetchInterval: 10_000,
+    refetchInterval: FEED_REFRESH_MS,
   })
 
   if (providerId === 'saxo') {
     return (
-      <QueryState query={saxoQuery}>
+      <QueryState query={saxoQuery} every={REFRESH_MS}>
         {(provider) => <SaxoProvider provider={provider} />}
       </QueryState>
     )
   }
   if (providerId === 'dukascopy') {
     return (
-      <QueryState query={dukascopyQuery}>
+      <QueryState query={dukascopyQuery} every={REFRESH_MS}>
         {(provider) => <DukascopyProvider provider={provider} />}
       </QueryState>
     )
   }
   if (providerId === 'capital') {
     return (
-      <QueryState query={capitalQuery}>
+      <QueryState query={capitalQuery} every={FEED_REFRESH_MS}>
         {(provider) => <CapitalProvider provider={provider} />}
       </QueryState>
     )

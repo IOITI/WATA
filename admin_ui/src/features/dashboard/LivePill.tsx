@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { cn, StatusIsland, SignedValue, toneOf, useNow } from 'ioiti-ui'
+import { cn, StatusIsland, SignedValue, toneOf, useFreshness, useNow } from 'ioiti-ui'
 import type { StatusIslandState } from 'ioiti-ui'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -12,6 +12,7 @@ import { unrealisedProfitLoss } from '@/features/positions/unrealised'
 import { api } from '@/lib/api'
 
 import { entryBlockers } from './entryState'
+import { overviewEvery } from './overviewEvery'
 
 const DOT = {
   positive: 'bg-positive',
@@ -27,7 +28,7 @@ function Dot({ tone }: { tone: keyof typeof DOT }) {
 /**
  * On every page, in the top bar: the open positions' live result, or whether a new entry would be taken. Opened,
  * the positions with their Close, and what holds the next entry back. Reads the shell's overview, which is read
- * every few seconds while a position is open.
+ * every few seconds while a position is open: its figure is muted once the server's answers stop, as the page's are.
  */
 export function LivePill() {
   const { actions_enabled: actionsEnabled, timezone } = useSession()
@@ -37,6 +38,7 @@ export function LivePill() {
   const now = useNow(expanded ? 1_000 : 15_000)
   const overviewQuery = useQuery({ queryKey: ['overview'], queryFn: api.overview })
   const overview = overviewQuery.data
+  const stale = useFreshness({ query: overviewQuery, every: overviewEvery(overview) })?.stale
   if (!overview) return null
 
   const positions = overview.open_positions ?? []
@@ -52,12 +54,12 @@ export function LivePill() {
     const single = positions.length === 1 ? (positions[0].live_performance_percent ?? null) : null
     compact = (
       <>
-        <Dot tone={toneOf(total ?? single)} />
+        <Dot tone={stale ? 'neutral' : toneOf(total ?? single)} />
         <span className="hidden sm:inline">{positions.length} open</span>
         {total !== null ? (
-          <SignedValue value={total} kind="money" animate />
+          <SignedValue value={total} kind="money" stale={stale} animate />
         ) : (
-          single !== null && <SignedValue value={single} kind="percent" animate />
+          single !== null && <SignedValue value={single} kind="percent" stale={stale} animate />
         )}
       </>
     )

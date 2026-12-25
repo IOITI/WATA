@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, PageHeader, param, QueryState, rangeParams, Tabs } from 'ioiti-ui'
+import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, Freshness, PageHeader, param, QueryState, rangeParams, Tabs } from 'ioiti-ui'
 import { RouterLink, useAddress, useAddressParam, useAddressRange, useAddressTable } from 'ioiti-ui/react-router'
 import { useMemo } from 'react'
 
@@ -78,11 +78,12 @@ export function PositionsPage() {
   }
   const asked: PositionsParams = served ? { ...listed, limit: size, offset: (wanted.page - 1) * size } : { status: 'open' }
 
+  // Open positions carry a live value that the monitor publishes every few seconds.
+  const every = status === 'open' ? 5_000 : 15_000
   const positionsQuery = useQuery({
     queryKey: ['positions', asked],
     queryFn: () => api.positions(asked),
-    // Open positions carry a live value that the monitor publishes every few seconds.
-    refetchInterval: status === 'open' ? 5_000 : 15_000,
+    refetchInterval: every,
     // The rows there stay, dimmed by QueryState, while another page, sort or tab comes.
     placeholderData: keepPreviousData,
   })
@@ -93,6 +94,7 @@ export function PositionsPage() {
       <PageHeader
         title="Positions"
         description={`What the trader and the position monitor recorded. Times are in ${timezone}.`}
+        actions={<Freshness query={positionsQuery} every={every} />}
       />
 
       <FilterBar
@@ -123,9 +125,10 @@ export function PositionsPage() {
         />
       </FilterBar>
 
-      <QueryState query={positionsQuery}>
+      <QueryState query={positionsQuery} every={every}>
         {(page) => (
           <AdvancedDataTable<Position>
+            live
             // The columns change with the tab, and a link that looks for a position opens its row.
             key={`${status}:${find}`}
             title={TABLE_TEXT[status].title}

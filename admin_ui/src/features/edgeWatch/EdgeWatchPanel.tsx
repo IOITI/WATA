@@ -16,7 +16,7 @@ import {
   VERDICT_TONE,
   verdictLine,
 } from './edgeWatch'
-import { useEdgeWatch, useEdgeWatchOwner } from './useEdgeWatch'
+import { EDGE_WATCH_EVERY_MS, useEdgeWatch, useEdgeWatchOwner } from './useEdgeWatch'
 
 const percent = (value: number) => formatPercent(value, true)
 
@@ -183,7 +183,7 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
       }
       action={track ? <Badge tone={VERDICT_TONE[track.verdict]}>{VERDICT_LABEL[track.verdict]}</Badge> : undefined}
     >
-      <QueryState query={query}>
+      <QueryState query={query} every={EDGE_WATCH_EVERY_MS}>
         {() => (owner === null || !owner || !track ? (
           <p className="text-sm text-muted-foreground">
             {live ? (

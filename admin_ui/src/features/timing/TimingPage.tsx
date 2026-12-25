@@ -25,12 +25,15 @@ function milliseconds(value: number | null | undefined): string {
 // The days the figures are over, in the address (`?days=7`): 30 by default.
 const DAYS = param.number(30, { min: 1, max: 365 })
 
+/** How often the times are read again: what QueryState counts the answers by. */
+const EVERY_MS = 60_000
+
 export function TimingPage() {
   const [days, setDays] = useAddressParam('days', DAYS)
   const timingQuery = useQuery({
     queryKey: ['execution-timing', days],
     queryFn: () => api.executionTimings(days),
-    refetchInterval: 60_000,
+    refetchInterval: EVERY_MS,
     placeholderData: keepPreviousData,
   })
 
@@ -53,7 +56,7 @@ export function TimingPage() {
       />
 
       {/* Another period keeps the figures there, dimmed, until its own arrive. */}
-      <QueryState query={timingQuery}>
+      <QueryState query={timingQuery} every={EVERY_MS}>
         {(timings) => (
           <>
             <KpiGrid>
