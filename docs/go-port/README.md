@@ -275,6 +275,8 @@ Python runs as it did. So:
   which ended Python's deploy with a traceback and its page of restarts with a 500: the reason is said.
 - Of two restarts asked at one moment, the second is refused (409, a failure in Python). A word on a deploy counts as said once
   Telegram took it, and is said again a minute later until then.
+- Of several saves of `config.json` that leave at one moment from the same reading, one is taken, and the others are told that
+  the file has changed (409). Python takes them all, each over the one before.
 - A library asked for its check as a signal rule is refused (422), a script downloads whatever alphabet its name is written in,
   and a size of price list written `inf` is refused.
 - A run to make again that is stopped from its page is no longer asked; the chart of a rule's day is drawn when none of the day's

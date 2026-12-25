@@ -77,6 +77,8 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
 - What the tests run of the Go is measured with `GOFLAGS="-cover -coverpkg=github.com/IOITI/wata/cmd/...,<the packages>"` (the
   programs' own among them, or nothing is written) and an empty folder as `GOCOVERDIR`, read by `go tool covdata textfmt -i=<it>`.
   A service that its test kills writes nothing.
+- What two goroutines touch at once is found by the same tests on programs built with `GOFLAGS=-race`: each race is written in
+  the files that `GORACE="log_path=<a folder>/race"` names, whatever becomes of the test.
 - `fakes/` stands in for the outside. `python -m conformance.fakes.broker` is a RabbitMQ good enough for WATA's clients;
   CI uses a real one, and a real PostgreSQL. `queues.py` puts messages in its queues and takes them, `fakes/relay.py` cuts
   the way to the database and opens it again.
@@ -100,8 +102,9 @@ pytest conformance/ --runtime go           # builds cmd/ first; a service not in
   held there, a rule of what it computes among the reference answers. Every page that names nothing is asked besides in each
   world that the tests make (`everywhere.py`), which fails the module as it ends: what was written, and tested alone, but
   never put in the console shows there. A module whose world takes time to be made says when with `ready(bench)`, and names
-  in `NOT_ASKED` the pages whose answer there is each console's own. `test_whole.py`, the last, fails when one of the
-  console's routes was asked by none of them, or only refused.
+  in `NOT_ASKED` the pages whose answer there is each console's own. `test_at_once.py` asks the same thing of a
+  console twelve times at one instant: nothing is written over, nothing drawn twice. `test_whole.py`, the last, fails when one
+  of the console's routes was asked by none of them, or only refused.
 - `shadow/` holds the services that run beside the live ones (`cmd/wata-shadow`): the Python lives, the shadow follows it, and
   neither an order nor a row of the live tables is ever its own (`pytest conformance/shadow --runtime python`).
 - `programs/` holds the commands that are run by hand or by the console: each test runs both languages on the same made-up
