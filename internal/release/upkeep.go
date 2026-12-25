@@ -45,8 +45,8 @@ func (h *host) checkConfig(ctx context.Context) ([]use, error) {
 		uses[at].containers = append(uses[at].containers, containers...)
 	}
 	for name := range containers.Keys() {
-		if image := cmp.Or(pinned.image(name), containers.In(name).In("Config").Text("Image")); image != "" && slices.Contains(watas(), name) {
-			add(image, name)
+		if image := containers.In(name).In("Config").Text("Image"); image != "" && slices.Contains(watas(), name) {
+			add(cmp.Or(pinned.image(name), image), name)
 		}
 	}
 	add(ours + ":" + newest)
