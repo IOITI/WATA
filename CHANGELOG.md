@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.1.0 - The server's own commands, and an install, in Go
+
+**Release date:** to come
+
+The eleven containers run in Go since the night of 24 December. What the server runs itself was still in Python: `watadeploy`, `watadisk`, the commands of the credentials, and the install. Their Go was tested on a made-up Docker; GitHub now runs a whole deploy with it on a real one. Nothing moves by itself: the commands go over with `watadeploy runtime tools go`.
+
+- **An install goes by the language of the server's commands**, with the programs of the release being installed. It was always in Python. When they do not run on the server, the install says so before it changes anything. `./deploy_app_to_your_server.sh -e tools=python` (or `go`) says the language of one deploy; the playbook no longer chooses one.
+- **A whole server, on GitHub's machine** (`conformance/whole_deploy.py`, the job `whole-deploy`): made from nothing by the operator's package and playbook, then updated, undone, asked for again as the console asks, restarted whole, cleaned up, and brought back to Python. A release that a service does not start on is put back. What only reads is asked of both languages, which must say the same.
+- `AGENTS.md`, `README.md` and `docs/go-port/README.md` say what runs today.
+- `deploy/commands.sh` (what the server's commands and the install share), `deploy/install_package.sh`, `deploy/tools/ansible/playbooks/deploy_app.yml`, `package.sh`, `go_build.sh`.
+
+**On the live path:** nothing. No container runs anything that this changes.
+
 ## v1.0.5 - Two faults of the console, met on the evenings and the pages to come
 
 **Release date:** 2026-12-25

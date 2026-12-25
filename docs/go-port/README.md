@@ -1,7 +1,8 @@
 # WATA in Go
 
 WATA's backend moves from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
-regression. The Python stays: until a service's switch it is what runs, and after it, the reference and the way back.
+regression. The Python stays: until a service's switch it is what runs, and after it, the reference and the way back. The
+server's containers were all switched in the night of 24 December 2026. What is left is phase 6.
 
 | File | What it holds |
 |---|---|
@@ -22,8 +23,9 @@ regression. The Python stays: until a service's switch it is what runs, and afte
 | 6 | the server's commands; the image without Python |
 
 A service is switched once it gives the same answers from outside (`conformance/`) and has run five trading days beside
-its Python version, ordering nothing. `watadeploy runtime <container> go` switches it, `python` brings it back;
-`rollback` undoes a release, never a switch.
+its Python version, ordering nothing. The operator went without those days: on a copy of the server's data, both languages
+were given whole recorded days instead, and the first five trading days of the Go are read one by one.
+`watadeploy runtime <container> go` switches it, `python` brings it back; `rollback` undoes a release, never a switch.
 
 ## One image, two languages
 
@@ -37,6 +39,9 @@ its Python version, ordering nothing. `watadeploy runtime <container> go` switch
 - A fix made in both languages moves the containers of both together.
 - A release is refused at its install when a container that runs Go has no program in it, or when the Go does not take
   the server's `config.json` as the Python does.
+- The server's own commands have a language too (`watadeploy runtime tools go`, `python` for the way back), and an install
+  goes by it, with the programs of the release being installed (`deploy/commands.sh`). `conformance/whole_deploy.py` leads
+  them through the life of a server, on GitHub's machine.
 
 The admin makes its backtests and studies in a language of their own, said by `watadeploy runtime backtests`: `python`,
 `go`, or `both`. With `both` nothing changes for whoever reads the pages: each answer is the Python's. The Go then makes

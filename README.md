@@ -340,6 +340,7 @@ older release keeps it through restarts and `watastart`; the System page shows e
 ./deploy_app_to_your_server.sh -e services=admin1    # install, then apply these containers alone
 ./deploy_app_to_your_server.sh -e force=true         # whatever holds them back (said in the history)
 ./deploy_app_to_your_server.sh -e full=true          # every container stopped and started again
+./deploy_app_to_your_server.sh -e tools=python       # in Python, whatever the server's commands are in (or tools=go)
 ```
 
 On the server:
@@ -365,8 +366,8 @@ that every image in use still starts on it; one that would not is said on the Sy
 
 ### From Python to Go, one service at a time
 
-A release carries every service twice: in Python (`src/`), which runs, and in Go (`cmd/`, `internal/`), which gives the
-same answers, faster and in less memory. Nothing moves to Go by itself: a container runs the language its pin names, and
+A release carries every service twice: in Python (`src/`), and in Go (`cmd/`, `internal/`), which gives the same answers,
+faster and in less memory. Nothing moves to Go by itself: a container runs the language its pin names, and
 Python without one. `docs/go-port/README.md` says how the two are held to the same answers, and what to do in which order.
 The faults found in the Python on the way are corrected in the Go alone: they go with each service's switch, and come back
 with `python` (the same document lists them).
@@ -401,8 +402,9 @@ docker exec admin1 /app/bin/wata-admin --compared
 ```
 
 A command that runs in Go and does not start is said, never replaced by the Python in silence. Whatever becomes of the
-Go, `WATA_TOOLS=python watadeploy runtime tools python` brings the server's commands back. A release is always installed
-by the Python.
+Go, `WATA_TOOLS=python watadeploy runtime tools python` brings the server's commands back. A release is installed in the
+language of these commands, by its own programs: when they do not run on the server, the install says so before it changes
+anything.
 
 
 ### Docker Compose Setup
