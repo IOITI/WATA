@@ -438,8 +438,8 @@ def the_disk_is_sampled():
 def the_commands_that_run_in_a_container():
     """The commands that run in a container of their own, and touch no other"""
     with moves():
-        made = run("watawebtoken", "--new")
-        assert made and run("watawebtoken") == made
+        made = re.search(r"^Token: (\S+)$", run("watawebtoken", "--new"), re.MULTILINE)[1]
+        assert f"token: {made}\n" in run("watawebtoken")
         run("watamcptoken", "create", "rehearsal", "--days", "3")
         assert "rehearsal" in run("watamcptoken", "list")
         run("watamcptoken", "revoke", "rehearsal")
