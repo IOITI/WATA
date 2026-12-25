@@ -138,7 +138,8 @@ def renewals(draw, count):
 
 # What the endpoint may do to a connection: what it sends once it has heard the request (before it, for "deaf"), and what it does then.
 JSON = "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\n"
-GONE = "HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\n\r\n"
+# Said to be the last answer of its connection: a client that would use it again may see its end, or not, by a hair.
+GONE = "HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
 WHOLE = JSON + 'Content-Length: 8\r\n\r\n{"a": 1}'
 ENDINGS = {
     "whole": [(WHOLE, "closes")],
@@ -156,8 +157,7 @@ ENDINGS = {
     "no gzip": [(JSON + 'Content-Encoding: gzip\r\nContent-Length: 8\r\n\r\n{"a": 1}', "closes")],
     "sent elsewhere": [(GONE, "closes"), (WHOLE, "closes")],
     "sent elsewhere with its form": [(GONE.replace("302 Found", "307 Temporary Redirect"), "closes"), (WHOLE, "closes")],
-    # Said to be the last answer of its connection: a client that would use it again may see its end, or not, by a hair.
-    "sent elsewhere for ever": [(GONE.replace("Content-Length", "Connection: close\r\nContent-Length"), "closes")] * 32,
+    "sent elsewhere for ever": [(GONE, "closes")] * 32,
 }
 
 
