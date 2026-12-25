@@ -323,11 +323,8 @@
 {"part": "params", "at": 213, "name": "webserver.persistant.token_path", "digest": "30457580c9051813"}
 {"part": "params", "at": 214, "name": "authentication.persistant.token_path", "digest": "bfbadad4ab13e6d2"}
 {"part": "params", "at": 215, "name": "trade.persistant.last_action_file", "digest": "88e163713c1edcb1"}
-{"part": "params", "at": 216, "name": "duckdb.persistant.db_path", "digest": "4cf0edf9214a3405"}
 {"part": "params", "at": 217, "name": "authentication.saxo.app_config_object.AppKey", "digest": "b5ccb1a96ec2741f"}
 {"part": "params", "at": 218, "name": "authentication.saxo.app_config_object.AppSecret", "digest": "74ee8783d2827698"}
-{"part": "params", "at": 219, "name": "authentication.saxo.app_config_object.AuthorizationEndpoint", "digest": "8bceec21f7f284c7"}
-{"part": "params", "at": 220, "name": "authentication.saxo.app_config_object.TokenEndpoint", "digest": "1aa6a74240ab3a0f"}
 {"part": "params", "at": 221, "name": "authentication.saxo.app_config_object.RedirectUrls", "digest": "cb690ef5a19cca20"}
 {"part": "params", "at": 222, "name": "authentication.saxo.app_config_object.AppName", "digest": "fc552259b9123c73"}
 {"part": "params", "at": 223, "name": "authentication.saxo.app_config_object.GrantType", "digest": "d07ae577ab5d9d56"}

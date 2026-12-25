@@ -22,6 +22,9 @@ WORDS: tuple[tuple[str, str], ...] = (
     ("add the next ones to internal/market/data/macro_calendar.csv", "update it (python -m lab calendar check)"),
     # The command that makes the services' keys: there is no Python where they are made.
     ("watactl vault keygen", "python -m src.vault keygen"),
+    # What two settings of before are read by, on the Configuration page.
+    ("nothing on the server reads it.", "only the one-time migration (src/database/migration.py) reads it."),
+    ("(internal/saxo/login)", "(src/saxo_authen/endpoints.py)"),
 )
 
 MEANT: dict[str, tuple[str, ...]] = {

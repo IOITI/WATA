@@ -160,7 +160,7 @@ function hostOf(value: unknown): string | null {
 /**
  * Saxo's app object as its developer portal copies it: the key and secret it
  * gives, and what in it does not fit the account it is set for. Its addresses
- * are only read, never kept: WATA has Saxo's own (src/saxo_authen/endpoints.py).
+ * are only read, never kept: WATA has Saxo's own (internal/saxo/login).
  */
 export function fromSaxoAppObject(
   text: string,
