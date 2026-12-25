@@ -56,10 +56,11 @@ jobs:
       with:
         go-version-file: go.mod
 
-    # The Node above, not one of this machine's nvm. The former release is that of before the image lost its Python.
+    # The Node above, not one of this machine's nvm. The former release is the one before an image said itself what it holds.
     - name: Package the release as the operator does, and the last one whose image held Python
       run: |
-        git worktree add "$RUNNER_TEMP/former" "$(git log -1 --format=%H -S'FROM python:' -- Dockerfile)^"
+        git worktree add "$RUNNER_TEMP/former" "$(git log -1 --format=%H --diff-filter=A -- internal/release/shipped/shipped.go)^"
+        grep -q '^FROM python:' "$RUNNER_TEMP/former/Dockerfile"
         (cd "$RUNNER_TEMP/former" && NVM_DIR=/none ./package.sh > package.log) &
         NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
         wait $! || { tail -n 50 "$RUNNER_TEMP/former/package.log"; exit 1; }

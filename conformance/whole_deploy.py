@@ -483,6 +483,8 @@ def the_console_asks_for_a_cleanup():
     done = status()["cleanup"]
     print("    the clean-up:", done)
     assert "0.9.9" in done["removed"] and is_gone("0.9.9"), done
+    # Three have come after it, and no container needs it any more: it stays all the same, as the last that holds Python.
+    assert not is_gone(FORMER), done
     # What Docker gave back is read from what it prints.
     assert isinstance(done["images_bytes"], int) and isinstance(done["build_cache_bytes"], int) and not done.get("errors"), done
     in_go_alone()

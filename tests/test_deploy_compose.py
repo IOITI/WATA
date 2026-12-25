@@ -950,7 +950,7 @@ def test_ci_deploys_a_whole_server_from_the_operators_package(ci_jobs):
     said = "\n".join(step.get("run", "") for step in ci_jobs["whole-deploy"]["steps"])
     order = [said.index(command) for command in ("git worktree add", "./package.sh", "whole_deploy.py packages", "whole_deploy.py take-this-machine")]
     assert order == sorted(order)
-    # The former release is found in the history: the last commit whose image was made of Python's.
+    # The former release is found in the history.
     assert ci_jobs["whole-deploy"]["steps"][0]["with"]["fetch-depth"] == 0
 
 
