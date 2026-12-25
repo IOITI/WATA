@@ -15,7 +15,7 @@ import (
 )
 
 // The server's own commands (the wrappers of install_package.sh) have a language too, which no container holds: a pin alone,
-// which each wrapper reads at each call. It recreates nothing.
+// which each wrapper reads at each call, and an install as it starts. It recreates nothing.
 const toolsName = "tools"
 
 // toolPrograms must run on the server, from the newest release, before the commands are put in Go.

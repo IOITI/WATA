@@ -1,5 +1,6 @@
 #!/bin/bash
-# WATA's Go programs (cmd/), built for the server into bin/, with what each is made of (bin/manifest.json).
+# WATA's Go programs (cmd/), built for the server into bin/ (or the folder given), with what each is made of
+# (bin/manifest.json).
 # package.sh and CI run it before the image is built: the image copies bin/, and the server never compiles.
 # Go is the one of the PATH, else the newest of ~/sdk; its version is go.mod's, no other, so that the same
 # code gives the same programs wherever they are built.
@@ -22,4 +23,4 @@ find_go() {
 
 GO="$(find_go)"
 export GOTOOLCHAIN=local
-PATH="$(dirname "$GO"):$PATH" "$GO" run ./internal/tools/programs -o bin
+PATH="$(dirname "$GO"):$PATH" "$GO" run ./internal/tools/programs -o "${1:-bin}"
