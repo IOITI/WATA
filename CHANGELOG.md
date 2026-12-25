@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.1.1 - What is new is written in Go alone
+
+**Release date:** to come
+
+Everything runs in Go. The Python stays in the repository as it was left, and in the image for now: a container may still go back to it. From this release on a change is made in the Go, and no longer in both.
+
+- **A backtest's fingerprint is of the Go that made it.** It tells when the code that decides a result has changed, and was read in the Python's files, which no longer run: a change of the Go would have gone unseen. It keeps today's value, `c4722d13d251cc35`: no run becomes outdated by this. When it changes, a test asks which it is: other results, or the same ones and how that is known.
+- **Fixed: near the end of a calendar, the messages named a file that nothing reads any more.** The scheduler's each morning, the health's and the Market calendar page say where the next days go: `internal/market/data`. With the Python's file filled in, the trader would have gone on without them.
+- **Fixed: Claude and the AI agent were given an error of the console when what is kept of the market days could not be read**, in the Go alone: they are told why, as the pages are.
+- **What was written twice is changed in one place**: the calendars, the list of settings, the tables, the tools of Claude and of the AI agent, and what the agent is told. What the Python answered still holds the Go, until a change on purpose says otherwise (`WATA_FORGET=1 go test ./internal/<package>/`).
+- **What only the Python's tests held is held by the Go's**: every setting is described on the Configuration page, the console writes five tables and no other, no table that exists is altered, each US release is in the calendar once, on a weekday, at its hour, and the Claude Desktop skill names tools, settings and limits that exist.
+- **The development console (`npm run dev:api`) is the one the server runs**, over made-up data: the Python's is no longer started for it.
+- **GitHub's checks** are three: the everyday ones, about 10 minutes instead of 27; those of the Python, when something of it changes; a whole server deployed, when something of a deploy changes.
+- `AGENTS.md` and `README.md` name the files that run. A test looks for each file that they name.
+
+**On the live path:** the scheduler's message before a calendar ends, and nothing else. A deploy recreates the containers that read the calendars, for that message.
+
 ## v1.1.0 - The server's own commands, and an install, in Go
 
 **Release date:** to come

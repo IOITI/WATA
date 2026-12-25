@@ -1,18 +1,19 @@
 # WATA in Go
 
-WATA's backend moves from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
-regression. The Python stays: until a service's switch it is what runs, and after it, the reference and the way back. The
-server's containers were all switched in the night of 24 December 2026. What is left is phase 6.
+WATA's backend was ported from Python (`src/`) to Go (`cmd/`, `internal/`), one service at a time, with no new feature and no
+regression. The server's containers were all switched in the night of 24 December 2026. **New work is written in the Go, and in
+the Go alone.** The Python stays in the repository, frozen: the reference of what was ported, and the way back as long as an
+image holds it. What is left is the image without Python, the end of phase 6.
 
 | File | What it holds |
 |---|---|
-| `ledger.csv` | every Python file, what became of it in Go, and the version it was ported from (`python -m conformance.ledger`) |
+| `ledger.csv` | every Python file, what became of it in Go, and the version it was ported from (`python -m conformance.ledger`): the way from a name of the Python to a package of the Go |
 | `contracts/` | what each service promises outside itself, read in the Python before the port |
-| `../../conformance/` | what holds Go to Python: reference answers, and tests run on both languages |
+| `../../conformance/` | what holds the Go to what it promised: reference answers, and the services run from outside |
 
-## Order
+## In which order it went
 
-| Phase | What moves |
+| Phase | What moved |
 |---|---|
 | 0 | the foundations: numbers, dates, configuration, logs, credentials, database, queue; both languages in one image |
 | 1 | backtests and studies |
@@ -22,10 +23,10 @@ server's containers were all switched in the night of 24 December 2026. What is 
 | 5 | admin, MCP endpoint, AI agent |
 | 6 | the server's commands; the image without Python |
 
-A service is switched once it gives the same answers from outside (`conformance/`) and has run five trading days beside
-its Python version, ordering nothing. The operator went without those days: on a copy of the server's data, both languages
-were given whole recorded days instead, and the first five trading days of the Go are read one by one.
-`watadeploy runtime <container> go` switches it, `python` brings it back; `rollback` undoes a release, never a switch.
+A service was switched once it gave the same answers from outside (`conformance/`). It was to run five trading days beside its
+Python version first, ordering nothing. The operator went without those days: on a copy of the server's data, both languages
+were given whole recorded days instead, and the first five trading days of the Go were read one by one.
+`watadeploy runtime <container> python` brings a service back, `go` returns; `rollback` undoes a release, never a switch.
 
 ## One image, two languages
 
@@ -70,14 +71,17 @@ docker exec admin1 /app/bin/wata-admin --compared
   service, LuxAlgo or Anthropic, and what the running console alone holds in memory. The outside tests hold those.
 - The Go holds itself to 512 MB (`GOMEMLIMIT` says otherwise): the container's memory is shared with the Python.
 
-## While both live
+## While an image holds both
 
-- **Only fixes** land in the Python. A fix goes in both languages, in one change: CI refuses a Python file changed since
-  it was ported (`python -m conformance.ledger check`), until its line says it again. What the port found wrong is the
-  exception, corrected in the Go alone (below).
-- **No format changes**: tables, files, messages, log lines and texts stay what they are, so that either language can
-  take over from the other.
-- `src/backtest`, the files its digest covers and the built Pine runner are not touched: every kept run would turn stale.
+- **The Go alone changes.** What used to be written twice is kept there: the calendars (`internal/market/data`), the tables
+  (`internal/postgres/schema`), the list of settings (`internal/admin/catalog`), the words of the AI agent and of Claude's
+  endpoint. CI refuses a Python file changed since it was ported (`python -m conformance.ledger check`); a fix that the operator
+  asks for in both languages goes in one change, and the file's line says it again.
+- **No format changes**: tables, files, messages, log lines and texts stay what they are, so that the Python can take over from
+  the Go. What the Go keeps more goes beside, in a table or a file that the Python knows nothing of.
+- **A backtest's fingerprint is of the Go** (`internal/tools/programs/backtests.go`): a change of a package that decides a
+  result, or of the built Pine runner, makes every kept run one of older code, which its page then says. When it changes no
+  result, and only then, `sameAs` says so there, with how that is known.
 
 ## Five days beside the live services
 
@@ -321,8 +325,8 @@ Python runs as it did. So:
 
 ## Known limits, in both languages
 
-- `src/trade/data/macro_calendar.csv` knows the JOLTS releases to 1 December 2026: those of 2027 are to be added from the official
-  page.
+- `internal/market/data/macro_calendar.csv` knows the JOLTS releases to 1 December 2026: those of 2027 are to be added from the
+  official page.
 - A position monitor that crashes, or is killed, forgets the closes it was trying: only one that is told to stop hands them over.
   One that is told to stop finishes the sale whose turn comes meanwhile, as it does the one under way.
 - A renewal of Saxo's login that got no answer is asked again with the same refresh token, which Saxo takes once: when the first was

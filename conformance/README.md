@@ -1,17 +1,32 @@
-# Holding Go to Python
+# Holding the Go to what it promised
 
-The Go (`cmd/`, `internal/`) must do what the Python (`src/`) does, to the last bit of a number and the last word of a
-text. Three things hold it to that; `docs/go-port/README.md` says how the port goes.
+The Go (`cmd/`, `internal/`) was ported from the Python (`src/`) to the last bit of a number and the last word of a text
+(`docs/go-port/README.md`), and goes on alone. What it did when it left the Python is what WATA promises, until a change means
+otherwise. Three things hold it to that.
+
+## A change made on purpose
+
+1. A Go test says the new way, beside the code.
+2. `WATA_FORGET=1 go test ./internal/<package>/` takes the answers that no longer hold out of the package's files, and says how
+   many. **Read what went** (`git diff`): each line is something that is now otherwise for whoever uses WATA. More than the
+   change was to change is a fault.
+3. What the console then says otherwise than the Python's is named in `admin/meant.py`, by its place, with the version. The rest
+   of the page is still compared.
+4. A new route says who may ask it in `newer` (`internal/admin/doors_test.go`), and a test of `admin/` asks it.
+
+A change that is to change no answer can be asked many times more questions than the repository keeps: GitHub's workflow
+`Python`, started by hand (`more`), or the two last lines below.
 
 ## 1. Reference answers: function by function
 
-Python is asked many questions and its answers are kept; the Go tests ask the same ones.
+Python was asked many questions and its answers are kept (`internal/<package>/testdata/python/*.jsonl`); the Go tests ask the
+same ones. No question is added for what is new: a Go test holds it.
 
 ```bash
+python -m conformance.reference check                                # Python still gives the answers kept
+python -m conformance.recording check                                # those of the questions that WATA's own tests asked
 python -m conformance.reference write [round internal/config ...]    # after a change of the questions
-python -m conformance.reference check                                # Python still gives the answers kept (CI)
-python -m conformance.recording write | check                        # what WATA's own tests ask, as questions too
-python -m conformance.reference build                                # the lists and texts the Go programs hold of Python's
+python -m conformance.recording write
 python -m conformance.reference write --scale 50 --seed 7 --to /tmp/answers
 WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more, for one run
 ```
@@ -25,9 +40,8 @@ WATA_REFERENCE=/tmp/answers go test ./internal/...                   # many more
   (`plays`). The few that are kept are chosen by the seed of their draw (`CHOSEN`) for the ways they go; a run draws as
   many others as it wants (`--scale`).
 - The reference is the image's Python (3.14, Linux, x86-64). What differs elsewhere (the C library's last digit, words
-  changed since 3.12) is marked `image=True`: CI makes it, says which answers are new or differ from those kept, and
-  gives them all as the artifact `reference-answers` of its job `go`, to commit once the difference is understood.
-  A function that changed between the two versions is ported from 3.14's source, not from what an older Python does here.
+  changed since 3.12) is marked `image=True`: GitHub makes it, says which answers differ from those kept, and gives them
+  all as the artifact `reference-answers` of the workflow `Python` (job `answers`).
 - **A question is the same on every machine**, or CI finds another in the place of the one kept: a draw of a Gaussian goes through
   `a_gauss` (the C library's last digit), a file compressed in Python through `gzipped` (its header names the system), a folder is
   walked in order, and a letter is one that every Unicode since 15.0 knows. `words.py` says a usage of argparse's as the image's

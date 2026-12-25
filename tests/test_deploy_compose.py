@@ -912,10 +912,11 @@ def test_ci_builds_the_images_once_with_the_servers_own_script(dockerfile, ci_jo
     assert 'wata-base:$(cat VERSION)' in check
 
 
-def test_the_documents_name_the_python_of_the_image(dockerfile):
+def test_the_documents_name_the_go_that_the_programs_are_built_with():
     project = open("AGENTS.md", encoding="utf-8").read().split("## Service map")[0]
+    [version] = re.findall(r"^go (\S+)$", open("go.mod", encoding="utf-8").read(), re.M)
 
-    assert f"Python {_image_python(dockerfile)}," in project
+    assert f"Go {version}:" in project
 
 
 # ── What keeps the trading path alive ──
