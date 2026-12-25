@@ -9,7 +9,7 @@ The first evening with every service in Go showed two faults, neither in the tra
 - **Fixed: Claude's `status` tool failed** ("Unexpected error (RuntimeError) in status") once `watadeploy` had something to say of the server, as it has on every server: its word was put into the answer in a form that the JSON writer does not take. The AI agent's failed with it. No test had a release in the endpoint's world; one has it now, in both languages.
 - **Every value put into an answer is held to what can be written**, in all the Go, by a test that reads the code and needs no data: a fault of that kind shows before a release, not on the server.
 - **Fixed: the Capital.com feed logged in twice as it started.** Its stream and its recorder ask for a session at the same moment, and the second login, a second after the first, could be refused (429). They share one session now; the Python still opens two.
-- **The console's tests hold at any hour**: between midnight and 6:00 in Paris they failed, their made-up days counted in UTC and their made-up market open when nothing trades.
+- **The console's tests hold at night**: between midnight and 6:00 in Paris they failed, their made-up days counted in UTC and their made-up market open when nothing trades. Three more could still fail by the moment they ran at, and did at GitHub on this release (a run's milliseconds, a pause said to the minute, the scheduler's close on the night of an early close): corrected right after it, in the tests alone.
 - `internal/admin/endpoint/tools/status.go`, `internal/capital/client.go`, `internal/architecture/written_test.go`, `conformance/admin/`, `conformance/reference/capital.py`.
 
 **On the live path:** nothing. A deploy recreates the admin and the Capital.com feed alone.
