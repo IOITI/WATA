@@ -259,6 +259,9 @@ def test_the_edge_guard_pauses_what_is_broken(bench):
     until(lambda: all(side.place.sql("SELECT key FROM trade_risk_state") for side in bench.sides), 60)
     rows = bench.same_rows("SELECT key FROM trade_risk_state ORDER BY key")
     assert [row["key"] for row in rows] == ["entries_paused_by_edge_guard", "entries_paused_since"]
+    for side in bench.sides:  # the protections say it to the minute, and each paused at its own moment
+        since = side.place.sql("SELECT value_time FROM trade_risk_state WHERE key = 'entries_paused_since'")[0]["value_time"]
+        side.own["paused"] = since.astimezone(world.PARIS).strftime("%d %b %H:%M")
     until(lambda: all(any("edge guard" in line.get("action", "") for line in _audited(side)) for side in bench.sides), 30)
     python, go = ([{key: line[key] for key in line if key != "at" and key != "ts" and key != "time"}
                    for line in _audited(side) if "edge" in line.get("action", "")] for side in bench.sides)

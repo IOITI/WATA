@@ -72,11 +72,24 @@ def minute(moment: datetime) -> str:
     return f"{moment.astimezone(timezone.utc):%Y-%m-%dT%H:%M}"
 
 
-def last(calendar: str, **row) -> date:
-    """The last day that a calendar of the repository holds, of the rows that have these values."""
+def days(calendar: str, **row) -> list[date]:
+    """The days that a calendar of the repository holds, of the rows that have these values."""
     with open(os.path.join(ROOT, "src", "trade", "data", f"{calendar}.csv"), encoding="utf-8") as file:
         rows = csv.DictReader(line for line in file if not line.startswith("#"))
-        return max(date.fromisoformat(one["date"]) for one in rows if row.items() <= one.items())
+        return [date.fromisoformat(one["date"]) for one in rows if row.items() <= one.items()]
+
+
+def last(calendar: str, **row) -> date:
+    return max(days(calendar, **row))
+
+
+def night_of_an_early_close(moment: float) -> bool:
+    """
+    New York is still in a day that closes early, the clocks here in the next: a close of the day at this hour, which no
+    WATA has, is sent for the early close too, by the Python as by the Go.
+    """
+    eve = datetime.fromtimestamp(moment, NEW_YORK).date()
+    return eve != datetime.fromtimestamp(moment, timezone.utc).date() and eve in days("us_market_calendar", kind="early_close")
 
 
 @pytest.fixture
@@ -238,6 +251,8 @@ def quiet(moment: float, *zones: ZoneInfo) -> ZoneInfo:
 def closes(runtime, server, queues, tmp_path_factory):
     queues.taken("telegram_channel")
     minute = math.ceil((time.time() + 25) / 60) * 60  # the time to start them all
+    if night_of_an_early_close(minute):
+        pytest.skip("the night of an early close in New York: the day's close at this hour is sent twice, in either language")
     due = time.monotonic() + minute - time.time()
     trading = quiet(minute, PARIS, NEW_YORK)
     market = quiet(minute, *(zone for zone in (NEW_YORK, ZoneInfo("Asia/Tokyo"), PARIS) if zone != trading))

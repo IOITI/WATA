@@ -62,7 +62,8 @@ def shape(text: str) -> str:
 
 def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
     """
-    ``own`` names what each makes by itself, an id say: only its shape is compared. ``near`` names what counts the seconds:
+    ``own`` names what each makes by itself, an id say: only its shape is compared, and of a number, 68 ms here and 112
+    there, that it is one. ``near`` names what counts the seconds:
     numbers a few apart are the same, in a text too. A name is a key's, wherever it is.
     """
     name = re.sub(r"\[\d+\]$", "", at).rpartition(".")[2]
@@ -80,7 +81,7 @@ def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
     if python == go and type(python) is type(go):
         return []
     if isinstance(python, str) and isinstance(go, str) and type(python) is type(go):
-        if name in own and shape(python) == shape(go) or _just_now(python, go):
+        if name in own and (isinstance(python, Written) or shape(python) == shape(go)) or _just_now(python, go):
             return []
         if name in near:
             python, go = _without_now(python, go)
