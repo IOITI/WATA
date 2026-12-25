@@ -16,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/memory"
 	"github.com/IOITI/wata/internal/admin/rulechecks"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -67,6 +68,11 @@ const (
 	ownLog = "wata-admin"
 	// connections are those the database is read through.
 	connections = 3
+	// forTheirValues has PostgreSQL plan each of the pages' questions for the values it is asked with: the same words ask for
+	// a day and for three months. It would otherwise plan one asked six times on a connection for any value at all, and keep
+	// to that: what WATA's orders cost was then not answered within the 30 seconds of a command, for as long as the connection
+	// lived. Python's driver forgets a question after five minutes, so that its pages seldom came to that.
+	forTheirValues = "force_custom_plan"
 )
 
 // console is the admin, as its configuration makes it: what its parts share, and the parts.
@@ -167,7 +173,9 @@ func build(c *config.Config, settings *Settings, log *logging.Log, looking bool)
 			one.close()
 		}
 	}()
-	if one.reader, err = postgres.ForLooking(c, connections, log.Logger); err != nil {
+	reading := maps.Clone(postgres.ReadOnly)
+	reading["plan_cache_mode"] = forTheirValues
+	if one.reader, err = postgres.Open(postgres.Address(c), postgres.Options{Min: 1, Max: connections, Settings: reading}, log.Logger); err != nil {
 		return nil, err
 	}
 	one.atEnd(one.reader.Close)

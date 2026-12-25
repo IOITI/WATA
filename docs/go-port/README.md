@@ -292,6 +292,10 @@ Python runs as it did. So:
   server. Python refuses the whole page (409).
 - An indicator of LuxAlgo's says nothing of paper days outside their range when nobody knows it, and every verdict on it is read.
 - A sample of the disk that is not UTF-8 is left out, where Python's page stops.
+- What WATA's orders cost, and a turbo's chart over weeks, take as long however often they are asked for: PostgreSQL plans each
+  of the pages' questions for its values. It otherwise plans one asked six times on a connection for any value at all, and what
+  the orders cost was then not answered within 30 seconds. Python's pages meet it when they ask that often within five minutes,
+  after which its driver forgets the question.
 
 **AI agent and Claude's endpoint**
 
