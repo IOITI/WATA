@@ -14,6 +14,8 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
+from conformance.harness import ONE_EACH
+
 ROLE = "web_server"
 WEBHOOK, WEBHOOK_BEFORE, INTERNAL = "webhook-token-of-the-tests", "webhook-token-of-before", "internal-token-of-the-tests"
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
@@ -32,7 +34,7 @@ def server(place):
 
 @pytest.fixture(scope="module")
 def web(server):
-    with httpx.Client(base_url=server.url, timeout=10) as client:
+    with httpx.Client(base_url=server.url, timeout=10, limits=ONE_EACH) as client:
         yield client
 
 

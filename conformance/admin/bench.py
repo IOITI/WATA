@@ -22,7 +22,7 @@ import httpx
 from conformance.admin import compare, world
 from conformance.fakes.scripted import Scripted
 from conformance.fakes.telegram import Telegram
-from conformance.harness import ROOT, Place, Runtime, until
+from conformance.harness import ONE_EACH, ROOT, Place, Runtime, until
 from conformance.queues import Queues
 
 # What the Python console was asked, and the status it gave: a whole run must reach every route (test_whole.py).
@@ -65,7 +65,7 @@ class Side:
     def browse(self) -> None:
         """A browser of the operator's on the console as it runs now; what the Python answers it is noted."""
         noted = {"response": [lambda answer: ASKED.add((answer.request.method, answer.request.url.path, answer.status_code))]}
-        self.browser = httpx.Client(base_url=self.service.url, headers={"Origin": self.service.url}, timeout=30,
+        self.browser = httpx.Client(base_url=self.service.url, headers={"Origin": self.service.url}, timeout=30, limits=ONE_EACH,
                                     event_hooks=noted if self.name == "python" else {})
 
     def sign_in(self) -> None:

@@ -16,7 +16,7 @@ import yaml
 
 from conformance.fakes.docker import STARTED, Docker, container
 from conformance.fakes.scripted import CUT, Answer
-from conformance.harness import ROOT, until
+from conformance.harness import ONE_EACH, ROOT, until
 
 ROLE, LOG = "service_control", "wata-service-control"
 TOKEN = "made-up-for-the-tests-0123456789abcdef"
@@ -38,7 +38,7 @@ class Control:
 
     def __init__(self, place, service):
         self._place, self.service, self._before = place, service, 0
-        self.client = httpx.Client(base_url=service.url, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=10)
+        self.client = httpx.Client(base_url=service.url, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=10, limits=ONE_EACH)
 
     def says(self, service: str) -> dict:
         return next(said for said in self.client.get("/services").json()["services"] if said["service"] == service)

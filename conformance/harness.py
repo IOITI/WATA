@@ -18,6 +18,8 @@ import time
 import urllib.parse
 import uuid
 
+import httpx
+
 from conformance.fakes.relay import Relay
 from conformance.here import held_here
 
@@ -72,6 +74,13 @@ def free_port() -> int:
     with socket.socket() as found:
         found.bind(("127.0.0.1", 0))
         return found.getsockname()[1]
+
+
+# What a wait may look shorter by to the one that is asked: the request before it was some time on its way.
+HAIR = 0.02
+# A connection for each request. Python's server closes the one it answered an error of its own on, and a client that asks on
+# with it is cut off, by a hair.
+ONE_EACH = httpx.Limits(max_keepalive_connections=0)
 
 
 def until(true, seconds: float = 30.0, every: float = 0.02):

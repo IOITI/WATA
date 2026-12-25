@@ -17,7 +17,7 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes.scripted import CUT, Answer
 from conformance.fakes.telegram import Telegram, refused
-from conformance.harness import Service, until
+from conformance.harness import HAIR, Service, until
 from conformance.queues import Queues
 
 ROLE, QUEUE = "telegram", "telegram_channel"
@@ -94,7 +94,7 @@ def test_messages_are_sent_in_their_order_one_at_a_time(queues, telegram, start)
     until(lambda: len(telegram.of("sendMessage")) == 3, 20)
     asked = telegram.of("sendMessage")
     assert [request.json["text"] for request in asked] == texts
-    assert all(later.at - earlier.at >= 0.3 for earlier, later in zip(asked, asked[1:]))
+    assert all(later.at - earlier.at >= 0.3 - HAIR for earlier, later in zip(asked, asked[1:]))
 
 
 def test_what_is_no_message_is_dropped_and_the_next_one_sent(queues, telegram, start):
@@ -127,7 +127,7 @@ def test_a_message_telegram_cannot_take_for_now_is_tried_again(server, queues, t
     until(lambda: telegram.sent == ["in the end"], 25)
     asked = telegram.of("sendMessage")
     assert [request.json["text"] for request in asked] == ["in the end"] * 4
-    assert all(5 <= later.at - earlier.at < 7 for earlier, later in zip(asked, asked[1:]))
+    assert all(5 - HAIR <= later.at - earlier.at < 7 for earlier, later in zip(asked, asked[1:]))
     assert service.lines("WARNING", "ERROR") == [
         "root: Telegram refused a message (429): Too Many Requests: retry after 3", "root: Telegram refused a message (502): ",
         "root: Telegram could not be reached: ConnectionError"]

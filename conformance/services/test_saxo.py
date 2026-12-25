@@ -20,7 +20,7 @@ import pytest
 from conformance.conftest import needed
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, limited, refused
 from conformance.fakes.scripted import CUT, Answer
-from conformance.harness import Runtime, until
+from conformance.harness import HAIR, Runtime, until
 from conformance.queues import Queues
 
 ROLE = "saxo"
@@ -257,7 +257,7 @@ def test_a_login_saxo_refuses_to_renew_is_said_without_its_token(start, saxo, lo
     saxo.answers("POST /token", Answer(503), Answer(400, {"error": "invalid_grant", "error_description": f"{old['refresh_token']} was used"}))
     assert one.do("token") == "raised Exception: Failed to renew token"
     first, second = saxo.asked  # a server that is not well is asked again, a refusal is one
-    assert first.body == second.body and second.at - first.at >= 1
+    assert first.body == second.body and second.at - first.at >= 1 - HAIR
     refused = one.do("login")["refused"]
     assert refused == login.row["last_refusal"] and "invalid_grant" in refused and old["refresh_token"] not in refused
     assert "invalid_grant" in one.log and old["refresh_token"] not in one.log
@@ -367,13 +367,13 @@ def test_a_limit_that_ran_out_is_waited_and_the_same_request_sent_again(service,
     saxo.answers(ORDERS, limited("SessionOrders", 2))
     number = service.do("order", side="Buy", uic=211, amount=3)
     first, second = saxo.of(ORDERS)
-    assert number.isdigit() and second.at - first.at >= 2
+    assert number.isdigit() and second.at - first.at >= 2 - HAIR
     assert (first.body, first.headers["x-request-id"]) == (second.body, second.headers["x-request-id"])
 
     saxo.answers("GET /openapi/port/v1/balances", limited("Session", 1))
     assert service.do("spending") == pytest.approx(1000 - 3 * 5.02)
     first, second = saxo.of("GET /openapi/port/v1/balances")
-    assert 1 <= second.at - first.at < 5
+    assert 1 - HAIR <= second.at - first.at < 5
 
     saxo.answers("GET /openapi/port/v1/positions/me", limited("AppDay", 3000))
     assert service.do("positions").startswith("raised SaxoApiError: ")
