@@ -60,6 +60,14 @@ def shape(text: str) -> str:
     return re.sub(r"[A-Za-z0-9_-]", "a", re.sub(r"\.\d+(?=[+Z])", ".0", text))
 
 
+def _apart(python: str, go: str) -> float:
+    """The seconds between two moments, and no end of them between texts that are none."""
+    try:
+        return abs((datetime.datetime.fromisoformat(python) - datetime.datetime.fromisoformat(go)).total_seconds())
+    except (TypeError, ValueError):
+        return float("inf")
+
+
 def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
     """
     ``own`` names what each makes by itself, an id say: only its shape is compared, and of a number, 68 ms here and 112
@@ -84,6 +92,8 @@ def differences(python, go, *, own=(), near=(), at: str = "") -> list[str]:
         if name in own and (isinstance(python, Written) or shape(python) == shape(go)) or _just_now(python, go):
             return []
         if name in near:
+            if _apart(python, go) <= CLOSE:
+                return []
             python, go = _without_now(python, go)
             words, others = re.split(r"(\d+(?:\.\d+)?)", python), re.split(r"(\d+(?:\.\d+)?)", go)
             if words[::2] == others[::2] and all(abs(float(a) - float(b)) <= CLOSE for a, b in zip(words[1::2], others[1::2])):
