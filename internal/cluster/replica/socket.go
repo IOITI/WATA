@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
-	"os"
 )
 
 // Socket opens a socket that a container of this server listens at, in a folder that the container writes to as root. What
@@ -27,12 +26,6 @@ func Socket(ctx context.Context, at string) (net.Conn, error) {
 	}
 	return new(net.Dialer).DialContext(ctx, "unix", path)
 }
-
-// looked is what stands at a path without following a link, where it cannot be held open.
-type looked struct{ at string }
-
-func (l looked) Stat() (fs.FileInfo, error) { return os.Lstat(l.at) }
-func (l looked) Close() error               { return nil }
 
 type held interface {
 	Stat() (fs.FileInfo, error)

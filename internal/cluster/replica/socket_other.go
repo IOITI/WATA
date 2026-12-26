@@ -4,6 +4,7 @@ package replica
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 )
 
@@ -14,3 +15,9 @@ func heldAt(at string) (held, string, error) {
 	}
 	return looked{at}, at, nil
 }
+
+// looked is what stands at a path without following a link, where it cannot be held open.
+type looked struct{ at string }
+
+func (l looked) Stat() (fs.FileInfo, error) { return os.Lstat(l.at) }
+func (l looked) Close() error               { return nil }
