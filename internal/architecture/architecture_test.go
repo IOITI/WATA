@@ -23,7 +23,7 @@ var (
 	// What Python's standard library answers. It knows nothing of WATA.
 	python = []string{"pynum", "pyrand", "pyjson", "pytext", "pytime"}
 	// WATA's own knowledge: computed from what it is given, with no network, no database, no process.
-	domain = []string{"market", "rules", "disk", "bars", "turbo", "trades", "message", "deploy"}
+	domain = []string{"market", "rules", "disk", "bars", "turbo", "trades", "message", "deploy", "cluster"}
 	// How a program is set up, and the outside it talks to.
 	ground = []string{"config", "logging", "vault", "postgres", "rabbit", "schema", "process", "saxo", "capital", "telegram", "web", "ask", "jsonfile", "program", "fault", "pause", "lease"}
 	// What several programs do with both: a Pine script run, an order sent and followed, a backtest.
@@ -33,6 +33,7 @@ var (
 		"webserver", "trader", "monitor", "watchlist", "scheduler", "notifier", "recorder", "feed", "engine", "control",
 		"admin", "release",
 		"disk/sampling", // the host's own: under disk by its subject, a program's by what it does
+		"cluster/vote",  // and so is what an agent of the cluster is made of
 	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{
@@ -49,6 +50,7 @@ var outside = map[string]string{
 	"github.com/coder/websocket":     "saxo capital",
 	"github.com/anthropics/":         "admin/agent",
 	"golang.org/x/image":             "research/picture",
+	"github.com/hashicorp/":          "cluster/vote",
 }
 
 // What a computation has no use for.
