@@ -13,7 +13,10 @@ import (
 )
 
 // Container is the machine of a server: PostgreSQL in Docker, as WATA's compose files made it.
-type Container struct{ Name string }
+type Container struct {
+	Name    string
+	Stopped string // a file that is there while WATA is stopped by hand: the container is then left alone
+}
 
 func (c Container) docker(ctx context.Context, arguments ...string) (string, error) {
 	said, err := exec.CommandContext(ctx, "docker", arguments...).CombinedOutput()
@@ -30,6 +33,9 @@ func (c Container) Running(ctx context.Context) (bool, error) {
 }
 
 func (c Container) Start(ctx context.Context) error {
+	if c.Stopped != "" && exists(c.Stopped) {
+		return errors.New("WATA is stopped by hand on this server.")
+	}
 	_, err := c.docker(ctx, "start", c.Name)
 	return err
 }

@@ -10,16 +10,20 @@
 #   ./deploy_app_to_your_server.sh -e services=admin1   install, then apply these containers alone
 #   ./deploy_app_to_your_server.sh -e force=true        whatever holds them back (said in the history)
 #   ./deploy_app_to_your_server.sh -e full=true         every container stopped and started again
+#
+# WATA on several servers (docs/cluster): every server of the inventory is given the release, then those that wait make their
+# containers again one server after the other, and the one that leads comes last: a release that does not run on one of the
+# others never reaches it. One that only votes is in the group wata_vote.
+#
+#   ./deploy_app_to_your_server.sh --limit <server> -e joins=true    a new server, which is to join a cluster
 - name: Deploy application to server
-  hosts: wata_server
+  hosts: wata_server:wata_vote
+  any_errors_fatal: true
   become: yes
   vars:
     version: "{{ lookup('file', '../../../../VERSION') }}"  # Read the version from the local file
     package_name: "wata_app_v{{ version }}.zip"       # Define the package name with the version
-    apply: now
-    services: ""
-    force: false
-    full: false
+    joins: false
 
   tasks:
     - name: Ensure the base directory exists with specific permissions
@@ -62,7 +66,11 @@
     # Builds the images beside the running ones, checks them, and names the release the newest: no
     # container is stopped. A release whose image fails its checks stops here, nothing changed.
     - name: Run the installation script
-      command: /app/wata/{{ version }}/deploy/install_package.sh
+      command: >-
+        /app/wata/{{ version }}/deploy/install_package.sh
+        {{ '--vote-only' if 'wata_vote' in group_names else ('--joins' if (joins | bool) else '') }}
+      environment:
+        WATA_AGENT: "{{ '' if (joins | bool) else 'later' }}"
       register: install_out
 
     - debug: var=install_out.stdout_lines
@@ -72,31 +80,49 @@
         path: /tmp/{{ package_name }}
         state: absent
 
-    - name: Say what the release changes, container by container
-      command: /usr/local/bin/watadeploy plan
-      register: plan_out
+    # Exit code 1: another server leads, and this one waits.
+    - name: Ask whether this server leads
+      command: /usr/local/bin/watacluster leads
+      register: leads_out
       changed_when: false
+      failed_when: false
 
-    - debug: var=plan_out.stdout_lines
+    - name: Keep it for the plays that follow
+      ansible.builtin.group_by:
+        key: "wata_{{ 'joins' if (joins | bool) else 'votes' if 'wata_vote' in group_names else ('leads' if leads_out.rc == 0 else 'waits') }}"
 
-    # Exit code 3: a container did not come back (put back on its image of before) or was not seen at work.
-    - name: Apply what may go now
-      command: >-
-        /usr/local/bin/watadeploy apply --by playbook
-        {{ '--services ' + services if services else '' }}
-        {{ '--force' if (force | bool) else '' }}
-      register: apply_out
-      when:
-        - apply == 'now'
-        - not (full | bool)
+- name: Apply it on the servers that wait
+  hosts: wata_waits
+  become: yes
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    apply: now
+    services: ""
+    force: false
+    full: false
+  tasks:
+    - import_tasks: renew_agent.yml
+    - import_tasks: apply_release.yml
 
-    - debug: var=apply_out.stdout_lines
-      when: apply_out is not skipped
+- name: Renew the servers that only vote
+  hosts: wata_votes
+  become: yes
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - import_tasks: renew_agent.yml
 
-    - name: Stop every container and start it again, on the newest release
-      command: /usr/local/bin/watadeploy full {{ '--force' if (force | bool) else '' }}
-      register: full_out
-      when: full | bool
-
-    - debug: var=full_out.stdout_lines
-      when: full_out is not skipped
+- name: Apply it on the server that leads
+  hosts: wata_leads
+  become: yes
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    apply: now
+    services: ""
+    force: false
+    full: false
+  tasks:
+    - import_tasks: renew_agent.yml
+    - import_tasks: apply_release.yml

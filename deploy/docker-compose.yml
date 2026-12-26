@@ -76,6 +76,11 @@ services:
       - POSTGRES_DB=wata
     volumes:
       - ../../var/lib/postgresql/data:/var/lib/postgresql/data
+      # The two ways of the copies where WATA runs on several servers (internal/cluster/replica), in memory:
+      # this database's own socket, which this server's agent opens, and the one that leads to the database of
+      # the server that leads. No other container has them, and no database is opened to a network.
+      - /run/wata-postgres/own:/var/run/postgresql
+      - /run/wata-postgres/leader:/run/wata-leader
     networks:
       - trade-net
     healthcheck:

@@ -84,6 +84,9 @@ func (h *host) untilReady(ctx context.Context, m *move, started time.Time, befor
 // atWork says whether a container that runs since a moment does its service's work, by what the console's restarts look at,
 // read from here: a heartbeat, a consumer of a queue, an answer, a row, a line of its log.
 func (h *host) atWork(ctx context.Context, m *move, started time.Time, before string) (bool, string, error) {
+	if waits, err := h.onlyWaits(m.role); err != nil || waits {
+		return waits, "waiting for this server to lead", err
+	}
 	switch m.role {
 	case "trader", "position_monitor":
 		beats, err := h.since(ctx, started, "started_at", "service_heartbeat WHERE service = '"+m.role+"'")

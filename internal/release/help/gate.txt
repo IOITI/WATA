@@ -1,0 +1,7 @@
+usage: watadeploy gate [-h] {on,off}
+
+positional arguments:
+  {on,off}    whether WATA's programs ask who leads: asked by watacluster
+
+options:
+  -h, --help  show this help message and exit

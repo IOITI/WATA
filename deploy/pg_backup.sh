@@ -72,6 +72,11 @@ offsite_said() {
 send_offsite() {
   # What became of the copy of the dump $1 off the server, as JSON.
   name="$1"
+  # Where WATA runs on several servers, each keeps its own dumps, and the one that leads sends its own.
+  if [ "$(psql -d "$DATABASE" -Atc 'SELECT pg_is_in_recovery()' 2>/dev/null)" = t ]; then
+    echo null
+    return
+  fi
   if [ -z "$OFFSITE" ] && [ -z "$RECIPIENTS" ]; then
     echo null
     return

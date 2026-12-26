@@ -104,6 +104,7 @@ func (s settings) text() string {
 	return fmt.Sprintf(`# Written by watacluster: what is changed here is written over.
 wal_level = replica
 hot_standby = on
+hot_standby_feedback = on
 max_slot_wal_keep_size = '4GB'
 wal_sender_timeout = '4s'
 wal_receiver_timeout = '4s'

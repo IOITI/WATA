@@ -95,6 +95,9 @@ func utcNow() string { return pytime.ISOSeconds(time.Now().UTC()) }
 // One that does not stay up goes back to its image of before, and the rest waits. One that runs without being seen at work
 // stops the rest too, and stays.
 func (h *host) move(ctx context.Context, moves []*move, e errand) (*pyjson.Object, error) {
+	if err := h.allFitSeveral(moves); err != nil {
+		return nil, err
+	}
 	record := pyjson.Obj("id", newID(), "kind", e.kind, "by", e.by, "force", e.force, "version", e.version,
 		"request", pyjson.TextOrNull(e.request), "started_at", utcNow(), "steps", objects(moves), "done", false)
 	tell := func() error {
@@ -342,6 +345,10 @@ func (h *host) dump(ctx context.Context) error {
 	if !running.Has(backups) {
 		h.say("No dump: the backups' container is not running")
 		return nil
+	}
+	if waits, err := h.waits(); err != nil || waits {
+		h.say("No dump: the server that leads makes them")
+		return err
 	}
 	h.say("Dumping the database first")
 	_, err = h.docker.do(ctx, command{words: []string{"exec", backups, "sh", "/pg_backup.sh", "now"}, within: 15 * time.Minute})

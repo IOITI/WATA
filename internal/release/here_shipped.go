@@ -5,6 +5,7 @@ package release
 import (
 	"time"
 
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/pause"
 )
 
@@ -13,5 +14,5 @@ const dockerProgram = "docker"
 
 // here is the server this runs on.
 func here() (layout, clock) {
-	return layout{base: "/app/wata", packages: "/tmp"}, clock{time.Now, pause.For}
+	return layout{base: "/app/wata", packages: "/tmp", lease: lease.Folder}, clock{time.Now, pause.For}
 }

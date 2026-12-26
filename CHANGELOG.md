@@ -17,6 +17,9 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **Each server runs an agent beside Docker** (`watacluster`): it votes, tells the programs whether they may act, and talks to the other servers over one port, encrypted, where only the servers of the cluster are answered. A server comes in with a code that is good once and for 15 minutes, then only when the operator has compared its key; one that only votes is given none of WATA's secrets; one that is removed is cut off at once.
 - **The database is copied as it is written**, by PostgreSQL's own means and through that same port: no database is opened to a network. A purchase is confirmed by the standby that may take over; a sale waits for nobody. The server that led before a crash is copied again and its data kept beside; one that gave the lead in order goes on as it is.
 - **The files are copied too**: settings, keys and what the console keeps every 2 s, backtests and prices every minute.
+- **Setting it up is three commands**: `watacluster create` on the server of today, `watacluster invite` for a code, `watacluster join` on the new one, whose settings, keys and database then follow by themselves. The firewall opens to the other servers alone.
+- **A deploy goes to every server**, the one that leads last: a release that does not run on another never reaches it. `watastop` and a full restart switch automatic takeover off meanwhile.
+- **PostgreSQL's container has two more folders** (`/run/wata-postgres`): this release needs one `-e full=true`, market closed.
 - **The lead moves** by order (`watacluster lead`), when the leader's database no longer answers, or when it no longer reaches Saxo and the other server does. By force only when the leader does not answer.
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,6 +34,13 @@ func Command(ctx context.Context, words []string, out, wrong io.Writer) int {
 	h := &host{at: at, docker: dockerOf(at), clock: clock, say: func(line string) {
 		_, _ = fmt.Fprintln(out, line) // a terminal that went away stops nothing that is under way
 	}}
+	h.agent = func(ctx context.Context, c command) (answer, error) {
+		newest, err := at.newest()
+		if err != nil {
+			return answer{}, err
+		}
+		return run(ctx, filepath.Join(at.base, newest, "bin", "watacluster"), c)
+	}
 	return h.command(ctx, words, out, wrong)
 }
 
@@ -98,6 +106,8 @@ func (h *host) run(ctx context.Context, a *asked) (int, error) {
 			return refused, err
 		}
 		h.say(strconv.Itoa(served) + " request(s) served")
+	case "gate":
+		return done, h.gate(ctx, a.version == "on")
 	case "bootstrap":
 		pinned, err := h.bootstrap(ctx)
 		if err != nil {
