@@ -58,8 +58,8 @@ func (db *DB) Written(ctx context.Context) (string, error) {
 	return at, err
 }
 
-// Holds says so of this database, a copy.
+// Holds says so of this database.
 func (db *DB) Holds(ctx context.Context, written string) (bool, error) {
-	is, _, err := one(ctx, db, pgx.RowTo[bool], "SELECT coalesce(pg_last_wal_replay_lsn() >= $1::text::pg_lsn, false)", written)
+	is, _, err := one(ctx, db, pgx.RowTo[bool], "SELECT coalesce(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END >= $1::text::pg_lsn, false)", written)
 	return is, err
 }

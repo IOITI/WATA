@@ -409,6 +409,17 @@ class Stories:
             print("".join(f"    {line}" for line in coming.stdout))
         assert coming.returncode == 0
 
+    def a_backtest_goes_to_the_server_that_waits(self):
+        """What the console of the leader starts for a backtest runs on the other server, and ends here as it ended there"""
+        self.is_ready()
+        leads, other = self.leader, self.other
+        said = "wata-backtest runs here for the server that leads."
+        assert not other.log("wata-admin", said)
+        away = ["docker", "exec", "admin1", "/app/bin/wata-away", "--files", "settings,history", "--place", "/tmp/no-run", "--", "/app/bin/wata-backtest", "--run", "/tmp/no-run"]
+        leads.run("docker", "exec", "admin1", "mkdir", "/tmp/no-run")
+        leads.run(*away, code=2, quiet=False)  # a folder that holds no run
+        assert other.log("wata-admin", said) and not leads.log("wata-admin", said)
+
     def the_lead_is_given_and_given_back(self):
         """The lead is given to the other server while a position is open, and given back"""
         position = self.buys(self.leader)
@@ -519,7 +530,7 @@ class Stories:
 
     @property
     def all(self):
-        return (self.a_server_alone_trades, self.another_server_comes_in, self.the_lead_is_given_and_given_back, self.the_leader_dies, self.the_link_between_them_is_cut,
+        return (self.a_server_alone_trades, self.another_server_comes_in, self.a_backtest_goes_to_the_server_that_waits, self.the_lead_is_given_and_given_back, self.the_leader_dies, self.the_link_between_them_is_cut,
                 self.the_vote_is_lost, self.the_leader_is_frozen, self.a_next_release, self.a_server_stopped_by_hand_is_not_replaced)
 
     def says(self) -> None:

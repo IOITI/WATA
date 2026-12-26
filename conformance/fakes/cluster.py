@@ -31,6 +31,7 @@ class Agent:
         self.leader, self.hold, self.coming = "srv1", False, story == "coming"
         self.members = [] if story == "alone" else ["srv1", "srv2"] + (["vote"] if story == "three" else [])
         self.beginning = None
+        self.copied: dict[str, str] = {}  # the sets of files copied at once
         now = datetime.now(timezone.utc)
         self.history = [
             {"at": _iso(now - timedelta(days=12)), "term": 1, "to": "srv1", "how": "created"},
@@ -59,6 +60,7 @@ class Agent:
                     "members": None, "database": {"primary": False}, "saxo": False, "beginning": self.beginning}
         behind, silent = self.story == "behind", self.story == "no-leader"
         files = {"settings": {"at": _iso(now - timedelta(seconds=2))}, "history": {"at": _iso(now - timedelta(seconds=40))}}
+        files = {name: {"at": self.copied.get(name, one["at"])} for name, one in files.items()}
         ready = "" if behind or silent else next((one for one in self.members if one not in (self.leader, "vote")), "")
         refusal = "This server's copy is not known to hold every confirmed write." if behind or silent else ""
         reached = {}
@@ -96,6 +98,8 @@ class Agent:
                 return {"code": "wata-eyJhIjoiMTkyLjAuMi4xOjc0NDMiLCJrIjoiMTEx"}
             case "/hold":
                 self.hold = body["on"]
+            case "/copy":
+                self.copied[body["name"]] = now
             case "/turn-away":
                 self.coming = False
             case "/let-in":
