@@ -125,8 +125,8 @@ class Saxo(Scripted):
     filled at once at the quote, and what follows from it is told on the streams.
     """
 
-    def __init__(self, turbos=(), cash: float = 1000.0):
-        super().__init__(self._as_saxo_does)
+    def __init__(self, turbos=(), cash: float = 1000.0, port: int = 0):
+        super().__init__(self._as_saxo_does, port=port)
         self.turbos = {turbo.uic: turbo for turbo in turbos}
         self.cash, self.level = cash, "OrdersOnly"
         self.positions: dict[str, dict] = {}

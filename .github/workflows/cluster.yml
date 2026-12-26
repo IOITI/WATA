@@ -1,0 +1,85 @@
+# Whole clusters of WATA, when something that they rest on changes, and by hand.
+name: Cluster
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, claude/cluster-whole ]
+    paths: &paths
+    - VERSION
+    - Dockerfile
+    - '*.sh'
+    - 'deploy/**'
+    - 'cmd/watacluster/**'
+    - 'cmd/watadeploy/**'
+    - 'internal/cluster/**'
+    - 'internal/lease/**'
+    - 'internal/program/**'
+    - 'internal/release/**'
+    - 'internal/broker/**'
+    - 'internal/monitor/**'
+    - 'internal/trader/**'
+    - 'internal/saxo/**'
+    - 'internal/postgres/**'
+    - 'conformance/fakes/**'
+    - conformance/whole_cluster.py
+    - conformance/whole_deploy.py
+    - .github/workflows/cluster.yml
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: cluster-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Two servers of WATA as the operator rents them, and a third that only votes where they vote among themselves: installed by
+  # the operator's playbook, then killed, frozen, cut off and updated while they trade at a made-up Saxo.
+  whole-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        vote: [ bucket, servers ]
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: admin_ui/.nvmrc
+        cache: npm
+        cache-dependency-path: admin_ui/package-lock.json
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14'
+        cache: pip
+
+    - name: Install what the rehearsal needs, and Ansible as the operator has it
+      run: |
+        python3 -m venv ansible && ansible/bin/pip install --quiet ansible-core==2.18.4 &
+        python3 -m venv rehearsal && rehearsal/bin/pip install --quiet --only-binary=:all: -r requirements.txt
+        wait $!
+
+    - name: Package the release as the operator does
+      run: NVM_DIR=/none ./package.sh > package.log || { tail -n 50 package.log; exit 1; }
+
+    - name: Have its programs led by the rehearsal, and make a next release of it
+      run: rehearsal/bin/python conformance/whole_cluster.py package "wata_app_v$(cat VERSION).zip"
+
+    # Two servers' images take room, which this machine's own tools hold.
+    - name: Make room
+      run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+
+    - name: Set the cluster up, and have it live through what may happen
+      run: |
+        sudo --preserve-env=GITHUB_ACTIONS rehearsal/bin/python conformance/whole_cluster.py take-this-machine ${{ matrix.vote }} ansible/bin/ansible-playbook

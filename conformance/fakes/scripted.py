@@ -59,6 +59,8 @@ class Scripted:
     ``usual(request)`` answers what the test has no answer for.
     """
 
+    HOST = "127.0.0.1"
+
     def __init__(self, usual=lambda request: Answer(), port: int = 0, socket_path: str = ""):
         self.asked: list[Asked] = []
         self.closing = threading.Event()
@@ -66,8 +68,8 @@ class Scripted:
         if socket_path:
             self._server, self.address = _OnASocket(socket_path, self._handler(on_tcp=False)), socket_path
         else:
-            self._server = http.server.ThreadingHTTPServer(("127.0.0.1", port), self._handler())
-            self.address = f"http://127.0.0.1:{self._server.server_port}"
+            self._server = http.server.ThreadingHTTPServer((self.HOST, port), self._handler())
+            self.address = f"http://{self.HOST}:{self._server.server_port}"
 
     def __enter__(self):
         threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
