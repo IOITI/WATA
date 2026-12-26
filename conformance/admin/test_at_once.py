@@ -17,6 +17,9 @@ from conformance.admin.test_endpoint import SCRIPT, rpc, tokens  # noqa: F401 (t
 SETTINGS = {
     "admin.ai_agent.enabled": True, "admin.ai_agent.max_routines": 20, "admin.config_edit_enabled": True, "admin.actions_enabled": True,
     "admin.mcp_enabled": True, "admin.mcp.min_free_disk_gb": 1,
+    # The market closed, each console asks for its rules' days on paper as it starts: more than a line holds, so that how many
+    # it takes would be chance.
+    "admin.backtests_enabled": False,
 }
 MANY = 12
 ENTRY = {"kind": "lesson", "description": "What to know é", "body": "It holds.", "locked": False}

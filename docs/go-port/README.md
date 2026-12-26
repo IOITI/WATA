@@ -256,6 +256,9 @@ them), and the tests run on both languages say which of the two does what.
 
 **The server's commands**
 
+- **`wataprices tradable` cut short while Saxo answers a subscription** removes that one too. Python leaves it at Saxo, which
+  ends it with the connection.
+
 - `watawebtoken` says its help without a configuration, and no longer writes in the web server's log that it runs.
 - The removal of the credentials' former places asks for Capital.com's login when its lines are in `.env`, which it then says to
   delete. A salt made again is for its owner alone.

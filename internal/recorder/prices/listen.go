@@ -123,6 +123,9 @@ func (l *listener) subscribe(ctx context.Context) error {
 		)))
 		if err != nil {
 			if ends(ctx, err) {
+				if ctx.Err() != nil {
+					l.info = append(l.info, of) // cut short before its answer: Saxo may have taken it, so it is removed too
+				}
 				return err
 			}
 			l.note("Saxo refused the InfoPrice subscription of %s [%s]: %s", assetType, strings.Join(byType[assetType], ", "), err)
@@ -162,6 +165,9 @@ func (l *listener) subscribeTradable(ctx context.Context, of *turbo) error {
 		answered, err := l.saxo.Subscribe(ctx, saxo.PriceFeed, l.asked(reference, refresh, arguments))
 		if err != nil {
 			if ends(ctx, err) {
+				if ctx.Err() != nil {
+					l.tradable = append(l.tradable, &tradablePrice{reference: reference, uic: of.uic}) // as above
+				}
 				return err
 			}
 			l.note("Saxo refused the tradable price of %d at %d ms: %s", of.uic, refresh, err)
