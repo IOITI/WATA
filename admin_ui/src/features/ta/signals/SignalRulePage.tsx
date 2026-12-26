@@ -21,6 +21,7 @@ import {
   Hint,
   Input,
   InteractiveTimeline,
+  landOn,
   lastDays,
   PageHeader,
   Panel,
@@ -74,8 +75,8 @@ import { WholeLine } from './WholeLine'
 // Vela only once a day of the rule is drawn.
 const RunDayChart = lazy(() => import('@/features/ta/chart/RunDayChart').then((module) => ({ default: module.RunDayChart })))
 
-// The sticky index of the page leaves a part's top in view.
-const ANCHORED = 'scroll-mt-14'
+// The sticky index of the page leaves a part's top in view (with the shell's own margin).
+const ANCHORED = 'scroll-mt-10 sm:scroll-mt-8'
 const SECTIONS = [
   { id: 'going-live', label: 'Going live' },
   { id: 'protections', label: 'Protections' },
@@ -235,10 +236,11 @@ export function SignalRulePage() {
     enabled: rule?.mode === 'live',
   })
 
-  // An address that names a part of the page (#paper) is brought to it once the rule is drawn.
+  // An address that names a part of the page (#paper) is brought to it once the rule is drawn, however long that took:
+  // the shell does it too, but waits for it a few seconds only.
   const drawn = Boolean(rule)
   useEffect(() => {
-    if (drawn && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+    if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
   }, [drawn, hash])
 
   if (rules && !rule) return <NotFoundState {...RULE_NOT_FOUND} />

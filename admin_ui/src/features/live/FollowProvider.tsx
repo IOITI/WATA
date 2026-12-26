@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { RequestStatus } from 'ioiti-ui'
+import { motionEntrances, RequestStatus } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -93,24 +93,21 @@ export function FollowProvider({ children }: { children: ReactNode }) {
   return (
     <FollowContext.Provider value={setFollowed}>
       {children}
-      <AnimatePresence>
-        {followed && (
-          <motion.div
-            key={followedKey(followed)}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className="fixed inset-x-4 top-16 z-40 sm:inset-x-auto sm:right-6 sm:w-96"
-          >
-            {followed.kind === 'close' ? (
-              <CloseCard asked={followed} onDismiss={dismiss} />
-            ) : (
-              <SignalCard sent={followed} onDismiss={dismiss} />
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Its place, which does not move: over a change of page too, which is drawn above the whole document (over-page).
+          One card takes the other's. */}
+      <div className="over-page fixed inset-x-4 top-16 z-40 grid sm:inset-x-auto sm:right-6 sm:w-96">
+        <AnimatePresence>
+          {followed && (
+            <motion.div key={followedKey(followed)} {...motionEntrances.bar('top')} className="col-start-1 row-start-1 min-w-0">
+              {followed.kind === 'close' ? (
+                <CloseCard asked={followed} onDismiss={dismiss} />
+              ) : (
+                <SignalCard sent={followed} onDismiss={dismiss} />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </FollowContext.Provider>
   )
 }

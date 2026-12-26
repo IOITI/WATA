@@ -28,6 +28,9 @@ import { answerText, orderRows, refusalBefore, refusalFigures, rowId } from './o
 import type { OrderRow, RefusalFigures } from './orderRequests'
 import { RefusalDetail } from './RefusalDetail'
 
+/** How often the orders are read again: what QueryState counts the answers by. */
+const EVERY_MS = 30_000
+
 /** How many orders Saxo did not take in the period, and its latest answer. */
 function RefusedTile({ refused, timeZone, className }: { refused: RefusalFigures; timeZone: string; className?: string }) {
   const { latest } = refused
@@ -107,7 +110,7 @@ export function OrdersPage() {
   const ordersQuery = useQuery({
     queryKey: ['orders', params.from, params.to],
     queryFn: () => api.orders(params),
-    refetchInterval: 30_000,
+    refetchInterval: EVERY_MS,
     placeholderData: keepPreviousData,
   })
 
@@ -130,13 +133,14 @@ export function OrdersPage() {
         <ExportButton name="wata-orders" rows={rows} columns={ORDER_CSV} />
       </div>
 
-      <QueryState query={ordersQuery}>
+      <QueryState query={ordersQuery} every={EVERY_MS}>
         {(page) => (
           <div className="space-y-4">
             <EntryTiles figures={figures} refused={refused} timeZone={timezone} />
             <ExecutionLedgerPanel params={params} />
             <div className="space-y-2">
               <AdvancedDataTable<OrderRow>
+                live
                 // The search starts over when a link brings another order.
                 key={find}
                 title={tableTitle(page.total, refusals.length)}

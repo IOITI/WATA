@@ -285,7 +285,7 @@ export function ParamRow({ param }: { param: CatalogParam }) {
     <div
       id={anchorOf(param.path)}
       className={cn(
-        'scroll-mt-24 rounded-xl border border-border/70 p-4 transition-shadow',
+        'scroll-mt-18 rounded-xl border border-border/70 p-4',
         unsaved.has(param.path) && 'border-warning/50',
       )}
     >

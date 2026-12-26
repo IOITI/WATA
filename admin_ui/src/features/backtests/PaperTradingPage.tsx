@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, ButtonLink, PageHeader, Panel, QueryState, Section } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, ButtonLink, landOn, PageHeader, Panel, QueryState, Section } from 'ioiti-ui'
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 
@@ -29,11 +29,12 @@ export function PaperTradingPage() {
   const rules = rulesQuery.data?.rules
   const shown = rules ? paperRules(rules, paper) : []
 
-  // An address that names a rule's place (#rule-…, #live) is brought to it once they are drawn.
+  // An address that names a rule's place (#rule-…, #live) is brought to it once they are drawn, however long that took:
+  // the shell does it too, but waits for it a few seconds only.
   const { hash } = useLocation()
   const drawn = Boolean(paper && rules)
   useEffect(() => {
-    if (drawn && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+    if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
   }, [drawn, hash])
 
   return (

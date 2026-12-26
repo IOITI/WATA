@@ -508,8 +508,11 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
   )
 }
 
+/** How often the disk is read again: what QueryState counts the answers by. */
+const EVERY_MS = 300_000
+
 export function DiskPage() {
-  const query = useQuery({ queryKey: ['disk'], queryFn: api.disk, refetchInterval: 300_000 })
+  const query = useQuery({ queryKey: ['disk'], queryFn: api.disk, refetchInterval: EVERY_MS })
   const overview = query.data
   return (
     <>
@@ -518,7 +521,7 @@ export function DiskPage() {
         description="The server's disk, sampled every hour on the host: what WATA's data takes of it, and where it goes."
         actions={overview && <StatusBadge status={LEVEL_STATUS[overview.judged.level]} label={LEVEL_LABEL[overview.judged.level]} />}
       />
-      <QueryState query={query}>
+      <QueryState query={query} every={EVERY_MS}>
         {(overview) => (
           <>
             {overview.judged.level === 'none' ? (

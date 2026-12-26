@@ -16,6 +16,7 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  landOn,
   ScrollProgressNav,
   Dialog,
   SplitButton,
@@ -72,8 +73,8 @@ import { VerdictPanel } from './VerdictPanel'
 import type { PageSection } from './VerdictPanel'
 import { RunPeekLink } from './RunPeek'
 
-/** Where a part of the page starts when the nav leads to it: below the nav, which stays at the top. */
-const ANCHORED = 'scroll-mt-14'
+/** Where a part of the page starts when the nav leads to it: below the nav, which stays at the top (with the shell's own margin). */
+const ANCHORED = 'scroll-mt-10 sm:scroll-mt-8'
 
 /** The parts of a done run's page, in their order: what the index lists, each an anchor. */
 function runSections(run: BacktestRun, luxalgo: boolean): PageSection[] {
@@ -241,10 +242,11 @@ export function RunPage() {
   )
   const scroller = useMainScroll()
 
-  // An address that names a part of the page (#edge) is brought to it once the run is drawn.
+  // An address that names a part of the page (#edge) is brought to it once the run is drawn, however long that took:
+  // the shell does it too, but waits for it a few seconds only.
   const drawn = sections.length > 0
   useEffect(() => {
-    if (drawn && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+    if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
   }, [drawn, hash])
 
   if (isNotFound(runQuery.error)) {

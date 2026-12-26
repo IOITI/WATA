@@ -7,8 +7,11 @@ import {
   formatNumber,
   formatPercent,
   formatRelative,
+  Freshness,
   Hint,
   KpiTile,
+  LiveList,
+  LiveListItem,
   Meter,
   PageHeader,
   Panel,
@@ -17,6 +20,12 @@ import {
   Skeleton,
   StatCard,
   StatusBadge,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   toneOf,
   useNow,
   KpiGrid,
@@ -43,6 +52,9 @@ import { cityOfZone, marketClock, NEW_YORK } from './marketClock'
 import { PauseControl } from './PauseControl'
 
 const PNL_TEXT = { positive: 'text-positive', negative: 'text-negative', neutral: undefined }
+
+/** How often the day and the latest signals are read again: what QueryState and Freshness count the answers by. */
+const EVERY_MS = 5_000
 
 /**
  * The day's profit and loss, with the days before it that closed a trade as a line to scrub, day by day: the line
@@ -244,9 +256,9 @@ function OpenPositions({ positions, timeZone, actionsEnabled }: OpenPositionsPro
   return (
     <>
       {/* On a phone, what matters first without scrolling sideways: what it is, what it is worth now, the way out. */}
-      <ul className="divide-y divide-border/40 text-xs sm:hidden">
+      <LiveList aria-label="Open positions" className="text-xs sm:hidden">
         {positions.map((position) => (
-          <li key={position.position_id} className="space-y-2 py-3">
+          <LiveListItem key={position.position_id} className="space-y-2 py-3">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 font-medium">{position.instrument_name ?? '—'}</p>
               <ActionBadge action={position.action} />
@@ -261,9 +273,9 @@ function OpenPositions({ positions, timeZone, actionsEnabled }: OpenPositionsPro
               <PositionLiveValue position={position} timeZone={timeZone} />
             </div>
             {actionsEnabled && <ClosePositionButton position={position} />}
-          </li>
+          </LiveListItem>
         ))}
-      </ul>
+      </LiveList>
       <OpenPositionsTable positions={positions} timeZone={timeZone} actionsEnabled={actionsEnabled} />
     </>
   )
@@ -271,65 +283,62 @@ function OpenPositions({ positions, timeZone, actionsEnabled }: OpenPositionsPro
 
 function OpenPositionsTable({ positions, timeZone, actionsEnabled }: OpenPositionsProps) {
   return (
-    <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[40rem] text-left text-xs">
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Instrument</th>
-            <th className="py-2 pr-4 font-medium">Direction</th>
-            <th className="py-2 pr-4 text-right font-medium">Quantity</th>
-            <th className="py-2 pr-4 text-right font-medium">Open price</th>
-            <th className="py-2 pr-4 font-medium">Opened</th>
-            <th className="py-2 pr-4 text-right font-medium">Now</th>
-            <th className="py-2 text-right font-medium">Best so far</th>
-            {actionsEnabled && <th className="py-2 pl-4" />}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/40">
-          {positions.map((position) => (
-            <tr key={position.position_id}>
-              <td className="max-w-[18rem] truncate py-2.5 pr-4 font-medium">{position.instrument_name ?? '—'}</td>
-              <td className="py-2.5 pr-4">
-                <ActionBadge action={position.action} />
-              </td>
-              <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(position.position_amount)}</td>
-              <td className="py-2.5 pr-4 text-right tabular-nums">
-                {formatMoney(position.position_open_price, position.instrument_currency)}
-              </td>
-              <td className="py-2.5 pr-4">{formatDateTime(position.execution_time_open, timeZone)}</td>
-              <td className="py-2.5 pr-4 text-right">
-                <PositionLiveValue position={position} timeZone={timeZone} />
-              </td>
-              <td className="py-2.5 text-right">
-                <SignedValue value={position.position_max_performance_percent} kind="percent" />
-              </td>
-              {actionsEnabled && (
-                <td className="py-2.5 pl-4 text-right">
-                  <ClosePositionButton position={position} />
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table aria-label="Open positions" density="compact" wrapperClassName="hidden sm:block" className="min-w-[40rem]">
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Instrument</TableHeaderCell>
+          <TableHeaderCell>Direction</TableHeaderCell>
+          <TableHeaderCell numeric>Quantity</TableHeaderCell>
+          <TableHeaderCell numeric>Open price</TableHeaderCell>
+          <TableHeaderCell>Opened</TableHeaderCell>
+          <TableHeaderCell numeric>Now</TableHeaderCell>
+          <TableHeaderCell numeric>Best so far</TableHeaderCell>
+          {actionsEnabled && <TableHeaderCell />}
+        </TableRow>
+      </TableHead>
+      <TableBody live>
+        {positions.map((position) => (
+          <TableRow key={position.position_id}>
+            <TableCell className="max-w-[18rem] truncate font-medium">{position.instrument_name ?? '—'}</TableCell>
+            <TableCell>
+              <ActionBadge action={position.action} />
+            </TableCell>
+            <TableCell numeric>{formatNumber(position.position_amount)}</TableCell>
+            <TableCell numeric>{formatMoney(position.position_open_price, position.instrument_currency)}</TableCell>
+            <TableCell>{formatDateTime(position.execution_time_open, timeZone)}</TableCell>
+            <TableCell numeric>
+              <PositionLiveValue position={position} timeZone={timeZone} />
+            </TableCell>
+            <TableCell numeric>
+              <SignedValue value={position.position_max_performance_percent} kind="percent" />
+            </TableCell>
+            {actionsEnabled && (
+              <TableCell className="text-right">
+                <ClosePositionButton position={position} />
+              </TableCell>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
 function LatestSignals({ timeZone, now }: { timeZone: string; now: number }) {
-  const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: 5_000 })
+  const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: EVERY_MS })
 
   return (
     <QueryState
       query={signalsQuery}
+      every={EVERY_MS}
       skeleton={<Skeleton className="h-20 w-full" />}
       isEmpty={({ items }) => items.length === 0}
       empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
     >
       {({ items: signals }) => (
-        <ul className="divide-y divide-border/40 text-xs">
+        <LiveList aria-label="Latest signals" className="text-xs">
           {signals.slice(0, 6).map((signal) => (
-            <li key={signal.signal_uuid} className="flex items-center justify-between gap-3 py-2.5">
+            <LiveListItem key={signal.signal_uuid} className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2">
                 <ActionBadge action={signal.action} />
                 <span className="truncate font-medium">{signal.indice}</span>
@@ -337,9 +346,9 @@ function LatestSignals({ timeZone, now }: { timeZone: string; now: number }) {
               <span className="shrink-0 text-muted-foreground" title={formatDateTime(signal.received_timestamp, timeZone)}>
                 {formatRelative(signal.received_timestamp, now)}
               </span>
-            </li>
+            </LiveListItem>
           ))}
-        </ul>
+        </LiveList>
       )}
     </QueryState>
   )
@@ -373,7 +382,7 @@ function Services() {
 export function DashboardPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
   const now = useNow(1_000)
-  const overviewQuery = useQuery({ queryKey: ['overview'], queryFn: api.overview, refetchInterval: 5_000 })
+  const overviewQuery = useQuery({ queryKey: ['overview'], queryFn: api.overview, refetchInterval: EVERY_MS })
   const overview = overviewQuery.data
 
   return (
@@ -383,6 +392,7 @@ export function DashboardPage() {
         description={overview ? `${formatDay(overview.date)} · ${overview.timezone}` : 'Today'}
         actions={
           <>
+            <Freshness query={overviewQuery} every={EVERY_MS} />
             <MarketClocks timeZone={timezone} now={now} className="hidden sm:block" />
             {overview && overview.entries_paused_since === null && (
               <PauseControl pausedSince={null} timeZone={timezone} actionsEnabled={actionsEnabled} />
@@ -393,6 +403,7 @@ export function DashboardPage() {
 
       <QueryState
         query={overviewQuery}
+        every={EVERY_MS}
         skeleton={
           <KpiGrid>
             {[0, 1, 2, 3].map((index) => (

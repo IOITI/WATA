@@ -208,7 +208,15 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   const errors = check.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
 
   const saveButton = (
-    <Button size="sm" leftIcon={<Save className="size-3.5" />} pending={saveMutation.isPending} disabled={!dirty} onClick={save}>
+    <Button
+      size="sm"
+      leftIcon={<Save className="size-3.5" />}
+      pending={saveMutation.isPending}
+      done={saveMutation.isSuccess}
+      doneText="Saved"
+      disabled={!dirty}
+      onClick={save}
+    >
       {dirty ? 'Save' : 'Saved'}
     </Button>
   )
