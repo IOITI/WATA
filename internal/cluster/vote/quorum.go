@@ -47,6 +47,15 @@ type ballots struct {
 	seat Seat
 }
 
+// Addr is where the others reach this server, which they are told when it orders the writes: its port is open on all its
+// addresses, and says none of them.
+func (b ballots) Addr() net.Addr { return reached(b.seat.Address) }
+
+type reached string
+
+func (reached) Network() string  { return "tcp" }
+func (r reached) String() string { return string(r) }
+
 func (b ballots) Dial(address raft.ServerAddress, patience time.Duration) (net.Conn, error) {
 	ctx, end := context.WithTimeout(context.Background(), patience)
 	defer end()
