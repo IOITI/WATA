@@ -19,12 +19,13 @@ type Timing struct {
 	Look     time.Duration // how often a standby reads the document
 	LookLead time.Duration // and the leader, which learns it from its writes
 	Yield    time.Duration // how long a server tries to give the lead before it goes on
+	Silent   time.Duration // how long the leader's database may answer nothing before the lead is let go
 }
 
 // Usual are the times WATA runs with.
 var Usual = Timing{
 	Renew: 4 * time.Second, Lead: 15 * time.Second, Wait: 18 * time.Second, Again: 5 * time.Second, Ask: 2 * time.Second,
-	Strike: 4 * time.Second, Look: 2 * time.Second, LookLead: 6 * time.Second, Yield: 60 * time.Second,
+	Strike: 4 * time.Second, Look: 2 * time.Second, LookLead: 6 * time.Second, Yield: 60 * time.Second, Silent: 20 * time.Second,
 }
 
 // takesADay is how many times a day the lead may be taken by itself: past it something else is wrong, and a person looks.
@@ -40,6 +41,7 @@ type Sight struct {
 	Cut      bool   // its copy receives nothing more
 	Follower string // to the leader: the server whose copy is in step with it, "" for none
 	Waits    string // to the leader: the server that each confirmed write waits for by now, "" for none
+	Silent   bool   // its database does not answer
 	Released bool   // it stopped all that writes, and the server that is to lead has received everything
 }
 
@@ -101,6 +103,8 @@ type Rules struct {
 	bound      time.Duration // it promised to take nothing until then
 	behind     time.Duration // since when the ready server's copy is behind
 	isBehind   bool
+	silent     time.Duration // since when its own database does not answer
+	isSilent   bool
 	waits      string
 	waitsKnown bool
 
@@ -299,7 +303,14 @@ func (r *Rules) Next(s Sight) (o Orders) {
 
 func (r *Rules) lead(s Sight, o *Orders) {
 	now := s.Now
-	if s.Follower != "" && s.Follower == r.seen.Ready {
+	if !s.Silent {
+		r.isSilent = false
+	} else if !r.isSilent {
+		r.isSilent, r.silent = true, now
+	}
+	// A database that does not answer confirms nothing that the ready server lacks: that one stays ready, and is let take over.
+	letsGo := r.isSilent && now-r.silent >= r.t.Silent && r.seen.Ready != "" && !r.seen.Hold && r.yieldTo == ""
+	if s.Silent || s.Follower != "" && s.Follower == r.seen.Ready {
 		r.isBehind = false
 	} else if !r.isBehind {
 		r.isBehind, r.behind = true, now
@@ -320,7 +331,7 @@ func (r *Rules) lead(s Sight, o *Orders) {
 		}
 	}
 
-	if r.op == nil {
+	if r.op == nil && !letsGo {
 		next := r.next()
 		switch {
 		case yields && s.Released:
@@ -343,7 +354,7 @@ func (r *Rules) lead(s Sight, o *Orders) {
 	if r.leads {
 		if may := r.mayTake(); may == "" {
 			r.until = now + r.t.Lead // nobody can take over by itself
-		} else if now-r.accepted >= r.t.Renew && now >= r.nextAsk {
+		} else if now-r.accepted >= r.t.Renew && now >= r.nextAsk && !letsGo {
 			r.nextAsk = now + r.t.Ask
 			o.Ask = &Ask{To: may, Term: r.seen.Term, At: now}
 		}

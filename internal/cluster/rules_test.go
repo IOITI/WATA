@@ -329,3 +329,41 @@ func TestAWriteWithoutAnAnswerIsSentAgainTheSame(t *testing.T) {
 		t.Errorf("%+v", o)
 	}
 }
+
+func TestALeaderWhoseDatabaseIsDeadLetsTheReadyServerTakeOver(t *testing.T) {
+	r := leading(t, "b")
+	last := time.Duration(0)
+	for now := 2 * s; now <= 60*s; now += s {
+		o := r.Next(Sight{Now: now, Primary: true, Waits: "b", Silent: true})
+		if o.Write != nil {
+			if last = now; o.Write.Document.Ready != "b" {
+				t.Fatalf("at %s the only server that could go on is struck off", now)
+			}
+			r.Saw(now, o.Write.Document)
+		}
+		if late := now > 22*s; late && (o.Write != nil || o.Ask != nil) {
+			t.Fatalf("at %s it still holds the lead: %+v", now, o)
+		}
+	}
+	if last < 17*s || r.Leading(60*s) {
+		t.Errorf("last renewed at %s", last)
+	}
+	// It answers again before anybody took over: the lead is this server's still.
+	if o := r.Next(Sight{Now: 61 * s, Primary: true, Follower: "b", Waits: "b"}); o.Write == nil || o.Write.Document.Leader != "a" {
+		t.Errorf("%+v", o)
+	}
+
+	// With nobody to take over, or takeover switched off, it goes on.
+	for _, ready := range []string{"", "b"} {
+		r := server("a", ready)
+		r.seen.Hold = ready != ""
+		for now := s; now <= 60*s; now += s {
+			if o := r.Next(Sight{Now: now, Primary: true, Waits: ready, Silent: true}); o.Write != nil {
+				r.Saw(now, o.Write.Document)
+			}
+		}
+		if !r.Leading(60 * s) {
+			t.Errorf("ready %q: it let the lead go to nobody", ready)
+		}
+	}
+}

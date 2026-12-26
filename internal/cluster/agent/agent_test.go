@@ -25,7 +25,7 @@ import (
 // swift are the usual times, ten times shorter.
 var swift = cluster.Timing{
 	Renew: 300 * time.Millisecond, Lead: 2 * time.Second, Wait: 2500 * time.Millisecond, Again: time.Second, Ask: 200 * time.Millisecond,
-	Strike: 800 * time.Millisecond, Look: 200 * time.Millisecond, LookLead: 400 * time.Millisecond, Yield: 3 * time.Second,
+	Strike: 800 * time.Millisecond, Look: 200 * time.Millisecond, LookLead: 400 * time.Millisecond, Yield: 3 * time.Second, Silent: 2 * time.Second,
 }
 
 // sheet is a vote kept in memory, which can be cut off.
