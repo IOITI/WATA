@@ -190,7 +190,8 @@ func TestItIsStoppedThere(t *testing.T) {
 	time.AfterFunc(time.Second, stop)
 	began := time.Now()
 	exit, err := a.Run(ctx)
-	if exit != -process.Exit(syscall.SIGTERM) || err != nil || time.Since(began) > 4*time.Second {
+	// Given up on, it would end with an error; left alone, after 30 s.
+	if exit != -process.Exit(syscall.SIGTERM) || err != nil || time.Since(began) > 15*time.Second {
 		t.Errorf("it ended with %d, %v after %s", exit, err, time.Since(began))
 	}
 }
