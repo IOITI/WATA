@@ -12,6 +12,7 @@ import {
   formatPercent,
   formatTime,
   isPlainClick,
+  landOn,
   PageHeader,
   Panel,
   QueryState,
@@ -350,7 +351,7 @@ export function DayPage() {
   useEffect(() => {
     if (selected && bringIntoView.current) {
       bringIntoView.current = false
-      detail.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      landOn(detail.current, { block: 'start' })
     }
   }, [selected])
 
@@ -482,7 +483,7 @@ export function DayPage() {
               </Panel>
 
               {selected && (
-                <div ref={detail} className="scroll-mt-20">
+                <div ref={detail} className="scroll-mt-14">
                   <TradeDetail run={run} trade={selected} day={day} signals={signals} />
                 </div>
               )}

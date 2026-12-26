@@ -83,6 +83,7 @@ func TestEveryPathTheCodeNamesIsDescribed(t *testing.T) {
 	path := regexp.MustCompile(`^(admin|authentication|duckdb|logging|postgresql|rabbitmq|reporting|telegram|trade|webserver)(\.[A-Za-z_]+)+$`)
 	others := []string{
 		"telegram.bot", "webserver.token", "postgresql.password", // what a secret is called
+		"postgresql.conf", // PostgreSQL's own file
 	}
 	for file, texts := range textsWritten(t) {
 		for _, text := range texts {

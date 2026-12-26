@@ -1,0 +1,50 @@
+package postgres
+
+import (
+	"context"
+	"time"
+)
+
+// Where WATA has several servers, each row is copied to the others as it is written, and the leader's PostgreSQL answers a
+// commit once the server that would take over has it (internal/cluster). What follows is for the few things that this server
+// may only do once the other one knows of them: were it frozen for a minute by whoever hosts it, it would wake up in the
+// middle of what it was doing, while the other one has taken over.
+
+// confirmedWithin is how long a row has to reach the server that would take over. One that answers no more is struck off within
+// some five seconds, and waited for no more: what was held back goes on then.
+const confirmedWithin = 8 * time.Second
+
+// Confirmed does a write, and gives no error only once the server that would take over has it too, or when none would.
+//
+// PostgreSQL has a trap here. Asked to stop while a commit waits for the other server, as it is when a context ends, it
+// answers that all went well: the row is written, but here alone, and may never reach anybody else. So a write that came
+// through once its time had run out is not confirmed.
+func (db *DB) Confirmed(ctx context.Context, write func(ctx context.Context) error) error {
+	ctx, cancel := context.WithTimeout(ctx, min(confirmedWithin, db.within))
+	defer cancel()
+	if err := write(ctx); err != nil {
+		return err
+	}
+	if late := ctx.Err(); late != nil {
+		return &failure{"The server that would take over did not confirm it in time.", late}
+	}
+	return nil
+}
+
+// ConfirmRequest keeps a request made to Saxo as RecordRequest does, confirmed.
+func (db *DB) ConfirmRequest(ctx context.Context, r OrderRequest) error {
+	return db.Confirmed(ctx, func(ctx context.Context) error { return db.RecordRequest(ctx, r) })
+}
+
+// StandbyHears says why what is written here may not reach the server that would take over, nil when it does or when none
+// would. It writes a word in the database's own log, and in no table.
+func (db *DB) StandbyHears(ctx context.Context) error {
+	return db.Confirmed(ctx, func(ctx context.Context) error {
+		_, err := db.exec(ctx, "SELECT pg_logical_emit_message(true, 'wata', 'heard')")
+		return err
+	})
+}
+
+// HereAlone are the settings of a pool whose rows no other server is waited for: prices, which come every ten seconds and must
+// not be held back. On a WATA of one server they change nothing.
+var HereAlone = map[string]string{"synchronous_commit": "local"}

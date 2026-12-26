@@ -21,7 +21,7 @@ SETTINGS = {
     "trade.config.ta_engine": {"enabled": True}, "trade.config.price_recorder": {"enabled": True},
 }
 # What counts up to now, or is each side's own machine's.
-NEAR = ("detail", "seconds", "age_seconds", "size", "lines", "live_performance_percent", "ago")
+NEAR = ("detail", "seconds", "age_seconds", "size", "lines", "live_performance_percent", "ago", "from", "ticks", "memory_used_max_mb")
 
 
 def made(place) -> None:
@@ -66,6 +66,9 @@ def minute(**back) -> str:
 
 
 def test_what_it_reads_of_the_console(bench):
+    beaten = datetime.datetime.now(datetime.timezone.utc)  # of today, or a service would be found silent between the two asked
+    for side in bench.sides:
+        side.place.sql("UPDATE service_heartbeat SET beat_at = $1", beaten)
     health, trading, engine, release = answered(bench, ("ops_health", {}), ("ops_trading_now", {}), ("ops_engine", {}), ("ops_release", {}))
     assert {"price_recorder", "capital_feed", "ta_engine"} <= {one["id"] for one in health["services"]}
     assert trading["open_positions"] and engine and release

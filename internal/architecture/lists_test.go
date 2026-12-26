@@ -17,6 +17,7 @@ import (
 	"github.com/IOITI/wata/internal/control"
 	"github.com/IOITI/wata/internal/deploy"
 	"github.com/IOITI/wata/internal/disk/sampling"
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/release/shipped"
 	"github.com/IOITI/wata/internal/vault"
 )
@@ -131,6 +132,12 @@ func TestADeployKnowsTheServicesOfTheComposeFile(t *testing.T) {
 		}
 		if key := "../../keys/" + s.Role + ":/app/keys/own:ro"; strings.Contains(said, key) != slices.Contains(vault.Roles, s.Role) {
 			t.Errorf("%s: reads credentials: %t, is given its key: %t", s.Container, slices.Contains(vault.Roles, s.Role), strings.Contains(said, key))
+		}
+		// Where WATA has several servers, each but the one that restarts them waits for its own to lead.
+		for _, line := range []string{"      - " + lease.Variable + "=${" + lease.Variable + ":-}\n", "- " + lease.Folder + ":" + lease.Folder + ":ro\n"} {
+			if strings.Contains(said, line) != (s.Role != "service_control") {
+				t.Errorf("%s: %q is in the compose file: %t", s.Container, line, strings.Contains(said, line))
+			}
 		}
 		delete(services, s.Container)
 	}

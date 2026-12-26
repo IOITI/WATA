@@ -44,7 +44,7 @@ import {
   taskTone,
 } from './model'
 import { TaskForm } from './TaskForm'
-import { useAgentState } from './useConversation'
+import { AGENT_EVERY_MS, useAgentState } from './useConversation'
 
 const UNDO_MS = 8000
 
@@ -165,7 +165,7 @@ export function AgentActivityPage() {
           </>
         }
       />
-      <QueryState query={state}>
+      <QueryState query={state} every={AGENT_EVERY_MS}>
         {(data) => (
           <>
             {!data.enabled && (
@@ -211,6 +211,7 @@ export function AgentActivityPage() {
                 </Columns>
                 <QueryState query={list}>
                   <AdvancedDataTable<AgentConversationListed>
+                    live
                     title="Conversations"
                     searchPlaceholder="Search a conversation…"
                     emptyTitle="No conversation yet"

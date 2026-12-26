@@ -9,6 +9,7 @@ import (
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -122,6 +123,12 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	if err != nil {
 		return err
 	}
+	if lead, err := lease.Of(ctx); err != nil {
+		return err
+	} else if lead != nil {
+		m.looksFirst = now() + looksFirstFor
+	}
+	m.takeUp(ctx)
 
 	// The loops go on after a stop, for as long as a sale under way waits for Saxo's answer: only then are they ended. What is
 	// asked of the monitor from the stop on is left in the queue, for its next start.

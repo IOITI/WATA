@@ -19,8 +19,8 @@ import {
   Tabs,
 } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { useEffect, useMemo } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router'
 
 import { configKeyHref } from '@/features/config/catalog'
 import type { BlockedDay, DayEffect, MarketCalendar } from '@/lib/types'
@@ -63,20 +63,6 @@ const EFFECT_CELL: Record<DayEffect, string> = {
 }
 
 const WEEK_HEADS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-/** Scrolls to the day the address names (#d-…) once the days are drawn, and marks it a moment. */
-function useScrollToDay(ready: boolean): void {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!ready || !hash.startsWith('#d-')) return
-    const element = document.getElementById(decodeURIComponent(hash.slice(1)))
-    if (!element) return
-    element.scrollIntoView?.({ block: 'center' })
-    element.classList.add('ring-2', 'ring-warning/60')
-    const timer = window.setTimeout(() => element.classList.remove('ring-2', 'ring-warning/60'), 2500)
-    return () => window.clearTimeout(timer)
-  }, [hash, ready])
-}
 
 function Notices({ calendar }: { calendar: MarketCalendar }) {
   const newsHref = calendar.news.link ? configKeyHref(calendar.news.link) : '/config'
@@ -296,7 +282,8 @@ function DaysPanel({ calendar, days }: { calendar: MarketCalendar; days: Blocked
                 id={dayAnchor(day.day)}
                 aria-label={dayLabel(day.day)}
                 className={cn(
-                  'grid scroll-mt-24 gap-2 rounded-md px-1 py-3 transition-shadow sm:grid-cols-[11rem_1fr] sm:gap-4',
+                  // Where the address names it (#d-…), the shell brings it in sight and marks it.
+                  'grid scroll-mt-18 gap-2 rounded-md px-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4',
                   day.day < calendar.today && 'opacity-60',
                   day.day === calendar.today && 'bg-surface-raised/60',
                 )}
@@ -352,7 +339,6 @@ export function MarketCalendarPage() {
     if (!calendar || !view) return
     setSearchParams((params) => withView(params, { ...view, ...change }, calendar), { replace: true })
   }
-  useScrollToDay(Boolean(calendar))
 
   const yearHref = (chosen: number) => {
     const params = new URLSearchParams(searchParams)

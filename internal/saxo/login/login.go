@@ -70,7 +70,10 @@ type Options struct {
 	Rows        Rows
 	// Say tells the operator something, on Telegram.
 	Say func(ctx context.Context, text string) error
-	Log *logging.Log
+	// Sure says why Saxo may not be given now what it takes once, a token to renew the login with or the code of a new one,
+	// where WATA has several servers: another one may have it too. It is asked before each. nil lets every one go.
+	Sure func(ctx context.Context) error
+	Log  *logging.Log
 	// Variable reads a variable of the environment; os.Getenv when nil.
 	Variable func(name string) string
 }
@@ -124,7 +127,7 @@ func New(c *config.Config, o Options) (*Login, error) {
 		log: logging.Named(o.Log.Logger, "src.saxo_authen"), storeLog: logging.Named(o.Log.Logger, "src.saxo_authen.token_store"),
 		turn: make(chan struct{}, 1),
 	}
-	l.server = server{address: environment.Token, app: appOf(c, environment.Name, o), log: l.log}
+	l.server = server{address: environment.Token, app: appOf(c, environment.Name, o), sure: o.Sure, log: l.log}
 	return l, nil
 }
 
@@ -415,6 +418,9 @@ var errRefused = errors.New("refused")
 // exchange has the code handed over, if there is one, turned into tokens by Saxo, and keeps them. held are those before,
 // nil for none.
 func (l *Login) exchange(ctx context.Context, held *tokens) (string, error) {
+	if err := l.server.mayAsk(ctx); err != nil {
+		return "", err // the code is left where it is
+	}
 	code, err := l.claimCode(ctx)
 	if code == nil || err != nil {
 		return "", err

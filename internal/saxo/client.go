@@ -37,7 +37,22 @@ type Options struct {
 	// Allowed refuses a request before it leaves, by its method and its path, for a program that must never order: its error
 	// is given back as it is. nil lets every request go.
 	Allowed func(method, path string) error
+	// Leads says why an order may not leave now, where WATA has several servers: another one may be trading (lease.Lead). It is
+	// asked at the last moment, once all that an order waits for is over, each time it is sent. nil lets every order go.
+	Leads func() error
 }
+
+// NotSent is an order that never left, for the reason under it: Saxo knows nothing of it.
+type NotSent struct{ cause error }
+
+// Unsent is the error of an order that is not sent for a reason.
+func Unsent(cause error) *NotSent { return &NotSent{cause} }
+
+// Kind is KindNotSent.
+func (n *NotSent) Kind() string  { return KindNotSent }
+func (n *NotSent) Unwrap() error { return n.cause }
+func (n *NotSent) made() string  { return n.Error() }
+func (n *NotSent) Error() string { return "The order was not sent. " + n.cause.Error() }
 
 // Client asks Saxo's OpenAPI for a service. It may be used by several goroutines.
 //
@@ -47,6 +62,7 @@ type Client struct {
 	environment Environment
 	tokens      Tokens
 	allowed     func(method, path string) error
+	leads       func() error
 	wire        *wire
 	limiter     limiter
 	pacer       pacer
@@ -64,11 +80,12 @@ type Client struct {
 // NewClient makes one. It asks for a token at its first request.
 func NewClient(o Options) *Client {
 	c := &Client{
-		environment: o.Environment, tokens: o.Tokens, allowed: o.Allowed, wire: newWire(),
+		environment: o.Environment, tokens: o.Tokens, allowed: o.Allowed, leads: o.Leads, wire: newWire(),
 		checking: make(turn, 1),
 		sent:     logging.Named(o.Log, "src.saxo_openapi.async_client"), log: logging.Named(o.Log, "src.trade.async_services"),
 	}
 	c.limiter = limiter{turn: make(turn, 1), log: c.sent, left: requestsAMinute}
+	c.wire.drops = o.Leads != nil
 	return c
 }
 
@@ -183,11 +200,14 @@ func (c *Client) ask(ctx context.Context, r request) (any, error) {
 	if err == nil {
 		return answered, nil
 	}
-	refusal := (*Refusal)(nil)
+	refusal, unsent := (*Refusal)(nil), (*NotSent)(nil)
 	switch {
 	case errors.As(err, &refusal):
 		c.log.ErrorContext(ctx, refusal.logged(r.name))
 		return nil, err
+	case errors.As(err, &unsent):
+		c.log.ErrorContext(ctx, unsent.Error())
+		return nil, unsent
 	case ctx.Err() != nil && errors.Is(err, ctx.Err()):
 		return nil, err // whoever asked no longer waits
 	}
@@ -313,7 +333,11 @@ func (c *Client) send(ctx context.Context, over *wire, r request) (*answer, erro
 	if r.query.Len() > 0 {
 		address += "?" + queryText(r.query)
 	}
-	got, err := over.send(ctx, r.method, address, headers, body)
+	last := (func() error)(nil)
+	if c.leads != nil && isOrder(r.method, r.path) {
+		last = c.leads
+	}
+	got, err := over.send(ctx, r.method, address, headers, body, last)
 	if err != nil {
 		return nil, err
 	}

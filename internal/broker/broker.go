@@ -3,7 +3,7 @@
 //
 // Real money goes through here. An order leaves once: nothing is sent again but by whoever decided it, who is told what
 // happened to the last one. A position is sold once at a time (Sales). And what is written down of all that never holds back
-// a trade, nor makes one fail (Records).
+// a trade, nor makes one fail (Records), but for a purchase where WATA has several servers.
 package broker
 
 import (
@@ -124,7 +124,10 @@ func (b *Broker) Protect(ctx context.Context, s saxo.Stop, why Why) (id string, 
 func (b *Broker) place(ctx context.Context, body, order *pyjson.Object, why Why, idIn func(*pyjson.Object) string) (string, error) {
 	asked := b.records.about(place, body, order, why)
 	if why.Purpose == ToOpen {
-		asked.leaves()
+		if err := asked.leaves(ctx); err != nil {
+			b.log.Error(err.Error())
+			return "", err
+		}
 	}
 	answer, err := b.saxo.Place(ctx, asked.row.ID, body)
 	if err != nil {

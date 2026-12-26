@@ -163,7 +163,8 @@ describe('a Capital.com asset followed live', () => {
     const candles = seriesOf(theChart(), 'Candlestick')!
     expect(candles.updates.at(-1)).toEqual({ time: shown(T0 + 30), open: 25003, high: 25004, low: 25002, close: 25003.5 })
     expect(barsRead).toBe(1)
-    expect(await screen.findByText('Live · 42 ms')).toBeInTheDocument()
+    expect(await screen.findByText('· 42 ms')).toBeInTheDocument()
+    expect(screen.getByText('Live')).toBeInTheDocument()
   })
 
   it('never draws again what the bars read already hold', async () => {
@@ -235,7 +236,22 @@ describe('a Capital.com asset followed live', () => {
 
     stream.send('snapshot', { server_ms: NOW.getTime(), live: false, detail: 'Live prices unavailable (ConnectionError)', quote: null, state: null })
 
-    expect(await screen.findByText('Not live: Live prices unavailable (ConnectionError)')).toBeInTheDocument()
+    expect(await screen.findByText('· Live prices unavailable (ConnectionError)')).toBeInTheDocument()
+    expect(screen.getByText('Cut off')).toBeInTheDocument()
+  })
+
+  it('says the prices cut off once its stream closes, and nothing of the kind while it opens', async () => {
+    serve()
+    renderPage()
+    const stream = await opened()
+    expect(screen.queryByText('Cut off')).not.toBeInTheDocument()
+
+    stream.send('snapshot', { server_ms: NOW.getTime(), live: true, detail: null, quote: null, state: { type: 'state', ref: 'capital/US100', market: 'closed' } })
+    expect(await screen.findByText('· market closed')).toBeInTheDocument()
+
+    stream.send('error', null)
+    expect(await screen.findByText('Cut off')).toBeInTheDocument()
+    expect(screen.queryByText('· market closed')).not.toBeInTheDocument()
   })
 })
 

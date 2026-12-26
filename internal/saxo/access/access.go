@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/rabbit"
 	"github.com/IOITI/wata/internal/saxo"
@@ -20,10 +21,16 @@ import (
 type Options struct {
 	Reader      *vault.Reader      // of its credentials
 	Credentials *vault.Credentials // those it read, which hold the app it logs in as
-	Rows        login.Rows         // where the login's tokens are
+	Rows        Rows               // where the login's tokens are
 	Log         *logging.Log
 	// Allowed refuses a request before it leaves, for a program that must never order (saxo.Options).
 	Allowed func(method, path string) error
+}
+
+// Rows are the login's in the database (postgres.DB).
+type Rows interface {
+	login.Rows
+	StandbyHears(ctx context.Context) error
 }
 
 // Access is Saxo, logged in to.
@@ -36,6 +43,9 @@ type Access struct {
 
 // Open logs in, and reads the account. Its two keys are out of every line of the log from then on. A login that has lapsed is
 // waited for as Token of a login.Login waits for it.
+//
+// Where WATA has several servers, it opens on the one that leads alone, for a service as for a command, and each order, and
+// each renewal of the login, is held back once this one leads no more (package lease).
 func Open(ctx context.Context, o Options) (*Access, error) {
 	environment, err := saxo.EnvironmentOf(o.Reader.Config)
 	if err != nil {
@@ -45,9 +55,23 @@ func Open(ctx context.Context, o Options) (*Access, error) {
 }
 
 func open(ctx context.Context, environment saxo.Environment, o Options) (*Access, error) {
+	lead, err := lease.Of(ctx)
+	if err != nil {
+		return nil, err
+	}
+	leads, sure := (func() error)(nil), (func(ctx context.Context) error)(nil)
+	if lead != nil {
+		leads = lead.Err
+		sure = func(ctx context.Context) error {
+			if err := lead.Err(); err != nil {
+				return err
+			}
+			return o.Rows.StandbyHears(ctx)
+		}
+	}
 	queue := rabbit.FromConfig(o.Reader.Config, o.Log.Logger)
 	in, err := login.New(o.Reader.Config, login.Options{
-		Role: o.Reader.Role, Credentials: o.Credentials, Keys: o.Reader.Keys, Rows: o.Rows, Log: o.Log,
+		Role: o.Reader.Role, Credentials: o.Credentials, Keys: o.Reader.Keys, Rows: o.Rows, Sure: sure, Log: o.Log,
 		Say: func(ctx context.Context, text string) error {
 			publisher := queue.Publisher(rabbit.Telegram)
 			defer publisher.Close()
@@ -57,7 +81,9 @@ func open(ctx context.Context, environment saxo.Environment, o Options) (*Access
 	if err != nil {
 		return nil, err
 	}
-	a := &Access{Client: saxo.NewClient(saxo.Options{Environment: environment, Tokens: in, Log: o.Log.Logger, Allowed: o.Allowed}), Login: in}
+	a := &Access{Login: in, Client: saxo.NewClient(saxo.Options{
+		Environment: environment, Tokens: in, Log: o.Log.Logger, Allowed: o.Allowed, Leads: leads,
+	})}
 	if a.Account, err = a.account(ctx, o.Log.Secrets); err != nil {
 		a.Close()
 		return nil, err

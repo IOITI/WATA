@@ -1,4 +1,5 @@
-import { Button, cn, ExportButton, Hint, Panel, QueryState, Skeleton, Switch } from 'ioiti-ui'
+import { Button, cn, ExportButton, Freshness, Hint, Panel, QueryState, Skeleton, Switch } from 'ioiti-ui'
+import type { QueryLike } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { Maximize2 } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -38,44 +39,32 @@ const SIDES: { id: Side; label: string }[] = [
   { id: 'ask', label: 'Ask' },
 ]
 
+/** Beside the dot, what it cannot tell: why the feed is cut, that no quote is due, how late the last one was. */
+function streamSaid({ live, detail, market, delayMs }: LiveStatus): string | null {
+  if (!live) return detail
+  if (market === 'closed') return 'market closed'
+  return delayMs === null ? null : `${Math.round(delayMs)} ms`
+}
+
 /**
  * Whether the chart follows the stream, and how late it is: Capital.com's
- * time of the last quote to now. Words beside the dot, never the dot alone.
+ * time of the last quote to now. Its dot beats as quotes come (Freshness),
+ * and says since when they are cut off: the stream to this page closed, or
+ * the server without the feed's prices, which it says itself.
  */
 export function LiveBadge({ status }: { status: LiveStatus }) {
-  let tone: 'live' | 'quiet' | 'off'
-  let text: string
-  if (!status.connected) {
-    tone = 'off'
-    text = 'Reconnecting…'
-  } else if (!status.live) {
-    tone = 'off'
-    text = status.detail ? `Not live: ${status.detail}` : 'Not live'
-  } else if (status.market === 'closed') {
-    tone = 'quiet'
-    text = 'Live · market closed'
-  } else {
-    tone = 'live'
-    text = status.delayMs === null ? 'Live' : `Live · ${Math.round(status.delayMs)} ms`
-  }
+  const said = status.connected ? streamSaid(status) : null
   return (
     <Hint content="Capital.com's time of the last quote to now, as the server's clock counts" wrap>
-    <span
-      role="status"
-      aria-live="off"
-      className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs tabular-nums"
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'size-1.5 rounded-full',
-          tone === 'live' && 'animate-pulse bg-[var(--positive)]',
-          tone === 'quiet' && 'bg-[var(--text-secondary)]',
-          tone === 'off' && 'bg-[var(--warning)]',
-        )}
-      />
-      {text}
-    </span>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs tabular-nums">
+        <Freshness
+          label="Live prices"
+          connected={status.connected}
+          at={status.at}
+          state={status.connected && !status.live ? 'cut' : undefined}
+        />
+        {said && <span>· {said}</span>}
+      </span>
     </Hint>
   )
 }
@@ -338,15 +327,18 @@ export function AssetChart({
     </div>
   )
 
+  // What is drawn, as a query is read: an earlier chart while another view's bars come, or where its range is refused.
+  const drawn: QueryLike<ChartModel> = {
+    isPending: chartQuery.isPending,
+    error: refusal ? null : chartQuery.error,
+    data: chart,
+    isPlaceholderData: chartQuery.isPlaceholderData || stale,
+    refetch: chartQuery.refetch,
+  }
   const drawing = (
-    <QueryState
-      isPending={chartQuery.isPending}
-      error={refusal ? null : chartQuery.error}
-      hasData={!!chart}
-      skeleton={<Skeleton className={cn('w-full rounded-xl', full ? 'h-[26rem]' : 'h-[18rem]')} />}
-    >
+    <QueryState query={drawn} skeleton={<Skeleton className={cn('w-full rounded-xl', full ? 'h-[26rem]' : 'h-[18rem]')} />}>
       {chart?.hasCandles ? (
-        <div className={cn('flex flex-col gap-3 transition-opacity', (chartQuery.isPlaceholderData || stale) && 'opacity-60')}>
+        <div className="flex flex-col gap-3 transition-opacity">
           {/* Under the chart on a phone: the chart is what was come for. */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:order-last">
             <Legend

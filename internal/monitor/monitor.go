@@ -88,9 +88,13 @@ type monitor struct {
 
 	watched map[string]*watched
 	intents intents
-	lost    map[string]float64 // the positions at Saxo without a row, and since when
-	foreign map[string]bool    // those among them that WATA did not buy, as it was said
-	matched map[string]bool    // the purchases without an answer whose position was found
+	toSell  table // where they are kept
+	// Until then, in seconds since 1970, a sale is looked for at Saxo before each of the monitor's own: 0 where WATA has one
+	// server.
+	looksFirst float64
+	lost       map[string]float64 // the positions at Saxo without a row, and since when
+	foreign    map[string]bool    // those among them that WATA did not buy, as it was said
+	matched    map[string]bool    // the purchases without an answer whose position was found
 	// saidSold are the positions sold elsewhere whose loss was noted, and whether their end was said, while their row is not
 	// written: neither is made again.
 	saidSold map[string]bool
@@ -115,6 +119,8 @@ type rows interface {
 	Purchases(ctx context.Context, orderIDs []string) (map[string]postgres.Purchase, error)
 	UnansweredPurchases(ctx context.Context, since time.Time) ([]postgres.Unanswered, error)
 	ReplaceLiveValues(ctx context.Context, values []postgres.LiveValue) error
+	ToSell(ctx context.Context) ([]postgres.ToSell, error)
+	ReplaceToSell(ctx context.Context, wanted []postgres.ToSell) error
 }
 
 // watched is what is kept of a position for as long as WATA manages it.

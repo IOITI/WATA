@@ -2,6 +2,7 @@ package trader
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/IOITI/wata/internal/broker/brokertest"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/saxo"
 )
 
 // What the Python does wrong and the Go does not (docs/go-port/README.md): each of these fails on the Python's way.
@@ -169,6 +171,27 @@ func TestAPositionTheMonitorIsSellingIsLeftToIt(t *testing.T) {
 		trader.finish()
 		if journal := strings.Join(f.Told("journal"), ""); !strings.Contains(journal, "Being sold by the position monitor already: 5002") || len(f.Told("handed"))+len(f.Told("said")) != 0 {
 			t.Errorf("journaled %s, handed over %v, and said %v", journal, f.Told("handed"), f.Told("said"))
+		}
+	})
+}
+
+// An entry whose purchase was not sent, since the server that would take over could not be told of it first, is one that
+// bought nothing: it is written down and said, and the trader goes on with the next signal.
+func TestAPurchaseThatWasNotSentIsAnEntryThatFailed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		time.Sleep(time.Until(time.Date(2026, 11, 18, 10, 10, 0, 0, time.UTC)))
+		trader, f := dealing(t, "long", nil, map[string]any{})
+		e := entryOf(signalled("long"), slog.New(slog.DiscardHandler))
+		if err := trader.notTraded(t.Context(), e, saxo.Unsent(errors.New("It did not confirm it in time."))); err != nil {
+			t.Errorf("the trader does not know what to do with it: %v", err)
+		}
+		trader.finish()
+		const why = "OrderNotSentException: The order was not sent. It did not confirm it in time."
+		if journal := strings.Join(f.Told("journal"), ""); !strings.Contains(journal, `"outcome": "failed"`) || !strings.Contains(journal, why) {
+			t.Errorf("journaled %s", journal)
+		}
+		if said := strings.Join(f.Told("said"), ""); !strings.Contains(said, "The order was not sent.") {
+			t.Errorf("said %s", said)
 		}
 	})
 }

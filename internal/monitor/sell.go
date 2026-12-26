@@ -115,6 +115,7 @@ func (m *monitor) requestClose(ctx context.Context, id, reason string) (closing,
 	}
 	now := now()
 	decided := m.intents.want(intent{id: id, direction: managed[which].Direction, reason: reason}, now)
+	m.keepToSell(ctx)
 	if m.sales.UnderWay(id) || now < decided.nextAt {
 		return closing{pending: true}, nil // a sale of it is on its way, or waits for its next try
 	}
@@ -131,6 +132,7 @@ func (m *monitor) requestClose(ctx context.Context, id, reason string) (closing,
 // sellDue tries the sales that are due, the oldest decided first and a few at a time, and gives what each came to and how
 // many failed.
 func (m *monitor) sellDue(ctx context.Context, at positions, now float64) (tried []outcome, failed int) {
+	m.keepToSell(ctx)
 	due := m.intents.due(now, at.lists)
 	due = slices.DeleteFunc(due, func(one *intent) bool { return m.sales.UnderWay(one.id) })
 	if len(due) == 0 {
@@ -157,8 +159,9 @@ func (m *monitor) sellDue(ctx context.Context, at positions, now float64) (tried
 }
 
 // attempt is a try to sell a position. The first, for a threshold just crossed, asks nothing of Saxo before it sells; any
-// other looks for a sale at work there already, with which a new one would only compete. It gives nothing when the
-// position is being sold by another, or the service is stopping.
+// other looks for a sale at work there already, with which a new one would only compete, and so does each for a while once
+// this server took the lead from another. It gives nothing when the position is being sold by another, or the service is
+// stopping.
 //
 // The position is claimed before anything is waited for, and given back when the sale fails. Once Saxo has the order,
 // that is noted with the claim still held: whoever comes next finds the position being sold, or its intent waiting for the
@@ -180,7 +183,7 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	var working []string
 	var trace *broker.Trace
 	err := fault.Try(func() (err error) {
-		if one.attempts > 0 || one.taken || !one.urgent {
+		if one.attempts > 0 || one.taken || !one.urgent || now < m.looksFirst {
 			onItsWay() // these looks do not wait for one another
 			if working = m.atWork(ctx, p); ctx.Err() != nil || len(working) > 0 {
 				return ctx.Err()

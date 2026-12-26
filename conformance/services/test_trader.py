@@ -17,6 +17,7 @@ import pytest
 
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
+from conformance.fakes.leads import Leads
 from conformance.fakes.saxo import ACCOUNT, CLIENT, KEY, SECRET, Saxo, Turbo, refused
 from conformance.fakes.scripted import Answer, Scripted
 from conformance.harness import until
@@ -79,9 +80,9 @@ class Trading:
             "uic": turbo.uic, "asset_type": turbo.kind, "description": turbo.shown["Description"], "symbol": turbo.shown["Symbol"], "currency": "EUR", "decimals": 2,
             "quote": turbo.quote, "latest_ask": turbo.ask, "latest_bid": turbo.bid, "commissions": {"CostBuy": 0.0, "CostSell": 0.0}}})
 
-    def start(self, runtime, changes: dict | None = None, **how):
+    def start(self, runtime, changes: dict | None = None, environment: dict | None = None, **how):
         clock = Clock(self.folder, NOW)
-        self.service = self.place.start(ROLE, runtime=runtime, environment={**clock.environment, **self.saxo.environment}, changes={
+        self.service = self.place.start(ROLE, runtime=runtime, environment={**clock.environment, **self.saxo.environment, **(environment or {})}, changes={
             "logging.persistant.log_path": self.folder, "trade.config.signal_polling.service_url": self.web.address,
             "trade.config.signal_polling.long_poll_wait_ms": 300, "trade.config.watchlist_manager.service_url": self.watchlist.address,
             "trade.config.general.retry_config": {"max_retries": 2, "retry_sleep_seconds": 0.2}, **(changes or {})}, **how)
@@ -93,8 +94,8 @@ class Trading:
             self.service.process.kill()
             self.service.process.wait()
 
-    def ready(self, runtime, changes: dict | None = None):
-        self.start(runtime, changes).says("Trader startup complete")
+    def ready(self, runtime, changes: dict | None = None, environment: dict | None = None):
+        self.start(runtime, changes, environment).says("Trader startup complete")
         return self
 
     def row(self, statement: str, *arguments) -> dict | None:
@@ -332,3 +333,62 @@ def test_a_database_that_is_lost(trading, led):
     number = re.fullmatch(f"__main__: Error processing action long: {refused_by}", error)[1]
     assert trading.service.lines("WARNING")[-1] == (
         f"src.trade.signal_journal: Could not journal the outcome of signal {lost}: ConnectionRefusedError({number}, 'Connection refused')")
+
+
+@pytest.fixture
+def leads(led, tmp_path):
+    """The trader's server is one of several, and leads."""
+    if led.name == "python":
+        pytest.skip("since v1.3.0, in the Go alone")
+    leads = Leads(tmp_path)
+    leads.here()
+    return leads
+
+
+def seen(saxo, name: str, then) -> None:
+    """``then()`` is done as Saxo gets each request of this name, before it answers."""
+    usual = saxo._usual
+
+    def answer(request):
+        if f"{request.method} {request.path}".startswith(name):
+            then()
+        return usual(request)
+
+    saxo._usual = answer
+
+
+def test_a_purchase_is_written_down_before_it_leaves_where_another_server_may_take_over(trading, led, leads):
+    there = []
+    seen(trading.saxo, ORDER, lambda: there.append(trading.place.sql("SELECT request_id, purpose, outcome, instrument_uic, amount FROM order_request")))
+    trading.ready(led, environment=leads.environment)
+    assert trading.decided(trading.web.gives("long"))["outcome"] == "executed"
+    [order] = trading.saxo.of(ORDER)
+    assert there == [[{"request_id": order.headers["x-request-id"], "purpose": "open", "outcome": "no_answer", "instrument_uic": 211, "amount": 98}]]
+    assert trading.place.sql("SELECT outcome FROM order_request") == [{"outcome": "accepted"}]
+    assert trading.service.stop()[0] == 0
+
+
+def test_a_purchase_that_cannot_be_written_down_first_does_not_leave(trading, led, leads):
+    """On one server it does, and its row follows when it can: another one that takes over would not know of the position."""
+    with trading.place.a_way_to_the_database() as (way, address):
+        seen(trading.saxo, BALANCE, lambda: len(trading.web.stored) == 1 and way.close())
+        trading.ready(led, {"postgresql.dsn": address}, environment=leads.environment)
+        trading.web.gives("long")
+        trading.service.says("The order was not sent. The server that would take over could not be told of it first (")
+        until(lambda: any("The order was not sent." in one for one in said(trading)))
+        assert not trading.saxo.of(ORDER) and trading.service.process.poll() is None
+        way.open()
+        assert trading.decided(trading.web.gives("long"))["outcome"] == "executed"
+
+
+def test_no_order_leaves_once_another_server_may_trade(trading, led, leads):
+    # The lead is lost while the trader waits for what its order is sized on: it is told of it, and has two seconds to end in.
+    seen(trading.saxo, BALANCE, lambda: trading.web.stored and leads.elsewhere())
+    trading.ready(led, environment=leads.environment)
+    decided = trading.decided(trading.web.gives("long"))
+    assert trading.service.process.wait(5) == 1
+    assert (decided["outcome"], decided["reason"]) == ("failed", "OrderNotSentException: The order was not sent. srv2 leads, not this server (srv1).")
+    assert not trading.saxo.of(ORDER) and not trading.saxo.positions
+    [row] = trading.place.sql("SELECT outcome, error_code, error_message FROM order_request")
+    assert row == {"outcome": "error", "error_code": "NotSent", "error_message": "The order was not sent. srv2 leads, not this server (srv1)."}
+    assert trading.service.output().rstrip().endswith("wata-trader-async ended: srv2 leads, not this server (srv1).")

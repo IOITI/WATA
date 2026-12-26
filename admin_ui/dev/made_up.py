@@ -299,6 +299,9 @@ async def recorded(tables: Tables, now: datetime) -> None:
             counted += [(instrument, start + timedelta(hours=8 + quarter), round(volume * quarter / 14)) for quarter in range(1, 15)
                         if start + timedelta(hours=8 + quarter) < now]
     await tables.copy("price_volume", ["instrument_id", "ts", "day_volume"], counted)
+    # The recorder says that it runs at a weekend too, whose days are none of those recorded.
+    await tables.put("price_recorder_coverage", "ts", [{**row, "instruments": 7, "bars": 7 if row["feed_ok"] else 0}
+                                                       for row in fake_prices.coverage(now - timedelta(minutes=1), now, now)])
     first = now - timedelta(days=fake_capital.HISTORY_DAYS)
     await index_kept(tables, fake_capital.ten_second_bars(first, now, now))
     await tables.ask("""INSERT INTO capital_coverage (ts, feed_ok, instruments, bars)

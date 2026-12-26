@@ -25,6 +25,9 @@ const OUTCOMES: Record<TaSignal['outcome'], { label: string; tone: BadgeTone }> 
 
 const TRADER = TRADER_OUTCOMES
 
+/** How often the journal is read again: what QueryState counts the answers by. */
+const EVERY_MS = 15_000
+
 export function SignalJournal({ rules, timeZone, fixed = false }: {
   rules: TaRule[]
   timeZone: string
@@ -37,7 +40,7 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
   const signalsQuery = useQuery({
     queryKey: ['ta-signals', params],
     queryFn: () => api.taSignals({ from: params.from ?? undefined, to: params.to ?? undefined, rule: params.rule }),
-    refetchInterval: 15_000,
+    refetchInterval: EVERY_MS,
   })
 
   const columns = useMemo<ColumnDef<TaSignal>[]>(
@@ -157,9 +160,10 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
           </div>
         )}
       </FilterBar>
-      <QueryState query={signalsQuery}>
+      <QueryState query={signalsQuery} every={EVERY_MS}>
         {(signals) => (
           <AdvancedDataTable<TaSignal>
+            live
             searchPlaceholder="Search…"
             emptyTitle="No signal in this period"
             emptyDescription="The engine journals one each time an alert of a rule becomes a signal."

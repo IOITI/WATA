@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/finder"
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/program"
@@ -45,6 +46,8 @@ type outside struct {
 	hand func(ctx context.Context, positionID, reason string) bool
 	// between keeps the position monitor from selling what the trader sells, nil for a test's.
 	between broker.Claims
+	// confirm writes a purchase where the server that would take over has it too, nil where WATA has one server.
+	confirm func(ctx context.Context, r postgres.OrderRequest) error
 }
 
 // exchange is what is asked of Saxo (saxo.Client).
@@ -129,10 +132,16 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 	defer claims.Close()
 	list := newWatchlist(c)
 	defer list.client.Close()
-	t, err := newTrader(c, settings, outside{
+	all := outside{
 		saxo: exchange, account: exchange.Account, login: exchange.Login, turbos: finder.New(c, exchange, exchange.Account, log.Logger),
 		watchlist: list, rows: db, say: say, hand: toMonitor(queue.Publish, log.Logger), between: claims,
-	}, log.Logger)
+	}
+	if lead, err := lease.Of(ctx); err != nil {
+		return err
+	} else if lead != nil {
+		all.confirm = db.ConfirmRequest
+	}
+	t, err := newTrader(c, settings, all, log.Logger)
 	if err != nil {
 		return err
 	}
@@ -168,6 +177,7 @@ func run(ctx context.Context, c *config.Config, version string, say func(ctx con
 
 func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger) (*trader, error) {
 	records := broker.NewRecords(o.rows, role, log)
+	records.Confirm = o.confirm
 	orders, err := broker.New(c, o.account, o.saxo, records, log)
 	if err != nil {
 		return nil, err

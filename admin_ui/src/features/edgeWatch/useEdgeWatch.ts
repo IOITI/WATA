@@ -5,11 +5,12 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api, isNotFound } from '@/lib/api'
 
-const EVERY = 60_000
+/** How often a judgement is read again, in milliseconds. */
+export const EDGE_WATCH_EVERY_MS = 60_000
 
 /** Every owner's verdict, without its cone. */
 export function useEdgeWatch(enabled: boolean) {
-  return useQuery({ queryKey: ['edge-watch'], queryFn: api.edgeWatch, enabled, refetchInterval: EVERY, staleTime: 15_000 })
+  return useQuery({ queryKey: ['edge-watch'], queryFn: api.edgeWatch, enabled, refetchInterval: EDGE_WATCH_EVERY_MS, staleTime: 15_000 })
 }
 
 /** One owner whole (``live`` or a rule's id); null while it has no reference run. */
@@ -25,7 +26,7 @@ export function useEdgeWatchOwner(owner: string, enabled: boolean) {
       }
     },
     enabled,
-    refetchInterval: EVERY,
+    refetchInterval: EDGE_WATCH_EVERY_MS,
     staleTime: 15_000,
   })
 }
