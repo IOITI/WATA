@@ -15,6 +15,13 @@ func dial(ctx context.Context, address string) (net.Conn, error) {
 	return new(net.Dialer).DialContext(ctx, "tcp", address)
 }
 
+// everywhere is a port open on each of a server's addresses, as the real one: what it is bound to is no way to reach it.
+type everywhere struct{ net.Listener }
+
+func (e everywhere) Addr() net.Addr {
+	return &net.TCPAddr{IP: net.IPv6unspecified, Port: e.Listener.Addr().(*net.TCPAddr).Port}
+}
+
 // assembly is some servers that vote, in one process.
 type assembly struct {
 	t      *testing.T
@@ -38,7 +45,7 @@ func (a *assembly) sit(name string, voters ...Voter) *Quorum {
 		voters[0].Address = a.at[name]
 	}
 	q, err := Sit(Seat{
-		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Votes: listens, Dial: dial, Log: a.t.Output(),
+		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Votes: everywhere{listens}, Dial: dial, Log: a.t.Output(),
 		Pass: func(ctx context.Context, address string, request []byte) ([]byte, error) {
 			if other := a.seats[address]; other != nil {
 				return other.Answer(ctx, request), nil
