@@ -10,6 +10,7 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **An order leaves only from the server that leads.** That is asked at the very last moment, after all that an order waits for. One that is held back is said not to have been sent: in the journal, in the requests to Saxo, on Telegram.
 - **A purchase leaves once the other server knows of it**, and Saxo's login is renewed the same way: a server frozen by its host for a minute, and woken up while another one trades, can then neither buy what nobody would watch nor use up the login. A sale waits for nothing.
 - **What is to be sold is written down** (table `position_to_sell`), on one server too: a position monitor that starts after another goes on with the sales that it had not ended, after a crash as after a stop, however long. Until now, one that somebody asked for was forgotten in a crash. After a takeover it looks for a sale at work at Saxo before each of its own, for a minute.
+- **Fixed: services that started in the same second could fail on a new table**, each making it at once, and be started again by Docker. They now take turns.
 - **The price recorder and the Capital.com feed wait for no other server**: their bars are copied, a moment later.
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.
