@@ -65,6 +65,8 @@ export const MENU: MenuEntry<MenuSection>[] = [
   { id: 'agent-routines', path: '/agent/routines', label: 'Routines', section: 'AI agent', parent: 'agent' },
   { id: 'agent-queue', path: '/agent/queue', label: 'Research queue', section: 'AI agent', parent: 'agent' },
   { id: 'system', path: '/system', label: 'System', section: 'Operations' },
+  // The servers WATA runs on, once there are several: who leads, and whether another would take over.
+  { id: 'cluster', path: '/system/cluster', label: 'Cluster', section: 'Operations', parent: 'system' },
   // The server's disk, as watadisk samples it every hour on the host, and where it goes.
   { id: 'disk', path: '/system/disk', label: 'Disk', section: 'Operations', parent: 'system' },
   { id: 'logs', path: '/logs', label: 'Logs', section: 'Operations', parent: 'system' },

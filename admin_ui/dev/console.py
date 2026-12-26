@@ -26,6 +26,8 @@ FAKE_MCP=1            Claude's MCP endpoint, on http://127.0.0.1:8082/mcp; its t
 FAKE_AI=1             the AI agent, its answers made up (fake_ai.py)
 FAKE_LUXALGO=1        LuxAlgo's tools over a Library made up (fake_luxalgo.py); =real reads LuxAlgo's own, signed out
 FAKE_EVENING=1        the market has closed: the days on paper, their reports, the nightly runs and the agent's debrief come
+FAKE_CLUSTER=ready    one of several servers (conformance/fakes/cluster.py): ready, behind, no-vote, no-leader, coming, three; alone
+                      is one server that a cluster may be set up on
 FAKE_PORT=8082        the console's port
 FAKE_KEPT=<folder>    where the backtests and the history downloaded stay, in the place of the checkout's var/lib
 """
@@ -47,7 +49,9 @@ import fake_api
 import fake_disk
 import fake_ta
 import made_up
+from conformance.fakes import cluster
 from conformance.fakes.control import Control
+from conformance.fakes.leads import Leads
 from conformance.fakes.scripted import Answer, Asked, Scripted
 from conformance.fakes.telegram import Telegram
 from conformance.harness import ROOT, Place, Runtime, go_program
@@ -306,6 +310,20 @@ async def run(place: Place, scripts, around: Around, start) -> None:
         await tables.close()
 
 
+@contextlib.contextmanager
+def several_servers(folder: str):
+    """The agent of a server that is one of several: the environment that leads to it."""
+    story = os.environ.get("FAKE_CLUSTER")
+    if not story:
+        yield {}
+        return
+    waits = story == "no-leader"
+    with cluster.Agent(story, server="srv2" if waits else "srv1")() as environment:
+        if waits:
+            environment = {**environment, **Leads(os.path.join(folder, "lease")).environment}
+        yield environment
+
+
 def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     now, around = datetime.now(timezone.utc), Around()
@@ -322,9 +340,10 @@ def main() -> None:
             place.seal("internal.token", {"token": TOKEN})
             place.seal("saxo.live.app", SAXO_APP)
             with (Scripted(around.web_server) as web_server, Scripted(around.watchlist) as watchlist, Scripted(saxo) as saxos_page,
-                  Telegram("1:none", 1) as telegram, Control(folder, containers()) as control, claude(place, scripts) as to_claude, luxalgo() as to_luxalgo):
+                  Telegram("1:none", 1) as telegram, Control(folder, containers()) as control, claude(place, scripts) as to_claude, luxalgo() as to_luxalgo,
+                  several_servers(folder) as to_agent):
                 environment = {
-                    **telegram.environment, **control.environment, **to_claude, **to_luxalgo, "WATA_TEST_SAXO": saxos_page.address,
+                    **telegram.environment, **control.environment, **to_claude, **to_luxalgo, **to_agent, "WATA_TEST_SAXO": saxos_page.address,
                     "WATA_TEST_RELEASES": lib, "WATA_DISK_PATH": os.path.join(lib, "disk"),
                     **({"WATA_KEYS_DIR": os.path.join(folder, "no-keys")} if on("FAKE_NO_KEYS") else {}),
                 }

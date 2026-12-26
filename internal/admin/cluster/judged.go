@@ -62,6 +62,14 @@ func Judge(s cluster.State, now time.Time) Judged {
 	switch {
 	case s.Leader == "":
 		j.Title, j.Trouble, j.Grave = "No server is known to lead.", "No server is known to lead", true
+	case leaderSilent(s, now):
+		j.Title, j.Trouble, j.Grave = s.Leader+" does not answer.", s.Leader+", which led, does not answer", true
+		if able >= 0 {
+			j.Then = fmt.Sprintf("%s takes the lead by itself, about 20 s after it last heard of %s.", j.Servers[able].Name, s.Leader)
+		} else {
+			j.Then = "No server takes over by itself. Nothing trades, unless " + s.Leader + " still runs out of reach."
+			j.Trouble += ". No server takes over" + whyNot(s, j.Servers)
+		}
 	case len(others) == 0:
 		j.Title = s.Leader + " leads, alone."
 		j.Then = fmt.Sprintf("If %s stopped now, nothing would trade: no other server holds a copy.", s.Leader)
@@ -72,7 +80,7 @@ func Judge(s cluster.State, now time.Time) Judged {
 	default:
 		j.Title = fmt.Sprintf("%s leads. No server would take over by itself.", s.Leader)
 		j.Then = fmt.Sprintf("If %s stopped now, nothing would trade until you had another server lead.", s.Leader)
-		j.Trouble = "No server would take over: " + whyNot(s, j.Servers)
+		j.Trouble = "No server would take over" + whyNot(s, j.Servers)
 	}
 	silent := s.Vote.Error != "" && now.Sub(s.Vote.At) > voteSilent && !s.VoteOnly
 	if silent && s.Leader != "" {
@@ -89,16 +97,26 @@ func Judge(s cluster.State, now time.Time) Judged {
 // trimmed is a sentence to go on after.
 func trimmed(sentence string) string { return strings.TrimRight(sentence, ". ") }
 
-// whyNot is the first check that fails, of the server that comes closest.
+// leaderSilent is for a server that waits: whether the leader stopped answering it.
+func leaderSilent(s cluster.State, now time.Time) bool {
+	r := s.Reached[s.Leader]
+	return s.Server != s.Leader && !r.At.IsZero() && now.Sub(r.At) > silentAfter
+}
+
+// whyNot goes on after what it explains: the first check that fails, of the server that comes closest.
 func whyNot(s cluster.State, servers []Server) string {
 	if s.Hold {
-		return "automatic takeover is switched off"
+		return ": automatic takeover is switched off"
 	}
 	best, fewest := "", 100
 	for _, one := range servers {
 		failed := slices.DeleteFunc(slices.Clone(one.Checks), func(c Check) bool { return c.State == pass })
 		if len(failed) > 0 && len(failed) < fewest {
-			best, fewest = one.Name+": "+trimmed(failed[0].Detail), len(failed)
+			why := trimmed(failed[0].Detail)
+			if strings.HasPrefix(why, "It") {
+				why = "i" + why[1:]
+			}
+			best, fewest = ". "+one.Name+": "+why, len(failed)
 		}
 	}
 	return best
@@ -117,6 +135,9 @@ func judge(s cluster.State, m cluster.Member, now time.Time) Server {
 	own, release, ahead := (*cluster.Own)(nil), s.Release, int64(0)
 	if m.Name == s.Server {
 		own = &cluster.Own{At: now, Online: s.Online, Saxo: s.Saxo, Vote: s.Vote, Files: s.Files, Doing: s.Database.Doing, Silent: s.Database.Silent, Machine: s.Machine}
+		if leaderSilent(s, now) {
+			own.Refusal = s.Refusal
+		}
 	} else {
 		r := s.Reached[m.Name]
 		switch {

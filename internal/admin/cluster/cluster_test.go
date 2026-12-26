@@ -65,20 +65,20 @@ func TestWhetherAnotherServerWouldTakeOver(t *testing.T) {
 			r := s.Reached["srv2"]
 			r.At = now.Add(-time.Minute)
 			s.Reached["srv2"], s.Ready = r, ""
-		}, failed: "reached database files release clocks vote internet disk takeover", trouble: "No server would take over: srv2: It has not answered since 19:59:00 UTC"},
-		"its copy is late":   {change: func(s *cluster.State) { s.Ready, s.Database.Behind = "", map[string]int64{"srv2": 12 << 20} }, failed: "database", trouble: "No server would take over: srv2: Its copy lacks 12 MB"},
+		}, failed: "reached database files release clocks vote internet disk takeover", trouble: "No server would take over. srv2: it has not answered since 19:59:00 UTC"},
+		"its copy is late":   {change: func(s *cluster.State) { s.Ready, s.Database.Behind = "", map[string]int64{"srv2": 12 << 20} }, failed: "database", trouble: "No server would take over. srv2: its copy lacks 12 MB"},
 		"held":               {change: func(s *cluster.State) { s.Hold = true }, failed: "takeover", trouble: "No server would take over: automatic takeover is switched off"},
 		"another release":    {change: func(s *cluster.State) { r := s.Reached["srv2"]; r.Release = "1.3.1"; s.Reached["srv2"] = r }, able: true, failed: "release"},
 		"a clock of its own": {change: func(s *cluster.State) { r := s.Reached["srv2"]; r.Ahead = -4200; s.Reached["srv2"] = r }, able: true, failed: "clocks"},
-		"no way to Saxo":     {change: own(func(o *cluster.Own) { o.Saxo = false }), failed: "internet", trouble: "No server would take over: srv2: It does not reach Saxo"},
+		"no way to Saxo":     {change: own(func(o *cluster.Own) { o.Saxo = false }), failed: "internet", trouble: "No server would take over. srv2: it does not reach Saxo"},
 		"a full disk":        {change: own(func(o *cluster.Own) { o.Machine = &cluster.Machine{DiskFree: 4} }), able: true, failed: "disk"},
 		"files of a while ago": {change: own(func(o *cluster.Own) {
 			o.Files = map[string]cluster.Files{"settings": {At: now.Add(-time.Hour), Error: "cut"}}
 		}), able: true, failed: "files"},
-		"it says why not":       {change: own(func(o *cluster.Own) { o.Refusal = "The lead was taken 3 times in a day: a person has to look." }), failed: "takeover", trouble: "No server would take over: srv2: The lead was taken 3 times in a day: a person has to look"},
+		"it says why not":       {change: own(func(o *cluster.Own) { o.Refusal = "The lead was taken 3 times in a day: a person has to look." }), failed: "takeover", trouble: "No server would take over. srv2: The lead was taken 3 times in a day: a person has to look"},
 		"the vote is lost":      {change: func(s *cluster.State) { s.Vote.At, s.Vote.Error = now.Add(-time.Minute), "The bucket does not answer." }, able: true, trouble: "The vote has not answered for a while: The bucket does not answer. Nobody can take over until it does"},
 		"and the other server":  {change: func(s *cluster.State) { s.Vote.At, s.Vote.Error, s.Ready = now.Add(-time.Minute), "Cut.", "" }, failed: "database", trouble: "The vote has not answered for a while: Cut. Nobody can take over until it does", grave: true},
-		"two servers that vote": {change: func(s *cluster.State) { s.Vote.By, s.Vote.Voters = cluster.ByServers, 1 }, failed: "takeover", trouble: "No server would take over: srv2: The servers vote, and are not three yet: another one can only be made to lead by hand"},
+		"two servers that vote": {change: func(s *cluster.State) { s.Vote.By, s.Vote.Voters = cluster.ByServers, 1 }, failed: "takeover", trouble: "No server would take over. srv2: The servers vote, and are not three yet: another one can only be made to lead by hand"},
 	} {
 		s := two()
 		if one.change != nil {
@@ -107,7 +107,11 @@ func TestWhetherAnotherServerWouldTakeOver(t *testing.T) {
 	s.Server, s.Leads, s.Online, s.Saxo = "srv2", false, true, true
 	s.Reached = map[string]cluster.Reached{"srv1": {At: now.Add(-time.Hour), Release: "1.3.0", Error: "no route"}}
 	s.Files, s.Machine = map[string]cluster.Files{"settings": {At: now}, "history": {At: now}}, &cluster.Machine{DiskFree: 60}
-	if j := Judge(s, now); !j.Servers[0].Able || j.Servers[0].Name != "srv2" {
+	if j := Judge(s, now); !j.Servers[0].Able || j.Title != "srv1 does not answer." || !strings.HasPrefix(j.Then, "srv2 takes the lead by itself") || !j.Grave {
+		t.Errorf("%+v", j)
+	}
+	s.Ready, s.Refusal = "", "This server's copy may lack confirmed rows."
+	if j := Judge(s, now); j.Servers[0].Able || !strings.HasPrefix(j.Then, "No server takes over by itself.") || !strings.HasPrefix(j.Trouble, "srv1, which led, does not answer. No server takes over. srv2: its copy") {
 		t.Errorf("%+v", j)
 	}
 	alone := two()

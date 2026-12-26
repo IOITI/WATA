@@ -13,6 +13,7 @@ import { BacktestsPage } from '@/features/backtests/BacktestsPage'
 import { NewBacktestPage } from '@/features/backtests/NewBacktestPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
+import { ClusterPage } from '@/features/cluster/ClusterPage'
 import { ConfigPage } from '@/features/config/ConfigPage'
 import { ConfigGroupPage, ConfigOverview, ConfigVersionsView } from '@/features/config/ConfigViews'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
@@ -416,6 +417,7 @@ const router = createBrowserRouter(
           <Route path="market-calendar" element={<MarketCalendarPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="system" element={<SystemPage />} />
+          <Route path="system/cluster" element={<ClusterPage />} />
           <Route path="system/disk" element={<DiskPage />} />
           <Route path="logs" element={<LogsPage />} />
           <Route path="config" element={<ConfigPage />}>
