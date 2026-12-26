@@ -617,7 +617,7 @@ tests/test_rehearsal.py,,done,internal/trader,103a59409dc1e5a4,
 tests/test_release_check.py,,done,internal/release/shipped cmd/watactl conformance/programs/test_image.py,9c3a98b05c220f4f,
 tests/test_release_guards.py,,done,internal/deploy,d1c90237c0d8f397,
 tests/test_release_host.py,,done,internal/release conformance/programs/test_watadeploy.py,e8cb09d93b2cc94c,
-tests/test_release_manifest.py,,done,internal/release/shipped cmd/watactl conformance/programs/test_image.py,caa235168f4944be,
+tests/test_release_manifest.py,,done,internal/release/shipped cmd/watactl conformance/programs/test_image.py,96b07663ad6cf1d4,
 tests/test_release_plan.py,,done,internal/deploy,97c1cc64a6cebeb9,
 tests/test_requirements.py,,skipped,,,Python's packaging
 tests/test_research_brief.py,,done,internal/admin/brief internal/admin,669318f9176e2591,

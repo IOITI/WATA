@@ -1,0 +1,107 @@
+// Package agent is what each server of a cluster runs beside WATA's containers: it votes, says to the programs whether they
+// may act (internal/lease), and answers the other servers and the operator. The rules it follows are internal/cluster's.
+package agent
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+
+	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/vote"
+)
+
+// VoteBy is where a cluster votes.
+type VoteBy string
+
+const (
+	ByBucket  VoteBy = "bucket"  // a file of a storage bucket
+	ByServers VoteBy = "servers" // the servers themselves, once they are three
+)
+
+// Settings are what a server knows of its cluster from one start to the next. They hold secrets: the file is root's alone.
+type Settings struct {
+	Cluster  string           `json:"cluster"`
+	Name     string           `json:"name"`
+	Address  string           `json:"address"` // where the others reach it
+	Listen   string           `json:"listen"`
+	VoteOnly bool             `json:"vote_only,omitempty"`
+	VoteBy   VoteBy           `json:"vote_by"`
+	Place    *vote.Place      `json:"place,omitempty"`
+	Secret   []byte           `json:"secret,omitempty"` // signs the document; a server that only votes has none
+	Members  []cluster.Member `json:"members"`          // as last known
+	Serial   int64            `json:"serial"`           // no document of before this one is believed
+	Begins   bool             `json:"begins,omitempty"` // the cluster is set up here: its first document is to be written
+}
+
+const settingsFile = "cluster.json"
+
+// Port is the one that the servers talk over, unless told otherwise.
+const Port = 7443
+
+// ErrNoCluster is a server that is alone.
+var ErrNoCluster = errors.New("This server is in no cluster.")
+
+// Load reads the settings of a folder.
+func Load(folder string) (s Settings, err error) {
+	text, err := os.ReadFile(filepath.Join(folder, settingsFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return s, ErrNoCluster
+	} else if err != nil {
+		return s, err
+	}
+	if err := json.Unmarshal(text, &s); err != nil {
+		return s, fmt.Errorf("The cluster's settings cannot be read: %w", err)
+	}
+	return s, s.check()
+}
+
+func (s Settings) check() error {
+	switch {
+	case s.Cluster == "" || s.Name == "" || s.Address == "" || s.Listen == "":
+		return errors.New("The cluster's settings lack its id, or this server's name or address.")
+	case s.VoteBy != ByBucket && s.VoteBy != ByServers:
+		return errors.New("A cluster votes by a bucket or by its servers.")
+	case !s.VoteOnly && len(s.Secret) < 32:
+		return errors.New("The cluster's settings lack its secret.")
+	case s.VoteOnly && s.VoteBy != ByServers:
+		return errors.New("A server that only votes is of use where the servers vote.")
+	case s.VoteBy == ByBucket && s.Place == nil:
+		return errors.New("The cluster's settings lack its bucket.")
+	}
+	return checkAddress(s.Address)
+}
+
+func checkAddress(address string) error {
+	host, port, err := net.SplitHostPort(address)
+	number, wrong := strconv.Atoi(port)
+	if err != nil || host == "" || wrong != nil || number < 1 || number > 65535 {
+		return fmt.Errorf("%q is no address of a server: its host and its port, as 203.0.113.7:%d.", address, Port)
+	}
+	return nil
+}
+
+// Save writes them, whole or not at all.
+func (s Settings) Save(folder string) error {
+	text, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		return err
+	}
+	at := filepath.Join(folder, settingsFile)
+	file, err := os.OpenFile(at+".part", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(append(text, '\n'))
+	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
+		return err
+	}
+	return os.Rename(at+".part", at)
+}

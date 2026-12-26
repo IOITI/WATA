@@ -219,6 +219,9 @@ func (r *Rules) Edit(now time.Duration, change func(*Document) error) error {
 	return nil
 }
 
+// Changing says whether a change that Edit took is not known to be written yet.
+func (r *Rules) Changing() bool { return len(r.edits) > 0 }
+
 func (r *Rules) edited(d Document, change func(*Document) error) (Document, error) {
 	changed := d.copied()
 	if err := change(&changed); err != nil {
