@@ -40,8 +40,11 @@ func waiting(t *testing.T, script string) *other {
 	o.Host = &Host{
 		Version: "1.4.0", Log: slog.New(slog.DiscardHandler), Alone: time.Second,
 		Database: func(_ context.Context, written string) (bool, error) { return o.holds.Load() && written == "0/17", nil },
-		Files:    func(context.Context, string) (time.Time, error) { return time.Now(), nil },
-		Hurry:    func(context.Context, string) {},
+		// Whoever copies the files is two days behind this program: only its own clock counts.
+		Files: func(context.Context, string) (time.Time, error) { return time.Now().Add(-48 * time.Hour), nil },
+		Hurry: func(context.Context, string) (time.Time, error) {
+			return time.Now().Add(-48*time.Hour - time.Millisecond), nil
+		},
 		Start: func(name string, arguments []string, output string) (Child, error) {
 			child, err := process.Start(append([]string{"/bin/sh", "-c", script, name}, arguments...), folder, output)
 			if err != nil {

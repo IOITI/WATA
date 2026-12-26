@@ -48,9 +48,10 @@ type Host struct {
 	Version string
 	// Database says whether this server's copy holds all that was written so far.
 	Database func(ctx context.Context, written string) (bool, error)
-	// Files says when the copy of a set of the leader's files that was whole last began, by this server's clock.
+	// Files says when the copy of a set of the leader's files that was whole last began, by the clock of whoever copies them.
 	Files func(ctx context.Context, set string) (time.Time, error)
-	Hurry func(ctx context.Context, set string) // has it copied at once
+	// Hurry has it copied at once, and gives the moment of the order by that same clock, which need not be this program's.
+	Hurry func(ctx context.Context, set string) (time.Time, error)
 	Start func(program string, arguments []string, output string) (Child, error)
 	Log   *slog.Logger
 	Alone time.Duration // instead of aloneAfter: a test's
@@ -243,11 +244,15 @@ func (h *Host) works(ctx context.Context, one *work, a asked) {
 
 // fresh waits until this server holds what the leader had when it asked.
 func (h *Host) fresh(ctx context.Context, a asked) error {
-	since := time.Now()
 	ctx, end := context.WithTimeout(ctx, freshWithin)
 	defer end()
+	since := map[string]time.Time{}
 	for _, set := range a.Files {
-		h.Hurry(ctx, set)
+		at, err := h.Hurry(ctx, set)
+		if err != nil {
+			return err
+		}
+		since[set] = at
 	}
 	for {
 		is, err := h.Database(ctx, a.Database)
@@ -257,7 +262,7 @@ func (h *Host) fresh(ctx context.Context, a asked) error {
 			}
 			var began time.Time
 			began, err = h.Files(ctx, set)
-			is = !began.Before(since)
+			is = !began.Before(since[set])
 		}
 		if err != nil && ctx.Err() == nil {
 			return err

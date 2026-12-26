@@ -100,6 +100,7 @@ class Agent:
                 self.hold = body["on"]
             case "/copy":
                 self.copied[body["name"]] = now
+                return {"at": now}
             case "/turn-away":
                 self.coming = False
             case "/let-in":

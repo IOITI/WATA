@@ -66,7 +66,10 @@ func (a *Agent) orders() http.Handler {
 	mux.HandleFunc("POST /copy", func(w http.ResponseWriter, r *http.Request) {
 		var asked named
 		if read(w, r, &asked) {
-			answer(w, nil, a.hurry(asked.Name))
+			ordered := struct {
+				At time.Time `json:"at"`
+			}{time.Now().UTC()} // before the order: a copy that began since holds what there was
+			answer(w, ordered, a.hurry(asked.Name))
 		}
 	})
 	mux.HandleFunc("POST /turn-away", func(w http.ResponseWriter, _ *http.Request) {

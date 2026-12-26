@@ -83,10 +83,14 @@ func forTheLeader(ctx context.Context, log *slog.Logger) (over func(), err error
 			}
 			return s.Files[set].At, nil
 		},
-		Hurry: func(ctx context.Context, set string) {
-			_ = agent.Ask(ctx, "/copy", struct { // it comes in its own time otherwise
+		Hurry: func(ctx context.Context, set string) (time.Time, error) {
+			var ordered struct {
+				At time.Time `json:"at"`
+			}
+			err := agent.Ask(ctx, "/copy", struct {
 				Name string `json:"name"`
-			}{set}, nil)
+			}{set}, &ordered)
+			return ordered.At, err
 		},
 		Start: func(name string, arguments []string, output string) (elsewhere.Child, error) {
 			path, err := program.Beside(name)
