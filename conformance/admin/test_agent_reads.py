@@ -21,7 +21,7 @@ SETTINGS = {
     "trade.config.ta_engine": {"enabled": True}, "trade.config.price_recorder": {"enabled": True},
 }
 # What counts up to now, or is each side's own machine's.
-NEAR = ("detail", "seconds", "age_seconds", "size", "lines", "live_performance_percent", "ago")
+NEAR = ("detail", "seconds", "age_seconds", "size", "lines", "live_performance_percent", "ago", "ticks", "memory_used_max_mb")
 
 
 def made(place) -> None:

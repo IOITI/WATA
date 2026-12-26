@@ -167,9 +167,10 @@ def test_the_configuration(bench):
 
 
 def test_the_tokens(bench):
-    for side, answers in at_once(bench, lambda side: [("POST", "/api/mcp/tokens", {"name": f"token-{i}", "days": 30}) for i in range(MANY)], {200: MANY}):
-        assert len({answer.json()["token"] for answer in answers}) == MANY, side.name
-        assert {one["name"] for one in of(side, "/api/mcp")["tokens"]} >= {f"token-{i}" for i in range(MANY)}, side.name
+    many = 6  # ten are valid at once, those of the other tests with them
+    for side, answers in at_once(bench, lambda side: [("POST", "/api/mcp/tokens", {"name": f"token-{i}", "days": 30}) for i in range(many)], {200: many}):
+        assert len({answer.json()["token"] for answer in answers}) == many, side.name
+        assert {one["name"] for one in of(side, "/api/mcp")["tokens"]} >= {f"token-{i}" for i in range(many)}, side.name
 
 
 def test_what_claude_writes(bench):
