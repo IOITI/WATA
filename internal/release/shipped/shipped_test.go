@@ -79,7 +79,7 @@ func TestAServiceRunsItsProgramItsChildrenAndWhatTheyRead(t *testing.T) {
 		"trader1":    {"cmd/wata-trader/main.go"},
 		"ta_engine1": {"cmd/wata-ta-engine/main.go", "src/ta_engine/runner/runner.mjs"},
 		"admin1": {
-			"cmd/wata-admin/main.go", "cmd/wata-backtest/main.go", "cmd/wata-dukascopy/main.go", "cmd/wata-study/main.go",
+			"cmd/wata-admin/main.go", "cmd/wata-away/main.go", "cmd/wata-backtest/main.go", "cmd/wata-dukascopy/main.go", "cmd/wata-study/main.go",
 			"cmd/wata-turbo-model/main.go", "src/admin/static/assets/app.js", "src/admin/static/index.html",
 			"src/ta_engine/checker/check.mjs", "src/ta_engine/runner/runner.mjs",
 		},
@@ -94,7 +94,7 @@ func TestAServiceRunsItsProgramItsChildrenAndWhatTheyRead(t *testing.T) {
 			}
 		}
 	}
-	if libraries := found.In("containers").In("admin1").In("go").In("distributions"); libraries.Len() != 5 || libraries.Text("example.org/wata-study") != "v1.0.0" {
+	if libraries := found.In("containers").In("admin1").In("go").In("distributions"); libraries.Len() != 6 || libraries.Text("example.org/wata-study") != "v1.0.0" {
 		t.Errorf("%v", libraries)
 	}
 }
@@ -234,7 +234,7 @@ func TestAReleaseIsCheckedWhole(t *testing.T) {
 	root := release(t, nil)
 	said, passed := looked(t, Checks(root))
 	if !passed || !strings.HasPrefix(said, "ok      the release and its Node: WATA 1.2.0, Node v") ||
-		!strings.Contains(said, "\nok      the programs: 15, built by go1.27.5\n") ||
+		!strings.Contains(said, "\nok      the programs: 16, built by go1.27.5\n") ||
 		!strings.Contains(said, "\nok      what a backtest is made with: c4722d13d251cc35\n") || !strings.HasSuffix(said, "\nEvery check passed\n") {
 		t.Errorf("%s", said)
 	}

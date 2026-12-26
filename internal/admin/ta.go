@@ -27,6 +27,7 @@ func (c *console) technicalAnalysis() {
 		// The runner's answers the backtests keep: a study and a run of the same days share them.
 		SignalCache: filepath.Join(c.Backtests, signalCache),
 		MemoryMB:    c.Endpoint.StudyMemory, Timeout: time.Duration(c.Endpoint.StudySeconds) * time.Second, PerHour: c.Endpoint.StudyMinutes,
+		Before: onTheOther,
 	})
 	c.atEnd(c.studies.Close)
 	c.cleanups.Studies = c.studies

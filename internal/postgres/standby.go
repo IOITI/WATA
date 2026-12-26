@@ -1,6 +1,8 @@
 package postgres
 
 import (
+	"github.com/jackc/pgx/v5"
+
 	"context"
 	"time"
 )
@@ -48,3 +50,16 @@ func (db *DB) StandbyHears(ctx context.Context) error {
 // HereAlone are the settings of a pool whose rows no other server is waited for: prices, which come every ten seconds and must
 // not be held back. On a WATA of one server they change nothing.
 var HereAlone = map[string]string{"synchronous_commit": "local"}
+
+// Written is how far this database is written, and Holds whether one that is a copy holds all of it: whoever reads the copy then
+// sees what was here.
+func (db *DB) Written(ctx context.Context) (string, error) {
+	at, _, err := one(ctx, db, pgx.RowTo[string], "SELECT pg_current_wal_lsn()::text")
+	return at, err
+}
+
+// Holds says so of this database, a copy.
+func (db *DB) Holds(ctx context.Context, written string) (bool, error) {
+	is, _, err := one(ctx, db, pgx.RowTo[bool], "SELECT coalesce(pg_last_wal_replay_lsn() >= $1::text::pg_lsn, false)", written)
+	return is, err
+}

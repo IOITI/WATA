@@ -63,6 +63,12 @@ func (a *Agent) orders() http.Handler {
 			answer(w, nil, a.LetIn(r.Context(), asked.Key))
 		}
 	})
+	mux.HandleFunc("POST /copy", func(w http.ResponseWriter, r *http.Request) {
+		var asked named
+		if read(w, r, &asked) {
+			answer(w, nil, a.hurry(asked.Name))
+		}
+	})
 	mux.HandleFunc("POST /turn-away", func(w http.ResponseWriter, _ *http.Request) {
 		a.door.close()
 		answer(w, nil, nil)

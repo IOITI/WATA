@@ -102,6 +102,7 @@ type Agent struct {
 	state   State
 	reached map[string]Reached
 	files   map[string]Files
+	hurried map[string]chan struct{} // the sets of files, each to be copied at once
 
 	lately  atomic.Pointer[Own] // what this server said last of itself
 	machine atomic.Pointer[Machine]
@@ -122,6 +123,7 @@ type knows struct {
 	members []cluster.Member
 	serial  int64
 	leader  string
+	ready   string
 	term    int64
 }
 
@@ -145,6 +147,10 @@ func Run(ctx context.Context, o Options) (err error) {
 	ctx, end := context.WithCancel(ctx)
 	defer end()
 	a.ends, a.during = end, ctx
+	a.hurried = map[string]chan struct{}{}
+	for _, set := range mirror.Sets {
+		a.hurried[set.Name] = make(chan struct{}, 1)
+	}
 	a.port, err = link.Open(ctx, a.settings.Listen, a.key, link.Rules{
 		Known: func(key string) (string, bool) {
 			m, is := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
@@ -454,7 +460,7 @@ func (a *Agent) learns(d cluster.Document) {
 	if d.Serial <= before.serial {
 		return
 	}
-	a.known.Store(&knows{members: d.Members, serial: d.Serial, leader: d.Leader, term: d.Term})
+	a.known.Store(&knows{members: d.Members, serial: d.Serial, leader: d.Leader, ready: d.Ready, term: d.Term})
 	last := a.state
 	moved := last.Term != d.Term || last.Leader != d.Leader || last.Ready != d.Ready || last.Hold != d.Hold || !slices.Equal(before.members, d.Members)
 	if !moved && !a.settings.Begins {

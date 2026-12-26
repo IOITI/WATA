@@ -83,7 +83,7 @@ type Own struct {
 
 // Files are a set of them, on a server that copies the leader's.
 type Files struct {
-	At    time.Time `json:"at,omitzero"` // the last time that it had them all
+	At    time.Time `json:"at,omitzero"` // when the last copy that had them all began
 	Error string    `json:"error,omitempty"`
 }
 

@@ -14,7 +14,6 @@ import (
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/mirror"
 	"github.com/IOITI/wata/internal/fault"
-	"github.com/IOITI/wata/internal/pause"
 )
 
 // The leader's files, which a server that follows it holds too.
@@ -93,6 +92,7 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 	said := ""
 	for {
 		if from := a.following.Load(); from != nil && *from != "" {
+			began := time.Now().UTC() // what changed since may not be in it
 			err := fault.Try(func() error { return a.mirror(ctx, set, *from) })
 			words := ""
 			if err != nil {
@@ -101,7 +101,7 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 			a.mu.Lock()
 			seen := a.files[set.Name]
 			if seen.Error = words; err == nil {
-				seen.At = time.Now().UTC()
+				seen.At = began
 			}
 			a.files[set.Name] = seen
 			a.mu.Unlock()
@@ -114,10 +114,29 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 				said = words
 			}
 		}
-		if pause.For(ctx, every) != nil {
+		next := time.NewTimer(every)
+		select {
+		case <-ctx.Done():
+			next.Stop()
 			return
+		case <-a.hurried[set.Name]:
+			next.Stop()
+		case <-next.C:
 		}
 	}
+}
+
+// hurry has a set of files copied again now.
+func (a *Agent) hurry(name string) error {
+	next, is := a.hurried[name]
+	if !is {
+		return errors.New("There is no such set of files.")
+	}
+	select {
+	case next <- struct{}{}:
+	default: // it is to be already
+	}
+	return nil
 }
 
 func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) error {
