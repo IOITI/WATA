@@ -23,6 +23,8 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **A deploy goes to every server**, the one that leads last: a release that does not run on another never reaches it. `watastop` and a full restart switch automatic takeover off meanwhile.
 - **PostgreSQL's container has two more folders** (`/run/wata-postgres`): this release needs one `-e full=true`, market closed.
 - **The lead moves** by order (`watacluster lead`), when the leader's database no longer answers, or when it no longer reaches Saxo and the other server does. By force only when the leader does not answer.
+- **Whole clusters live through it on GitHub's machine** (`conformance/whole_cluster.py`), with a bucket and with three servers: installed by the operator's playbook, then the leader killed, frozen and cut off while it trades, the vote lost, a next release deployed. After each story no order was placed twice, no login used twice, and every position was managed.
+- **How to set one up, and what to do when nobody leads**: [docs/cluster](docs/cluster/README.md).
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.
 

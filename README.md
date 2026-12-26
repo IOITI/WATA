@@ -366,6 +366,12 @@ something still needs: the newest three, those a container runs or was made from
 the last whose image also holds WATA in Python, as it was before v1.2.0. To go back to an older one still, install it
 again with its own package.
 
+### Several servers
+
+WATA can run on two servers or more: one trades, the others hold a copy of everything, and one of them takes over by itself when
+the first is lost. Two servers are enough, with a file in a storage bucket to say who leads. It is set up from System › Cluster:
+see [WATA on several servers](docs/cluster/README.md).
+
 ### Docker Compose Setup
 
 The current stack is defined in `deploy/docker-compose.yml`, with `deploy/docker-compose.override.yml` beside it (a `setup` container that writes RabbitMQ's password into `config.json` when it differs, at `watastart`). It includes Traefik, PostgreSQL, RabbitMQ, the Web Server, Trader, Scheduler, Telegram, Position Monitor, and Watchlist Manager.
