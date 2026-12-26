@@ -48,7 +48,6 @@ TRADE = ("web_server", "trader", "position_monitor", "watchlist_manager", "sched
 NETWORK, HERE = "172.31.7.0/24", "172.31.7.1"  # this machine, as the servers see it
 SAXO_PORT, BUCKET_PORT = 18080, 18443
 BUCKET = "bucket.wata.test"
-THEN = datetime(2026, 11, 18, 12, 10, tzinfo=timezone.utc)  # a Wednesday, in the hours of the market for long enough
 TOKEN = "made-up-token-of-the-tests-0123456789abcdefghi"
 LONG, SHORT = 211, 212
 SERVER = """
@@ -88,6 +87,10 @@ def package(built: str) -> None:
 # ── What is outside of the servers ────────────────────────────────
 
 
+def gone(*_) -> None:
+    """Whoever asked is gone, which is what these servers do here."""
+
+
 @dataclasses.dataclass
 class Order:
     at: float
@@ -102,6 +105,7 @@ class OneSaxo(Saxo):
 
     def __init__(self):
         super().__init__([Turbo(LONG, "Long", 23000, 5.00, 5.02, underlying=1909050), Turbo(SHORT, "Short", 26000, 5.00, 5.02, underlying=1909050)], port=SAXO_PORT)
+        self._server.handle_error = gone
         self.orders: list[Order] = []
         self.used_twice: list[str] = []
 
@@ -127,6 +131,7 @@ class OneBucket(Scripted):
         super().__init__(self._in_turn, port=BUCKET_PORT)
         self.files: dict[str, tuple[str, bytes]] = {}
         self._one = threading.Lock()
+        self._server.handle_error = gone
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(certificate, key)
         self._server.socket = context.wrap_socket(self._server.socket, server_side=True, do_handshake_on_connect=False)
@@ -223,7 +228,16 @@ def now() -> datetime:
     return datetime.now(timezone.utc) + timedelta(seconds=AHEAD)
 
 
-AHEAD = int(THEN.timestamp() - time.time())
+def in_the_hours_of_the_market() -> datetime:
+    """A moment to come, for long enough: watadeploy, on the machine's own clock, asks for a sign of life after a container's start."""
+    kept = (ROOT / "internal/market/data/us_market_calendar.csv").read_text()
+    then = datetime.now(timezone.utc).replace(hour=12, minute=10, second=0, microsecond=0) + timedelta(days=1)
+    while then.weekday() > 4 or then.date().isoformat() in kept:
+        then += timedelta(days=1)
+    return then
+
+
+AHEAD = int(in_the_hours_of_the_market().timestamp() - time.time())
 
 
 class Psql:
