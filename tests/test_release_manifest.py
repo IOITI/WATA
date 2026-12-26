@@ -212,7 +212,7 @@ def test_every_go_program_of_a_service_is_a_containers():
     services = {program_of(role) for role in CONTAINERS.values()}
     children = {name for names in manifest.CHILDREN.values() for name in names}
     for folder in pathlib.Path("cmd").iterdir():
-        assert folder.name in services | children | {"wata-shadow", "watacluster", "watactl", "watadeploy", "watadisk"}, folder.name
+        assert folder.name in services | children | {"wata-away", "wata-shadow", "watacluster", "watactl", "watadeploy", "watadisk"}, folder.name
 
 
 def test_it_runs_fed_on_stdin_as_the_server_feeds_it_to_an_image(made_up):

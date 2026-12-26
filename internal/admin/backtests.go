@@ -20,7 +20,7 @@ func (c *console) backtests() {
 	c.runs = backtests.New(backtests.Options{
 		Folder: c.Backtests, Prices: c.Prices, Config: c.ConfigPath, Scripts: c.scripts, Code: backtests.MadeWith(),
 		Workers: c.Workers, Queued: c.Queued, Longest: c.Longest, AnswersKept: new(int64(c.AnswersKept) << 20),
-		Log: c.as("backtests"), Publish: c.hub.Publish,
+		Log: c.as("backtests"), Publish: c.hub.Publish, Before: onTheOther,
 	})
 	c.requests = &backtests.Requests{Runs: c.runs, Book: c.book, Orders: c.reader, Prices: c.prices, Zone: c.Zone}
 	c.paper = &paper.Trading{

@@ -82,6 +82,11 @@ func (s *Settings) waits(ctx context.Context, listen, interfaceIn string, log *l
 	console := standby.New(filepath.Join(sockets(), cluster.LeaderSocket), own, desk.Address, as("standby"))
 	go desk.Proxies.Follow(ctx)
 	go console.Keep(ctx)
+	works, err := forTheLeader(ctx, as("elsewhere"))
+	if err != nil {
+		return err
+	}
+	defer works() // before this server may lead: its processor is the trading services'
 	return web.Serve(ctx, console, web.Serving{Address: listen, Grace: time.Second, Seen: os.Stdout, Clean: log.Secrets.Redact, Log: as("app")})
 }
 
