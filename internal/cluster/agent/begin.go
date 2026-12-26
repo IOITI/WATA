@@ -1,0 +1,218 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	"github.com/IOITI/wata/internal/lease"
+	"github.com/IOITI/wata/internal/pause"
+)
+
+// How a server begins in its cluster, and how WATA is stopped on one of them.
+
+const (
+	filesWithin = 10 * time.Minute
+	readyWithin = time.Hour // the first copy of the database is some gigabytes
+)
+
+// shows runs one of the server's own commands, which speaks to the operator.
+func shows(ctx context.Context, out io.Writer, name string, arguments ...string) error {
+	c := exec.CommandContext(ctx, name, arguments...)
+	c.Stdout, c.Stderr = out, out
+	if err := c.Run(); err != nil {
+		return fmt.Errorf("%s did not succeed: %w", name, err)
+	}
+	return nil
+}
+
+// starts brings this server from settings that were just made to its place in the cluster. Each step is one that may be done
+// again: a start that was cut short is started again.
+func (p places) starts(ctx context.Context, out io.Writer, force bool) error {
+	s, err := Load(p.folder)
+	if err != nil {
+		return err
+	}
+	if !s.VoteOnly { // before anything else: a container made from here on asks who leads
+		if err := p.shows(ctx, out, "watadeploy", "gate", "on"); err != nil {
+			return err
+		}
+	}
+	if err := p.shows(ctx, out, "systemctl", "enable", "--now", "watacluster"); err != nil {
+		return err
+	}
+	state, err := p.waits(ctx, 2*time.Minute, func(now State) bool { return now.Server != "" && (now.VoteOnly || now.Leader != "") })
+	if err != nil {
+		return fmt.Errorf("The agent does not know the cluster yet: %w", err)
+	}
+	switch {
+	case state.VoteOnly:
+		fmt.Fprintf(out, "%s votes.\n", s.Name)
+		return nil
+	case state.Leader == s.Name:
+		if state, err = p.waits(ctx, 2*time.Minute, func(now State) bool { return now.Leads }); err != nil {
+			return fmt.Errorf("%s does not lead yet: %w", s.Name, err)
+		}
+		return p.gates(ctx, out, force)
+	}
+	fmt.Fprintf(out, "%s leads. Its settings and its keys come first…\n", state.Leader)
+	if _, err := p.waits(ctx, filesWithin, func(now State) bool { return !now.Files["settings"].At.IsZero() }); err != nil {
+		return fmt.Errorf("The leader's settings are not here: %w", err)
+	}
+	if err := p.shows(ctx, out, "watastart", "--make"); err != nil { // the agent starts the database, once it is a copy
+		return err
+	}
+	fmt.Fprintln(out, "Now the database, which takes some minutes…")
+	if _, err := p.waits(ctx, readyWithin, func(now State) bool { return now.Ready == s.Name }); err != nil {
+		return fmt.Errorf("The database is not in step yet (watacluster status), and WATA's programs are not started: %w", err)
+	}
+	if err := p.shows(ctx, out, "watastart"); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "%s is ready to take over.\n", s.Name)
+	return nil
+}
+
+// gates has the programs of the server that leads ask from now on whether it does: every container is made again.
+func (p places) gates(ctx context.Context, out io.Writer, force bool) error {
+	one := Agent{Options: Options{Host: p.host()}}
+	if one.fits(ctx) == nil {
+		fmt.Fprintln(out, "This server leads. watacluster invite lets another one come in.")
+		return nil
+	}
+	words := []string{"full"}
+	if force {
+		words = append(words, "--force")
+	}
+	fmt.Fprintln(out, "WATA's containers are made again, so that they ask who leads…")
+	if err := p.shows(ctx, out, "watadeploy", words...); err != nil {
+		return fmt.Errorf("%w. This server leads, and trades as before; no other can come in until watacluster start has done it.", err)
+	}
+	fmt.Fprintln(out, "This server leads. watacluster invite lets another one come in.")
+	return nil
+}
+
+// waits looks at the state until it is as wanted.
+func (p places) waits(ctx context.Context, within time.Duration, so func(State) bool) (s State, err error) {
+	ctx, end := context.WithTimeout(ctx, within)
+	defer end()
+	for {
+		var now State
+		if err = Tell(ctx, p.folder, "/state", nil, &now); err == nil && so(now) {
+			return now, nil
+		}
+		if pause.For(ctx, p.lookEvery) != nil {
+			if err == nil {
+				err = fmt.Errorf("not within %s", within)
+			}
+			return s, err
+		}
+	}
+}
+
+// standing is what this server is, for the commands of the others: nil where it is alone or leads, the reason otherwise.
+func (p places) standing() error {
+	if _, err := os.Lstat(filepath.Join(p.folder, settingsFile)); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	s, err := Load(p.folder)
+	if err != nil {
+		return err
+	}
+	if s.VoteOnly {
+		return errors.New("This server only votes: it holds nothing of WATA.")
+	}
+	now, err := lease.Now(p.lease)
+	if err == nil {
+		return nil
+	}
+	if now.Leader != "" && now.Leader != s.Name {
+		return fmt.Errorf("%s leads, and this server (%s) holds a copy: do it there.", now.Leader, s.Name)
+	}
+	return err
+}
+
+// stopped is what is written down while WATA is stopped by hand on a server.
+type stopped struct {
+	Held bool `json:"held"` // automatic takeover was switched off for it
+}
+
+// StoppedFile is there meanwhile: the agent then leaves the database's container alone.
+const StoppedFile = "stopped.json"
+
+// rests is said before WATA is stopped by hand here: no other server is to take it for a server that died.
+func (p places) rests(ctx context.Context, out io.Writer) error {
+	at := filepath.Join(p.folder, StoppedFile)
+	if _, err := Load(p.folder); errors.Is(err, ErrNoCluster) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(at); err == nil {
+		return nil // said already: what it held is known
+	}
+	var now stopped
+	var s State
+	if p.standing() == nil {
+		if err := Tell(ctx, p.folder, "/state", nil, &s); err != nil {
+			return err
+		}
+		if !s.Hold {
+			if err := Tell(ctx, p.folder, "/hold", switched{true}, nil); err != nil {
+				return fmt.Errorf("Automatic takeover could not be switched off, and another server would begin to trade: %w", err)
+			}
+			now.Held = true
+			fmt.Fprintln(out, "Automatic takeover is switched off while WATA is stopped here.")
+		}
+	}
+	text, err := json.Marshal(now)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(at, text, 0o600)
+}
+
+// resumes is said once WATA runs again here.
+func (p places) resumes(ctx context.Context, out io.Writer) error {
+	at := filepath.Join(p.folder, StoppedFile)
+	text, err := os.ReadFile(at)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	var last stopped
+	if err := json.Unmarshal(text, &last); err != nil {
+		return err
+	}
+	if last.Held {
+		if err := Tell(ctx, p.folder, "/hold", switched{false}, nil); err != nil {
+			return fmt.Errorf("Automatic takeover is still switched off (watacluster release, on the server that leads): %w", err)
+		}
+		fmt.Fprintln(out, "Automatic takeover is switched on again.")
+	}
+	return os.Remove(at)
+}
+
+// tradesAlone says why the server that leaves may not trade by itself afterwards, nil when it may: it was the only one left.
+func (p places) tradesAlone(s Settings) error {
+	if s.VoteOnly {
+		return errors.New("This server only votes: it has nothing to trade with.")
+	}
+	for _, m := range s.Members {
+		if m.Name != s.Name && !m.VoteOnly {
+			return fmt.Errorf("%s is still in the cluster and may lead it: two servers would trade. Remove it first, from the server that leads.", m.Name)
+		}
+	}
+	if s.Forced != "" {
+		return errors.New("This server is taking the lead: wait until it has it.")
+	}
+	return nil
+}

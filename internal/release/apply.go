@@ -146,6 +146,9 @@ func (h *host) full(ctx context.Context, e errand) (*pyjson.Object, error) {
 	}
 	pinned.Set(toolsVariable, ours+":"+found.newest)
 	inOrder(moves)
+	if err := h.allFitSeveral(moves); err != nil {
+		return nil, err
+	}
 	record := pyjson.Obj("id", newID(), "kind", "full", "by", e.by, "force", e.force, "version", found.newest,
 		"started_at", utcNow(), "steps", objects(moves), "done", false)
 	if err := h.tell(ctx, news{applying: record}); err != nil {
@@ -164,6 +167,9 @@ func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*m
 		return h.tell(ctx, news{applying: record})
 	}
 	if err := h.dump(ctx); err != nil {
+		return err
+	}
+	if err := h.tellsAgent(ctx, "rests"); err != nil {
 		return err
 	}
 	if err := pinned.write(h.at.pins()); err != nil {
@@ -206,5 +212,5 @@ func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*m
 			return err
 		}
 	}
-	return nil
+	return h.tellsAgent(ctx, "resumes")
 }

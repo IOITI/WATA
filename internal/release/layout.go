@@ -17,6 +17,7 @@ import (
 type layout struct {
 	base     string // /app/wata
 	packages string // where a deploy leaves the packages it unpacked
+	lease    string // where the agent of a cluster says whether this server leads
 }
 
 func (l layout) own(names ...string) string {

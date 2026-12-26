@@ -45,6 +45,7 @@ type Options struct {
 	Timing   cluster.Timing
 	Database func(replica.Others) Database // none for a server that only votes
 	Outside  func(ctx context.Context) Outside
+	Host     Host
 	Store    vote.Store // instead of the one the settings name
 }
 
@@ -99,11 +100,15 @@ type Agent struct {
 	reached map[string]Reached
 	files   map[string]Files
 
-	reading  bool
-	writing  bool
-	leased   lease.State
-	leasedAt time.Duration
-	reasons  map[string]string
+	wall      sync.Mutex
+	admitting []string // whom the firewall lets in, nil while that is not known
+
+	reading   bool
+	writing   bool
+	inherited lease.State // what the agent before this one left, which still holds
+	leased    lease.State
+	leasedAt  time.Duration
+	reasons   map[string]string
 }
 
 // knows are the servers of the cluster as last read.
@@ -160,6 +165,9 @@ func Run(ctx context.Context, o Options) (err error) {
 		return err
 	}
 	a.rules = cluster.New(a.settings.Name, now, o.Timing, rand.Text)
+	if left, err := lease.Now(o.Lease); err == nil && left.Server == a.settings.Name {
+		a.inherited = left
+	}
 
 	var beside sync.WaitGroup
 	defer beside.Wait()
@@ -175,6 +183,9 @@ func Run(ctx context.Context, o Options) (err error) {
 	beside.Go(func() { _ = orders.Serve(socket) })
 	go func() { <-ctx.Done(); _ = orders.Close() }()
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
+	if o.Host != nil {
+		beside.Go(func() { fault.Keep(ctx, a.Log, "Looking after this server failed", a.minds) })
+	}
 	if a.db != nil {
 		beside.Go(func() { a.copies(ctx) })
 		for _, set := range mirror.Sets {
@@ -196,11 +207,11 @@ func Run(ctx context.Context, o Options) (err error) {
 	for {
 		select {
 		case <-ctx.Done():
-			a.withdraw()
 			if a.again.Load() {
+				a.withdraw()
 				return errAgain
 			}
-			return nil
+			return nil // the programs go on until the lead runs out: an agent that is only made again takes it up
 		case told := <-a.tell:
 			fault.Guard(a.Log, "What was learnt could not be taken in", told)
 		case <-step.C:
@@ -488,6 +499,9 @@ func (a *Agent) lease(now time.Duration, o cluster.Orders) {
 	if o.Leads {
 		s.Until = o.Until
 	}
+	if a.takesUp(now, o) {
+		return
+	}
 	last := a.leased
 	near := s.Until - last.Until
 	last.Until = s.Until
@@ -502,7 +516,22 @@ func (a *Agent) lease(now time.Duration, o cluster.Orders) {
 	a.leased, a.leasedAt = s, now
 }
 
-// withdraw ends this server's lead as its agent stops: the programs would go on until it ran out, renewed by nobody.
+// takesUp says whether the lead that the agent before this one wrote down is left as it is: it was given until then, and this one
+// has not renewed it yet. Written over, each update of the agent would stop everything that trades.
+func (a *Agent) takesUp(now time.Duration, o cluster.Orders) bool {
+	if !a.inherited.Leads {
+		return false
+	}
+	d := a.rules.Seen()
+	same := d == nil || d.Leader == a.settings.Name && d.Term == a.inherited.Term
+	if o.Leads || o.Release || !same || now >= a.inherited.Until || a.over.Load() != nil {
+		a.inherited = lease.State{}
+		return false
+	}
+	return true
+}
+
+// withdraw ends this server's lead at once: its agent begins again as another.
 func (a *Agent) withdraw() {
 	s := a.leased
 	s.Leads, s.Until = false, 0

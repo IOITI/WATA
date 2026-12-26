@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -131,6 +132,7 @@ type server struct {
 	log                 *said
 	noSaxo              atomic.Bool
 	keeps               func(replica.Others) Database // a real database
+	host                Host
 }
 
 type said struct {
@@ -177,7 +179,7 @@ func (s *server) run(store vote.Store, db Database) {
 	ctx, end := context.WithCancel(context.Background())
 	s.end, s.ended = end, make(chan error, 1)
 	o := Options{Folder: s.folder, Base: s.base, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: s.database(db),
-		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store}
+		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store, Host: s.host}
 	go func() {
 		err := errAgain
 		for errors.Is(err, errAgain) {
@@ -302,10 +304,13 @@ func TestTheSecondServerTakesOver(t *testing.T) {
 
 	data.stops("srv1")
 	a.stop()
-	if a.acts() {
-		t.Error("the programs of a server whose agent stopped still act")
-	}
-	until(t, "srv2 leads", b.acts)
+	until(t, "srv2 leads", func() bool {
+		acts := b.acts()
+		if acts && a.acts() {
+			t.Fatal("the programs of a server whose agent stopped still act once another leads")
+		}
+		return acts
+	})
 	if s := b.state(); s.Term != 2 || s.History[len(s.History)-1].How != cluster.Took {
 		t.Errorf("%+v", s)
 	}
@@ -455,7 +460,8 @@ func TestTheCommandSaysWhatItCannotDo(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.RemoveAll(folder)
-	p := places{base: folder, folder: filepath.Join(folder, "cluster"), lease: t.TempDir()}
+	p := places{base: folder, folder: filepath.Join(folder, "cluster"), lease: t.TempDir(), lookEvery: time.Second,
+		shows: func(context.Context, io.Writer, string, ...string) error { return errors.New("no systemd here") }}
 	for asked, said := range map[string]string{
 		"status": ErrNoCluster.Error(), "hold": ErrNoCluster.Error(), "serve": ErrNoCluster.Error(),
 		"": "usage", "fly": "usage", "join": "usage", "remove": "usage", "create --name x": "usage",
@@ -470,7 +476,7 @@ func TestTheCommandSaysWhatItCannotDo(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := p.command(t.Context(), strings.Fields("create --name x --address h --vote servers"), nil, &out, &out); err != nil {
+	if err := p.command(t.Context(), strings.Fields("create --name x --address h --vote servers"), nil, &out, &out); err == nil || err.Error() != "no systemd here" {
 		t.Fatal(err)
 	}
 	if err := p.command(t.Context(), []string{"status"}, nil, &out, &out); err == nil || !strings.Contains(err.Error(), "does not run") {

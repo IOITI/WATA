@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/mirror"
 	"github.com/IOITI/wata/internal/fault"
@@ -61,6 +62,17 @@ func (a *Agent) sends(mux *http.ServeMux) {
 			return
 		}
 		reply(w, l)
+	})
+	mux.HandleFunc("POST /env", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+		e, err := envOf(a.Base)
+		if err != nil {
+			refuse(w, http.StatusInternalServerError, err)
+			return
+		}
+		reply(w, e)
 	})
 	mux.HandleFunc("POST /file", func(w http.ResponseWriter, r *http.Request) {
 		var asked file
@@ -140,8 +152,29 @@ func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) error {
 	_, err := set.Take(ctx, a.Base, theirs, still, func(ctx context.Context, name string) (io.ReadCloser, error) {
 		return fetches(ctx, a.client(m), name)
 	})
+	if err == nil && set.Name == "settings" {
+		err = a.takesEnv(ctx, m, still)
+	}
 	if still() != nil {
 		return nil
+	}
+	return err
+}
+
+// takesEnv keeps what the servers have in common of .env as the leader has it.
+func (a *Agent) takesEnv(ctx context.Context, m cluster.Member, still func() error) error {
+	ctx, end := context.WithTimeout(ctx, voteWithin)
+	defer end()
+	var theirs env
+	if err := call(ctx, a.client(m), "/env", nil, &theirs); err != nil {
+		return err
+	}
+	if err := still(); err != nil {
+		return err
+	}
+	changed, err := theirs.takes(a.Base, a.settings.Address)
+	if changed {
+		a.Log.Info("What the servers share of .env was taken from " + m.Name + ".")
 	}
 	return err
 }

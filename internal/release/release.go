@@ -42,7 +42,8 @@ type host struct {
 	at     layout
 	docker *docker
 	clock  clock
-	say    func(line string) // to whoever runs the command
+	agent  func(ctx context.Context, c command) (answer, error) // watacluster, of the release that is the newest
+	say    func(line string)                                    // to whoever runs the command
 }
 
 // project are the containers that a deploy knows of, in the order it looks at them.

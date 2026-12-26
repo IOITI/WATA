@@ -266,7 +266,11 @@ func (h *host) situation(ctx context.Context, now time.Time, running *pyjson.Obj
 	if found.AgentRequests, read = h.agentRequests(config); !read && holds[console] == "" {
 		holds[console] = "the AI agent's requests cannot be read"
 	}
-	return found, holds, nil
+	waits, err := h.waits()
+	if waits {
+		found = ofOneThatWaits(found)
+	}
+	return found, holds, err
 }
 
 // monitored is what the position monitor's heartbeat says of the positions, when it still beats.

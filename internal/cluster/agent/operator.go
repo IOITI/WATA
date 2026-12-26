@@ -46,8 +46,15 @@ func (a *Agent) orders() http.Handler {
 		}
 		reply(w, s)
 	})
-	mux.HandleFunc("POST /invite", func(w http.ResponseWriter, _ *http.Request) {
-		code, err := a.Invite()
+	mux.HandleFunc("POST /invite", func(w http.ResponseWriter, r *http.Request) {
+		err := a.fits(r.Context())
+		code := ""
+		if err == nil {
+			code, err = a.Invite()
+		}
+		if err == nil && a.Host != nil {
+			err = a.admits(r.Context()) // before the code is shown: it is good at once
+		}
 		answer(w, coded{code}, err)
 	})
 	mux.HandleFunc("POST /let-in", func(w http.ResponseWriter, r *http.Request) {

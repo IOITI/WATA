@@ -1,0 +1,30 @@
+---
+# What deploy_app.yml does on each server once the release is installed there.
+- name: Say what the release changes, container by container
+  command: /usr/local/bin/watadeploy plan
+  register: plan_out
+  changed_when: false
+
+- debug: var=plan_out.stdout_lines
+
+# Exit code 3: a container did not come back (put back on its image of before) or was not seen at work.
+- name: Apply what may go now
+  command: >-
+    /usr/local/bin/watadeploy apply --by playbook
+    {{ '--services ' + services if services else '' }}
+    {{ '--force' if (force | bool) else '' }}
+  register: apply_out
+  when:
+    - apply == 'now'
+    - not (full | bool)
+
+- debug: var=apply_out.stdout_lines
+  when: apply_out is not skipped
+
+- name: Stop every container and start it again, on the newest release
+  command: /usr/local/bin/watadeploy full {{ '--force' if (force | bool) else '' }}
+  register: full_out
+  when: full | bool
+
+- debug: var=full_out.stdout_lines
+  when: full_out is not skipped

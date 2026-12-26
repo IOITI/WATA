@@ -41,20 +41,36 @@ const usage = `usage: watacluster <command>
   vote-check                  prove that the bucket can hold the vote
   lead [--force]              have this server lead; with --force, without the agreement of the others, when the one that
                               led is off and stays off
-  leave                       forget the cluster, its agent stopped; the data stay
+  leave [--alone]             forget the cluster, its agent stopped; the data stay. WATA then trades here no more, unless with
+                              --alone, for the last server that is left
+  start [--force]             what create and join end with: once more if it was cut short or held back
+  leads                       succeed where this server leads or is alone, and say who leads otherwise
+  rests | resumes             said by watastop and watastart: WATA is stopped here by hand, or runs again
   serve                       the agent itself, which systemd runs
 `
 
 // places are where a server keeps what the agent needs.
-type places struct{ base, folder, lease string }
+type places struct {
+	base, folder, lease string
+	postgres            string // the folder of the two sockets of the database
+	shows               func(ctx context.Context, out io.Writer, name string, arguments ...string) error
+	host                func() Host
+	lookEvery           time.Duration
+}
 
 func usual() places {
 	base := "/app/wata"
-	return places{base: base, folder: filepath.Join(base, "cluster"), lease: lease.Folder}
+	folder := filepath.Join(base, "cluster")
+	return places{base: base, folder: folder, lease: lease.Folder, postgres: "/run/wata-postgres", shows: shows, host: func() Host { return linux{folder, runs} },
+		lookEvery: 500 * time.Millisecond}
 }
 
 // Command is watacluster.
 func Command(ctx context.Context, arguments []string, in io.Reader, out, wrong io.Writer) int {
+	if len(arguments) == 1 && (arguments[0] == "--help" || arguments[0] == "-h") {
+		fmt.Fprint(out, usage)
+		return 0
+	}
 	ctx, end := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer end()
 	err := usual().command(ctx, arguments, in, out, wrong)
@@ -78,7 +94,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 	what, rest := arguments[0], arguments[1:]
 	flags := flag.NewFlagSet(what, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	name, address, by, voteOnly, force := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", ""), flags.Bool("vote-only", false, ""), flags.Bool("force", false, "")
+	name, address, by, voteOnly, force, alone := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", ""), flags.Bool("vote-only", false, ""), flags.Bool("force", false, ""), flags.Bool("alone", false, "")
 	var given []string
 	for len(rest) > 0 { // what is named may come before or after what is not
 		if err := flags.Parse(rest); err != nil {
@@ -125,8 +141,8 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		if err := Creates(ctx, p.folder, s); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "The cluster is set up, and %s is to lead it. Start its agent: systemctl enable --now watacluster\n", *name)
-		return nil
+		fmt.Fprintf(out, "The cluster is set up, and %s is to lead it.\n", *name)
+		return p.starts(ctx, out, false)
 	case "join":
 		if *name == "" {
 			return errUsage
@@ -134,8 +150,16 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		if err := Joins(ctx, p.folder, given[0], *name, withPort(*address), ":"+strconv.Itoa(Port), *voteOnly, func(text string) { fmt.Fprintln(out, text) }); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "%s is in the cluster. Start its agent: systemctl enable --now watacluster\n", *name)
-		return nil
+		fmt.Fprintf(out, "%s is in the cluster.\n", *name)
+		return p.starts(ctx, out, false)
+	case "start":
+		return p.starts(ctx, out, *force)
+	case "leads":
+		return p.standing()
+	case "rests":
+		return p.rests(ctx, out)
+	case "resumes":
+		return p.resumes(ctx, out)
 	case "invite":
 		var code coded
 		if err := Tell(ctx, p.folder, "/invite", nil, &code); err != nil {
@@ -153,7 +177,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		}
 		return p.untilItLeads(ctx, out)
 	case "leave":
-		return p.leaves(ctx, out)
+		return p.leaves(ctx, out, *alone)
 	case "hold", "release":
 		done := map[string]string{"hold": "Automatic takeover is switched off.", "release": "Automatic takeover is switched on."}[what]
 		return tell("/hold", switched{what == "hold"}, done)
@@ -195,7 +219,7 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 	release, _ := os.ReadFile(filepath.Join(p.base, "VERSION"))
 	o := Options{
 		Folder: p.folder, Base: p.base, Lease: p.lease, Config: filepath.Join(p.base, "etc", "config.json"), Release: strings.TrimSpace(string(release)),
-		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log),
+		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log), Host: p.host(),
 	}
 	for {
 		if err := Run(ctx, o); !errors.Is(err, errAgain) {
@@ -222,9 +246,15 @@ func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
 }
 
 // leaves forgets the cluster. What it knew is set aside: a server that comes back does so with another key.
-func (p places) leaves(ctx context.Context, out io.Writer) error {
-	if _, err := Load(p.folder); errors.Is(err, ErrNoCluster) {
+func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
+	s, err := Load(p.folder)
+	if errors.Is(err, ErrNoCluster) {
 		return err
+	}
+	if alone {
+		if err := errors.Join(err, p.tradesAlone(s)); err != nil {
+			return err
+		}
 	}
 	if Tell(ctx, p.folder, "/state", nil, nil) == nil {
 		return errors.New("The agent of this server runs: stop it first (systemctl disable --now watacluster).")
@@ -234,15 +264,23 @@ func (p places) leaves(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	fmt.Fprintf(out, "This server is in no cluster any more. What it knew of it is in %s.\n", aside)
+	if !alone {
+		fmt.Fprintln(out, "WATA trades here no more: its programs wait for a lead that nobody gives.")
+		return nil
+	}
+	if err := p.shows(ctx, out, "watadeploy", "gate", "off"); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, "WATA has one server again, this one. Make its containers again to have them trade: watadeploy full")
 	return nil
 }
 
 // database is what keeps this server's PostgreSQL.
 func (p places) database(s Settings, log *slog.Logger) func(replica.Others) Database {
 	return func(others replica.Others) Database {
-		at := replica.Place{Data: filepath.Join(p.base, "var/lib/postgresql/data"), Socket: filepath.Join(p.lease, "postgres/own"),
-			Link: filepath.Join(p.lease, "postgres/leader"), Inside: "/run/wata-leader", User: "wata"}
-		return replica.New(s.Name, at, replica.Container{Name: "postgres"}, others, log)
+		at := replica.Place{Data: filepath.Join(p.base, "var/lib/postgresql/data"), Socket: filepath.Join(p.postgres, "own"),
+			Link: filepath.Join(p.postgres, "leader"), Inside: "/run/wata-leader", User: "wata"}
+		return replica.New(s.Name, at, replica.Container{Name: "postgres", Stopped: filepath.Join(p.folder, StoppedFile)}, others, log)
 	}
 }
 

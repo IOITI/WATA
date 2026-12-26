@@ -28,7 +28,7 @@ func here() (layout, clock) {
 	}
 	seconds, _ := strconv.ParseInt(os.Getenv(StandInMoment), 10, 64)
 	now := time.Unix(seconds, 0)
-	return layout{base: filepath.Join(server, "app", "wata"), packages: filepath.Join(server, "tmp")}, clock{
+	return layout{base: filepath.Join(server, "app", "wata"), packages: filepath.Join(server, "tmp"), lease: filepath.Join(server, "run", "wata")}, clock{
 		now: func() time.Time { return now },
 		wait: func(ctx context.Context, long time.Duration) error {
 			now = now.Add(long)

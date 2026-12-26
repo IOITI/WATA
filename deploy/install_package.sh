@@ -16,8 +16,57 @@ if [ "$VERSION_DIR" != "$APP_BASE_DIR/$VERSION" ]; then
     echo "Error: the release $VERSION is installed from $APP_BASE_DIR/$VERSION, not from $VERSION_DIR" >&2
     exit 1
 fi
+# How: WATA on this server, unless it is to come into the cluster of another.
+#   --joins       everything but what the leader gives: .env, config.json and the keys come from it
+#   --vote-only   the agent of the cluster alone, on a small server that only votes: no Docker, nothing of WATA
+MODE="${1:-}"
+case "$MODE" in
+    "" | --joins | --vote-only) ;;
+    *) echo "Error: $MODE is neither --joins nor --vote-only" >&2; exit 1 ;;
+esac
+if [ -n "$MODE" ] && [ -f "$APP_BASE_DIR/etc/config.json" ] && [ ! -f "$APP_BASE_DIR/cluster/cluster.json" ] \
+    && ! cmp -s "$APP_BASE_DIR/etc/config.json" "$APP_BASE_DIR/etc/config_example.json"; then
+    echo "Error: this server has a WATA of its own ($APP_BASE_DIR/etc/config.json), which joining would replace: nothing was changed." >&2
+    exit 1
+fi
+
+# The agent of the cluster, which systemd runs where the server is in one (internal/cluster/agent). It is outside
+# Docker: it says to the containers whether this server leads, and keeps the database's container.
+install_agent() {
+    cat << 'EOF' > /usr/local/bin/watacluster
+#!/bin/bash
+set -euo pipefail
+# watacluster status | create | invite | join | let-in | hold | release | remove | lead | leave (watacluster alone says how)
+VERSION="$(cat /app/wata/VERSION)"
+exec "/app/wata/$VERSION/bin/watacluster" "$@"
+EOF
+    chmod +x /usr/local/bin/watacluster
+    # /run/wata and /run/wata-postgres are tmpfiles.d's, never this unit's: containers mount them.
+    cat << 'EOF' > /etc/systemd/system/watacluster.service
+[Unit]
+Description=WATA: this server's part in its cluster
+Wants=network-online.target
+After=network-online.target docker.service
+ConditionPathExists=/app/wata/cluster/cluster.json
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/watacluster serve
+Restart=always
+RestartSec=1
+OOMScoreAdjust=-900
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload
+    # The agent of the release just installed. What trades never notices: the lead that the one before wrote down
+    # holds for longer than this takes, and the new one takes it up.
+    systemctl try-restart watacluster.service
+}
+
 # The release's own programs do all of it, from here on.
-for program in watadeploy watadisk; do
+for program in watadeploy watadisk watacluster; do
     if ! "$VERSION_DIR/bin/$program" --help > /dev/null; then
         echo "Error: $VERSION_DIR/bin/$program does not run here: nothing was changed." >&2
         exit 1
@@ -36,6 +85,7 @@ env_value() {
 # refused (changing it is the operator's, with the market closed: every service connects with it).
 required_password() {
     local name="$1" fallback_digest="$2" how="$3" value
+    [ -z "${MODE:-}" ] || return 0 # the leader's .env gives them, and a server that only votes has none
     value="$(env_value "$name")"
     if [ -z "$value" ]; then
         echo "Error: $name is not set in $APP_BASE_DIR/.env: nothing was changed, the running release stays." >&2
@@ -51,6 +101,23 @@ required_password POSTGRES_PASSWORD 173111fd2e4299f52b050737f3f375ee4f4b9082143e
     "Give the role a new one (docker exec -it postgres psql -U wata -c \"ALTER ROLE wata PASSWORD '<new>'\"), then set it as POSTGRES_PASSWORD in .env and in the DSN of config.json (postgresql.dsn), with the market closed, and restart the services (watadeploy full)."
 required_password RABBITMQ_PASSWORD 23ab44d7c0b1e1c8d827094ad0080ca7a47c6d2570c5c1104c1a688cc2e3eda7 \
     "Give the broker's user a new one (docker exec rabbitmq rabbitmqctl change_password trade-app '<new>'), then set it as RABBITMQ_PASSWORD in .env, with the market closed, and restart the services (watadeploy full): the setup service writes it into config.json."
+
+if [ "$MODE" = "--vote-only" ]; then
+    mkdir -p "$APP_BASE_DIR/etc"
+    cat << 'EOF' > /etc/tmpfiles.d/wata.conf
+d /run/wata 0755 root root -
+EOF
+    systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf
+    if [ -d "$APP_BASE_DIR/cluster" ]; then
+        chmod -R u=rwX,go= "$APP_BASE_DIR/cluster"
+    fi
+    ufw allow ssh
+    ufw --force enable
+    cp "$VERSION_DIR/VERSION" "$APP_BASE_DIR/VERSION"
+    install_agent
+    echo "This server can vote. On the server that leads: watacluster invite. Then here: watacluster join CODE --name NAME --vote-only"
+    exit 0
+fi
 
 # Create necessary directories
 echo "Creating required directories..."
@@ -86,9 +153,13 @@ mkdir -p "$APP_BASE_DIR/release/status" "$APP_BASE_DIR/release/manifests" "$APP_
 
 # Where a server that is one of several says who leads (internal/lease): in memory, so that nothing of it outlives a
 # restart of the server. Every service mounts this folder: made once at each boot, before Docker starts, and never removed
-# while the server runs, or the services would go on reading the one that is gone.
+# while the server runs, or the services would go on reading the one that is gone. The sockets of the database's copies
+# are apart, which its container alone mounts: 70 is the user postgres of its image.
 cat << 'EOF' > /etc/tmpfiles.d/wata.conf
 d /run/wata 0755 root root -
+d /run/wata-postgres 0711 root root -
+d /run/wata-postgres/own 0775 70 70 -
+d /run/wata-postgres/leader 0700 70 70 -
 EOF
 systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf
 
@@ -142,6 +213,9 @@ chmod 755 "$VERSION_DIR/docker_build.sh"
 chmod 700 -R "$APP_BASE_DIR/var/lib/"
 chmod 600 "$CONTROL_TOKEN"
 chmod 700 "$APP_BASE_DIR/release" "$APP_BASE_DIR/release/requests"
+if [ -d "$APP_BASE_DIR/cluster" ]; then # this server's key and the cluster's secret, which the playbook loosened too
+    chmod -R u=rwX,go= "$APP_BASE_DIR/cluster"
+fi
 # The status alone is read by the admin (mounted read-only into it).
 chmod 755 "$APP_BASE_DIR/release/status"
 
@@ -152,6 +226,10 @@ echo "Building the images of $VERSION..."
 # Checked before any container runs on it: when it fails, the release is not named the newest and nothing
 # changed. The image checks itself (watactl check-image), on config.json as it is, without network.
 echo "Checking wata-base:$VERSION..."
+if [ "$MODE" = "--joins" ] && [ ! -f "$APP_BASE_DIR/etc/config.json" ]; then
+    # The leader's takes its place: until then the containers and this check have one to read.
+    cp "$APP_BASE_DIR/etc/config_example.json" "$APP_BASE_DIR/etc/config.json"
+fi
 if ! "$VERSION_DIR/bin/watadeploy" check-image "$VERSION"; then
     echo "Error: wata-base:$VERSION did not pass its checks: nothing was changed, the running release stays." >&2
     exit 1
@@ -194,6 +272,8 @@ echo "$VERSION is the newest release installed."
 # Create command wrappers
 echo "Creating command wrappers..."
 
+install_agent
+
 # Two that run on the server itself, from the newest release: the deploy (internal/release) and the disk's hourly sample
 # (internal/disk/sampling).
 cat << 'EOF' > /usr/local/bin/watadeploy
@@ -226,6 +306,10 @@ APP_BASE="/app/wata"
 VERSION="$(cat "$APP_BASE/VERSION")"
 SERVICE="${1:?the container whose service the command runs in}"
 shift
+# On a server that holds a copy, it would write nothing, or use Saxo's login beside the server that trades.
+if [ -f "$APP_BASE/cluster/cluster.json" ]; then
+    "$APP_BASE/$VERSION/bin/watacluster" leads
+fi
 VARIABLE="WATA_IMAGE_$(printf '%s' "$SERVICE" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9' '_')"
 cd "$APP_BASE/$VERSION/deploy"
 exec env "$VARIABLE=wata-base:$VERSION" docker compose --env-file "$APP_BASE/.env" \
@@ -299,6 +383,9 @@ APP_BASE="/app/wata"
 if [ "${1:-}" == "export-saxo" ]; then
     # In a container of the trader's: it can open Saxo's login, vault_tools cannot.
     exec watatool trader1 /app/bin/watactl vault export-saxo
+fi
+if [ -f "$APP_BASE/cluster/cluster.json" ]; then
+    "$APP_BASE/$(cat "$APP_BASE/VERSION")/bin/watacluster" leads
 fi
 cd "$APP_BASE/$(cat "$APP_BASE/VERSION")/deploy"
 exec docker compose --env-file "$APP_BASE/.env" --env-file "$APP_BASE/release/images.env" --profile tools run --rm vault_tools "$@"
@@ -378,8 +465,14 @@ if [ ! -d "\$DEPLOY_DIR" ]; then
 fi
 
 cd "\$DEPLOY_DIR"
+if [ "\${1:-}" = "--make" ]; then
+    # On a server that comes into a cluster (watacluster): the containers are made and none is started.
+    docker compose --env-file="\$ENV_FILE" --env-file="\$PINS_FILE" up --no-start --no-recreate
+    exit 0
+fi
 echo "Starting application in \$PWD (version: \$(basename "\$_VERSION_DIR"))..."
 docker compose --env-file="\$ENV_FILE" --env-file="\$PINS_FILE" up -d --no-recreate
+"\$_VERSION_DIR/bin/watacluster" resumes
 echo "The application is started. Get status with watastatus."
 EOF
 chmod +x /usr/local/bin/watastart
@@ -406,6 +499,8 @@ if [ ! -d "\$DEPLOY_DIR" ]; then
 fi
 
 cd "\$DEPLOY_DIR"
+# Where there are several servers, none is to take this one for a server that died.
+"\$_VERSION_DIR/bin/watacluster" rests
 echo "Stopping application in \$PWD (version: \$(basename "\$_VERSION_DIR"))..."
 docker compose --env-file="\$APP_BASE/.env" --env-file="\$APP_BASE/release/images.env" down
 echo "The application is stopped."
@@ -546,6 +641,10 @@ echo ""
 echo "---------------------------------------------------------------------"
 echo "WATA $VERSION is installed: nothing was stopped."
 echo "---------------------------------------------------------------------"
+if [ "$MODE" = "--joins" ]; then
+    echo "It is to join a cluster. On the server that leads: watacluster invite. Then here: watacluster join CODE --name NAME"
+    exit 0
+fi
 echo "Next Steps:"
 echo "1. Ensure '$APP_BASE_DIR/.env' exists and is configured."
 echo "2. Ensure '$APP_BASE_DIR/etc/config.json' exists and is configured."
@@ -558,6 +657,7 @@ echo "  - watastop:    Stop the application"
 echo "  - watastatus:  Show each container, its image and its state"
 echo "  - watalogs:    Tail the application logs"
 echo "  - watadeploy:  status, plan, apply, rollback, full restart, check-config, prune"
+echo "  - watacluster: WATA on several servers: status, create, invite, join, lead"
 echo "  - watadisk:    now (sample the disk), show (its newest sample); sampled every hour by watadisk.timer"
 echo ""
 echo "To authenticate with Saxo (or from the admin's System page):"

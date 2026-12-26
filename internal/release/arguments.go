@@ -48,6 +48,7 @@ func (helpAsked) Error() string { return "help" }
 type form struct {
 	of      string
 	options map[string]bool // true for one that takes a value
+	untold  bool            // another program's to ask: the help leaves it out
 	places  []place
 }
 
@@ -161,6 +162,7 @@ var commands = []form{
 	{of: "check-image", places: []place{{name: "version", needed: true}}},
 	{of: "serve-requests"},
 	{of: "bootstrap"},
+	{of: "gate", untold: true, places: []place{{name: "version", needed: true}}},
 	{of: "prune", options: map[string]bool{"--keep": true}},
 }
 
@@ -194,7 +196,9 @@ func read(line []string) (*asked, error) {
 	if which < 0 {
 		var names []string
 		for _, command := range commands {
-			names = append(names, command.of)
+			if !command.untold {
+				names = append(names, command.of)
+			}
 		}
 		return nil, misuse{whole.of, argparse.WrongChoice("command", line[at], names...)}
 	}
@@ -209,6 +213,9 @@ func read(line []string) (*asked, error) {
 	_, a.platform = rest.given["--platform"]
 	_, a.noDump = rest.given["--no-dump"]
 	a.version = strings.Join(rest.words["version"], "")
+	if command.of == "gate" && a.version != "on" && a.version != "off" {
+		return nil, misuse{command.of, argparse.WrongChoice("state", a.version, "on", "off")}
+	}
 	if by, is := rest.given["--by"]; is {
 		a.by = by
 	}

@@ -1,0 +1,355 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/vote"
+	"github.com/IOITI/wata/internal/lease"
+)
+
+// box is a server's containers and firewall, made up.
+type box struct {
+	mu       sync.Mutex
+	ungated  []string
+	noWays   bool
+	stopped  []string
+	admitted [][]string
+}
+
+func (b *box) Ungated(context.Context) ([]string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Clone(b.ungated), nil
+}
+func (b *box) Stop(_ context.Context, names []string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.stopped, b.ungated = append(b.stopped, names...), nil
+	return nil
+}
+func (b *box) Ways(context.Context) (bool, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return !b.noWays, nil
+}
+func (b *box) Admits(_ context.Context, from []string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.admitted = append(b.admitted, slices.Clone(from))
+	return nil
+}
+func (b *box) set(ungated []string, noWays bool) {
+	b.mu.Lock()
+	b.ungated, b.noWays = ungated, noWays
+	b.mu.Unlock()
+}
+func (b *box) seen() (stopped []string, admitted [][]string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Clone(b.stopped), slices.Clone(b.admitted)
+}
+
+func TestNothingTradesUnaskedBesideTheLeader(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	here, there := &box{ungated: []string{"trader1"}}, &box{}
+	a.host, b.host = here, there
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	a.keepsFile(".env", "# mine\nPOSTGRES_PASSWORD='p w'\nAPI_DOMAIN=one.example\nADMIN_DOMAIN=one.example\nADMIN_PORT=0.0.0.0:8443\n")
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	if err := a.tell("/invite", nil, nil); err == nil || !strings.Contains(err.Error(), "trader1") {
+		t.Errorf("another is invited while a program here would trade beside it: %v", err)
+	}
+	here.set(nil, true)
+	if err := a.tell("/invite", nil, nil); err == nil || !strings.Contains(err.Error(), "cannot be copied") {
+		t.Errorf("%v", err)
+	}
+	here.set(nil, false)
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return a.state().Ready == "srv2" })
+
+	// The firewall was opened for the newcomer, then to the other server alone.
+	until(t, "the firewall is closed again", func() bool {
+		_, admitted := here.seen()
+		return len(admitted) >= 3 && len(admitted[len(admitted)-2]) == 0 && slices.Equal(admitted[len(admitted)-1], []string{"127.0.0.1"})
+	})
+
+	until(t, "srv2 has the common part of .env", func() bool { return b.file(".env") != "" })
+	if text := b.file(".env"); text != "POSTGRES_PASSWORD='p w'\nADMIN_PORT=0.0.0.0:8443\nAPI_DOMAIN=127.0.0.1\nADMIN_DOMAIN=127.0.0.1\n" {
+		t.Errorf("%s", text)
+	}
+
+	// A release from before the cluster is started on the server that waits: it would trade.
+	there.set([]string{"trader1"}, false)
+	here.set([]string{"web_server1"}, false)
+	until(t, "it is stopped", func() bool { stopped, _ := there.seen(); return slices.Equal(stopped, []string{"trader1"}) })
+	if stopped, _ := here.seen(); len(stopped) > 0 {
+		t.Errorf("stopped on the server that leads: %s", stopped)
+	}
+
+	// The agent of the server that leads is made again, as each update does: what trades there never notices.
+	hands, over := make(chan bool, 1), make(chan struct{})
+	go func() {
+		for always := true; ; {
+			select {
+			case <-over:
+				hands <- always
+				return
+			case <-time.After(5 * time.Millisecond):
+				always = always && a.acts()
+			}
+		}
+	}()
+	a.stop()
+	a.run(bucket, data.has("srv1", true))
+	until(t, "the new agent renews the lead", func() bool { s := a.state(); return s.Leads && s.Term == 1 })
+	close(over)
+	if !<-hands {
+		t.Error("the lead was not taken up by the agent that followed")
+	}
+}
+
+func TestALeadThatIsOverIsNotTakenUp(t *testing.T) {
+	t.Parallel()
+	now := 10 * time.Second
+	left := lease.State{Server: "a", Leader: "a", Leads: true, Term: 4, Until: 12 * time.Second}
+	led := func(leader string, term int64) *cluster.Rules {
+		r := cluster.New("a", now, swift, func() string { return "x" })
+		if leader != "" {
+			r.Saw(now, cluster.Document{Cluster: "c", Serial: 9, Leader: leader, Term: term, Members: []cluster.Member{{Name: "a"}, {Name: "b"}}})
+		}
+		return r
+	}
+	for name, one := range map[string]struct {
+		rules *cluster.Rules
+		now   time.Duration
+		o     cluster.Orders
+		up    bool
+	}{
+		"not read yet":        {rules: led("", 0), now: now, up: true},
+		"still its lead":      {rules: led("a", 4), now: now, up: true},
+		"another leads":       {rules: led("b", 5), now: now},
+		"a later term":        {rules: led("a", 5), now: now},
+		"it ran out":          {rules: led("a", 4), now: left.Until},
+		"it is given":         {rules: led("a", 4), now: now, o: cluster.Orders{Release: true}},
+		"renewed by this one": {rules: led("a", 4), now: now, o: cluster.Orders{Leads: true}},
+	} {
+		a := &Agent{rules: one.rules, inherited: left, settings: Settings{Name: "a"}}
+		if up := a.takesUp(one.now, one.o); up != one.up || (!up && a.inherited.Leads) {
+			t.Errorf("%s: %t", name, up)
+		}
+	}
+}
+
+// commands keeps the commands that a server was asked to run, and answers them.
+type commands struct {
+	ran  []string
+	says func(line string) (string, error)
+}
+
+func (c *commands) run(_ context.Context, name string, arguments ...string) (string, error) {
+	line := strings.Join(append([]string{name}, arguments...), " ")
+	c.ran = append(c.ran, line)
+	if c.says == nil {
+		return "", nil
+	}
+	return c.says(line)
+}
+
+func TestTheContainersThatWouldNotAsk(t *testing.T) {
+	t.Parallel()
+	c := &commands{says: func(line string) (string, error) {
+		if strings.HasPrefix(line, "docker ps") {
+			return "1\n2", nil
+		}
+		return strings.Join([]string{
+			"/trader1|wata-base:1.2.0|WATA_APP_ROLE=trader|WATA_RUNTIME=go", "/web_server1|wata-base:1.3.0|WATA_APP_ROLE=web_server|WATA_CLUSTER=on",
+			"/scheduler1|wata-base:1.3.0|WATA_APP_ROLE=scheduler|WATA_CLUSTER=", "/service_control1|wata-base:1.3.0|WATA_APP_ROLE=service_control",
+			"/postgres|postgres:16-alpine|POSTGRES_DB=wata", "/other|theirs:1",
+		}, "\n"), nil
+	}}
+	names, err := linux{run: c.run}.Ungated(t.Context())
+	if err != nil || !slices.Equal(names, []string{"scheduler1", "trader1"}) || !strings.HasSuffix(c.ran[1], " 1 2") {
+		t.Errorf("%s, %v: %s", names, err, c.ran)
+	}
+}
+
+func TestTheFirewallKeepsTheOperatorsOwnRules(t *testing.T) {
+	t.Parallel()
+	c := &commands{}
+	l := linux{folder: t.TempDir(), run: c.run}
+	for _, one := range []struct {
+		from []string
+		ran  []string
+	}{
+		{nil, []string{"ufw allow proto tcp from any to any port 7443 comment wata cluster"}},
+		{[]string{"203.0.113.7"}, []string{"ufw allow proto tcp from 203.0.113.7 to any port 7443 comment wata cluster", "ufw --force delete allow proto tcp from any to any port 7443"}},
+	} {
+		c.ran = nil
+		if err := l.Admits(t.Context(), one.from); err != nil || !slices.Equal(c.ran, one.ran) {
+			t.Errorf("%v: %q", err, c.ran)
+		}
+	}
+	// Cut short: the rule that stays is still known, and goes the next time.
+	c.says = func(line string) (string, error) {
+		if strings.Contains(line, "delete") {
+			return "", errors.New("cut")
+		}
+		return "", nil
+	}
+	if l.Admits(t.Context(), []string{"203.0.113.8"}) == nil {
+		t.Error("a rule that stays is not said")
+	}
+	c.says, c.ran = nil, nil
+	if err := l.Admits(t.Context(), []string{"203.0.113.8"}); err != nil || !slices.Contains(c.ran, "ufw --force delete allow proto tcp from 203.0.113.7 to any port 7443") {
+		t.Errorf("%v: %q", err, c.ran)
+	}
+}
+
+func TestTheSharedPartOfEnv(t *testing.T) {
+	t.Parallel()
+	base := t.TempDir()
+	at := filepath.Join(base, ".env")
+	mine := "# my own words\nAPI_DOMAIN=two.example\nPOSTGRES_PASSWORD=old\nBACKUP_S3_BUCKET=gone\nADMIN_PORT=1:1\nMINE=1\nPOSTGRES_PASSWORD=twice\n"
+	if err := os.WriteFile(at, []byte(mine), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	theirs := env{Shared: map[string]string{"POSTGRES_PASSWORD": `"new"`, "COMPOSE_PROFILES": "admin"}, First: map[string]string{"ADMIN_PORT": "2:2", "ACME_EMAIL": "a@b"}, Admin: true}
+	changed, err := theirs.takes(base, "203.0.113.7:7443")
+	text, _ := os.ReadFile(at)
+	wanted := "# my own words\nAPI_DOMAIN=two.example\nPOSTGRES_PASSWORD=\"new\"\nADMIN_PORT=1:1\nMINE=1\nCOMPOSE_PROFILES=admin\nACME_EMAIL=a@b\nADMIN_DOMAIN=203.0.113.7\n"
+	if err != nil || !changed || string(text) != wanted {
+		t.Errorf("%t %v\n%s", changed, err, text)
+	}
+	if changed, err := theirs.takes(base, "203.0.113.7:7443"); changed || err != nil {
+		t.Errorf("written again for nothing: %v", err)
+	}
+	if e, err := envOf(base); err != nil || e.Shared["POSTGRES_PASSWORD"] != `"new"` || e.Shared["API_DOMAIN"] != "" || e.First["API_DOMAIN"] != "" {
+		t.Errorf("%+v %v", e, err)
+	}
+}
+
+// at are the places of a made-up server, whose commands are only written down.
+func (s *server) at(ran *[]string, fails func(line string) bool) places {
+	return places{base: s.base, folder: s.folder, lease: s.lease, lookEvery: 20 * time.Millisecond, host: func() Host { return s.host },
+		shows: func(_ context.Context, _ io.Writer, name string, arguments ...string) error {
+			line := strings.Join(append([]string{name}, arguments...), " ")
+			*ran = append(*ran, line)
+			if fails != nil && fails(line) {
+				return errors.New("held back")
+			}
+			return nil
+		}}
+}
+
+func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	here := &box{ungated: []string{"trader1"}}
+	a.host, b.host = here, &box{}
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	var ran []string
+	var out bytes.Buffer
+	command := func(p places, words ...string) error {
+		ran = nil
+		out.Reset()
+		ctx, end := context.WithTimeout(t.Context(), 20*time.Second)
+		defer end()
+		return p.command(ctx, words, strings.NewReader(""), &out, io.Discard)
+	}
+	ofA, ofB := a.at(&ran, func(line string) bool { return line == "watadeploy full" }), b.at(&ran, nil)
+	if err := command(ofA, "leads"); err != nil {
+		t.Errorf("a server that is alone: %v", err)
+	}
+	if err := errors.Join(command(ofA, "rests"), command(ofA, "resumes")); err != nil || out.Len() > 0 {
+		t.Errorf("a server that is alone: %v %s", err, &out)
+	}
+
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	begun := []string{"watadeploy gate on", "systemctl enable --now watacluster"}
+	if err := command(ofA, "start"); err == nil || !strings.Contains(err.Error(), "trades as before") || !slices.Equal(ran, append(slices.Clone(begun), "watadeploy full")) {
+		t.Errorf("%v %q", err, ran)
+	}
+	if err := command(ofA, "start", "--force"); err != nil || ran[2] != "watadeploy full --force" {
+		t.Errorf("%v %q", err, ran)
+	}
+	here.set(nil, false)
+	if err := command(ofA, "start"); err != nil || !slices.Equal(ran, begun) {
+		t.Errorf("%v %q", err, ran)
+	}
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	if err := command(ofB, "start"); err != nil || !slices.Equal(ran, append(slices.Clone(begun), "watastart --make", "watastart")) || !strings.Contains(out.String(), "ready to take over") {
+		t.Errorf("%v %q %s", err, ran, &out)
+	}
+	if err := command(ofB, "leads"); err == nil || !strings.Contains(err.Error(), "srv1 leads") {
+		t.Errorf("%v", err)
+	}
+	if err := command(ofA, "leads"); err != nil {
+		t.Errorf("%v", err)
+	}
+
+	// Stopped by hand: nobody takes the lead meanwhile, and all is as before afterwards.
+	if err := command(ofB, "rests"); err != nil || a.state().Hold {
+		t.Errorf("the end of a server that waits holds nothing back: %v", err)
+	}
+	if err := errors.Join(command(ofB, "resumes"), command(ofA, "rests"), command(ofA, "rests")); err != nil || !a.state().Hold {
+		t.Errorf("%v", err)
+	}
+	if err := command(ofA, "resumes"); err != nil || a.state().Hold {
+		t.Errorf("%v", err)
+	}
+	if err := a.tell("/hold", switched{true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(command(ofA, "rests"), command(ofA, "resumes")); err != nil || !a.state().Hold {
+		t.Errorf("switched on again, though the operator had switched it off: %v", err)
+	}
+
+	// Two that would trade: the one that leaves may not go on alone.
+	a.stop()
+	if err := command(ofA, "leave", "--alone"); err == nil || !strings.Contains(err.Error(), "two servers would trade") {
+		t.Errorf("%v", err)
+	}
+	if err := command(ofA, "leave"); err != nil || len(ran) > 0 || !strings.Contains(out.String(), "trades here no more") {
+		t.Errorf("%v %q %s", err, ran, &out)
+	}
+}
+
+func TestTheLastServerMayGoOnAlone(t *testing.T) {
+	t.Parallel()
+	s := newServer(t, "srv1")
+	var ran []string
+	p := s.at(&ran, nil)
+	kept := Settings{Cluster: "c", Name: "srv1", Address: s.address, Listen: s.address, VoteBy: ByBucket, Place: &vote.Place{}, Secret: make([]byte, 32),
+		Members: []cluster.Member{{Name: "srv1"}, {Name: "vote", VoteOnly: true}}}
+	if err := kept.Save(s.folder); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := p.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err != nil || !slices.Equal(ran, []string{"watadeploy gate off"}) {
+		t.Errorf("%v %q", err, ran)
+	}
+	left, _ := filepath.Glob(s.folder + ".left-*")
+	for _, one := range left {
+		_ = os.RemoveAll(one)
+	}
+	if len(left) != 1 {
+		t.Errorf("%s", left)
+	}
+}

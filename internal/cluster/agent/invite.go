@@ -77,6 +77,13 @@ func (d *door) isOpen() bool {
 	return d.open(time.Now())
 }
 
+// expects says whether a server is still to come, from nobody knows where.
+func (d *door) expects() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.in == nil && d.open(time.Now())
+}
+
 func (d *door) close() {
 	d.mu.Lock()
 	defer d.mu.Unlock()

@@ -163,6 +163,9 @@ func (c clocks) state(folder string) (State, error) {
 	return s, nil
 }
 
+// Now gives the state in a folder, and why this server may not act if it may not.
+func Now(folder string) (State, error) { return clocks{now: Clock, boot: Boot}.state(folder) }
+
 type inContext struct{}
 
 // With is a context that carries a program's lead, that of a server that is alone too.

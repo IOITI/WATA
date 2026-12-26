@@ -284,17 +284,60 @@ def test_where_wata_has_several_servers_each_service_waits_for_its_own_to_lead(c
 
 def test_the_folder_that_says_who_leads_is_made_at_each_boot_before_a_container_mounts_it():
     script = open("deploy/install_package.sh").read()
-    made = script.split("cat << 'EOF' > /etc/tmpfiles.d/wata.conf\n")[1].split("EOF\n")[0]
+    made = script.split("cat << 'EOF' > /etc/tmpfiles.d/wata.conf\n")[-1].split("EOF\n")[0]
 
     # "d", with no age: made when it is missing, never emptied.
-    assert made == "d /run/wata 0755 root root -\n"
-    assert script.index("systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf\n") < script.index("docker run ")
+    assert made.splitlines()[0] == "d /run/wata 0755 root root -" and all(line.startswith("d /run/wata") and line.endswith(" -") for line in made.splitlines())
+    assert len(made.splitlines()) == 4
+    assert script.rindex("systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf\n") < script.index("docker run ")
+
+
+def test_the_ways_of_the_copies_are_the_databases_alone(compose_services):
+    """A socket of its own and one that leads to the leader's database: whoever reaches them reads everything."""
+    script = open("deploy/install_package.sh").read()
+    ways = {"/run/wata-postgres/own": "/var/run/postgresql", "/run/wata-postgres/leader": "/run/wata-leader"}
+
+    for name, service in compose_services.items():
+        given = {volume.split(":")[0]: volume.split(":")[1] for volume in service.get("volumes") or [] if volume.startswith("/run/wata-postgres")}
+        assert given == (ways if name == "postgres1" else {}), name
+    # The user postgres of the image, whom the agent gives the leader's socket to.
+    assert "d /run/wata-postgres/own 0775 70 70 -\nd /run/wata-postgres/leader 0700 70 70 -\n" in script
+    assert compose_services["postgres1"]["image"].endswith("-alpine")
+
+
+def test_the_agent_of_a_cluster_runs_outside_docker_and_only_where_there_is_one():
+    script = open("deploy/install_package.sh").read()
+    unit = script.split("/etc/systemd/system/watacluster.service")[1].split("\nEOF\n")[0]
+
+    assert "ConditionPathExists=/app/wata/cluster/cluster.json" in unit and "ExecStart=/usr/local/bin/watacluster serve" in unit
+    # It never gives up, and never takes away the folders that the containers mount.
+    assert "Restart=always" in unit and "StartLimitIntervalSec=0" in unit and "RuntimeDirectory" not in unit
+    # An update only: the install neither starts nor enables one.
+    assert "systemctl try-restart watacluster.service" in script and "enable --now watacluster" not in script
+    # Its key and the cluster's secret, after the playbook loosened the whole folder.
+    assert script.count('chmod -R u=rwX,go= "$APP_BASE_DIR/cluster"') == 2
+
+
+def test_a_stop_by_hand_is_said_to_the_agent_before_and_a_start_after():
+    script = open("deploy/install_package.sh").read()
+    stop = script.split("> /usr/local/bin/watastop")[1].split("\nEOF\n")[0]
+    start = script.split("> /usr/local/bin/watastart")[1].split("\nEOF\n")[0]
+
+    assert stop.index('watacluster" rests') < stop.index("\ndocker compose")
+    assert start.index("up -d --no-recreate") < start.index('watacluster" resumes')
+
+
+def test_a_server_that_holds_a_copy_sends_no_dump():
+    script = open("deploy/pg_backup.sh").read()
+    send = script.split("send_offsite() {")[1].split("\n}\n")[0]
+
+    assert send.index("pg_is_in_recovery()") < send.index("if ! age ")
 
 
 def test_no_python_is_left_in_what_runs_on_the_server():
     """The server keeps its own for Ansible, which installs."""
     shipped = [*glob.glob("deploy/*.yml"), *glob.glob("deploy/*.sh"), "deploy/pg_backup.Dockerfile", "Dockerfile", "docker_build.sh", "package.sh",
-               "deploy/tools/ansible/playbooks/deploy_app.yml"]
+               "deploy/tools/ansible/playbooks/deploy_app.yml", "deploy/tools/ansible/playbooks/apply_release.yml"]
     assert "deploy/install_package.sh" in shipped and "deploy/docker-compose.yml" in shipped
     for path in shipped:
         text = open(path).read()
@@ -995,9 +1038,15 @@ def test_the_mac_does_not_pull_a_dump_being_encrypted():
 
 def test_a_deploy_installs_then_applies_what_may_go_through_watadeploy():
     with open("deploy/tools/ansible/playbooks/deploy_app.yml") as playbook:
-        play = yaml.safe_load(playbook)[0]
-    tasks = play["tasks"]
+        installs, *applies = yaml.safe_load(playbook)
+    with open("deploy/tools/ansible/playbooks/apply_release.yml") as applied:
+        tasks = [*installs["tasks"], *yaml.safe_load(applied)]
     names = [task.get("name", "") for task in tasks]
+    # Where there are several servers, the one that leads comes last, and not at all when another failed.
+    assert [play["hosts"] for play in applies] == ["wata_waits", "wata_leads"]
+    for play in applies:
+        assert play["serial"] == 1 and play["any_errors_fatal"] is True and play["tasks"] == [{"import_tasks": "apply_release.yml"}]
+    assert installs["any_errors_fatal"] is True
 
     assert names.index("Transfer the application package") < names.index("Run the installation script") \
         < names.index("Say what the release changes, container by container") < names.index("Apply what may go now")
@@ -1006,7 +1055,7 @@ def test_a_deploy_installs_then_applies_what_may_go_through_watadeploy():
     assert "/usr/local/bin/watadeploy apply --by playbook" in apply["command"]
     assert "'--force' if (force | bool)" in apply["command"] and "'--services ' + services" in apply["command"]
     assert apply["when"] == ["apply == 'now'", "not (full | bool)"]
-    assert play["vars"]["apply"] == "now" and play["vars"]["force"] is False
+    assert all(play["vars"] == {"apply": "now", "services": "", "force": False, "full": False} for play in applies)
     assert not any("market" in name.lower() or "refuse" in name.lower() for name in names)
     assert '"$@"' in open("deploy/tools/deploy_app_to_your_server.sh").read()
 
@@ -1130,7 +1179,7 @@ def commands(tmp_path):
     stand_in(commands / "docker", "docker")
     # For whoever still asks it something: it would be seen.
     stand_in(commands / "python3", "python3")
-    for name in ("watadeploy", "watadisk"):
+    for name in ("watadeploy", "watadisk", "watacluster"):
         stand_in(base / "0.61.0" / "bin" / name, name)
     # An install: what it does before it changes anything, then the deploy's own commands as it calls them.
     first, then = script.split("# Create necessary directories\n")
@@ -1143,8 +1192,8 @@ def commands(tmp_path):
     class Server:
         folder = base
 
-        def install(self):
-            return self.run(base / "0.61.0" / "deploy" / "install_package.sh")
+        def install(self, *words):
+            return self.run(base / "0.61.0" / "deploy" / "install_package.sh", *words)
 
         def run(self, *words, **variables):
             """What was called, as one line each, the code the command ended with and what it said."""
@@ -1190,6 +1239,35 @@ def test_what_each_command_of_the_server_runs(commands, words, calls):
     assert commands.run(*words, STAND_IN_ENDS="3")[:2] == ([calls], 3)
 
 
+@pytest.mark.parametrize("words", [("watasaxoauth",), ("watawebtoken", "--new"), ("wataadminpasswd",), ("watavault", "migrate"), ("wataprices",)], ids=" ".join)
+def test_a_command_is_for_the_server_that_leads(commands, words):
+    (commands.folder / "cluster").mkdir()
+    (commands.folder / "cluster" / "cluster.json").write_text("{}")
+
+    called, code, _ = commands.run(*words)
+    assert code == 0 and called[0] == "watacluster leads" and len(called) == 2
+    # Another leads: nothing is made.
+    called, code, _ = commands.run(*words, STAND_IN_ENDS="1")
+    assert code == 1 and called == ["watacluster leads"]
+
+
+def test_a_new_server_joins_without_the_settings_that_the_leader_gives(commands):
+    (commands.folder / ".env").unlink()
+    assert commands.install()[1] == 1
+    called, code, _ = commands.install("--joins")
+    assert code == 0 and "watadeploy check-image 0.61.0" in called
+    # One that has a WATA of its own is left as it is, unless it only holds the example.
+    (commands.folder / "etc").mkdir()
+    (commands.folder / "etc/config_example.json").write_text("{}")
+    (commands.folder / "etc/config.json").write_text("{}")
+    assert commands.install("--joins")[1] == 0
+    (commands.folder / "etc/config.json").write_text('{"mine": 1}')
+    for mode in ("--joins", "--vote-only"):
+        called, code, wrong = commands.install(mode)
+        assert code == 1 and "nothing was changed" in wrong and called == [], mode
+    assert commands.install("--else")[1] == 1
+
+
 def test_every_command_of_the_server_may_be_run():
     script = open("deploy/install_package.sh").read()
     written = re.findall(r"^cat << '?EOF'? > /usr/local/bin/(\w+)$", script, re.M)
@@ -1203,10 +1281,10 @@ def test_every_command_of_the_server_may_be_run():
 def test_an_install_goes_by_the_programs_of_the_release_it_installs(commands):
     called, code, _ = commands.install()
     # They are seen to run first: it is refused before it changes anything when they do not.
-    assert code == 0 and called == ["watadeploy --help", "watadisk --help", "watadeploy check-image 0.61.0", "watadeploy bootstrap", "watadeploy prune"]
+    assert code == 0 and called == ["watadeploy --help", "watadisk --help", "watacluster --help", "watadeploy check-image 0.61.0", "watadeploy bootstrap", "watadeploy prune"]
 
 
-@pytest.mark.parametrize("program", ["watadeploy", "watadisk"])
+@pytest.mark.parametrize("program", ["watadeploy", "watadisk", "watacluster"])
 @pytest.mark.parametrize("broken", ["missing", "closed", "of another machine"])
 def test_an_install_is_refused_before_it_changes_anything_when_its_programs_do_not_run(commands, program, broken):
     path = commands.folder / "0.61.0" / "bin" / program
@@ -1218,5 +1296,5 @@ def test_an_install_is_refused_before_it_changes_anything_when_its_programs_do_n
         case _:
             path.write_bytes(b"\x7fELF\x00\x00of another machine\x00")
     called, code, said = commands.install()
-    assert code == 1 and called == ["watadeploy --help"][:program == "watadisk"]
+    assert code == 1 and called == ["watadeploy --help", "watadisk --help"][:["watadeploy", "watadisk", "watacluster"].index(program)]
     assert f"bin/{program} does not run here" in said and "nothing was changed" in said
