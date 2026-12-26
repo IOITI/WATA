@@ -61,8 +61,11 @@ WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
     # The agent of the release just installed. What trades never notices: the lead that the one before wrote down
-    # holds for longer than this takes, and the new one takes it up.
-    systemctl try-restart watacluster.service
+    # holds for longer than this takes, and the new one takes it up. The playbook does it by itself, one server after
+    # the other.
+    if [ "${WATA_AGENT:-}" != later ]; then
+        systemctl try-restart watacluster.service
+    fi
 }
 
 # The release's own programs do all of it, from here on.

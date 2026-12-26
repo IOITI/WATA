@@ -156,6 +156,8 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		return p.starts(ctx, out, *force)
 	case "leads":
 		return p.standing()
+	case "at-work":
+		return p.atWork(ctx)
 	case "rests":
 		return p.rests(ctx, out)
 	case "resumes":
