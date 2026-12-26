@@ -689,6 +689,7 @@ have been written before the component was, and is no model to copy.
   `Button pending={…} done={…}`.
 - **Data that polls**: rows `live` (`TableBody`, `DataTable`, `LiveList`), keyed by id; `every` on its `QueryState`; a
   `Freshness`, never a pulsing dot.
+- **A row that opens its page**: `TextLink variant="hover"`, in the words of the page's title.
 - **Controls above what they govern**: `FilterBar`; parts side by side: `Columns`. The page is a column already.
 - **What the reader chose** (a tab, a range, a table's search and page): in the address, `useAddressParam`,
   `useAddressRange`, `useAddressTable` (`ioiti-ui/react-router`).
@@ -707,6 +708,7 @@ have been written before the component was, and is no model to copy.
   frame `inked:` ones; a card drawn by hand takes `glass-card`, as a `Panel` does.
 - **One dialog at a time.** What opens beside its trigger is the package's (`Popover`, `DropdownMenu`), never placed
   by hand.
+- **Motion is the package's**: a layer of your own takes `motionEntrances`; nothing loops.
 - **A test finds a component as a person does**, by its role and its name, never by its markup or its classes.
 
 ### Where to read more
@@ -823,6 +825,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `Loader`: A wait without a known end: a press, a short request.
 - `Skeleton`: Content on its way, drawn as high as it will be.
 - `ProgressBar`: Work whose progress is known, said in words beside the bar. How much of a limit is used is a Meter.
+- `WorkState`: Work that leaves something, a run and its report: its progress, then its result in its place.
 - `QueryState`: Data a page fetches, given its query: its loading, its failure, a failed refresh, an earlier answer dimmed, and nothing in it.
 - `Freshness`: Whether the server still answers: a beat at each answer, then the figures’ age.
 - `EmptyState`: A page, a panel or a table with nothing to show yet, and the way to something.
@@ -843,7 +846,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 
 **Navigation**
 
-- `Tabs`: Views of one thing, one shown at a time; a view with an address, a link. Two to five choices that change one view: a SegmentedControl.
+- `Tabs`, `TabPanel`: Views of one thing, one shown at a time; a view with an address, a link. Two to five choices that change one view: a SegmentedControl.
 - `Breadcrumb`: Where a page is, from Home, on a page outside the shell; inside it, the top bar draws the trail of every page (TopBarTrail).
 - `Stepper`, `StepPanels`: A task done in steps, in order.
 - `TextLink`: A link made of words: in a sentence, a list, a panel’s way further.
@@ -887,6 +890,7 @@ Each is imported from `ioiti-ui` unless its line says otherwise.
 - `ActivityHeatmap`: Days on a calendar, or weekdays by the hour.
 - `ChartLegend`: What a chart's colours stand for, each swatch drawn as the chart draws its series (a bar, a line, a dashed line, a point, a moment marked); its items can show and hide their series.
 - `DependencyTrace`: What calls what, and the health of each.
+- `TopologyMap`: Servers or sites, a card each, and the state of what links them.
 
 **Code**
 
