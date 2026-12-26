@@ -21,6 +21,7 @@ import json
 import os
 import pathlib
 import re
+import socketserver
 import ssl
 import subprocess
 import sys
@@ -48,6 +49,7 @@ TRADE = ("web_server", "trader", "position_monitor", "watchlist_manager", "sched
 NETWORK, HERE = "172.31.7.0/24", "172.31.7.1"  # this machine, as the servers see it
 SAXO_PORT, BUCKET_PORT = 18080, 18443
 BUCKET = "bucket.wata.test"
+OUTSIDE = ("gateway.saxobank.com", "www.google.com", "one.one.one.one")  # what an agent looks at to know what it reaches: this machine here
 TOKEN = "made-up-token-of-the-tests-0123456789abcdefghi"
 LONG, SHORT = 211, 212
 SERVER = """
@@ -158,6 +160,17 @@ class OneBucket(Scripted):
         return Answer(200, "", headers={"ETag": mark})
 
 
+class Outside(socketserver.ThreadingTCPServer):
+    """What stands for the internet to the agents, which open a connection and close it."""
+
+    allow_reuse_address = daemon_threads = True
+    handle_error = gone
+
+    def __init__(self):
+        super().__init__((HERE, 443), socketserver.BaseRequestHandler)
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+
 # ── The servers ───────────────────────────────────────────────────
 
 
@@ -177,7 +190,7 @@ class Server:
 
     def made(self, public_key: str, authority: pathlib.Path) -> None:
         said("docker", "run", "-d", "--name", self.name, "--hostname", self.name, "--privileged", "--cgroupns=private", "--network", "cluster", "--ip", self.address,
-             "--add-host", f"{BUCKET}:{HERE}", "--memory", self.memory, "--tmpfs", "/run", "--tmpfs", "/run/lock", "--tmpfs", "/tmp",
+             *(f"--add-host={name}:{HERE}" for name in (BUCKET, *OUTSIDE)), "--memory", self.memory, "--tmpfs", "/run", "--tmpfs", "/run/lock", "--tmpfs", "/tmp",
              "-v", f"{self.name}-docker:/var/lib/docker", "-v", f"{self.name}-containerd:/var/lib/containerd", "wata-server")
         until(lambda: self.run("systemctl", "is-system-running", code=None).strip() in ("running", "degraded"), 60)
         self.run("bash", "-c", "mkdir -p /root/.ssh && cat > /root/.ssh/authorized_keys && chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys", reads=public_key)
@@ -514,6 +527,21 @@ class Stories:
         self.is_ready(400)
         assert not frozen.leads()
 
+    def the_leader_is_cut_off_from_saxo(self):
+        """The leader reaches neither Saxo nor the internet any more, and the other one does: it gives the lead, once it is sure"""
+        self.is_ready()
+        leads, takes = self.leader, self.other
+        position = self.buys(leads)
+        leads.cut(HERE, port=443)
+        try:
+            began = time.monotonic()
+            until(takes.leads, 90, 0.2)
+            assert time.monotonic() - began > 15, "at the first look that failed"
+            self.falls(position, takes)
+        finally:
+            leads.cut(HERE, gone=False, port=443)
+        self.is_ready(300)
+
     def a_next_release(self):
         """A next release goes to every server, the one that leads last"""
         self.is_ready()
@@ -544,8 +572,9 @@ class Stories:
 
     @property
     def all(self):
-        return (self.a_server_alone_trades, self.another_server_comes_in, self.a_backtest_goes_to_the_server_that_waits, self.the_lead_is_given_and_given_back, self.the_leader_dies, self.the_link_between_them_is_cut,
-                self.the_vote_is_lost, self.the_leader_is_frozen, self.a_next_release, self.a_server_stopped_by_hand_is_not_replaced)
+        return (self.a_server_alone_trades, self.another_server_comes_in, self.a_backtest_goes_to_the_server_that_waits, self.the_lead_is_given_and_given_back,
+                self.the_leader_dies, self.the_link_between_them_is_cut, self.the_vote_is_lost, self.the_leader_is_frozen, self.the_leader_is_cut_off_from_saxo,
+                self.a_next_release, self.a_server_stopped_by_hand_is_not_replaced)
 
     def says(self) -> None:
         """What the servers say, once something failed."""
@@ -573,7 +602,7 @@ def a_place(vote: str):
     (ROOT / "deploy/tools/ansible/inventory/inventory.ini").write_text(f"{inventory}[all:vars]\nansible_user=root\nansible_python_interpreter=/usr/bin/python3\n")
     saxos.now = lambda: now().strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     Scripted.HOST = HERE
-    with OneSaxo() as saxo, OneBucket(str(folder / "authority.crt"), str(folder / "authority.key")) as bucket:
+    with Outside(), OneSaxo() as saxo, OneBucket(str(folder / "authority.crt"), str(folder / "authority.key")) as bucket:
         yield Stories(vote, saxo, bucket, folder)
 
 
