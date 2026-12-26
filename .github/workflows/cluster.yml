@@ -4,7 +4,7 @@ name: Cluster
 on:
   workflow_dispatch:
   push:
-    branches: [ main, claude/cluster-whole ]
+    branches: [ main ]
     paths: &paths
     - VERSION
     - Dockerfile
