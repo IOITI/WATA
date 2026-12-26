@@ -1,0 +1,168 @@
+package cluster
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"path/filepath"
+	"time"
+
+	"github.com/IOITI/wata/internal/admin/health"
+	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/jsonfile"
+	"github.com/IOITI/wata/internal/pause"
+	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
+)
+
+const (
+	lookEvery  = 10 * time.Second
+	sureAfter  = 30 * time.Second // a trouble that lasts less is not said: a server that starts again, a link that comes back
+	tellWithin = 10 * time.Second
+	// stillNews is how old a change of the lead may be for a console that has said nothing yet.
+	stillNews = time.Hour
+	saidFile  = "said.json"
+)
+
+// Watch has what happens to the cluster said, by the console of the server that leads.
+type Watch struct {
+	Agent   Agent
+	Folder  string                                       // where what was said is kept: the other servers have it too, and one that takes over says it no second time
+	Notify  func(ctx context.Context, text string) error // Telegram
+	Publish func(kind string, data *pyjson.Object)       // the pages
+	Log     *slog.Logger
+	Now     func() time.Time
+
+	seen    string    // the trouble of the last look
+	since   time.Time // when it came
+	pending *said
+}
+
+// said is what was.
+type said struct {
+	Term    int64
+	Trouble string
+}
+
+// Health is the cluster's line of the health, on a server that is in one.
+func (w *Watch) Health(ctx context.Context) (health.Entry, bool) {
+	entry := health.Entry{ID: "cluster", Name: "Cluster", Status: health.OK}
+	s, err := w.Agent.State(ctx)
+	if err != nil {
+		if refuse.Is(err, refuse.Unavailable) && w.was().Term == 0 {
+			return entry, false // there never was one
+		}
+		entry.Status, entry.Detail = health.Unknown, err.Error()
+		return entry, true
+	}
+	if s.Alone {
+		return entry, false
+	}
+	j := Judge(s, w.now())
+	entry.Detail = j.Title
+	switch {
+	case j.Trouble == "":
+	case j.Grave:
+		entry.Status, entry.Detail = health.Down, j.Trouble
+	default:
+		entry.Status, entry.Detail = health.Warning, j.Trouble
+	}
+	return entry, true
+}
+
+func (w *Watch) now() time.Time {
+	if w.Now != nil {
+		return w.Now()
+	}
+	return time.Now()
+}
+
+// Keep looks until ctx ends.
+func (w *Watch) Keep(ctx context.Context) {
+	for {
+		if s, err := w.Agent.State(ctx); err == nil && !s.Alone {
+			w.look(ctx, s)
+		}
+		if pause.For(ctx, lookEvery) != nil {
+			return
+		}
+	}
+}
+
+func (w *Watch) was() said {
+	if w.pending != nil {
+		return *w.pending
+	}
+	kept, err := jsonfile.Object(filepath.Join(w.Folder, saidFile))
+	if err != nil {
+		return said{}
+	}
+	term, _ := pyjson.Whole(kept.Get("term"))
+	return said{Term: term, Trouble: kept.Text("trouble")}
+}
+
+func (w *Watch) look(ctx context.Context, s cluster.State) {
+	now, before := w.now(), w.was()
+	after := before
+	for _, one := range s.History {
+		if one.Term <= before.Term || (before.Term == 0 && now.Sub(one.At) > stillNews) {
+			continue
+		}
+		if !w.tell(ctx, happened(one)) {
+			break // and at the next look
+		}
+		after.Term = one.Term
+	}
+	if before.Term == 0 && after.Term == 0 {
+		after.Term = s.Term
+	}
+	trouble := Judge(s, now).Trouble
+	if trouble != w.seen || w.since.IsZero() {
+		w.seen, w.since = trouble, now
+	}
+	// The words of one trouble may change with what is at fault: it is said when it comes and when it is over.
+	if came := trouble != "" && before.Trouble == "" && now.Sub(w.since) >= sureAfter; came && w.tell(ctx, "⚠️ Cluster: "+trouble+".") {
+		after.Trouble = trouble
+	} else if over := trouble == "" && before.Trouble != "" && now.Sub(w.since) >= lookEvery; over && w.tell(ctx, "✅ Cluster: "+Judge(s, now).Title) {
+		after.Trouble = ""
+	}
+	if after == before && w.pending == nil {
+		return
+	}
+	if w.Publish != nil {
+		w.Publish("cluster_changed", pyjson.Obj("title", Judge(s, now).Title, "trouble", after.Trouble))
+	}
+	err := jsonfile.Write(filepath.Join(w.Folder, saidFile), pyjson.Obj("term", after.Term, "trouble", after.Trouble, "at", pytime.ISO(pytime.Now())), pyjson.Style{})
+	if w.pending = nil; err != nil {
+		w.pending = &after // it was said: not again at each look
+		w.Log.Warn("What was said of the cluster could not be written down: " + err.Error())
+	}
+}
+
+func (w *Watch) tell(ctx context.Context, text string) bool {
+	if w.Notify == nil {
+		return true
+	}
+	limited, end := context.WithTimeout(ctx, tellWithin)
+	defer end()
+	err := w.Notify(limited, text)
+	if err != nil && ctx.Err() == nil {
+		w.Log.Warn("What happened to the cluster could not be said on Telegram, which is tried again: " + err.Error())
+	}
+	return err == nil
+}
+
+// happened says a change of the lead.
+func happened(c cluster.Change) string {
+	at := c.At.UTC().Format("15:04:05") + " UTC"
+	switch c.How {
+	case cluster.Created:
+		return fmt.Sprintf("🖧 Cluster: set up at %s. %s leads.", at, c.To)
+	case cluster.Took:
+		return fmt.Sprintf("⚠️ Cluster: %s took the lead at %s: %s had stopped answering. WATA trades from %s now.", c.To, at, c.From, c.To)
+	case cluster.Forced:
+		return fmt.Sprintf("⚠️ Cluster: %s was made to lead by force at %s. %s has to stay off, or come back as a copy.", c.To, at, c.From)
+	}
+	return fmt.Sprintf("🔁 Cluster: %s gave the lead to %s at %s.", c.From, c.To, at)
+}

@@ -12,5 +12,5 @@ import (
 func main() {
 	listen := flag.String("listen", "", "where it answers, admin.api_host and admin.api_port without one")
 	flag.Parse()
-	os.Exit(program.Run("wata-admin", admin.Service(*listen)))
+	os.Exit(program.RunMeanwhile("wata-admin", admin.Waiting(*listen), admin.Service(*listen)))
 }

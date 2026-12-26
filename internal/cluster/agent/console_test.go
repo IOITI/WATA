@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/replica"
-	"github.com/IOITI/wata/internal/cluster/vote"
 )
 
 // hasConsole gives a server the folder that its console has in common with its agent.
@@ -135,7 +135,7 @@ func TestAClusterIsSetUpFromTheConsole(t *testing.T) {
 	idle := make(chan error, 1)
 	go func() { idle <- p.idles(t.Context(), "1.3.0", begun) }()
 
-	var now alone
+	var now State
 	until(t, "the agent answers", func() bool { return s.asks("/state", struct{}{}, &now) == nil })
 	if !now.Alone || now.Release != "1.3.0" || now.Beginning != nil {
 		t.Errorf("%+v", now)
@@ -143,12 +143,12 @@ func TestAClusterIsSetUpFromTheConsole(t *testing.T) {
 	if err := s.asks("/hold", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "in no cluster") {
 		t.Errorf("%v", err)
 	}
-	for _, wrong := range []creating{{Name: "srv1", Address: s.address, VoteBy: "nobody"}, {Name: "Not A Name", Address: s.address, VoteBy: ByServers}, {Name: "srv1", Address: s.address, VoteBy: ByBucket, Place: &vote.Place{}}} {
+	for _, wrong := range []cluster.Creating{{Name: "srv1", Address: s.address, VoteBy: "nobody"}, {Name: "Not A Name", Address: s.address, VoteBy: ByServers}, {Name: "srv1", Address: s.address, VoteBy: ByBucket}} {
 		if err := s.asks("/create", wrong, nil); err == nil {
 			t.Errorf("%+v is taken", wrong)
 		}
 	}
-	if err := s.asks("/create", creating{Name: "srv1", Address: s.address, VoteBy: ByServers}, nil); err != nil {
+	if err := s.asks("/create", cluster.Creating{Name: "srv1", Address: s.address, VoteBy: ByServers}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := <-idle; err != nil {

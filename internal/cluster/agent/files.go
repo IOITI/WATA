@@ -26,12 +26,6 @@ type file struct {
 	Path string `json:"path"`
 }
 
-// Files is how the copy of the leader's files goes.
-type Files struct {
-	At    time.Time `json:"at,omitzero"` // the last time that this server had them all
-	Error string    `json:"error,omitempty"`
-}
-
 // sends answers those that copy this server's files.
 func (a *Agent) sends(mux *http.ServeMux) {
 	allowed := func(w http.ResponseWriter, r *http.Request) bool {

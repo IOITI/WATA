@@ -126,7 +126,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		if err := Tell(ctx, p.folder, "/state", nil, &s); err != nil {
 			return err
 		}
-		fmt.Fprint(out, s.Words(time.Now()))
+		fmt.Fprint(out, words(s, time.Now()))
 		return nil
 	case "create":
 		if *name == "" || *address == "" {
@@ -350,7 +350,7 @@ func asksPlace(in io.Reader, out io.Writer) (p vote.Place, err error) {
 }
 
 // Words are the state as a command says it.
-func (s State) Words(now time.Time) string {
+func words(s State, now time.Time) string {
 	var w strings.Builder
 	switch {
 	case s.Leader == "" && s.VoteOnly:

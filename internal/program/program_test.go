@@ -280,7 +280,7 @@ func TestWhatKeepsAServiceFromStartingIsSaid(t *testing.T) {
 		"a service that is done": {sound, func(context.Context, *config.Config, *logging.Log) error { return nil }, 0, ""},
 	} {
 		var said bytes.Buffer
-		code := run(t.Context(), c.path, "wata-test", c.service, &said)
+		code := run(t.Context(), c.path, "wata-test", nil, c.service, &said)
 		if code != c.code || !strings.Contains(said.String(), c.said) || strings.Contains(said.String(), password) {
 			t.Errorf("%s: %d, and said %q", name, code, said.String())
 		}
@@ -291,7 +291,7 @@ func TestWhatTheConfigurationWarnsOfIsSaidBeforeTheLogIsOpen(t *testing.T) {
 	const warning = "Logging format not specified, using default format"
 	path, logs := aConfiguration(t, nil)
 	var said bytes.Buffer
-	code := run(t.Context(), path, "wata-test", func(context.Context, *config.Config, *logging.Log) error { return nil }, &said)
+	code := run(t.Context(), path, "wata-test", nil, func(context.Context, *config.Config, *logging.Log) error { return nil }, &said)
 	if code != 0 || said.String() != warning+"\n" {
 		t.Errorf("%d, and said %q", code, said.String())
 	}

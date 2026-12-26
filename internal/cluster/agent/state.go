@@ -18,60 +18,6 @@ import (
 	"github.com/IOITI/wata/internal/pause"
 )
 
-// State is the cluster as this server sees it.
-type State struct {
-	At       time.Time          `json:"at"`
-	Server   string             `json:"server"`
-	Release  string             `json:"release"`
-	VoteOnly bool               `json:"vote_only,omitempty"`
-	Leads    bool               `json:"leads"` // its programs may act
-	Online   bool               `json:"online"`
-	Leader   string             `json:"leader,omitempty"`
-	Term     int64              `json:"term,omitempty"`
-	Ready    string             `json:"ready,omitempty"`
-	Hold     bool               `json:"hold,omitempty"`
-	Refusal  string             `json:"refusal,omitempty"` // why this server would not take the lead by itself now
-	Vote     Vote               `json:"vote"`
-	Members  []cluster.Member   `json:"members"`
-	Reached  map[string]Reached `json:"reached,omitempty"`
-	History  []cluster.Change   `json:"history,omitempty"`
-	Coming   *Coming            `json:"coming,omitempty"`
-	Database Base               `json:"database"`
-	Saxo     bool               `json:"saxo"` // it is reached
-	Files    map[string]Files   `json:"files,omitempty"`
-	Machine  *Machine           `json:"machine,omitempty"`
-	// Beginning is how far it is in coming to its place, when the console asked for it.
-	Beginning *Beginning `json:"beginning,omitempty"`
-}
-
-// Base is this server's database.
-type Base struct {
-	Primary bool             `json:"primary"` // written to, and no copy
-	Silent  bool             `json:"silent,omitempty"`
-	Behind  map[string]int64 `json:"behind,omitempty"` // to the leader, the copies: how many bytes each lacks
-	Doing   string           `json:"doing,omitempty"`
-}
-
-// Vote is how the vote went last.
-type Vote struct {
-	By           VoteBy    `json:"by"`
-	At           time.Time `json:"at,omitzero"` // the last one that was answered
-	Milliseconds int64     `json:"milliseconds"`
-	Error        string    `json:"error,omitempty"`
-	Voters       int       `json:"voters,omitempty"` // the servers that have a vote, where they vote
-}
-
-// Reached is another server, as last asked.
-type Reached struct {
-	At           time.Time `json:"at,omitzero"` // the last time it answered
-	Milliseconds int64     `json:"milliseconds"`
-	Release      string    `json:"release,omitempty"`
-	Saxo         bool      `json:"saxo,omitempty"` // it reaches Saxo
-	Error        string    `json:"error,omitempty"`
-	Ahead        int64     `json:"ahead_milliseconds"` // its clock, of this server's
-	Own          *Own      `json:"own,omitempty"`      // what it said of itself
-}
-
 // standing keeps what the loop knows for those who ask.
 func (a *Agent) standing(s cluster.Sight, o cluster.Orders, c replica.Copies) {
 	a.state.Database, a.state.Saxo = Base{Primary: c.Primary, Silent: c.Silent, Behind: c.Behind, Doing: c.Doing}, a.saxo.Load()

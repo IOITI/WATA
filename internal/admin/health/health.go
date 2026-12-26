@@ -32,7 +32,7 @@ type Health struct {
 	Database    Database
 
 	// What the admin's parts say of what is theirs, each when it is there.
-	Recorder, Feed, Engine, News, Days, Backups, Disk, EdgeWatch Look
+	Recorder, Feed, Engine, News, Days, Backups, Disk, EdgeWatch, Cluster Look
 }
 
 // Report is what one look found.
@@ -63,7 +63,7 @@ func (h *Health) Look(ctx context.Context) *Report {
 		report  Report
 		beats   map[string]Beat
 		readers [3]Entry // RabbitMQ, and the two that read its queues
-		found   = make([][]Entry, 14)
+		found   = make([][]Entry, 15)
 		asked   []func()
 	)
 	several := func(place int, look func() []Entry) { asked = append(asked, func() { found[place] = look() }) }
@@ -86,7 +86,7 @@ func (h *Health) Look(ctx context.Context) *Report {
 		report.Watchlist = said
 		return []Entry{entry}
 	})
-	for i, look := range []Look{h.Recorder, h.Feed, h.Engine, h.News, h.Days, h.database, h.Backups, h.Disk, h.EdgeWatch} {
+	for i, look := range []Look{h.Recorder, h.Feed, h.Engine, h.News, h.Days, h.database, h.Backups, h.Disk, h.EdgeWatch, h.Cluster} {
 		one(5+i, look)
 	}
 	// Without the beats, each entry stays as it is said otherwise.

@@ -14,8 +14,10 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/logging"
+	"github.com/IOITI/wata/internal/pause"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/vault"
 )
@@ -34,15 +36,19 @@ type Service func(ctx context.Context, c *config.Config, log *logging.Log) error
 //
 // Where WATA has several servers, the service begins once this one leads, and ends with its lead (internal/lease): Docker
 // starts it again, to wait. It is told as Docker's stop is, by the end of ctx, with a moment to finish in.
-func Run(application string, service Service) int {
+func Run(application string, service Service) int { return RunMeanwhile(application, nil, service) }
+
+// RunMeanwhile is Run for a program that has something to do while its server does not lead, too: it has ended before the service
+// begins. What goes wrong with it is said, and it is begun again.
+func RunMeanwhile(application string, meanwhile, service Service) int {
 	// Docker's stop is listened to from the first moment: the process is the container's first one, and one that listens
 	// to nothing is killed after its time, in the middle of what it does.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
-	return run(ctx, os.Getenv("WATA_CONFIG_PATH"), application, service, os.Stderr)
+	return run(ctx, os.Getenv("WATA_CONFIG_PATH"), application, meanwhile, service, os.Stderr)
 }
 
-func run(ctx context.Context, path, application string, service Service, wrong io.Writer) int {
+func run(ctx context.Context, path, application string, meanwhile, service Service, wrong io.Writer) int {
 	if path == "" {
 		fmt.Fprintln(wrong, "FATAL: WATA_CONFIG_PATH not set")
 		return 10
@@ -52,7 +58,9 @@ func run(ctx context.Context, path, application string, service Service, wrong i
 		fmt.Fprintf(wrong, "%s ended: %s\n", application, secrets.Redact(err.Error()))
 		return 1
 	}
+	over := waits(ctx, path, application, meanwhile, wrong)
 	lead, err := lease.Wait(ctx, path, func(text string) { fmt.Fprintln(wrong, application+": "+text) })
+	over()
 	if ctx.Err() != nil && err != nil {
 		return 0 // stopped while it waited: nothing was begun
 	}
@@ -75,12 +83,12 @@ func run(ctx context.Context, path, application string, service Service, wrong i
 	if lead != nil {
 		log.Info(fmt.Sprintf("This server leads (term %d): %s begins.", lead.Term(), application))
 	}
-	led, over := whileItLeads(ctx, lead, func(lost error) {
+	led, ended := whileItLeads(ctx, lead, func(lost error) {
 		log.Error(fmt.Sprintf("%s ends, and waits for the lead: %s", application, lost))
 		time.Sleep(inHand)
 		os.Exit(fail(lost)) // whatever the service still does: another server may trade from now on
 	})
-	defer over()
+	defer ended()
 	err = service(led, c, log)
 	if lost := context.Cause(led); errors.Is(lost, lease.ErrLost) {
 		return fail(lost)
@@ -90,6 +98,46 @@ func run(ctx context.Context, path, application string, service Service, wrong i
 	}
 	return 0
 }
+
+// begunAfter is how long a program waits for the lead before it does what it has to do meanwhile: the one of the server that
+// leads has it at once.
+const begunAfter = time.Second
+
+// waits does what a program has to do while it waits. over ends it, and comes back once it has ended.
+func waits(ctx context.Context, path, application string, meanwhile Service, wrong io.Writer) (over func()) {
+	if meanwhile == nil {
+		return func() {}
+	}
+	ctx, end := context.WithCancel(ctx)
+	ended := make(chan struct{})
+	once := func() error {
+		c, err := config.Load(path)
+		if err != nil {
+			return err
+		}
+		log, err := logging.Open(c, application)
+		if err != nil {
+			return err
+		}
+		defer log.Close()
+		return fault.Try(func() error { return meanwhile(ctx, c, log) })
+	}
+	go func() {
+		defer close(ended)
+		secrets := &logging.Secrets{}
+		for long := begunAfter; pause.For(ctx, long) == nil; long = again {
+			if err := once(); err != nil && ctx.Err() == nil {
+				fmt.Fprintf(wrong, "%s cannot do what it does while it waits for the lead: %s\n", application, secrets.Redact(err.Error()))
+			}
+		}
+	}()
+	return func() {
+		end()
+		<-ended
+	}
+}
+
+const again = 5 * time.Second
 
 // whileItLeads is the context of a service: it carries the lead of its server, and ends with it. ended is told why, beside the
 // service, which finishes meanwhile.

@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
@@ -124,14 +125,6 @@ func (a *Agent) ownConsole(ctx context.Context) (net.Conn, error) {
 	return replica.Socket(ctx, filepath.Join(a.Console, consoleOwn))
 }
 
-// Beginning is how far a server is in coming to its place in a cluster, when it was asked from the console.
-type Beginning struct {
-	Lines []string  `json:"lines"` // what was said, the last ones
-	Error string    `json:"error,omitempty"`
-	Done  bool      `json:"done"`
-	At    time.Time `json:"at"`
-}
-
 const linesKept = 12
 
 // begins runs that beginning, one at a time, and remembers what it says.
@@ -185,29 +178,17 @@ func (b *begins) start(ctx context.Context, force bool) error {
 	return nil
 }
 
-// alone is what an agent answers on a server that is in no cluster: that it is, and how one is set up.
-type alone struct {
-	Alone     bool       `json:"alone"`
-	Release   string     `json:"release"`
-	Beginning *Beginning `json:"beginning,omitempty"`
-}
-
-type creating struct {
-	Name    string      `json:"name"`
-	Address string      `json:"address"`
-	VoteBy  VoteBy      `json:"vote_by"`
-	Place   *vote.Place `json:"place"`
-}
-
 // idles waits on a server that is alone until a cluster is set up on it, from the console or by a command.
 func (p places) idles(ctx context.Context, release string, b *begins) error {
 	idle, end := context.WithCancel(ctx)
 	defer end()
 	var one sync.Mutex
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /state", func(w http.ResponseWriter, _ *http.Request) { reply(w, alone{true, release, b.said()}) })
+	mux.HandleFunc("POST /state", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, State{Alone: true, Release: release, At: time.Now().UTC(), Beginning: b.said()})
+	})
 	mux.HandleFunc("POST /create", func(w http.ResponseWriter, r *http.Request) {
-		var asked creating
+		var asked cluster.Creating
 		if !read(w, r, &asked) {
 			return
 		}
@@ -217,7 +198,7 @@ func (p places) idles(ctx context.Context, release string, b *begins) error {
 		defer cancel()
 		s := Settings{Name: asked.Name, Address: withPort(asked.Address), Listen: cmp.Or(p.listen, ":"+strconv.Itoa(Port)), VoteBy: asked.VoteBy}
 		if s.VoteBy == ByBucket {
-			s.Place = asked.Place
+			s.Place = &vote.Place{Endpoint: asked.Endpoint, Region: asked.Region, Bucket: asked.Bucket, Folder: asked.Folder, KeyID: asked.KeyID, SecretKey: asked.SecretKey}
 		}
 		if err := Creates(limited, p.folder, s); err != nil {
 			answer(w, nil, err)
@@ -242,34 +223,6 @@ func (p places) idles(ctx context.Context, release string, b *begins) error {
 			}
 		}
 	}
-}
-
-// Machine is a server as its system sees it.
-type Machine struct {
-	DiskFree   int         `json:"disk_free_percent"`
-	MemoryFree int         `json:"memory_free_percent,omitempty"`
-	Containers []Container `json:"containers"`
-}
-
-// Container is one of the server's, running or not.
-type Container struct {
-	Name    string `json:"name"`
-	State   string `json:"state"`   // Docker's word: running, exited, restarting…
-	Release string `json:"release"` // of its image
-	Since   string `json:"since"`   // in Docker's words: "Up 3 hours"
-}
-
-// Own is what a server says of itself to the others.
-type Own struct {
-	At      time.Time        `json:"at"`
-	Online  bool             `json:"online"`
-	Saxo    bool             `json:"saxo"`
-	Refusal string           `json:"refusal,omitempty"` // why it would not take over were the leader to end now
-	Vote    Vote             `json:"vote"`
-	Files   map[string]Files `json:"files,omitempty"`
-	Doing   string           `json:"doing,omitempty"`
-	Silent  bool             `json:"silent,omitempty"`
-	Machine *Machine         `json:"machine,omitempty"`
 }
 
 func (a *Agent) own() *Own {
