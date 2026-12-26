@@ -8,15 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/hashicorp/raft"
 )
 
 // stream is a server's own port, on this machine.
-type stream struct{ net.Listener }
-
-func (stream) Dial(address raft.ServerAddress, patience time.Duration) (net.Conn, error) {
-	return net.DialTimeout("tcp", string(address), patience) //nolint:noctx // as Raft asks it
+func dial(ctx context.Context, address string) (net.Conn, error) {
+	return new(net.Dialer).DialContext(ctx, "tcp", address)
 }
 
 // assembly is some servers that vote, in one process.
@@ -42,7 +38,7 @@ func (a *assembly) sit(name string, voters ...Voter) *Quorum {
 		voters[0].Address = a.at[name]
 	}
 	q, err := Sit(Seat{
-		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Stream: stream{listens}, Log: a.t.Output(),
+		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Votes: listens, Dial: dial, Log: a.t.Output(),
 		Pass: func(ctx context.Context, address string, request []byte) ([]byte, error) {
 			if other := a.seats[address]; other != nil {
 				return other.Answer(ctx, request), nil

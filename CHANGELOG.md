@@ -13,6 +13,7 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **The price recorder and the Capital.com feed wait for no other server**: their bars are copied, a moment later.
 - **Who leads is one small signed document** (`internal/cluster`), which a server replaces only when it is still the one it had read. The leader renews it every 4 s and leads for 15 s from there; a standby whose copy is whole takes over after 18 s without a change. The rules are lived through by a test: hundreds of made-up hours of cut links, crashes and frozen servers, without two leaders nor a confirmed row lost.
 - **Two ways to vote** (`internal/cluster/vote`): a file in a storage bucket for two servers, or the servers themselves once they are three. A bucket is proven before it is used: one that takes an outdated write is refused.
+- **Each server runs an agent beside Docker** (`watacluster`): it votes, tells the programs whether they may act, and talks to the other servers over one port, encrypted, where only the servers of the cluster are answered. A server comes in with a code that is good once and for 15 minutes, then only when the operator has compared its key; one that only votes is given none of WATA's secrets; one that is removed is cut off at once.
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"sync"
@@ -32,14 +33,31 @@ type Seat struct {
 	Name    string
 	Address string // where the others reach it
 	Folder  string // where it writes down what was voted: lost, the server must join again under a new name
-	Stream  raft.StreamLayer
+	// Votes are the connections that the others open to vote, and Dial opens one to another server.
+	Votes net.Listener
+	Dial  func(ctx context.Context, address string) (net.Conn, error)
 	// Pass hands a request to the server that orders the writes, whose Answer it brings back.
 	Pass func(ctx context.Context, address string, request []byte) ([]byte, error)
 	Log  io.Writer
 }
 
-// Voter is a server that votes.
-type Voter struct{ Name, Address string }
+// ballots are a seat's connections as Raft takes them.
+type ballots struct {
+	net.Listener
+	seat Seat
+}
+
+func (b ballots) Dial(address raft.ServerAddress, patience time.Duration) (net.Conn, error) {
+	ctx, end := context.WithTimeout(context.Background(), patience)
+	defer end()
+	return b.seat.Dial(ctx, string(address))
+}
+
+// Voter is a server that votes, or that is only told what was voted.
+type Voter struct {
+	Name, Address string
+	Listens       bool // it has no vote yet
+}
 
 const (
 	summariesKept = 2 // summaries kept of what was voted
@@ -62,7 +80,7 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 		_ = written.Close()
 		return nil, err
 	}
-	transport := raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{Stream: s.Stream, MaxPool: 2, Timeout: transportWait, Logger: log})
+	transport := raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{Stream: ballots{s.Votes, s}, MaxPool: 2, Timeout: transportWait, Logger: log})
 	settings := raft.DefaultConfig()
 	settings.LocalID, settings.Logger = raft.ServerID(s.Name), log
 	settings.SnapshotThreshold, settings.TrailingLogs = summaryEvery, summaryEvery
@@ -123,7 +141,7 @@ func (q *Quorum) Replace(ctx context.Context, expected int64, paper cluster.Pape
 	return q.ask(ctx, request{Do: "replace", Expected: expected, Paper: paper})
 }
 
-// Add gives a server a vote.
+// Add gives a server a vote, or has it listen.
 func (q *Quorum) Add(ctx context.Context, v Voter) error {
 	_, err := q.ask(ctx, request{Do: "add", Voter: v})
 	return err
@@ -142,7 +160,7 @@ func (q *Quorum) Voters() (voters []Voter, err error) {
 		return nil, err
 	}
 	for _, one := range known.Configuration().Servers {
-		voters = append(voters, Voter{Name: string(one.ID), Address: string(one.Address)})
+		voters = append(voters, Voter{Name: string(one.ID), Address: string(one.Address), Listens: one.Suffrage != raft.Voter})
 	}
 	return voters, nil
 }
@@ -207,7 +225,11 @@ func (q *Quorum) do(ctx context.Context, r request) (cluster.Paper, error) {
 		}
 		asked = q.raft.Apply(text, patience)
 	case "add":
-		asked = q.raft.AddVoter(raft.ServerID(r.Voter.Name), raft.ServerAddress(r.Voter.Address), 0, patience)
+		add := q.raft.AddVoter
+		if r.Voter.Listens {
+			add = q.raft.AddNonvoter
+		}
+		asked = add(raft.ServerID(r.Voter.Name), raft.ServerAddress(r.Voter.Address), 0, patience)
 	case "remove":
 		asked = q.raft.RemoveServer(raft.ServerID(r.Voter.Name), 0, patience)
 	default:
