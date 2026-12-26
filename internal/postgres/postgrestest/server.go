@@ -73,7 +73,7 @@ func (s *Server) Do(program string, arguments ...string) {
 }
 
 func (s *Server) command(program string, arguments ...string) *exec.Cmd {
-	c := exec.Command(filepath.Join(s.programs, program), arguments...)
+	c := exec.CommandContext(context.Background(), filepath.Join(s.programs, program), arguments...)
 	c.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC") // a Mac's PostgreSQL does not start in some locales
 	return c
 }

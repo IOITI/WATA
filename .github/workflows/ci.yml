@@ -347,12 +347,20 @@ jobs:
       with:
         go-version-file: go.mod
 
+    # Of the version that the server runs, from PostgreSQL's own packages: the machine comes with another. Its service is not
+    # wanted, only the programs.
+    - name: Set up PostgreSQL's programs
+      run: |
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y --no-install-recommends postgresql-16
+        /usr/lib/postgresql/16/bin/postgres --version
+
     - name: And through the Go's
       env:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
         WATA_TEST_REQUIRE_LIVE: '1'
-        # The machine's own PostgreSQL, for the tests that make servers of theirs: one that waits for another, copies of it.
+        # For the tests that make servers of theirs: one that waits for another, copies of it.
         WATA_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
       run: go test -count=1 ./internal/...
 

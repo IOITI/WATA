@@ -818,6 +818,7 @@ def test_the_live_tests_get_the_database_and_the_queue_of_the_compose_file(compo
     [go] = [step for step in ci_jobs["infrastructure"]["steps"] if step.get("run") == "go test -count=1 ./internal/..."]
     major = re.fullmatch(r"postgres:(\d+)-alpine", compose_services["postgres1"]["image"])[1]
     assert go["env"] == {**step["env"], "WATA_TEST_POSTGRES_BIN": f"/usr/lib/postgresql/{major}/bin"}
+    assert any(f"install -y --no-install-recommends postgresql-{major}\n" in step.get("run", "") for step in ci_jobs["infrastructure"]["steps"])
 
 
 def test_the_documents_name_the_go_that_the_programs_are_built_with():
