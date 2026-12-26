@@ -62,7 +62,10 @@ func modelSummary(model *pyjson.Object) any {
 
 // TurboModel is the last measure of the turbos, and whether one is being made.
 func (r *Runs) TurboModel() *pyjson.Object {
-	status, measuring := r.measureNow()
+	return r.measureStands(r.measureNow())
+}
+
+func (r *Runs) measureStands(status *pyjson.Object, measuring bool) *pyjson.Object {
 	state := cmp.Or(State(status.Text("state")), idle)
 	if state == Running && !measuring {
 		state = Interrupted
@@ -80,39 +83,41 @@ func (r *Runs) measureNow() (status *pyjson.Object, measuring bool) {
 }
 
 // MeasureTurbos asks for the recorded turbos of some days to be measured beside the index, by a program of its own, one
-// measure at a time. It gives where that stands.
+// measure at a time. It gives where that stands as it is asked: the program may have ended a moment later.
 func (r *Runs) MeasureTurbos(first, last pytime.Date) (*pyjson.Object, error) {
-	if err := r.askMeasure(first, last); err != nil {
+	status, err := r.askMeasure(first, last)
+	if err != nil {
 		return nil, err
 	}
-	return r.TurboModel(), nil
+	return r.measureStands(status, true), nil
 }
 
-func (r *Runs) askMeasure(first, last pytime.Date) error {
+func (r *Runs) askMeasure(first, last pytime.Date) (*pyjson.Object, error) {
 	r.line.mu.Lock()
 	defer r.line.mu.Unlock()
 	if r.line.measuring {
-		return refuse.NotPossiblef("The turbos are being measured already")
+		return nil, refuse.NotPossiblef("The turbos are being measured already")
 	}
 	if err := checkOrder(first, last); err != nil {
-		return err
+		return nil, err
 	}
 	if last.Sub(first) >= mostMeasured {
-		return refuse.Invalidf("%d days at most", mostMeasured)
+		return nil, refuse.Invalidf("%d days at most", mostMeasured)
 	}
 	if first.After(r.today()) {
-		return refuse.Invalidf("Nothing was recorded in the future")
+		return nil, refuse.Invalidf("Nothing was recorded in the future")
 	}
 	if err := os.MkdirAll(filepath.Join(r.Folder, measureFolder), 0o755); err != nil { //nolint:gosec // read by the services beside
-		return err
+		return nil, err
 	}
 	asked := pyjson.Obj("from", first.String(), "to", last.String())
-	if err := write(r.measurePath(statusFile), pyjson.Obj("state", string(Running), "asked", asked, "started_at", r.stamp())); err != nil {
-		return err
+	status := pyjson.Obj("state", string(Running), "asked", asked, "started_at", r.stamp())
+	if err := write(r.measurePath(statusFile), status); err != nil {
+		return nil, err
 	}
 	r.line.measuring = true
 	r.asked <- measure{first, last} // it holds one, and there is one at a time
-	return nil
+	return status, nil
 }
 
 // measureTurbos makes the measures asked for until ctx is done. One cut by the end keeps its status, and reads as
