@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"os"
 	"os/signal"
@@ -193,7 +194,7 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 	}
 	release, _ := os.ReadFile(filepath.Join(p.base, "VERSION"))
 	o := Options{
-		Folder: p.folder, Lease: p.lease, Config: filepath.Join(p.base, "etc", "config.json"), Release: strings.TrimSpace(string(release)),
+		Folder: p.folder, Base: p.base, Lease: p.lease, Config: filepath.Join(p.base, "etc", "config.json"), Release: strings.TrimSpace(string(release)),
 		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log),
 	}
 	for {
@@ -330,6 +331,13 @@ func (s State) Words(now time.Time) string {
 	}
 	if s.Refusal != "" && s.Leader != s.Server {
 		fmt.Fprintf(&w, "%s would not take over by itself now: %s\n", s.Server, s.Refusal)
+	}
+	for _, name := range slices.Sorted(maps.Keys(s.Files)) {
+		fmt.Fprintf(&w, "The leader's files (%s): all copied %s.", name, ago(s.Files[name].At))
+		if s.Files[name].Error != "" {
+			fmt.Fprintf(&w, " Now: %s", s.Files[name].Error)
+		}
+		fmt.Fprintln(&w)
 	}
 	if s.Database.Silent {
 		fmt.Fprintln(&w, "This server's database does not answer.")

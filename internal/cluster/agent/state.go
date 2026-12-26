@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -37,6 +38,7 @@ type State struct {
 	Coming   *Coming            `json:"coming,omitempty"`
 	Database Base               `json:"database"`
 	Saxo     bool               `json:"saxo"` // it is reached
+	Files    map[string]Files   `json:"files,omitempty"`
 }
 
 // Base is this server's database.
@@ -90,6 +92,9 @@ func (a *Agent) State(ctx context.Context) (s State, err error) {
 	s.Members, s.History, s.Reached, s.Coming = slices.Clone(s.Members), slices.Clone(s.History), map[string]Reached{}, a.door.waiting()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.known.Load().leader != a.settings.Name {
+		s.Files = maps.Clone(a.files)
+	}
 	for _, m := range s.Members {
 		if known, is := a.reached[m.Name]; is {
 			s.Reached[m.Name] = known
@@ -243,6 +248,9 @@ func (a *Agent) calls() http.Handler {
 		}
 		reply(w, asked)
 	})
+	if a.db != nil {
+		a.sends(mux)
+	}
 	mux.HandleFunc("POST /received", func(w http.ResponseWriter, r *http.Request) {
 		if a.db == nil {
 			refuse(w, http.StatusNotFound, errors.New("This server only votes."))

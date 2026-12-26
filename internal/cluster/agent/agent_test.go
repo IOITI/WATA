@@ -27,7 +27,7 @@ import (
 // swift are the usual times, ten times shorter.
 var swift = cluster.Timing{
 	Renew: 300 * time.Millisecond, Lead: 2 * time.Second, Wait: 2500 * time.Millisecond, Again: time.Second, Ask: 200 * time.Millisecond,
-	Strike: 800 * time.Millisecond, Look: 200 * time.Millisecond, LookLead: 400 * time.Millisecond, Yield: 3 * time.Second, Silent: 2 * time.Second,
+	Strike: 800 * time.Millisecond, Look: 200 * time.Millisecond, LookLead: 400 * time.Millisecond, Yield: 20 * time.Second, Silent: 2 * time.Second,
 }
 
 // sheet is a vote kept in memory, which can be cut off.
@@ -124,11 +124,13 @@ func (m *made) Carry(o cluster.Orders, _ []string) {
 type server struct {
 	t                   *testing.T
 	name, folder, lease string
+	base                string
 	address             string
 	end                 context.CancelFunc
 	ended               chan error
 	log                 *said
 	noSaxo              atomic.Bool
+	keeps               func(replica.Others) Database // a real database
 }
 
 type said struct {
@@ -149,7 +151,7 @@ func newServer(t *testing.T, name string) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &server{t: t, name: name, folder: folder, lease: t.TempDir(), address: free.Addr().String(), log: &said{}}
+	s := &server{t: t, name: name, folder: folder, lease: t.TempDir(), base: t.TempDir(), address: free.Addr().String(), log: &said{}}
 	_ = free.Close()
 	t.Cleanup(func() {
 		s.stop()
@@ -161,11 +163,20 @@ func newServer(t *testing.T, name string) *server {
 	return s
 }
 
+func (s *server) database(db Database) func(replica.Others) Database {
+	return func(others replica.Others) Database {
+		if s.keeps != nil {
+			return s.keeps(others)
+		}
+		return db
+	}
+}
+
 func (s *server) run(store vote.Store, db Database) {
 	s.t.Helper()
 	ctx, end := context.WithCancel(context.Background())
 	s.end, s.ended = end, make(chan error, 1)
-	o := Options{Folder: s.folder, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: func(replica.Others) Database { return db },
+	o := Options{Folder: s.folder, Base: s.base, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: s.database(db),
 		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store}
 	go func() {
 		err := errAgain

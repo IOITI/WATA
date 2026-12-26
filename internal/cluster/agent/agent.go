@@ -17,6 +17,7 @@ import (
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/mirror"
 	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/fault"
@@ -36,6 +37,7 @@ type Database interface {
 // Options are what an agent runs with. Those of the tests have other times, folders and places.
 type Options struct {
 	Folder   string // its settings, its key, what was voted
+	Base     string // WATA's folder, whose files the others hold too
 	Lease    string // where the programs read whether they may act
 	Config   string // config.json, whose digest they are told
 	Release  string // this server's
@@ -78,21 +80,24 @@ type Agent struct {
 	rules *cluster.Rules
 	tell  chan func()
 
-	leading atomic.Bool
-	online  atomic.Bool
-	saxo    atomic.Bool
-	over    atomic.Pointer[string] // why this server has no part any more in what is decided, nil while it has
-	db      Database
-	mends   atomic.Bool // the leader may settle who votes
-	saxoAt  time.Time   // when it was last reached
-	gaveAt  time.Time
-	voters  atomic.Int64 // as the leader last counted them
-	known   atomic.Pointer[knows]
+	leading   atomic.Bool
+	online    atomic.Bool
+	saxo      atomic.Bool
+	following atomic.Pointer[string] // the leader whose copy this server is, "" for none
+	over      atomic.Pointer[string] // why this server has no part any more in what is decided, nil while it has
+	db        Database
+	mends     atomic.Bool // the leader may settle who votes
+	saxoAt    time.Time   // when it was last reached
+	gaveAt    time.Time
+	giving    bool         // it is giving the lead
+	voters    atomic.Int64 // as the leader last counted them
+	known     atomic.Pointer[knows]
 
 	mu      sync.Mutex
 	clients map[string]*http.Client // by key
 	state   State
 	reached map[string]Reached
+	files   map[string]Files
 
 	reading  bool
 	writing  bool
@@ -118,7 +123,7 @@ func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
 
 // Run is an agent until ctx is over.
 func Run(ctx context.Context, o Options) (err error) {
-	a := &Agent{Options: o, tell: make(chan func(), 64), clients: map[string]*http.Client{}, reached: map[string]Reached{}, reasons: map[string]string{}}
+	a := &Agent{Options: o, tell: make(chan func(), 64), clients: map[string]*http.Client{}, reached: map[string]Reached{}, files: map[string]Files{}, reasons: map[string]string{}}
 	if a.settings, err = Load(o.Folder); err != nil {
 		return err
 	}
@@ -172,6 +177,9 @@ func Run(ctx context.Context, o Options) (err error) {
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
 	if a.db != nil {
 		beside.Go(func() { a.copies(ctx) })
+		for _, set := range mirror.Sets {
+			beside.Go(func() { a.mirrors(ctx, set) })
+		}
 		beside.Go(func() {
 			fault.Keep(ctx, a.Log, "The database's keeper failed", func(ctx context.Context) {
 				if err := a.db.Run(ctx); err != nil {
@@ -325,8 +333,13 @@ func (a *Agent) step(ctx context.Context) {
 	a.leading.Store(a.rules.Leading(now))
 	a.mends.Store(a.settings.Forced == "" && !a.rules.Changing())
 	a.lease(now, o)
+	if a.giving && !o.Release && a.rules.Seen().Leader == a.settings.Name {
+		a.Log.Warn("The lead could not be given in time: this server goes on.")
+	}
+	a.giving = o.Release
 	if a.rules.Seen() != nil { // before, nothing is known of what the database should be
 		a.db.Carry(o, a.dataOthers())
+		a.following.Store(&o.Follow)
 	}
 	if o.Read && !a.reading {
 		a.reading = true

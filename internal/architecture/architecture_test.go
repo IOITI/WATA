@@ -33,7 +33,7 @@ var (
 		"webserver", "trader", "monitor", "watchlist", "scheduler", "notifier", "recorder", "feed", "engine", "control",
 		"admin", "release",
 		"disk/sampling",                                                    // the host's own: under disk by its subject, a program's by what it does
-		"cluster/vote", "cluster/link", "cluster/agent", "cluster/replica", // and so is what an agent of the cluster is made of
+		"cluster/vote", "cluster/link", "cluster/agent", "cluster/replica", "cluster/mirror", // and so is what an agent of the cluster is made of
 	}
 	// For tests alone, and what builds the programs: in none of them.
 	apart = []string{

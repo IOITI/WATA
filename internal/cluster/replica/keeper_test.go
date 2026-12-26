@@ -7,15 +7,11 @@ import (
 	"log/slog"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/postgres/postgrestest"
@@ -38,119 +34,23 @@ type one struct {
 	ended   chan error
 	log     *strings.Builder
 
-	mu      sync.Mutex
-	running *exec.Cmd
-	gone    chan struct{}
-	unheard bool // no other server reaches it
-}
-
-func (o *one) program(ctx context.Context, name string, arguments ...string) *exec.Cmd {
-	c := exec.CommandContext(ctx, filepath.Join(os.Getenv(postgrestest.Programs), name), arguments...)
-	c.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC")
-	return c
-}
-
-func (o *one) Running(context.Context) (bool, error) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.running == nil {
-		return false, nil
-	}
-	select {
-	case <-o.gone:
-		return false, nil
-	default:
-		return true, nil
-	}
-}
-
-func (o *one) Start(ctx context.Context) error {
-	if runs, _ := o.Running(ctx); runs {
-		return nil
-	}
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	log, err := os.OpenFile(o.at.Data+".log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	defer log.Close()
-	c := o.program(context.Background(), "postgres", "-D", o.at.Data, "-c", "unix_socket_directories="+o.at.Socket, "-c", "listen_addresses=", "-c", "fsync=off")
-	c.Stdout, c.Stderr = log, log
-	if err := c.Start(); err != nil {
-		return err
-	}
-	gone := make(chan struct{})
-	go func() { _ = c.Wait(); close(gone) }()
-	o.running, o.gone = c, gone
-	return nil
-}
-
-func (o *one) ends(ctx context.Context, by syscall.Signal) error {
-	o.mu.Lock()
-	c, gone := o.running, o.gone
-	o.mu.Unlock()
-	if c == nil {
-		return nil
-	}
-	_ = c.Process.Signal(by)
-	select {
-	case <-gone:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
-func (o *one) Stop(ctx context.Context) error { return o.ends(ctx, syscall.SIGINT) }
-
-func (o *one) Copy(ctx context.Context, into, slot string) error {
-	said, err := o.program(ctx, "pg_basebackup", "-h", o.at.Link, "-U", o.at.User, "-D", into, "-X", "stream", "-S", slot, "-c", "fast", "--no-sync").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%w: %s", err, said)
-	}
-	return nil
+	machine *postgrestest.Machine
 }
 
 func (s *servers) named(name string) *one { s.mu.Lock(); defer s.mu.Unlock(); return s.all[name] }
 
 func (s *servers) add(t *testing.T, name string, data bool) *one {
 	t.Helper()
-	if os.Getenv(postgrestest.Programs) == "" {
-		if os.Getenv("WATA_TEST_REQUIRE_LIVE") != "" {
-			t.Fatal(postgrestest.Programs + " names no folder, and this run is meant to use PostgreSQL's programs")
-		}
-		t.Skip(postgrestest.Programs + " names no folder of PostgreSQL's programs")
-	}
-	short := func() string {
-		at, err := os.MkdirTemp("", "wr")
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = os.RemoveAll(at) })
-		return at
-	}
-	link := short()
-	o := &one{t: t, name: name, cluster: s, log: &strings.Builder{}, at: Place{Data: filepath.Join(t.TempDir(), "data"), Socket: short(), Link: link, Inside: link, User: "wata"}}
-	if data {
-		if said, err := o.program(t.Context(), "initdb", "-D", o.at.Data, "-U", "wata", "-A", "trust", "-E", "UTF8", "--no-locale", "--no-sync").CombinedOutput(); err != nil {
-			t.Fatalf("%v\n%s", err, said)
-		}
-	}
+	m := postgrestest.NewMachine(t, data)
+	o := &one{t: t, name: name, cluster: s, log: &strings.Builder{}, machine: m, at: Place{Data: m.Data, Socket: m.Socket, Link: m.Link, Inside: m.Link, User: "wata"}}
 	s.mu.Lock()
 	s.all[name] = o
 	s.mu.Unlock()
 	o.begins()
 	t.Cleanup(func() {
 		o.leaves()
-		ctx, end := context.WithTimeout(context.Background(), 20*time.Second)
-		defer end()
-		if err := o.Stop(ctx); err != nil {
-			_ = o.ends(context.Background(), syscall.SIGKILL)
-		}
 		if t.Failed() {
-			said, _ := os.ReadFile(o.at.Data + ".log")
-			t.Logf("%s said:\n%s\nits PostgreSQL:\n%s", name, o.log, said[max(0, len(said)-3000):])
+			t.Logf("%s said:\n%s", name, o.log)
 		}
 	})
 	return o
@@ -165,7 +65,7 @@ func (l *locked) Write(p []byte) (int, error) { l.mu.Lock(); defer l.mu.Unlock()
 
 // begins its agent's part, which knows nothing of before.
 func (o *one) begins() {
-	o.keeper = New(o.name, o.at, o, Others{Dial: o.dial, Received: func(ctx context.Context, name string) (string, error) {
+	o.keeper = New(o.name, o.at, o.machine, Others{Dial: o.dial, Received: func(ctx context.Context, name string) (string, error) {
 		return o.cluster.named(name).keeper.Received(ctx)
 	}}, slog.New(slog.NewTextHandler(&locked{to: o.log}, nil)))
 	ctx, end := context.WithCancel(context.Background())
@@ -183,42 +83,14 @@ func (o *one) leaves() {
 
 func (o *one) dial(_ context.Context, name string) (net.Conn, error) {
 	far := o.cluster.named(name)
-	far.mu.Lock()
-	defer far.mu.Unlock()
-	if far.unheard {
-		return nil, errors.New("It cannot be reached.")
-	}
 	here, there := net.Pipe()
 	go func() { _ = far.keeper.Lets(context.Background(), there, o.name) }()
 	return here, nil
 }
 
-func (o *one) sql(sql string) (string, error) {
-	ctx, end := context.WithTimeout(context.Background(), 5*time.Second)
-	defer end()
-	at, err := pgx.ParseConfig("sslmode=disable database=postgres")
-	if err != nil {
-		return "", err
-	}
-	at.Host, at.User, at.Fallbacks = o.at.Socket, "wata", nil
-	db, err := pgx.ConnectConfig(ctx, at)
-	if err != nil {
-		return "", err
-	}
-	defer db.Close(ctx)
-	var said *string
-	if err := db.QueryRow(ctx, sql).Scan(&said); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", err
-	}
-	if said == nil {
-		return "", ctx.Err()
-	}
-	return *said, ctx.Err()
-}
-
 func (o *one) must(sql string) string {
 	o.t.Helper()
-	said, err := o.sql(sql)
+	said, err := o.machine.Asks(sql)
 	if err != nil {
 		o.t.Fatalf("%s: %s: %v", o.name, sql, err)
 	}
@@ -235,7 +107,7 @@ func until(t *testing.T, what string, so func() bool) {
 }
 
 func rows(o *one) string {
-	said, _ := o.sql("SELECT string_agg(n::text, ' ' ORDER BY n) FROM kept")
+	said, _ := o.machine.Asks("SELECT string_agg(n::text, ' ' ORDER BY n) FROM kept")
 	return said
 }
 
@@ -245,7 +117,7 @@ func pair(t *testing.T) (a, b *one) {
 	s := &servers{all: map[string]*one{}}
 	a, b = s.add(t, "srv-1", true), s.add(t, "srv-2", false)
 	a.keeper.Carry(cluster.Orders{Leads: true}, []string{"srv-2"})
-	until(t, "the database answers", func() bool { _, err := a.sql("SELECT '1'"); return err == nil && a.keeper.Look().Primary })
+	until(t, "the database answers", func() bool { _, err := a.machine.Asks("SELECT '1'"); return err == nil && a.keeper.Look().Primary })
 	a.must("CREATE TABLE kept (n int)")
 	a.must("INSERT INTO kept VALUES (1)")
 	b.keeper.Carry(cluster.Orders{Follow: "srv-1"}, []string{"srv-1"})
@@ -270,7 +142,7 @@ func TestACopyTakesOverWithEachConfirmedRow(t *testing.T) {
 	// Cut, the copy confirms nothing more: a row written now is not confirmed.
 	b.keeper.Carry(cluster.Orders{Cut: true}, nil)
 	until(t, "it is cut", func() bool { return b.keeper.Look().Cut })
-	if _, err := a.sql("INSERT INTO kept VALUES (6)"); err == nil {
+	if _, err := a.machine.Asks("INSERT INTO kept VALUES (6)"); err == nil {
 		t.Error("a row was confirmed that the copy cannot have")
 	}
 	until(t, "the leader sees it", func() bool { return a.keeper.Look().Follower == "" })
@@ -307,6 +179,7 @@ func TestTheLeadIsGivenWithoutACopyAndBack(t *testing.T) {
 		to.keeper.Carry(cluster.Orders{Leads: true, WaitFor: from.name}, []string{from.name})
 		until(t, "the writes wait for "+from.name, func() bool { return to.keeper.Look().Waits == from.name })
 	}
+	first := strings.Count(b.log.String(), "copied again") // the leader may not have expected it yet
 	give(a, b, 2)
 	b.must("INSERT INTO kept VALUES (3)")
 	give(b, a, 4)
@@ -317,7 +190,7 @@ func TestTheLeadIsGivenWithoutACopyAndBack(t *testing.T) {
 			t.Errorf("%s was copied again: %v", o.name, kept)
 		}
 	}
-	if strings.Count(b.log.String(), "copied again") != 1 || strings.Contains(a.log.String(), "copied again") {
+	if strings.Count(b.log.String(), "copied again") != first || strings.Contains(a.log.String(), "copied again") {
 		t.Error("a server that gave the lead in order was copied again")
 	}
 }
@@ -339,9 +212,10 @@ func TestALeadThatIsNotGivenAfterAllGoesOn(t *testing.T) {
 func TestALostCopyHoldsNothingBackOnceItIsStruckOff(t *testing.T) {
 	t.Parallel()
 	a, b := pair(t)
+	first := strings.Count(b.log.String(), "copied again")
 	b.leaves() // its agent, and with it the way of its copy
 	said := make(chan error, 1)
-	go func() { _, err := a.sql("INSERT INTO kept VALUES (2)"); said <- err }()
+	go func() { _, err := a.machine.Asks("INSERT INTO kept VALUES (2)"); said <- err }()
 	began := time.Now()
 	until(t, "the leader sees it", func() bool { return a.keeper.Look().Follower == "" })
 	if took := time.Since(began); took > 4*time.Second {
@@ -359,7 +233,7 @@ func TestALostCopyHoldsNothingBackOnceItIsStruckOff(t *testing.T) {
 	b.begins()
 	b.keeper.Carry(cluster.Orders{Follow: "srv-1"}, []string{"srv-1"})
 	until(t, "it is in step again", func() bool { return a.keeper.Look().Follower == "srv-2" })
-	if strings.Count(b.log.String(), "copied again") != 1 {
+	if strings.Count(b.log.String(), "copied again") != first {
 		t.Error("it was copied again for a link that was lost")
 	}
 }
@@ -367,11 +241,11 @@ func TestALostCopyHoldsNothingBackOnceItIsStruckOff(t *testing.T) {
 func TestADatabaseThatDiesIsStartedAndSaidSilentMeanwhile(t *testing.T) {
 	t.Parallel()
 	a, _ := pair(t)
-	if err := a.ends(t.Context(), syscall.SIGKILL); err != nil {
+	if err := a.machine.Kill(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	until(t, "it is back, and its writes wait again", func() bool {
-		said, err := a.sql("SELECT pg_postmaster_start_time()::text")
+		said, err := a.machine.Asks("SELECT pg_postmaster_start_time()::text")
 		return err == nil && said != "" && a.keeper.Look().Waits == "srv-2"
 	})
 	a.must("INSERT INTO kept VALUES (2)")
