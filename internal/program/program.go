@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -83,14 +84,19 @@ func run(ctx context.Context, path, application string, meanwhile, service Servi
 	if lead != nil {
 		log.Info(fmt.Sprintf("This server leads (term %d): %s begins.", lead.Term(), application))
 	}
+	var once sync.Once
+	says := func(lost error) {
+		once.Do(func() { log.Error(fmt.Sprintf("%s ends, and waits for the lead: %s", application, lost)) })
+	}
 	led, ended := whileItLeads(ctx, lead, func(lost error) {
-		log.Error(fmt.Sprintf("%s ends, and waits for the lead: %s", application, lost))
+		go says(lost) // a disk that does not answer holds nothing up
 		time.Sleep(inHand)
 		os.Exit(fail(lost)) // whatever the service still does: another server may trade from now on
 	})
 	defer ended()
 	err = service(led, c, log)
 	if lost := context.Cause(led); errors.Is(lost, lease.ErrLost) {
+		says(lost) // before the log is closed
 		return fail(lost)
 	}
 	if err != nil {
