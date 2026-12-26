@@ -45,7 +45,7 @@ def test_a_service_begins_once_its_server_leads_and_ends_with_its_lead(place, tm
         leads.elsewhere()
         for service in stay:
             assert service.process.wait(5) == 1, service.role
-            assert service.output().rstrip().endswith("ended: srv2 leads, not this server (srv1)."), service.role
+            until(lambda: service.output().rstrip().endswith("ended: srv2 leads, not this server (srv1)."))  # its last words, read a moment later
 
 
 def test_a_stop_ends_one_that_waits(place, tmp_path):
