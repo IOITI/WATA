@@ -1,0 +1,9 @@
+---
+# The agent of a server (watacluster) goes over to the release just installed. One server after the other: what trades never
+# notices that its server's agent is made again, but no lead outlives agents that all fail at once.
+- name: Start the agent of the new release
+  command: /usr/bin/systemctl restart watacluster.service
+
+- name: Wait until it has its part in the cluster again
+  command: /usr/local/bin/watacluster at-work
+  changed_when: false

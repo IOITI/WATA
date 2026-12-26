@@ -20,7 +20,8 @@ import (
 
 const (
 	filesWithin = 10 * time.Minute
-	readyWithin = time.Hour // the first copy of the database is some gigabytes
+	workWithin  = time.Minute // an agent made again
+	readyWithin = time.Hour   // the first copy of the database is some gigabytes
 )
 
 // shows runs one of the server's own commands, which speaks to the operator.
@@ -115,6 +116,29 @@ func (p places) waits(ctx context.Context, within time.Duration, so func(State) 
 			return s, err
 		}
 	}
+}
+
+// atWork waits until the agent of this server, just made again, has its part in what is decided: a deploy goes on to the next
+// server then. A server that is in no cluster has nothing to wait for.
+func (p places) atWork(ctx context.Context) error {
+	if _, err := os.Lstat(filepath.Join(p.folder, settingsFile)); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	_, err := p.waits(ctx, workWithin, func(now State) bool {
+		if !now.VoteOnly {
+			return !now.Vote.At.IsZero() && now.Vote.Error == ""
+		}
+		for _, one := range now.Reached {
+			if !one.At.IsZero() && one.Error == "" {
+				return true
+			}
+		}
+		return false
+	})
+	if err != nil {
+		return fmt.Errorf("This server has no part in its cluster yet: %w", err)
+	}
+	return nil
 }
 
 // standing is what this server is, for the commands of the others: nil where it is alone or leads, the reason otherwise.
