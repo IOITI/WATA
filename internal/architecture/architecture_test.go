@@ -27,7 +27,7 @@ var (
 	// How a program is set up, and the outside it talks to.
 	ground = []string{"config", "logging", "vault", "postgres", "rabbit", "schema", "process", "saxo", "capital", "telegram", "web", "ask", "jsonfile", "program", "fault", "pause", "lease"}
 	// What several programs do with both: a Pine script run, an order sent and followed, a backtest.
-	work = []string{"history", "pine", "broker", "finder", "backtest", "research"}
+	work = []string{"history", "pine", "broker", "finder", "backtest", "research", "elsewhere"}
 	// One per container, and what the admin alone is made of. None knows another, and nothing but a program knows one.
 	services = []string{
 		"webserver", "trader", "monitor", "watchlist", "scheduler", "notifier", "recorder", "feed", "engine", "control",

@@ -27,15 +27,19 @@ import (
 //
 //	agent/agent.sock    the agent's own, which the container only reads: the console's questions
 //	agent/leader.sock   the agent's own too: whatever is said to it is said to the leader's console
+//	agent/ready.sock    the same, to the console of the server that is ready to take over, which runs backtests for the leader's
+//	own/works.sock      the console's, where it is asked for them
 //	own/admin.sock      the console's, where it answers what comes from the other servers
 const (
 	consoleAgent  = "agent/agent.sock"
 	consoleLeader = "agent/leader.sock"
+	consoleReady  = "agent/ready.sock"
 	consoleOwn    = "own/admin.sock"
+	consoleWorks  = "own/works.sock"
 )
 
 // ofTheConsole are the orders that it may ask for: those of the operator's commands which concern the whole cluster.
-var ofTheConsole = []string{"/state", "/invite", "/let-in", "/turn-away", "/give", "/lead", "/hold", "/remove", "/start"}
+var ofTheConsole = []string{"/state", "/invite", "/let-in", "/turn-away", "/give", "/lead", "/hold", "/remove", "/start", "/copy"}
 
 // listensIn opens a socket in the console's folder, nil where the server has no console.
 func listensIn(ctx context.Context, folder, name string) (net.Listener, error) {
@@ -79,19 +83,25 @@ func (a *Agent) forTheConsole(ctx context.Context) error {
 	if err := answersIn(ctx, a.Console, a.orders()); err != nil {
 		return err
 	}
-	ways, err := listensIn(ctx, a.Console, consoleLeader)
-	if err != nil {
-		return err
-	}
-	if ways != nil {
-		context.AfterFunc(ctx, func() { _ = ways.Close() })
-		go relays(ctx, ways, a.leadersConsole)
+	for name, to := range map[string]relay{consoleLeader: a.leadersConsole, consoleReady: a.readysConsole} {
+		ways, err := listensIn(ctx, a.Console, name)
+		if err != nil {
+			return err
+		}
+		if ways != nil {
+			context.AfterFunc(ctx, func() { _ = ways.Close() })
+			go relays(ctx, ways, to)
+		}
 	}
 	go relays(ctx, a.port.On(link.Pages), a.ownConsole)
+	go relays(ctx, a.port.On(link.Works), a.ownWorks)
 	return nil
 }
 
-func relays(ctx context.Context, from net.Listener, to func(context.Context) (net.Conn, error)) {
+// relay opens where a connection is to lead.
+type relay func(ctx context.Context, from net.Conn) (net.Conn, error)
+
+func relays(ctx context.Context, from net.Listener, to relay) {
 	for {
 		c, err := from.Accept()
 		if err != nil {
@@ -99,7 +109,7 @@ func relays(ctx context.Context, from net.Listener, to func(context.Context) (ne
 		}
 		go func() {
 			limited, end := context.WithTimeout(ctx, askWithin)
-			far, err := to(limited)
+			far, err := to(limited, c)
 			end()
 			if err != nil {
 				_ = c.Close()
@@ -110,7 +120,7 @@ func relays(ctx context.Context, from net.Listener, to func(context.Context) (ne
 	}
 }
 
-func (a *Agent) leadersConsole(ctx context.Context) (net.Conn, error) {
+func (a *Agent) leadersConsole(ctx context.Context, _ net.Conn) (net.Conn, error) {
 	m, is := a.named(a.known.Load().leader)
 	if !is || m.Name == a.settings.Name {
 		return nil, errors.New("No other server leads.")
@@ -118,7 +128,24 @@ func (a *Agent) leadersConsole(ctx context.Context) (net.Conn, error) {
 	return link.Dial(ctx, a.key, m.Address, m.Key, link.Pages)
 }
 
-func (a *Agent) ownConsole(ctx context.Context) (net.Conn, error) {
+func (a *Agent) readysConsole(ctx context.Context, _ net.Conn) (net.Conn, error) {
+	m, is := a.named(a.known.Load().ready)
+	if !is || !a.leading.Load() {
+		return nil, errors.New("No other server is ready.")
+	}
+	return link.Dial(ctx, a.key, m.Address, m.Key, link.Works)
+}
+
+// ownWorks leads the console of the server that leads, and no other, to what this one does for it while it waits.
+func (a *Agent) ownWorks(ctx context.Context, from net.Conn) (net.Conn, error) {
+	known, is := from.(*link.Conn)
+	if a.Console == "" || a.leading.Load() || !is || known.Name != a.known.Load().leader {
+		return nil, errors.New("That server does not lead, or this one does.")
+	}
+	return replica.Socket(ctx, filepath.Join(a.Console, consoleWorks))
+}
+
+func (a *Agent) ownConsole(ctx context.Context, _ net.Conn) (net.Conn, error) {
 	if a.Console == "" || !a.leading.Load() {
 		return nil, errors.New("This server does not lead.")
 	}

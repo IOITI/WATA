@@ -92,6 +92,7 @@ type Options struct {
 	// Start starts one of WATA's programs, Now is the time, Random what the runs are named with, and Kernel tells of the
 	// memory: the machine's own unless given.
 	Start  Start
+	Before Before // for the programs that it starts itself
 	Now    func() time.Time
 	Random io.Reader
 	Kernel process.Kernel
@@ -132,7 +133,7 @@ func New(options Options) *Runs {
 	options.Queued = cmp.Or(options.Queued, MostQueued)
 	options.Longest = cmp.Or(options.Longest, LongestPeriod)
 	if options.Start == nil {
-		options.Start = startProgram
+		options.Start = options.Before.startProgram
 	}
 	if options.Now == nil {
 		options.Now = time.Now

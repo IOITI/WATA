@@ -96,6 +96,8 @@ A change of the lead is said on Telegram at once, a trouble once it has lasted 3
 - **Maintenance of a server**: make the other one lead first. It is held back while a position is open, unless you insist.
 - **Commands that write or use Saxo's login** (`watasaxoauth`, `watawebtoken`, `watavault`…) run on the leader, and say where it is
   from the others.
+- **Backtests**, days on paper and studies run on the server that is ready to take over, on its copy: the leader's processor is left to
+  what trades. If that server is lost, or takes the lead, they run on the leader again.
 - **Backups**: each server dumps its own copy every night. The leader alone sends one outside.
 - **What each server has of its own**: its domain and ports in `.env`, its logs, its caches, RabbitMQ, its Traefik certificates.
 

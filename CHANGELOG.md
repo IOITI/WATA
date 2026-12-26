@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.4.0 - Backtests on the server that waits
+
+**Release date:** to come
+
+- **The server that waits makes the backtests** (`internal/elsewhere`), the days traded on paper, the studies and the measure of the turbos, on its own copy of the database: what trades has its processor and its memory for itself. Nothing is to be set: the console sends a run there as soon as a server is ready to take over on the same release, and shows its progress as before.
+- **The results are the same**, and stay on the server that leads.
+- **When the other server is lost, or takes the lead, the run is made again here** by itself. A server that takes the lead ends the backtests first.
+- A WATA on one server goes on as before.
+
+**On the live path:** nothing.
+
 ## v1.3.0 - WATA on several servers
 
 **Release date:** to come

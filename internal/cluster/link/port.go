@@ -20,10 +20,11 @@ const (
 	Votes Protocol = "wata-vote/1" // Raft's
 	Copy  Protocol = "wata-copy/1" // the database's copy
 	Pages Protocol = "wata-page/1" // the console's, from a standby
+	Works Protocol = "wata-work/1" // the console's that leads, to the one that runs its backtests
 	Join  Protocol = "wata-join/1" // a server that asks to come in: the only one an unknown key may have
 )
 
-var protocols = []Protocol{Calls, Votes, Copy, Pages, Join}
+var protocols = []Protocol{Calls, Votes, Copy, Pages, Works, Join}
 
 const (
 	handshakeWithin = 10 * time.Second

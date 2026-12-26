@@ -46,7 +46,7 @@ var Services = []Service{
 	{Container: "watchlist_manager1", Role: "watchlist_manager"},
 	{
 		Container: "admin1", Role: "admin", Reads: []string{pages, runner, checker},
-		Children: []string{"wata-backtest", "wata-dukascopy", "wata-study", "wata-turbo-model"},
+		Children: []string{"wata-away", "wata-backtest", "wata-dukascopy", "wata-study", "wata-turbo-model"},
 	},
 	{Container: "service_control1", Role: "service_control"},
 	{Container: "price_recorder1", Role: "price_recorder"},

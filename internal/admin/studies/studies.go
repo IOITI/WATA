@@ -59,6 +59,9 @@ type Settings struct {
 	// Data is where Capital.com's and Saxo's bars are read: the database of the configuration ("database", the usual), or
 	// files:<folder>.
 	Data string
+	// Before is what stands before a study's program to have it run on another server, given the files that it reads and writes:
+	// nothing when it is to run here. nil: always here.
+	Before func(places []string) []string
 }
 
 // Service makes the studies. New makes one; a test replaces what it needs of its fields before the first study.
@@ -123,11 +126,16 @@ func (s *Service) Spent() time.Duration {
 	return total
 }
 
-func (s *Service) room() error {
+func (s *Service) time() error {
 	if s.Spent() >= time.Duration(s.PerHour)*time.Minute {
 		return refuse.NotPossiblef("The studies of the last hour took %d minutes, all they may "+
 			"(admin.mcp.study_minutes_per_hour): wait, or read what was studied", s.PerHour)
 	}
+	return nil
+}
+
+// room is what a study that runs here needs.
+func (s *Service) room() error {
 	if found, known := s.Memory(); known {
 		if free := float64(found.Limit-found.Used) / megabyte; free < float64(s.MemoryMB+marginMB) {
 			return refuse.NotPossiblef("The admin has %s MB of memory free, a study needs %d: "+
@@ -152,7 +160,7 @@ func (s *Service) Study(ctx context.Context, mode string, request *pyjson.Object
 		return nil, ctx.Err()
 	}
 	defer func() { <-s.one }()
-	if err := s.room(); err != nil {
+	if err := s.time(); err != nil {
 		return nil, err
 	}
 	return s.run(ctx, mode, request)
@@ -166,6 +174,15 @@ func (s *Service) run(ctx context.Context, mode string, request *pyjson.Object) 
 	rand.Read(random) //nolint:errcheck // it cannot fail
 	name := filepath.Join(s.Folder, mode+"-"+hex.EncodeToString(random))
 	requestPath, out, log := name+".request.json", name+".out.json", name+".log"
+	var command []string
+	if s.Before != nil && mode != "check" { // which reads nothing, and is over before it would be sent
+		command = s.Before([]string{requestPath, out})
+	}
+	if len(command) == 0 {
+		if err := s.room(); err != nil {
+			return nil, err
+		}
+	}
 	text, err := pyjson.Marshal(request, pyjson.Style{})
 	if err != nil {
 		return nil, err
@@ -190,11 +207,11 @@ func (s *Service) run(ctx context.Context, mode string, request *pyjson.Object) 
 	if err != nil {
 		return nil, err
 	}
-	child, err := s.Start([]string{
+	child, err := s.Start(append(command,
 		studyProgram, mode, "--request", requestPath, "--out", out,
-		"--memory-mb", strconv.Itoa(s.MemoryMB), "--timeout", strconv.Itoa(int(s.Timeout / time.Second)), "--node", s.Node,
+		"--memory-mb", strconv.Itoa(s.MemoryMB), "--timeout", strconv.Itoa(int(s.Timeout/time.Second)), "--node", s.Node,
 		"--root", s.Scripts, "--prices", s.Prices, "--signal-cache", s.SignalCache, "--data", s.Data,
-	}, program.Root(), log)
+	), program.Root(), log)
 	if err != nil {
 		return nil, err
 	}

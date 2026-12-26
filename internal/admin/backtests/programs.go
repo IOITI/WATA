@@ -25,12 +25,27 @@ type Child interface {
 // Start starts one of WATA's programs with its arguments, what it prints added to a file.
 type Start func(name string, arguments []string, output string) (Child, error)
 
-func startProgram(name string, arguments []string, output string) (Child, error) {
+// Before is what stands before a program to have it run on another server, given the files and folders that it writes: nothing
+// when it is to run here.
+type Before func(places []string) []string
+
+// startProgram starts it here, where what stands before it may have it run elsewhere.
+func (b Before) startProgram(name string, arguments []string, output string) (Child, error) {
 	path, err := program.Beside(name)
 	if err != nil {
 		return nil, err
 	}
-	child, err := process.Start(append([]string{path}, arguments...), program.Root(), output)
+	command := append([]string{path}, arguments...)
+	if b != nil {
+		var places []string
+		for i, one := range arguments[:len(arguments)-1] {
+			if one == "--run" || one == "--out" {
+				places = append(places, arguments[i+1])
+			}
+		}
+		command = append(b(places), command...)
+	}
+	child, err := process.Start(command, program.Root(), output)
 	if err != nil {
 		return nil, err
 	}
