@@ -107,7 +107,7 @@ func (a *Agent) givesForSaxo(now time.Duration) {
 		return
 	}
 	d := a.rules.Seen()
-	if d.Ready == "" || d.Hold || time.Since(a.saxoAt) < withoutSaxo*a.Timing.Lead/cluster.Usual.Lead || time.Since(a.gaveAt) < givesAgain {
+	if d.Ready == "" || d.Hold || a.missed.Load() < missesOfIt || time.Since(a.saxoAt) < withoutSaxo*a.Timing.Lead/cluster.Usual.Lead || time.Since(a.gaveAt) < givesAgain {
 		return
 	}
 	a.mu.Lock()
