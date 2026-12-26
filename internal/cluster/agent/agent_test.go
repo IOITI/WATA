@@ -11,11 +11,13 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
 )
@@ -71,6 +73,7 @@ type made struct {
 	of                     *copying
 	name                   string
 	primary, cut, runs     bool
+	released               bool
 	follows, waits, wanted string
 }
 
@@ -86,10 +89,10 @@ func (c *copying) has(name string, primary bool) *made {
 
 func (c *copying) stops(name string) { c.mu.Lock(); c.all[name].runs = false; c.mu.Unlock() }
 
-func (m *made) Look() (seen Copies) {
+func (m *made) Look() (seen replica.Copies) {
 	m.of.mu.Lock()
 	defer m.of.mu.Unlock()
-	seen = Copies{Primary: m.primary, Cut: m.cut, Waits: m.waits}
+	seen = replica.Copies{Primary: m.primary, Cut: m.cut, Waits: m.waits, Released: m.released}
 	for _, other := range m.of.all {
 		if other != m && other.runs && !other.primary && !other.cut && other.follows == m.name {
 			seen.Follower = other.name
@@ -98,13 +101,17 @@ func (m *made) Look() (seen Copies) {
 	return seen
 }
 
-func (m *made) Carry(o cluster.Orders) {
+func (m *made) Run(ctx context.Context) error                { <-ctx.Done(); return nil }
+func (m *made) Lets(context.Context, net.Conn, string) error { return nil }
+func (m *made) Received(context.Context) (string, error)     { return "0/0", nil }
+
+func (m *made) Carry(o cluster.Orders, _ []string) {
 	m.of.mu.Lock()
 	defer m.of.mu.Unlock()
 	if !o.KeepWaits {
 		m.waits = o.WaitFor
 	}
-	m.cut = o.Cut
+	m.cut, m.released = o.Cut, o.Release
 	if o.Follow != "" {
 		m.follows = o.Follow
 		if m.primary {
@@ -121,6 +128,7 @@ type server struct {
 	end                 context.CancelFunc
 	ended               chan error
 	log                 *said
+	noSaxo              atomic.Bool
 }
 
 type said struct {
@@ -157,9 +165,15 @@ func (s *server) run(store vote.Store, db Database) {
 	s.t.Helper()
 	ctx, end := context.WithCancel(context.Background())
 	s.end, s.ended = end, make(chan error, 1)
-	o := Options{Folder: s.folder, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: db,
-		Online: func(context.Context) bool { return true }, Store: store}
-	go func() { s.ended <- Run(ctx, o) }()
+	o := Options{Folder: s.folder, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: func(replica.Others) Database { return db },
+		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store}
+	go func() {
+		err := errAgain
+		for errors.Is(err, errAgain) {
+			err = Run(ctx, o)
+		}
+		s.ended <- err
+	}()
 }
 
 func (s *server) stop() {
@@ -453,5 +467,74 @@ func TestTheCommandSaysWhatItCannotDo(t *testing.T) {
 	}
 	if at, err := os.Stat(filepath.Join(p.folder, settingsFile)); err != nil || at.Mode().Perm() != 0o600 {
 		t.Errorf("%v", err)
+	}
+}
+
+func TestTheLeadMovesByOrderAndWhenSaxoIsNotReached(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return b.state().Ready == "srv2" })
+	if err := b.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "switch it off first") {
+		t.Errorf("taken from a leader that answers: %v", err)
+	}
+	if err := a.tell("/lead", switched{false}, nil); err == nil {
+		t.Error("the leader asks for its own lead")
+	}
+	if err := b.tell("/lead", switched{false}, nil); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "srv2 leads", b.acts)
+	if s := b.state(); s.History[len(s.History)-1].How != cluster.Given || a.acts() {
+		t.Errorf("%+v", s.History)
+	}
+	until(t, "srv1 is ready", func() bool { return b.state().Ready == "srv1" })
+	b.noSaxo.Store(true)
+	until(t, "srv1 leads, which reaches Saxo", a.acts)
+	if s := a.state(); s.History[len(s.History)-1].How != cluster.Given {
+		t.Errorf("%+v", s.History)
+	}
+}
+
+func TestAServerIsMadeToLeadWithoutAMajorityAndTheOthersAreLeftBehind(t *testing.T) {
+	t.Parallel()
+	a, b, v := newServer(t, "srv1"), newServer(t, "srv2"), newServer(t, "vote")
+	data := &copying{all: map[string]*made{}}
+	a.creates(ByServers)
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	b.run(nil, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return b.state().Ready == "srv2" })
+	v.comes(a, true)
+	v.run(nil, nil)
+	until(t, "all three have a vote", func() bool { return a.state().Vote.Voters == 3 && len(b.state().Members) == 3 })
+	data.stops("srv1")
+	a.stop()
+	v.stop()
+	until(t, "srv2 sees nobody", func() bool { s := b.state(); return s.Reached["srv1"].Error != "" && s.Vote.Error != "" })
+	time.Sleep(2 * swift.Wait)
+	if b.acts() {
+		t.Fatal("it leads without a majority")
+	}
+	if err := b.tell("/lead", switched{true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "srv2 leads", b.acts)
+	until(t, "the others are written down as lost", func() bool { m := b.state().Members; return len(m) == 3 && m[0].Lost && !m[1].Lost && m[2].Lost })
+
+	// The two come back, a majority by what they know: the former leader must not lead beside the new one.
+	v.run(nil, nil)
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 learns that it was left behind", func() bool { return strings.Contains(a.state().Refusal, "by force") })
+	for end := time.Now().Add(2 * swift.Wait); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if a.acts() || !b.acts() {
+			t.Fatalf("srv1 acts: %t, srv2 acts: %t", a.acts(), b.acts())
+		}
 	}
 }

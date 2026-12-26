@@ -12,14 +12,18 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
+	"github.com/IOITI/wata/internal/pause"
 )
 
 const usage = `usage: watacluster <command>
@@ -34,6 +38,9 @@ const usage = `usage: watacluster <command>
   hold | release              switch automatic takeover off, or on again
   remove NAME                 take a server out of the cluster
   vote-check                  prove that the bucket can hold the vote
+  lead [--force]              have this server lead; with --force, without the agreement of the others, when the one that
+                              led is off and stays off
+  leave                       forget the cluster, its agent stopped; the data stay
   serve                       the agent itself, which systemd runs
 `
 
@@ -70,7 +77,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 	what, rest := arguments[0], arguments[1:]
 	flags := flag.NewFlagSet(what, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	name, address, by, voteOnly := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", ""), flags.Bool("vote-only", false, "")
+	name, address, by, voteOnly, force := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", ""), flags.Bool("vote-only", false, ""), flags.Bool("force", false, "")
 	var given []string
 	for len(rest) > 0 { // what is named may come before or after what is not
 		if err := flags.Parse(rest); err != nil {
@@ -139,6 +146,13 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		return tell("/let-in", keyed{strings.ReplaceAll(given[0], " ", "")}, "It is in the cluster.")
 	case "turn-away":
 		return tell("/turn-away", nil, "The code is good no more.")
+	case "lead":
+		if err := Tell(ctx, p.folder, "/lead", switched{*force}, nil); err != nil {
+			return err
+		}
+		return p.untilItLeads(ctx, out)
+	case "leave":
+		return p.leaves(ctx, out)
 	case "hold", "release":
 		done := map[string]string{"hold": "Automatic takeover is switched off.", "release": "Automatic takeover is switched on."}[what]
 		return tell("/hold", switched{what == "hold"}, done)
@@ -178,41 +192,79 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	release, _ := os.ReadFile(filepath.Join(p.base, "VERSION"))
-	return Run(ctx, Options{
+	o := Options{
 		Folder: p.folder, Lease: p.lease, Config: filepath.Join(p.base, "etc", "config.json"), Release: strings.TrimSpace(string(release)),
-		Log: log, Timing: cluster.Usual, Database: noCopies(s.Begins || len(s.Members) == 1), Online: Online,
-	})
+		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log),
+	}
+	for {
+		if err := Run(ctx, o); !errors.Is(err, errAgain) {
+			return err
+		}
+	}
 }
 
-// noCopies is the database of a server whose data are not copied: the first one's is WATA's own, and no other can lead.
-type noCopies bool
+const leadsWithin = 2 * time.Minute
 
-func (n noCopies) Look() Copies       { return Copies{Primary: bool(n)} }
-func (noCopies) Carry(cluster.Orders) {}
+func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
+	ctx, end := context.WithTimeout(ctx, leadsWithin)
+	defer end()
+	for {
+		var s State
+		if err := Tell(ctx, p.folder, "/state", nil, &s); err == nil && s.Leads {
+			fmt.Fprintf(out, "%s leads (term %d).\n", s.Server, s.Term)
+			return nil
+		}
+		if pause.For(ctx, 500*time.Millisecond) != nil {
+			return errors.New("This server does not lead yet: watacluster status says how it stands.")
+		}
+	}
+}
 
-// outside are three places that have nothing in common: one that answers is the internet reached.
-var outside = []string{"gateway.saxobank.com:443", "www.google.com:443", "one.one.one.one:443"}
+// leaves forgets the cluster. What it knew is set aside: a server that comes back does so with another key.
+func (p places) leaves(ctx context.Context, out io.Writer) error {
+	if _, err := Load(p.folder); errors.Is(err, ErrNoCluster) {
+		return err
+	}
+	if Tell(ctx, p.folder, "/state", nil, nil) == nil {
+		return errors.New("The agent of this server runs: stop it first (systemctl disable --now watacluster).")
+	}
+	aside := p.folder + ".left-" + time.Now().UTC().Format("20060102-150405")
+	if err := os.Rename(p.folder, aside); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "This server is in no cluster any more. What it knew of it is in %s.\n", aside)
+	return nil
+}
 
-// Online says whether this server reaches the internet.
-func Online(ctx context.Context) bool {
+// database is what keeps this server's PostgreSQL.
+func (p places) database(s Settings, log *slog.Logger) func(replica.Others) Database {
+	return func(others replica.Others) Database {
+		at := replica.Place{Data: filepath.Join(p.base, "var/lib/postgresql/data"), Socket: filepath.Join(p.lease, "postgres/own"),
+			Link: filepath.Join(p.lease, "postgres/leader"), Inside: "/run/wata-leader", User: "wata"}
+		return replica.New(s.Name, at, replica.Container{Name: "postgres"}, others, log)
+	}
+}
+
+// outside are three places that have nothing in common: one that answers is the internet reached. The first is Saxo.
+var outside = [3]string{"gateway.saxobank.com:443", "www.google.com:443", "one.one.one.one:443"}
+
+// Sees says what this server reaches.
+func Sees(ctx context.Context) Outside {
 	ctx, end := context.WithTimeout(ctx, 4*time.Second)
 	defer end()
-	reached := make(chan bool, len(outside))
-	for _, one := range outside {
-		go func() {
+	var reached [len(outside)]bool
+	var each sync.WaitGroup
+	for i, one := range outside {
+		each.Go(func() {
 			c, err := new(net.Dialer).DialContext(ctx, "tcp", one)
 			if err == nil {
 				_ = c.Close()
 			}
-			reached <- err == nil
-		}()
+			reached[i] = err == nil
+		})
 	}
-	for range outside {
-		if <-reached {
-			return true
-		}
-	}
-	return false
+	each.Wait()
+	return Outside{Internet: slices.Contains(reached[:], true), Saxo: reached[0]}
 }
 
 func withPort(address string) string {
@@ -276,6 +328,18 @@ func (s State) Words(now time.Time) string {
 		}
 		fmt.Fprintln(&w)
 	}
+	if s.Refusal != "" && s.Leader != s.Server {
+		fmt.Fprintf(&w, "%s would not take over by itself now: %s\n", s.Server, s.Refusal)
+	}
+	if s.Database.Silent {
+		fmt.Fprintln(&w, "This server's database does not answer.")
+	}
+	if s.Database.Doing != "" {
+		fmt.Fprintf(&w, "This server is %s.\n", s.Database.Doing)
+	}
+	if !s.VoteOnly && s.Online && !s.Saxo {
+		fmt.Fprintln(&w, "This server does not reach Saxo.")
+	}
 	if !s.Online {
 		fmt.Fprintln(&w, "This server does not reach the internet.")
 	}
@@ -291,6 +355,9 @@ func (s State) Words(now time.Time) string {
 		role := ""
 		if m.VoteOnly {
 			role = " (votes only)"
+		}
+		if m.Lost {
+			role += " (left behind: remove it, then have it leave and join again)"
 		}
 		fmt.Fprintf(&w, "  %-12s %s%s: %s\n", m.Name, m.Address, role, reached)
 	}

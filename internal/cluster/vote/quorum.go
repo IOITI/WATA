@@ -65,6 +65,26 @@ const (
 	transportWait = 10 * time.Second
 )
 
+// Alone has a seat go on with itself alone, from what it knows: the others are lost for good, and must never vote again with
+// what they know. It is done before Sit.
+func Alone(s Seat) error {
+	written, err := boltdb.New(boltdb.Options{Path: filepath.Join(s.Folder, "votes.db")})
+	if err != nil {
+		return fmt.Errorf("What was voted cannot be opened: %w", err)
+	}
+	defer written.Close()
+	log := hclog.New(&hclog.LoggerOptions{Name: "vote", Output: s.Log, Level: hclog.Warn})
+	summaries, err := raft.NewFileSnapshotStoreWithLogger(s.Folder, summariesKept, log)
+	if err != nil {
+		return err
+	}
+	_, transport := raft.NewInmemTransport(raft.ServerAddress(s.Address))
+	settings := raft.DefaultConfig()
+	settings.LocalID, settings.Logger = raft.ServerID(s.Name), log
+	return raft.RecoverCluster(settings, &kept{}, written, written, summaries, transport,
+		raft.Configuration{Servers: []raft.Server{{ID: raft.ServerID(s.Name), Address: raft.ServerAddress(s.Address)}}})
+}
+
 // Sit takes a server's seat. The first time, and on the first server alone, voters are those who begin.
 func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 	if err := os.MkdirAll(s.Folder, 0o700); err != nil {

@@ -1,6 +1,7 @@
 package replica
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
@@ -79,5 +80,57 @@ func TestTheDataOfADatabaseAreKeptAndThoseOfACopyAreNot(t *testing.T) {
 	kept, _ := filepath.Glob(k.Data + ".before-*")
 	if len(kept) != 2 || filepath.Base(kept[1]) != "data.before-20260104-000000" || exists(k.Data) || !exists(k.beside("old")) {
 		t.Errorf("%v", kept)
+	}
+}
+
+func TestACopyThatSaysNothingIsNotInStep(t *testing.T) {
+	k := &Keeper{Place: Place{Data: t.TempDir()}, replies: map[string]reply{}}
+	now := time.Now()
+	for _, one := range []struct {
+		after time.Duration
+		said  string
+		is    string
+	}{
+		{0, "srv-2|0|10:00:00", "srv-2"},
+		{1 * time.Second, "srv-2|0|10:00:00", "srv-2"},
+		{2 * time.Second, "srv-2|0|10:00:00", ""}, // still connected, and heard of no more
+		{3 * time.Second, "srv-2|0|10:00:03", "srv-2"},
+		{4 * time.Second, "srv-2|99999999|10:00:04", ""},
+		{5 * time.Second, "srv-2 copying|0|10:00:05", ""},
+		{6 * time.Second, "", ""},
+	} {
+		k.facts.Follower = ""
+		if k.hears(one.said, now.Add(one.after)); k.facts.Follower != one.is {
+			t.Errorf("after %s: %q, not %q", one.after, k.facts.Follower, one.is)
+		}
+	}
+}
+
+func TestAFirstCopyDoesNotConfirmForItsServer(t *testing.T) {
+	folder, err := os.MkdirTemp("", "wr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(folder)
+	own, err := listens(t.Context(), folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer own.Close()
+	k := &Keeper{Place: Place{Socket: folder, User: "wata"}, copies: Copies{Primary: true}}
+	for asked, given := range map[string]string{"srv-2": "srv-2", "pg_basebackup": "srv-2 copying", "srv-3": "srv-2 copying"} {
+		here, there := net.Pipe()
+		go func() { _ = k.Lets(t.Context(), there, "srv-2") }()
+		if _, err := here.Write(starting("user", "postgres", "replication", "true", "application_name", asked)); err != nil {
+			t.Fatal(err)
+		}
+		c, err := own.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if said, err := startup(c); err != nil || said["application_name"] != given || said["user"] != "wata" || said["replication"] != "true" {
+			t.Errorf("%s: %v, %v", asked, said, err)
+		}
+		_, _ = c.Close(), here.Close()
 	}
 }
