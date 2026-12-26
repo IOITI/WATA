@@ -755,11 +755,12 @@ describe('the rule dialog, step by step', () => {
     const name = await within(dialog).findByRole('textbox', { name: 'Name' })
     await user.clear(name)
     await user.type(name, 'Cross, fast')
-    expect(within(dialog).queryByText(/already exists/)).not.toBeInTheDocument()
+    // The step that was left is in the page while it fades: the review says it too.
+    await waitFor(() => expect(within(dialog).queryByText(/already exists/)).not.toBeInTheDocument())
     for (let step = 0; step < 3; step += 1) await user.click(within(dialog).getByRole('button', { name: 'Next' }))
 
     expect(await within(dialog).findByRole('button', { name: 'Make the rule' })).toBeEnabled()
-    expect(within(dialog).queryByText('Before it can be made:')).not.toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).queryByText('Before it can be made:')).not.toBeInTheDocument())
   })
 
   it('keeps what was typed when it goes back a step', async () => {
