@@ -59,8 +59,11 @@ const (
 	voteWithin  = 10 * time.Second
 	askWithin   = 5 * time.Second
 	lookedEvery = 5 * time.Second // at the internet and at the other servers
-	// A leader that did not reach Saxo for so long gives the lead to a ready server that does, and not again before long.
+	lookedAgain = time.Second     // at Saxo, after a look that failed
+	// A leader that did not reach Saxo for so long, nor in so many looks one after the other, gives the lead to a ready server
+	// that does, and not again before long.
 	withoutSaxo = 20 * time.Second
+	missesOfIt  = 4
 	givesAgain  = 10 * time.Minute
 )
 
@@ -87,6 +90,7 @@ type Agent struct {
 	leading   atomic.Bool
 	online    atomic.Bool
 	saxo      atomic.Bool
+	missed    atomic.Int64           // the looks at Saxo that failed since the last that did not
 	following atomic.Pointer[string] // the leader whose copy this server is, "" for none
 	over      atomic.Pointer[string] // why this server has no part any more in what is decided, nil while it has
 	db        Database
@@ -197,6 +201,7 @@ func Run(ctx context.Context, o Options) (err error) {
 	if err := a.forTheConsole(ctx); err != nil {
 		return fmt.Errorf("The agent cannot answer the console: %w", err)
 	}
+	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the internet failed", a.looksOutside) })
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
 	if o.Host != nil {
 		beside.Go(func() { fault.Keep(ctx, a.Log, "Looking after this server failed", a.minds) })

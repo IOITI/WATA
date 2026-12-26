@@ -21,6 +21,7 @@ import (
 	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
+	"github.com/IOITI/wata/internal/pause"
 )
 
 // Whole agents on this machine, each with its key, its port and its folder; the vote and the databases are made up.
@@ -131,6 +132,7 @@ type server struct {
 	ended               chan error
 	log                 *said
 	noSaxo              atomic.Bool
+	saxoLate            atomic.Int64                  // so many looks at Saxo end without an answer, a second later each
 	keeps               func(replica.Others) Database // a real database
 	host                Host
 	console             string
@@ -180,7 +182,7 @@ func (s *server) run(store vote.Store, db Database) {
 	ctx, end := context.WithCancel(context.Background())
 	s.end, s.ended = end, make(chan error, 1)
 	o := Options{Folder: s.folder, Base: s.base, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: s.database(db),
-		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store, Host: s.host, Console: s.console}
+		Outside: s.sees, Store: store, Host: s.host, Console: s.console}
 	go func() {
 		err := errAgain
 		for errors.Is(err, errAgain) {
@@ -188,6 +190,15 @@ func (s *server) run(store vote.Store, db Database) {
 		}
 		s.ended <- err
 	}()
+}
+
+func (s *server) sees(ctx context.Context) Outside {
+	if s.saxoLate.Load() > 0 {
+		_ = pause.For(ctx, time.Second)
+		s.saxoLate.Add(-1)
+		return Outside{Internet: true}
+	}
+	return Outside{Internet: true, Saxo: !s.noSaxo.Load()}
 }
 
 func (s *server) stop() {
@@ -516,6 +527,24 @@ func TestTheLeadMovesByOrderAndWhenSaxoIsNotReached(t *testing.T) {
 	until(t, "srv1 leads, which reaches Saxo", a.acts)
 	if s := a.state(); s.History[len(s.History)-1].How != cluster.Given {
 		t.Errorf("%+v", s.History)
+	}
+}
+
+// A few connections that are lost on their way are no reason to move what trades, however long each was waited for.
+func TestAFewLooksAtSaxoThatFailMoveNothing(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return b.state().Ready == "srv2" })
+	a.saxoLate.Store(3)
+	until(t, "Saxo is reached again", func() bool { return a.saxoLate.Load() == 0 && a.state().Saxo })
+	if s := a.state(); s.Leader != "srv1" || s.Term != 1 {
+		t.Errorf("srv1 gave the lead: %+v", s.History)
 	}
 }
 
