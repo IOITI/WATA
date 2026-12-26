@@ -90,6 +90,16 @@ func (a *Agent) orders() http.Handler {
 			answer(w, nil, a.change(r.Context(), func(d *cluster.Document) error { d.Hold = asked.On; return nil }))
 		}
 	})
+	mux.HandleFunc("POST /start", func(w http.ResponseWriter, r *http.Request) {
+		var asked switched // by force
+		switch {
+		case !read(w, r, &asked):
+		case a.Begins == nil:
+			answer(w, nil, errors.New("This agent brings no server to its place."))
+		default:
+			answer(w, nil, a.Begins.start(a.during, asked.On))
+		}
+	})
 	mux.HandleFunc("POST /remove", func(w http.ResponseWriter, r *http.Request) {
 		var asked named
 		if read(w, r, &asked) {

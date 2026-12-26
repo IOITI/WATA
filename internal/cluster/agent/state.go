@@ -39,6 +39,9 @@ type State struct {
 	Database Base               `json:"database"`
 	Saxo     bool               `json:"saxo"` // it is reached
 	Files    map[string]Files   `json:"files,omitempty"`
+	Machine  *Machine           `json:"machine,omitempty"`
+	// Beginning is how far it is in coming to its place, when the console asked for it.
+	Beginning *Beginning `json:"beginning,omitempty"`
 }
 
 // Base is this server's database.
@@ -65,6 +68,8 @@ type Reached struct {
 	Release      string    `json:"release,omitempty"`
 	Saxo         bool      `json:"saxo,omitempty"` // it reaches Saxo
 	Error        string    `json:"error,omitempty"`
+	Ahead        int64     `json:"ahead_milliseconds"` // its clock, of this server's
+	Own          *Own      `json:"own,omitempty"`      // what it said of itself
 }
 
 // standing keeps what the loop knows for those who ask.
@@ -76,6 +81,9 @@ func (a *Agent) standing(s cluster.Sight, o cluster.Orders, c replica.Copies) {
 		a.state.Vote.Voters = int(a.voters.Load())
 	}
 	a.documented()
+	own := a.ownNow()
+	own.Refusal = a.rules.Unfit(s)
+	a.lately.Store(own)
 }
 
 func (a *Agent) documented() {
@@ -90,6 +98,10 @@ func (a *Agent) State(ctx context.Context) (s State, err error) {
 		return s, err
 	}
 	s.Members, s.History, s.Reached, s.Coming = slices.Clone(s.Members), slices.Clone(s.History), map[string]Reached{}, a.door.waiting()
+	s.Machine = a.machine.Load()
+	if a.Begins != nil {
+		s.Beginning = a.Begins.said()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.known.Load().leader != a.settings.Name {
@@ -108,6 +120,7 @@ func (a *Agent) standsBy(ctx context.Context) {
 	a.state.At, a.state.Server, a.state.Release, a.state.VoteOnly, a.state.Online = time.Now().UTC(), a.settings.Name, a.Release, true, a.online.Load()
 	a.state.Vote.By, a.state.Members = a.settings.VoteBy, a.known.Load().members
 	_ = ctx
+	a.lately.Store(a.ownNow())
 }
 
 // looks sees every few seconds whether the internet and the other servers are reached.
@@ -140,11 +153,12 @@ type hello struct {
 	Term    int64            `json:"term,omitempty"`
 	Serial  int64            `json:"serial"`
 	Members []cluster.Member `json:"members"`
+	Own     *Own             `json:"own,omitempty"`
 }
 
 func (a *Agent) says() hello {
 	known := a.known.Load()
-	return hello{Release: a.Release, Saxo: a.saxo.Load(), Leader: known.leader, Term: known.term, Serial: known.serial, Members: known.members}
+	return hello{Release: a.Release, Saxo: a.saxo.Load(), Leader: known.leader, Term: known.term, Serial: known.serial, Members: known.members, Own: a.own()}
 }
 
 func (a *Agent) look(ctx context.Context, m cluster.Member) {
@@ -159,11 +173,15 @@ func (a *Agent) look(ctx context.Context, m cluster.Member) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	seen := a.reached[m.Name]
-	seen.Milliseconds, seen.Error = time.Since(began).Milliseconds(), ""
+	took := time.Since(began)
+	seen.Milliseconds, seen.Error = took.Milliseconds(), ""
 	if err != nil {
 		seen.Error = err.Error()
 	} else {
 		seen.At, seen.Release, seen.Saxo = time.Now().UTC(), said.Release, said.Saxo
+		if seen.Own = said.Own; said.Own != nil {
+			seen.Ahead = said.Own.At.Sub(began.Add(took / 2)).Milliseconds()
+		}
 	}
 	a.reached[m.Name] = seen
 }

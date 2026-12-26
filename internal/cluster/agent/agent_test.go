@@ -133,6 +133,7 @@ type server struct {
 	noSaxo              atomic.Bool
 	keeps               func(replica.Others) Database // a real database
 	host                Host
+	console             string
 }
 
 type said struct {
@@ -179,7 +180,7 @@ func (s *server) run(store vote.Store, db Database) {
 	ctx, end := context.WithCancel(context.Background())
 	s.end, s.ended = end, make(chan error, 1)
 	o := Options{Folder: s.folder, Base: s.base, Lease: s.lease, Release: "1.3.0", Log: slog.New(slog.NewTextHandler(s.log, nil)), Timing: swift, Database: s.database(db),
-		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store, Host: s.host}
+		Outside: func(context.Context) Outside { return Outside{Internet: true, Saxo: !s.noSaxo.Load()} }, Store: store, Host: s.host, Console: s.console}
 	go func() {
 		err := errAgain
 		for errors.Is(err, errAgain) {
@@ -463,7 +464,7 @@ func TestTheCommandSaysWhatItCannotDo(t *testing.T) {
 	p := places{base: folder, folder: filepath.Join(folder, "cluster"), lease: t.TempDir(), lookEvery: time.Second,
 		shows: func(context.Context, io.Writer, string, ...string) error { return errors.New("no systemd here") }}
 	for asked, said := range map[string]string{
-		"status": ErrNoCluster.Error(), "hold": ErrNoCluster.Error(), "serve": ErrNoCluster.Error(),
+		"status": ErrNoCluster.Error(), "hold": ErrNoCluster.Error(),
 		"": "usage", "fly": "usage", "join": "usage", "remove": "usage", "create --name x": "usage",
 		"create --name x --address h --vote google":    "A cluster votes by a bucket or by its servers.",
 		"create --name x --address h:0 --vote servers": `"h:0" is no address of a server: its host and its port, as 203.0.113.7:7443.`,

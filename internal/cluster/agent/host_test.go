@@ -49,6 +49,9 @@ func (b *box) Admits(_ context.Context, from []string) error {
 	b.admitted = append(b.admitted, slices.Clone(from))
 	return nil
 }
+func (b *box) Machine(context.Context) (Machine, error) {
+	return Machine{DiskFree: 74, Containers: []Container{{Name: "trader1", State: "running", Release: "1.3.0", Since: "Up 3 hours"}}}, nil
+}
 func (b *box) set(ungated []string, noWays bool) {
 	b.mu.Lock()
 	b.ungated, b.noWays = ungated, noWays
@@ -342,7 +345,7 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := p.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err != nil || !slices.Equal(ran, []string{"watadeploy gate off"}) {
+	if err := p.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err != nil || !slices.Equal(ran, []string{"watadeploy gate off", "systemctl enable --now watacluster"}) {
 		t.Errorf("%v %q", err, ran)
 	}
 	left, _ := filepath.Glob(s.folder + ".left-*")

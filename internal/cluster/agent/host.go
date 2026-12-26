@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/IOITI/wata/internal/lease"
@@ -28,6 +29,7 @@ type Host interface {
 	Ways(ctx context.Context) (bool, error)
 	// Admits has the firewall let these addresses reach the agents' port, and no other; any address when there is none.
 	Admits(ctx context.Context, from []string) error
+	Machine(ctx context.Context) (Machine, error)
 }
 
 const hostLookedEvery = 10 * time.Second
@@ -44,6 +46,11 @@ func (a *Agent) minds(ctx context.Context) {
 				err = a.Host.Stop(ctx, names)
 			}
 			wrong = err
+		}
+		if seen, err := a.Host.Machine(ctx); err != nil {
+			wrong = errors.Join(wrong, err)
+		} else {
+			a.machine.Store(&seen)
 		}
 		words := ""
 		if wrong = errors.Join(wrong, a.admits(ctx)); wrong != nil {
@@ -183,6 +190,49 @@ func (l linux) Stop(ctx context.Context, containers []string) error {
 func (l linux) Ways(ctx context.Context) (bool, error) {
 	said, err := l.run(ctx, "docker", "inspect", "--format", `{{range .Mounts}}{{.Destination}} {{end}}`, "postgres")
 	return slices.Contains(strings.Fields(said), "/run/wata-leader"), err
+}
+
+func (l linux) Machine(ctx context.Context) (m Machine, err error) {
+	var disk syscall.Statfs_t
+	if err := syscall.Statfs(l.folder, &disk); err != nil {
+		return m, err
+	}
+	if disk.Blocks > 0 {
+		m.DiskFree = int(disk.Bavail * 100 / disk.Blocks)
+	}
+	if text, err := os.ReadFile("/proc/meminfo"); err == nil {
+		m.MemoryFree = memoryFree(string(text))
+	}
+	m.Containers = []Container{}
+	if _, err := exec.LookPath("docker"); err != nil {
+		return m, nil //nolint:nilerr // a server that only votes has none
+	}
+	said, err := l.run(ctx, "docker", "ps", "--all", "--format", "{{.Names}}|{{.State}}|{{.Image}}|{{.Status}}")
+	if err != nil {
+		return m, err
+	}
+	for line := range strings.Lines(said) {
+		if parts := strings.Split(strings.TrimSpace(line), "|"); len(parts) == 4 {
+			_, release, _ := strings.Cut(parts[2], ":")
+			m.Containers = append(m.Containers, Container{Name: parts[0], State: parts[1], Release: release, Since: parts[3]})
+		}
+	}
+	slices.SortFunc(m.Containers, func(a, b Container) int { return strings.Compare(a.Name, b.Name) })
+	return m, nil
+}
+
+// memoryFree is the share of the memory that a program could still have, in percent, by what Linux says of it.
+func memoryFree(meminfo string) int {
+	of := map[string]int{}
+	for line := range strings.Lines(meminfo) {
+		if parts := strings.Fields(line); len(parts) >= 2 {
+			of[strings.TrimSuffix(parts[0], ":")], _ = strconv.Atoi(parts[1])
+		}
+	}
+	if of["MemTotal"] == 0 {
+		return 0
+	}
+	return of["MemAvailable"] * 100 / of["MemTotal"]
 }
 
 const firewallFile = "firewall.json"

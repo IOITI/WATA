@@ -240,6 +240,19 @@ func (r *Rules) edited(d Document, change func(*Document) error) (Document, erro
 
 // Refusal says why this server does not take the lead by itself, "" when it does.
 func (r *Rules) Refusal(s Sight) string {
+	why := r.Unfit(s)
+	switch {
+	case why != "":
+	case s.Now-r.seenAt < r.t.Wait:
+		return "The leader was heard of a moment ago."
+	case s.Now < r.bound:
+		return "This server promised the leader to wait."
+	}
+	return why
+}
+
+// Unfit says why this server would not take the lead by itself were the leader to end now, "" when it would.
+func (r *Rules) Unfit(s Sight) string {
 	switch d := r.seen; {
 	case d == nil:
 		return "The cluster's document was not read yet."
@@ -253,10 +266,6 @@ func (r *Rules) Refusal(s Sight) string {
 		return "This server's database is no copy of the leader's."
 	case !s.Online:
 		return "This server does not reach the internet."
-	case s.Now-r.seenAt < r.t.Wait:
-		return "The leader was heard of a moment ago."
-	case s.Now < r.bound:
-		return "This server promised the leader to wait."
 	case taken(d.History, s.Wall) >= takesADay:
 		return fmt.Sprintf("The lead was taken %d times in a day: a person has to look.", takesADay)
 	}
