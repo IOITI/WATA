@@ -69,7 +69,12 @@ func TestARowThatTheOtherServerDidNotConfirmIsNotSaidToBe(t *testing.T) {
 	}
 
 	// The other server is struck off: what waits goes on.
-	time.AfterFunc(time.Second, func() { s.Set("synchronous_standby_names", "") })
+	struck := make(chan struct{})
+	time.AfterFunc(time.Second, func() {
+		defer close(struck)
+		s.Set("synchronous_standby_names", "")
+	})
+	defer func() { <-struck }() // the row may go on before the setting is answered, and the server must not end in between
 	if long, err := within(10*time.Second, confirm("released")); err != nil || long < 900*time.Millisecond || long > 5*time.Second {
 		t.Errorf("once struck off: %v after %v", err, long)
 	}
