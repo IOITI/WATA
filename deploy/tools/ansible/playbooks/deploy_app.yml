@@ -69,6 +69,8 @@
       command: >-
         /app/wata/{{ version }}/deploy/install_package.sh
         {{ '--vote-only' if 'wata_vote' in group_names else ('--joins' if (joins | bool) else '') }}
+      environment:
+        WATA_AGENT: "{{ '' if (joins | bool) else 'later' }}"
       register: install_out
 
     - debug: var=install_out.stdout_lines
@@ -87,7 +89,7 @@
 
     - name: Keep it for the plays that follow
       ansible.builtin.group_by:
-        key: "wata_{{ 'installed_alone' if ('wata_vote' in group_names or (joins | bool)) else ('leads' if leads_out.rc == 0 else 'waits') }}"
+        key: "wata_{{ 'joins' if (joins | bool) else 'votes' if 'wata_vote' in group_names else ('leads' if leads_out.rc == 0 else 'waits') }}"
 
 - name: Apply it on the servers that wait
   hosts: wata_waits
@@ -100,7 +102,16 @@
     force: false
     full: false
   tasks:
+    - import_tasks: renew_agent.yml
     - import_tasks: apply_release.yml
+
+- name: Renew the servers that only vote
+  hosts: wata_votes
+  become: yes
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - import_tasks: renew_agent.yml
 
 - name: Apply it on the server that leads
   hosts: wata_leads
@@ -113,4 +124,5 @@
     force: false
     full: false
   tasks:
+    - import_tasks: renew_agent.yml
     - import_tasks: apply_release.yml

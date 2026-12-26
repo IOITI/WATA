@@ -351,7 +351,8 @@ def test_a_server_that_holds_a_copy_sends_no_dump():
 def test_no_python_is_left_in_what_runs_on_the_server():
     """The server keeps its own for Ansible, which installs."""
     shipped = [*glob.glob("deploy/*.yml"), *glob.glob("deploy/*.sh"), "deploy/pg_backup.Dockerfile", "Dockerfile", "docker_build.sh", "package.sh",
-               "deploy/tools/ansible/playbooks/deploy_app.yml", "deploy/tools/ansible/playbooks/apply_release.yml"]
+               "deploy/tools/ansible/playbooks/deploy_app.yml", "deploy/tools/ansible/playbooks/apply_release.yml",
+               "deploy/tools/ansible/playbooks/renew_agent.yml"]
     assert "deploy/install_package.sh" in shipped and "deploy/docker-compose.yml" in shipped
     for path in shipped:
         text = open(path).read()
@@ -1057,10 +1058,15 @@ def test_a_deploy_installs_then_applies_what_may_go_through_watadeploy():
         tasks = [*installs["tasks"], *yaml.safe_load(applied)]
     names = [task.get("name", "") for task in tasks]
     # Where there are several servers, the one that leads comes last, and not at all when another failed.
-    assert [play["hosts"] for play in applies] == ["wata_waits", "wata_leads"]
+    assert [play["hosts"] for play in applies] == ["wata_waits", "wata_votes", "wata_leads"]
     for play in applies:
-        assert play["serial"] == 1 and play["any_errors_fatal"] is True and play["tasks"] == [{"import_tasks": "apply_release.yml"}]
+        assert play["serial"] == 1 and play["any_errors_fatal"] is True
+        renewed = [{"import_tasks": "renew_agent.yml"}]
+        assert play["tasks"] == (renewed if play["hosts"] == "wata_votes" else [*renewed, {"import_tasks": "apply_release.yml"}])
     assert installs["any_errors_fatal"] is True
+    # So are their agents, which the install leaves as they are.
+    assert "later" in tasks[names.index("Run the installation script")]["environment"]["WATA_AGENT"]
+    assert '"${WATA_AGENT:-}" != later' in open("deploy/install_package.sh").read()
 
     assert names.index("Transfer the application package") < names.index("Run the installation script") \
         < names.index("Say what the release changes, container by container") < names.index("Apply what may go now")
@@ -1069,7 +1075,7 @@ def test_a_deploy_installs_then_applies_what_may_go_through_watadeploy():
     assert "/usr/local/bin/watadeploy apply --by playbook" in apply["command"]
     assert "'--force' if (force | bool)" in apply["command"] and "'--services ' + services" in apply["command"]
     assert apply["when"] == ["apply == 'now'", "not (full | bool)"]
-    assert all(play["vars"] == {"apply": "now", "services": "", "force": False, "full": False} for play in applies)
+    assert all(play["vars"] == {"apply": "now", "services": "", "force": False, "full": False} for play in applies if play["hosts"] != "wata_votes")
     assert not any("market" in name.lower() or "refuse" in name.lower() for name in names)
     assert '"$@"' in open("deploy/tools/deploy_app_to_your_server.sh").read()
 

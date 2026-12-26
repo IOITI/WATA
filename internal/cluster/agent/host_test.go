@@ -275,7 +275,7 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 		return p.command(ctx, words, strings.NewReader(""), &out, io.Discard)
 	}
 	ofA, ofB := a.at(&ran, func(line string) bool { return line == "watadeploy full" }), b.at(&ran, nil)
-	if err := command(ofA, "leads"); err != nil {
+	if err := errors.Join(command(ofA, "leads"), command(ofA, "at-work")); err != nil {
 		t.Errorf("a server that is alone: %v", err)
 	}
 	if err := errors.Join(command(ofA, "rests"), command(ofA, "resumes")); err != nil || out.Len() > 0 {
@@ -299,6 +299,9 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 	b.run(bucket, data.has("srv2", false))
 	if err := command(ofB, "start"); err != nil || !slices.Equal(ran, append(slices.Clone(begun), "watastart --make", "watastart")) || !strings.Contains(out.String(), "ready to take over") {
 		t.Errorf("%v %q %s", err, ran, &out)
+	}
+	if err := errors.Join(command(ofA, "at-work"), command(ofB, "at-work")); err != nil {
+		t.Error(err)
 	}
 	if err := command(ofB, "leads"); err == nil || !strings.Contains(err.Error(), "srv1 leads") {
 		t.Errorf("%v", err)
