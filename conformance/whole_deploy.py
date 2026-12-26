@@ -45,7 +45,7 @@ UNSTARTED = "telegram1"
 # WATA's containers here: those that are seen at work, and those that wait for a login to Saxo.
 AT_WORK = ("web_server1", "telegram1", "scheduler1", "admin1", "service_control1", "capital_feed1", "ta_engine1")
 WAITING = ("trader1", "position_monitor1", "watchlist_manager1")
-BACKUPS = "pg_backup1"
+BACKUPS, DATABASE = "pg_backup1", "postgres1"
 
 # The image of the set-up service with what it otherwise downloads at each start.
 SET_UP = "wata-setup:rehearsal"
@@ -246,6 +246,13 @@ def made_again_by_compose(names: tuple[str, ...], version: str) -> None:
         assert found["State"]["Running"] and found["RestartCount"] == 0 and runs(name) == version, (name, found["State"], found["RestartCount"])
 
 
+def the_database_made_again(version: str) -> None:
+    """The database as a release's files say: what a full restart does of it, which would wait here for services without a login."""
+    run("docker", "compose", "--env-file", BASE / ".env", "--env-file", PINS, "up", "-d", "--no-deps", "--force-recreate", "--pull", "never", DATABASE,
+        folder=BASE / version / "deploy")
+    until(lambda: sql("SELECT count(*) FROM turbo_data_position", code=None) == "0")  # with what it held
+
+
 def older(version: str) -> None:
     """A release of before, as an install left it: its folder and its image."""
     folder = BASE / version / "deploy"
@@ -332,16 +339,19 @@ def its_containers_start():
 
 def the_release_without_python():
     """The release without Python, installed by the playbook: each service goes to its image, one after the other"""
-    with moves(*AT_WORK):
-        deploy(FIRST, "-e", f"services={','.join(AT_WORK)}")
+    with moves(*AT_WORK, BACKUPS):
+        deploy(FIRST, "-e", f"services={','.join((*AT_WORK, BACKUPS))}")
     assert (BASE / "VERSION").read_text() == FIRST
     assert {name: runs(name) for name in AT_WORK} == dict.fromkeys(AT_WORK, FIRST)
     assert sorted(status()["plan"]["now"]) == sorted(WAITING) and status()["plan"]["pending"] == [], status()["plan"]
+    # The database has two folders more: a deploy says so and leaves it as it is.
+    assert status()["plan"]["infrastructure"] == [DATABASE], status()["plan"]
     assert not pathlib.Path("/usr/local/lib/wata/tools.sh").exists()
     keys_are_roots_alone()
     for unit in ("watadeploy-requests.path", "watadeploy-config.path", "watadisk.timer"):
         run("systemctl", "is-active", unit)
-    with moves(*WAITING):
+    with moves(*WAITING, "postgres"):  # the name of its container
+        the_database_made_again(FIRST)
         made_again_by_compose(WAITING, FIRST)
     run("watadeploy", "status")
     assert status()["plan"]["now"] == status()["plan"]["pending"] == status()["plan"]["infrastructure"] == [], status()["plan"]
