@@ -1,0 +1,178 @@
+package vote
+
+import (
+	"context"
+	"errors"
+	"net"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/hashicorp/raft"
+)
+
+// stream is a server's own port, on this machine.
+type stream struct{ net.Listener }
+
+func (stream) Dial(address raft.ServerAddress, patience time.Duration) (net.Conn, error) {
+	return net.DialTimeout("tcp", string(address), patience) //nolint:noctx // as Raft asks it
+}
+
+// assembly is some servers that vote, in one process.
+type assembly struct {
+	t      *testing.T
+	folder string
+	seats  map[string]*Quorum // by address
+	at     map[string]string  // the address of each name
+}
+
+func (a *assembly) sit(name string, voters ...Voter) *Quorum {
+	a.t.Helper()
+	address := a.at[name]
+	if address == "" {
+		address = "127.0.0.1:0"
+	}
+	listens, err := new(net.ListenConfig).Listen(a.t.Context(), "tcp", address)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	a.at[name] = listens.Addr().String()
+	if len(voters) == 1 && voters[0].Address == "" {
+		voters[0].Address = a.at[name]
+	}
+	q, err := Sit(Seat{
+		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Stream: stream{listens}, Log: a.t.Output(),
+		Pass: func(ctx context.Context, address string, request []byte) ([]byte, error) {
+			if other := a.seats[address]; other != nil {
+				return other.Answer(ctx, request), nil
+			}
+			return nil, errors.New("nobody there")
+		},
+	}, voters...)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	a.seats[a.at[name]] = q
+	return q
+}
+
+func (a *assembly) leaves(name string) {
+	a.t.Helper()
+	q := a.seats[a.at[name]]
+	delete(a.seats, a.at[name])
+	if err := q.Close(); err != nil {
+		a.t.Error(err)
+	}
+}
+
+func assemble(t *testing.T) *assembly {
+	a := &assembly{t: t, folder: t.TempDir(), seats: map[string]*Quorum{}, at: map[string]string{}}
+	first := a.sit("a", Voter{Name: "a"})
+	a.until("a votes", func() bool { _, err := first.Read(t.Context()); return errors.Is(err, ErrNone) })
+	for _, name := range []string{"b", "c"} {
+		a.sit(name)
+		if err := first.Add(t.Context(), Voter{Name: name, Address: a.at[name]}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		for name, address := range a.at {
+			if a.seats[address] != nil {
+				a.leaves(name)
+			}
+		}
+	})
+	for _, q := range a.seats {
+		a.until("each knows the others", func() bool { _, err := q.Read(t.Context()); return errors.Is(err, ErrNone) })
+	}
+	return a
+}
+
+func (a *assembly) of(name string) *Quorum { return a.seats[a.at[name]] }
+
+func (a *assembly) until(what string, so func() bool) {
+	a.t.Helper()
+	for end := time.Now().Add(20 * time.Second); !so(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			a.t.Fatalf("not after 20 s: %s", what)
+		}
+	}
+}
+
+func TestThreeServersHoldOnePaper(t *testing.T) {
+	a := assemble(t)
+	holdsOnePaper(t, a.of("a"), a.of("b"), a.of("c"))
+}
+
+func TestTheVoteGoesOnWithoutOneServerAndNotWithoutTwo(t *testing.T) {
+	a := assemble(t)
+	if _, err := a.of("b").Replace(t.Context(), 0, paper(1, "b's")); err != nil {
+		t.Fatal(err)
+	}
+	a.leaves("a") // which ordered the votes
+	a.until("the two others go on", func() bool {
+		stands, err := a.of("b").Replace(t.Context(), 1, paper(2, "b's next"))
+		return err == nil && stands.Text == "b's next"
+	})
+	a.leaves("c")
+	short, end := context.WithTimeout(t.Context(), 3*time.Second)
+	defer end()
+	if stands, err := a.of("b").Replace(short, 2, paper(3, "alone")); err == nil {
+		t.Fatalf("one server of three votes alone: %+v", stands)
+	}
+	// They come back, with what they wrote down, at the addresses they had.
+	a.sit("a")
+	a.sit("c")
+	a.until("all three know what was voted", func() bool {
+		for _, q := range a.seats {
+			if stands, err := q.Read(t.Context()); err != nil || stands.Serial < 2 {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+func TestAServerThatIsRemovedVotesNoMore(t *testing.T) {
+	a := assemble(t)
+	if err := a.of("b").Remove(t.Context(), "c"); err != nil {
+		t.Fatal(err)
+	}
+	a.until("two are left", func() bool { voters, err := a.of("a").Voters(); return err == nil && len(voters) == 2 })
+}
+
+func TestWhatCannotBeReadIsAnsweredInWords(t *testing.T) {
+	a := assemble(t)
+	for asked, said := range map[string]string{
+		"{":                `{"error":"The request cannot be read."}`,
+		`{"do":"drop"}`:    `{"error":"The servers that vote do not know this request."}`,
+		`{"do":"replace"}`: `{"error":"A document follows the one it replaces by one serial."}`,
+	} {
+		if got := string(a.of("a").Answer(t.Context(), []byte(asked))); got != said {
+			t.Errorf("%s: %s", asked, got)
+		}
+	}
+}
+
+// What was voted takes a bounded place, and is the operator's alone to read.
+func TestWhatWasVotedIsSummedUp(t *testing.T) {
+	a := &assembly{t: t, folder: t.TempDir(), seats: map[string]*Quorum{}, at: map[string]string{}}
+	q := a.sit("a", Voter{Name: "a"})
+	a.until("it votes", func() bool { _, err := q.Read(t.Context()); return errors.Is(err, ErrNone) })
+	for serial := range int64(20) {
+		if _, err := q.Replace(t.Context(), serial, paper(serial+1, "x")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := q.raft.Snapshot().Error(); err != nil {
+		t.Fatal(err)
+	}
+	a.leaves("a")
+	q = a.sit("a")
+	defer a.leaves("a")
+	a.until("it remembers", func() bool { stands, err := q.Read(t.Context()); return err == nil && stands.Serial == 20 })
+	if at, err := os.Stat(filepath.Join(a.folder, "a")); err != nil || at.Mode().Perm() != 0o700 {
+		t.Errorf("%v, %v", at.Mode(), err)
+	}
+}

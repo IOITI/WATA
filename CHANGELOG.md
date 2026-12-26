@@ -12,6 +12,8 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **What is to be sold is written down** (table `position_to_sell`), on one server too: a position monitor that starts after another goes on with the sales that it had not ended, after a crash as after a stop, however long. Until now, one that somebody asked for was forgotten in a crash. After a takeover it looks for a sale at work at Saxo before each of its own, for a minute.
 - **Fixed: services that started in the same second could fail on a new table**, each making it at once, and be started again by Docker. They now take turns.
 - **The price recorder and the Capital.com feed wait for no other server**: their bars are copied, a moment later.
+- **Who leads is one small signed document** (`internal/cluster`), which a server replaces only when it is still the one it had read. The leader renews it every 4 s and leads for 15 s from there; a standby whose copy is whole takes over after 18 s without a change. The rules are lived through by a test: hundreds of made-up hours of cut links, crashes and frozen servers, without two leaders nor a confirmed row lost.
+- **Two ways to vote** (`internal/cluster/vote`): a file in a storage bucket for two servers, or the servers themselves once they are three. A bucket is proven before it is used: one that takes an outdated write is refused.
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.
 
