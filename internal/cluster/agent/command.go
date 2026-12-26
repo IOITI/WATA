@@ -227,7 +227,7 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 		s, err = Load(p.folder)
 	}
 	if ctx.Err() != nil {
-		return nil
+		return nil //nolint:nilerr // asked to stop, whatever was read meanwhile
 	}
 	if err != nil {
 		return err
