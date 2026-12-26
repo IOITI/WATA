@@ -201,6 +201,7 @@ func open(c *config.Config, settings *Settings, log *logging.Log) (_ *console, e
 	one.storage()
 	one.restarting()
 	one.releasing()
+	one.clustered()
 	one.researchFiles()
 	one.acting()
 	one.configuration()
@@ -255,9 +256,14 @@ func (c *console) run(ctx context.Context, interfaceIn string) error {
 	for _, work := range c.work {
 		under.Go(func() { fault.Keep(working, log, "What goes on behind the pages failed", work) })
 	}
-	err := web.Serve(ctx, newServer(c.desk, c.parts, interfaceIn, c.as("app")), web.Serving{
-		Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: log,
+	handler := newServer(c.desk, c.parts, interfaceIn, c.as("app"))
+	how := web.Serving{Address: c.Listen, Grace: grace, Seen: os.Stdout, Clean: c.log.Secrets.Redact, Log: log}
+	under.Go(func() {
+		if err := forTheOthers(ctx, handler, how); err != nil {
+			log.Error("The other servers' consoles cannot be led here: " + err.Error())
+		}
 	})
+	err := web.Serve(ctx, handler, how)
 	stop()
 	ended := make(chan struct{})
 	go func() { under.Wait(); close(ended) }()

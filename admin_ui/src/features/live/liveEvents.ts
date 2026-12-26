@@ -24,6 +24,7 @@ export const LIVE_EVENT_TYPES = [
   'agent_question',
   'edge_watch_changed',
   'disk_changed',
+  'cluster_changed',
 ] as const
 
 export interface EventNotice {
@@ -233,9 +234,11 @@ export function eventLink(event: LiveEvent): string | null {
     case 'entries_resumed':
       return '/'
     case 'service_status':
-      return text(event.id) === 'disk' ? '/system/disk' : '/system'
+      return { disk: '/system/disk', cluster: '/system/cluster' }[text(event.id) ?? ''] ?? '/system'
     case 'disk_changed':
       return '/system/disk'
+    case 'cluster_changed':
+      return '/system/cluster'
     case 'saxo_authorisation_required':
     case 'saxo_authorised':
       return '/system'
@@ -295,6 +298,9 @@ export function staleQueries(event: LiveEvent): string[] {
     case 'disk_changed':
       // Its level is said by the health's own change (service_status): the page and the top bar read again.
       return ['disk', 'health']
+    case 'cluster_changed':
+      // Its trouble is the health's own change (service_status), and Telegram says who leads.
+      return ['cluster', 'health']
     case 'prices_fetch_finished':
       // Days fetched are days of an asset. Never a chart's own queries: every open chart would be read again.
       return ['history-coverage', 'data-assets', 'data-asset', 'data-providers', 'data-provider']

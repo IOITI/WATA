@@ -46,6 +46,8 @@ type Options struct {
 	Database func(replica.Others) Database // none for a server that only votes
 	Outside  func(ctx context.Context) Outside
 	Host     Host
+	Console  string     // the folder of the sockets it has in common with WATA's console, "" for none
+	Begins   *begins    // brings this server to its place in the cluster
 	Store    vote.Store // instead of the one the settings name
 }
 
@@ -70,8 +72,9 @@ var errAgain = errors.New("again")
 
 // Agent is one server's.
 type Agent struct {
-	again atomic.Bool
-	ends  context.CancelFunc
+	again  atomic.Bool
+	ends   context.CancelFunc
+	during context.Context //nolint:containedctx // what is begun for the console outlives its request
 	Options
 	settings Settings
 	key      link.Key
@@ -103,6 +106,9 @@ type Agent struct {
 	state   State
 	reached map[string]Reached
 	files   map[string]Files
+
+	lately  atomic.Pointer[Own] // what this server said last of itself
+	machine atomic.Pointer[Machine]
 
 	wall      sync.Mutex
 	admitting []string // whom the firewall lets in, nil while that is not known
@@ -142,7 +148,7 @@ func Run(ctx context.Context, o Options) (err error) {
 	a.known.Store(&knows{members: a.settings.Members, serial: a.settings.Serial})
 	ctx, end := context.WithCancel(ctx)
 	defer end()
-	a.ends = end
+	a.ends, a.during = end, ctx
 	a.port, err = link.Open(ctx, a.settings.Listen, a.key, link.Rules{
 		Known: func(key string) (string, bool) {
 			m, is := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
@@ -186,6 +192,9 @@ func Run(ctx context.Context, o Options) (err error) {
 	defer orders.Close()
 	beside.Go(func() { _ = orders.Serve(socket) })
 	go func() { <-ctx.Done(); _ = orders.Close() }()
+	if err := a.forTheConsole(ctx); err != nil {
+		return fmt.Errorf("The agent cannot answer the console: %w", err)
+	}
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the internet failed", a.looksOutside) })
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
 	if o.Host != nil {

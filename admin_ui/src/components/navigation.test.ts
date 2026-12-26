@@ -75,7 +75,7 @@ describe('the menu', () => {
     expect(sections.find((section) => section.id === 'AI agent')).toMatchObject({ place: 'footer', title: undefined })
     const children = (id: string) =>
       sections.flatMap((section) => section.items).find((item) => item.id === id)?.children?.map((child) => child.id)
-    expect(children('system')).toEqual(['disk', 'logs', 'audit'])
+    expect(children('system')).toEqual(['cluster', 'disk', 'logs', 'audit'])
     expect(children('agent')).toEqual(['agent-memory', 'agent-artefacts', 'agent-routines', 'agent-queue'])
     expect(children('backtests')).toEqual(['paper', 'experiments'])
     expect(children('ta-signals')).toEqual(['ta-monitor'])

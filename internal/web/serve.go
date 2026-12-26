@@ -44,6 +44,11 @@ func Serve(ctx context.Context, handler http.Handler, how Serving) error {
 	return serve(ctx, listener, handler, how)
 }
 
+// ServeOn is Serve where something listens already.
+func ServeOn(ctx context.Context, listener net.Listener, handler http.Handler, how Serving) error {
+	return serve(ctx, listener, handler, how)
+}
+
 func serve(ctx context.Context, listener net.Listener, handler http.Handler, how Serving) error {
 	asked, cutOff := context.WithCancel(context.WithoutCancel(ctx))
 	defer cutOff()

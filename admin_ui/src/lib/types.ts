@@ -18,6 +18,8 @@ export interface Session {
   restart_services?: { id: string; name: string }[] | null
   /** The newest release installed and the containers that wait for it; null before watadeploy said anything. */
   release?: ReleaseSummary | null
+  /** A server that waits, while none that leads can be reached: it shows the cluster alone (internal/admin/clustered.go). */
+  standby?: boolean
 }
 
 export interface Position {
@@ -6418,4 +6420,110 @@ export interface ClientErrorBody {
   message: string
   stack?: string
   component_stack?: string
+}
+
+// ── the servers WATA runs on (internal/cluster/state.go, internal/admin/cluster) ──
+
+export interface ClusterMember {
+  name: string
+  address: string
+  key: string
+  vote_only?: boolean
+  /** Left behind as another was made to lead: it has to join again. */
+  lost?: boolean
+}
+
+export interface ClusterContainer {
+  name: string
+  /** Docker's word: running, exited, restarting… */
+  state: string
+  release: string
+  /** In Docker's words: "Up 3 hours". */
+  since: string
+}
+
+export interface ClusterMachine {
+  disk_free_percent: number
+  memory_free_percent?: number
+  containers: ClusterContainer[]
+}
+
+export interface ClusterVote {
+  by: 'bucket' | 'servers'
+  at?: string
+  milliseconds: number
+  error?: string
+  voters?: number
+}
+
+/** What a server says of itself to the others. */
+export interface ClusterOwn {
+  at: string
+  online: boolean
+  saxo: boolean
+  refusal?: string
+  vote: ClusterVote
+  doing?: string
+  machine?: ClusterMachine
+}
+
+export interface ClusterState {
+  /** In no cluster: nothing else is said but the release, and how far setting one up is. */
+  alone?: boolean
+  at: string
+  server: string
+  release: string
+  leads: boolean
+  online: boolean
+  leader?: string
+  term?: number
+  ready?: string
+  hold?: boolean
+  refusal?: string
+  vote: ClusterVote
+  members: ClusterMember[]
+  reached?: Record<string, { at?: string; milliseconds: number; release?: string; error?: string; ahead_milliseconds: number; own?: ClusterOwn }>
+  history?: { at: string; term: number; from?: string; to: string; how: string }[]
+  /** The server that asks to come in. */
+  coming?: { name: string; address: string; key: string; vote_only?: boolean; seen_from: string; at: string } | null
+  database: { primary: boolean; silent?: boolean; behind?: Record<string, number>; doing?: string }
+  saxo: boolean
+  machine?: ClusterMachine | null
+  beginning?: { lines: string[]; error?: string; done: boolean; at: string } | null
+}
+
+export interface ClusterCheck {
+  name: 'reached' | 'database' | 'files' | 'release' | 'clocks' | 'vote' | 'internet' | 'disk' | 'takeover'
+  state: 'pass' | 'fail' | 'open'
+  detail: string
+}
+
+export interface ClusterServer {
+  name: string
+  /** It would take over now. */
+  able: boolean
+  checks: ClusterCheck[]
+}
+
+export interface ClusterView {
+  available: boolean
+  error: string | null
+  actions_enabled: boolean
+  state: ClusterState | null
+  judged: { title: string; then: string; trouble: string; grave: boolean; servers: ClusterServer[] } | null
+  /** Why the lead had better not be moved now. */
+  holds: string | null
+}
+
+/** What a cluster is set up with; the bucket's fields are for one that votes there. */
+export interface NewCluster {
+  name: string
+  address: string
+  vote_by: 'bucket' | 'servers'
+  endpoint: string
+  region: string
+  bucket: string
+  folder: string
+  key_id: string
+  secret_key: string
 }

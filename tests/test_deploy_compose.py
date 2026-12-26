@@ -93,6 +93,8 @@ def test_admin_writes_nowhere_else(compose_services):
         "/app/var/lib/price_history",
         "/app/var/lib/web_server",
         "/app/var/log/wata-admin",
+        # Its own socket, where the consoles of the other servers are led to it.
+        "/run/wata-console/own",
     ]
 
 
@@ -288,7 +290,7 @@ def test_the_folder_that_says_who_leads_is_made_at_each_boot_before_a_container_
 
     # "d", with no age: made when it is missing, never emptied.
     assert made.splitlines()[0] == "d /run/wata 0755 root root -" and all(line.startswith("d /run/wata") and line.endswith(" -") for line in made.splitlines())
-    assert len(made.splitlines()) == 4
+    assert len(made.splitlines()) == 7
     assert script.rindex("systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf\n") < script.index("docker run ")
 
 
@@ -309,13 +311,25 @@ def test_the_agent_of_a_cluster_runs_outside_docker_and_only_where_there_is_one(
     script = open("deploy/install_package.sh").read()
     unit = script.split("/etc/systemd/system/watacluster.service")[1].split("\nEOF\n")[0]
 
-    assert "ConditionPathExists=/app/wata/cluster/cluster.json" in unit and "ExecStart=/usr/local/bin/watacluster serve" in unit
+    # On a server that is alone too, where it waits for a cluster to be set up from the console.
+    assert "ConditionPathExists" not in unit and "ExecStart=/usr/local/bin/watacluster serve" in unit
     # It never gives up, and never takes away the folders that the containers mount.
     assert "Restart=always" in unit and "StartLimitIntervalSec=0" in unit and "RuntimeDirectory" not in unit
-    # An update only: the install neither starts nor enables one.
-    assert "systemctl try-restart watacluster.service" in script and "enable --now watacluster" not in script
+    # An update has the new release's agent take over from the one before.
+    assert script.index("systemctl enable watacluster.service\n") < script.index("systemctl restart watacluster.service\n")
     # Its key and the cluster's secret, after the playbook loosened the whole folder.
     assert script.count('chmod -R u=rwX,go= "$APP_BASE_DIR/cluster"') == 2
+
+
+def test_the_orders_to_the_agent_are_the_consoles_alone(compose_services):
+    """Whoever reaches the agent's socket moves the lead, and lets servers in."""
+    ways = {"/run/wata-console/agent": "/run/wata-console/agent:ro", "/run/wata-console/own": "/run/wata-console/own"}
+
+    for name, service in compose_services.items():
+        given = {volume.split(":")[0]: volume.split(":", 1)[1] for volume in service.get("volumes") or [] if volume.startswith("/run/wata-console")}
+        assert given == (ways if name == "admin1" else {}), name
+    script = open("deploy/install_package.sh").read()
+    assert "d /run/wata-console 0711 root root -\nd /run/wata-console/agent 0700 root root -\nd /run/wata-console/own 0700 root root -\n" in script
 
 
 def test_a_stop_by_hand_is_said_to_the_agent_before_and_a_start_after():

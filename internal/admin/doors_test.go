@@ -17,7 +17,17 @@ var inPath = regexp.MustCompile(`\{[^}]*\}`)
 
 // newer are the routes made since the Python ("GET /api/orders/{id}"), by the guards they are behind: "session" (only those of
 // a sign-in go without), and "acting" for what acts on WATA or "editing" for what changes its configuration.
-var newer = map[string][]string{}
+var newer = map[string][]string{
+	"GET /api/system/cluster":            {"session"},
+	"POST /api/system/cluster/create":    {"session", "acting"},
+	"POST /api/system/cluster/start":     {"session", "acting"},
+	"POST /api/system/cluster/invite":    {"session", "acting"},
+	"POST /api/system/cluster/let-in":    {"session", "acting"},
+	"POST /api/system/cluster/turn-away": {"session", "acting"},
+	"POST /api/system/cluster/lead":      {"session", "acting"},
+	"POST /api/system/cluster/takeover":  {"session", "acting"},
+	"POST /api/system/cluster/remove":    {"session", "acting"},
+}
 
 // Nothing is answered to a visitor but the sign-in, and what acts on WATA or changes its configuration is refused while the
 // settings say it may not. Every route is asked, so that one put behind the wrong door is seen.

@@ -53,6 +53,7 @@ export function menuBadges({ health, overview, session, agent }: MenuFacts): Rec
   badges['ta-monitor'] = healthBadge(services, ['ta_engine'])
   // Edge Watch says a warning for live trades judged broken or worth watching, and for a guard that cannot act.
   badges.performance = healthBadge(services, ['edge_watch'], DOWN, { badge: 'Watch', badgeTone: 'warning' })
+  badges.cluster = healthBadge(services, ['cluster'])
   badges.disk = healthBadge(services, ['disk'], { badge: 'Critical', badgeTone: 'danger' })
 
   // The AI agent: a research task's question waits for the operator, then its pause, then what it is doing.

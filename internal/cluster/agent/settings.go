@@ -15,14 +15,6 @@ import (
 	"github.com/IOITI/wata/internal/cluster/vote"
 )
 
-// VoteBy is where a cluster votes.
-type VoteBy string
-
-const (
-	ByBucket  VoteBy = "bucket"  // a file of a storage bucket
-	ByServers VoteBy = "servers" // the servers themselves, once they are three
-)
-
 // Settings are what a server knows of its cluster from one start to the next. They hold secrets: the file is root's alone.
 type Settings struct {
 	Cluster  string           `json:"cluster"`

@@ -52,16 +52,18 @@ const usage = `usage: watacluster <command>
 // places are where a server keeps what the agent needs.
 type places struct {
 	base, folder, lease string
+	console             string // the folder of the console's sockets
 	postgres            string // the folder of the two sockets of the database
 	shows               func(ctx context.Context, out io.Writer, name string, arguments ...string) error
 	host                func() Host
 	lookEvery           time.Duration
+	listen              string // instead of the usual port: a test's
 }
 
 func usual() places {
 	base := "/app/wata"
 	folder := filepath.Join(base, "cluster")
-	return places{base: base, folder: folder, lease: lease.Folder, postgres: "/run/wata-postgres", shows: shows, host: func() Host { return linux{folder, runs} },
+	return places{base: base, folder: folder, lease: lease.Folder, console: "/run/wata-console", postgres: "/run/wata-postgres", shows: shows, host: func() Host { return linux{folder, runs} },
 		lookEvery: 500 * time.Millisecond}
 }
 
@@ -124,7 +126,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		if err := Tell(ctx, p.folder, "/state", nil, &s); err != nil {
 			return err
 		}
-		fmt.Fprint(out, s.Words(time.Now()))
+		fmt.Fprint(out, words(s, time.Now()))
 		return nil
 	case "create":
 		if *name == "" || *address == "" {
@@ -214,14 +216,25 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 		}
 		return a
 	}}))
+	release, _ := os.ReadFile(filepath.Join(p.base, "VERSION"))
+	b := &begins{}
+	b.do = func(ctx context.Context, force bool) error { return p.starts(ctx, b, force) }
 	s, err := Load(p.folder)
+	for errors.Is(err, ErrNoCluster) && ctx.Err() == nil { // a server that is alone waits to be one of several
+		if err := p.idles(ctx, strings.TrimSpace(string(release)), b); err != nil {
+			return err
+		}
+		s, err = Load(p.folder)
+	}
+	if ctx.Err() != nil {
+		return nil //nolint:nilerr // asked to stop, whatever was read meanwhile
+	}
 	if err != nil {
 		return err
 	}
-	release, _ := os.ReadFile(filepath.Join(p.base, "VERSION"))
 	o := Options{
 		Folder: p.folder, Base: p.base, Lease: p.lease, Config: filepath.Join(p.base, "etc", "config.json"), Release: strings.TrimSpace(string(release)),
-		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log), Host: p.host(),
+		Log: log, Timing: cluster.Usual, Outside: Sees, Database: p.database(s, log), Host: p.host(), Console: p.console, Begins: b,
 	}
 	for {
 		if err := Run(ctx, o); !errors.Is(err, errAgain) {
@@ -274,7 +287,7 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 		return err
 	}
 	fmt.Fprintln(out, "WATA has one server again, this one. Make its containers again to have them trade: watadeploy full")
-	return nil
+	return p.shows(ctx, out, "systemctl", "enable", "--now", "watacluster") // to wait for another one to be set up
 }
 
 // database is what keeps this server's PostgreSQL.
@@ -339,7 +352,7 @@ func asksPlace(in io.Reader, out io.Writer) (p vote.Place, err error) {
 }
 
 // Words are the state as a command says it.
-func (s State) Words(now time.Time) string {
+func words(s State, now time.Time) string {
 	var w strings.Builder
 	switch {
 	case s.Leader == "" && s.VoteOnly:

@@ -1,0 +1,166 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ThemeProvider } from 'ioiti-ui'
+import type { ReactNode } from 'react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { AuthContext } from '@/features/auth/auth-context'
+import { RequireAuth } from '@/features/auth/RequireAuth'
+import type { ClusterView, Session } from '@/lib/types'
+import { clusterView, KEY, silent } from '@/test/cluster'
+import { WithTrail } from '@/test/WithTrail'
+
+import { ClusterPage } from './ClusterPage'
+
+const SESSION = { authenticated: true, version: '1.3.0', timezone: 'Europe/Paris', actions_enabled: true } as Session
+
+let view: ClusterView
+let asked: { path: string; body: unknown }[]
+
+beforeEach(() => {
+  view = clusterView()
+  asked = []
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init: RequestInit = {}) => {
+      if (path === '/api/system/cluster') return json(view)
+      if (path.startsWith('/api/system/cluster/')) {
+        asked.push({ path: path.slice('/api/system/cluster/'.length), body: init.body ? JSON.parse(String(init.body)) : null })
+        return path.endsWith('/invite') ? json({ code: 'wata-code' }) : json({ done: true })
+      }
+      return json({ detail: `Not served: ${path}` }, 404)
+    }),
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function show(session: Session = SESSION, element: ReactNode = <ClusterPage />) {
+  const router = createMemoryRouter([{ path: '*', element: <WithTrail>{element}</WithTrail> }], { initialEntries: ['/system/cluster'] })
+  render(
+    <ThemeProvider storageKey="wata.theme">
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AuthContext.Provider value={{ session, login: vi.fn(), logout: vi.fn(), error: null }}>
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    </ThemeProvider>,
+  )
+  return userEvent.setup()
+}
+
+const slide = async (user: ReturnType<typeof userEvent.setup>) => {
+  within(await screen.findByRole('dialog')).getByRole('slider').focus()
+  await user.keyboard('{Enter}')
+}
+
+describe('the Cluster page', () => {
+  it('says who leads, whether the other would take over, and what happened', async () => {
+    show()
+    expect(await screen.findByRole('heading', { name: 'srv1 leads. srv2 is ready to take over.' })).toBeInTheDocument()
+    expect(screen.getByText('Its copy holds every confirmed write.')).toBeInTheDocument()
+    expect(screen.getByText('The cluster was set up on srv1')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: /Automatic takeover/ })).toBeChecked()
+  })
+
+  it('moves the lead, over what holds it back only once it is ticked', async () => {
+    view = clusterView({}, { holds: 'a position is open, and nothing would watch it while the lead moves' })
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Have srv2 lead' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('A position is open, and nothing would watch it while the lead moves.')
+    await slide(user)
+    expect(asked).toEqual([])
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Move the lead anyway' }))
+    await slide(user)
+    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv2', force: true } }]))
+  })
+
+  it('opens a server on its containers, and removes it', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: /srv2/, pressed: false }))
+    expect(await screen.findByRole('heading', { name: 'srv2' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'trader1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove it' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('change Saxo')
+    await slide(user)
+    await waitFor(() => expect(asked).toEqual([{ path: 'remove', body: { name: 'srv2' } }]))
+  })
+
+  it('gives a code, and the command that takes it', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Add a server' }))
+    await user.click(await screen.findByRole('button', { name: 'Get a code' }))
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('watacluster join wata-code --name srv2'))
+    await user.click(screen.getByRole('radio', { name: 'Only votes' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('--vote-only')
+  })
+
+  it('lets a server in once its key was compared', async () => {
+    view = clusterView({ coming: { name: 'srv3', address: '192.0.2.3:7443', key: KEY, seen_from: '192.0.2.3', at: '2026-12-26T12:00:00Z' } })
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Let it in' }))
+    await slide(user)
+    expect(asked).toEqual([])
+    await user.click(screen.getByRole('checkbox', { name: 'The new server shows the same key' }))
+    await slide(user)
+    await waitFor(() => expect(asked).toEqual([{ path: 'let-in', body: { name: 'srv3', key: KEY } }]))
+  })
+
+  it('sets a cluster up from a server that is alone', async () => {
+    view = clusterView({ alone: true, members: [] }, { judged: null })
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Set up the cluster' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getAllByText('Needed.')).toHaveLength(3)
+    await user.type(screen.getByLabelText("This server's name"), 'srv1')
+    await user.type(screen.getByLabelText('Its address'), '192.0.2.1')
+    await user.click(screen.getByRole('radio', { name: 'Three servers' }))
+    await user.click(screen.getByRole('button', { name: 'Set up the cluster' }))
+    await slide(user)
+    await waitFor(() => expect(asked).toHaveLength(1))
+    expect(asked[0]).toMatchObject({ path: 'create', body: { name: 'srv1', address: '192.0.2.1', vote_by: 'servers' } })
+  })
+
+  it('shows a set-up that was cut short, and goes on with it', async () => {
+    view = clusterView({ beginning: { lines: ['The containers are made again.'], done: false, error: 'A position is open.', at: '' } })
+    const user = show()
+    expect(await screen.findByText('Setting up the cluster was cut short')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Go on anyway' }))
+    await waitFor(() => expect(asked).toEqual([{ path: 'start', body: { force: true } }]))
+  })
+
+  it('asks for nothing while the operator may do nothing, and says when no agent answers', async () => {
+    view = clusterView({}, { actions_enabled: false })
+    show()
+    expect(await screen.findByRole('button', { name: 'Have srv2 lead' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: /Automatic takeover/ })).toBeDisabled()
+  })
+
+  it('says when no agent answers', async () => {
+    view = { available: false, error: 'No socket.', actions_enabled: true, state: null, judged: null, holds: null }
+    show()
+    expect(await screen.findByText('The agent of this server does not answer')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a server' })).toBeNull()
+  })
+})
+
+describe('a server that waits, while none that leads is reached', () => {
+  const waiting = { ...SESSION, standby: true } as Session
+
+  it('shows the cluster alone, and leads by force once the other is said to be off', async () => {
+    view = clusterView({ server: 'srv2', leads: false, ready: '', refusal: "This server's copy may lack confirmed rows.", reached: { srv1: silent(60) } })
+    const user = show(waiting, <RequireAuth>the pages</RequireAuth>)
+    expect(await screen.findByRole('heading', { name: 'No server that leads can be reached' })).toBeInTheDocument()
+    expect(screen.queryByText('the pages')).toBeNull()
+    expect(await screen.findByText(/srv2 has not taken over: This server's copy may lack confirmed rows\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Have srv2 lead by force' }))
+    await slide(user)
+    expect(asked).toEqual([])
+    await user.click(screen.getByRole('checkbox', { name: 'srv1 is off, and stays off' }))
+    await slide(user)
+    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv2', force: true } }]))
+  })
+})

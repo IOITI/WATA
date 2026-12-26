@@ -88,11 +88,11 @@ func (p *passage) through(ctx context.Context, c net.Conn) {
 		delete(p.open, far)
 		p.mu.Unlock()
 	}()
-	splice(ctx, c, far)
+	Splice(ctx, c, far)
 }
 
-// splice hands what each says to the other until one ends.
-func splice(ctx context.Context, a, b net.Conn) {
+// Splice hands what each says to the other until one ends.
+func Splice(ctx context.Context, a, b net.Conn) {
 	ctx, end := context.WithCancel(ctx)
 	defer end()
 	go func() { _, _ = io.Copy(a, b); end() }()
@@ -144,7 +144,7 @@ func (k *Keeper) Lets(ctx context.Context, c net.Conn, from string) error {
 	if asked["application_name"] == from {
 		name = from
 	}
-	own, err := new(net.Dialer).DialContext(ctx, "unix", filepath.Join(k.Socket, socketName))
+	own, err := Socket(ctx, filepath.Join(k.Socket, socketName))
 	if err != nil {
 		return err
 	}
@@ -152,7 +152,7 @@ func (k *Keeper) Lets(ctx context.Context, c net.Conn, from string) error {
 	if _, err := own.Write(starting("user", k.User, "replication", "true", "application_name", name)); err != nil {
 		return err
 	}
-	splice(ctx, c, own)
+	Splice(ctx, c, own)
 	return nil
 }
 

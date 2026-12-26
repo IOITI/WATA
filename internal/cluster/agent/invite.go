@@ -49,16 +49,6 @@ func readCode(code string) (i invitation, err error) {
 	return i, nil
 }
 
-// Coming is a server that asks to come in.
-type Coming struct {
-	Name     string    `json:"name"`
-	Address  string    `json:"address"`
-	Key      string    `json:"key"`
-	VoteOnly bool      `json:"vote_only,omitempty"`
-	Seen     string    `json:"seen_from"` // where it really asked from
-	At       time.Time `json:"at"`
-}
-
 // door is the one invitation there may be at a time. It is kept in memory alone.
 type door struct {
 	mu     sync.Mutex

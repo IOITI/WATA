@@ -1,0 +1,190 @@
+import { Alert, AlertDescription, AlertTitle, Button, Checkbox, CodeBlock, Dialog, ErrorText, SegmentedControl } from 'ioiti-ui'
+import { useAction } from 'ioiti-ui/react-query'
+import { useState } from 'react'
+
+import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
+import { api } from '@/lib/api'
+import type { ClusterState } from '@/lib/types'
+
+import { joinCommand, keyInGroups, sentence } from './clusterModel'
+
+/** What the operator is asked before something is done to the cluster. */
+export type Asked =
+  | { what: 'lead'; to: string }
+  | { what: 'force' }
+  | { what: 'takeover'; on: boolean }
+  | { what: 'remove'; name: string }
+  | { what: 'let-in' }
+
+const CHANGED = [['cluster'], ['health']] as const
+
+/** The code a new server comes in with, and what to do with it there. */
+export function InviteDialog({ onClose }: { onClose: () => void }) {
+  const [votes, setVotes] = useState<'whole' | 'votes'>('whole')
+  const invite = useAction({ mutationFn: api.inviteServer, invalidates: [...CHANGED], failure: 'inline' })
+  const code = invite.data?.code
+  return (
+    <Dialog
+      open
+      size="lg"
+      onClose={onClose}
+      title="Add a server"
+      description="A code lets one server ask to come in. It is good once, for 15 minutes, and you let the server in yourself."
+      footer={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            {code ? 'Close' : 'Cancel'}
+          </Button>
+          {!code && (
+            <Button size="sm" pending={invite.isPending} onClick={() => invite.mutate()}>
+              Get a code
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm">
+        <SegmentedControl
+          label="What the new server is"
+          value={votes}
+          onChange={setVotes}
+          options={[
+            { value: 'whole', label: 'Holds a copy' },
+            { value: 'votes', label: 'Only votes' },
+          ]}
+        />
+        <p className="text-muted-foreground">
+          {votes === 'whole'
+            ? 'It gets a copy of everything, the credentials included, and can take over.'
+            : 'It holds nothing of WATA: a third vote, on a small machine.'}
+        </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>Open TCP port 7443 between the servers in their providers&apos; firewalls.</li>
+          <li>
+            Install this release on the new server from your computer
+            {votes === 'whole' ? ', with -e joins=true.' : ', in the wata_vote group of the inventory.'}
+          </li>
+          <li>On the new server, run the command below. Change the name if you like.</li>
+          <li>Come back here: the server appears, with its key. Compare it with the one it shows, then let it in.</li>
+        </ol>
+        {code && <CodeBlock language="shell" code={joinCommand(code, votes === 'votes')} />}
+        <ErrorText error={invite.error} />
+      </div>
+    </Dialog>
+  )
+}
+
+/** The confirmations. Each says what will happen, and what is at stake. */
+export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked; state: ClusterState; holds: string | null; onClose: () => void }) {
+  const [sure, setSure] = useState(false)
+  const act = useAction({
+    mutationFn: () => {
+      switch (asked.what) {
+        case 'lead':
+          return api.moveLead(asked.to, Boolean(holds) && sure)
+        case 'force':
+          return api.moveLead(state.server, true)
+        case 'takeover':
+          return api.switchTakeover(asked.on)
+        case 'remove':
+          return api.removeServer(asked.name)
+        case 'let-in':
+          return api.letServerIn(state.coming!.name, state.coming!.key)
+      }
+    },
+    invalidates: [...CHANGED],
+    failure: 'inline',
+    onSuccess: onClose,
+  })
+  const common = { open: true, pending: act.isPending, error: act.error, onConfirm: () => act.mutate(), onClose }
+  switch (asked.what) {
+    case 'lead':
+      return (
+        <ConfirmLiveAction
+          {...common}
+          title={`Have ${asked.to} lead`}
+          confirmLabel="Slide to move the lead"
+          doneLabel="Asked"
+          blocked={Boolean(holds) && !sure}
+          warning="Nothing trades for about half a minute, and nothing watches a position meanwhile."
+          description={
+            <div className="space-y-3">
+              {holds && (
+                <>
+                  <Alert tone="danger">
+                    <AlertTitle>Better not now</AlertTitle>
+                    <AlertDescription>{sentence(holds)}</AlertDescription>
+                  </Alert>
+                  <Checkbox label="Move the lead anyway" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+                </>
+              )}
+              <p>
+                {state.leader} stops, {asked.to} takes in what is left to copy, then trades. No confirmed write is lost. You sign in
+                again, at {asked.to}&apos;s address or at this one.
+              </p>
+            </div>
+          }
+        />
+      )
+    case 'force':
+      return (
+        <ConfirmLiveAction
+          {...common}
+          title={`Have ${state.server} lead without the others`}
+          confirmLabel="Slide to lead by force"
+          doneLabel="Asked"
+          blocked={!sure}
+          warning={`If ${state.leader ?? 'the other server'} still runs, two servers will trade the same account.`}
+          description={
+            <div className="space-y-3">
+              <p>
+                Switch {state.leader ?? 'the server that led'} off first, in its provider&apos;s panel. What it wrote after its copy
+                stopped is lost, and it has to join again before it comes back.
+              </p>
+              <Checkbox label={`${state.leader ?? 'The other server'} is off, and stays off`} checked={sure} onChange={(event) => setSure(event.target.checked)} />
+            </div>
+          }
+        />
+      )
+    case 'takeover':
+      return (
+        <ConfirmLiveAction
+          {...common}
+          title={asked.on ? 'Switch automatic takeover on' : 'Switch automatic takeover off'}
+          gesture="button"
+          confirmLabel={asked.on ? 'Switch it on' : 'Switch it off'}
+          warning={asked.on ? 'Another server will trade by itself if this one stops answering.' : 'If this server stops, nothing trades until you have another one lead.'}
+          description={asked.on ? `${state.ready ?? 'The ready server'} takes the lead after about 20 s of silence.` : 'The copies go on. You can still move the lead by hand.'}
+        />
+      )
+    case 'remove':
+      return (
+        <ConfirmLiveAction
+          {...common}
+          title={`Remove ${asked.name}`}
+          confirmLabel="Slide to remove"
+          doneLabel="Removed"
+          warning={`${asked.name} loses its access at once, and nothing is copied to it any more.`}
+          description={`Its files stay on it: it had a copy of WATA's credentials. If ${asked.name} is not yours any more, change Saxo's app secret, the Telegram bot, the tokens, Capital.com's and Anthropic's keys (System, Credentials), and the passwords of .env.`}
+        />
+      )
+    case 'let-in':
+      return (
+        <ConfirmLiveAction
+          {...common}
+          title={`Let ${state.coming!.name} in`}
+          confirmLabel="Slide to let it in"
+          doneLabel="It is in"
+          blocked={!sure}
+          warning={state.coming!.vote_only ? 'It will vote on which server leads.' : 'It gets a copy of everything, the credentials included.'}
+          description={
+            <div className="space-y-3">
+              <p>It asked from {state.coming!.seen_from}, and shows this key:</p>
+              <p className="rounded-lg border border-border/60 px-3 py-2 font-mono text-xs break-words">{keyInGroups(state.coming!.key)}</p>
+              <Checkbox label="The new server shows the same key" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+            </div>
+          }
+        />
+      )
+  }
+}
