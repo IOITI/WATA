@@ -475,7 +475,7 @@ func (k *Keeper) abandons() {
 		return
 	}
 	k.job.end()
-	<-k.job.done
+	_ = <-k.job.done // cut short: what it says is of no use
 	k.job, k.facts.Doing = nil, ""
 }
 
