@@ -47,8 +47,14 @@ type Rows interface {
 // Records writes down every request made to Saxo's order endpoint, with Saxo's answer, and what became of each order. The
 // console's pages say from it why an order was refused, or how long Saxo took.
 //
-// All of it is written in the background: nothing that trades waits for a row, nor is told that one failed.
+// All of it is written in the background: nothing that trades waits for a row, nor is told that one failed. There is one
+// exception, where WATA has several servers (Confirm).
 type Records struct {
+	// Confirm writes the row of a purchase about to leave, and gives no error only once the server that would take over has it
+	// too (postgres.DB). The purchase waits for it, and does not leave without it: that server then knows of every purchase
+	// that Saxo may still carry out, whatever became of this one, and finds its position. nil where WATA has one server.
+	Confirm func(ctx context.Context, r postgres.OrderRequest) error
+
 	rows    Rows
 	by      string
 	log     *slog.Logger
@@ -152,13 +158,29 @@ func (r *Records) about(operation string, body, order *pyjson.Object, why Why) *
 }
 
 // leaves writes down a purchase as it leaves, as one without an answer yet: a service that ends before Saxo's answer is
-// written would leave a position that nobody knows WATA bought.
-func (r *request) leaves() {
-	fault.Guard(r.records.log, r.unkept(), func() {
-		r.row.Outcome, r.row.ErrorMessage = noAnswer, "Sent: no answer was written down yet"
-		r.write()
-		r.row.Outcome, r.row.ErrorMessage = "", ""
-	})
+// written would leave a position that nobody knows WATA bought. Its error, a saxo.NotSent, is why it may not leave.
+func (r *request) leaves(ctx context.Context) error {
+	leaving := r.row
+	leaving.Outcome, leaving.ErrorMessage = noAnswer, "Sent: no answer was written down yet"
+	if r.records.Confirm == nil {
+		fault.Guard(r.records.log, r.unkept(), func() { (&request{leaving, r.records}).write() })
+		return nil
+	}
+	err := fault.Try(func() error { return r.records.Confirm(ctx, leaving) })
+	if err == nil {
+		return nil
+	}
+	err = saxo.Unsent(&unconfirmed{err})
+	r.failed(err, nil)
+	return err
+}
+
+// unconfirmed is a purchase that the server that would take over may not know of.
+type unconfirmed struct{ cause error }
+
+func (u *unconfirmed) Unwrap() error { return u.cause }
+func (u *unconfirmed) Error() string {
+	return "The server that would take over could not be told of it first (" + Words(u.cause) + ")"
 }
 
 // done writes down that Saxo did what it was asked. orderID is the order it gave, "" for a cancellation. Like failed, it
@@ -182,8 +204,11 @@ func (r *request) failed(err error, answer *pyjson.Object) {
 
 func (r *request) refused(err error, answer *pyjson.Object) {
 	r.row.AnsweredAt = time.Now().UTC()
-	refusal, silence := (*saxo.Refusal)(nil), (*ask.Unanswered)(nil)
+	refusal, silence, unsent := (*saxo.Refusal)(nil), (*ask.Unanswered)(nil), (*saxo.NotSent)(nil)
 	switch {
+	case errors.As(err, &unsent):
+		code := postgres.NotSent
+		r.row.Outcome, r.row.ErrorCode, r.row.ErrorMessage = failed, &code, unsent.Error()
 	case errors.As(err, &refusal):
 		// Saxo's own answer is kept: what is raised of it says less.
 		answered := any(refusal.Body)

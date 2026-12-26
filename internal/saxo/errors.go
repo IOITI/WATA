@@ -12,9 +12,9 @@ import (
 	"github.com/IOITI/wata/internal/pytext"
 )
 
-// Whoever sends an order has to know which of three things happened: Saxo refused it (Refusal), Saxo's answer never came
-// and nobody knows whether it was carried out (a Failure over an ask.Unanswered), or its answer could not be read (a Failure
-// over anything else). The journal of the requests, the logs and the messages say the same with the names Python's
+// Whoever sends an order has to know which of four things happened: Saxo refused it (Refusal), Saxo's answer never came
+// and nobody knows whether it was carried out (a Failure over an ask.Unanswered), its answer could not be read (a Failure
+// over anything else), or it never left (NotSent). The journal of the requests, the logs and the messages say the same with the names Python's
 // exceptions had, which Kind gives.
 
 // The names of what goes wrong with a request to Saxo.
@@ -24,6 +24,7 @@ const (
 	KindFundsShort   = "InsufficientFundsException"
 	KindLoginRefused = "TokenAuthenticationException"
 	KindFailed       = "ApiRequestException"
+	KindNotSent      = "OrderNotSentException"
 )
 
 // insufficientFunds is Saxo's code for an order the account's cash does not cover.

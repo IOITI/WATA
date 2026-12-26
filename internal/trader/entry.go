@@ -224,7 +224,7 @@ func (t *trader) notTraded(ctx context.Context, e *entry, err error) error {
 	}
 	critical := func(said string) { t.log.Log(ctx, logging.LevelCritical, said) }
 	switch kind := broker.Kind(err); kind {
-	case "NoMarketAvailableException", "NoTurbosAvailableException", saxo.KindFundsShort:
+	case "NoMarketAvailableException", "NoTurbosAvailableException", saxo.KindFundsShort, saxo.KindNotSent:
 		t.log.Warn(fmt.Sprintf("Trade setup issue (%s): %s", kind, err))
 		t.journal.record(e.signal, failed, broker.Words(err), "", "")
 		e.message.Failed(kind, err)

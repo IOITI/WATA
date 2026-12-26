@@ -352,6 +352,8 @@ jobs:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
         WATA_TEST_REQUIRE_LIVE: '1'
+        # The machine's own PostgreSQL, for the tests that make servers of theirs: one that waits for another, copies of it.
+        WATA_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
       run: go test -count=1 ./internal/...
 
   # WATA looked at from outside (conformance/README.md): each service; the console, the programs it starts and the server's

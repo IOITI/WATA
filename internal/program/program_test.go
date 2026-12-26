@@ -1,6 +1,7 @@
 package program
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -34,6 +36,10 @@ func TestMain(m *testing.M) {
 		log.Info("WATA test is running")
 		fmt.Println("running")
 		<-ctx.Done()
+		if os.Getenv("PROGRAM_TEST") == "endless" {
+			fmt.Println("told")
+			select {}
+		}
 		time.Sleep(100 * time.Millisecond)
 		log.Info("WATA test stopped")
 		return nil
@@ -100,6 +106,146 @@ func TestAServiceFinishesWhatItHasInHandOnceDockerStopsIt(t *testing.T) {
 	for _, line := range []string{" - INFO - root - -------------------------------- Started wata-test application\n", " - INFO - root - WATA test is running\n", " - INFO - root - WATA test stopped\n"} {
 		if !strings.Contains(said, line) {
 			t.Errorf("no line %q in\n%s", line, said)
+		}
+	}
+}
+
+// member is a program of a server that is one of several, and what decides whether it leads.
+type member struct {
+	*exec.Cmd
+	t      *testing.T
+	folder string // of the lease
+	logs   string
+	out    *bufio.Reader
+	wrong  *bytes.Buffer // read once it has ended
+}
+
+func aMember(t *testing.T, does string) *member {
+	t.Helper()
+	path, logs := aConfiguration(t, nil)
+	m := &member{Cmd: exec.Command(os.Args[0]), t: t, folder: t.TempDir(), logs: logs, wrong: &bytes.Buffer{}}
+	m.Env = append(os.Environ(), "PROGRAM_TEST="+does, "WATA_CONFIG_PATH="+path, "WATA_CLUSTER=on", "WATA_LEASE_DIR="+m.folder,
+		"GORACE=atexit_sleep_ms=0") // the race detector's own second at the end of a program is not the program's
+	m.Stderr = m.wrong
+	out, err := m.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.out = bufio.NewReader(out)
+	return m
+}
+
+func (m *member) begin() {
+	m.t.Helper()
+	if err := m.Start(); err != nil {
+		m.t.Fatal(err)
+	}
+	m.t.Cleanup(func() { _ = m.Process.Kill() })
+}
+
+// leads writes that its server does for so long, or that another one does.
+func (m *member) leads(long time.Duration) {
+	m.t.Helper()
+	now, err := lease.Clock()
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	boot, err := lease.Boot()
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	state := lease.State{Server: "srv2", Leader: "srv1", Term: 4}
+	if long > 0 {
+		state = lease.State{Server: "srv2", Leader: "srv2", Term: 5, Leads: true, Until: now + long, Boot: boot}
+	}
+	if err := lease.Write(m.folder, state); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+func (m *member) says(line string) {
+	m.t.Helper()
+	if said, err := m.out.ReadString('\n'); err != nil || said != line+"\n" {
+		m.t.Fatalf("it says %q, not %q: %v", said, line, err)
+	}
+}
+
+// ends waits for its end, and gives how long that took.
+func (m *member) ends(code int) time.Duration {
+	m.t.Helper()
+	began := time.Now()
+	_ = m.Wait()
+	if m.ProcessState.ExitCode() != code {
+		m.t.Errorf("its exit code is %d, not %d: %s", m.ProcessState.ExitCode(), code, m.wrong)
+	}
+	return time.Since(began)
+}
+
+func TestAServiceBeginsOnceItsServerLeadsAndEndsWithItsLead(t *testing.T) {
+	t.Parallel()
+	m := aMember(t, "1")
+	m.leads(0)
+	m.begin()
+	time.Sleep(500 * time.Millisecond)
+	if _, err := os.Stat(m.logs); err == nil {
+		t.Error("it began while another server leads")
+	}
+	m.leads(time.Minute)
+	m.says("running")
+	m.leads(0)
+	if long := m.ends(1); long > inHand {
+		t.Errorf("it took %v to finish what takes a tenth of a second", long)
+	}
+	for _, line := range []string{"wata-test: Waiting for the lead. srv1 leads, not this server (srv2).\n", "wata-test ended: srv1 leads, not this server (srv2).\n"} {
+		if !strings.Contains(m.wrong.String(), line) {
+			t.Errorf("no line %q in\n%s", line, m.wrong)
+		}
+	}
+	said := written(t, m.logs, "wata-test")
+	for _, line := range []string{"This server leads (term 5): wata-test begins.\n", "wata-test ends, and waits for the lead: srv1 leads, not this server (srv2).\n", "WATA test stopped\n"} {
+		if !strings.Contains(said, line) {
+			t.Errorf("no line %q in\n%s", line, said)
+		}
+	}
+}
+
+func TestAServiceThatWaitsForTheLeadStopsAtOnceOnDockersStop(t *testing.T) {
+	t.Parallel()
+	m := aMember(t, "1") // without a file at all
+	m.begin()
+	time.Sleep(500 * time.Millisecond)
+	if err := m.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	if long := m.ends(0); long > time.Second {
+		t.Errorf("it took %v", long)
+	}
+	if !strings.Contains(m.wrong.String(), "Waiting for the lead. Nothing says that this server leads") {
+		t.Errorf("it says\n%s", m.wrong)
+	}
+}
+
+// Whatever a service does, it is gone before another server may trade: told by the end of its lead, or by Docker's stop before
+// that, which gives it a minute.
+func TestAServiceThatDoesNotFinishIsGoneSoonAfterItsLead(t *testing.T) {
+	t.Parallel()
+	for name, stopped := range map[string]bool{"told by the end of its lead": false, "told by Docker's stop": true} {
+		m := aMember(t, "endless")
+		m.leads(time.Minute)
+		m.begin()
+		m.says("running")
+		if stopped {
+			if err := m.Process.Signal(syscall.SIGTERM); err != nil {
+				t.Fatal(err)
+			}
+			m.says("told")
+		}
+		m.leads(time.Nanosecond)
+		if long := m.ends(1); long < inHand-100*time.Millisecond || long > inHand+time.Second {
+			t.Errorf("%s: it is gone after %v", name, long)
+		}
+		if !strings.Contains(m.wrong.String(), "wata-test ended: The lead of this server ended ") {
+			t.Errorf("%s: it says\n%s", name, m.wrong)
 		}
 	}
 }

@@ -22,6 +22,7 @@ type intent struct {
 	since         float64 // every moment here is in seconds since 1970
 	// A threshold was just crossed: the first try asks nothing of Saxo before it sells.
 	urgent bool
+	left   bool // the monitor before this one was to sell it, and left it in the table (tosell.go)
 
 	attempts  int    // the tries that failed
 	lastError string // why the last one did

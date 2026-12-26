@@ -64,6 +64,10 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 	}
 	id, when := pytext.Str(asked.Get("position_id")), pytext.Str(asked.Get("requested_at"))
 	if !freshlyAsked(when) {
+		if m.wasLeft(id) { // the monitor before this one leaves a sale both ways: in the table, and here
+			m.main.Info(fmt.Sprintf("The close of %s left at %s was taken up already.", id, when))
+			return nil
+		}
 		m.main.Warn(fmt.Sprintf("Ignoring a close request for %s that is not fresh: %s", id, when))
 		return m.say(ctx, fmt.Sprintf("Close of position %s requested from the admin was IGNORED: the request was not fresh (sent %s).", id, when))
 	}
@@ -89,6 +93,13 @@ func (m *monitor) closeNow(ctx context.Context, id, reason string) (closing, err
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.requestClose(ctx, id, reason)
+}
+
+func (m *monitor) wasLeft(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	one := m.intents.of(id)
+	return one != nil && one.left
 }
 
 func freshlyAsked(when string) bool {

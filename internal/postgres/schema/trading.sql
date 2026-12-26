@@ -169,6 +169,15 @@ CREATE TABLE IF NOT EXISTS position_worst (
     updated_at      TIMESTAMPTZ NOT NULL
 );
 
+-- The positions the position monitor is to sell and has not sold yet, so that the one that starts after it goes on with
+-- them, on this server or on the one that takes over. A row goes once Saxo no longer lists its position. Since v1.3.0.
+CREATE TABLE IF NOT EXISTS position_to_sell (
+    position_id     VARCHAR(64) PRIMARY KEY,
+    direction       VARCHAR(8),
+    reason          TEXT,
+    since           TIMESTAMPTZ NOT NULL
+);
+
 -- Total account value, recorded with each daily report.
 CREATE TABLE IF NOT EXISTS account_balance_history (
     date_day     DATE PRIMARY KEY,

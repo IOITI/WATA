@@ -193,6 +193,10 @@ services:
       # that runs Go, gone back to with one of them, is still known for one. So on every WATA service
       # below, until the last of those releases is gone from the server.
       - WATA_RUNTIME=go
+      # "on" where WATA runs on several servers, written beside the pins: the service then waits until this
+      # server leads, and ends when it no longer does (internal/lease). Empty, WATA has one server. So on
+      # every WATA service below but the control service, which trades nothing.
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
     volumes:
         - ../../var/log:/app/var/log/
         - ../../var/lib:/app/var/lib/
@@ -201,6 +205,8 @@ services:
         # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
         - ../../keys/web_server:/app/keys/own:ro
         - ../../keys/public:/app/keys/public:ro
+        # Which server leads, as this server's agent writes it, in memory: only read.
+        - /run/wata:/run/wata:ro
     labels:
       - "traefik.enable=true"
       # Define the domain name for the application
@@ -245,6 +251,7 @@ services:
     environment:
       - WATA_APP_ROLE=telegram
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
     volumes:
       - ../../var/log:/app/var/log/
       - ../../etc/config.json:/app/etc/config.json
@@ -252,6 +259,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/telegram:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -281,6 +289,7 @@ services:
     environment:
       - WATA_APP_ROLE=scheduler
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
     volumes:
       - ../../var/log:/app/var/log/
       - ../../var/lib:/app/var/lib/
@@ -289,6 +298,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/scheduler:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -321,6 +331,7 @@ services:
     environment:
       - WATA_APP_ROLE=trader
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
@@ -331,6 +342,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/trader:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -358,6 +370,7 @@ services:
     environment:
       - WATA_APP_ROLE=position_monitor
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       - WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}
@@ -369,6 +382,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/position_monitor:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -396,6 +410,7 @@ services:
     environment:
       - WATA_APP_ROLE=watchlist_manager
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     expose:
@@ -408,6 +423,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/watchlist_manager:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -439,6 +455,7 @@ services:
     environment:
       - WATA_APP_ROLE=admin
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
       # The address of TradingView's webhook, shown on request with its token (Credentials).
@@ -472,6 +489,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/admin:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.admin.rule=Host(`${ADMIN_DOMAIN:-admin.invalid}`)"
@@ -565,6 +583,7 @@ services:
     environment:
       - WATA_APP_ROLE=price_recorder
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       # Where Saxo sends the browser back with a login's code: registered in the app (internal/saxo/login).
       - SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}
     volumes:
@@ -578,6 +597,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/price_recorder:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -613,6 +633,7 @@ services:
     environment:
       - WATA_APP_ROLE=capital_feed
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
       - CAPITAL_API_KEY=${CAPITAL_API_KEY:-}
       - CAPITAL_IDENTIFIER=${CAPITAL_IDENTIFIER:-}
       - CAPITAL_PASSWORD=${CAPITAL_PASSWORD:-}
@@ -626,6 +647,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/capital_feed:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -660,6 +682,7 @@ services:
     environment:
       - WATA_APP_ROLE=ta_engine
       - WATA_RUNTIME=go
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
     volumes:
       # Only what it needs, and only its log written: the rules and scripts the
       # admin keeps, the web server's token to send signals with, and the
@@ -672,6 +695,7 @@ services:
       # PostgreSQL open with the first; what it writes is sealed with the others (internal/vault).
       - ../../keys/ta_engine:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
     networks:
       - trade-net
     deploy:
@@ -703,6 +727,7 @@ services:
     profiles: ["tools"]
     environment:
       - WATA_ENV_FILE=/app/wata.env
+      - WATA_CLUSTER=${WATA_CLUSTER:-}
     volumes:
       - ../../etc:/app/etc
       - ../../var/lib/web_server:/app/var/lib/web_server
@@ -710,6 +735,7 @@ services:
       # Saxo's token file, moved in under the services' lock and renamed .imported.
       - ../../var/lib/saxo_auth:/app/var/lib/saxo_auth
       - ../../keys/public:/app/keys/public:ro
+      - /run/wata:/run/wata:ro
       # Read as lines of NAME=value, never run.
       - ../../.env:/app/wata.env:ro
     networks:

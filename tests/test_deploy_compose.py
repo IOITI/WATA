@@ -27,6 +27,8 @@ def compose_services(compose):
 
 # Each service's own key and every service's public one (internal/vault), both read-only.
 KEYS = {"/app/keys/own": "ro", "/app/keys/public": "ro"}
+# Whether this server is one of several, and the folder where its agent says which of them leads (internal/lease).
+CLUSTER, LEASE = "WATA_CLUSTER=${WATA_CLUSTER:-}", {"/run/wata": "ro"}
 
 
 def _container_paths(service):
@@ -98,7 +100,7 @@ def test_price_recorder_is_only_started_on_request_and_reachable_by_nothing(comp
     recorder = compose_services["price_recorder1"]
 
     assert recorder["profiles"] == ["recorder"]
-    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "WATA_RUNTIME=go", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
+    assert recorder["environment"] == ["WATA_APP_ROLE=price_recorder", "WATA_RUNTIME=go", CLUSTER, "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}"]
     # It serves nothing: no port, no route.
     assert "ports" not in recorder and "expose" not in recorder and "labels" not in recorder
 
@@ -112,7 +114,7 @@ def test_price_recorder_mounts_only_what_it_uses(compose_services):
         "/app/var/lib/saxo_auth": "rw",
         "/app/var/lib/price_export": "rw",
         "/app/etc/config.json": "ro",
-        **KEYS,
+        **KEYS, **LEASE,
     }
     assert not any("docker.sock" in volume for volume in compose_services["price_recorder1"]["volumes"])
 
@@ -137,7 +139,7 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
     variables = ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_PASSWORD")
 
     assert compose_services["capital_feed1"]["environment"] == [
-        "WATA_APP_ROLE=capital_feed", "WATA_RUNTIME=go",
+        "WATA_APP_ROLE=capital_feed", "WATA_RUNTIME=go", CLUSTER,
         *(f"{name}=${{{name}:-}}" for name in variables),
     ]
     for name, service in compose_services.items():
@@ -151,7 +153,8 @@ def test_the_capital_com_login_is_handed_to_the_feed_alone_and_never_written_in_
 
 def test_the_outside_watchers_address_is_handed_to_the_position_monitor_alone(compose_services):
     assert compose_services["position_monitor1"]["environment"] == [
-        "WATA_APP_ROLE=position_monitor", "WATA_RUNTIME=go", "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}", "WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}",
+        "WATA_APP_ROLE=position_monitor", "WATA_RUNTIME=go", CLUSTER, "SAXO_REDIRECT_URL=${SAXO_REDIRECT_URL:-}",
+        "WATA_HEARTBEAT_URL=${WATA_HEARTBEAT_URL:-}",
     ]
     for name, service in compose_services.items():
         if name == "position_monitor1":
@@ -168,7 +171,7 @@ def test_the_capital_com_feed_mounts_only_what_it_uses(compose_services):
         # Its day files, which the admin reads through its own mount of the history of prices.
         "/app/var/lib/price_history/capital": "rw",
         "/app/etc/config.json": "ro",
-        **KEYS,
+        **KEYS, **LEASE,
     }
     assert not any("docker.sock" in volume for volume in compose_services["capital_feed1"]["volumes"])
 
@@ -184,7 +187,7 @@ def test_the_ta_engine_is_only_started_on_request_and_reachable_by_nothing(compo
     engine = compose_services["ta_engine1"]
 
     assert engine["profiles"] == ["ta"]
-    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine", "WATA_RUNTIME=go"]
+    assert engine["environment"] == ["WATA_APP_ROLE=ta_engine", "WATA_RUNTIME=go", CLUSTER]
     # It serves nothing: no port, no route. Its signals leave through the web server.
     assert "ports" not in engine and "expose" not in engine and "labels" not in engine
     for name, service in compose_services.items():
@@ -207,7 +210,7 @@ def test_the_ta_engine_writes_only_its_log_and_reads_only_what_it_runs(compose_s
         # The web server's token file of before, read until the internal token has its row.
         "/app/var/lib/web_server": "ro",
         "/app/etc/config.json": "ro",
-        **KEYS,
+        **KEYS, **LEASE,
     }
     hosts = {volume.split(":")[0] for volume in compose_services["ta_engine1"]["volumes"]}
     assert "../../var/lib/admin/ta" in hosts and "../../var/lib/admin" not in hosts
@@ -265,6 +268,27 @@ def test_each_container_starts_its_own_program_on_the_image_its_pin_names(compos
         assert [line for line in service["environment"] if "RUNTIME" in line] == ["WATA_RUNTIME=go"], name
     assert compose_services["pg_backup1"]["image"] == "${WATA_IMAGE_PG_BACKUP1:-wata-backup:latest}"
     assert compose_services["vault_tools"]["image"] == "${WATA_IMAGE_TOOLS:-wata-base:latest}"
+
+
+def test_where_wata_has_several_servers_each_service_waits_for_its_own_to_lead(compose_services):
+    waits = {name for name, service in compose_services.items() if CLUSTER in (service.get("environment") or [])}
+
+    # Those that trade, record or serve, and the credentials' tool. The control service restarts this server's own
+    # containers, whichever server leads.
+    assert waits == {name for name, service in compose_services.items() if "wata-base" in str(service.get("image"))} - {"service_control1"}
+    for name, service in compose_services.items():
+        mode = _mount_modes(service).get("/run/wata") if "volumes" in service else None
+        # Said by the server's agent: no container may write there.
+        assert mode == ("ro" if name in waits else None), name
+
+
+def test_the_folder_that_says_who_leads_is_made_at_each_boot_before_a_container_mounts_it():
+    script = open("deploy/install_package.sh").read()
+    made = script.split("cat << 'EOF' > /etc/tmpfiles.d/wata.conf\n")[1].split("EOF\n")[0]
+
+    # "d", with no age: made when it is missing, never emptied.
+    assert made == "d /run/wata 0755 root root -\n"
+    assert script.index("systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf\n") < script.index("docker run ")
 
 
 def test_no_python_is_left_in_what_runs_on_the_server():
@@ -790,6 +814,10 @@ def test_the_live_tests_get_the_database_and_the_queue_of_the_compose_file(compo
     # Without it the tests would be skipped, and the job green for nothing.
     assert step["env"]["WATA_TEST_REQUIRE_LIVE"] == "1"
     assert step["env"]["WATA_TEST_POSTGRES_DSN"].endswith("@localhost:5432/wata")
+    # The Go's as well, and those that make servers of their own: of the version that the server runs.
+    [go] = [step for step in ci_jobs["infrastructure"]["steps"] if step.get("run") == "go test -count=1 ./internal/..."]
+    major = re.fullmatch(r"postgres:(\d+)-alpine", compose_services["postgres1"]["image"])[1]
+    assert go["env"] == {**step["env"], "WATA_TEST_POSTGRES_BIN": f"/usr/lib/postgresql/{major}/bin"}
 
 
 def test_the_documents_name_the_go_that_the_programs_are_built_with():

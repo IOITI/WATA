@@ -42,6 +42,20 @@ type floor struct {
 	ended   map[string]bool // the rows closed
 	adopted []postgres.OpenPosition
 	reasons map[string]string // of WATA's sales
+	toSell  []postgres.ToSell
+}
+
+func (f *floor) ToSell(context.Context) ([]postgres.ToSell, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.toSell), nil
+}
+
+func (f *floor) ReplaceToSell(_ context.Context, wanted []postgres.ToSell) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.toSell = slices.Clone(wanted)
+	return nil
 }
 
 func newFloor(t *testing.T, play, want *pyjson.Object) *floor {

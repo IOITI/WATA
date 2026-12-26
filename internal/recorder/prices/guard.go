@@ -7,7 +7,6 @@ import (
 
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/saxo/access"
-	"github.com/IOITI/wata/internal/saxo/login"
 	"github.com/IOITI/wata/internal/vault"
 )
 
@@ -48,6 +47,6 @@ func allowed(method, path string) error {
 
 // enter logs in to Saxo as the recorder does, whose login it is. Nothing but questions leaves by it, whatever the code of
 // these commands comes to ask.
-func enter(ctx context.Context, reader *vault.Reader, credentials *vault.Credentials, rows login.Rows, log *logging.Log) (*access.Access, error) {
+func enter(ctx context.Context, reader *vault.Reader, credentials *vault.Credentials, rows access.Rows, log *logging.Log) (*access.Access, error) {
 	return access.Open(ctx, access.Options{Reader: reader, Credentials: credentials, Rows: rows, Log: log, Allowed: allowed})
 }

@@ -84,6 +84,14 @@ mkdir -p "$APP_BASE_DIR/var/lib/service_control"
 mkdir -p "$APP_BASE_DIR/var/lib/admin/deploy/requests"
 mkdir -p "$APP_BASE_DIR/release/status" "$APP_BASE_DIR/release/manifests" "$APP_BASE_DIR/release/requests"
 
+# Where a server that is one of several says who leads (internal/lease): in memory, so that nothing of it outlives a
+# restart of the server. Every service mounts this folder: made once at each boot, before Docker starts, and never removed
+# while the server runs, or the services would go on reading the one that is gone.
+cat << 'EOF' > /etc/tmpfiles.d/wata.conf
+d /run/wata 0755 root root -
+EOF
+systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf
+
 # Ensure docker service is enabled
 echo "Ensuring Docker service is enabled..."
 sudo systemctl enable docker

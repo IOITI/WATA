@@ -410,7 +410,7 @@ func TestARequestThatNeverLeavesTakesNoPlace(t *testing.T) {
 	gone, leave := context.WithCancel(t.Context())
 	leave()
 	for range 5 {
-		if _, err := c.wire.send(gone, http.MethodPost, c.environment.API, http.Header{}, nil); !errors.Is(err, context.Canceled) {
+		if _, err := c.wire.send(gone, http.MethodPost, c.environment.API, http.Header{}, nil, nil); !errors.Is(err, context.Canceled) {
 			t.Errorf("gave %v", err)
 		}
 	}

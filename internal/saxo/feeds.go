@@ -49,7 +49,7 @@ func (c *Client) Authorise(ctx context.Context, contextID, token string) error {
 	own.patience, own.older = 10*time.Second, true
 	defer own.close()
 	address := c.environment.Stream + "oapi/streaming/ws/authorize?contextid=" + contextID
-	answer, err := own.send(ctx, http.MethodPut, address, headersWith(token), nil)
+	answer, err := own.send(ctx, http.MethodPut, address, headersWith(token), nil, nil)
 	if err == nil && answer.status != http.StatusAccepted {
 		return refuse(answer.status, answer.reason, answer.text())
 	}

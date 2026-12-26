@@ -38,10 +38,11 @@ var renewalPauses = []time.Duration{time.Second, 2 * time.Second}
 // server is Saxo's login server, which turns a refresh token, or the code of a login, into tokens.
 //
 // Each request is a connection of its own: there is one every twenty minutes. It leaves once, whatever happens to it, as
-// the token it carries is good for one use.
+// the token it carries is good for one use; and only from the server that leads, where WATA has several.
 type server struct {
 	address string
 	app     app
+	sure    func(ctx context.Context) error // Options.Sure
 	log     *slog.Logger
 
 	// A test's own: less time than answerWithin, a server that is not Saxo's.
@@ -53,12 +54,17 @@ type server struct {
 // renew asks for tokens with a refresh token. It gives none when Saxo does not: refused is told why, each time it is, and
 // "" once they came. No answer, or one that says Saxo cannot give them now, is asked for again, twice; a refusal of the
 // token is not. (Saxo takes the token once: had it taken the first request whose answer is lost, its tokens are lost too, and
-// asking again costs nothing.) Its error is errRefused when asking again later is of no use either, or the end of ctx.
+// asking again costs nothing.) Its error is errRefused when asking again later is of no use either, the end of ctx, or an
+// unasked.
 func (s *server) renew(ctx context.Context, token string, refused func(why string)) (*pyjson.Object, error) {
 	form := form("grant_type", "refresh_token", "refresh_token", token, "client_id", s.app.key, "client_secret", s.app.secret)
 	for attempt := 0; ; attempt++ {
 		given, err := s.post(ctx, form)
+		kept := (*unasked)(nil)
 		switch {
+		case errors.As(err, &kept):
+			s.log.Error("The login is not renewed: " + err.Error())
+			return nil, err
 		case err != nil:
 			why := fmt.Sprintf("no answer from Saxo's token endpoint (%s)", saxo.Kind(err))
 			refused(why)
@@ -121,6 +127,24 @@ func (s *server) exchange(ctx context.Context, code string) *pyjson.Object {
 	return found
 }
 
+// unasked is something that Saxo was not asked, for the reason under it.
+type unasked struct{ cause error }
+
+func (u *unasked) Kind() string  { return saxo.Kind(u.cause) }
+func (u *unasked) Unwrap() error { return u.cause }
+func (u *unasked) Error() string { return u.cause.Error() }
+
+// mayAsk says why Saxo may not be given now what it takes once.
+func (s *server) mayAsk(ctx context.Context) error {
+	if s.sure == nil {
+		return nil
+	}
+	if err := s.sure(ctx); err != nil {
+		return &unasked{err}
+	}
+	return nil
+}
+
 // form writes the fields of a form in the order given, those without a value left out.
 func form(namesAndValues ...string) string {
 	fields := make([]string, 0, len(namesAndValues)/2)
@@ -142,6 +166,9 @@ type given struct {
 // post sends a form and gives what came back. Its error has the name that requests, the library WATA's Python asked with,
 // gave to what went wrong: the operator reads it in the message that says that Saxo renews the login no more.
 func (s *server) post(ctx context.Context, form string) (*given, error) {
+	if err := s.mayAsk(ctx); err != nil {
+		return nil, err
+	}
 	within := cmp.Or(s.within, answerWithin)
 	dial := s.dial
 	if dial == nil {

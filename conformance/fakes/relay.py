@@ -15,7 +15,7 @@ class Relay:
         self._to = f"{host}/.s.PGSQL.{port}" if host.startswith("/") else (host, port)
         self._listening: socket.socket | None = None
         self._through: list[socket.socket] = []
-        self.port = 0
+        self.port, self.taken = 0, 0  # and how many times it was taken
 
     def __enter__(self) -> "Relay":
         self.open()
@@ -45,6 +45,7 @@ class Relay:
             except OSError:
                 return
             here.settimeout(None)
+            self.taken += 1
             there = socket.socket(socket.AF_UNIX if isinstance(self._to, str) else socket.AF_INET)
             there.connect(self._to)
             self._through += [here, there]

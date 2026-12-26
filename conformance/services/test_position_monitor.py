@@ -16,6 +16,7 @@ import pytest
 
 from conformance.conftest import needed
 from conformance.fakes.clock import Clock
+from conformance.fakes.leads import Leads
 from conformance.fakes.saxo import ACCOUNT, CLIENT, CONNECT, KEY, SECRET, Saxo, Turbo, refused
 from conformance.fakes.scripted import CUT, Answer, Scripted
 from conformance.harness import until
@@ -121,6 +122,7 @@ def monitoring(server, queues, tmp_path):
     for table in ("turbo_data_order", "turbo_data_position", "order_execution", "order_request", "trade_risk_state", "service_heartbeat", "position_live_value",
                   "position_worst", "account_balance_history", "trade_performance"):
         server.sql(f"DELETE FROM {table}")
+    server.sql("DROP TABLE IF EXISTS position_to_sell")  # which the Go makes, and the Python does not know
     turbos = [Turbo(211, "Long", 23500, 5.00, 5.02), Turbo(212, "Short", 24000, 4.50, 4.52)]
     with contextlib.ExitStack() as running, Saxo(turbos) as saxo:
         yield Monitoring(server, saxo, queues, running, str(tmp_path))
@@ -440,3 +442,42 @@ def test_what_it_says_of_itself(monitoring, led):
     assert re.fullmatch(r"2026-11-18T14:1\d:\d\d\.\d+\+00:00", index.pop("quote_at"))
     assert (figures, index) == ({"stream_connected": True, "positions_listed": 1, "rest_fallback_since": None, "close_intents": []},
                                 {"epic": "US100", "in_trading_hours": True, "received": 1})
+
+
+def in_go_alone(led) -> None:
+    if led.name == "python":
+        pytest.skip("since v1.3.0, in the Go alone")
+
+
+def test_a_sale_that_one_did_not_live_to_make_is_made_by_the_next(monitoring, led):
+    in_go_alone(led)
+    held = monitoring.holds()
+    monitoring.saxo.answers(ORDER, *[refused("OrderRejected", "The market is closed.")] * 2)
+    monitoring.ready(led)
+    monitoring.asks(action="close_position", position_id=held, requested_at=monitoring.moment())
+    monitoring.service.says(f"Close of position {held} requested by the admin")
+    [row] = until(lambda: monitoring.place.sql("SELECT * FROM position_to_sell"))
+    assert (row["position_id"], row["direction"], row["reason"]) == (held, "long", f"Explicit Close (position {held})")
+    monitoring.service.process.kill()  # no time to leave anything to anyone
+    monitoring.service.process.wait()
+    assert not monitoring.queues.taken("trading-ops")
+
+    monitoring.ready(led)  # its price never moved: nothing else has it sold
+    monitoring.service.says(f"Position {held} was still to be sold (Explicit Close (position {held})) as the position monitor before this one ended: taken up.")
+    assert monitoring.ends(held)["position_close_reason"] == f"Explicit Close (position {held})"
+    until(lambda: not monitoring.place.sql("SELECT * FROM position_to_sell"))
+
+
+def test_a_server_that_takes_over_waits_for_the_sale_of_the_one_before(monitoring, led, tmp_path):
+    in_go_alone(led)
+    leads = Leads(tmp_path)
+    leads.here()
+    held = monitoring.holds()
+    monitoring.saxo.resting["8001"] = {"Uic": 211, "Amount": 20, "BuySell": "Sell", "OrderType": "Market"}  # sent, and not written down
+    monitoring.ready(led, environment=leads.environment)
+    monitoring.moves(4.1)
+    until(lambda: any("A sale is still working at Saxo (order 8001)" in one for one in monitoring.told()))
+    assert not monitoring.saxo.of(ORDER)
+    monitoring.saxo.fills("8001")
+    monitoring.ends(held)
+    assert not monitoring.saxo.of(ORDER)

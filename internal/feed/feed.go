@@ -54,7 +54,7 @@ func Run(ctx context.Context, c *config.Config, log *logging.Log) error {
 
 func run(ctx context.Context, c *config.Config, log *logging.Log, own *slog.Logger, version string, ending func()) error {
 	// Its own small pool: one that writes the bars, and room for the upkeep beside it.
-	db, err := postgres.Open(postgres.Address(c), postgres.Options{Min: 1, Max: 2}, log.Logger)
+	db, err := postgres.Open(postgres.Address(c), postgres.Options{Min: 1, Max: 2, Settings: postgres.HereAlone}, log.Logger)
 	if err != nil {
 		return err
 	}

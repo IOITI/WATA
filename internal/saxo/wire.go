@@ -36,6 +36,7 @@ type wire struct {
 	cookies  http.CookieJar // a gateway may give some, and wants them back
 	patience time.Duration
 	older    bool // it speaks HTTP/1.1 alone
+	drops    bool // what a program leaves behind on it is not sent once it has ended: said of the one that orders go by
 	dial     func(ctx context.Context, network, address string) (net.Conn, error)
 	trusted  *tls.Config // a test's; nil for the system's authorities
 
@@ -67,8 +68,9 @@ type answer struct {
 }
 
 // send sends a request once and gives its answer, or says what became of it (an ask.Unanswered). A request without a body
-// is given a nil one.
-func (w *wire) send(ctx context.Context, method, address string, headers http.Header, body []byte) (*answer, error) {
+// is given a nil one. last is asked right before it leaves, once a connection takes it, and says why it may not: it is then a
+// NotSent. nil lets it go.
+func (w *wire) send(ctx context.Context, method, address string, headers http.Header, body []byte, last func() error) (*answer, error) {
 	for {
 		content := io.Reader(nil)
 		if body != nil {
@@ -89,7 +91,7 @@ func (w *wire) send(ctx context.Context, method, address string, headers http.He
 			}
 			return nil, unreached(err)
 		}
-		got, err := l.carry(request)
+		got, err := l.carry(request, last)
 		if errors.Is(err, errNotTaken) {
 			continue
 		}
@@ -152,6 +154,11 @@ func (w *wire) connect(ctx context.Context, to *url.URL) (*line, error) {
 			connection, err := w.dial(ctx, network, address)
 			if err != nil {
 				return nil, err
+			}
+			if tcp, is := connection.(*net.TCPConn); is && w.drops {
+				// The system would go on sending what a program that has ended left with it, for minutes, over a line that was cut:
+				// an order could reach Saxo while another server trades.
+				_ = tcp.SetLinger(0)
 			}
 			return ear{connection, l.heard}, nil
 		},
@@ -269,12 +276,18 @@ func (l *line) old() bool {
 }
 
 // carry sends a request the line expects the answer of, and gives this answer as it came. It does not leave once whoever
-// asked no longer waits.
-func (l *line) carry(request *http.Request) (*answer, error) {
+// asked no longer waits, nor when last says why it may not.
+func (l *line) carry(request *http.Request, last func() error) (*answer, error) {
 	defer l.had()
 	if stopped := request.Context().Err(); stopped != nil {
 		l.http.Release()
 		return nil, stopped
+	}
+	if last != nil {
+		if why := last(); why != nil {
+			l.http.Release()
+			return nil, Unsent(why)
+		}
 	}
 	first := l.sent.Add(1) == 1
 	response, err := l.http.RoundTrip(request)

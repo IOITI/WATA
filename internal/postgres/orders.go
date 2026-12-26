@@ -79,6 +79,9 @@ func (db *DB) RecordExecution(ctx context.Context, e OrderExecution) error {
 	return err
 }
 
+// NotSent is the code of a request that never left: no order of it is at Saxo, nor may come.
+const NotSent = "NotSent"
+
 // OrderRequest is a request made to Saxo's order endpoint and its answer, by the clock of the service that made it.
 type OrderRequest struct {
 	ID           string // the service's own
@@ -100,7 +103,7 @@ type OrderRequest struct {
 	Outcome      string   // accepted, refused, no_answer or error
 	OrderID      string   // the one Saxo gave, or those to cancel
 	HTTPStatus   *int
-	ErrorCode    *string // Saxo's
+	ErrorCode    *string // Saxo's, or NotSent
 	ErrorMessage string
 	Body, Answer *string // cut to what is kept
 }
@@ -182,6 +185,7 @@ func (db *DB) UnansweredPurchases(ctx context.Context, since time.Time) ([]Unans
             WHERE purpose = 'open' AND operation = 'place' AND requested_at >= $1
               AND instrument_uic IS NOT NULL AND amount IS NOT NULL
               AND (outcome IN ('no_answer', 'error') OR (outcome = 'refused' AND http_status >= 500))
+              AND error_code IS DISTINCT FROM '`+NotSent+`'
             ORDER BY requested_at, request_id
             `, since)
 }
