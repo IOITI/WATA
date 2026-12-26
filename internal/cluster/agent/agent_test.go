@@ -68,10 +68,10 @@ type copying struct {
 }
 
 type made struct {
-	of                     *copying
-	name                   string
-	primary, cut, runs     bool
-	follows, waits, wanted string
+	of                 *copying
+	name               string
+	primary, cut, runs bool
+	follows, waits     string
 }
 
 func (c *copying) has(name string, primary bool) *made {
