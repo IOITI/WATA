@@ -498,7 +498,7 @@ class Stories:
         self.is_ready()
 
     def the_leader_is_frozen(self):
-        """The leader is frozen for a minute by its host, and woken up while the other trades: it orders nothing"""
+        """The leader is frozen by its host until the other one trades, then woken up: it orders nothing"""
         self.is_ready()
         frozen, takes = self.leader, self.other
         position = self.buys(frozen)
