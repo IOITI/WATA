@@ -27,7 +27,7 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 	go console.Keep(t.Context())
 	browser := httptest.NewServer(console)
 	defer browser.Close()
-	get := func(path string) (*http.Response, string) {
+	asks := func(path string) *http.Response {
 		r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, browser.URL+path, strings.NewReader("sent"))
 		if err != nil {
 			t.Fatal(err)
@@ -39,14 +39,15 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if path == "/events" {
-			return answer, ""
-		}
+		return answer
+	}
+	get := func(path string) (status int, cookie, body string) {
+		answer := asks(path)
 		defer answer.Body.Close()
 		text, _ := io.ReadAll(answer.Body)
-		return answer, string(text)
+		return answer.StatusCode, answer.Header.Get("Set-Cookie"), string(text)
 	}
-	if _, body := get("/"); body != "own" {
+	if _, _, body := get("/"); body != "own" {
 		t.Errorf("%q", body)
 	}
 
@@ -71,28 +72,29 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 	leader := &http.Server{Handler: Led(mux), ReadHeaderTimeout: time.Second}
 	go func() { _ = leader.Serve(socket) }()
 
-	var answer *http.Response
-	var body string
+	var status int
+	var cookie, body string
 	for end := time.Now().Add(15 * time.Second); body == "" || body == "own"; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("the leader's console is not found")
 		}
-		answer, body = get("/")
+		status, cookie, body = get("/")
 	}
-	if body != "leader's|srv2.example.com|203.0.113.9:0||https://srv2.example.com|sent" || answer.StatusCode != http.StatusTeapot || answer.Header.Get("Set-Cookie") == "" {
-		t.Errorf("%d %q", answer.StatusCode, body)
+	if body != "leader's|srv2.example.com|203.0.113.9:0||https://srv2.example.com|sent" || status != http.StatusTeapot || cookie == "" {
+		t.Errorf("%d %q", status, body)
 	}
-	stream, _ := get("/events")
+	stream := asks("/events")
+	defer stream.Body.Close()
 	if line, _ := bufio.NewReader(stream.Body).ReadString('\n'); line != "data: 1\n" {
 		t.Errorf("a stream does not come as it goes: %q", line)
 	}
-	_ = stream.Body.Close()
+	_ = stream.Body.Close() // the leader ends without it
 
 	_ = leader.Close()
-	if answer, _ := get("/"); answer.StatusCode != http.StatusBadGateway {
-		t.Errorf("%d", answer.StatusCode)
+	if status, _, _ := get("/"); status != http.StatusBadGateway {
+		t.Errorf("%d", status)
 	}
-	if _, body := get("/"); body != "own" {
+	if _, _, body := get("/"); body != "own" {
 		t.Errorf("%q once the leader is gone", body)
 	}
 }
