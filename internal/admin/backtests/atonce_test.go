@@ -80,6 +80,9 @@ func TestAFaultInARunOrInWhatFollowsItLeavesTheLine(t *testing.T) {
 			t.Errorf("run %d is %v, %q (%v), and not failed for %q", i, status.Get("state"), status.Text("error"), err, why)
 		}
 	}
+	for end := time.Now().Add(20 * time.Second); told.Load() < 2 && time.Now().Before(end); { // told a moment after the line is empty
+		time.Sleep(5 * time.Millisecond)
+	}
 	if told.Load() != 2 {
 		t.Errorf("%d runs were told of, not the 2 that a program made", told.Load())
 	}
