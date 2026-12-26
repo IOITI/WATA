@@ -40,6 +40,9 @@ func TestMain(m *testing.M) {
 			fmt.Println("told")
 			select {}
 		}
+		if os.Getenv("PROGRAM_TEST") == "at once" {
+			return nil
+		}
 		time.Sleep(100 * time.Millisecond)
 		log.Info("WATA test stopped")
 		return nil
@@ -205,6 +208,26 @@ func TestAServiceBeginsOnceItsServerLeadsAndEndsWithItsLead(t *testing.T) {
 	for _, line := range []string{"This server leads (term 5): wata-test begins.\n", "wata-test ends, and waits for the lead: srv1 leads, not this server (srv2).\n", "WATA test stopped\n"} {
 		if !strings.Contains(said, line) {
 			t.Errorf("no line %q in\n%s", line, said)
+		}
+	}
+}
+
+// A service that has nothing in hand ends as fast as why it ends is written: that is in its log all the same, and is the last
+// thing that Docker hears of it.
+func TestWhyAServiceEndsIsSaidHoweverFastItDoes(t *testing.T) {
+	t.Parallel()
+	for range 12 {
+		m := aMember(t, "at once")
+		m.leads(time.Minute)
+		m.begin()
+		m.says("running")
+		m.leads(0)
+		m.ends(1)
+		if said := written(t, m.logs, "wata-test"); strings.Count(said, "wata-test ends, and waits for the lead: srv1 leads") != 1 {
+			t.Errorf("its log says\n%s", said)
+		}
+		if !strings.HasSuffix(m.wrong.String(), "wata-test ended: srv1 leads, not this server (srv2).\n") {
+			t.Errorf("it says\n%s", m.wrong)
 		}
 	}
 }
