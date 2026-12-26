@@ -110,15 +110,32 @@ func (a *Agent) standsBy(ctx context.Context) {
 	_ = ctx
 }
 
-// looks sees every few seconds whether the internet and the other servers are reached.
+// looksOutside sees every few seconds whether the internet and Saxo are reached: apart from the other servers, one of which may
+// take long not to answer.
+func (a *Agent) looksOutside(ctx context.Context) {
+	for {
+		seen, next := a.Outside(ctx), lookedEvery
+		if ctx.Err() != nil {
+			return // cut short: it says nothing
+		}
+		if seen.Saxo {
+			a.missed.Store(0)
+		} else {
+			a.missed.Add(1)
+			next = lookedAgain
+		}
+		a.online.Store(seen.Internet)
+		a.saxo.Store(seen.Saxo)
+		if pause.For(ctx, min(next, a.Timing.Lead/3)) != nil {
+			return
+		}
+	}
+}
+
+// looks sees every few seconds whether the other servers are reached.
 func (a *Agent) looks(ctx context.Context) {
 	for {
 		var each sync.WaitGroup
-		each.Go(func() {
-			seen := a.Outside(ctx)
-			a.online.Store(seen.Internet)
-			a.saxo.Store(seen.Saxo)
-		})
 		for _, m := range a.known.Load().members {
 			if m.Name != a.settings.Name {
 				each.Go(func() { a.look(ctx, m) })
