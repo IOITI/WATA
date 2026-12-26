@@ -41,13 +41,12 @@ VERSION="$(cat /app/wata/VERSION)"
 exec "/app/wata/$VERSION/bin/watacluster" "$@"
 EOF
     chmod +x /usr/local/bin/watacluster
-    # /run/wata and /run/wata-postgres are tmpfiles.d's, never this unit's: containers mount them.
+    # /run/wata, /run/wata-postgres and /run/wata-console are tmpfiles.d's, never this unit's: containers mount them.
     cat << 'EOF' > /etc/systemd/system/watacluster.service
 [Unit]
 Description=WATA: this server's part in its cluster
 Wants=network-online.target
 After=network-online.target docker.service
-ConditionPathExists=/app/wata/cluster/cluster.json
 StartLimitIntervalSec=0
 
 [Service]
@@ -61,8 +60,10 @@ WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
     # The agent of the release just installed. What trades never notices: the lead that the one before wrote down
-    # holds for longer than this takes, and the new one takes it up.
-    systemctl try-restart watacluster.service
+    # holds for longer than this takes, and the new one takes it up. On a server that is alone it does nothing but
+    # wait for a cluster to be set up, from the console or by a command.
+    systemctl enable watacluster.service
+    systemctl restart watacluster.service
 }
 
 # The release's own programs do all of it, from here on.
@@ -160,6 +161,9 @@ d /run/wata 0755 root root -
 d /run/wata-postgres 0711 root root -
 d /run/wata-postgres/own 0775 70 70 -
 d /run/wata-postgres/leader 0700 70 70 -
+d /run/wata-console 0711 root root -
+d /run/wata-console/agent 0700 root root -
+d /run/wata-console/own 0700 root root -
 EOF
 systemd-tmpfiles --create /etc/tmpfiles.d/wata.conf
 

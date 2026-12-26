@@ -495,6 +495,10 @@ services:
       - ../../keys/admin:/app/keys/own:ro
       - ../../keys/public:/app/keys/public:ro
       - /run/wata:/run/wata:ro
+      # Where it asks the agent of this server (watacluster) about the cluster, and where it answers what the other
+      # servers' consoles lead here. Nothing else has them.
+      - /run/wata-console/agent:/run/wata-console/agent:ro
+      - /run/wata-console/own:/run/wata-console/own
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.admin.rule=Host(`${ADMIN_DOMAIN:-admin.invalid}`)"
