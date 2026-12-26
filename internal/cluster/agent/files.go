@@ -1,0 +1,167 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/mirror"
+	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
+)
+
+// The leader's files, which a server that follows it holds too.
+
+// setWithin is how long the copy of a set may take: the history's first one is some gigabytes.
+const setWithin = time.Hour
+
+type file struct {
+	Path string `json:"path"`
+}
+
+// Files is how the copy of the leader's files goes.
+type Files struct {
+	At    time.Time `json:"at,omitzero"` // the last time that this server had them all
+	Error string    `json:"error,omitempty"`
+}
+
+// sends answers those that copy this server's files.
+func (a *Agent) sends(mux *http.ServeMux) {
+	allowed := func(w http.ResponseWriter, r *http.Request) bool {
+		m, is := a.named(link.From(r.Context()).Name)
+		switch {
+		case !is || m.VoteOnly || m.Lost:
+			refuse(w, http.StatusForbidden, errors.New("This server holds nothing of WATA."))
+		case !a.leading.Load():
+			refuse(w, http.StatusConflict, errors.New("This server does not lead: its files are not the ones to copy."))
+		default:
+			return true
+		}
+		return false
+	}
+	mux.HandleFunc("POST /files", func(w http.ResponseWriter, r *http.Request) {
+		var asked named
+		if !allowed(w, r) || !read(w, r, &asked) {
+			return
+		}
+		set, is := mirror.Of(asked.Name)
+		if !is {
+			refuse(w, http.StatusNotFound, errors.New("There is no such set of files."))
+			return
+		}
+		l, err := set.List(a.Base)
+		if err != nil {
+			refuse(w, http.StatusInternalServerError, err)
+			return
+		}
+		reply(w, l)
+	})
+	mux.HandleFunc("POST /file", func(w http.ResponseWriter, r *http.Request) {
+		var asked file
+		if !allowed(w, r) || !read(w, r, &asked) {
+			return
+		}
+		from, err := mirror.Open(a.Base, asked.Path)
+		if err != nil {
+			refuse(w, http.StatusNotFound, err)
+			return
+		}
+		defer from.Close()
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = io.Copy(w, from)
+	})
+}
+
+// mirrors keeps one set of files as the leader has it, while this server follows one.
+func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
+	every := set.Every
+	if a.Timing.Lead < set.Every {
+		every = a.Timing.Lead / 4 // the tests'
+	}
+	said := ""
+	for {
+		if from := a.following.Load(); from != nil && *from != "" {
+			err := fault.Try(func() error { return a.mirror(ctx, set, *from) })
+			words := ""
+			if err != nil {
+				words = err.Error()
+			}
+			a.mu.Lock()
+			seen := a.files[set.Name]
+			if seen.Error = words; err == nil {
+				seen.At = time.Now().UTC()
+			}
+			a.files[set.Name] = seen
+			a.mu.Unlock()
+			if words != said && ctx.Err() == nil {
+				if words != "" {
+					a.Log.Warn(fmt.Sprintf("The leader's files (%s) are not all copied: %s", set.Name, words))
+				} else {
+					a.Log.Info(fmt.Sprintf("The leader's files (%s) are all copied again.", set.Name))
+				}
+				said = words
+			}
+		}
+		if pause.For(ctx, every) != nil {
+			return
+		}
+	}
+}
+
+func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) error {
+	m, is := a.named(from)
+	if !is {
+		return nil
+	}
+	ctx, end := context.WithTimeout(ctx, setWithin)
+	defer end()
+	var theirs mirror.Listing
+	asking, asked := context.WithTimeout(ctx, voteWithin)
+	defer asked()
+	if err := callOf(asking, a.client(m), "/files", named{set.Name}, &theirs, mostListed); err != nil {
+		return err
+	}
+	// A server that begins to take the lead leaves its files as they are from there on.
+	still := func() error {
+		if now := a.following.Load(); now == nil || *now != from {
+			return errors.New("This server follows that one no more.")
+		}
+		return ctx.Err()
+	}
+	if err := still(); err != nil {
+		return nil //nolint:nilerr // nothing failed
+	}
+	_, err := set.Take(ctx, a.Base, theirs, still, func(ctx context.Context, name string) (io.ReadCloser, error) {
+		return fetches(ctx, a.client(m), name)
+	})
+	if still() != nil {
+		return nil
+	}
+	return err
+}
+
+func fetches(ctx context.Context, client *http.Client, name string) (io.ReadCloser, error) {
+	text, err := json.Marshal(file{name})
+	if err != nil {
+		return nil, err
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://wata/file", bytes.NewReader(text))
+	if err != nil {
+		return nil, err
+	}
+	answer, err := client.Do(r)
+	if err != nil {
+		return nil, err
+	}
+	if answer.StatusCode != http.StatusOK {
+		defer answer.Body.Close()
+		return nil, refusedBy(answer.StatusCode, io.LimitReader(answer.Body, mostSaid))
+	}
+	return answer.Body, nil
+}

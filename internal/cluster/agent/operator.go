@@ -60,6 +60,23 @@ func (a *Agent) orders() http.Handler {
 		a.door.close()
 		answer(w, nil, nil)
 	})
+	mux.HandleFunc("POST /give", func(w http.ResponseWriter, r *http.Request) {
+		var asked named
+		if read(w, r, &asked) {
+			answer(w, nil, a.gives(r.Context(), asked.Name))
+		}
+	})
+	mux.HandleFunc("POST /lead", func(w http.ResponseWriter, r *http.Request) {
+		var asked switched // by force
+		if !read(w, r, &asked) {
+			return
+		}
+		if asked.On {
+			answer(w, nil, a.forces(r.Context()))
+		} else {
+			answer(w, nil, a.asksTheLead(r.Context()))
+		}
+	})
 	mux.HandleFunc("POST /hold", func(w http.ResponseWriter, r *http.Request) {
 		var asked switched
 		if read(w, r, &asked) {

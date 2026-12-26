@@ -37,6 +37,7 @@ type Member struct {
 	Address  string `json:"address"`             // host and port of its agent
 	Key      string `json:"key"`                 // the digest of its public key, which the others hold it to
 	VoteOnly bool   `json:"vote_only,omitempty"` // it holds nothing of WATA, and never leads
+	Lost     bool   `json:"lost,omitempty"`      // left behind as another was made to lead without a majority: it has to join again
 }
 
 // Change is a server that took the lead.
@@ -77,7 +78,7 @@ func (d Document) Member(name string) *Member {
 // holdsData says whether a server is one that may lead.
 func (d Document) holdsData(name string) bool {
 	m := d.Member(name)
-	return m != nil && !m.VoteOnly
+	return m != nil && !m.VoteOnly && !m.Lost
 }
 
 // copied is the document apart from the one it comes from.

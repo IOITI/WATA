@@ -35,8 +35,18 @@ type Settings struct {
 	Secret   []byte           `json:"secret,omitempty"` // signs the document; a server that only votes has none
 	Members  []cluster.Member `json:"members"`          // as last known
 	Serial   int64            `json:"serial"`           // no document of before this one is believed
+	Forced   Forced           `json:"forced,omitempty"` // what is left to do of an operator's order to lead whatever the others say
 	Begins   bool             `json:"begins,omitempty"` // the cluster is set up here: its first document is to be written
 }
+
+// Forced is how far this server is in taking the lead by order.
+type Forced string
+
+const (
+	Rebuilds Forced = "rebuilds" // the vote goes on with itself alone
+	Takes    Forced = "takes"    // the lead is taken as soon as the document is read
+	Marks    Forced = "marks"    // the others are written down as lost: what they voted since is not known here
+)
 
 const settingsFile = "cluster.json"
 

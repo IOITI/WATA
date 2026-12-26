@@ -17,49 +17,60 @@ import (
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/mirror"
+	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/pause"
 )
 
-// Database is what this server does with WATA's data. Neither call waits for anything: what takes time is done beside.
+// Database is what this server does with WATA's data (replica.Keeper). Look and Carry wait for nothing.
 type Database interface {
-	// Look is what is known of it by now, as part of what the rules are told.
-	Look() Copies
-	// Carry has it be as the rules want it.
-	Carry(o cluster.Orders)
-}
-
-// Copies are the parts of a cluster.Sight that a database answers for.
-type Copies struct {
-	Primary, Cut    bool
-	Follower, Waits string
-	Released        bool
+	Look() replica.Copies
+	Carry(o cluster.Orders, others []string)
+	Run(ctx context.Context) error
+	Lets(ctx context.Context, c net.Conn, from string) error
+	Received(ctx context.Context) (string, error)
 }
 
 // Options are what an agent runs with. Those of the tests have other times, folders and places.
 type Options struct {
 	Folder   string // its settings, its key, what was voted
+	Base     string // WATA's folder, whose files the others hold too
 	Lease    string // where the programs read whether they may act
 	Config   string // config.json, whose digest they are told
 	Release  string // this server's
 	Log      *slog.Logger
 	Timing   cluster.Timing
-	Database Database
-	Online   func(ctx context.Context) bool // it reaches the internet
-	Store    vote.Store                     // instead of the one the settings name
+	Database func(replica.Others) Database // none for a server that only votes
+	Outside  func(ctx context.Context) Outside
+	Store    vote.Store // instead of the one the settings name
 }
+
+// Outside is what a server reaches beside the others.
+type Outside struct{ Internet, Saxo bool }
 
 const (
 	stepEvery   = 200 * time.Millisecond
 	voteWithin  = 10 * time.Second
 	askWithin   = 5 * time.Second
 	lookedEvery = 5 * time.Second // at the internet and at the other servers
+	lookedAgain = time.Second     // at Saxo, after a look that failed
+	// A leader that did not reach Saxo for so long, nor in so many looks one after the other, gives the lead to a ready server
+	// that does, and not again before long.
+	withoutSaxo = 20 * time.Second
+	missesOfIt  = 4
+	givesAgain  = 10 * time.Minute
 )
+
+// errAgain is an agent that has to begin again, with settings that it changed.
+var errAgain = errors.New("again")
 
 // Agent is one server's.
 type Agent struct {
+	again atomic.Bool
+	ends  context.CancelFunc
 	Options
 	settings Settings
 	key      link.Key
@@ -72,15 +83,25 @@ type Agent struct {
 	rules *cluster.Rules
 	tell  chan func()
 
-	leading atomic.Bool
-	online  atomic.Bool
-	voters  atomic.Int64 // as the leader last counted them
-	known   atomic.Pointer[knows]
+	leading   atomic.Bool
+	online    atomic.Bool
+	saxo      atomic.Bool
+	missed    atomic.Int64           // the looks at Saxo that failed since the last that did not
+	following atomic.Pointer[string] // the leader whose copy this server is, "" for none
+	over      atomic.Pointer[string] // why this server has no part any more in what is decided, nil while it has
+	db        Database
+	mends     atomic.Bool // the leader may settle who votes
+	saxoAt    time.Time   // when it was last reached
+	gaveAt    time.Time
+	giving    bool         // it is giving the lead
+	voters    atomic.Int64 // as the leader last counted them
+	known     atomic.Pointer[knows]
 
 	mu      sync.Mutex
 	clients map[string]*http.Client // by key
 	state   State
 	reached map[string]Reached
+	files   map[string]Files
 
 	reading  bool
 	writing  bool
@@ -93,6 +114,8 @@ type Agent struct {
 type knows struct {
 	members []cluster.Member
 	serial  int64
+	leader  string
+	term    int64
 }
 
 func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
@@ -104,7 +127,7 @@ func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
 
 // Run is an agent until ctx is over.
 func Run(ctx context.Context, o Options) (err error) {
-	a := &Agent{Options: o, tell: make(chan func(), 64), clients: map[string]*http.Client{}, reached: map[string]Reached{}, reasons: map[string]string{}}
+	a := &Agent{Options: o, tell: make(chan func(), 64), clients: map[string]*http.Client{}, reached: map[string]Reached{}, files: map[string]Files{}, reasons: map[string]string{}}
 	if a.settings, err = Load(o.Folder); err != nil {
 		return err
 	}
@@ -114,6 +137,7 @@ func Run(ctx context.Context, o Options) (err error) {
 	a.known.Store(&knows{members: a.settings.Members, serial: a.settings.Serial})
 	ctx, end := context.WithCancel(ctx)
 	defer end()
+	a.ends = end
 	a.port, err = link.Open(ctx, a.settings.Listen, a.key, link.Rules{
 		Known: func(key string) (string, bool) {
 			m, is := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
@@ -125,6 +149,10 @@ func Run(ctx context.Context, o Options) (err error) {
 		return fmt.Errorf("The agent cannot listen at %s: %w", a.settings.Listen, err)
 	}
 	defer a.port.Close()
+	a.saxoAt = time.Now()
+	if !a.settings.VoteOnly {
+		a.db = o.Database(replica.Others{Dial: a.dialsCopy, Received: a.received})
+	}
 	if err := a.votes(); err != nil {
 		return err
 	}
@@ -150,7 +178,21 @@ func Run(ctx context.Context, o Options) (err error) {
 	defer orders.Close()
 	beside.Go(func() { _ = orders.Serve(socket) })
 	go func() { <-ctx.Done(); _ = orders.Close() }()
+	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the internet failed", a.looksOutside) })
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
+	if a.db != nil {
+		beside.Go(func() { a.copies(ctx) })
+		for _, set := range mirror.Sets {
+			beside.Go(func() { a.mirrors(ctx, set) })
+		}
+		beside.Go(func() {
+			fault.Keep(ctx, a.Log, "The database's keeper failed", func(ctx context.Context) {
+				if err := a.db.Run(ctx); err != nil {
+					a.Log.Error(err.Error())
+				}
+			})
+		})
+	}
 	go func() { <-ctx.Done(); _ = a.port.Close() }()
 	a.Log.Info(fmt.Sprintf("%s takes part in the cluster (WATA %s), at %s.", a.settings.Name, a.Release, a.settings.Address))
 
@@ -160,6 +202,9 @@ func Run(ctx context.Context, o Options) (err error) {
 		select {
 		case <-ctx.Done():
 			a.withdraw()
+			if a.again.Load() {
+				return errAgain
+			}
 			return nil
 		case told := <-a.tell:
 			fault.Guard(a.Log, "What was learnt could not be taken in", told)
@@ -202,10 +247,20 @@ func (a *Agent) votes() (err error) {
 		if a.settings.Begins {
 			voters = []vote.Voter{{Name: a.settings.Name, Address: a.settings.Address}}
 		}
-		a.quorum, err = vote.Sit(vote.Seat{
+		seat := vote.Seat{
 			Name: a.settings.Name, Address: a.settings.Address, Folder: filepath.Join(a.Folder, "votes"), Votes: a.port.On(link.Votes), Dial: a.dialsVote,
 			Pass: a.pass, Log: a.lines(),
-		}, voters...)
+		}
+		if a.settings.Forced == Rebuilds {
+			if err := vote.Alone(seat); err != nil {
+				return fmt.Errorf("The vote cannot go on with this server alone: %w", err)
+			}
+			a.settings.Forced = Takes
+			if err := a.settings.Save(a.Folder); err != nil {
+				return err
+			}
+		}
+		a.quorum, err = vote.Sit(seat, voters...)
 		a.store = a.quorum
 	}
 	return err
@@ -251,12 +306,46 @@ func (a *Agent) step(ctx context.Context) {
 		a.standsBy(ctx)
 		return
 	}
-	copies := a.Database.Look()
-	sight := cluster.Sight{Now: now, Wall: time.Now(), Online: a.online.Load(), Primary: copies.Primary, Cut: copies.Cut, Follower: copies.Follower, Waits: copies.Waits, Released: copies.Released}
+	copies := a.db.Look()
+	sight := cluster.Sight{Now: now, Wall: time.Now(), Online: a.online.Load(), Primary: copies.Primary, Cut: copies.Cut, Follower: copies.Follower, Waits: copies.Waits,
+		Silent: copies.Silent, Released: copies.Released}
+	if why := a.over.Load(); why != nil {
+		a.leading.Store(false)
+		a.lease(now, cluster.Orders{})
+		a.standing(sight, cluster.Orders{}, copies)
+		a.state.Refusal = *why
+		return
+	}
+	if a.settings.Forced == Takes && a.rules.Seen() != nil {
+		a.settings.Forced = Marks
+		if err := a.rules.Force(); err != nil {
+			a.settings.Forced = ""
+			a.Log.Error("The lead is not taken: " + err.Error())
+		}
+		if err := a.settings.Save(a.Folder); err != nil {
+			a.say("settings", fmt.Sprintf("The cluster's settings cannot be kept: %s", err))
+		}
+	}
+	if a.settings.Forced == Marks && a.rules.Leading(now) {
+		if err := a.rules.Edit(now, a.losesTheOthers); err != nil {
+			a.say("lost", err.Error())
+		} else {
+			a.settings.Forced = "" // kept with the document, once it is written
+		}
+	}
+	a.givesForSaxo(now)
 	o := a.rules.Next(sight)
 	a.leading.Store(a.rules.Leading(now))
+	a.mends.Store(a.settings.Forced == "" && !a.rules.Changing())
 	a.lease(now, o)
-	a.Database.Carry(o)
+	if a.giving && !o.Release && a.rules.Seen().Leader == a.settings.Name {
+		a.Log.Warn("The lead could not be given in time: this server goes on.")
+	}
+	a.giving = o.Release
+	if a.rules.Seen() != nil { // before, nothing is known of what the database should be
+		a.db.Carry(o, a.dataOthers())
+		a.following.Store(&o.Follow)
+	}
 	if o.Read && !a.reading {
 		a.reading = true
 		a.beside(ctx, func(limited context.Context) func() {
@@ -280,7 +369,7 @@ func (a *Agent) step(ctx context.Context) {
 	if o.Ask != nil {
 		a.ask(ctx, *o.Ask)
 	}
-	a.standing(sight, o)
+	a.standing(sight, o, copies)
 }
 
 // beside does what waits for others, and hands what came of it back to the loop. The time that do is given ends with it: what
@@ -350,7 +439,7 @@ func (a *Agent) learns(d cluster.Document) {
 	if d.Serial <= before.serial {
 		return
 	}
-	a.known.Store(&knows{members: d.Members, serial: d.Serial})
+	a.known.Store(&knows{members: d.Members, serial: d.Serial, leader: d.Leader, term: d.Term})
 	last := a.state
 	moved := last.Term != d.Term || last.Leader != d.Leader || last.Ready != d.Ready || last.Hold != d.Hold || !slices.Equal(before.members, d.Members)
 	if !moved && !a.settings.Begins {
