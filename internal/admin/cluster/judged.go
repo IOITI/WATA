@@ -79,6 +79,10 @@ func Judge(s cluster.State, now time.Time) Judged {
 			j.Trouble += ": the vote does not answer it. " + trimmed(vote.Error)
 			j.Then = "It leads again by itself once the vote answers it. Until then nothing trades, unless another server is made to lead."
 		}
+		if s.ByOrder && s.Leader == s.Server {
+			j.Trouble += ": it was told to lead by force, which could not be done in time"
+			j.Then = "It votes alone since then, and leads by such an order only: nothing trades until it is given again."
+		}
 		if able >= 0 {
 			j.Then = fmt.Sprintf("%s takes the lead by itself, unless %s has it again first.", j.Servers[able].Name, s.Leader)
 		}

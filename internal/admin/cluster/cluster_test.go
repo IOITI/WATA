@@ -196,6 +196,11 @@ func TestALeaderThatTradesNoMoreIsNotSaidToLead(t *testing.T) {
 			t.Errorf("%s: %+v", name, j)
 		}
 	}
+	late := own
+	late.Vote, late.ByOrder = cluster.Vote{By: cluster.ByServers, At: now}, true
+	if j := Judge(late, now); j.Trouble != "srv1, which led, does not trade now: it was told to lead by force, which could not be done in time" || !strings.Contains(j.Then, "until it is given again") {
+		t.Errorf("%+v", j)
+	}
 	leads := seen
 	leads.Reached = map[string]cluster.Reached{"srv1": {At: now, Release: "1.3.0", Own: &cluster.Own{At: now, Leads: true, Vote: seen.Vote}}}
 	if j := Judge(leads, now); !strings.HasPrefix(j.Title, "srv1 leads.") || j.Grave {

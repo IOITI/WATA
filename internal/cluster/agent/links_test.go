@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"strings"
@@ -210,11 +212,10 @@ func TestTheLinkComesBackAfterAnotherWasMadeToLead(t *testing.T) {
 	until(t, "srv1 says why", func() bool { return strings.Contains(a.state().Refusal, "by force") })
 }
 
-// The leader is all that is left of three. It stops, for want of a majority, and leads again by the operator's order alone.
-func TestALeaderThatIsLeftAloneLeadsAgainByOrder(t *testing.T) {
-	t.Parallel()
-	a, b, v := newServer(t, "srv1"), newServer(t, "srv2"), newServer(t, "vote")
-	data := &copying{all: map[string]*made{}}
+// three servers that vote: srv1, which leads, srv2, which is ready, and one that only votes.
+func three(t *testing.T) (a, b, v *server, data *copying) {
+	t.Helper()
+	a, b, v, data = newServer(t, "srv1"), newServer(t, "srv2"), newServer(t, "vote"), &copying{all: map[string]*made{}}
 	a.creates(ByServers)
 	a.run(nil, data.has("srv1", true))
 	until(t, "srv1 leads", a.acts)
@@ -224,36 +225,176 @@ func TestALeaderThatIsLeftAloneLeadsAgainByOrder(t *testing.T) {
 	v.comes(a, true)
 	v.run(nil, nil)
 	until(t, "all three have a vote", func() bool { return a.state().Vote.Voters == 3 })
-	if err := a.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "the leader already") {
-		t.Errorf("%v", err)
-	}
-	v.stop()
-	always(t, "two of three are enough", swift.Wait, a.acts)
-	data.stops("srv2")
-	b.stop()
-	until(t, "srv1 stops, which cannot say that srv2 is gone", func() bool { return !a.acts() })
-	always(t, "it does not lead by itself", swift.Wait, func() bool { return !a.acts() })
-	if err := a.tell("/lead", switched{false}, nil); err == nil || !strings.Contains(err.Error(), "led last") || !strings.Contains(err.Error(), "by force") {
-		t.Errorf("asked to lead, it says nothing of what it waits for: %v", err)
-	}
-	if err := a.tell("/lead", switched{true}, nil); err != nil {
-		t.Fatal(err)
-	}
-	until(t, "srv1 leads again", a.acts)
-	until(t, "the two others are written down as lost", func() bool {
+	return a, b, v, data
+}
+
+// lostTo says that the two others are written down as lost.
+func lostTo(a *server) func() bool {
+	return func() bool {
 		m := a.state().Members
 		return len(m) == 3 && !m[0].Lost && m[1].Lost && m[2].Lost
-	})
+	}
+}
+
+// The leader is all that is left of three. It stops, for want of a majority, and leads again by the operator's order alone: also
+// once its agent began again, to which the vote says nothing of who led.
+func TestALeaderThatIsLeftAloneLeadsAgainByOrder(t *testing.T) {
+	t.Parallel()
+	for name, begunAgain := range map[string]bool{"as it is": false, "once its agent began again": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			a, b, v, data := three(t)
+			if err := a.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "the leader already") {
+				t.Errorf("%v", err)
+			}
+			v.stop()
+			always(t, "two of three are enough", swift.Wait, a.acts)
+			data.stops("srv2")
+			b.stop()
+			until(t, "srv1 stops, which cannot say that srv2 is gone", func() bool { return !a.acts() })
+			if begunAgain {
+				a.stop()
+				a.run(nil, data.has("srv1", true))
+			}
+			always(t, "it does not lead by itself", swift.Wait, func() bool { return !a.acts() })
+			if err := a.tell("/lead", switched{false}, nil); err == nil || !strings.Contains(err.Error(), "led last") || !strings.Contains(err.Error(), "by force") {
+				t.Errorf("asked to lead, it says nothing of what it waits for: %v", err)
+			}
+			if err := a.tell("/lead", switched{true}, nil); err != nil {
+				t.Fatal(err)
+			}
+			until(t, "srv1 leads again", a.acts)
+			until(t, "the two others are written down as lost", lostTo(a))
+			for _, one := range []string{"srv2", "vote"} {
+				if err := a.tell("/remove", named{one}, nil); err != nil {
+					t.Errorf("%v", err)
+				}
+			}
+			// What the third knows would let srv2 lead beside it: it is told, removed as it is, and votes no more.
+			v.run(nil, nil)
+			until(t, "the third knows", func() bool { return strings.Contains(v.state().Refusal, "by force") })
+			b.run(nil, data.has("srv2", false))
+			always(t, "srv1 alone trades", 2*swift.Wait, func() bool { return a.acts() && !b.acts() })
+		})
+	}
+}
+
+// The two others are lost one after the other: nobody could take over from the leader when the vote ended, and it goes on without
+// one. It would not once its agent began again, and nobody is removed without a vote. The operator has it vote alone.
+func TestALeaderThatGoesOnWithoutTheVoteIsMadeToVoteAlone(t *testing.T) {
+	t.Parallel()
+	a, b, v, data := three(t)
+	data.stops("srv2")
+	b.stop()
+	until(t, "srv2 is no longer ready", func() bool { return a.state().Ready == "" })
+	v.stop()
+	kept, err := Load(v.folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept.Over = "It votes no more, and answers all the same."
+	if err := kept.Save(v.folder); err != nil {
+		t.Fatal(err)
+	}
+	v.run(nil, nil)
+	until(t, "the vote does not answer", func() bool { return a.state().Vote.Error != "" })
+	asked := time.Now()
+	until(t, "the third does", func() bool { s := a.state().Reached["vote"]; return s.Error == "" && s.At.After(asked) })
+	if err := a.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "vote answers this server") {
+		t.Errorf("a leader leaves behind a server that is not off: %v", err)
+	}
+	v.stop()
+	until(t, "the third is seen to be silent", func() bool { return a.state().Reached["vote"].Error != "" })
+	always(t, "srv1 goes on", 2*swift.Lead, a.acts)
+	for _, one := range []string{"srv2", "vote"} {
+		if err := a.tell("/remove", named{one}, nil); err == nil || !strings.Contains(err.Error(), "watacluster lead --force") {
+			t.Errorf("%s cannot be removed, and what to do is not said: %v", one, err)
+		}
+	}
+	var ran []string
+	var out, wrong bytes.Buffer
+	before := a.state().Term
+	if err := a.at(&ran, nil).command(t.Context(), []string{"lead", "--force"}, strings.NewReader(""), &out, &wrong); err != nil {
+		t.Fatalf("%v %s", err, &wrong)
+	}
+	if s := a.state(); !a.acts() || s.Term <= before || !strings.Contains(out.String(), fmt.Sprintf("srv1 leads (term %d).", s.Term)) {
+		t.Errorf("term %d after %d: %s", s.Term, before, &out)
+	}
+	until(t, "the two others are written down as lost", lostTo(a))
 	for _, one := range []string{"srv2", "vote"} {
 		if err := a.tell("/remove", named{one}, nil); err != nil {
 			t.Errorf("%v", err)
 		}
 	}
-	// What the third knows would let srv2 lead beside it: it is told, removed as it is, and votes no more.
+	a.stop()
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 leads by its own vote, once its agent began again", func() bool { return a.state().Leads })
 	v.run(nil, nil)
-	until(t, "the third knows", func() bool { return strings.Contains(v.state().Refusal, "by force") })
 	b.run(nil, data.has("srv2", false))
 	always(t, "srv1 alone trades", 2*swift.Wait, func() bool { return a.acts() && !b.acts() })
+}
+
+// A server that led last, and could not lead by order in time, does not lead by itself: the others may have, meanwhile. Nor does it
+// say that it will, and it is given the order again.
+func TestAnOrderToLeadThatRanOutIsGivenAgain(t *testing.T) {
+	t.Parallel()
+	a, data := newServer(t, "srv1"), &copying{all: map[string]*made{}}
+	a.creates(ByServers)
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	a.stop()
+	kept, err := Load(a.folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept.Forced = Marks // the vote goes on with it alone, and the lead was not taken
+	if err := kept.Save(a.folder); err != nil {
+		t.Fatal(err)
+	}
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 says that it leads by order only", func() bool { return a.state().ByOrder })
+	until(t, "the lead that the agent before had written down runs out", func() bool { return !a.acts() })
+	always(t, "it does not lead by itself", swift.Wait, func() bool { return !a.acts() })
+	if said := words(a.state(), time.Now()); !strings.Contains(said, "it leads by order only") {
+		t.Errorf("%s", said)
+	}
+	if err := a.tell("/lead", switched{false}, nil); err == nil || !strings.Contains(err.Error(), "give it again") {
+		t.Errorf("%v", err)
+	}
+	if err := a.tell("/lead", switched{true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "srv1 leads", func() bool { return a.acts() && !a.state().ByOrder })
+	until(t, "nothing is left of the order", func() bool { s, err := Load(a.folder); return err == nil && s.Forced == "" })
+}
+
+// One that waits knows who leads from the start, as it did before: made to lead beside a leader that answers, two would.
+func TestAServerThatWaitsKnowsWhoLeadsBeforeTheVoteAnswersIt(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	way := &way{sheet: bucket}
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	knows := func() {
+		t.Helper()
+		if s, err := Load(b.folder); err != nil || s.Leader != "srv1" {
+			t.Errorf("srv2 keeps %q as the leader: %v", s.Leader, err)
+		}
+	}
+	knows() // let in, it is told
+	b.run(way, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return b.state().Ready == "srv2" })
+	b.stop()
+	knows()
+	way.broken.Store(true)
+	b.run(way, data.has("srv2", false))
+	until(t, "srv2 reaches srv1", func() bool { return b.state().Reached["srv1"].Release != "" })
+	if err := b.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "srv1 leads, and answers") {
+		t.Errorf("%v", err)
+	}
 }
 
 // Whichever server the vote was on, it follows the lead, and leaves with a server that leaves. What waits may then end.

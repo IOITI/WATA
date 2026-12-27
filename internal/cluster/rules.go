@@ -424,10 +424,16 @@ func (r *Rules) lead(s Sight, o *Orders) {
 
 // awaits says that the lead is not to be taken up again yet. An order to lead is carried out once the database answers; and where
 // this server votes alone, the lead of before the order is not for its own vote to give again: another may have taken it since.
-func (r *Rules) awaits(s Sight) bool {
+func (r *Rules) awaits(s Sight) bool { return r.forced && s.Silent || r.AwaitsOrder() }
+
+// AwaitsOrder says that this server votes alone and has not led since it was told to: that could not be done in time, or its agent
+// ended before. It takes another such order for it to lead.
+func (r *Rules) AwaitsOrder() bool {
+	if r.seen == nil || !r.apart || r.forced || r.leads {
+		return false
+	}
 	last := len(r.seen.History) - 1
-	byOrder := last >= 0 && r.seen.History[last].How == Forced
-	return r.forced && s.Silent || r.apart && !r.forced && !r.leads && !byOrder
+	return r.seen.Leader != r.name || last < 0 || r.seen.History[last].How != Forced
 }
 
 // holds says that automatic takeover is switched off, and that no write under way switches it on.

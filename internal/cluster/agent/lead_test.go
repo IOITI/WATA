@@ -3,12 +3,14 @@ package agent
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/mirror"
 	"github.com/IOITI/wata/internal/cluster/vote"
 )
@@ -143,6 +145,7 @@ func TestWhatTheOneThatLedLastSaysWhenItIsAskedToLead(t *testing.T) {
 		{func(a *Agent) { a.leading.Store(true) }, "the leader already"},
 		{func(*Agent) {}, "led last: it leads again by itself, once the bucket"},
 		{func(a *Agent) { a.quorum = &vote.Quorum{} }, "once enough of the servers that vote answer it, and its database does. If the others are off"},
+		{func(a *Agent) { a.quorum = &vote.Quorum{}; a.apart.Store(true) }, "it leads by such an order only"},
 		{func(a *Agent) { a.over.Store(new("srv2 was made to lead by force.")) }, "srv2 was made to lead by force."},
 		{func(a *Agent) { a.known.Store(&knows{}) }, "does not know who leads"},
 	} {
@@ -152,6 +155,27 @@ func TestWhatTheOneThatLedLastSaysWhenItIsAskedToLead(t *testing.T) {
 		if err := a.asksTheLead(t.Context()); err == nil || !strings.Contains(err.Error(), one.why) {
 			t.Errorf("%v, not %q", err, one.why)
 		}
+	}
+}
+
+// A server that is set up anew comes back under its name with another key. The key of before is asked too, for as long as it is
+// written down: that nobody answers to it says nothing of the server that has the name now.
+func TestTheSilenceOfAServerThatWasReplacedIsNotThatOfTheOneInItsPlace(t *testing.T) {
+	t.Parallel()
+	key, err := link.KeyIn(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	nobody := func(key string) cluster.Member { // is there
+		return cluster.Member{Name: "srv3", Address: "127.0.0.1:1", Key: strings.Repeat(key, 64)}
+	}
+	a := &Agent{settings: Settings{Name: "srv1"}, key: key, clients: map[string]*http.Client{}, reached: map[string]Reached{"srv3": {At: time.Now()}}}
+	a.known.Store(&knows{members: []cluster.Member{nobody("2")}, behind: []cluster.Member{nobody("1")}})
+	if a.answers(t.Context(), nobody("1")) || a.reached["srv3"].Error != "" {
+		t.Errorf("the one of before does not answer, and the one of now is taken for silent: %+v", a.reached)
+	}
+	if a.answers(t.Context(), nobody("2")) || a.reached["srv3"].Error == "" {
+		t.Errorf("the one of now does not answer, and that is not known: %+v", a.reached)
 	}
 }
 

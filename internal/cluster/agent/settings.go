@@ -25,8 +25,10 @@ type Settings struct {
 	VoteBy   VoteBy           `json:"vote_by"`
 	Place    *vote.Place      `json:"place,omitempty"`
 	Secret   []byte           `json:"secret,omitempty"` // signs the document; a server that only votes has none
-	Members  []cluster.Member `json:"members"`          // as last known
-	Serial   int64            `json:"serial"`           // with Term, the newest document known: none of before it is believed
+	Members  []cluster.Member `json:"members"`          // as last known, and so are Behind and Leader
+	Behind   []cluster.Member `json:"behind,omitempty"` // left behind, then removed
+	Leader   string           `json:"leader,omitempty"`
+	Serial   int64            `json:"serial"` // with Term, the newest document known: none of before it is believed
 	Term     int64            `json:"term,omitempty"`
 	Forced   Forced           `json:"forced,omitempty"` // what is left to do of an operator's order to lead whatever the others say
 	Over     string           `json:"over,omitempty"`   // why this server has no part any more in what is decided, for as long as it is in this cluster
@@ -43,6 +45,11 @@ const (
 )
 
 func (s Settings) edition() cluster.Edition { return cluster.Edition{Term: s.Term, Serial: s.Serial} }
+
+// knows is what an agent that begins knows of the servers. The vote may not answer it for long.
+func (s Settings) knows() *knows {
+	return &knows{Edition: s.edition(), members: s.Members, behind: s.Behind, leader: s.Leader}
+}
 
 const settingsFile = "cluster.json"
 

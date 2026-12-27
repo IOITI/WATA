@@ -208,11 +208,14 @@ func (a *Agent) takesTheVoteOf(ctx context.Context, name string) error {
 		return nil
 	}
 	left := allBut(votes, name)
-	if len(left) == 0 {
-		return fmt.Errorf("%s has the only vote, which comes to this server within some seconds: remove it then.", name)
-	}
 	heard := func(name string) bool { return name == a.settings.Name || a.reachedNow(name) }
-	if !decide(left, heard) {
+	switch {
+	case len(left) == 0:
+		return fmt.Errorf("%s has the only vote, which comes to this server within some seconds: remove it then.", name)
+	case !decide(votes, heard):
+		return fmt.Errorf("Most of the servers that vote do not answer (%s): nobody can be removed without them. If they are off and stay off, "+
+			"have this server lead by force (watacluster lead --force): it then votes alone, and they can be removed.", strings.Join(slices.DeleteFunc(votes, heard), ", "))
+	case !decide(left, heard):
 		silent := slices.DeleteFunc(left, heard)
 		return fmt.Errorf("Without the vote of %s, those that are left could decide nothing: %s does not answer. Remove that one first, or have it answer.", name, strings.Join(silent, " and "))
 	}

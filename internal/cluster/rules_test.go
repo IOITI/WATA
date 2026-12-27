@@ -332,17 +332,20 @@ func TestAnOrderToLeadDoesNotStand(t *testing.T) {
 func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testing.T) {
 	r := server("b", "b")
 	r.Apart(true)
-	if said := r.Refusal(Sight{Now: 30 * s, Online: true}); !strings.Contains(said, "votes alone") {
+	if said := r.Refusal(Sight{Now: 30 * s, Online: true}); !strings.Contains(said, "votes alone") || !r.AwaitsOrder() {
 		t.Errorf("it would take the lead by itself, beside those it left behind: %q", said)
 	}
 	if err := r.Force(30 * s); err != nil {
 		t.Fatal(err)
 	}
+	if r.AwaitsOrder() {
+		t.Error("it waits for another order as it carries this one out")
+	}
 	o := r.Next(Sight{Now: 30 * s, Wall: noon, Cut: true})
 	if o.Write == nil || o.Write.Document.Term != noon.Unix() || o.Write.Document.History[0].Term != noon.Unix() {
 		t.Fatalf("%+v", o.Write)
 	}
-	if r.Saw(30*s, o.Write.Document); !r.Leading(30 * s) {
+	if r.Saw(30*s, o.Write.Document); !r.Leading(30*s) || r.AwaitsOrder() {
 		t.Error("it does not lead")
 	}
 
@@ -365,7 +368,18 @@ func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testin
 	if at.Silent = true; last.Next(at).Write != nil {
 		t.Error("it takes up the lead of before as the order waits for its database")
 	}
+	// Its database answers too late: the order is over, and another one is taken as the first was.
+	at.Now = 30*s + Usual.Order
+	if o = last.Next(at); o.Write != nil || !last.AwaitsOrder() {
+		t.Errorf("the order that ran out: %+v", o)
+	}
 	at.Silent = false
+	if o = last.Next(at); o.Write != nil {
+		t.Errorf("it takes up the lead of before by its own vote, once its database answers: %+v", o)
+	}
+	if err := last.Force(at.Now); err != nil {
+		t.Fatal(err)
+	}
 	if o = last.Next(at); o.Leads || o.Write == nil {
 		t.Fatalf("%+v", o)
 	}
@@ -373,16 +387,16 @@ func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testin
 	if d.Leader != "a" || d.Ready != "" || d.Term != noon.Unix()+3600 || d.History[0].How != Forced {
 		t.Errorf("%+v", d)
 	}
-	last.Saw(30*s, d)
+	last.Saw(at.Now, d)
 	if o = last.Next(at); !o.Leads || o.WaitFor != "" {
 		t.Errorf("%+v", o)
 	}
 
 	// Started again, it goes on with the lead that the order gave.
-	again := New("a", 60*s, Usual, func() string { return "again" })
+	again := New("a", 200*s, Usual, func() string { return "again" })
 	again.Apart(true)
-	again.Saw(60*s, d)
-	if at.Now = 61 * s; again.Next(at).Write == nil {
+	again.Saw(200*s, d)
+	if at.Now = 201 * s; again.AwaitsOrder() || again.Next(at).Write == nil {
 		t.Error("a lead that an order gave is not taken up again")
 	}
 }

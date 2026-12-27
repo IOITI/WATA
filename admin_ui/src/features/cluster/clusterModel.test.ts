@@ -64,6 +64,7 @@ describe('how a server that shows the cluster alone stands', () => {
       ['it led last, and waits for the bucket', clusterView({ leads: false, vote: cut }), 'Nothing trades now', false],
       ['it led last, and the others that vote are gone', clusterView({ leads: false, vote: lost }), 'Nothing trades now', true],
       ['it led last, and takes the lead up again', clusterView({ leads: false, vote: byServers }), 'Nothing trades now', false],
+      ['it led last, and could not lead by force in time', clusterView({ leads: false, vote: byServers, by_order: true }), 'Nothing trades now', true],
       ['it leads, and its pages begin', clusterView(), 'srv1 leads', false],
       ['nothing is known, and the bucket does not answer', clusterView({ leads: false, leader: undefined, vote: cut }), 'No server is known to lead', false],
       ['nothing is known, and the others that vote are gone', clusterView({ leads: false, leader: undefined, vote: lost }), 'No server is known to lead', true],

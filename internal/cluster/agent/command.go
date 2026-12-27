@@ -40,7 +40,7 @@ const usage = `usage: watacluster <command>
   remove NAME                 take a server out of the cluster
   vote-check                  prove that the bucket can hold the vote
   lead [--force]              have this server lead; with --force, without the agreement of the others, when the one that
-                              led is off and stays off
+                              led is off and stays off, or all the others are if this server led last
   leave [--alone]             forget the cluster, its agent stopped; the data stay. WATA then trades here no more, unless with
                               --alone, for the last server that is left
   start [--force]             what create and join end with: once more if it was cut short or held back
@@ -183,10 +183,14 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 	case "turn-away":
 		return tell("/turn-away", nil, "The code is good no more.")
 	case "lead":
+		var before State
+		if err := Tell(ctx, p.folder, "/state", nil, &before); err != nil {
+			return err
+		}
 		if err := Tell(ctx, p.folder, "/lead", switched{*force}, nil); err != nil {
 			return err
 		}
-		return p.untilItLeads(ctx, out)
+		return p.untilItLeads(ctx, out, before.Term)
 	case "leave":
 		return p.leaves(ctx, out, *alone)
 	case "hold", "release":
@@ -267,14 +271,16 @@ func (p places) data() string { return filepath.Join(p.base, "var/lib/postgresql
 
 const leadsWithin = 2*time.Minute + 30*time.Second // more than an order to lead stands
 
-func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
+// untilItLeads waits for the lead that was ordered, whose term is later than the one before: the server that is made to lead by
+// force may be the leader, and has to stop first.
+func (p places) untilItLeads(ctx context.Context, out io.Writer, before int64) error {
 	ctx, end := context.WithTimeout(ctx, leadsWithin)
 	defer end()
 	why := ""
 	for {
 		var s State
 		if err := Tell(ctx, p.folder, "/state", nil, &s); err == nil {
-			if s.Leads {
+			if s.Leads && s.Term > before {
 				fmt.Fprintf(out, "%s leads (term %d).\n", s.Server, s.Term)
 				return nil
 			}
@@ -440,7 +446,7 @@ func words(s State, now time.Time) string {
 		}
 		fmt.Fprintln(&w)
 	}
-	if s.Refusal != "" && s.Leader != s.Server {
+	if s.Refusal != "" && (s.Leader != s.Server || s.ByOrder) {
 		fmt.Fprintf(&w, "%s would not take over by itself now: %s\n", s.Server, s.Refusal)
 	}
 	for _, name := range slices.Sorted(maps.Keys(s.Files)) {

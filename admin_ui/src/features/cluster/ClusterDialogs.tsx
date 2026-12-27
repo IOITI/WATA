@@ -165,7 +165,7 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
               <p>
                 {off
                   ? `Switch ${off} off first, in its provider's panel. What it wrote after its copy stopped is lost, and it has to join again before it comes back.`
-                  : "Switch the other servers off first, in their providers' panels. They have to join again before they come back."}
+                  : `Switch the other servers off first, in their providers' panels. They have to join again before they come back. If one of them led since ${state.server} was last on, what it wrote is lost.`}
               </p>
               <Checkbox label={words} {...tick} />
             </div>

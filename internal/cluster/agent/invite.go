@@ -178,10 +178,10 @@ func (a *Agent) LetIn(ctx context.Context, key string) error {
 		return err
 	}
 	known := a.known.Load()
-	given := Settings{Cluster: a.settings.Cluster, Name: member.Name, Address: member.Address, VoteOnly: member.VoteOnly, VoteBy: a.settings.VoteBy, Members: known.members,
-		Term: known.Term, Serial: known.Serial}
+	given := Settings{Cluster: a.settings.Cluster, Name: member.Name, Address: member.Address, VoteOnly: member.VoteOnly, VoteBy: a.settings.VoteBy,
+		Members: known.members, Behind: known.behind, Term: known.Term, Serial: known.Serial}
 	if !member.VoteOnly {
-		given.Secret, given.Place = a.settings.Secret, a.settings.Place
+		given.Secret, given.Place, given.Leader = a.settings.Secret, a.settings.Place, known.leader
 	}
 	a.door.mu.Lock()
 	defer a.door.mu.Unlock()

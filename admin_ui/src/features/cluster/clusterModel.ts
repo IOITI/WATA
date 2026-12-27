@@ -173,15 +173,13 @@ export function standing(view: ClusterView): Standing {
     }
   }
   if (leader === server) {
-    return state.leads
-      ? { heading: `${server} leads`, tone: 'info', title: `This is ${server}, which leads.`, why: 'Its pages are beginning: you sign in again once they are there.', force: false }
-      : {
-          heading: 'Nothing trades now', tone: 'danger', title: `This is ${server}, which led last.`,
-          why: voteError
-            ? `The vote does not answer it: ${voteError} It leads again by itself once the vote does, unless another server took the lead meanwhile.`
-            : 'It takes the lead up again, or gives it to another server: that lasts some seconds.',
-          force: alone,
-        }
+    if (state.leads) {
+      return { heading: `${server} leads`, tone: 'info', title: `This is ${server}, which leads.`, why: 'Its pages are beginning: you sign in again once they are there.', force: false }
+    }
+    let why = 'It takes the lead up again, or gives it to another server: that lasts some seconds.'
+    if (voteError) why = `The vote does not answer it: ${voteError} It leads again by itself once the vote does, unless another server took the lead meanwhile.`
+    if (state.by_order) why = 'It was told to lead by force, which could not be done in time. It votes alone since then, and leads by such an order only: give it again.'
+    return { heading: 'Nothing trades now', tone: 'danger', title: `This is ${server}, which led last.`, why, force: alone || Boolean(state.by_order) }
   }
   const waits = `This is ${server}, which waits.`
   if (!isSilent(state, leader)) {

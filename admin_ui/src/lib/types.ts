@@ -6496,6 +6496,8 @@ export interface ClusterState {
   beginning?: { lines: string[]; error?: string; done: boolean; at: string } | null
   /** It has no part in the cluster any more, as `refusal` says: it has to join again. */
   left_behind?: boolean
+  /** It votes alone since it was told to lead by force, and could not in time: it leads by such an order only. */
+  by_order?: boolean
 }
 
 export interface ClusterCheck {

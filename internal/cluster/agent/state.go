@@ -23,7 +23,7 @@ import (
 func (a *Agent) standing(s cluster.Sight, o cluster.Orders, c replica.Copies) {
 	a.state.Database, a.state.Saxo = Base{Primary: c.Primary, Silent: c.Silent, Behind: c.Behind, Doing: c.Doing}, a.saxo.Load()
 	a.state.At, a.state.Server, a.state.Release, a.state.Leads, a.state.Online = time.Now().UTC(), a.settings.Name, a.Release, o.Leads, s.Online
-	a.state.Vote.By, a.state.Refusal = a.settings.VoteBy, a.rules.Refusal(s)
+	a.state.Vote.By, a.state.Refusal, a.state.ByOrder = a.settings.VoteBy, a.rules.Refusal(s), a.rules.AwaitsOrder()
 	if a.state.Vote.Voters = 0; o.Leads {
 		a.state.Vote.Voters = int(a.voters.Load())
 	}
@@ -115,7 +115,7 @@ func (a *Agent) looks(ctx context.Context) {
 			asked[m.Key] = done
 			all.Go(func() {
 				defer close(done)
-				fault.Guard(a.Log, "Looking at "+m.Name+" failed", func() { a.look(ctx, m) })
+				fault.Guard(a.Log, "Looking at "+m.Name+" failed", func() { _ = a.look(ctx, m) })
 			})
 		}
 		if !a.met.Load() {
@@ -170,7 +170,8 @@ func (a *Agent) says(key string) hello {
 	return said
 }
 
-func (a *Agent) look(ctx context.Context, m cluster.Member) {
+// look asks another server what it knows, and keeps what it says of itself.
+func (a *Agent) look(ctx context.Context, m cluster.Member) error {
 	limited, end := context.WithTimeout(ctx, askWithin)
 	defer end()
 	began := time.Now()
@@ -179,6 +180,9 @@ func (a *Agent) look(ctx context.Context, m cluster.Member) {
 	took := time.Since(began)
 	if err == nil {
 		a.hears(ctx, m, said)
+	}
+	if now, is := a.named(m.Name); !is || now.Key != m.Key {
+		return err // it was removed: another may have come under its name since
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -193,6 +197,7 @@ func (a *Agent) look(ctx context.Context, m cluster.Member) {
 		}
 	}
 	a.reached[m.Name] = seen
+	return err
 }
 
 // pass hands a vote to the server that orders them.

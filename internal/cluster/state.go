@@ -40,6 +40,8 @@ type State struct {
 	Beginning *Beginning `json:"beginning,omitempty"`
 	// LeftBehind is for a server that has no part in the cluster any more, as Refusal says: it has to join again.
 	LeftBehind bool `json:"left_behind,omitempty"`
+	// ByOrder is for one that votes alone since it was told to lead by force, and could not in time: it leads by such an order only.
+	ByOrder bool `json:"by_order,omitempty"`
 }
 
 // SilentAfter is how long another server may say nothing before it is taken for silent: the agents ask each other every 5 s.

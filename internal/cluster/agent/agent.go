@@ -142,8 +142,9 @@ type knows struct {
 
 // heard is what a server said of a lead that the vote does not give here.
 type heard struct {
-	from, leader string
-	term         int64
+	from   cluster.Member
+	leader string
+	term   int64
 }
 
 func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
@@ -164,7 +165,7 @@ func Run(ctx context.Context, o Options) (err error) {
 		return err
 	}
 	a.held = heldIn(o.Folder)
-	a.known.Store(&knows{members: a.settings.Members, Edition: a.settings.edition()})
+	a.known.Store(a.settings.knows())
 	a.apart.Store(a.settings.Forced != "")
 	if why := a.settings.Over; why != "" {
 		a.over.Store(&why)
@@ -324,7 +325,7 @@ func (a *Agent) votes() (err error) {
 			if err := a.settings.Save(a.Folder); err != nil {
 				return err
 			}
-			a.known.Store(&knows{members: a.settings.Members})
+			a.known.Store(a.settings.knows())
 		}
 		a.quorum, err = vote.Sit(seat, voters...)
 		a.store = a.quorum
@@ -588,7 +589,8 @@ func (a *Agent) learns(d cluster.Document) {
 	if last.Term != d.Term && last.Term != 0 {
 		a.Log.Info(fmt.Sprintf("%s leads (term %d).", d.Leader, d.Term))
 	}
-	a.settings.Members, a.settings.Serial, a.settings.Term, a.settings.Begins = d.Members, d.Serial, d.Term, false
+	a.settings.Members, a.settings.Behind, a.settings.Leader = d.Members, d.Behind, d.Leader
+	a.settings.Serial, a.settings.Term, a.settings.Begins = d.Serial, d.Term, false
 	a.keepsSettings()
 	a.port.Drop(func(key string) bool {
 		m, still := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })

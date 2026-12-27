@@ -28,7 +28,7 @@ const (
 // gives has this server, which leads, give the lead to another that is ready.
 func (a *Agent) gives(ctx context.Context, to string) error {
 	if m, is := a.named(to); is && a.leading.Load() && a.known.Load().ready == to {
-		a.look(ctx, m) // as it is now
+		_ = a.look(ctx, m) // as it is now
 		why := a.cannotLead(to)
 		if why == "" {
 			why = a.lacksFiles(to)
@@ -127,6 +127,8 @@ func (a *Agent) asksTheLead(ctx context.Context) error {
 		return errors.New("This server does not know who leads.")
 	case led && a.leading.Load():
 		return errors.New("This server is the leader already.")
+	case led && a.apart.Load():
+		return errors.New("This server led last, and votes alone since it was told to lead by force: it leads by such an order only. If that could not be done in time, give it again.")
 	case led && a.quorum != nil:
 		return errors.New("This server led last: it leads again by itself, once enough of the servers that vote answer it, and its database does. If the others are off and stay off, it can lead by force.")
 	case led:
@@ -140,7 +142,8 @@ func (a *Agent) asksTheLead(ctx context.Context) error {
 }
 
 // forces has this server lead whatever the others say: the one that led is off, and the operator says that it stays off. A leader
-// that lost the majority for good goes on by the same order.
+// that lost the majority for good goes on by the same order, whether it had to stop, or goes on until its agent starts again since
+// nobody may take over. So does one that was given it before, and could not lead in time.
 func (a *Agent) forces(ctx context.Context) error {
 	if a.db == nil {
 		return errors.New("This server only votes: it cannot lead.")
@@ -150,7 +153,7 @@ func (a *Agent) forces(ctx context.Context) error {
 	switch why := a.over.Load(); {
 	case why != nil:
 		return fmt.Errorf("%s If that one is lost for good, this server can only begin again with the data that it has: have it leave the cluster, then set one up on it.", *why)
-	case a.leading.Load():
+	case a.leading.Load() && a.quorum == nil:
 		return errors.New("This server is the leader already.")
 	case copies.Silent:
 		return errors.New("This server's database does not answer: it cannot lead without it.")
@@ -160,17 +163,21 @@ func (a *Agent) forces(ctx context.Context) error {
 	if leader, is := a.named(known.leader); is && !led && a.answers(ctx, leader) {
 		return fmt.Errorf("%s leads, and answers: have it give the lead, or switch it off first.", leader.Name)
 	}
-	if said := a.later.Load(); said != nil {
-		if one, is := a.named(said.from); is && a.answers(ctx, one) {
-			return fmt.Errorf("%s knows of a later lead than the vote gives here (%s, term %d), and answers: have that one give the lead, or switch it off first.", said.from, said.leader, said.term)
-		}
+	if said := a.later.Load(); said != nil && a.answers(ctx, said.from) {
+		return fmt.Errorf("%s knows of a later lead than the vote gives here (%s, term %d), and answers: have that one give the lead, or switch it off first.",
+			said.from.Name, said.leader, said.term)
 	}
 	switch {
 	case a.quorum != nil && !a.votesAnswer(ctx):
+		if name := a.anotherAnswers(); name != "" && a.leading.Load() {
+			return fmt.Errorf("%s answers this server, which goes on leading meanwhile: the vote may come back by itself. If it does not, switch %s off, and give this order again.", name, name)
+		}
 		return a.votesAlone(ctx)
+	case a.leading.Load():
+		return errors.New("This server is the leader already.")
 	case led && a.quorum == nil:
 		return errors.New("This server led last: it leads again as soon as the bucket answers.")
-	case led:
+	case led && !a.apart.Load():
 		return errors.New("This server led last, and the servers that vote answer: it leads again by itself.")
 	}
 	var wrong error
@@ -187,9 +194,12 @@ func (a *Agent) forces(ctx context.Context) error {
 }
 
 // answers says whether another server does now, whatever was seen of it before.
-func (a *Agent) answers(ctx context.Context, m cluster.Member) bool {
-	a.look(ctx, m)
-	return a.reachedNow(m.Name)
+func (a *Agent) answers(ctx context.Context, m cluster.Member) bool { return a.look(ctx, m) == nil }
+
+// anotherAnswers is one of the other servers that does, by the last looks at them, "" for none.
+func (a *Agent) anotherAnswers() string {
+	m, _ := a.known.Load().by(func(m cluster.Member) bool { return m.Name != a.settings.Name && !m.Lost && a.reachedNow(m.Name) })
+	return m.Name
 }
 
 // votesAnswer says whether the servers that vote can decide. They are asked again and again for a while: they may be between two
@@ -270,7 +280,7 @@ func (a *Agent) hears(ctx context.Context, m cluster.Member, said hello) {
 	if a.settings.VoteOnly || m.VoteOnly || said.Term <= a.known.Load().Term || a.over.Load() != nil {
 		return
 	}
-	later := &heard{from: m.Name, leader: cmp.Or(said.Leader, m.Name), term: said.Term}
+	later := &heard{from: m, leader: cmp.Or(said.Leader, m.Name), term: said.Term}
 	a.later.Store(later)
 	if a.inLoop(ctx, func() { a.rules.Overtaken(said.Term) }) != nil {
 		return
