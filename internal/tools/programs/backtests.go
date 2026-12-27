@@ -27,7 +27,7 @@ var decides = []string{
 // serves are the others that the same programs are made of: how a run is started, read, logged and written down.
 var serves = []string{
 	"internal/config", "internal/disk", "internal/fault", "internal/jsonfile", "internal/lease", "internal/logging", "internal/pause",
-	"internal/postgres", "internal/process", "internal/program", "internal/pyjson", "internal/pytext", "internal/vault",
+	"internal/plain", "internal/postgres", "internal/process", "internal/program", "internal/pyjson", "internal/pytext", "internal/vault",
 }
 
 // runnerFile is PineTS and WATA's runner around it, built by admin_ui: it decides too.
