@@ -20,12 +20,15 @@ type Timing struct {
 	LookLead time.Duration // and the leader, which learns it from its writes
 	Yield    time.Duration // how long a server tries to give the lead before it goes on
 	Silent   time.Duration // how long the leader's database may answer nothing before the lead is let go
+	Saxo     time.Duration // how long the leader may not reach Saxo before it gives the lead to a ready server that does
+	Order    time.Duration // how long an order to lead stands that this server could not carry out
 }
 
 // Usual are the times WATA runs with.
 var Usual = Timing{
 	Renew: 4 * time.Second, Lead: 15 * time.Second, Wait: 18 * time.Second, Again: 5 * time.Second, Ask: 2 * time.Second,
 	Strike: 4 * time.Second, Look: 2 * time.Second, LookLead: 6 * time.Second, Yield: 60 * time.Second, Silent: 20 * time.Second,
+	Saxo: 20 * time.Second, Order: 2 * time.Minute,
 }
 
 // takesADay is how many times a day the lead may be taken by itself: past it something else is wrong, and a person looks.
@@ -109,7 +112,12 @@ type Rules struct {
 	waitsKnown bool
 
 	nextLook, nextAsk time.Duration
-	cutting, forced   bool
+	cutting           bool
+
+	forced   bool // the operator told it to lead
+	forcedAt time.Duration
+	apart    bool  // the vote goes on with this server alone: the others may vote without it
+	later    int64 // the latest term that another server knows of
 
 	yieldTo    string
 	yieldSince time.Duration
@@ -131,7 +139,10 @@ func (r *Rules) Leading(now time.Duration) bool { return r.leads && now < r.unti
 
 // Saw takes in a document that stands, or stood, where the servers vote: read there, or answered to a write.
 func (r *Rules) Saw(now time.Duration, d Document) {
-	if r.seen == nil || d.Serial > r.seen.Serial {
+	if r.seen == nil || d.Edition().After(r.seen.Edition()) {
+		if d.Writer != r.name && r.op == nil && now-r.forcedAt > r.t.Renew+r.t.Look {
+			r.forced = false // written since the order: the leader is not off, as the operator had said
+		}
 		stands := d.copied()
 		r.seen, r.seenAt = &stands, now
 	}
@@ -140,7 +151,7 @@ func (r *Rules) Saw(now time.Duration, d Document) {
 		case d.Write == op.Document.Write: // its own, accepted
 			r.op, r.forced, r.cutting = nil, false, false
 			r.edits = r.edits[op.edits:]
-			if d.Leader == r.name && r.seen.Leader == r.name {
+			if d.Leader == r.name && r.seen.Leader == r.name && d.Term >= r.later {
 				if op.take {
 					r.waits, r.waitsKnown, r.isBehind = "", true, false
 				}
@@ -157,7 +168,7 @@ func (r *Rules) Saw(now time.Duration, d Document) {
 
 // Asked answers a leader that wants a promise that this server takes nothing for a while.
 func (r *Rules) Asked(now time.Duration, from string, term int64) bool {
-	if r.op != nil || r.forced || r.seen == nil || r.seen.Leader != from || r.seen.Term != term || from == r.name {
+	if r.op != nil || r.forced || r.seen == nil || r.seen.Leader != from || r.seen.Term != term || from == r.name || term < r.later {
 		return false
 	}
 	r.bound = max(r.bound, now+r.t.Wait)
@@ -193,18 +204,35 @@ func (r *Rules) Yield(now time.Duration, to string) error {
 	return nil
 }
 
-// Force has this server take the lead whatever it knows of the others. The one before must be off: the operator says so.
-func (r *Rules) Force() error {
+// Force has this server take the lead whatever it knows of the others. The one before must be off: the operator says so. The
+// order ends once it was not carried out for long, or once the leader is seen to go on.
+func (r *Rules) Force(now time.Duration) error {
 	switch {
 	case r.seen == nil:
 		return errors.New("The cluster's document was not read yet: nothing can be put in its place.")
-	case r.seen.Leader == r.name:
+	case r.seen.Leader == r.name && !r.apart:
 		return errors.New("This server is the leader already.")
 	case !r.seen.holdsData(r.name):
 		return errors.New("This server only votes: it cannot lead.")
 	}
-	r.forced = true
+	r.forced, r.forcedAt = true, now
 	return nil
+}
+
+// Ordered says whether an order to lead still stands.
+func (r *Rules) Ordered() bool { return r.forced }
+
+// Apart says that the vote goes on with this server alone, and that the others do not count as lost yet: they may vote without
+// it, and one of them may lead by that. It then leads by order only, under a term that they cannot reach by themselves.
+func (r *Rules) Apart(is bool) { r.apart = is }
+
+// Overtaken takes in that another server knows of a later term than the vote gives here. A lead of before is over, whatever is
+// voted here; a document of that term, or of a later one, gives it again.
+func (r *Rules) Overtaken(term int64) {
+	r.later = max(r.later, term)
+	if r.seen != nil && r.seen.Term < r.later {
+		r.leads, r.yieldTo = false, ""
+	}
 }
 
 // Edit changes the document, but for what the lead rests on, with the leader's next write.
@@ -212,11 +240,7 @@ func (r *Rules) Edit(now time.Duration, change func(*Document) error) error {
 	if !r.Leading(now) {
 		return errors.New("The leader alone changes the cluster.")
 	}
-	trial, err := r.edited(r.seen.copied(), change)
-	if err != nil {
-		return err
-	}
-	if err := trial.Check(); err != nil {
+	if _, err := r.edited(r.withEdits(r.seen.copied()), change); err != nil {
 		return err
 	}
 	r.edits = append(r.edits, change)
@@ -226,22 +250,37 @@ func (r *Rules) Edit(now time.Duration, change func(*Document) error) error {
 // Changing says whether a change that Edit took is not known to be written yet.
 func (r *Rules) Changing() bool { return len(r.edits) > 0 }
 
+// edited is a document with a change made, or the same one, and why, when it cannot be.
 func (r *Rules) edited(d Document, change func(*Document) error) (Document, error) {
-	changed := d.copied()
+	changed, next := d.copied(), d
 	if err := change(&changed); err != nil {
 		return d, err
 	}
-	d.Hold, d.Members = changed.Hold, changed.Members
-	if !d.holdsData(d.Ready) {
-		d.Ready = "" // it was removed
+	next.Hold, next.Members, next.Behind = changed.Hold, changed.Members, changed.Behind
+	if !next.holdsData(next.Ready) {
+		next.Ready = "" // it was removed
 	}
-	return d, nil
+	if err := next.Check(); err != nil {
+		return d, err
+	}
+	return next, nil
+}
+
+// withEdits is a document with every change that is not written yet. One that no longer holds changes nothing: a document that
+// cannot be one would never be written, nor the lead renewed.
+func (r *Rules) withEdits(d Document) Document {
+	for _, one := range r.edits {
+		d, _ = r.edited(d, one)
+	}
+	return d
 }
 
 // Refusal says why this server does not take the lead by itself, "" when it does.
 func (r *Rules) Refusal(s Sight) string {
 	why := r.Unfit(s)
 	switch {
+	case r.forced:
+		return "This server is told to lead, and waits for its database to take nothing more from the one before."
 	case why != "":
 	case s.Now-r.seenAt < r.t.Wait:
 		return "The leader was heard of a moment ago."
@@ -256,6 +295,10 @@ func (r *Rules) Unfit(s Sight) string {
 	switch d := r.seen; {
 	case d == nil:
 		return "The cluster's document was not read yet."
+	case d.Term < r.later:
+		return "Another server knows of a later lead than the vote gives here."
+	case r.apart:
+		return "This server votes alone since it was told to lead: it leads by order only."
 	case d.Leader == r.name:
 		return "This server is the leader."
 	case d.Ready != r.name:
@@ -286,6 +329,9 @@ func (r *Rules) Next(s Sight) (o Orders) {
 	now := s.Now
 	if r.leads && now >= r.until {
 		r.leads = false // from here on it takes an accepted write to lead again
+	}
+	if r.forced && r.op == nil && now-r.forcedAt >= r.t.Order {
+		r.forced = false // carried out much later, it would take the lead from a server that came back
 	}
 	if now >= r.nextLook {
 		o.Read, r.nextLook = true, now+r.t.Look
@@ -324,7 +370,8 @@ func (r *Rules) lead(s Sight, o *Orders) {
 	} else if !r.isBehind {
 		r.isBehind, r.behind = true, now
 	}
-	if r.yieldTo != "" && r.op == nil && (r.seen.Ready != r.yieldTo || now-r.yieldSince > r.t.Yield) {
+	keeps := r.op == nil || r.op.Document.Leader == r.name // no write under way gives the lead
+	if r.yieldTo != "" && keeps && (r.seen.Ready != r.yieldTo || now-r.yieldSince > r.t.Yield) {
 		r.yieldTo = "" // it could not be given: this server goes on
 	}
 	yields := r.yieldTo != ""
@@ -343,6 +390,9 @@ func (r *Rules) lead(s Sight, o *Orders) {
 	if r.op == nil && !letsGo {
 		next := r.next()
 		switch {
+		case r.forced && !s.Silent: // the last that led, whose others are gone: it leads again, alone
+			next.Term, next.Ready = r.byOrder(s.Wall), ""
+			r.write(now, change(next, s.Wall, "", Forced), true, 0, o)
 		case yields && s.Released:
 			next.Ready, next.Leader, next.Term = "", r.yieldTo, next.Term+1
 			r.write(now, change(next, s.Wall, r.name, Given), false, 0, o)
@@ -353,16 +403,15 @@ func (r *Rules) lead(s Sight, o *Orders) {
 			next.Ready = ""
 			r.write(now, next, false, 0, o)
 		case len(r.edits) > 0 || now-r.tried >= r.t.Renew:
-			for _, one := range r.edits {
-				next, _ = r.edited(next, one) // one that no longer holds changes nothing
-			}
-			r.write(now, next, false, len(r.edits), o)
+			r.write(now, r.withEdits(next), false, len(r.edits), o)
 		}
 	}
 
 	if r.leads {
-		if may := r.mayTake(); may == "" {
-			r.until = now + r.t.Lead // nobody can take over by itself
+		if may := r.mayTake(); may == "" || r.holds() {
+			// Nobody can take over by itself. While that is switched off, a ready server is waited for all the same: the operator
+			// may have it lead, and counts on its copy.
+			r.until = now + r.t.Lead
 		} else if now-r.accepted >= r.t.Renew && now >= r.nextAsk && !letsGo {
 			r.nextAsk = now + r.t.Ask
 			o.Ask = &Ask{To: may, Term: r.seen.Term, At: now}
@@ -373,16 +422,29 @@ func (r *Rules) lead(s Sight, o *Orders) {
 	o.Release = yields
 }
 
+// holds says that automatic takeover is switched off, and that no write under way switches it on.
+func (r *Rules) holds() bool { return r.seen.Hold && (r.op == nil || r.op.Document.Hold) }
+
+// byOrder is the term of a lead taken by order. Where the vote went on with this server alone, it is one that the others cannot
+// reach by themselves: the time of day, in seconds. Of two servers that were each told to lead so, the last one told goes on.
+func (r *Rules) byOrder(wall time.Time) int64 {
+	term := r.seen.Term + 1
+	if r.apart {
+		term = max(term, wall.Unix())
+	}
+	return term
+}
+
 func (r *Rules) stand(s Sight, o *Orders) {
 	if r.op == nil {
 		r.cutting = r.forced || r.Refusal(s) == ""
 		if r.cutting && (s.Cut || s.Primary) {
 			next, how := r.next(), Took
-			if r.forced {
-				how = Forced
-			}
 			from := next.Leader
 			next.Term, next.Leader, next.Ready = next.Term+1, r.name, ""
+			if r.forced {
+				next.Term, how = r.byOrder(s.Wall), Forced
+			}
 			r.write(s.Now, change(next, s.Wall, from, how), true, 0, o)
 		}
 	}

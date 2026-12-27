@@ -22,6 +22,7 @@ type world struct {
 	unproven   bool // broken: a purchase leaves though its row is not confirmed
 	crashes    bool // nothing happens but the leader's end, to see how long the others take
 	moves      bool // the operator moves the lead now and then
+	holds      bool // and switches automatic takeover off, or on again
 }
 
 type machine struct {
@@ -58,6 +59,7 @@ const vote = "the vote"
 type told struct {
 	faults            map[string]int
 	takes, gives      int
+	held              int // seconds with automatic takeover switched off
 	seconds, twoLeads int
 	led               int
 	after             int // seconds from the leader's end to the next lead
@@ -225,6 +227,9 @@ func live(seed uint64, w world, seconds int) told {
 			if w.moves && d(m) != "" && rnd.Float64() < 0.01 {
 				_ = m.rules.Yield(m.clock, d(m))
 			}
+			if w.holds && rnd.Float64() < 0.02 {
+				_ = m.rules.Edit(m.clock, func(d *Document) error { d.Hold = !d.Hold; return nil })
+			}
 			o := m.rules.Next(s)
 			m.orders = o
 			if o.Read {
@@ -281,6 +286,9 @@ func live(seed uint64, w world, seconds int) told {
 			}
 		}
 		is.seconds++
+		if stands.Hold {
+			is.held++
+		}
 		leading := 0
 		for _, m := range all {
 			if leads(m) {
@@ -315,7 +323,7 @@ func many(w world, stories, seconds int) (all told, after []int) {
 		for what, times := range one.faults {
 			all.faults[what] += times
 		}
-		all.takes, all.gives, all.seconds = all.takes+one.takes, all.gives+one.gives, all.seconds+one.seconds
+		all.takes, all.gives, all.seconds, all.held = all.takes+one.takes, all.gives+one.gives, all.seconds+one.seconds, all.held+one.held
 		all.twoLeads, all.led = all.twoLeads+one.twoLeads, all.led+one.led
 		after = append(after, one.after)
 	}
@@ -338,6 +346,20 @@ func TestNoTwoServersLeadAndNoConfirmedRowIsLost(t *testing.T) {
 			t.Errorf("%d servers: two leads for %d s, %v", servers, got.twoLeads, got.faults)
 		}
 		if got.takes < stories(t)/2 || got.gives < stories(t)/20 || got.led < got.seconds/2 {
+			t.Errorf("%d servers: too little happened for this to say anything: %+v", servers, got)
+		}
+	}
+}
+
+// While automatic takeover is switched off, the leader goes on without the vote: not one second longer than that is known.
+func TestNoTwoServersLeadWhileAutomaticTakeoverIsSwitchedOffAndOn(t *testing.T) {
+	for _, servers := range []int{2, 3} {
+		got, _ := many(world{servers: servers, timing: Usual, moves: true, holds: true}, stories(t), 500)
+		t.Logf("%d servers: %d h, held for %d %%, %d takeovers, %d moves, led %d %%", servers, got.seconds/3600, 100*got.held/got.seconds, got.takes, got.gives, 100*got.led/got.seconds)
+		if got.twoLeads > 0 || len(got.faults) > 0 {
+			t.Errorf("%d servers: two leads for %d s, %v", servers, got.twoLeads, got.faults)
+		}
+		if got.held < got.seconds/5 || got.held > 4*got.seconds/5 || got.takes < stories(t)/10 {
 			t.Errorf("%d servers: too little happened for this to say anything: %+v", servers, got)
 		}
 	}

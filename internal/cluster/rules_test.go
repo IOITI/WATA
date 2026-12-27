@@ -267,10 +267,10 @@ func TestNobodyTakesOverWhen(t *testing.T) {
 
 func TestTheOperatorMakesAServerLead(t *testing.T) {
 	r := server("b", "")
-	if server("a", "").Force() == nil || server("v", "").Force() == nil || New("b", 0, Usual, nil).Force() == nil {
+	if server("a", "").Force(0) == nil || server("v", "").Force(0) == nil || New("b", 0, Usual, nil).Force(0) == nil {
 		t.Error("forced where it cannot be")
 	}
-	if err := r.Force(); err != nil {
+	if err := r.Force(0); err != nil {
 		t.Fatal(err)
 	}
 	if o := r.Next(Sight{Now: s}); !o.Cut || o.Write != nil {
@@ -280,9 +280,211 @@ func TestTheOperatorMakesAServerLead(t *testing.T) {
 	if o.Write == nil || o.Write.Document.History[0].How != Forced {
 		t.Fatalf("%+v", o)
 	}
+	if o.Write.Document.Term != 3 {
+		t.Errorf("term %d, where one vote gives the terms", o.Write.Document.Term)
+	}
 	r.Saw(2*s, o.Write.Document)
 	if !r.Leading(2 * s) {
 		t.Error("it does not lead")
+	}
+}
+
+// The operator said that the leader is off. It is not, or it came back: the order is not carried out behind its back.
+func TestAnOrderToLeadDoesNotStand(t *testing.T) {
+	ordered := func() *Rules {
+		r := server("b", "b")
+		if err := r.Force(0); err != nil {
+			t.Fatal(err)
+		}
+		if o := r.Next(Sight{Now: 2 * s, Online: true, Silent: true}); !o.Cut || o.Write != nil || !r.Ordered() {
+			t.Fatalf("its database does not answer yet: %+v", o)
+		}
+		return r
+	}
+	goesOn := func(r *Rules, now time.Duration) {
+		t.Helper()
+		if o := r.Next(Sight{Now: now, Online: true, Cut: true}); r.Ordered() || o.Cut || o.Write != nil || o.Follow != "a" {
+			t.Errorf("the order stands: %+v", o)
+		}
+	}
+	r, renewed := ordered(), standing("b")
+	renewed.Serial, renewed.Write = 6, "written before the order"
+	if r.Saw(5*s, renewed); !r.Ordered() {
+		t.Error("a write of before the order ends it")
+	}
+	renewed.Serial, renewed.Write = 7, "written since"
+	r.Saw(7*s, renewed)
+	goesOn(r, 7*s)
+
+	r = ordered()
+	r.seen.Hold = true // or it would take over by itself, nobody being heard of
+	if r.Next(Sight{Now: 119 * s, Silent: true}); !r.Ordered() {
+		t.Error("not carried out for less than two minutes")
+	}
+	goesOn(r, 120*s)
+}
+
+// Where the vote goes on with one server alone, those that it left behind may vote without it.
+func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testing.T) {
+	r := server("b", "b")
+	r.Apart(true)
+	if said := r.Refusal(Sight{Now: 30 * s, Online: true}); !strings.Contains(said, "votes alone") {
+		t.Errorf("it would take the lead by itself, beside those it left behind: %q", said)
+	}
+	if err := r.Force(30 * s); err != nil {
+		t.Fatal(err)
+	}
+	o := r.Next(Sight{Now: 30 * s, Wall: noon, Cut: true})
+	if o.Write == nil || o.Write.Document.Term != noon.Unix() || o.Write.Document.History[0].Term != noon.Unix() {
+		t.Fatalf("%+v", o.Write)
+	}
+	if r.Saw(30*s, o.Write.Document); !r.Leading(30 * s) {
+		t.Error("it does not lead")
+	}
+
+	// The last one that led may be the one that is left: without the others, its own vote did not let it lead.
+	last := server("a", "b")
+	last.Apart(true)
+	if err := last.Force(30 * s); err != nil {
+		t.Fatal(err)
+	}
+	if o = last.Next(Sight{Now: 30 * s, Wall: noon, Primary: true, Silent: true}); o.Write != nil && o.Write.Document.Term != 2 {
+		t.Errorf("it leads without its database: %+v", o.Write)
+	}
+	last = server("a", "b")
+	last.Apart(true)
+	_ = last.Force(30 * s)
+	at := Sight{Now: 30 * s, Wall: noon.Add(time.Hour), Primary: true}
+	if o = last.Next(at); o.Leads || o.Write == nil {
+		t.Fatalf("%+v", o)
+	}
+	d := o.Write.Document
+	if d.Leader != "a" || d.Ready != "" || d.Term != noon.Unix()+3600 || d.History[0].How != Forced {
+		t.Errorf("%+v", d)
+	}
+	last.Saw(30*s, d)
+	if o = last.Next(at); !o.Leads || o.WaitFor != "" {
+		t.Errorf("%+v", o)
+	}
+}
+
+func TestALeadIsOverOnceALaterOneIsHeardOf(t *testing.T) {
+	r := leading(t, "")
+	r.Overtaken(2)
+	if o := r.Next(Sight{Now: 2 * s, Primary: true}); !o.Leads {
+		t.Error("its own term ends its lead")
+	}
+	r.Overtaken(9)
+	o := r.Next(Sight{Now: 5 * s, Primary: true})
+	if o.Leads || o.Write == nil {
+		t.Fatalf("%+v", o)
+	}
+	r.Saw(5*s, o.Write.Document) // its own vote still takes what it writes
+	if o = r.Next(Sight{Now: 5 * s, Primary: true}); o.Leads || r.Leading(5*s) {
+		t.Errorf("led again under the term of before: %+v", o)
+	}
+	if said := r.Refusal(Sight{Now: 5 * s}); !strings.Contains(said, "later lead") {
+		t.Errorf("%q", said)
+	}
+	later := r.Seen().copied()
+	later.Serial, later.Term, later.Writer, later.Write = later.Serial+3, 10, "b", "given back"
+	r.Saw(10*s, later)
+	if o = r.Next(Sight{Now: 10 * s, Primary: true}); o.Write == nil {
+		t.Fatalf("%+v", o)
+	}
+	r.Saw(10*s, o.Write.Document)
+	if !r.Leading(10 * s) {
+		t.Error("it does not lead under a later term")
+	}
+
+	// Nor does a server that waits take over, or bind itself, by a vote that was left behind.
+	b := server("b", "b")
+	b.Overtaken(9)
+	if o := b.Next(Sight{Now: 30 * s, Online: true}); o.Cut || b.Asked(30*s, "a", 2) {
+		t.Errorf("%+v", o)
+	}
+}
+
+func TestADocumentOfALaterTermIsTheNewerOne(t *testing.T) {
+	r := server("b", "b")
+	forced := standing("")
+	forced.Serial, forced.Term, forced.Leader, forced.Write = 6, noon.Unix(), "b", "by order"
+	r.Saw(s, forced)
+	before := standing("b") // those that were left behind went on writing
+	before.Serial, before.Write = 400, "a's"
+	if r.Saw(2*s, before); r.Seen().Leader != "b" || r.Seen().Serial != 6 {
+		t.Errorf("%+v", r.Seen())
+	}
+}
+
+// With automatic takeover switched off, nobody takes the lead when the leader is not heard of: it goes on without the vote.
+func TestALeaderGoesOnWithoutTheVoteWhileNobodyMayTakeOver(t *testing.T) {
+	r := leading(t, "b")
+	if err := r.Edit(2*s, func(d *Document) error { d.Hold = true; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	o := r.Next(Sight{Now: 2 * s, Primary: true, Follower: "b", Waits: "b"})
+	if o.Until != 16*s {
+		t.Fatalf("not written yet, and counted on: until %s", o.Until)
+	}
+	r.Saw(2*s, o.Write.Document)
+	for now := 3 * s; now <= 90*s; now += s { // the vote answers nothing, nor does the other server
+		if o = r.Next(Sight{Now: now, Primary: true, Waits: "b"}); !o.Leads || o.WaitFor != "b" {
+			t.Fatalf("at %s: %+v", now, o)
+		}
+	}
+	r.Saw(90*s, r.op.Document)
+	if err := r.Edit(90*s, func(d *Document) error { d.Hold = false; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if o = r.Next(Sight{Now: 91 * s, Primary: true, Follower: "b", Waits: "b"}); o.Write == nil || o.Write.Document.Hold {
+		t.Fatalf("%+v", o)
+	}
+	if o = r.Next(Sight{Now: 104 * s, Primary: true, Follower: "b", Waits: "b"}); !o.Leads {
+		t.Errorf("%+v", o)
+	}
+	if o = r.Next(Sight{Now: 105 * s, Primary: true, Follower: "b", Waits: "b"}); o.Leads {
+		t.Error("switched on again, perhaps: the other one may take over, and this one still goes on by itself")
+	}
+}
+
+func TestAChangeThatNoLongerHoldsNeverStopsTheLead(t *testing.T) {
+	r := leading(t, "b")
+	comes := func(d *Document) error {
+		d.Members = append(d.Members, Member{Name: "c", Address: "c:7443", Key: strings.Repeat("9", 64)})
+		return nil
+	}
+	if err := r.Edit(2*s, comes); err != nil {
+		t.Fatal(err)
+	}
+	if r.Edit(2*s, comes) == nil {
+		t.Error("one server is let in twice")
+	}
+	// Taken while each held, though not together: what the leader writes can still be a document.
+	r.edits = append(r.edits, comes, func(d *Document) error { d.Hold = true; return nil })
+	o := r.Next(Sight{Now: 2 * s, Primary: true, Follower: "b", Waits: "b"})
+	if o.Write == nil || o.Write.Document.Check() != nil || len(o.Write.Document.Members) != 4 || !o.Write.Document.Hold {
+		t.Fatalf("%+v", o.Write)
+	}
+	if r.Saw(2*s, o.Write.Document); r.Changing() {
+		t.Error("a change that cannot be made is tried for ever")
+	}
+}
+
+func TestALeadThatTheVoteDoesNotLetGiveIsKept(t *testing.T) {
+	r := leading(t, "b")
+	r.Next(Sight{Now: 5 * s, Primary: true, Follower: "b", Waits: "b"}) // its renewal has no answer
+	if err := r.Yield(5*s, "b"); err != nil {
+		t.Fatal(err)
+	}
+	for now := 6 * s; now <= 66*s; now += s {
+		o := r.Next(Sight{Now: now, Primary: true, Follower: "b", Waits: "b", Released: true})
+		if o.Ask != nil {
+			r.Promised(now, "b", 2, now)
+		}
+		if o.Leads != (now > 65*s) {
+			t.Fatalf("at %s: %+v", now, o)
+		}
 	}
 }
 

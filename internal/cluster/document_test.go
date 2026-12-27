@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -53,5 +54,46 @@ func TestADocumentThatCannotBeOneIsNeitherSignedNorRead(t *testing.T) {
 		if _, err := d.Sign(nil); err == nil {
 			t.Errorf("%s: signed", what)
 		}
+	}
+}
+
+func TestAServerThatWasLeftBehindIsRememberedOnceItIsRemoved(t *testing.T) {
+	d := standing("b")
+	d.Members[2].Lost = true
+	if d.Leaves("v"); len(d.Members) != 2 || len(d.Behind) != 0 {
+		t.Errorf("a server that only votes never leads: %+v", d)
+	}
+	b := *d.Member("b")
+	if d.Leaves("b"); len(d.Behind) != 0 {
+		t.Errorf("one that follows the vote knows that it was removed: %+v", d.Behind)
+	}
+	b.Lost = true
+	d.Members = append(d.Members, b)
+	d.Leaves("b")
+	if d.Leaves("nobody"); len(d.Members) != 1 || len(d.Behind) != 1 || d.Behind[0].Key != b.Key {
+		t.Fatalf("%+v", d)
+	}
+	other := Member{Name: "b", Address: "elsewhere:7443", Key: strings.Repeat("7", 64)}
+	if d.Takes(other); len(d.Behind) != 1 || len(d.Members) != 2 {
+		t.Errorf("another server took its name, and it may still come back: %+v", d)
+	}
+	again := b
+	again.Lost, again.Key = false, strings.Repeat("8", 64)
+	d.Leaves("b")
+	if d.Takes(again); len(d.Behind) != 0 {
+		t.Errorf("it joined again, with another key: %+v", d.Behind)
+	}
+	again.Address = "moved:7443"
+	if d.Takes(again); len(d.Members) != 2 || d.Members[1] != again {
+		t.Errorf("let in twice: %+v", d.Members)
+	}
+	for i := range 2 * behindKept {
+		b.Name, b.Address = fmt.Sprintf("s%d", i), fmt.Sprintf("s%d:1", i)
+		b.Key = fmt.Sprintf("%064d", i)
+		d.Members = append(d.Members, b)
+		d.Leaves(b.Name)
+	}
+	if len(d.Behind) != behindKept || d.Behind[behindKept-1].Name != b.Name {
+		t.Errorf("%+v", d.Behind)
 	}
 }

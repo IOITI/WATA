@@ -26,6 +26,7 @@ type Document struct {
 	Ready   string   `json:"ready,omitempty"` // the one whose copy holds every confirmed write, which may take over by itself
 	Hold    bool     `json:"hold,omitempty"`  // nobody takes over by itself
 	Members []Member `json:"members"`
+	Behind  []Member `json:"behind,omitempty"`  // left behind, then removed: they may believe that they lead, and are told that they do not
 	History []Change `json:"history,omitempty"` // the last changes of the lead, oldest first
 	Writer  string   `json:"writer"`
 	Write   string   `json:"write"` // the write's own id: how a server whose answer was lost knows its own
@@ -59,8 +60,23 @@ const (
 	Forced  How = "forced"  // the operator made it lead
 )
 
-// changesKept is how many changes a document remembers.
-const changesKept = 20
+// changesKept is how many changes a document remembers, and behindKept how many servers that were left behind.
+const (
+	changesKept = 20
+	behindKept  = 8
+)
+
+// Edition is which document one is, among all that there have been.
+type Edition struct{ Term, Serial int64 }
+
+// After says whether it follows another. Its term counts first: where one server was made to vote alone, those it left behind may
+// have gone on counting their own serials.
+func (e Edition) After(other Edition) bool {
+	return e.Term > other.Term || e.Term == other.Term && e.Serial > other.Serial
+}
+
+// Edition is the document's own.
+func (d Document) Edition() Edition { return Edition{d.Term, d.Serial} }
 
 var (
 	nameForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$`)
@@ -83,8 +99,29 @@ func (d Document) holdsData(name string) bool {
 
 // copied is the document apart from the one it comes from.
 func (d Document) copied() Document {
-	d.Members, d.History = slices.Clone(d.Members), slices.Clone(d.History)
+	d.Members, d.Behind, d.History = slices.Clone(d.Members), slices.Clone(d.Behind), slices.Clone(d.History)
 	return d
+}
+
+// Takes puts a server in the cluster: in its own place, when it is one that was let in already.
+func (d *Document) Takes(m Member) {
+	same := func(one Member) bool { return one.Key == m.Key }
+	d.Behind = slices.DeleteFunc(slices.Clone(d.Behind), func(one Member) bool { return same(one) || one.Address == m.Address })
+	if i := slices.IndexFunc(d.Members, same); i >= 0 {
+		d.Members[i] = m
+		return
+	}
+	d.Members = append(d.Members, m)
+}
+
+// Leaves takes a server out of the cluster. One that was left behind is remembered: switched on again, it would still believe
+// that it leads, by the vote that it knows.
+func (d *Document) Leaves(name string) {
+	if m := d.Member(name); m != nil && m.Lost && !m.VoteOnly {
+		d.Behind = append(slices.Clone(d.Behind), *m)
+		d.Behind = d.Behind[max(0, len(d.Behind)-behindKept):]
+	}
+	d.Members = slices.DeleteFunc(d.Members, func(m Member) bool { return m.Name == name })
 }
 
 // Check refuses a document that cannot be one.
