@@ -60,6 +60,16 @@ func TestTheSettingsAreWrittenOnceAndThroughNoLink(t *testing.T) {
 	if text, _ := os.ReadFile(outside); string(text) != "a = 1\n" {
 		t.Errorf("written through a link: %s", text)
 	}
+	// Nor is a database, whose settings cannot be read, said to wait for nobody any more.
+	if err := errors.Join(os.Remove(filepath.Join(data, ownFile)), os.Mkdir(filepath.Join(data, ownFile), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if err := WaitForNobody(data); err == nil {
+		t.Error("settings that cannot be read are taken for settings that wait for nobody")
+	}
+	if err := WaitForNobody(t.TempDir()); err != nil {
+		t.Errorf("a database that never was one of several: %v", err)
+	}
 	// One that waits for somebody to write in it would hold the keeper for good.
 	if err := errors.Join(os.Remove(filepath.Join(data, "postgresql.conf")), unix.Mkfifo(filepath.Join(data, "postgresql.conf"), 0o600)); err != nil {
 		t.Fatal(err)

@@ -145,6 +145,37 @@ func TestACopyThatIsOfNoUseIsMadeAgainLessAndLessOften(t *testing.T) {
 	}
 }
 
+// The leader changes while its database is on its way: what came of it is of no use, and as large as the disk may be small.
+func TestACopyThatIsCutShortLeavesNothing(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	at := filepath.Join(folder, "data")
+	k := New("srv1", Place{Data: at, Socket: folder, Link: folder, Inside: folder, User: "wata", Kept: folder}, &half{}, Others{Dial: lets}, slog.New(slog.DiscardHandler))
+	if err := k.copiesFrom(t.Context(), "srv2", "a test"); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(10 * time.Second); !exists(k.beside("new")); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("it did not begin")
+		}
+	}
+	k.abandons()
+	if left, err := os.ReadDir(folder); err != nil || len(left) > 0 {
+		t.Errorf("%v %v", left, err)
+	}
+}
+
+// half is a machine whose copy never ends.
+type half struct{ made }
+
+func (*half) Copy(ctx context.Context, into, _ string) error {
+	if err := errors.Join(os.Mkdir(into, 0o700), os.WriteFile(filepath.Join(into, "PG_VERSION"), []byte("16"), 0o600)); err != nil {
+		return err
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 // A copy that took an hour is not to be made again because Docker did not stop what it takes the place of.
 func TestAWholeCopyWaitsUntilItCanBePutInItsPlace(t *testing.T) {
 	t.Parallel()

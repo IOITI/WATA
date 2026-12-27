@@ -240,6 +240,27 @@ func TestWhatIsNoFileAtTheLeaderIsLeftToTheOthers(t *testing.T) {
 	}
 }
 
+// An agent that is ended as a file comes leaves a part of it, as large as the file may be. The next copy removes it.
+func TestWhatAnEndedAgentLeftIsRemoved(t *testing.T) {
+	leader, other, aside := t.TempDir(), t.TempDir(), t.TempDir()
+	write(t, leader, "etc/config.json", "{}")
+	write(t, leader, "etc/.wata-copy-ITSOWN", "the leader's own, of when it followed")
+	write(t, other, "etc/.wata-copy-ABC", "half")
+	write(t, other, "var/lib/admin/ta/.wata-copy-DEF", "half")
+	write(t, other, "etc/rabbitmq/.wata-copy-GHI", "in a folder that is not copied")
+	s, _ := Of("settings")
+	l, err := s.List(leader)
+	if err != nil || len(l.Files) != 1 {
+		t.Fatalf("%+v %v", l, err)
+	}
+	if done, err := s.Take(t.Context(), l, Copy{Into: other, Aside: aside, Still: goesOn, Fetch: from(leader)}); err != nil || done.Changed != 1 || done.Aside != 0 {
+		t.Errorf("%+v %v", done, err)
+	}
+	if left := slices.Sorted(maps.Keys(all(t, other))); !slices.Equal(left, []string{"etc/config.json", "etc/rabbitmq/.wata-copy-GHI"}) || len(all(t, aside)) > 0 {
+		t.Errorf("%q, aside %v", left, all(t, aside))
+	}
+}
+
 // One that leads without all of the files does not know what it lacks. Of what it does not list, only what it listed before was
 // removed there.
 func TestWhatTheLeaderMayLackIsLeftToTheOthers(t *testing.T) {

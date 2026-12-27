@@ -71,6 +71,8 @@ type Listing struct {
 	Found []string `json:"found"`
 	Files []File   `json:"files"`
 	Odd   []string `json:"odd,omitempty"` // what is no plain file, a link for one: it is not copied
+
+	left []string // the parts of files that were on their way as an agent was ended
 }
 
 // ErrGone is a file that the other server has no more: it was listed a moment ago.
@@ -163,6 +165,9 @@ func (s Set) lists(in *os.Root, name string, l *Listing) error {
 		return nil // gone meanwhile
 	case err != nil:
 		return err
+	case strings.HasPrefix(path.Base(name), partOf) && is.Mode().IsRegular():
+		l.left = append(l.left, name)
+		return nil
 	case !s.holds(name):
 		return nil
 	case is.Mode().IsRegular():
@@ -244,6 +249,11 @@ func (s Set) Take(ctx context.Context, theirs Listing, c Copy) (done Done, err e
 	own, err := s.List(c.Into)
 	if err != nil {
 		return done, err
+	}
+	for _, one := range own.left { // one copy of a set is made at a time: these are of none, and kept nowhere
+		if _, err := (Copy{Into: c.Into}).removes(one); err != nil {
+			return done, err
+		}
 	}
 	here := map[string]File{}
 	for _, one := range own.Files {

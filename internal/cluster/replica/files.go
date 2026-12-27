@@ -176,6 +176,10 @@ func (s settings) set(data string) (bool, error) {
 // waitsIn reads back which server the writes of a folder's database wait for.
 func waitsIn(data string) string {
 	text, _ := readIn(data, ownFile)
+	return waitedFor(text)
+}
+
+func waitedFor(text string) string {
 	_, rest, _ := strings.Cut(text, `synchronous_standby_names = 'FIRST 1 ("`)
 	name, _, is := strings.Cut(rest, `")'`)
 	if !is {
@@ -187,13 +191,15 @@ func waitsIn(data string) string {
 // WaitForNobody has the database of a server that goes on alone wait for no other one, once it starts again. The agent sees to that
 // as a server is removed, unless it was ended first: a purchase would then wait for a server that is gone, and never be made.
 func WaitForNobody(data string) error {
-	waits := waitsIn(data)
+	text, err := readIn(data, ownFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // it never was one of several
+	} else if err != nil {
+		return err
+	}
+	waits := waitedFor(text)
 	if waits == "" {
 		return nil
-	}
-	text, err := readIn(data, ownFile)
-	if err != nil {
-		return err
 	}
 	return put(data, ownFile, strings.Replace(text, settings{waits: waits}.names(), "", 1))
 }

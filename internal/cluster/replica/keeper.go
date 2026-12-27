@@ -593,6 +593,10 @@ func (k *Keeper) abandons() {
 	k.job.end()
 	<-k.job.done //nolint:errcheck // cut short: what it says is of no use
 	k.job, k.facts.Doing = nil, ""
+	if in, err := k.around(); err == nil { // nor is what it came to, which may be as large as the data
+		_ = in.RemoveAll(k.called("new"))
+		_ = in.Close()
+	}
 }
 
 func (k *Keeper) finishes(ctx context.Context) error {
