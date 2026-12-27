@@ -16,23 +16,26 @@ import (
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
 	"github.com/IOITI/wata/internal/pine/runner/runnertest"
-	"github.com/IOITI/wata/internal/postgres/postgrestest"
 	"github.com/IOITI/wata/internal/pyjson"
 )
 
 func TestMain(m *testing.M) { runnertest.Main(m) }
 
-// Whoever reads an answer takes it for the script's: a database that refuses, as a copy does that the leader writes to meanwhile,
-// is none.
-func TestADatabaseThatRefusesIsNoAnswer(t *testing.T) {
-	db := postgrestest.New(t).Open(t, nil)
-	_, refused := db.Holds(t.Context(), "no place of its log")
-	if answer, err := Failed(refused); refused == nil || answer != nil || !errors.Is(err, refused) {
-		t.Errorf("%v gives %v, %v", refused, answer, err)
+// Whoever reads an answer takes it for the script's: what is the server's fault is none.
+func TestTheServersFaultIsNoAnswer(t *testing.T) {
+	refused := errors.New("canceling statement due to conflict with recovery")
+	s := &Study{Fault: func(err error) bool { return errors.Is(err, refused) }}
+	if answer, err := s.Failed(refused); answer != nil || !errors.Is(err, refused) {
+		t.Errorf("%v, %v", answer, err)
 	}
-	answer, err := Failed(&runner.Down{Why: "it was too long"})
-	if err != nil || pyjson.Truthy(answer.Get("ok")) || answer.In("error").Text("message") != "The script did not finish: it was too long" {
-		t.Errorf("a script's own failure: %v, %v", answer, err)
+	for failure, said := range map[error]string{
+		error(&runner.Down{Why: "it was too long"}): "The script did not finish: it was too long",
+		errors.New("There is no such asset."):       "There is no such asset.",
+	} {
+		answer, err := s.Failed(failure)
+		if err != nil || pyjson.Truthy(answer.Get("ok")) || answer.In("error").Text("message") != said {
+			t.Errorf("a script's own failure: %v, %v", answer, err)
+		}
 	}
 }
 
@@ -79,7 +82,8 @@ func TestAnAnswerSaysWhenItMayBeTheServersDoing(t *testing.T) {
 				t.Skip("root reads every file")
 			}
 			command, _ := runnertest.Playing(t, "["+hello+", "+one.part+"]")
-			s := &Study{Scripts: pine.NewScripts(t.TempDir()), Command: command, Timeout: 20 * time.Second, Prices: prices, Engine: pine.DefaultEngineSettings(), Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+			s := &Study{Scripts: pine.NewScripts(t.TempDir()), Command: command, Timeout: 20 * time.Second, Prices: prices, Engine: pine.DefaultEngineSettings(), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+				Fault: func(err error) bool { return strings.Contains(err.Error(), "exit code -9") }}
 			answer, err := s.Do(t.Context(), Run, pyjson.Obj("source", "//@version=6\nindicator('x')", "asset", "dukascopy/us100", "from", "2026-10-14"))
 			if err != nil || pyjson.Truthy(answer.Get("ok")) != one.ok {
 				t.Fatalf("%s, %v", pyjson.MustMarshal(answer, pyjson.Style{}), err)

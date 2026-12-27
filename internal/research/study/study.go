@@ -17,14 +17,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
-	"github.com/IOITI/wata/internal/postgres"
-	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -68,6 +65,8 @@ type Study struct {
 	Timeout               time.Duration
 	Cache                 string // the folder of the runner's answers kept, shared with the backtests; "" for none
 	Log                   *slog.Logger
+	// Fault says whether an error is this server's: of its database, or of what stopped a runner. The research knows neither.
+	Fault func(error) bool
 
 	doubt error
 }
@@ -78,14 +77,10 @@ func (s *Study) Doubt() error { return s.doubt }
 
 // doubts notes an error of that kind.
 func (s *Study) doubts(err error) {
-	var down *runner.Down
-	if s.doubt == nil && (ofTheServer(err) || errors.As(err, &down) && strings.Contains(down.Why, killed)) {
+	if s.doubt == nil && s.ofTheServer(err) {
 		s.doubt = err
 	}
 }
-
-// killed is how the end of a runner that the kernel stopped is said.
-var killed = (-process.Exit(syscall.SIGKILL)).Said()
 
 // Do makes one study of a mode.
 func (s *Study) Do(ctx context.Context, mode string, request *pyjson.Object) (*pyjson.Object, error) {
@@ -110,11 +105,11 @@ func (s *Study) Do(ctx context.Context, mode string, request *pyjson.Object) (*p
 		return answer, nil
 	}
 	s.doubts(err)
-	return Failed(err)
+	return s.Failed(err)
 }
 
 // Failed is the answer a study gives of what stopped it, when it can say it.
-func Failed(err error) (*pyjson.Object, error) {
+func (s *Study) Failed(err error) (*pyjson.Object, error) {
 	var failed *runner.Failed
 	var down *runner.Down
 	said := func(message any) (*pyjson.Object, error) {
@@ -125,18 +120,18 @@ func Failed(err error) (*pyjson.Object, error) {
 		return said(failed.Said)
 	case errors.As(err, &down):
 		return said(pyjson.Obj("message", "The script did not finish: "+down.Why))
-	case ofTheServer(err):
+	case s.ofTheServer(err):
 		return nil, err // on another server, it is asked again on this one (internal/elsewhere)
 	}
 	return said(pyjson.Obj("message", err.Error()))
 }
 
 // ofTheServer says whether an error is no fault of what was asked.
-func ofTheServer(err error) bool {
+func (s *Study) ofTheServer(err error) bool {
 	var file *fs.PathError
 	var network net.Error
 	var broken *crash
-	return errors.As(err, &broken) || errors.As(err, &file) || errors.As(err, &network) || postgres.Failed(err) ||
+	return errors.As(err, &broken) || errors.As(err, &file) || errors.As(err, &network) || s.Fault != nil && s.Fault(err) ||
 		errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 

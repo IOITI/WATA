@@ -19,12 +19,15 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin"
 	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pine"
+	"github.com/IOITI/wata/internal/pine/runner"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -136,7 +139,7 @@ func (a *asked) study(ctx context.Context, log *slog.Logger) (answer *pyjson.Obj
 	}
 	made := &study.Study{
 		Config: config, Engine: pine.DefaultEngineSettings(), Node: a.node, Runner: a.runner, Checker: a.checker,
-		Command: a.command, Memory: a.memory, Timeout: time.Duration(a.timeout) * time.Second, Cache: a.cache, Log: log,
+		Command: a.command, Memory: a.memory, Timeout: time.Duration(a.timeout) * time.Second, Cache: a.cache, Log: log, Fault: fault,
 	}
 	root, prices := "/app/var/lib/admin/ta", history.Folder
 	if config != nil {
@@ -159,12 +162,21 @@ func (a *asked) study(ctx context.Context, log *slog.Logger) (answer *pyjson.Obj
 	if files, is := strings.CutPrefix(a.data, "files:"); is {
 		made.Files = files
 	} else if a.data != "database" {
-		answer, err = study.Failed(errors.New("--data is database or files:<folder>"))
+		answer, err = made.Failed(errors.New("--data is database or files:<folder>"))
 		return answer, nil, err
 	}
 	answer, err = made.Do(ctx, a.mode, request)
 	return answer, made.Doubt(), err
 }
+
+// fault says whether an error is this server's: its database refused, or was lost, or the kernel stopped the runner.
+func fault(err error) bool {
+	var down *runner.Down
+	return postgres.Failed(err) || errors.As(err, &down) && strings.Contains(down.Why, killed)
+}
+
+// killed is how the end of a runner that the kernel stopped is said.
+var killed = (-process.Exit(syscall.SIGKILL)).Said()
 
 // write puts the answer in place at once: whoever reads it never sees a part of it.
 func write(path string, answer *pyjson.Object) error {
