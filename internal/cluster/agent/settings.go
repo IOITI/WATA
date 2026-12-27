@@ -100,12 +100,16 @@ func (s Settings) Save(folder string) error {
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return err
 	}
-	at := filepath.Join(folder, settingsFile)
+	return puts(filepath.Join(folder, settingsFile), append(text, '\n'))
+}
+
+// puts writes a file of this server's own, whole or not at all, for root alone.
+func puts(at string, text []byte) error {
 	file, err := os.OpenFile(at+".part", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	_, err = file.Write(append(text, '\n'))
+	_, err = file.Write(text)
 	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
 		return err
 	}

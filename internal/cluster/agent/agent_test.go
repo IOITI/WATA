@@ -265,7 +265,7 @@ func (s *server) creates(by VoteBy) {
 		}
 		made := Settings{Cluster: "c", Name: s.name, Address: s.address, Listen: s.address, VoteBy: by, Place: &vote.Place{}, Secret: make([]byte, 32), Begins: true,
 			Members: []cluster.Member{{Name: s.name, Address: s.address, Key: key.Print()}}}
-		if err := made.Save(s.folder); err != nil {
+		if err := errors.Join(holdsAll(s.folder, s.name), made.Save(s.folder)); err != nil {
 			s.t.Fatal(err)
 		}
 		return

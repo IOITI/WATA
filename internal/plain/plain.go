@@ -9,12 +9,16 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/unix"
 )
 
 // ErrNot is what is something else than a file.
 var ErrNot = errors.New("not a plain file")
+
+// ErrNoFolder is what is something else than a folder, a link to one among them.
+var ErrNoFolder = errors.New("no folder, or a link to one")
 
 // opened calls open until no signal cuts it short.
 func opened(path string, open func() (int, error)) (*os.File, error) {
@@ -49,6 +53,87 @@ func Folder(base string, parts ...string) (*os.File, error) {
 		folder = within
 	}
 	return folder, nil
+}
+
+// Root opens a folder as Folder does, to work in it: what is done there by a name alone leads out of it through no link.
+func Root(base string, parts ...string) (*os.Root, error) {
+	folder, err := os.OpenRoot(base)
+	if err != nil {
+		return nil, err
+	}
+	for _, part := range parts {
+		within, err := In(folder, part)
+		_ = folder.Close()
+		if err != nil {
+			return nil, err
+		}
+		folder = within
+	}
+	return folder, nil
+}
+
+// In opens a folder of another one by its name there, unless it is a link. What was looked at is what is opened, whoever puts
+// something else in its place meanwhile.
+func In(folder *os.Root, name string) (*os.Root, error) {
+	about, err := folder.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	refused := &os.PathError{Op: "open", Path: filepath.Join(folder.Name(), name), Err: ErrNoFolder}
+	if !about.IsDir() {
+		return nil, refused
+	}
+	within, err := folder.OpenRoot(name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := within.Stat(".")
+	if err == nil && !os.SameFile(about, opened) {
+		err = refused
+	}
+	if err != nil {
+		_ = within.Close()
+		return nil, err
+	}
+	return within, nil
+}
+
+// File opens a file of a folder by its name there to read it, only if it is a plain one and no link.
+func File(folder *os.Root, name string) (*os.File, error) {
+	about, err := folder.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	at := filepath.Join(folder.Name(), name)
+	if !about.Mode().IsRegular() || name != filepath.Base(name) {
+		return nil, &os.PathError{Op: "open", Path: at, Err: ErrNot}
+	}
+	itself, err := folder.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	defer itself.Close()
+	return checked(opened(at, func() (int, error) {
+		return unix.Openat(int(itself.Fd()), name, unix.O_RDONLY|unix.O_NONBLOCK|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	}))
+}
+
+// Link has a file of a folder be in another folder too, under a name there. A link is not followed: it would be that itself.
+func Link(from *os.Root, name string, to *os.Root, as string) error {
+	here, err := from.Open(".")
+	if err != nil {
+		return err
+	}
+	defer here.Close()
+	there, err := to.Open(".")
+	if err != nil {
+		return err
+	}
+	defer there.Close()
+	if err := unix.Linkat(int(here.Fd()), name, int(there.Fd()), as, 0); err != nil {
+		return &os.LinkError{Op: "link", Old: filepath.Join(from.Name(), name), New: filepath.Join(to.Name(), as), Err: err}
+	}
+	return nil
 }
 
 // Open opens a file to read it, only if it is a plain one, and no link unless the caller follows them. It is looked at before

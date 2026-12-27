@@ -115,8 +115,8 @@ func (e env) takes(base, address string) (bool, error) {
 		return false, nil
 	}
 	at := filepath.Join(base, ".env")
-	if err := os.WriteFile(at+".part", []byte(text+"\n"), 0o600); err != nil {
+	if err := puts(at, []byte(text+"\n")); err != nil {
 		return false, err
 	}
-	return true, os.Rename(at+".part", at)
+	return true, nil
 }

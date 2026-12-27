@@ -114,6 +114,7 @@ type Agent struct {
 	reached map[string]Reached
 	files   map[string]Files
 	tried   map[string]tried
+	held    map[string]held          // by set of files
 	hurried map[string]chan struct{} // the sets of files, each to be copied at once
 
 	lately  atomic.Pointer[Own] // what this server said last of itself
@@ -162,6 +163,7 @@ func Run(ctx context.Context, o Options) (err error) {
 	if a.key, err = link.KeyIn(o.Folder); err != nil {
 		return err
 	}
+	a.held = heldIn(o.Folder)
 	a.known.Store(&knows{members: a.settings.Members, Edition: a.settings.edition()})
 	a.apart.Store(a.settings.Forced != "")
 	if why := a.settings.Over; why != "" {
@@ -420,6 +422,7 @@ func (a *Agent) step(ctx context.Context) {
 		case a.begun <- struct{}{}:
 		default:
 		}
+		a.hurryAll() // its files are its own from here on
 	}
 	if stands := a.rules.Ordered(); a.ordered != stands {
 		if a.ordered = stands; !stands && !a.leading.Load() {
@@ -437,7 +440,9 @@ func (a *Agent) step(ctx context.Context) {
 	}
 	if a.rules.Seen() != nil { // before, nothing is known of what the database should be
 		a.db.Carry(o, a.dataOthers())
-		a.following.Store(&o.Follow)
+		if last := a.following.Swap(&o.Follow); last == nil || *last != o.Follow {
+			a.hurryAll()
+		}
 	}
 	if o.Read && !a.reading {
 		a.reading = true

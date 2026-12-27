@@ -2,12 +2,19 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
@@ -25,6 +32,88 @@ const setWithin = time.Hour
 type file struct {
 	Path string `json:"path"`
 }
+
+// held is what this server has of a set of files, kept from one start to the next.
+type held struct {
+	Whole bool   `json:"whole"`           // it had all of them once
+	From  string `json:"from"`            // whose they are: this server's own, once it led
+	Lacks string `json:"lacks,omitempty"` // who led when it began to copy them anew, for as long as it has not all of that one's
+}
+
+// all says whether what this server has not is what there is no more: what it never had is not to be removed anywhere on its word.
+func (h held) all() bool { return h.Whole && h.Lacks == "" }
+
+func (h held) begins(leader string) held {
+	if h.From != leader {
+		h.Lacks = leader
+	}
+	return h
+}
+
+// ends is what it has once all that the leader has is copied. What it had before is still there where the leader has not all.
+func (h held) ends(leader string, all bool) held { return held{Whole: h.Whole || all, From: leader} }
+
+func (h held) leads(name string) held { h.From = name; return h }
+
+const (
+	heldFile = "files.json"
+	// asideFolder is where a server keeps what it had of its own as it begins to follow another: what it wrote last, before it ended,
+	// may be nowhere else. A folder for each lead, the newest two.
+	asideFolder = "aside"
+)
+
+// heldIn reads what a server has. One that cannot say it has nothing whole.
+func heldIn(folder string) map[string]held {
+	var all map[string]held
+	if text, err := os.ReadFile(filepath.Join(folder, heldFile)); err != nil || json.Unmarshal(text, &all) != nil || all == nil {
+		return map[string]held{}
+	}
+	return all
+}
+
+func keepsHeld(folder string, all map[string]held) error {
+	text, err := json.Marshal(all)
+	if err != nil {
+		return err
+	}
+	return puts(filepath.Join(folder, heldFile), text)
+}
+
+// holdsAll writes down that all of the files are this server's: the cluster begins with them.
+func holdsAll(folder, name string) error {
+	all := map[string]held{}
+	for _, set := range mirror.Sets {
+		all[set.Name] = held{Whole: true, From: name}
+	}
+	return keepsHeld(folder, all)
+}
+
+func (a *Agent) has(set string) held {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.held[set]
+}
+
+func (a *Agent) hasNow(set string, now held) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.held[set] == now {
+		return
+	}
+	a.held[set] = now
+	if err := keepsHeld(a.Folder, a.held); err != nil {
+		a.Log.Warn(fmt.Sprintf("What this server has of the files (%s) cannot be written down: %s", set, err))
+	}
+}
+
+// listed is what a server says of a set of files.
+type listed struct {
+	mirror.Listing
+	Whole bool `json:"whole"`
+}
+
+// fileIs says beside a file what it is, as it was opened.
+const fileIs = "Wata-File"
 
 // sends answers those that copy this server's files.
 func (a *Agent) sends(mux *http.ServeMux) {
@@ -54,7 +143,11 @@ func (a *Agent) sends(mux *http.ServeMux) {
 			refuse(w, http.StatusInternalServerError, err)
 			return
 		}
-		reply(w, l)
+		whole := a.has(set.Name).all()
+		if !whole {
+			l.Found = nil
+		}
+		reply(w, listed{l, whole})
 	})
 	mux.HandleFunc("POST /env", func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(w, r) {
@@ -72,14 +165,25 @@ func (a *Agent) sends(mux *http.ServeMux) {
 		if !allowed(w, r) || !read(w, r, &asked) {
 			return
 		}
-		from, err := mirror.Open(a.Base, asked.Path)
-		if err != nil {
+		from, is, err := mirror.Open(a.Base, asked.Path)
+		if errors.Is(err, fs.ErrNotExist) {
+			refuse(w, http.StatusGone, err)
+			return
+		} else if err != nil {
 			refuse(w, http.StatusNotFound, err)
 			return
 		}
 		defer from.Close()
+		is.Path = "" // the one that asks knows it
+		text, err := json.Marshal(is)
+		if err != nil {
+			refuse(w, http.StatusInternalServerError, err)
+			return
+		}
+		w.Header().Set(fileIs, string(text))
 		w.Header().Set("Content-Type", "application/octet-stream")
-		_, _ = io.Copy(w, from)
+		w.Header().Set("Content-Length", strconv.FormatInt(is.Size, 10))
+		_, _ = io.CopyN(w, from, is.Size) // what is added meanwhile comes the next time
 	})
 }
 
@@ -91,23 +195,12 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 	}
 	said := ""
 	for {
-		if from := a.following.Load(); from != nil && *from != "" {
-			began := time.Now().UTC() // what changed since may not be in it
-			err := fault.Try(func() error { return a.mirror(ctx, set, *from) })
-			words := ""
-			if err != nil {
-				words = err.Error()
-			}
-			a.mu.Lock()
-			seen := a.files[set.Name]
-			if seen.Error = words; err == nil {
-				seen.At = began
-			}
-			a.files[set.Name], a.tried[set.Name] = seen, tried{began, err}
-			a.mu.Unlock()
-			if words != said && ctx.Err() == nil {
+		if from := a.following.Load(); a.leading.Load() {
+			a.hasNow(set.Name, a.has(set.Name).leads(a.settings.Name))
+		} else if from != nil && *from != "" {
+			if words, news := a.copied(ctx, set, *from); news && words != said && ctx.Err() == nil {
 				if words != "" {
-					a.Log.Warn(fmt.Sprintf("The leader's files (%s) are not all copied: %s", set.Name, words))
+					a.Log.Warn(words)
 				} else {
 					a.Log.Info(fmt.Sprintf("The leader's files (%s) are all copied again.", set.Name))
 				}
@@ -126,6 +219,30 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 	}
 }
 
+// copied makes a set of files what the leader has, and gives what is wrong with that, "" for nothing. There is no news of it while
+// the lead moves.
+func (a *Agent) copied(ctx context.Context, set mirror.Set, from string) (words string, news bool) {
+	began := time.Now().UTC() // what changed since may not be in it
+	err := fault.Try(func() (err error) { words, err = a.mirror(ctx, set, from); return err })
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.tried[set.Name] = tried{began, err}
+	seen, no := a.files[set.Name], (*refusal)(nil)
+	switch {
+	case err == nil:
+		seen.At, seen.Error, news = began, "", true
+	case errors.Is(err, errNoMore):
+		seen.Error = "" // nothing failed, and not all was copied
+	default:
+		seen.Error = err.Error()
+		if !errors.As(err, &no) || no.status != http.StatusConflict { // that one does not lead yet
+			words, news = fmt.Sprintf("The leader's files (%s) are not all copied: %s", set.Name, err), true
+		}
+	}
+	a.files[set.Name] = seen
+	return words, news
+}
+
 // hurry has a set of files copied again now.
 func (a *Agent) hurry(name string) error {
 	next, is := a.hurried[name]
@@ -137,6 +254,13 @@ func (a *Agent) hurry(name string) error {
 	default: // it is to be already
 	}
 	return nil
+}
+
+// hurryAll has them all looked at again now: this server leads, or follows another one.
+func (a *Agent) hurryAll() {
+	for _, set := range mirror.Sets {
+		_ = a.hurry(set.Name)
+	}
 }
 
 // copiesNow copies the leader's files once more, and comes back once each set was, from what there was as it was asked.
@@ -174,39 +298,77 @@ type tried struct {
 	err error
 }
 
-func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) error {
+// errNoMore is a copy that ended because this server follows that leader no more.
+var errNoMore = errors.New("This server follows that one no more.")
+
+func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) (words string, err error) {
 	m, is := a.named(from)
 	if !is {
-		return nil
+		return "", errNoMore
 	}
-	ctx, end := context.WithTimeout(ctx, setWithin)
+	ctx, end := context.WithTimeoutCause(ctx, setWithin, fmt.Errorf("That took longer than %s, and goes on.", setWithin))
 	defer end()
-	var theirs mirror.Listing
+	var theirs listed
 	asking, asked := context.WithTimeout(ctx, voteWithin)
 	defer asked()
 	if err := callOf(asking, a.client(m), "/files", named{set.Name}, &theirs, mostListed); err != nil {
-		return err
+		return "", err
 	}
 	// A server that begins to take the lead leaves its files as they are from there on.
 	still := func() error {
 		if now := a.following.Load(); now == nil || *now != from {
-			return errors.New("This server follows that one no more.")
+			return errNoMore
 		}
-		return ctx.Err()
+		return context.Cause(ctx)
 	}
 	if err := still(); err != nil {
-		return nil //nolint:nilerr // nothing failed
+		return "", err
 	}
-	_, err := set.Take(ctx, a.Base, theirs, still, func(ctx context.Context, name string) (io.ReadCloser, error) {
+	had := a.has(set.Name)
+	how := mirror.Copy{Into: a.Base, Still: still, Fetch: func(ctx context.Context, name string) (mirror.File, io.ReadCloser, error) {
 		return fetches(ctx, a.client(m), name)
-	})
+	}}
+	if had.From != from {
+		how.Aside = filepath.Join(a.Folder, asideFolder, fmt.Sprintf("%d-%s", a.known.Load().Term, from))
+		a.hasNow(set.Name, had.begins(from))
+	}
+	done, err := set.Take(ctx, theirs.Listing, how)
+	if done.Aside > 0 {
+		a.Log.Warn(fmt.Sprintf("%d files (%s) are not as this server had them, since %s leads: its own are kept in %s.", done.Aside, set.Name, from, how.Aside))
+		a.keepsTwo()
+	}
 	if err == nil && set.Name == "settings" {
 		err = a.takesEnv(ctx, m, still)
 	}
-	if still() != nil {
-		return nil
+	if why := still(); why != nil {
+		return "", why
 	}
-	return err
+	if err != nil {
+		return "", err
+	}
+	a.hasNow(set.Name, had.ends(from, theirs.Whole))
+	if len(theirs.Odd) > 0 {
+		words = fmt.Sprintf("The leader's files (%s) are all copied but for what is no plain file there: %s", set.Name, strings.Join(theirs.Odd[:min(3, len(theirs.Odd))], ", "))
+	}
+	return words, nil
+}
+
+// keepsTwo leaves the newest two of the folders where this server kept what it had of its own.
+func (a *Agent) keepsTwo() {
+	in := filepath.Join(a.Folder, asideFolder)
+	all, err := os.ReadDir(in)
+	term := func(one fs.DirEntry) int64 {
+		number, _, _ := strings.Cut(one.Name(), "-")
+		is, _ := strconv.ParseInt(number, 10, 64)
+		return is
+	}
+	slices.SortStableFunc(all, func(x, y fs.DirEntry) int { return cmp.Compare(term(y), term(x)) })
+	for _, old := range all[min(2, len(all)):] {
+		err = errors.Join(err, os.RemoveAll(filepath.Join(in, old.Name())))
+	}
+	if err != nil {
+		a.Log.Warn(fmt.Sprintf("What this server had of its own before cannot be removed: %s", err))
+	}
 }
 
 // takesEnv keeps what the servers have in common of .env as the leader has it.
@@ -227,22 +389,31 @@ func (a *Agent) takesEnv(ctx context.Context, m cluster.Member, still func() err
 	return err
 }
 
-func fetches(ctx context.Context, client *http.Client, name string) (io.ReadCloser, error) {
+// fetches asks for a file as the leader has it by now.
+func fetches(ctx context.Context, client *http.Client, name string) (is mirror.File, _ io.ReadCloser, err error) {
 	text, err := json.Marshal(file{name})
 	if err != nil {
-		return nil, err
+		return is, nil, err
 	}
 	r, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://wata/file", bytes.NewReader(text))
 	if err != nil {
-		return nil, err
+		return is, nil, err
 	}
 	answer, err := client.Do(r)
 	if err != nil {
-		return nil, err
+		return is, nil, err
 	}
-	if answer.StatusCode != http.StatusOK {
-		defer answer.Body.Close()
-		return nil, refusedBy(answer.StatusCode, io.LimitReader(answer.Body, mostSaid))
+	switch {
+	case answer.StatusCode == http.StatusGone:
+		err = mirror.ErrGone
+	case answer.StatusCode != http.StatusOK:
+		err = refusedBy(answer.StatusCode, io.LimitReader(answer.Body, mostSaid))
+	default:
+		err = json.Unmarshal([]byte(answer.Header.Get(fileIs)), &is)
 	}
-	return answer.Body, nil
+	if err != nil {
+		_ = answer.Body.Close()
+		return is, nil, err
+	}
+	return is, answer.Body, nil
 }

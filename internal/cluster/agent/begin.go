@@ -71,13 +71,16 @@ func (p places) starts(ctx context.Context, out io.Writer, force bool) error {
 		return err
 	}
 	fmt.Fprintln(out, "Now the database, which takes some minutes…")
-	if _, err := p.waits(ctx, readyWithin, func(now State) bool { return now.Ready == s.Name }); err != nil {
+	if state, err = p.waits(ctx, readyWithin, func(now State) bool { return now.Ready == s.Name }); err != nil {
 		return fmt.Errorf("The database is not in step yet (watacluster status), and WATA's programs are not started: %w", err)
 	}
 	if err := p.shows(ctx, out, "watastart"); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "%s is ready to take over.\n", s.Name)
+	if state.Files["history"].At.IsZero() {
+		fmt.Fprintln(out, "Its backtests and its history of prices are still being copied (watacluster status): it is given the lead by order once they are here.")
+	}
 	return nil
 }
 
@@ -202,10 +205,7 @@ func (p places) rests(ctx context.Context, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(at+".part", text, 0o600); err != nil { // half of it would keep WATA stopped for good
-		return err
-	}
-	return os.Rename(at+".part", at)
+	return puts(at, text)
 }
 
 // resumes is said once WATA runs again here.

@@ -226,6 +226,9 @@ func Joins(ctx context.Context, folder, code, name, address, listen string, vote
 			if err := answer.Settings.check(); err != nil {
 				return err
 			}
+			if err := keepsHeld(folder, nil); err != nil { // nothing here is this cluster's yet
+				return err
+			}
 			return answer.Settings.Save(folder)
 		}
 		if err == nil && !said {
@@ -278,6 +281,9 @@ func Creates(ctx context.Context, folder string, s Settings) error {
 		if _, err := bucket.Read(ctx); !errors.Is(err, vote.ErrNone) {
 			return errors.Join(errors.New("The bucket already holds the document of a cluster: use another folder of it, or remove the file first."), err)
 		}
+	}
+	if err := holdsAll(folder, s.Name); err != nil {
+		return err
 	}
 	return s.Save(folder)
 }
