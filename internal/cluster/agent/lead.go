@@ -119,11 +119,18 @@ func (a *Agent) handsOver(ctx context.Context, to string) *atomic.Bool {
 // asksTheLead asks the server that leads for its lead.
 func (a *Agent) asksTheLead(ctx context.Context) error {
 	leader, is := a.named(a.known.Load().leader)
-	switch {
+	led := is && leader.Name == a.settings.Name
+	switch why := a.over.Load(); {
+	case why != nil:
+		return errors.New(*why)
 	case !is:
 		return errors.New("This server does not know who leads.")
-	case leader.Name == a.settings.Name:
+	case led && a.leading.Load():
 		return errors.New("This server is the leader already.")
+	case led && a.quorum != nil:
+		return errors.New("This server led last: it leads again by itself, once enough of the servers that vote answer it, and its database does. If the others are off and stay off, it can lead by force.")
+	case led:
+		return errors.New("This server led last: it leads again by itself, once the bucket and its database answer.")
 	}
 	err := call(ctx, a.client(leader), "/give", struct{}{}, nil)
 	if refused := (*refusal)(nil); err != nil && !errors.As(err, &refused) {

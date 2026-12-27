@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/mirror"
+	"github.com/IOITI/wata/internal/cluster/vote"
 )
 
 // way is one server's own way to the vote.
@@ -129,6 +130,28 @@ func TestALeaderGivesTheLeadAfterTwentySecondsWithoutSaxo(t *testing.T) {
 		t.Error("given for fewer looks than it takes")
 	case !given(21*time.Second, missesOfIt):
 		t.Error("not given after 21 seconds")
+	}
+}
+
+// The one that led last is not told that it leads: nobody does, and the operator would leave it so.
+func TestWhatTheOneThatLedLastSaysWhenItIsAskedToLead(t *testing.T) {
+	t.Parallel()
+	for _, one := range []struct {
+		change func(a *Agent)
+		why    string
+	}{
+		{func(a *Agent) { a.leading.Store(true) }, "the leader already"},
+		{func(*Agent) {}, "led last: it leads again by itself, once the bucket"},
+		{func(a *Agent) { a.quorum = &vote.Quorum{} }, "once enough of the servers that vote answer it, and its database does. If the others are off"},
+		{func(a *Agent) { a.over.Store(new("srv2 was made to lead by force.")) }, "srv2 was made to lead by force."},
+		{func(a *Agent) { a.known.Store(&knows{}) }, "does not know who leads"},
+	} {
+		a := &Agent{settings: Settings{Name: "srv1"}}
+		a.known.Store(&knows{leader: "srv1", members: []cluster.Member{{Name: "srv1"}}})
+		one.change(a)
+		if err := a.asksTheLead(t.Context()); err == nil || !strings.Contains(err.Error(), one.why) {
+			t.Errorf("%v, not %q", err, one.why)
+		}
 	}
 }
 

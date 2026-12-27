@@ -152,6 +152,9 @@ func TestTheFormerLeaderIsSwitchedOnAfterAnotherWasMadeToLead(t *testing.T) {
 			if err := a.tell("/lead", switched{true}, nil); err == nil || !strings.Contains(err.Error(), "leave the cluster") {
 				t.Errorf("it is made to lead with what it has: %v", err)
 			}
+			if err := a.tell("/lead", switched{false}, nil); err == nil || !strings.Contains(err.Error(), "srv2 was made to lead by force") {
+				t.Errorf("asked to lead, it does not say that it was left behind: %v", err)
+			}
 			if err := b.tell("/hold", switched{true}, nil); err != nil {
 				t.Errorf("srv2 cannot change its cluster any more: %v", err)
 			}
@@ -230,6 +233,9 @@ func TestALeaderThatIsLeftAloneLeadsAgainByOrder(t *testing.T) {
 	b.stop()
 	until(t, "srv1 stops, which cannot say that srv2 is gone", func() bool { return !a.acts() })
 	always(t, "it does not lead by itself", swift.Wait, func() bool { return !a.acts() })
+	if err := a.tell("/lead", switched{false}, nil); err == nil || !strings.Contains(err.Error(), "led last") || !strings.Contains(err.Error(), "by force") {
+		t.Errorf("asked to lead, it says nothing of what it waits for: %v", err)
+	}
 	if err := a.tell("/lead", switched{true}, nil); err != nil {
 		t.Fatal(err)
 	}
