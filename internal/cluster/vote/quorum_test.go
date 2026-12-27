@@ -271,6 +271,30 @@ func TestAServerThatIsRemovedVotesNoMore(t *testing.T) {
 	a.until("two are left", func() bool { voters, err := a.of("a").Voters(); return err == nil && len(voters) == 2 })
 }
 
+// Back to one server: those that are removed may order the votes themselves, and the one that is left decides alone.
+func TestTheLastServerDecidesAloneOnceTheOthersAreRemoved(t *testing.T) {
+	a := assemble(t)
+	last := a.of("b")
+	for i, one := range []string{"a", "c"} { // a orders the votes at first
+		if err := last.Remove(t.Context(), one); err != nil {
+			t.Fatal(err)
+		}
+		a.until("one is written after "+one, func() bool {
+			limited, end := context.WithTimeout(t.Context(), time.Second)
+			defer end()
+			_, err := last.Replace(limited, int64(i), paper(int64(i+1), one))
+			return err == nil
+		})
+		a.leaves(one)
+	}
+	if voters, err := last.Voters(); err != nil || len(voters) != 1 {
+		t.Errorf("%+v, %v", voters, err)
+	}
+	if stands, err := last.Replace(t.Context(), 2, paper(3, "alone")); err != nil || stands.Text != "alone" {
+		t.Errorf("%+v, %v", stands, err)
+	}
+}
+
 func TestWhatCannotBeReadIsAnsweredInWords(t *testing.T) {
 	a := assemble(t)
 	for asked, said := range map[string]string{
