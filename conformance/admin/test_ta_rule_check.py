@@ -40,15 +40,15 @@ def study_program(programs) -> None:
 
 
 def waited(side, path: str) -> dict:
-    """The report once no run test waits or runs."""
+    """The report once no run test waits or runs, and no source is being read: each side reads those in its own time."""
     end = time.monotonic() + 150
     while time.monotonic() < end:
         answer = side.browser.get(path).json()
         state = answer["state"]
-        if not state.get("queued") and not state.get("testing"):
+        if not any(state.get(one) for one in ("queued", "testing", "checking")):
             return answer
         time.sleep(0.5)
-    raise AssertionError(f"{side.name}: the run test never ended: {answer['state']}\n{side.service.output()[-3000:]}")
+    raise AssertionError(f"{side.name}: its checks never ended: {answer['state']}\n{side.service.output()[-3000:]}")
 
 
 def untimed(value):
