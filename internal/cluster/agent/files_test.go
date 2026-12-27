@@ -186,6 +186,34 @@ func ofFiles(t *testing.T, name string, had held) *Agent {
 		files: map[string]Files{}, tried: map[string]tried{}, held: map[string]held{"settings": had}}
 }
 
+// The server that trades reads all of its folders to list them: the backtests' and the prices' once a minute, as the documents say.
+func TestHowOftenTheFilesAreCopied(t *testing.T) {
+	t.Parallel()
+	a := ofFiles(t, "srv1", held{})
+	a.Timing = cluster.Usual
+	for _, one := range []struct {
+		set   string
+		last  error
+		waits time.Duration
+	}{
+		{"settings", nil, 2 * time.Second},
+		{"history", nil, time.Minute},
+		{"history", errors.New("no space left on device"), time.Minute},
+		{"history", &refusal{status: http.StatusForbidden}, time.Minute},
+		{"history", &refusal{status: http.StatusConflict}, leadsSoon},
+	} {
+		set, _ := mirror.Of(one.set)
+		a.tried[one.set] = tried{err: one.last}
+		if waits := a.untilNext(set); waits != one.waits {
+			t.Errorf("%s after %v: %s, not %s", one.set, one.last, waits, one.waits)
+		}
+	}
+	a.leadsWith("history") // it asks nobody any more
+	if set, _ := mirror.Of("history"); a.untilNext(set) != time.Minute {
+		t.Error("a server that leads goes by what another one refused it before")
+	}
+}
+
 // A server that begins to lead may still be ending its copy of the former one's files. What it lists then may lack some.
 func TestAServerListsItsFilesOnceTheyAreItsOwn(t *testing.T) {
 	t.Parallel()

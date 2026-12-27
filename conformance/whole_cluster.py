@@ -322,8 +322,13 @@ class Stories:
         return self.two if self.leader is self.one else self.one
 
     def is_ready(self, seconds: float = 180) -> None:
-        """The other server is ready to take over."""
-        until(lambda: self.leader.state().get("ready") == self.other.name, seconds)
+        """The other server is ready to take over, and has the files of the one that leads: without them it is not given the lead."""
+        def is_so() -> bool:
+            state, other = self.leader.state(), self.other.name
+            own = (state.get("reached", {}).get(other) or {}).get("own") or {}
+            has = [name for name, one in (own.get("files") or {}).items() if one.get("at")]
+            return state.get("ready") == other and {"settings", "history"} <= set(has)
+        until(is_so, seconds)
 
     def goes_on(self, seconds: float, leads: Server | None = None) -> None:
         """For that long this server leads and the other one does not, or neither of them."""

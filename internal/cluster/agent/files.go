@@ -27,8 +27,12 @@ import (
 
 // The leader's files, which a server that follows it holds too.
 
-// setWithin is how long the copy of a set may take: the history's first one is some gigabytes.
-const setWithin = time.Hour
+const (
+	// setWithin is how long the copy of a set may take: the history's first one is some gigabytes.
+	setWithin = time.Hour
+	// leadsSoon is when a server is asked again for its files, which said that it does not lead yet.
+	leadsSoon = time.Second
+)
 
 type file struct {
 	Path string `json:"path"`
@@ -202,10 +206,6 @@ func (a *Agent) sends(mux *http.ServeMux) {
 
 // mirrors keeps one set of files as the leader has it, while this server follows one.
 func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
-	every := set.Every
-	if a.Timing.Lead < set.Every {
-		every = a.Timing.Lead / 4 // the tests'
-	}
 	said := ""
 	for {
 		if from := a.following.Load(); a.leading.Load() {
@@ -220,7 +220,7 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 				said = words
 			}
 		}
-		next := time.NewTimer(every)
+		next := time.NewTimer(a.untilNext(set))
 		select {
 		case <-ctx.Done():
 			next.Stop()
@@ -232,6 +232,20 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 	}
 }
 
+// untilNext is how long a set waits to be copied again.
+func (a *Agent) untilNext(set mirror.Set) time.Duration {
+	every := set.Every
+	if a.Timing.Lead < cluster.Usual.Lead {
+		every = a.Timing.Lead / 4 // the tests'
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if no := (*refusal)(nil); errors.As(a.tried[set.Name].err, &no) && no.status == http.StatusConflict {
+		return min(every, leadsSoon) // else it has none of that one's files for as long, and is not given the lead
+	}
+	return every
+}
+
 // leadsWith makes what this server has of a set its own, as it begins to lead. What it had last of a while ago may lack something,
 // and nobody can say what: the others then keep what they have and it does not.
 func (a *Agent) leadsWith(set string) {
@@ -239,7 +253,7 @@ func (a *Agent) leadsWith(set string) {
 	had, last := a.held[set], a.files[set].At
 	delete(a.files, set) // whoever leads next, what it had before is of the past
 	if of, is := a.tried[set]; is {
-		of.from, of.once = "", nil
+		of.from, of.once, of.err = "", nil, nil
 		a.tried[set] = of
 	}
 	a.mu.Unlock()
