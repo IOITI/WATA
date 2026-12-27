@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -27,6 +28,30 @@ var newer = map[string][]string{
 	"POST /api/system/cluster/lead":      {"session", "acting"},
 	"POST /api/system/cluster/takeover":  {"session", "acting"},
 	"POST /api/system/cluster/remove":    {"session", "acting"},
+}
+
+// A browser may hold a session of the leader's, whose pages were shown at the address of the server that waits. Signed out there
+// while the leader is not reached, it would be signed in again once that one is.
+func TestAServerThatWaitsHasTheBrowserForgetTheLeadersSession(t *testing.T) {
+	one, _ := made(t, nil)
+	handler := newServer(one.desk, []routed{&waitingSession{Settings: one.Settings, desk: one.desk}}, t.TempDir(), slog.New(slog.DiscardHandler))
+	ask := func(method, from string) (int, []*http.Cookie) {
+		request := httptest.NewRequestWithContext(t.Context(), method, "https://srv2.example.com/api/session", nil)
+		request.Header.Set("Origin", from)
+		request.AddCookie(&http.Cookie{Name: "__Host-wata_admin_session", Value: "the-leaders"})
+		answer := httptest.NewRecorder()
+		handler.ServeHTTP(answer, request)
+		return answer.Code, (&http.Response{Header: answer.Header()}).Cookies()
+	}
+	if code, given := ask(http.MethodGet, "https://srv2.example.com"); code != http.StatusUnauthorized || len(given) > 0 {
+		t.Errorf("only looked at: %d %q", code, given)
+	}
+	if code, given := ask(http.MethodDelete, "https://srv2.example.com"); code != http.StatusNoContent || len(given) != 1 || given[0].Value != "" || given[0].MaxAge >= 0 {
+		t.Errorf("signed out: %d %q", code, given)
+	}
+	if code, given := ask(http.MethodDelete, "https://elsewhere.example.com"); code != http.StatusForbidden || len(given) > 0 {
+		t.Errorf("by another site: %d %q", code, given)
+	}
 }
 
 // Nothing is answered to a visitor but the sign-in, and what acts on WATA or changes its configuration is refused while the

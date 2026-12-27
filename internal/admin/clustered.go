@@ -102,7 +102,9 @@ type waitingSession struct {
 func (s *waitingSession) Routes(doors operator.Doors) {
 	doors.Open.Post("/api/session", s.desk.SignIn)
 	doors.SignedIn.Get("/api/session", s.info)
-	doors.SignedIn.Delete("/api/session", s.desk.SignOut)
+	// Whoever signed in on the leader's pages, shown at this address a moment ago, is not known here: their browser forgets that
+	// session all the same. It would be opened again by itself once the leader is back.
+	doors.Open.Delete("/api/session", s.desk.SignOut)
 }
 
 func (s *waitingSession) info(*http.Request, *struct{}) (any, error) {

@@ -148,8 +148,11 @@ func (d *Desk) SignIn(r *http.Request, in *login) (any, error) {
 	return d.answering(token, d.Sessions.Most), nil
 }
 
-// SignOut ends the session of a request.
+// SignOut ends the session of a request, and has the browser forget it.
 func (d *Desk) SignOut(r *http.Request, _ *struct{}) (any, error) {
+	if err := d.sameOrigin(r); err != nil {
+		return nil, err
+	}
 	d.Sessions.Close(d.token(r))
 	return d.answering("", 0), nil
 }
