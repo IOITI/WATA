@@ -537,6 +537,8 @@ class Stories:
         for one, address, port in away:
             one.cut(address, port=port)
         self.goes_on(45, leads)
+        for one in (leads, other):  # where the servers vote, two of the three still answer
+            one.run("watacluster", "may-renew", code=1 if self.vote == "bucket" else 0)
         self.falls(self.buys(leads), leads)
         for one, address, port in away:
             one.cut(address, gone=False, port=port)

@@ -316,7 +316,7 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 		return p.command(ctx, words, strings.NewReader(""), &out, io.Discard)
 	}
 	ofA, ofB := a.at(&ran, func(line string) bool { return line == "watadeploy full" }), b.at(&ran, nil)
-	if err := errors.Join(command(ofA, "leads"), command(ofA, "at-work")); err != nil {
+	if err := errors.Join(command(ofA, "leads"), command(ofA, "may-renew"), command(ofA, "at-work")); err != nil {
 		t.Errorf("a server that is alone: %v", err)
 	}
 	if err := errors.Join(command(ofA, "rests"), command(ofA, "resumes")); err != nil || out.Len() > 0 {
@@ -341,7 +341,7 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 	if err := command(ofB, "start"); err != nil || !slices.Equal(ran, append(slices.Clone(begun), "watastart --make", "watastart")) || !strings.Contains(out.String(), "ready to take over") {
 		t.Errorf("%v %q %s", err, ran, &out)
 	}
-	if err := errors.Join(command(ofA, "at-work"), command(ofB, "at-work")); err != nil {
+	if err := errors.Join(command(ofA, "may-renew"), command(ofB, "may-renew"), command(ofA, "at-work"), command(ofB, "at-work")); err != nil {
 		t.Error(err)
 	}
 	if err := command(ofB, "leads"); err == nil || !strings.Contains(err.Error(), "srv1 leads") {
@@ -373,6 +373,12 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 
 	// It cannot be switched off: WATA is not stopped, and nothing says that it is.
 	bucket.cut(true)
+	until(t, "the vote is silent", func() bool { return a.state().Vote.Error != "" && b.state().Vote.Error != "" })
+	for _, one := range []places{ofA, ofB} {
+		if err := command(one, "may-renew"); err == nil || !strings.Contains(err.Error(), "what trades could stop") {
+			t.Errorf("an agent may be made again, which would know nothing of the lead: %v", err)
+		}
+	}
 	short, end := context.WithTimeout(t.Context(), time.Second)
 	if err := ofA.rests(short, io.Discard); err == nil || !strings.Contains(err.Error(), "would begin to trade") {
 		t.Errorf("%v", err)
@@ -394,6 +400,9 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 	// The other one was made to lead before WATA runs here again. It alone switches takeover on, and here all goes on.
 	data.stops("srv1")
 	a.stop()
+	if err := command(ofA, "may-renew"); err != nil {
+		t.Errorf("one that does not run could not be started again: %v", err)
+	}
 	until(t, "srv1 is not reached", func() bool { return b.state().Reached["srv1"].Error != "" })
 	if err := b.tell("/lead", switched{true}, nil); err != nil {
 		t.Fatal(err)

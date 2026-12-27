@@ -634,6 +634,15 @@ func TestAServerIsMadeToLeadWithoutAMajorityAndTheOthersAreLeftBehind(t *testing
 		t.Errorf("srv1, whose leader is %q, says that it was left behind: %t; srv2: %t", s.Leader, s.LeftBehind, b.state().LeftBehind)
 	}
 	until(t, "the third does", func() bool { return strings.Contains(v.state().Refusal, "by force") })
+	for _, one := range []*server{a, v} { // nobody counts on them, and a deploy says why it stops there
+		p := one.at(new([]string), nil)
+		if err := p.mayRenew(t.Context()); err != nil {
+			t.Errorf("%s: %v", one.name, err)
+		}
+		if err := p.atWork(t.Context()); err == nil || !strings.Contains(err.Error(), "leave the cluster, and to join it again") {
+			t.Errorf("%s: %v", one.name, err)
+		}
+	}
 	for end := time.Now().Add(2 * swift.Wait); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		if a.acts() || !b.acts() {
 			t.Fatalf("srv1 acts: %t, srv2 acts: %t", a.acts(), b.acts())

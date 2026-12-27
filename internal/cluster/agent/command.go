@@ -46,6 +46,7 @@ const usage = `usage: watacluster <command>
   start [--force]             what create and join end with: once more if it was cut short or held back
   leads                       succeed where this server leads or is alone, and say who leads otherwise
   rests | resumes             said by watastop and watastart: WATA is stopped here by hand, or runs again
+  may-renew | at-work         asked by a deploy before it starts this server's agent again, and after
   serve                       the agent itself, which systemd runs
 `
 
@@ -162,6 +163,8 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		return p.starts(ctx, out, *force)
 	case "leads":
 		return p.standing()
+	case "may-renew":
+		return p.mayRenew(ctx)
 	case "at-work":
 		return p.atWork(ctx)
 	case "rests":

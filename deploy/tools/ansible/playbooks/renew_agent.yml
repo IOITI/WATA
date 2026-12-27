@@ -1,6 +1,14 @@
 ---
 # The agent of a server (watacluster) goes over to the release just installed. One server after the other: what trades never
 # notices that its server's agent is made again, but no lead outlives agents that all fail at once.
+#
+# While the vote answers nobody, the leader goes on by the word that the agents give each other, and one that was made again
+# gives none: the deploy then stops here, and this server stays as it is. -e force=true goes on all the same.
+- name: Look whether the agent may be made again now
+  command: /usr/local/bin/watacluster may-renew
+  changed_when: false
+  when: not (force | default(false) | bool)
+
 - name: Start the agent of the new release
   command: /usr/bin/systemctl restart watacluster.service
 

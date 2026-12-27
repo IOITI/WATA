@@ -74,10 +74,15 @@ EOF
     # The agent of the release just installed. What trades never notices: the lead that the one before wrote down
     # holds for longer than this takes, and the new one takes it up. On a server that is alone it does nothing but
     # wait for a cluster to be set up, from the console or by a command. The playbook does it by itself, one server
-    # after the other.
+    # after the other. Not while the vote answers nobody: what trades goes on by the word of the agents, and one that is
+    # made again gives none.
     systemctl enable watacluster.service
     if [ "${WATA_AGENT:-}" != later ]; then
-        systemctl restart watacluster.service
+        if "$VERSION_DIR/bin/watacluster" may-renew; then
+            systemctl restart watacluster.service
+        else
+            echo "WARNING: the agent of before goes on. Once the vote answers: systemctl restart watacluster.service" >&2
+        fi
     fi
 }
 

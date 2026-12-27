@@ -1312,6 +1312,21 @@ def test_a_server_that_only_votes_keeps_its_newest_releases(commands):
     assert {one.name for one in commands.folder.iterdir() if re.fullmatch(r"\d+\.\d+\.\d+", one.name)} == {"0.61.0", "0.62.0", "0.63.0", "0.64.0"}
 
 
+def test_an_agent_is_not_made_again_while_the_vote_is_silent(commands):
+    """What trades goes on by the word of the agents then, and one that was made again gives none."""
+    (commands.folder / ".env").unlink()
+    program = commands.folder / "0.61.0/bin/watacluster"
+    program.write_text('#!/bin/bash\n[ "$1" != may-renew ] || { echo "The vote does not answer this server." >&2; exit 1; }\n')
+    called, code, wrong = commands.install("--vote-only")
+    assert code == 0 and "systemctl enable watacluster.service" in called and "systemctl restart watacluster.service" not in called
+    assert "The vote does not answer" in wrong and "Once the vote answers: systemctl restart watacluster.service" in wrong
+
+    with open("deploy/tools/ansible/playbooks/renew_agent.yml") as playbook:
+        asks, starts, waits = yaml.safe_load(playbook)
+    assert asks["command"].endswith("watacluster may-renew") and asks["when"] == "not (force | default(false) | bool)"
+    assert starts["command"].endswith("systemctl restart watacluster.service") and waits["command"].endswith("watacluster at-work")
+
+
 def test_every_command_of_the_server_may_be_run():
     script = open("deploy/install_package.sh").read()
     written = re.findall(r"^cat << '?EOF'? > /usr/local/bin/(\w+)$", script, re.M)

@@ -75,6 +75,10 @@ func TestATakeCutsTheCopyFirstAndThenPromisesNothing(t *testing.T) {
 	if r.Asked(19*s, "a", 2) {
 		t.Error("it promises to take nothing while its take may be accepted")
 	}
+	// Nor does its next agent, were this one to end here: it cannot know of that take before the vote answers it.
+	if again := New("b", 19*s, Usual, nil); again.Asked(30*s, "a", 2) {
+		t.Error("made again, it promises to take nothing, and may have taken the lead")
+	}
 	// Refused: the leader wrote first. It is a copy again.
 	renewed := standing("b")
 	renewed.Serial, renewed.Write = 6, "a's"

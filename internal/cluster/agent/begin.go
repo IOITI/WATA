@@ -22,6 +22,7 @@ const (
 	filesWithin = 10 * time.Minute
 	workWithin  = time.Minute // an agent made again
 	readyWithin = time.Hour   // the first copy of the database is some gigabytes
+	voteLooks   = 40          // in a row that find the vote silent: 20 s
 )
 
 // shows runs one of the server's own commands, which speaks to the operator.
@@ -121,13 +122,40 @@ func (p places) waits(ctx context.Context, within time.Duration, so func(State) 
 	}
 }
 
+// mayRenew says why the agent of this server is not to be made again now, nil when it may be. While the vote answers nobody, the
+// server that leads goes on by the word that the agents give each other. One that was made again gives none and asks for none: it
+// knows nothing of the lead before the vote answers it, not even whether it was taking it as it ended. An agent that does not run,
+// one that only votes and one that was left behind have no part in that.
+func (p places) mayRenew(ctx context.Context) error {
+	if _, err := os.Lstat(filepath.Join(p.folder, settingsFile)); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	silent := ""
+	_, err := p.waits(ctx, voteLooks*p.lookEvery, func(now State) bool {
+		if silent = now.Vote.Error; now.VoteOnly || now.LeftBehind {
+			silent = ""
+		}
+		return silent == ""
+	})
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case err == nil || silent == "":
+		return nil
+	}
+	return fmt.Errorf("The vote does not answer this server: were its agent made again now, what trades could stop until it does. (%s)", silent)
+}
+
 // atWork waits until the agent of this server, just made again, has its part in what is decided: a deploy goes on to the next
-// server then. A server that is in no cluster has nothing to wait for.
+// server then. A server that is in no cluster has nothing to wait for, and one that was left behind has no part to come.
 func (p places) atWork(ctx context.Context) error {
 	if _, err := os.Lstat(filepath.Join(p.folder, settingsFile)); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	_, err := p.waits(ctx, workWithin, func(now State) bool {
+	now, err := p.waits(ctx, workWithin, func(now State) bool {
+		if now.LeftBehind {
+			return true
+		}
 		if !now.VoteOnly {
 			return !now.Vote.At.IsZero() && now.Vote.Error == ""
 		}
@@ -138,8 +166,11 @@ func (p places) atWork(ctx context.Context) error {
 		}
 		return false
 	})
-	if err != nil {
+	switch {
+	case err != nil:
 		return fmt.Errorf("This server has no part in its cluster yet: %w", err)
+	case now.LeftBehind:
+		return errors.New(now.Refusal)
 	}
 	return nil
 }

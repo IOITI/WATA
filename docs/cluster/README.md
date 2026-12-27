@@ -79,7 +79,7 @@ The same from a shell: `watacluster create`, `invite`, `join`, `let-in`, `status
 |---|---|
 | The leader dies, or is cut off from everything | The ready server takes over by itself. |
 | The link between the two breaks | The leader goes on. The other is no longer ready, and the page and Telegram say so. |
-| The vote does not answer | The leader goes on, as long as the ready server agrees, there is none, or takeover is switched off. Nobody can take over until the vote is back. |
+| The vote does not answer | The leader goes on, as long as the ready server agrees, there is none, or takeover is switched off. Nobody can take over until the vote is back. Leave both servers and their agents running meanwhile: one that starts again knows nothing of the lead before the vote answers it, and nothing would trade until then. A deploy stops by itself before it touches one. |
 | The leader reaches neither the vote nor the ready server | It stops trading within 15 seconds. The other takes over if it reaches the vote. |
 | The leader does not reach Saxo for 20 seconds, and the ready server does | It gives the lead. |
 | The leader's database does not answer for 20 seconds | It lets the lead go. |
