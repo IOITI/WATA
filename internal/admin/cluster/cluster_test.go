@@ -396,14 +396,15 @@ func TestWhatThePageAsksIsAskedOfTheAgentAndWrittenDown(t *testing.T) {
 
 	// What may have been done is, though nobody knows: the agent says so, or its answer is lost.
 	for how, one := range map[string]struct {
-		change func(a *agent)
+		refuse string
+		cuts   bool
 		code   int
 		said   string
 	}{
-		"it says so":         {func(a *agent) { a.refuse, a.unsure = "The change was not written in time: it may still be.", true }, 409, "it may still be"},
-		"its answer is lost": {func(a *agent) { a.refuse, a.cuts = "", true }, 502, "did not answer"},
+		"it says so":         {"The change was not written in time: it may still be.", false, 409, "it may still be"},
+		"its answer is lost": {"", true, 502, "did not answer"},
 	} {
-		a.set(one.change)
+		a.set(func(a *agent) { a.refuse, a.unsure, a.cuts = one.refuse, one.refuse != "", one.cuts })
 		if code, body := ask("POST", at+"/remove", `{"name":"srv2"}`); code != one.code || !strings.Contains(body, one.said) {
 			t.Errorf("%s: %d %s", how, code, body)
 		}
