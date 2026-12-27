@@ -192,7 +192,9 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
           confirmLabel="Slide to remove"
           doneLabel="Removed"
           warning={`${asked.name} loses its access at once, and nothing is copied to it any more.`}
-          description={`Its files stay on it: it had a copy of WATA's credentials. If ${asked.name} is not yours any more, change Saxo's app secret, the Telegram bot, the tokens, Capital.com's and Anthropic's keys (System, Credentials), and the passwords of .env.`}
+          description={`Its files stay on it: it had a copy of WATA's credentials. If ${asked.name} is not yours any more, change Saxo's app secret, the Telegram bot, the tokens, Capital.com's and Anthropic's keys (System, Credentials), and the passwords of .env.${
+            state.vote.by === 'bucket' ? " With the bucket's key it could still write who leads: set the cluster up again with another one." : ''
+          }`}
         />
       )
     case 'let-in': {

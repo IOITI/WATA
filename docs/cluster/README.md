@@ -79,7 +79,7 @@ The same from a shell: `watacluster create`, `invite`, `join`, `let-in`, `status
 |---|---|
 | The leader dies, or is cut off from everything | The ready server takes over by itself. |
 | The link between the two breaks | The leader goes on. The other is no longer ready, and the page and Telegram say so. |
-| The vote does not answer | The leader goes on, as long as the ready server agrees, there is none, or takeover is switched off. Nobody can take over until the vote is back. Leave both servers and their agents running meanwhile: one that starts again knows nothing of the lead before the vote answers it, and nothing would trade until then. A deploy stops by itself before it touches one. If the other servers are lost for good, see [When nobody leads](#when-nobody-leads). |
+| The vote does not answer | The leader goes on, as long as the ready server agrees, there is none, or takeover is switched off. Nobody can take over until the vote is back. Leave both servers and their agents running meanwhile: one that starts again knows nothing of the lead before the vote answers it, and nothing would trade until then. A deploy stops by itself before it touches one. If it never will, the others or the bucket being lost for good, see [When nobody leads](#when-nobody-leads). |
 | The leader reaches neither the vote nor the ready server | It stops trading within 15 seconds. The other takes over if it reaches the vote. |
 | The leader does not reach Saxo for 20 seconds, and the ready server does | It gives the lead. |
 | The leader's database does not answer for 20 seconds | It lets the lead go. |
@@ -120,6 +120,9 @@ console alone is away, as while a deploy makes it again. Then there is nothing t
   seconds: wait until no position is open. Then remove the others, and add new ones. When it could not lead within two minutes, for
   want of its database, it says so, and takes the same command again. Only you know whether another server led while this one was
   off: made to lead by itself, it cannot tell, and what was written meanwhile is lost.
+- **The bucket, or its key, is lost for good.** Nobody can take the lead, nor be removed, and the leader trades only until its agent
+  starts again. Go [back to one server](#leaving) on the one that led last: with the others **off for good**, type
+  `watacluster leave --alone --force` in the place of the second command. Then set the cluster up again, with a bucket that answers.
 - **After a lead taken by force**: with a bucket, the old leader waits once it is back, and copies again what it needs. Where the
   servers vote and this one had to go on without their votes, they were left behind: one that comes back hears of it, trades no more
   and says so. To have it again, take it out and in again. On it:
@@ -139,7 +142,8 @@ console alone is away, as while a deploy makes it again. Then there is nothing t
 ## Leaving
 
 - **A server you no longer want**: "Remove" on the page, or `watacluster remove <name>` on the leader. It is cut off at once. It had a
-  copy of all of WATA's secrets: change them if the server is no longer yours.
+  copy of all of WATA's secrets: change them if the server is no longer yours. With a bucket, whoever has its key and the cluster's own
+  secret can write who leads: go back to one server too, as below, and set the cluster up again with another key.
 - **Back to one server**: with the market closed and no position open, since WATA stops with the first of these commands and trades
   again after the last. Make the server that you keep lead, and remove the others. Those that were left behind by a lead taken by
   force have to stay off for good, or be erased: nobody will be there to tell them that it is over. Then on the one that is left

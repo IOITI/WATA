@@ -477,6 +477,59 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 	}
 }
 
+// The bucket is lost for good: nobody can be removed any more, and the next start of its agent would end what the leader trades. It
+// goes on alone by the operator's word, once neither the vote nor another server can say otherwise.
+func TestTheOneThatLedLastGoesOnAloneOnceTheVoteIsLostForGood(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	a.creates(ByBucket)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	until(t, "srv2 is ready", func() bool { return b.state().Ready == "srv2" })
+	if err := a.tell("/hold", switched{true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	var ran []string
+	var fails func(string) bool
+	leaves := func(s *server, how ...string) error {
+		p := s.at(&ran, fails)
+		p.store = bucket
+		return p.command(t.Context(), append([]string{"leave", "--alone"}, how...), nil, io.Discard, io.Discard)
+	}
+	refused := func(err error, why string) {
+		t.Helper()
+		if err == nil || !strings.Contains(err.Error(), why) || len(ran) > 0 {
+			t.Errorf("%v, not %q: %q", err, why, ran)
+		}
+	}
+	a.stop()
+	refused(leaves(a), "add --force")
+	refused(leaves(a, "--force"), "The bucket answers")
+	bucket.cut(true)
+	refused(leaves(a, "--force"), "srv2 answers: it is not off")
+	b.stop()
+	refused(leaves(b, "--force"), "srv1 led last")
+
+	t.Cleanup(func() {
+		left, _ := filepath.Glob(a.folder + leftBy + "*")
+		for _, one := range left {
+			_ = os.RemoveAll(one)
+		}
+	})
+	fails = func(string) bool { return true }
+	if err := leaves(a, "--force"); err == nil {
+		t.Error("what failed is not said")
+	}
+	fails, ran = nil, nil
+	refused(leaves(a), "add --force") // what it knew of the others is not forgotten
+	if err := leaves(a, "--force"); err != nil || !slices.Equal(ran, []string{"watadeploy gate off", "systemctl enable --now watacluster"}) {
+		t.Errorf("%v %q", err, ran)
+	}
+}
+
 func TestAServerWithAWATAOfItsOwnDoesNotLoseItByJoining(t *testing.T) {
 	t.Parallel()
 	s := newServer(t, "srv2")

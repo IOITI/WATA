@@ -41,8 +41,9 @@ const usage = `usage: watacluster <command>
   vote-check                  prove that the bucket can hold the vote
   lead [--force]              have this server lead; with --force, without the agreement of the others, when the one that
                               led is off and stays off, or all the others are if this server led last
-  leave [--alone]             forget the cluster, its agent stopped; the data stay. WATA then trades here no more, unless with
-                              --alone, for the last server that is left
+  leave [--alone [--force]]   forget the cluster, its agent stopped; the data stay. WATA then trades here no more, unless with
+                              --alone, for the last server that is left; with --force, though the others could not be removed,
+                              the vote being lost for good: they are off and stay off
   start [--force]             what create and join end with: once more if it was cut short or held back
   leads                       succeed where this server leads or is alone, and say who leads otherwise
   rests | resumes             said by watastop and watastart: WATA is stopped here by hand, or runs again
@@ -58,7 +59,8 @@ type places struct {
 	shows               func(ctx context.Context, out io.Writer, name string, arguments ...string) error
 	host                func() Host
 	lookEvery           time.Duration
-	listen              string // instead of the usual port: a test's
+	listen              string     // instead of the usual port: a test's
+	store               vote.Store // instead of the bucket: a test's
 }
 
 func usual() places {
@@ -192,7 +194,7 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 		}
 		return p.untilItLeads(ctx, out, before.Term)
 	case "leave":
-		return p.leaves(ctx, out, *alone)
+		return p.leaves(ctx, out, *alone, *force)
 	case "hold", "release":
 		done := map[string]string{"hold": "Automatic takeover is switched off.", "release": "Automatic takeover is switched on."}[what]
 		return tell("/hold", switched{what == "hold"}, done)
@@ -296,7 +298,7 @@ func (p places) untilItLeads(ctx context.Context, out io.Writer, before int64) e
 const leftBy = ".left-"
 
 // leaves forgets the cluster. What it knew is set aside: a server that comes back does so with another key.
-func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
+func (p places) leaves(ctx context.Context, out io.Writer, alone, force bool) error {
 	s, err := Load(p.folder)
 	if errors.Is(err, ErrNoCluster) {
 		last, _ := filepath.Glob(p.folder + leftBy + "*")
@@ -304,8 +306,9 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 			return err
 		}
 		// It was cut short, the last time. Or this server left without going on alone, and the others trade: what it knew says so.
-		if s, err = Load(slices.Max(last)); err == nil {
-			err = p.tradesAlone(s)
+		left := slices.Max(last)
+		if s, err = Load(left); err == nil {
+			err = p.tradesAlone(ctx, left, s, force)
 		}
 		if err != nil {
 			return fmt.Errorf("This server left its cluster, and could not go on alone then: %w", err)
@@ -313,7 +316,7 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 		return p.isAlone(ctx, out)
 	}
 	if alone {
-		if err := errors.Join(err, p.tradesAlone(s)); err != nil {
+		if err := errors.Join(err, p.tradesAlone(ctx, p.folder, s, force)); err != nil {
 			return err
 		}
 	}

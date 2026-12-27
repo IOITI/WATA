@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,8 +11,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 
+	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/pause"
 )
@@ -282,18 +287,63 @@ func (p places) resumes(ctx context.Context, out io.Writer) error {
 	return os.Remove(at)
 }
 
-// tradesAlone says why the server that leaves may not trade by itself afterwards, nil when it may: it was the only one left.
-func (p places) tradesAlone(s Settings) error {
-	if s.VoteOnly {
+// tradesAlone says why the server that leaves may not trade by itself afterwards, nil when it may: it was the only one left. What it
+// knew of its cluster is in a folder. By force, the vote being lost for good, nobody could be removed, and the operator says that
+// the others are off and stay off. They are asked all the same, and so is the vote.
+func (p places) tradesAlone(ctx context.Context, folder string, s Settings, force bool) error {
+	other := slices.IndexFunc(s.Members, func(m cluster.Member) bool { return m.Name != s.Name && !m.VoteOnly })
+	switch {
+	case s.VoteOnly:
 		return errors.New("This server only votes: it has nothing to trade with.")
+	case other >= 0 && !force:
+		return fmt.Errorf("%s is still in the cluster and may lead it: two servers would trade. Remove it first, from the server that leads. If the vote is "+
+			"lost for good, nobody can be removed: once the others are off and stay off, add --force, on the server that led last.", s.Members[other].Name)
+	case s.Forced != "":
+		return errors.New("This server is taking the lead: wait until it has it.")
+	case other < 0:
+		return nil
+	case s.Leader != s.Name:
+		return fmt.Errorf("%s led last, and this server holds a copy of its data: it cannot go on alone.", cmp.Or(s.Leader, "Another server"))
+	case p.canBeRead(ctx, s):
+		return errors.New("The bucket answers: remove the others first, from the server that leads.")
+	}
+	key, err := link.KeyIn(folder)
+	if err != nil {
+		return err
 	}
 	for _, m := range s.Members {
-		if m.Name != s.Name && !m.VoteOnly {
-			return fmt.Errorf("%s is still in the cluster and may lead it: two servers would trade. Remove it first, from the server that leads.", m.Name)
+		if m.Name == s.Name {
+			continue
+		}
+		limited, end := context.WithTimeout(ctx, askWithin)
+		c, err := link.Dial(limited, key, m.Address, m.Key, link.Calls)
+		end()
+		if err == nil {
+			_ = c.Close()
+			return fmt.Errorf("%s answers: it is not off, and two servers could trade. Switch it off first.", m.Name)
 		}
 	}
-	if s.Forced != "" {
-		return errors.New("This server is taking the lead: wait until it has it.")
-	}
 	return nil
+}
+
+// canBeRead says whether the bucket still gives the document of a cluster, whose agent does not run.
+func (p places) canBeRead(ctx context.Context, s Settings) bool {
+	store := p.store
+	if store == nil {
+		if s.VoteBy != ByBucket {
+			return false
+		}
+		bucket, err := vote.NewBucket(*s.Place, nil)
+		if err != nil {
+			return false
+		}
+		store = bucket
+	}
+	limited, end := context.WithTimeout(ctx, askWithin)
+	defer end()
+	paper, err := store.Read(limited)
+	if err == nil {
+		_, err = paper.Open(s.Cluster, s.Secret)
+	}
+	return err == nil
 }
