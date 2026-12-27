@@ -6,7 +6,7 @@
 
 - **The server that waits makes the backtests** (`internal/elsewhere`), the days traded on paper, the studies and the measure of the turbos, on its own copy of the database: what trades has its processor and its memory for itself. Nothing is to be set: the console sends a run there as soon as a server is ready to take over on the same release, and shows its progress as before.
 - **The results are the same**, and stay on the server that leads.
-- **When the other server is lost, or takes the lead, the run is made again here** by itself. A server that takes the lead ends the backtests first.
+- **When the other server is lost, takes the lead, or cannot do it** (its disk is full, its database stopped), the run is made again here by itself. A server that takes the lead ends the backtests first.
 - A WATA on one server goes on as before.
 
 **On the live path:** nothing.
@@ -27,14 +27,14 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **Two ways to vote** (`internal/cluster/vote`): a file in a storage bucket for two servers, or the servers themselves once they are three. A bucket is proven before it is used: one that takes an outdated write is refused.
 - **Each server runs an agent beside Docker** (`watacluster`): it votes, tells the programs whether they may act, and talks to the other servers over one port, encrypted, where only the servers of the cluster are answered. A server comes in with a code that is good once and for 15 minutes, then only when the operator has compared its key; one that only votes is given none of WATA's secrets; one that is removed is cut off at once.
 - **The database is copied as it is written**, by PostgreSQL's own means and through that same port: no database is opened to a network. A purchase is confirmed by the standby that may take over; a sale waits for nobody. The server that led before a crash is copied again and its data kept beside; one that gave the lead in order goes on as it is.
-- **The files are copied too**: settings, keys and what the console keeps every 2 s, backtests and prices every minute.
+- **The files are copied too**: settings, keys and what the console keeps every 2 s, backtests and prices every minute. What a former leader alone had is kept beside, on it.
 - **The Cluster page** (System › Cluster) draws the servers, what links them and what they vote by. It says who leads, whether another would take over and what is missing, server by server. From it a cluster is set up, a server let in, the lead moved, automatic takeover switched, a server removed: each is confirmed, written in the audit trail and said on Telegram. A trouble that lasts 30 s shows in the top bar, on the sidebar and on Telegram.
-- **Any server's address shows the console.** One that waits shows the pages of the one that leads. While none that leads can be reached it shows the cluster alone: who is missing, why nobody took over, and how to have this server lead.
+- **Any server's address shows the console.** One that waits shows the pages of the one that leads. While it cannot show them it shows the cluster alone: that the leader trades and only its console is away, or who is missing, why nobody took over, and how to have this server lead.
 - **Setting it up by hand is three commands**: `watacluster create` on the server of today, `watacluster invite` for a code, `watacluster join` on the new one, whose settings, keys and database then follow by themselves. The firewall opens to the other servers alone.
 - **A deploy goes to every server**, the one that leads last: a release that does not run on another never reaches it. `watastop` and a full restart switch automatic takeover off meanwhile.
 - **PostgreSQL's container has two more folders** (`/run/wata-postgres`): this release needs one `-e full=true`, market closed.
-- **The lead moves** by order (`watacluster lead`), when the leader's database no longer answers, or when it no longer reaches Saxo and the other server does. By force only when the leader does not answer.
-- **Whole clusters live through it on GitHub's machine** (`conformance/whole_cluster.py`), with a bucket and with three servers: installed by the operator's playbook, then the leader killed, frozen and cut off while it trades, the vote lost, a next release deployed. After each story no order was placed twice, no login used twice, and every position was managed.
+- **The lead moves** by order (`watacluster lead`), when the leader's database no longer answers, or when it no longer reaches Saxo and the other server does. By force only when the leader does not answer: a former leader that comes back afterwards hears of it, and trades no more.
+- **Whole clusters live through it on GitHub's machine** (`conformance/whole_cluster.py`), with a bucket and with three servers: installed by the operator's playbook, then the leader killed, frozen and cut off while it trades, the vote lost, a next release deployed, the lead taken by force. After each story no order was placed twice nor refused by Saxo, no login used twice, and every position was managed.
 - **How to set one up, and what to do when nobody leads**: [docs/cluster](docs/cluster/README.md).
 
 **On the live path:** one table more, that no sale waits for. Every container is recreated once, for the folder that says who leads.

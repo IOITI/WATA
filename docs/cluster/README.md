@@ -99,20 +99,23 @@ A change of the lead is said on Telegram at once, a trouble once it has lasted 3
 - **Commands that write or use Saxo's login** (`watasaxoauth`, `watawebtoken`, `watavault`…) run on the leader, and say where it is
   from the others.
 - **Backtests**, days on paper and studies run on the server that is ready to take over, on its copy: the leader's processor is left to
-  what trades. If that server is lost, or takes the lead, they run on the leader again.
+  what trades. If that server is lost, takes the lead or cannot do it, they are made on the leader again.
 - **Backups**: each server dumps its own copy every night. The leader alone sends one outside.
 - **What each server has of its own**: its domain and ports in `.env`, its logs, its caches, RabbitMQ, its Traefik certificates.
 
 ## When nobody leads
 
-The console of any server then shows the Cluster page alone: which server is missing, and why the others did not take over.
+The console of a server that waits shows the Cluster page alone for as long as it cannot show the leader's. The page says which of
+the two it is: nobody trades, with the server that is missing and why the others did not take over; or the leader trades and its
+console alone is away, as while a deploy makes it again. Then there is nothing to do.
 
 - **The leader is lost and the other was not ready.** `watacluster lead` asks for the lead in order. If the others do not answer and
   the old leader **is off and stays off** (switch it off in your provider's panel first), `watacluster lead --force` takes it
   without them. What the copy lacks is lost, and a leader that was only cut off would trade beside this one until it hears of it:
   this is the one way to have two of them.
-- **After a lead taken by force**, the others were left behind. One that comes back hears of it, trades no more and says so. To have
-  it again, take it out and in again. On it:
+- **After a lead taken by force**: with a bucket, the old leader waits once it is back, and copies again what it needs. Where the
+  servers vote and this one had to go on without their votes, they were left behind: one that comes back hears of it, trades no more
+  and says so. To have it again, take it out and in again. On it:
 
   ```bash
   systemctl disable --now watacluster

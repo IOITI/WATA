@@ -305,11 +305,13 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 		return err
 	}
 	fmt.Fprintf(out, "This server is in no cluster any more. What it knew of it is in %s.\n", aside)
-	if !alone {
+	switch {
+	case alone:
+		return p.isAlone(ctx, out)
+	case !s.VoteOnly:
 		fmt.Fprintln(out, "WATA trades here no more: its programs wait for a lead that nobody gives.")
-		return nil
 	}
-	return p.isAlone(ctx, out)
+	return nil
 }
 
 // isAlone has the programs of this server, which is in no cluster, wait for no lead any more. Done again, it changes nothing.

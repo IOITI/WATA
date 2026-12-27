@@ -3,7 +3,8 @@ Whole servers of WATA in one cluster, on the machine that this runs on, which is
 the operator rents one (its own systemd, Docker, firewall, address and disk), given the release by the operator's own playbook
 over ssh. They share a made-up Saxo, which sees all of them, and vote in a made-up bucket or among themselves. Then what may
 happen happens: the lead is given, the leader is killed, frozen and woken up, a link is cut, the vote is lost, a next release is
-deployed. After each story no order was placed twice, no login of Saxo's was used twice, and every position is managed.
+deployed, the lead is taken by force. After each story no order was placed twice nor refused, no login of Saxo's was used twice,
+and every position is managed.
 
     python3 conformance/whole_cluster.py package wata_app_v1.3.0.zip
     sudo python3 conformance/whole_cluster.py take-this-machine bucket|servers <the operator's ansible-playbook>
@@ -109,6 +110,7 @@ class OneSaxo(Saxo):
         super().__init__([Turbo(LONG, "Long", 23000, 5.00, 5.02, underlying=1909050), Turbo(SHORT, "Short", 26000, 5.00, 5.02, underlying=1909050)], port=SAXO_PORT)
         self._server.handle_error = gone
         self.orders: list[Order] = []
+        self.refused: list[tuple] = []  # by which address, the order, and why: a second sale of a position is one
         self.used_twice: list[str] = []
 
     def _fill(self, number, order):
@@ -117,7 +119,10 @@ class OneSaxo(Saxo):
 
     def _order(self, request):
         self._from = request.by[0]  # under the lock of the whole answer
-        return super()._order(request)
+        answer = super()._order(request)
+        if answer.status != 200:
+            self.refused.append((self._from, request.json, answer.body or answer.status))
+        return answer
 
     def _log_in(self, form):
         answer = super()._log_in(form)
@@ -304,6 +309,13 @@ class Stories:
         """The other server is ready to take over."""
         until(lambda: self.leader.state().get("ready") == self.other.name, seconds)
 
+    def goes_on(self, seconds: float, leads: Server | None = None) -> None:
+        """For that long this server leads and the other one does not, or neither of them."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            assert [one for one in (self.one, self.two) if one.leads()] == ([leads] if leads else [])
+            time.sleep(1)
+
     def trades(self, server: Server, seconds: float = 90) -> None:
         """Its trader and its position monitor are at work."""
         since = now().isoformat()  # those of the server that led before are in the copy too
@@ -342,6 +354,7 @@ class Stories:
     def nothing_is_amiss(self) -> None:
         assert not self.saxo.used_twice, f"used twice at Saxo's login: {self.saxo.used_twice}"
         assert len(self.saxo.orders) == self.expected, f"{len(self.saxo.orders)} orders were filled, not {self.expected}: {self.saxo.orders}"
+        assert not self.saxo.refused, f"Saxo refused these orders: {self.saxo.refused}"
         leading = [one.name for one in (self.one, self.two) if one.leads() or one.state().get("alone")]
         assert len(leading) == 1, f"these lead: {leading}"
         held = set((self.one if self.one.state().get("alone") else self.leader).sql("SELECT position_id FROM turbo_data_position WHERE position_status = 'Open'").split())
@@ -484,10 +497,7 @@ class Stories:
         leads, other = self.leader, self.other
         for one, address in ((leads, other.address), (other, leads.address)):
             one.cut(address)
-        end = time.monotonic() + 45
-        while time.monotonic() < end:
-            assert leads.leads() and not other.leads()
-            time.sleep(1)
+        self.goes_on(45, leads)
         self.falls(self.buys(leads), leads)
         for one, address in ((leads, other.address), (other, leads.address)):
             one.cut(address, gone=False)
@@ -500,10 +510,7 @@ class Stories:
         away = [(one, HERE, BUCKET_PORT) for one in (leads, other)] if self.vote == "bucket" else [(one, self.third.address, None) for one in (leads, other)]
         for one, address, port in away:
             one.cut(address, port=port)
-        end = time.monotonic() + 45
-        while time.monotonic() < end:
-            assert leads.leads() and not other.leads()
-            time.sleep(1)
+        self.goes_on(45, leads)
         self.falls(self.buys(leads), leads)
         for one, address, port in away:
             one.cut(address, gone=False, port=port)
@@ -570,11 +577,43 @@ class Stories:
         self.is_ready(300)
         self.falls(self.buys(leads), leads)
 
+    def a_server_is_made_to_lead_by_force(self):
+        """The leader is off, and nobody may take over: the other is made to lead by force, and the former one, once back, trades no more and comes in again"""
+        self.is_ready()
+        off, takes = self.leader, self.other
+        voter = [self.third] if self.vote == "servers" else []
+        position = self.buys(off)
+        if not voter:
+            off.run("watacluster", "hold")
+        for one in (off, *voter):
+            said("docker", "kill", one.name)
+        self.goes_on(40)
+        takes.run("watacluster", "lead", "--force", quiet=False, within=240)
+        self.trades(takes)
+        self.falls(position, takes)
+        for one in (off, *voter):
+            said("docker", "start", one.name)
+        if voter:  # they voted without it: they are told that they were left behind, though they are a majority of those they know
+            for one in (off, *voter):
+                until(lambda one=one: one.state().get("left_behind"), 240)
+        else:  # the bucket tells it: it waits, and copies what it needs
+            takes.run("watacluster", "release")
+            self.is_ready(400)
+        off.signals("short")
+        self.goes_on(30, takes)
+        for one, how in ((off, "--replace"), *((one, "--vote-only") for one in voter)):
+            one.run("systemctl", "disable", "--now", "watacluster")
+            one.run("watacluster", "leave", quiet=False)
+            takes.run("watacluster", "remove", one.name)
+            self.joins(one, how)
+        self.is_ready(400)
+        self.falls(self.buys(takes), takes)
+
     @property
     def all(self):
         return (self.a_server_alone_trades, self.another_server_comes_in, self.a_backtest_goes_to_the_server_that_waits, self.the_lead_is_given_and_given_back,
                 self.the_leader_dies, self.the_link_between_them_is_cut, self.the_vote_is_lost, self.the_leader_is_frozen, self.the_leader_is_cut_off_from_saxo,
-                self.a_next_release, self.a_server_stopped_by_hand_is_not_replaced)
+                self.a_next_release, self.a_server_stopped_by_hand_is_not_replaced, self.a_server_is_made_to_lead_by_force)
 
     def says(self) -> None:
         """What the servers say, once something failed."""

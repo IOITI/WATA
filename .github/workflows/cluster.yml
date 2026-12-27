@@ -8,11 +8,19 @@ on:
     paths: &paths
     - VERSION
     - Dockerfile
+    - go.mod
     - '*.sh'
     - 'deploy/**'
     - 'cmd/watacluster/**'
     - 'cmd/watadeploy/**'
+    - 'cmd/wata-away/**'
+    - 'internal/admin/cluster/**'
+    - 'internal/admin/standby/**'
+    - internal/admin/clustered.go
+    - internal/admin/elsewhere.go
     - 'internal/cluster/**'
+    - 'internal/elsewhere/**'
+    - 'internal/plain/**'
     - 'internal/lease/**'
     - 'internal/program/**'
     - 'internal/release/**'

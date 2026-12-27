@@ -71,12 +71,15 @@ def test_what_the_operator_asks_goes_to_the_agent_and_into_the_audit_trail(leads
     held = side.ask("POST", f"{PAGE}/lead", json={"to": "srv2", "force": False})
     assert held.status_code == 409 and "osition" in held.json()["detail"], held.text
     code = side.ask("POST", f"{PAGE}/invite").json()["code"]
-    for order, body in (("takeover", {"on": False}), ("let-in", {"name": "srv3", "key": KEYS["srv3"]}), ("remove", {"name": "srv3"}), ("lead", {"to": "srv2", "force": True})):
+    for order, body in (("takeover", {"on": False}), ("turn-away", None), ("let-in", {"name": "srv3", "key": KEYS["srv3"]}), ("remove", {"name": "srv3"}),
+                        ("start", {"force": True}), ("lead", {"to": "srv2", "force": True})):
         answer = side.ask("POST", f"{PAGE}/{order}", json=body)
         assert answer.status_code == 200, f"{order}: {answer.text}"
-    assert [order for order, _ in agent.asked] == ["/invite", "/hold", "/let-in", "/remove", "/give"]
+    assert [order for order, _ in agent.asked] == ["/invite", "/hold", "/turn-away", "/let-in", "/remove", "/start", "/give"]
+    assert dict(agent.asked)["/start"] == {"on": True}
     trail = side.ask("GET", "/api/audit?limit=20").text
     assert "srv3" in trail and code not in trail
+    assert "end the invitation into the cluster" in trail and "go on with setting up the cluster ANYWAY" in trail
 
 
 def test_what_is_refused(leads):
