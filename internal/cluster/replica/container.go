@@ -106,9 +106,11 @@ func (c Container) Copy(ctx context.Context, into, slot string) error {
 	removes(ctx) // that of an agent which was ended
 	defer removes(context.WithoutCancel(ctx))
 	folder := "/copy"
+	// As root first: each install leaves the folder that the data's stands in to root alone, and pg_basebackup goes through it as
+	// postgres.
 	_, err = c.docker(ctx, 0, "run", "--name", name, "--network", "none", "--user", "root", "--volume", filepath.Dir(into)+":"+folder, "--volume", link+":/run/wata-leader",
 		"--entrypoint", "sh", lines[0], "-ec",
-		`install -d -o postgres -g postgres -m 700 "$1"; exec su-exec postgres pg_basebackup -h /run/wata-leader -U wata -D "$1" -X stream -S "$2" -c fast --no-password`,
+		`chmod go+x "${1%/*}"; install -d -o postgres -g postgres -m 700 "$1"; exec su-exec postgres pg_basebackup -h /run/wata-leader -U wata -D "$1" -X stream -S "$2" -c fast --no-password`,
 		"sh", path.Join(folder, filepath.Base(into)), slot)
 	return err
 }

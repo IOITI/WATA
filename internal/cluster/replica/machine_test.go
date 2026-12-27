@@ -218,6 +218,33 @@ func TestADatabaseIsSaidSilentWhateverTheKeeperWaitsFor(t *testing.T) {
 	})
 }
 
+// Each install leaves all of var/lib to root alone. What copies the database is not root, and goes through the folder above the
+// data: a server where a release was installed since its first copy could never be copied to again.
+func TestTheUserOfPostgresEntersTheFolderOfItsCopy(t *testing.T) {
+	above := filepath.Join(t.TempDir(), "postgresql")
+	if err := os.Mkdir(above, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// What the container would run is run here, on the folder itself, with stand-ins for what its image alone has.
+	dockers(t, `case "$1" in
+inspect) printf 'postgres:16-alpine\n/run/wata-leader|/run/wata-postgres/leader\n' ;;
+run)
+	while [ "$1" != -ec ]; do shift; done
+	install() { mkdir "`+above+`/data.new"; }
+	script=$(printf '%s' "$2" | sed 's/exec su-exec/seen/')
+	seen() { ls -ld "`+above+`" > "`+above+`/seen"; }
+	set -- "`+above+`/data.new" slot
+	eval "$script" ;;
+esac
+`)
+	if err := (Container{Name: "postgres"}).Copy(t.Context(), filepath.Join(above, "data.new"), "slot"); err != nil {
+		t.Fatal(err)
+	}
+	if seen, err := os.ReadFile(filepath.Join(above, "seen")); err != nil || !strings.HasPrefix(string(seen), "drwx--x--x") {
+		t.Errorf("as the copy begins: %s %v", seen, err)
+	}
+}
+
 // dockers puts a program in the place of docker, and gives the file that it writes what it is asked in.
 func dockers(t *testing.T, script string) (asked string) {
 	t.Helper()
