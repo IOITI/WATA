@@ -173,7 +173,7 @@ func TestAServerThatLeadsKnowsHowOldItsFilesAre(t *testing.T) {
 		if is := a.has(one.set); is.From != "srv2" || is.all() != one.all {
 			t.Errorf("%+v: %+v", one, is)
 		}
-		if last := a.tried[one.set]; one.had.From != "srv2" && (last.from != "" || last.once != nil || !a.files[one.set].At.IsZero()) {
+		if last := a.tried[one.set]; last.from != "" || last.once != nil || !a.files[one.set].At.IsZero() {
 			t.Errorf("what it copied of the former leader counts for the next one: %+v %+v", last, a.files)
 		}
 	}

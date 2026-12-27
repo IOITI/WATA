@@ -235,18 +235,17 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 // leadsWith makes what this server has of a set its own, as it begins to lead. What it had last of a while ago may lack something,
 // and nobody can say what: the others then keep what they have and it does not.
 func (a *Agent) leadsWith(set string) {
-	had := a.has(set)
-	if had.From == a.settings.Name {
-		return
-	}
 	a.mu.Lock()
-	last := a.files[set].At
-	delete(a.files, set)
+	had, last := a.held[set], a.files[set].At
+	delete(a.files, set) // whoever leads next, what it had before is of the past
 	if of, is := a.tried[set]; is {
 		of.from, of.once = "", nil
 		a.tried[set] = of
 	}
 	a.mu.Unlock()
+	if had.From == a.settings.Name {
+		return
+	}
 	if time.Since(last) > cluster.FilesLast[set]+takeoverLasts {
 		had = had.lacks(had.From)
 	}
