@@ -31,6 +31,7 @@ import threading
 import time
 import traceback
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -210,7 +211,9 @@ class Server:
         return self.run("docker", "exec", "-i", "postgres", "psql", "-X", "-q", "-U", "wata", "-d", "wata", "-tA", "-v", "ON_ERROR_STOP=1", reads=text, code=code).strip()
 
     def state(self) -> dict:
-        told = self.run("curl", "-s", "--max-time", "4", "--unix-socket", "/run/wata-console/agent/agent.sock", "-X", "POST", "http://wata/state", code=None)
+        """What its agent says, to the console where there is one: a server that only votes has none."""
+        socket = "/app/wata/cluster/agent.sock" if self.name == "vote" else "/run/wata-console/agent/agent.sock"
+        told = self.run("curl", "-s", "--max-time", "4", "--unix-socket", socket, "-X", "POST", "http://wata/state", code=None)
         return json.loads(told) if told.startswith("{") else {}
 
     def leads(self) -> bool:
@@ -256,6 +259,19 @@ def in_the_hours_of_the_market() -> datetime:
 
 
 AHEAD = int(in_the_hours_of_the_market().timestamp() - time.time())
+PARIS = ZoneInfo("Europe/Paris")  # the configuration's
+
+
+def closed_today() -> list[str]:
+    """The machine's own day: watadeploy, which goes by its clock, would wait for the evening of a trading day. Never the programs'."""
+    today, theirs = datetime.now(PARIS).date(), now().astimezone(PARIS).date()
+    return [today.strftime("%d/%m/%Y")] if today != theirs else []
+
+
+def no_job_is_near() -> bool:
+    """Nor does it move the scheduler within two minutes of one of its jobs."""
+    here = datetime.now(PARIS)
+    return all(abs(here - here.replace(hour=hour, minute=minute, second=0)) > timedelta(minutes=4) for hour, minute in ((9, 0), (21, 55), (22, 0)))
 
 
 class Psql:
@@ -385,6 +401,8 @@ class Stories:
                 rule["rule_config"] |= {"cooldown_after_loss_minutes": 0, "max_trades_per_day": 100}
             if rule["rule_type"] == "day_trading":
                 rule["rule_config"] |= {"max_day_loss_percent": -99.0}
+            if rule["rule_type"] == "market_closed_dates":
+                rule["rule_config"]["market_closed_dates"] = closed_today()
         self.one.writes("/app/wata/etc/config.json", json.dumps(config, indent=2))
         settings = {**PASSWORDS, "ACME_EMAIL": "nobody@wata.invalid", "API_DOMAIN": "wata.invalid", "COMPOSE_PROFILES": "admin"}
         self.one.writes("/app/wata/.env", "".join(f"{name}={value}\n" for name, value in settings.items()))
@@ -419,6 +437,7 @@ class Stories:
         """A cluster is set up on it, and another server comes in: it ends ready to take over"""
         address = lambda one: f"--address {one.address}"
         asked = "\n".join([f"https://{BUCKET}:{BUCKET_PORT}", "auto", "wata", "", "an-id", "a-made-up-secret"]) + "\n" if self.vote == "bucket" else ""
+        until(no_job_is_near, 900)
         self.one.run("bash", "-c", f"watacluster create --name srv1 {address(self.one)} --vote {self.vote}", reads=asked, quiet=False, within=600)
         self.trades(self.one, 180)
         if self.vote == "bucket":

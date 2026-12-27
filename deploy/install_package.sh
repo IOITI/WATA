@@ -131,6 +131,13 @@ EOF
     ufw --force enable
     cp "$VERSION_DIR/VERSION" "$APP_BASE_DIR/VERSION"
     install_agent
+    # Older releases' folders, keeping the newest three: watadeploy prune asks Docker, which is not here, what still runs.
+    # Its disk full, this server could not write its votes down any more.
+    for old in $(cd "$APP_BASE_DIR" && printf '%s\n' [0-9]* | grep -xE '[0-9]+\.[0-9]+\.[0-9]+' | sort -Vr | tail -n +4); do
+        if [ "$old" != "$VERSION" ]; then
+            rm -rf "${APP_BASE_DIR:?}/$old" || echo "WARNING: the older release $old could not be removed." >&2
+        fi
+    done
     echo "This server can vote. On the server that leads: watacluster invite. Then here: watacluster join CODE --name NAME --vote-only"
     exit 0
 fi

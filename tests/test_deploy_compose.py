@@ -1193,6 +1193,9 @@ def commands(tmp_path):
     for name in INSTALLED:
         put(commands / name, moved(_written(script, f"/usr/local/bin/{name}")))
 
+    def moved_all(text):
+        return moved(text).replace(" /etc/", f" {tmp_path}/etc/")
+
     def stand_in(path, name):
         put(path, f'#!/bin/bash\nprintf "%s\\n" "{name} $*" >> "{log}"\nexit "${{STAND_IN_ENDS:-0}}"\n')
 
@@ -1201,10 +1204,15 @@ def commands(tmp_path):
     stand_in(commands / "python3", "python3")
     for name in ("watadeploy", "watadisk", "watacluster"):
         stand_in(base / "0.61.0" / "bin" / name, name)
+    # What a server that only votes is given beside.
+    for name in ("systemctl", "systemd-tmpfiles", "ufw"):
+        stand_in(commands / name, name)
+    for folder in ("tmpfiles.d", "systemd/system"):
+        (tmp_path / "etc" / folder).mkdir(parents=True)
     # An install: what it does before it changes anything, then the deploy's own commands as it calls them.
     first, then = script.split("# Create necessary directories\n")
     asked = re.findall(r'^(?:if ! )?("\$VERSION_DIR/bin/watadeploy" [^;>|]*|watadeploy prune)', then, re.MULTILINE)
-    put(base / "0.61.0" / "deploy" / "install_package.sh", moved(first) + "\n".join(asked) + "\n")
+    put(base / "0.61.0" / "deploy" / "install_package.sh", moved_all(first) + "\n".join(asked) + "\n")
     (base / "0.61.0" / "VERSION").write_text("0.61.0")
     (base / "VERSION").write_text("0.61.0")
     (base / ".env").write_text("POSTGRES_PASSWORD=one\nRABBITMQ_PASSWORD=two\n")
@@ -1286,6 +1294,22 @@ def test_a_new_server_joins_without_the_settings_that_the_leader_gives(commands)
         called, code, wrong = commands.install(mode)
         assert code == 1 and "nothing was changed" in wrong and called == [], mode
     assert commands.install("--else")[1] == 1
+
+
+def test_a_server_that_only_votes_keeps_its_newest_releases(commands):
+    """It has no Docker to ask what runs, and a disk as small as itself."""
+    (commands.folder / ".env").unlink()
+    for name in ("0.9.0", "0.10.0", "0.59.1", "0.60.0", "0.62.0", "1.2", "0.60.0.old", "etc", "cluster"):
+        (commands.folder / name / "bin").mkdir(parents=True)
+    called, code, wrong = commands.install("--vote-only")
+    assert code == 0, wrong
+    assert "systemctl restart watacluster.service" in called and not [line for line in called if line.startswith(("docker", "watadeploy prune"))]
+    assert {one.name for one in commands.folder.iterdir()} == {"VERSION", "0.60.0", "0.61.0", "0.62.0", "1.2", "0.60.0.old", "etc", "cluster"}
+    # One of before is installed again: it is kept whatever its number.
+    for name in ("0.63.0", "0.64.0"):
+        (commands.folder / name).mkdir()
+    assert commands.install("--vote-only")[1] == 0
+    assert {one.name for one in commands.folder.iterdir() if re.fullmatch(r"\d+\.\d+\.\d+", one.name)} == {"0.61.0", "0.62.0", "0.63.0", "0.64.0"}
 
 
 def test_every_command_of_the_server_may_be_run():
