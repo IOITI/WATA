@@ -65,7 +65,8 @@ Take an evening, with the market closed and no position open: every container is
 5. **Compare the two keys.** The new server prints its key, and the page shows the key of the server that asks. Let it in only if
    they are the same: from there it is given every secret of WATA.
 6. **Wait for the page to say that it is ready.** The first copy takes as long as your database takes to cross. The backtests and the
-   history of prices may go on crossing after that: the lead is given by order once all of it is there, and taken in need without.
+   history of prices may go on crossing after that: the lead is given by order once all of it is there, not older than ten minutes,
+   and taken in need without.
 7. **Prove it once**: make the new server lead, look at it trade, and give the lead back. The page has the button.
 
 Automatic takeover is on as soon as a server is ready. **Hold** switches it off for as long as you want.
@@ -169,7 +170,9 @@ console alone is away, as while a deploy makes it again. Then there is nothing t
 - During a takeover, an open position has no stop-loss from WATA. Count on up to a minute.
 - The prices of that minute are missing for good, and a signal due in it comes late or not at all.
 - What was saved in the console in the last 2 seconds before a crash is not on the server that takes over. Once the old leader is back,
-  it is in `/app/wata/cluster/aside` there, as is whatever else it alone had: the last two times are kept.
+  it is in `/app/wata/cluster/aside` there, as is whatever else it alone had: the last two times are kept. Where the server that took
+  over may lack more than that (its copy of the files was late, or cut short), nothing is removed for it on the other: what it lacks
+  stays there, and comes back with the lead.
 - If the leader dies in the very second in which it renews Saxo's login, you have to log in to Saxo again.
 - You sign in to the console again after a change of the lead. With WireGuard, each server is a tunnel of its own.
 - Every server but one that only votes holds all of WATA's secrets, and needs the same care as the first.

@@ -227,6 +227,9 @@ type Copy struct {
 	Still func() error
 	// Fetch gives a file as the other server has it by now, and says what it is; ErrGone when there is none any more.
 	Fetch func(ctx context.Context, name string) (File, io.ReadCloser, error)
+	// Once is what the other server listed before, where it may lack some of the files: of all that it does not list now, only that
+	// was removed there. nil where it has them all.
+	Once map[string]bool
 }
 
 // Done is what a copy came to.
@@ -280,7 +283,7 @@ func (s Set) Take(ctx context.Context, theirs Listing, c Copy) (done Done, err e
 		}
 	}
 	for _, one := range own.Files {
-		if wanted[one.Path] || !anyOver(one.Path, theirs.Found) || anyOver(one.Path, theirs.Odd) {
+		if wanted[one.Path] || !anyOver(one.Path, theirs.Found) || anyOver(one.Path, theirs.Odd) || c.Once != nil && !c.Once[one.Path] {
 			continue
 		}
 		if err := c.Still(); err != nil {

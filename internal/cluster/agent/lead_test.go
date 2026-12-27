@@ -132,7 +132,7 @@ func TestALeaderGivesTheLeadAfterTwentySecondsWithoutSaxo(t *testing.T) {
 	}
 }
 
-// Nothing is given to a server that never held all of the files, nor by one that the vote does not answer.
+// Nothing is given to a server that never held all of the files, or not lately, nor by one that the vote does not answer.
 func TestWhyTheLeadCannotBeGivenNow(t *testing.T) {
 	t.Parallel()
 	whole := map[string]Files{}
@@ -140,6 +140,11 @@ func TestWhyTheLeadCannotBeGivenNow(t *testing.T) {
 		whole[one.Name] = Files{At: time.Now()}
 	}
 	partly := map[string]Files{mirror.Sets[0].Name: {At: time.Now()}, mirror.Sets[1].Name: {Error: "no space left on device"}}
+	of := func(settings, history time.Duration) func(*Own) {
+		return func(o *Own) {
+			o.Files = map[string]Files{"settings": {At: o.At.Add(-settings)}, "history": {At: o.At.Add(-history), Error: "no space left on device"}}
+		}
+	}
 	own := func(change func(o *Own)) *Own {
 		o := &Own{Online: true, At: time.Now(), Vote: Vote{At: time.Now()}, Files: whole}
 		if change != nil {
@@ -161,6 +166,9 @@ func TestWhyTheLeadCannotBeGivenNow(t *testing.T) {
 		{own(nil), own(func(o *Own) { o.Vote.At = time.Now().Add(-time.Minute) }), time.Now(), "The vote does not answer b"},
 		{own(nil), own(func(o *Own) { o.Online = false }), time.Now(), "b does not reach the internet"},
 		{own(nil), own(func(o *Own) { o.Files = partly }), time.Now(), "(history): the lead can be given to it once it has. Now: no space left on device"},
+		{own(nil), own(of(29*time.Second, 9*time.Minute)), time.Now(), ""},
+		{own(nil), own(of(31*time.Second, time.Second)), time.Now(), "b has WATA's files (settings) as they were at "},
+		{own(nil), own(of(time.Second, 11*time.Minute)), time.Now(), "once it has those of now. Now: no space left on device"},
 	} {
 		a := &Agent{Options: Options{Timing: cluster.Usual}, reached: map[string]Reached{"b": {At: one.seen, Own: one.there}}}
 		a.lately.Store(one.here)

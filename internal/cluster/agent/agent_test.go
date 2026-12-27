@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -129,6 +130,7 @@ type server struct {
 	name, folder, lease string
 	base                string
 	address             string
+	known               string // the address that the others are given, a gate's; its own when there is none
 	end                 context.CancelFunc
 	ended               chan error
 	log                 *said
@@ -263,8 +265,9 @@ func (s *server) creates(by VoteBy) {
 		if err != nil {
 			s.t.Fatal(err)
 		}
-		made := Settings{Cluster: "c", Name: s.name, Address: s.address, Listen: s.address, VoteBy: by, Place: &vote.Place{}, Secret: make([]byte, 32), Begins: true,
-			Members: []cluster.Member{{Name: s.name, Address: s.address, Key: key.Print()}}}
+		at := cmp.Or(s.known, s.address)
+		made := Settings{Cluster: "c", Name: s.name, Address: at, Listen: s.address, VoteBy: by, Place: &vote.Place{}, Secret: make([]byte, 32), Begins: true,
+			Members: []cluster.Member{{Name: s.name, Address: at, Key: key.Print()}}}
 		if err := errors.Join(holdsAll(s.folder, s.name), made.Save(s.folder)); err != nil {
 			s.t.Fatal(err)
 		}

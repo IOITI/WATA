@@ -240,6 +240,36 @@ func TestWhatIsNoFileAtTheLeaderIsLeftToTheOthers(t *testing.T) {
 	}
 }
 
+// One that leads without all of the files does not know what it lacks. Of what it does not list, only what it listed before was
+// removed there.
+func TestWhatTheLeaderMayLackIsLeftToTheOthers(t *testing.T) {
+	leader, other := t.TempDir(), t.TempDir()
+	write(t, leader, "etc/config.json", "{}")
+	for _, name := range []string{"etc/config.json", "etc/removed.json", "etc/lacking.json"} {
+		write(t, other, name, "{}")
+	}
+	s, _ := Of("settings")
+	l, err := s.List(leader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range []struct {
+		once map[string]bool
+		left string
+	}{
+		{map[string]bool{}, "etc/config.json etc/lacking.json etc/removed.json"},
+		{map[string]bool{"etc/config.json": true, "etc/removed.json": true}, "etc/config.json etc/lacking.json"},
+		{nil, "etc/config.json"},
+	} {
+		if _, err := s.Take(t.Context(), l, Copy{Into: other, Still: goesOn, Fetch: from(leader), Once: one.once}); err != nil {
+			t.Fatal(err)
+		}
+		if left := strings.Join(slices.Sorted(maps.Keys(all(t, other))), " "); left != one.left {
+			t.Errorf("%v: %s", one.once, left)
+		}
+	}
+}
+
 func TestAFileReplacedSinceItWasListedIsCopiedAsItIs(t *testing.T) {
 	leader, other := t.TempDir(), t.TempDir()
 	write(t, leader, "var/lib/admin/ta/rules.json", `{"rules":["one"]}`)

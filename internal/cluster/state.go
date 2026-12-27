@@ -105,6 +105,10 @@ type Files struct {
 	Error string    `json:"error,omitempty"`
 }
 
+// FilesLast is how old the copy of a set of files may be and still count as the leader's: a server that has an older one is not
+// given the lead by order, and the Cluster page says so.
+var FilesLast = map[string]time.Duration{"settings": 30 * time.Second, "history": 10 * time.Minute}
+
 // Machine is a server as its system sees it.
 type Machine struct {
 	DiskFree   int         `json:"disk_free_percent"`

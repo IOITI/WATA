@@ -21,6 +21,7 @@ type gate struct {
 	open map[net.Conn]struct{}
 	to   string
 	at   string
+	most int64 // that a connection carries to the one that opened it: it waits for the rest for good. 0 for all
 }
 
 func gateTo(t *testing.T, to string) *gate {
@@ -55,8 +56,16 @@ func (g *gate) hands(ctx context.Context, c net.Conn) {
 	g.open[c], g.open[d] = struct{}{}, struct{}{}
 	g.mu.Unlock()
 	if !shut {
-		go func() { _, _ = io.Copy(d, c); _ = d.Close(); _ = c.Close() }()
-		_, _ = io.Copy(c, d)
+		go func() {
+			_, _ = io.Copy(d, c)
+			_ = d.Close()
+			_ = c.Close()
+		}()
+		if g.most == 0 {
+			_, _ = io.Copy(c, d)
+		} else if n, _ := io.CopyN(c, d, g.most); n == g.most {
+			<-ctx.Done()
+		}
 	}
 	g.mu.Lock()
 	delete(g.open, c)

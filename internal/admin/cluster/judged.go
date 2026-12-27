@@ -283,16 +283,11 @@ func (c Check) stops() bool { return c.State != pass && decisive[c.Name] }
 
 // lateFiles says which files are not the leader's, "" when all are.
 func lateFiles(files map[string]cluster.Files, now time.Time) string {
-	for _, one := range []struct {
-		name, words string
-		within      time.Duration
-	}{
-		{"settings", "Its settings and keys", 30 * time.Second}, {"history", "Its backtests and price history", 10 * time.Minute},
-	} {
+	for _, one := range []struct{ name, words string }{{"settings", "Its settings and keys"}, {"history", "Its backtests and price history"}} {
 		switch f := files[one.name]; {
 		case f.At.IsZero():
 			return one.words + " have not all been copied yet."
-		case now.Sub(f.At) > one.within:
+		case now.Sub(f.At) > cluster.FilesLast[one.name]:
 			why := ""
 			if f.Error != "" {
 				why = " " + f.Error

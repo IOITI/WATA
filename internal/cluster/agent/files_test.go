@@ -2,12 +2,16 @@ package agent
 
 import (
 	"errors"
+	"maps"
+	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/mirror"
 )
 
@@ -103,6 +107,134 @@ func TestWhatTheNextLeaderNeverHadIsNotLostWithIt(t *testing.T) {
 	until(t, "what srv2 removes goes at srv1 too", func() bool { return a.file("var/lib/price_history/us100/1.csv.gz") == "" })
 }
 
+// A file is on its way from srv1 as that one dies, and its connection hangs: srv2 leads without it. It is not removed at srv1 for
+// that. What srv2 removes itself is.
+func TestAFileThatNeverCameStaysWhereItIs(t *testing.T) {
+	t.Parallel()
+	a, b := newServer(t, "srv1"), newServer(t, "srv2")
+	g := gateTo(t, a.address)
+	g.most, a.known = 1<<20, g.at
+	bucket, data := &sheet{}, &copying{all: map[string]*made{}}
+	a.creates(ByBucket)
+	a.keepsFile("etc/config.json", "{}")
+	a.keepsFile("var/lib/backtests/runs/1/summary.json", "a run")
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 leads", a.acts)
+	b.comes(a, false)
+	b.run(bucket, data.has("srv2", false))
+	until(t, "srv2 has it all", func() bool {
+		s := b.state()
+		return s.Ready == "srv2" && !s.Files["settings"].At.IsZero() && !s.Files["history"].At.IsZero()
+	})
+	const big, run = "var/lib/price_history/us100/1.csv.gz", "var/lib/backtests/runs/2/summary.json"
+	a.keepsFile(big, strings.Repeat("prices", 1<<19))
+	until(t, "it is on its way", func() bool {
+		parts, _ := filepath.Glob(filepath.Join(b.base, "var/lib/price_history/us100/.wata-copy-*"))
+		return len(parts) == 1
+	})
+	data.stops("srv1")
+	a.stop()
+	until(t, "srv2 leads", b.acts)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 has what srv2 has", func() bool { s := a.state(); return s.Leader == "srv2" && !s.Files["history"].At.IsZero() })
+	b.keepsFile(run, "another")
+	until(t, "srv1 has srv2's run", func() bool { return a.file(run) == "another" })
+	b.removes(run)
+	until(t, "which goes at srv1 too", func() bool { return a.file(run) == "" })
+	if a.file(big) == "" || a.file("var/lib/backtests/runs/1/summary.json") != "a run" || b.file(big) != "" {
+		t.Error("removed on the word of a server that never had it")
+	}
+}
+
+// What a server had lately of the files is all of them as it begins to lead. What it had last of a while ago is not: the leader has
+// written since, and nobody can say what.
+func TestAServerThatLeadsKnowsHowOldItsFilesAre(t *testing.T) {
+	t.Parallel()
+	for _, one := range []struct {
+		set string
+		of  time.Duration // before now; 0 for none since its agent began
+		had held
+		all bool
+	}{
+		{"settings", 40 * time.Second, held{Whole: true, From: "srv1"}, true},
+		{"settings", 2 * time.Minute, held{Whole: true, From: "srv1"}, false},
+		{"history", 9 * time.Minute, held{Whole: true, From: "srv1"}, true},
+		{"history", 12 * time.Minute, held{Whole: true, From: "srv1"}, false},
+		{"history", 0, held{Whole: true, From: "srv1"}, false},
+		{"history", 0, held{Whole: true, From: "srv2"}, true}, // it led already
+		{"history", time.Second, held{Whole: true, From: "srv1", Lacks: "srv1"}, false},
+	} {
+		a := &Agent{Options: Options{Folder: t.TempDir(), Log: silent()}, settings: Settings{Name: "srv2"}, held: map[string]held{one.set: one.had},
+			files: map[string]Files{}, tried: map[string]tried{one.set: {from: "srv1", once: map[string]bool{"x": true}}}}
+		if one.of > 0 {
+			a.files[one.set] = Files{At: time.Now().Add(-one.of)}
+		}
+		a.leadsWith(one.set)
+		if is := a.has(one.set); is.From != "srv2" || is.all() != one.all {
+			t.Errorf("%+v: %+v", one, is)
+		}
+		if last := a.tried[one.set]; one.had.From != "srv2" && (last.from != "" || last.once != nil || !a.files[one.set].At.IsZero()) {
+			t.Errorf("what it copied of the former leader counts for the next one: %+v %+v", last, a.files)
+		}
+	}
+}
+
+// ofFiles is an agent that is looked at for what it has of the settings alone.
+func ofFiles(t *testing.T, name string, had held) *Agent {
+	t.Helper()
+	return &Agent{Options: Options{Folder: t.TempDir(), Base: t.TempDir(), Log: silent()}, settings: Settings{Name: name}, clients: map[string]*http.Client{},
+		files: map[string]Files{}, tried: map[string]tried{}, held: map[string]held{"settings": had}}
+}
+
+// A server that begins to lead may still be ending its copy of the former one's files. What it lists then may lack some.
+func TestAServerListsItsFilesOnceTheyAreItsOwn(t *testing.T) {
+	t.Parallel()
+	a := ofFiles(t, "srv2", held{Whole: true, From: "srv1"})
+	if _, status, err := a.lists("settings"); err == nil || status != http.StatusConflict {
+		t.Errorf("%d %v", status, err)
+	}
+	a.files["settings"] = Files{At: time.Now()}
+	a.leadsWith("settings")
+	if l, _, err := a.lists("settings"); err != nil || !l.Whole {
+		t.Errorf("%+v %v", l, err)
+	}
+	a.hasNow("settings", a.has("settings").lacks("srv1"))
+	if l, _, err := a.lists("settings"); err != nil || l.Whole {
+		t.Errorf("%+v %v", l, err)
+	}
+	if _, status, err := a.lists("passwords"); err == nil || status != http.StatusNotFound {
+		t.Errorf("%d %v", status, err)
+	}
+}
+
+// srv2 leads for a moment, and is lost before it gave any of its files. What it wrote is known to be missing here.
+func TestAServerKnowsThatItLacksWhatItWasNeverGiven(t *testing.T) {
+	t.Parallel()
+	a := ofFiles(t, "srv1", held{Whole: true, From: "srv1"})
+	a.known.Store(&knows{members: []cluster.Member{{Name: "srv2", Address: "127.0.0.1:1"}}})
+	a.files["settings"], a.tried["settings"] = Files{At: time.Now()}, tried{from: "srv3"} // which led before
+	if words, _ := a.copied(t.Context(), settingsSet(t), "srv2"); words == "" {
+		t.Error("nobody answers there, and nothing is said")
+	}
+	if one := a.files["settings"]; !one.At.IsZero() || one.Error == "" {
+		t.Errorf("what it copied of another server counts as this one's: %+v", one)
+	}
+	a.leadsWith("settings")
+	if l, _, err := a.lists("settings"); err != nil || l.Whole {
+		t.Errorf("%+v %v", l, err)
+	}
+}
+
+func TestWhatALeaderListedIsKnownUntilItIsRemovedHereToo(t *testing.T) {
+	t.Parallel()
+	before, files := map[string]bool{"a": true, "b": true}, []mirror.File{{Path: "b"}, {Path: "c"}}
+	for ended, wanted := range map[bool]string{true: "b c", false: "a b c"} {
+		if now := strings.Join(slices.Sorted(maps.Keys(listedBy(files, before, ended))), " "); now != wanted {
+			t.Errorf("%t: %s", ended, now)
+		}
+	}
+}
+
 func TestWhatAServerHasOfTheFilesIsRemembered(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
@@ -158,7 +290,10 @@ func TestAServerKnowsWhetherItHasAllOfTheFiles(t *testing.T) {
 		{"back behind one that had not all: its own are still there", founder.begins("srv2").ends("srv2", false), true},
 		{"it leads again before it has the other one's", founder.begins("srv2").leads("srv1"), false},
 		{"and has them all once it followed that one again", founder.begins("srv2").leads("srv1").begins("srv2").ends("srv2", true), true},
-		{"behind the same leader, a copy that is cut short takes nothing away", held{Whole: true, From: "srv1"}.begins("srv1"), true},
+		{"behind the same leader, one more copy", held{Whole: true, From: "srv1"}.begins("srv1"), true},
+		{"which failed, or was cut short", held{Whole: true, From: "srv1"}.lacks("srv1"), false},
+		{"as it leads after that", held{Whole: true, From: "srv1"}.lacks("srv1").leads("srv2"), false},
+		{"or once the next one has them all", held{Whole: true, From: "srv1"}.lacks("srv1").ends("srv1", true), true},
 	} {
 		if one.is.all() != one.all {
 			t.Errorf("%s: %+v", one.what, one.is)

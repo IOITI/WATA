@@ -72,17 +72,26 @@ func (a *Agent) cannotLead(to string) string {
 	return ""
 }
 
-// lacksFiles says which of the files another server never had whole, "" when it did: what it lacks would stay behind.
+// lacksFiles says which of the files another server never had whole, or not lately, "" when it has them: what it lacks would stay
+// behind.
 func (a *Agent) lacksFiles(to string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	own := a.reached[to].Own
+	if own == nil {
+		return fmt.Sprintf("%s does not say which files it has: the lead cannot be given to it now.", to)
+	}
 	for _, set := range mirror.Sets {
-		if theirs := a.reached[to].Own.Files[set.Name]; theirs.At.IsZero() {
-			why := ""
-			if theirs.Error != "" {
-				why = " Now: " + theirs.Error
-			}
+		theirs, why := own.Files[set.Name], ""
+		if theirs.Error != "" {
+			why = " Now: " + theirs.Error
+		}
+		switch {
+		case theirs.At.IsZero():
 			return fmt.Sprintf("%s has not copied all of WATA's files yet (%s): the lead can be given to it once it has.%s", to, set.Name, why)
+		case own.At.Sub(theirs.At) > cluster.FilesLast[set.Name]:
+			return fmt.Sprintf("%s has WATA's files (%s) as they were at %s UTC: the lead can be given to it once it has those of now.%s",
+				to, set.Name, theirs.At.UTC().Format("15:04:05"), why)
 		}
 	}
 	return ""
