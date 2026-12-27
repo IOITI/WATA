@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/health"
@@ -34,9 +36,11 @@ type Watch struct {
 	Log     *slog.Logger
 	Now     func() time.Time
 
-	seen    string    // the trouble of the last look
-	since   time.Time // when it came
-	pending *said
+	troubled bool      // at the last look
+	since    time.Time // when it became so
+
+	mu      sync.Mutex
+	pending *said // what could not be written down
 }
 
 // said is what was.
@@ -91,6 +95,8 @@ func (w *Watch) Keep(ctx context.Context) {
 }
 
 func (w *Watch) was() said {
+	w.mu.Lock()
+	defer w.mu.Unlock()
 	if w.pending != nil {
 		return *w.pending
 	}
@@ -104,6 +110,9 @@ func (w *Watch) was() said {
 
 func (w *Watch) look(ctx context.Context, s cluster.State) {
 	now, before := w.now(), w.was()
+	if 0 < s.Term && s.Term < before.Term {
+		before = said{} // of another cluster, which this server was in before
+	}
 	after := before
 	for _, one := range s.History {
 		if one.Term <= before.Term || (before.Term == 0 && now.Sub(one.At) > stillNews) {
@@ -117,26 +126,38 @@ func (w *Watch) look(ctx context.Context, s cluster.State) {
 	if before.Term == 0 && after.Term == 0 {
 		after.Term = s.Term
 	}
+	// The words of one trouble may change at each look, with what a copy lacks: it is said when it comes and when it is over.
 	trouble := Judge(s, now).Trouble
-	if trouble != w.seen || w.since.IsZero() {
-		w.seen, w.since = trouble, now
+	if troubled := trouble != ""; troubled != w.troubled || w.since.IsZero() {
+		w.troubled, w.since = troubled, now
 	}
-	// The words of one trouble may change with what is at fault: it is said when it comes and when it is over.
 	if came := trouble != "" && before.Trouble == "" && now.Sub(w.since) >= sureAfter; came && w.tell(ctx, "⚠️ Cluster: "+trouble+".") {
 		after.Trouble = trouble
 	} else if over := trouble == "" && before.Trouble != "" && now.Sub(w.since) >= lookEvery; over && w.tell(ctx, "✅ Cluster: "+Judge(s, now).Title) {
 		after.Trouble = ""
 	}
-	if after == before && w.pending == nil {
-		return
-	}
-	if w.Publish != nil {
+	if after != before && w.Publish != nil {
 		w.Publish("cluster_changed", pyjson.Obj("title", Judge(s, now).Title, "trouble", after.Trouble))
 	}
-	err := jsonfile.Write(filepath.Join(w.Folder, saidFile), pyjson.Obj("term", after.Term, "trouble", after.Trouble, "at", pytime.ISO(pytime.Now())), pyjson.Style{})
+	w.keeps(after, after != before)
+}
+
+// keeps writes down what was said. What cannot be is remembered, and tried again at the next look: it is not said again meanwhile.
+func (w *Watch) keeps(now said, changed bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !changed && w.pending == nil {
+		return
+	}
+	err := os.MkdirAll(w.Folder, 0o755) //nolint:gosec // as the console's other folders
+	if err == nil {
+		err = jsonfile.Write(filepath.Join(w.Folder, saidFile), pyjson.Obj("term", now.Term, "trouble", now.Trouble, "at", pytime.ISO(pytime.Now())), pyjson.Style{})
+	}
+	if err != nil && w.pending == nil {
+		w.Log.Warn("What was said of the cluster could not be written down, which is tried again: " + err.Error())
+	}
 	if w.pending = nil; err != nil {
-		w.pending = &after // it was said: not again at each look
-		w.Log.Warn("What was said of the cluster could not be written down: " + err.Error())
+		w.pending = &now
 	}
 }
 
@@ -162,7 +183,11 @@ func happened(c cluster.Change) string {
 	case cluster.Took:
 		return fmt.Sprintf("⚠️ Cluster: %s took the lead at %s: %s had stopped answering. WATA trades from %s now.", c.To, at, c.From, c.To)
 	case cluster.Forced:
-		return fmt.Sprintf("⚠️ Cluster: %s was made to lead by force at %s. %s has to stay off, or come back as a copy.", c.To, at, c.From)
+		others := c.From + " has to stay off, or come back as a copy."
+		if c.From == "" { // it led last itself, and goes on without the others
+			others = "The other servers have to stay off, or join again."
+		}
+		return fmt.Sprintf("⚠️ Cluster: %s was made to lead by force at %s. %s", c.To, at, others)
 	}
 	return fmt.Sprintf("🔁 Cluster: %s gave the lead to %s at %s.", c.From, c.To, at)
 }

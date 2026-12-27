@@ -318,4 +318,71 @@ describe('sign-out', () => {
     // The theme chosen is the browser's, not the operator's: kept.
     expect(window.localStorage.getItem('ioiti.theme')).toBe('dark')
   })
+
+  /** A server that keeps the session of the browser's cookie, and answers or not. */
+  function aServer() {
+    const server = { there: true, session: true, ended: 0 }
+    const answers = (answer: () => Response) => () => {
+      if (!server.there) throw new TypeError('Failed to fetch')
+      return answer()
+    }
+    stubApi({
+      'GET /api/healthz': answers(() => json(200, { service: 'admin', totp: false })),
+      'GET /api/session': answers(() => (server.session ? json(200, SESSION) : json(401, { detail: 'Not authenticated' }))),
+      'DELETE /api/session': answers(() => {
+        if (!server.session) return json(401, { detail: 'Not authenticated' })
+        server.session = false
+        server.ended++
+        return json(204)
+      }),
+      'POST /api/session': answers(() => {
+        server.session = true
+        return json(204)
+      }),
+    })
+    return server
+  }
+  const lookedAt = (queryClient: QueryClient) => act(() => queryClient.refetchQueries({ queryKey: ['session'] }))
+
+  it('stays signed out while the server does not answer, and has the session ended once it does', async () => {
+    const server = aServer()
+    const user = userEvent.setup()
+    const queryClient = renderApp('/positions')
+    const button = await screen.findByRole('button', { name: 'Sign out' })
+
+    server.there = false
+    await user.click(button)
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+    await lookedAt(queryClient)
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+
+    // It is back, where the cookie would still open the session.
+    server.there = true
+    await lookedAt(queryClient)
+    expect(server).toMatchObject({ session: false, ended: 1 })
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+
+    // Whoever signs in then stays signed in.
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText(/Private page|Dashboard/)).toBeInTheDocument()
+    await lookedAt(queryClient)
+    expect(server).toMatchObject({ session: true, ended: 1 })
+  })
+
+  it('ends the session that was to be, on a page opened later, and not the one of who signs in first', async () => {
+    const server = aServer()
+    window.localStorage.setItem('ioiti.theme.signing-out', '1')
+    renderApp('/positions')
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+    expect(server).toMatchObject({ session: false, ended: 1 })
+    expect(window.localStorage.getItem('ioiti.theme.signing-out')).toBeNull()
+
+    window.localStorage.setItem('ioiti.theme.signing-out', '1')
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText(/Private page|Dashboard/)).toBeInTheDocument()
+    expect(server).toMatchObject({ session: true, ended: 1 })
+  })
 })

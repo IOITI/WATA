@@ -8,22 +8,42 @@ import type { Session } from '@/lib/types'
 
 import { AuthContext } from './auth-context'
 import type { AuthState } from './auth-context'
+import { wishesToSignOut, wishToSignOut } from './signOutWish'
 
 const SESSION_KEY = ['session'] as const
+
+const isOver = (error: unknown) => error instanceof ApiError && error.status === 401
+
+/** Ends the session on the server. One that does not answer has it ended before a session is believed again. */
+async function signOut(): Promise<void> {
+  wishToSignOut(true)
+  try {
+    await api.logout()
+  } catch (error) {
+    if (!isOver(error)) return
+  }
+  wishToSignOut(false)
+}
+
+async function readSession(): Promise<Session | null> {
+  if (wishesToSignOut()) {
+    await signOut()
+    return null
+  }
+  try {
+    return await api.session()
+  } catch (error) {
+    if (isOver(error)) return null
+    throw error
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
 
   const sessionQuery = useQuery({
     queryKey: SESSION_KEY,
-    queryFn: async (): Promise<Session | null> => {
-      try {
-        return await api.session()
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) return null
-        throw error
-      }
-    },
+    queryFn: readSession,
     // Also picks up "restart required" after a config save, and a session that expired.
     refetchInterval: 60_000,
     staleTime: 10_000,
@@ -43,19 +63,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (password: string, code?: string) => {
       await api.login(password, code)
+      wishToSignOut(false) // of the session before
       await queryClient.invalidateQueries({ queryKey: SESSION_KEY })
     },
     [queryClient],
   )
 
   const logout = useCallback(async () => {
-    try {
-      await api.logout()
-    } finally {
-      // Signed out on purpose: the palettes forget the entries chosen last (a lapsed session keeps them).
-      forgetRemembered()
-      signOutLocally()
-    }
+    await signOut()
+    // Signed out on purpose: the palettes forget the entries chosen last (a lapsed session keeps them).
+    forgetRemembered()
+    signOutLocally()
   }, [signOutLocally])
 
   const value = useMemo<AuthState>(

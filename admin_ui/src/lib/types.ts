@@ -6459,6 +6459,8 @@ export interface ClusterVote {
 /** What a server says of itself to the others. */
 export interface ClusterOwn {
   at: string
+  /** Its programs may act. */
+  leads?: boolean
   online: boolean
   saxo: boolean
   refusal?: string
@@ -6473,8 +6475,10 @@ export interface ClusterState {
   at: string
   server: string
   release: string
+  /** Its programs may act. */
   leads: boolean
   online: boolean
+  /** The one that leads, or led last, by what was voted. */
   leader?: string
   term?: number
   ready?: string
@@ -6490,6 +6494,8 @@ export interface ClusterState {
   saxo: boolean
   machine?: ClusterMachine | null
   beginning?: { lines: string[]; error?: string; done: boolean; at: string } | null
+  /** It has no part in the cluster any more, as `refusal` says: it has to join again. */
+  left_behind?: boolean
 }
 
 export interface ClusterCheck {
@@ -6502,6 +6508,8 @@ export interface ClusterServer {
   name: string
   /** It would take over now. */
   able: boolean
+  /** What keeps it from it, when it would not. */
+  why?: string
   checks: ClusterCheck[]
 }
 

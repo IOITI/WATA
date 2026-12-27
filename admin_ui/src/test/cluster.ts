@@ -31,4 +31,12 @@ export function clusterView(changes: Partial<ClusterState> = {}, more: Partial<C
   }
 }
 
+/** What srv2, which waits, sees: srv1 as the one that leads. */
+export function waitingView(srv1: NonNullable<ClusterState['reached']>[string], changes: Partial<ClusterState> = {}, more: Partial<ClusterView> = {}): ClusterView {
+  return clusterView({ server: 'srv2', leads: false, reached: { srv1 }, database: { primary: false }, ...changes }, more)
+}
+
+/** A server that answers, whose programs may act or not. */
+export const answering = (leads: boolean) => ({ at: AGO(2), milliseconds: 9, release: '1.3.0', saxo: true, ahead_milliseconds: 0, own: { ...OWN, leads } })
+
 export const silent = (seconds: number) => ({ at: AGO(seconds), milliseconds: 5000, ahead_milliseconds: 0, error: 'no route to host' })

@@ -22,6 +22,7 @@ type Judged struct {
 type Server struct {
 	Name   string  `json:"name"`
 	Able   bool    `json:"able"`
+	Why    string  `json:"why,omitempty"` // it is not
 	Checks []Check `json:"checks"`
 }
 
@@ -37,7 +38,6 @@ const (
 	fail = "fail"
 	open = "open"
 
-	silentAfter = 20 * time.Second // agents ask each other every 5 s
 	voteSilent  = 20 * time.Second
 	clocksApart = 2 * time.Second // what a signal's age, or Saxo's login, would no longer bear
 	leastDisk   = 10              // percent
@@ -47,19 +47,17 @@ const (
 // Judge says what a state of the cluster comes to.
 func Judge(s cluster.State, now time.Time) Judged {
 	j := Judged{Servers: []Server{}}
-	var others, votes []cluster.Member
 	for _, m := range s.Members {
-		switch {
-		case m.Name == s.Leader:
-		case m.VoteOnly:
-			votes = append(votes, m)
-		default:
-			others = append(others, m)
+		if m.Name != s.Leader && !m.VoteOnly {
 			j.Servers = append(j.Servers, judge(s, m, now))
 		}
 	}
 	able := slices.IndexFunc(j.Servers, func(one Server) bool { return one.Able })
+	acts, known := s.Acts(s.Leader, now)
 	switch {
+	case s.LeftBehind:
+		j.Title, j.Then, j.Trouble = s.Server+" was left behind.", s.Refusal, s.Server+" was left behind, and has to join again"
+		return j
 	case s.Leader == "":
 		j.Title, j.Trouble, j.Grave = "No server is known to lead.", "No server is known to lead", true
 	case leaderSilent(s, now):
@@ -70,7 +68,22 @@ func Judge(s cluster.State, now time.Time) Judged {
 			j.Then = "No server takes over by itself. Nothing trades, unless " + s.Leader + " still runs out of reach."
 			j.Trouble += ". No server takes over" + whyNot(s, j.Servers)
 		}
-	case len(others) == 0:
+	case known && !acts:
+		j.Title, j.Then = s.Leader+" led last, and does not trade now.", "It takes the lead up again, or gives it to another server: that lasts some seconds."
+		j.Trouble, j.Grave = s.Leader+", which led, does not trade now", true
+		vote := s.Vote
+		if s.Leader != s.Server {
+			vote = s.Reached[s.Leader].Own.Vote
+		}
+		if vote.Error != "" {
+			j.Trouble += ": the vote does not answer it. " + trimmed(vote.Error)
+			j.Then = "It leads again by itself once the vote answers it. Until then nothing trades, unless another server is made to lead."
+		}
+		if able >= 0 {
+			j.Then = fmt.Sprintf("%s takes the lead by itself, unless %s has it again first.", j.Servers[able].Name, s.Leader)
+		}
+		return j
+	case len(j.Servers) == 0:
 		j.Title = s.Leader + " leads, alone."
 		j.Then = fmt.Sprintf("If %s stopped now, nothing would trade: no other server holds a copy.", s.Leader)
 	case able >= 0:
@@ -84,39 +97,73 @@ func Judge(s cluster.State, now time.Time) Judged {
 	}
 	silent := s.Vote.Error != "" && now.Sub(s.Vote.At) > voteSilent && !s.VoteOnly
 	if silent && s.Leader != "" {
-		j.Trouble, j.Grave = "The vote has not answered for a while: "+trimmed(s.Vote.Error)+". Nobody can take over until it does", len(others) > 0 && able < 0
+		j.Trouble, j.Grave = "The vote has not answered for a while: "+trimmed(s.Vote.Error)+". ", len(j.Servers) > 0 && able < 0
+		if able < 0 {
+			j.Trouble += "Nobody can take over until it does"
+		} else {
+			j.Trouble += j.Servers[able].Name + " reaches it, and would take over"
+		}
 	}
-	for _, m := range votes {
-		if r := s.Reached[m.Name]; j.Trouble == "" && m.Name != s.Server && now.Sub(r.At) > silentAfter {
-			j.Trouble = fmt.Sprintf("%s, which votes, does not answer", m.Name)
+	for _, m := range s.Members {
+		if j.Trouble == "" && m.Name != s.Leader && !m.Lost && !answers(s, m.Name, now) {
+			j.Trouble = fmt.Sprintf("%s, which %s, does not answer", m.Name, map[bool]string{true: "votes", false: "holds a copy"}[m.VoteOnly])
 		}
 	}
 	return j
 }
 
+// answers says whether a server does, as far as this one knows.
+func answers(s cluster.State, name string, now time.Time) bool {
+	return name == s.Server || now.Sub(s.Reached[name].At) <= cluster.SilentAfter
+}
+
 // trimmed is a sentence to go on after.
 func trimmed(sentence string) string { return strings.TrimRight(sentence, ". ") }
 
-// leaderSilent is for a server that waits: whether the leader stopped answering it.
+// leaderSilent is for a server that waits: whether the leader stopped answering it, or never did since its agent began.
 func leaderSilent(s cluster.State, now time.Time) bool {
 	r := s.Reached[s.Leader]
-	return s.Server != s.Leader && !r.At.IsZero() && now.Sub(r.At) > silentAfter
+	return !answers(s, s.Leader, now) && (!r.At.IsZero() || r.Error != "")
 }
 
-// whyNot goes on after what it explains: the first check that fails, of the server that comes closest.
+// missed says which servers do not answer without whose votes another one could not take over, were the leader gone: nobody when
+// enough of those who vote would be left to decide. The leader alone knows, which counts the votes.
+func missed(s cluster.State, to string, now time.Time) (silent []string) {
+	votes := 1 // its own
+	for _, m := range s.Members {
+		switch {
+		case m.Lost || m.Name == s.Leader || m.Name == to:
+		case answers(s, m.Name, now):
+			votes++
+		default:
+			silent = append(silent, m.Name)
+		}
+	}
+	if votes*2 > s.Vote.Voters {
+		return nil
+	}
+	return silent
+}
+
+// whyNot goes on after what it explains: what the server that comes closest lacks first.
 func whyNot(s cluster.State, servers []Server) string {
 	if s.Hold {
 		return ": automatic takeover is switched off"
 	}
 	best, fewest := "", 100
 	for _, one := range servers {
-		failed := slices.DeleteFunc(slices.Clone(one.Checks), func(c Check) bool { return c.State == pass })
-		if len(failed) > 0 && len(failed) < fewest {
-			why := trimmed(failed[0].Detail)
+		failed := 0
+		for _, c := range one.Checks {
+			if c.stops() {
+				failed++
+			}
+		}
+		if failed > 0 && failed < fewest {
+			why := trimmed(one.Why)
 			if strings.HasPrefix(why, "It") {
 				why = "i" + why[1:]
 			}
-			best, fewest = ". "+one.Name+": "+why, len(failed)
+			best, fewest = ". "+one.Name+": "+why, failed
 		}
 	}
 	return best
@@ -145,7 +192,7 @@ func judge(s cluster.State, m cluster.Member, now time.Time) Server {
 			add("reached", false, "", "It was left behind when another was made to lead: it has to join again.")
 		case r.At.IsZero():
 			add("reached", false, "", "It has not answered yet.")
-		case now.Sub(r.At) > silentAfter:
+		case now.Sub(r.At) > cluster.SilentAfter:
 			add("reached", false, "", "It has not answered since %s UTC.", r.At.UTC().Format("15:04:05"))
 		default:
 			add("reached", true, fmt.Sprintf("It answers in %d ms.", r.Milliseconds), "")
@@ -194,18 +241,26 @@ func judge(s cluster.State, m cluster.Member, now time.Time) Server {
 		add("takeover", false, "", "Automatic takeover is switched off.")
 	case s.Vote.Voters > 0 && s.Vote.Voters < 3:
 		add("takeover", false, "", "The servers vote, and are not three yet: another one can only be made to lead by hand.")
+	case len(missed(s, m.Name, now)) > 0:
+		silent := missed(s, m.Name, now)
+		add("takeover", false, "", "It would not have enough votes with %s gone: %s %s not answer.", s.Leader, strings.Join(silent, " and "), map[bool]string{true: "does", false: "do"}[len(silent) == 1])
 	case own != nil && own.Refusal != "":
 		add("takeover", false, "", "%s", own.Refusal)
 	default:
 		add("takeover", own != nil, "It would take over by itself.", "It cannot be asked.")
 	}
-	one.Able = s.Ready == m.Name && !slices.ContainsFunc(one.Checks, func(c Check) bool { return c.State != pass && decisive[c.Name] })
+	if i := slices.IndexFunc(one.Checks, Check.stops); i >= 0 {
+		one.Why = one.Checks[i].Detail
+	}
+	one.Able = s.Ready == m.Name && one.Why == ""
 	return one
 }
 
 // decisive are the checks without which a server does not take over. The others are to be seen to: a server whose disk is
 // nearly full, or with files of a minute ago, takes over all the same.
 var decisive = map[string]bool{"reached": true, "database": true, "vote": true, "internet": true, "takeover": true}
+
+func (c Check) stops() bool { return c.State != pass && decisive[c.Name] }
 
 // lateFiles says which files are not the leader's, "" when all are.
 func lateFiles(files map[string]cluster.Files, now time.Time) string {

@@ -10,10 +10,11 @@ export const VOTE_ID = ':vote'
 
 const SILENT_MS = 20_000
 
-export type ServerPart = 'leads' | 'ready' | 'waits' | 'votes' | 'silent' | 'left'
+export type ServerPart = 'leads' | 'idle' | 'ready' | 'waits' | 'votes' | 'silent' | 'left'
 
 const PART: Record<ServerPart, { label: string; status: TopologyNode['status'] }> = {
   leads: { label: 'Leads', status: 'ok' },
+  idle: { label: 'Not trading', status: 'down' },
   ready: { label: 'Ready', status: 'ok' },
   waits: { label: 'Not ready', status: 'warning' },
   votes: { label: 'Votes', status: 'ok' },
@@ -29,12 +30,19 @@ function isSilent(state: ClusterState, name: string): boolean {
   return !at || Date.parse(state.at) - Date.parse(at) > SILENT_MS
 }
 
+/** Whether the server that leads by what was voted really does: its programs may act. */
+function leaderActs(state: ClusterState): boolean {
+  if (state.leader === state.server) return state.leads
+  const own = state.reached?.[state.leader ?? '']?.own
+  return !own || Boolean(own.leads) // one that has said nothing of itself yet is not said to have stopped
+}
+
 /** What a server is in the cluster now. */
 export function partOf(view: ClusterView, member: ClusterMember): ServerPart {
   const state = view.state!
   if (member.lost) return 'left'
   if (isSilent(state, member.name)) return 'silent'
-  if (member.name === state.leader) return 'leads'
+  if (member.name === state.leader) return leaderActs(state) ? 'leads' : 'idle'
   if (member.vote_only) return 'votes'
   return judgedOf(view, member.name)?.able ? 'ready' : 'waits'
 }
@@ -133,6 +141,66 @@ export function changeSaid(change: { from?: string; to: string; how: string }): 
       return `${change.to} was made to lead by force`
     default:
       return `${change.from} gave the lead to ${change.to}`
+  }
+}
+
+/** The server that has to be off before this one is made to lead by force, null when it is all the others. */
+export const toBeOff = (state: ClusterState): string | null => (state.leader && state.leader !== state.server ? state.leader : null)
+
+/** How it is that a server shows the cluster alone, and not the pages of the one that leads. */
+export interface Standing {
+  heading: string
+  tone: 'danger' | 'info'
+  title: string
+  why: string
+  /** Whether this server may be made to lead by force: only where its agent would take the order (`forces` of internal/cluster/agent/lead.go). */
+  force: boolean
+}
+
+export function standing(view: ClusterView): Standing {
+  const state = view.state!
+  const { server, leader, refusal } = state
+  const voteError = state.vote.error
+  if (state.left_behind) {
+    return { heading: `${server} was left behind`, tone: 'danger', title: `This is ${server}, which has no part in the cluster any more.`, why: refusal ?? '', force: false }
+  }
+  // Where the servers vote, one that is left alone may go on alone. A bucket is waited for: what it says counts for all.
+  const alone = state.vote.by === 'servers' && Boolean(voteError)
+  if (!leader) {
+    return {
+      heading: 'No server is known to lead', tone: 'danger', title: `This is ${server}, which does not know who leads.`,
+      why: [refusal, voteError].filter(Boolean).join(' '), force: alone,
+    }
+  }
+  if (leader === server) {
+    return state.leads
+      ? { heading: `${server} leads`, tone: 'info', title: `This is ${server}, which leads.`, why: 'Its pages are beginning: you sign in again once they are there.', force: false }
+      : {
+          heading: 'Nothing trades now', tone: 'danger', title: `This is ${server}, which led last.`,
+          why: voteError
+            ? `The vote does not answer it: ${voteError} It leads again by itself once the vote does, unless another server took the lead meanwhile.`
+            : 'It takes the lead up again, or gives it to another server: that lasts some seconds.',
+          force: alone,
+        }
+  }
+  const waits = `This is ${server}, which waits.`
+  if (!isSilent(state, leader)) {
+    return leaderActs(state)
+      ? {
+          heading: `The pages of ${leader} do not answer`, tone: 'info', title: `${waits} ${leader} leads, and answers.`,
+          why: 'Only its pages are out of reach: they may be starting again, and come back here by themselves.', force: false,
+        }
+      : {
+          heading: 'Nothing trades now', tone: 'danger', title: `${waits} ${leader} led last, and does not trade now.`,
+          why: `${view.judged?.then ?? ''} As long as ${leader} answers, ${server} cannot be made to lead by force: switch ${leader} off first.`.trim(), force: false,
+        }
+  }
+  const own = judgedOf(view, server)
+  const not = refusal || own?.why
+  return {
+    heading: 'No server that leads can be reached', tone: 'danger', title: `${waits} ${leader} does not answer from here.`,
+    why: `${not ? `${server} has not taken over: ${not}` : `${server} is about to take the lead by itself.`} ${leader} may still trade if only the link between the two servers is cut.`,
+    force: true,
   }
 }
 

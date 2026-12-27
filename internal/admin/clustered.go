@@ -16,6 +16,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/operator"
 	"github.com/IOITI/wata/internal/admin/standby"
 	"github.com/IOITI/wata/internal/config"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/logging"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -80,8 +81,9 @@ func (s *Settings) waits(ctx context.Context, listen, interfaceIn string, log *l
 		&cluster.Pages{Agent: cluster.Agent{Folder: sockets()}, Desk: desk, ActionsOn: s.ActionsOn},
 	}, interfaceIn, as("app"))
 	console := standby.New(filepath.Join(sockets(), cluster.LeaderSocket), own, desk.Address, as("standby"))
-	go desk.Proxies.Follow(ctx)
-	go console.Keep(ctx)
+	for _, work := range []func(context.Context){desk.Proxies.Follow, console.Keep} {
+		go fault.Keep(ctx, as("app"), "What goes on behind the pages failed", work)
+	}
 	works, err := forTheLeader(ctx, as("elsewhere"))
 	if err != nil {
 		return err

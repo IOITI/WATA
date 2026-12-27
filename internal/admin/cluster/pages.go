@@ -3,8 +3,10 @@ package cluster
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/operator"
@@ -99,15 +101,18 @@ func (p *Pages) holds(ctx context.Context) string {
 	return ""
 }
 
-// does asks something of the agent and writes it down once it took it.
+// does asks something of the agent and writes it down once it took it, or may have: it goes on whatever becomes of the page.
 func (p *Pages) does(r *http.Request, path string, asked, into any, action, detail string) error {
-	ctx, end := context.WithTimeout(r.Context(), askWithin)
+	ctx, end := context.WithTimeout(context.WithoutCancel(r.Context()), askWithin)
 	defer end()
-	if err := p.Agent.Ask(ctx, path, asked, into); err != nil {
+	err := p.Agent.Ask(ctx, path, asked, into)
+	if nobody := (*unsure)(nil); errors.As(err, &nobody) {
+		detail = strings.TrimSpace(detail + " (whether it was done is not known)")
+	} else if err != nil {
 		return err
 	}
 	p.Desk.Record(r, action, detail)
-	return nil
+	return err
 }
 
 var done = pyjson.Obj("done", true)
@@ -190,7 +195,7 @@ func (p *Pages) turnAway(r *http.Request, _ *none) (any, error) {
 	return done, p.does(r, "/turn-away", none{}, nil, "end the invitation into the cluster", "")
 }
 
-// lead moves the lead to a server, or has this one take it whatever the others say, from a server that waits.
+// lead moves the lead to a server, or has this one take it whatever the others say, when it does not lead.
 func (p *Pages) lead(r *http.Request, in *struct {
 	Body struct {
 		To    string `json:"to" min_length:"1" max_length:"32"`
@@ -203,11 +208,17 @@ func (p *Pages) lead(r *http.Request, in *struct {
 		return nil, err
 	}
 	to := in.Body.To
-	if s.Leader != s.Server {
-		if to != s.Server || !in.Body.Force {
-			return nil, web.Refuse(http.StatusConflict, "This server does not lead: it can only be made to lead itself, by force")
+	switch {
+	case to == s.Server && s.Leads:
+		return nil, web.Refuse(http.StatusConflict, "This server leads already")
+	case to == s.Server && in.Body.Force: // the one that led last too, once the others that vote are gone
+		off := s.Leader + " is off and stays off"
+		if s.Leader == "" || s.Leader == s.Server {
+			off = "the other servers are off and stay off"
 		}
-		return done, p.does(r, "/lead", switched{true}, nil, "have "+to+" lead BY FORCE", "The operator said that "+s.Leader+" is off and stays off")
+		return done, p.does(r, "/lead", switched{true}, nil, "have "+to+" lead BY FORCE", "The operator said that "+off)
+	case to == s.Server || s.Leader != s.Server:
+		return nil, web.Refuse(http.StatusConflict, "This server does not lead: it can only be made to lead itself, by force")
 	}
 	action := "give the lead to " + to
 	if why := p.holds(r.Context()); why != "" {

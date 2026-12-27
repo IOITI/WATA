@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -24,6 +25,7 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 	at := filepath.Join(folder, "leader.sock")
 	own := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "own") })
 	console := New(at, own, func(*http.Request) string { return "203.0.113.9" }, slog.New(slog.DiscardHandler))
+	console.every = 100 * time.Millisecond
 	go console.Keep(t.Context())
 	browser := httptest.NewServer(console)
 	defer browser.Close()
@@ -56,7 +58,9 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/healthz", func(http.ResponseWriter, *http.Request) {})
+	var looks atomic.Int64
+	mux.HandleFunc("GET /api/healthz", func(http.ResponseWriter, *http.Request) { looks.Add(1) })
+	mux.HandleFunc("POST /cut", func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) })
 	mux.HandleFunc("POST /{$}", func(w http.ResponseWriter, r *http.Request) {
 		sent, _ := io.ReadAll(r.Body)
 		http.SetCookie(w, &http.Cookie{Name: "session", Value: "s", Path: "/"}) //nolint:gosec // a test's
@@ -90,11 +94,25 @@ func TestAServerThatWaitsShowsTheConsoleOfTheLeader(t *testing.T) {
 	}
 	_ = stream.Body.Close() // the leader ends without it
 
+	// A request that is cut is one that has no answer. The pages stay the leader's, where the operator is signed in.
+	if status, _, _ := get("/cut"); status != http.StatusBadGateway {
+		t.Errorf("%d", status)
+	}
+	for last := looks.Load(); looks.Load() < last+2; time.Sleep(10 * time.Millisecond) {
+		if _, _, body := get("/"); !strings.HasPrefix(body, "leader's") {
+			t.Fatalf("%q after one request that was cut", body)
+		}
+	}
+
 	_ = leader.Close()
 	if status, _, _ := get("/"); status != http.StatusBadGateway {
 		t.Errorf("%d", status)
 	}
-	if _, _, body := get("/"); body != "own" {
-		t.Errorf("%q once the leader is gone", body)
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if _, _, body := get("/"); body == "own" {
+			break
+		} else if time.Now().After(end) {
+			t.Fatalf("%q once the leader is gone", body)
+		}
 	}
 }

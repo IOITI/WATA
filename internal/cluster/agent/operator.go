@@ -120,7 +120,15 @@ func (a *Agent) orders() http.Handler {
 	})
 }
 
+// unsure is an error after which nobody knows whether what was asked is done, or will be. The console, which writes down what was
+// asked, tells it from a refusal by its status.
+type unsure struct{ error }
+
 func answer(w http.ResponseWriter, value any, err error) {
+	if _, is := errors.AsType[unsure](err); is {
+		refuse(w, http.StatusGatewayTimeout, err)
+		return
+	}
 	if err != nil {
 		refuse(w, http.StatusConflict, err)
 		return

@@ -1,5 +1,6 @@
 import type { StateItem } from 'ioiti-ui'
-import { KeyRound, Rocket, RotateCw, ServerCrash, TriangleAlert } from 'lucide-react'
+import { formatDateTime } from 'ioiti-ui'
+import { KeyRound, Rocket, RotateCw, ServerCrash, ServerOff, TriangleAlert } from 'lucide-react'
 import { createElement } from 'react'
 
 import { releaseChipHint } from '@/features/system/release'
@@ -19,6 +20,8 @@ export interface StateFacts {
   session: Session
   /** Whether the live events reach the page (useLiveEvents). */
   live: boolean
+  /** The server's answers stopped: when the last one came, and why the next ones did not, as far as it is known. */
+  silent?: { since: number | null; why?: string }
 }
 
 export const SAXO_AUTHORISE_HINT =
@@ -55,7 +58,21 @@ function servicesItem(services: readonly ServiceHealth[]): StateItem {
   return { id: 'services', tone: 'ok', label: 'All services up', href: '/system' }
 }
 
-export function stateItems({ health, session, live }: StateFacts): StateItem[] {
+export function stateItems({ health, session, live, silent }: StateFacts): StateItem[] {
+  if (silent) {
+    // Alone: whatever was well when the server last answered may no longer be.
+    const why = (silent.why ?? 'The admin server does not answer').replace(/\.$/, '')
+    const last = silent.since === null ? '' : ` Its last answer: ${formatDateTime(new Date(silent.since).toISOString(), session.timezone)}.`
+    return [
+      {
+        id: 'server',
+        tone: 'danger',
+        icon: createElement(ServerOff),
+        label: 'No answer',
+        detail: `${why}.${last} What the pages show is from before.`,
+      },
+    ]
+  }
   const items: StateItem[] = []
   const saxo = health?.services.find((service) => service.id === SAXO_SERVICE_ID)
   if (saxo?.status === 'down') {

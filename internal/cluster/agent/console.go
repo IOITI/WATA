@@ -271,5 +271,5 @@ func (a *Agent) own() *Own {
 
 func (a *Agent) ownNow() *Own {
 	s := &a.state
-	return &Own{Online: s.Online, Saxo: s.Saxo, Vote: s.Vote, Doing: s.Database.Doing, Silent: s.Database.Silent}
+	return &Own{Leads: s.Leads, Online: s.Online, Saxo: s.Saxo, Vote: s.Vote, Doing: s.Database.Doing, Silent: s.Database.Silent}
 }

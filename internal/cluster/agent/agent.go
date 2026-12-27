@@ -700,19 +700,20 @@ func (a *Agent) change(ctx context.Context, how func(*cluster.Document) error) e
 	} else if wrong != nil {
 		return wrong
 	}
+	late := unsure{errors.New("The change was not written in time: it may still be.")}
 	for {
-		if err := pause.For(ctx, 50*time.Millisecond); err != nil {
-			return errors.New("The change was not written in time: it may still be.")
+		if pause.For(ctx, 50*time.Millisecond) != nil {
+			return late
 		}
 		written, lost := false, false
 		if err := a.inLoop(ctx, func() {
 			lost = a.rules.Seen().Leader != a.settings.Name
 			written = a.rules.Seen().Serial > from && !a.rules.Changing()
 		}); err != nil {
-			return err
+			return late
 		}
 		if lost {
-			return errors.New("This server lost the lead before the change was known to be written.")
+			return unsure{errors.New("This server lost the lead before the change was known to be written.")}
 		}
 		if written {
 			return nil

@@ -6,7 +6,7 @@ import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { api } from '@/lib/api'
 import type { ClusterState } from '@/lib/types'
 
-import { joinCommand, keyInGroups, sentence } from './clusterModel'
+import { joinCommand, keyInGroups, sentence, toBeOff } from './clusterModel'
 
 /** What the operator is asked before something is done to the cluster. */
 export type Asked =
@@ -18,9 +18,10 @@ export type Asked =
 
 const CHANGED = [['cluster'], ['health']] as const
 
-/** The code a new server comes in with, and what to do with it there. */
-export function InviteDialog({ onClose }: { onClose: () => void }) {
+/** The code a new server comes in with, and what to do with it there. One that only votes has a part where the servers vote alone. */
+export function InviteDialog({ state, onClose }: { state: ClusterState; onClose: () => void }) {
   const [votes, setVotes] = useState<'whole' | 'votes'>('whole')
+  const mayVote = state.vote.by === 'servers'
   const invite = useAction({ mutationFn: api.inviteServer, invalidates: [...CHANGED], failure: 'inline' })
   const code = invite.data?.code
   return (
@@ -44,15 +45,17 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="space-y-4 text-sm">
-        <SegmentedControl
-          label="What the new server is"
-          value={votes}
-          onChange={setVotes}
-          options={[
-            { value: 'whole', label: 'Holds a copy' },
-            { value: 'votes', label: 'Only votes' },
-          ]}
-        />
+        {mayVote && (
+          <SegmentedControl
+            label="What the new server is"
+            value={votes}
+            onChange={setVotes}
+            options={[
+              { value: 'whole', label: 'Holds a copy' },
+              { value: 'votes', label: 'Only votes' },
+            ]}
+          />
+        )}
         <p className="text-muted-foreground">
           {votes === 'whole'
             ? 'It gets a copy of everything, the credentials included, and can take over.'
@@ -126,7 +129,8 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
           }
         />
       )
-    case 'force':
+    case 'force': {
+      const off = toBeOff(state)
       return (
         <ConfirmLiveAction
           {...common}
@@ -134,18 +138,20 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
           confirmLabel="Slide to lead by force"
           doneLabel="Asked"
           blocked={!sure}
-          warning={`If ${state.leader ?? 'the other server'} still runs, two servers will trade the same account.`}
+          warning={`If ${off ?? 'another server'} still runs, two servers will trade the same account.`}
           description={
             <div className="space-y-3">
               <p>
-                Switch {state.leader ?? 'the server that led'} off first, in its provider&apos;s panel. What it wrote after its copy
-                stopped is lost, and it has to join again before it comes back.
+                {off
+                  ? `Switch ${off} off first, in its provider's panel. What it wrote after its copy stopped is lost, and it has to join again before it comes back.`
+                  : "Switch the other servers off first, in their providers' panels. They have to join again before they come back."}
               </p>
-              <Checkbox label={`${state.leader ?? 'The other server'} is off, and stays off`} checked={sure} onChange={(event) => setSure(event.target.checked)} />
+              <Checkbox label={off ? `${off} is off, and stays off` : 'The other servers are off, and stay off'} checked={sure} onChange={(event) => setSure(event.target.checked)} />
             </div>
           }
         />
       )
+    }
     case 'takeover':
       return (
         <ConfirmLiveAction

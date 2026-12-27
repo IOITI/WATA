@@ -388,17 +388,21 @@ func asksPlace(in io.Reader, out io.Writer) (p vote.Place, err error) {
 // Words are the state as a command says it.
 func words(s State, now time.Time) string {
 	var w strings.Builder
+	leads := "leads"
+	if acts, known := s.Acts(s.Leader, now); known && !acts {
+		leads = "led last, and does not trade now"
+	}
 	switch {
 	case s.Leader == "" && s.VoteOnly:
 		fmt.Fprintf(&w, "%s only votes.\n", s.Server)
 	case s.Leader == "":
 		fmt.Fprintf(&w, "%s does not know who leads.\n", s.Server)
 	case s.Ready == "":
-		fmt.Fprintf(&w, "%s leads (term %d). No server is ready to take over.\n", s.Leader, s.Term)
+		fmt.Fprintf(&w, "%s %s (term %d). No server is ready to take over.\n", s.Leader, leads, s.Term)
 	case s.Hold:
-		fmt.Fprintf(&w, "%s leads (term %d). %s is ready, but automatic takeover is switched off.\n", s.Leader, s.Term, s.Ready)
+		fmt.Fprintf(&w, "%s %s (term %d). %s is ready, but automatic takeover is switched off.\n", s.Leader, leads, s.Term, s.Ready)
 	default:
-		fmt.Fprintf(&w, "%s leads (term %d). %s is ready to take over.\n", s.Leader, s.Term, s.Ready)
+		fmt.Fprintf(&w, "%s %s (term %d). %s is ready to take over.\n", s.Leader, leads, s.Term, s.Ready)
 	}
 	ago := func(at time.Time) string {
 		if at.IsZero() {

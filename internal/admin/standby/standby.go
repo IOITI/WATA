@@ -22,6 +22,9 @@ const (
 	askedEvery = 3 * time.Second
 	askWithin  = 6 * time.Second
 	kept       = 4 * time.Second // less than the console keeps a connection that says nothing
+	// lostAfter is how many looks in a row fail before this server's own pages take the place of the leader's. Those know nobody
+	// who signed in there: for one request that was cut, everybody would be signed out.
+	lostAfter = 3
 )
 
 // Console is what answers here.
@@ -32,13 +35,15 @@ type Console struct {
 	Log     *slog.Logger
 
 	there  atomic.Bool
+	silent atomic.Bool // a request had no answer since the last look that had one
+	every  time.Duration
 	leads  *httputil.ReverseProxy
 	client *http.Client
 }
 
 // New makes one.
 func New(socket string, own http.Handler, address func(r *http.Request) string, log *slog.Logger) *Console {
-	c := &Console{Socket: socket, Own: own, Address: address, Log: log}
+	c := &Console{Socket: socket, Own: own, Address: address, Log: log, every: askedEvery}
 	way := &http.Transport{IdleConnTimeout: kept, DisableCompression: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return new(net.Dialer).DialContext(ctx, "unix", socket)
 	}}
@@ -52,8 +57,7 @@ func New(socket string, own http.Handler, address func(r *http.Request) string, 
 			r.Out.Header.Set("X-Forwarded-For", c.Address(r.In))
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			if r.Context().Err() == nil {
-				c.there.Store(false)
+			if r.Context().Err() == nil && c.silent.CompareAndSwap(false, true) {
 				log.Warn("The console of the server that leads did not answer: " + err.Error())
 			}
 			web.Refuse(http.StatusBadGateway, "The server that leads did not answer. Try again in a moment.").ServeHTTP(w, r)
@@ -70,14 +74,19 @@ func (c *Console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.Own.ServeHTTP(w, r)
 }
 
-// Keep looks for the console of the server that leads, until ctx ends.
+// Keep looks for the console of the server that leads, until ctx ends. It alone says whose pages are shown.
 func (c *Console) Keep(ctx context.Context) {
+	failed := lostAfter // none was found yet
 	for {
 		is := c.asks(ctx)
-		if c.there.Swap(is) != is && ctx.Err() == nil {
+		if failed++; is {
+			failed = 0
+			c.silent.Store(false)
+		}
+		if (is || failed >= lostAfter) && c.there.Swap(is) != is && ctx.Err() == nil {
 			c.Log.Info(map[bool]string{true: "The pages are those of the server that leads.", false: "No server that leads answers: this one shows the cluster alone."}[is])
 		}
-		if pause.For(ctx, askedEvery) != nil {
+		if pause.For(ctx, c.every) != nil {
 			return
 		}
 	}

@@ -119,7 +119,14 @@ export function SetUpPanel({ unavailable }: { unavailable: string | null }) {
 
 /** How far this server is in coming to its place, and what stopped it. */
 export function BeginningAlert({ state, unavailable }: { state: ClusterState; unavailable: string | null }) {
-  const start = useAction({ mutationFn: (force: boolean) => api.startCluster(force), invalidates: [['cluster']] })
+  const [asking, setAsking] = useState(false)
+  const start = useAction({ mutationFn: api.startCluster, invalidates: [['cluster']] })
+  const anyway = useAction({
+    mutationFn: () => api.startCluster(true),
+    invalidates: [['cluster']],
+    failure: 'inline',
+    onSuccess: () => setAsking(false),
+  })
   const beginning = state.beginning
   if (!beginning || beginning.done) return null
   return (
@@ -134,12 +141,27 @@ export function BeginningAlert({ state, unavailable }: { state: ClusterState; un
               Go on
             </Button>
             <Hint content="Whatever holds a restart back: a position open, the market open. The audit trail keeps it.">
-              <Button size="sm" variant="outline" disabled={unavailable !== null || start.isPending} onClick={() => start.mutate(true)}>
+              <Button size="sm" variant="outline" disabled={unavailable !== null || start.isPending} onClick={() => setAsking(true)}>
                 Go on anyway
               </Button>
             </Hint>
           </div>
         )}
+        <ConfirmLiveAction
+          open={asking}
+          title="Go on with the set-up anyway"
+          confirmLabel="Slide to go on anyway"
+          doneLabel="Begun"
+          pending={anyway.isPending}
+          error={anyway.error}
+          warning="WATA stops for a minute or two while all its containers are made again: nothing trades, and nothing watches a position that is open."
+          description={beginning.error && <p>What holds it back: {beginning.error}</p>}
+          onConfirm={() => anyway.mutate()}
+          onClose={() => {
+            setAsking(false)
+            anyway.reset()
+          }}
+        />
       </AlertDescription>
     </Alert>
   )

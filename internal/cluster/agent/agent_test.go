@@ -563,6 +563,12 @@ func TestTheLeadMovesByOrderAndWhenSaxoIsNotReached(t *testing.T) {
 	if s := b.state(); s.History[len(s.History)-1].How != cluster.Given || a.acts() {
 		t.Errorf("%+v", s.History)
 	}
+	until(t, "each knows whose programs act", func() bool {
+		here, there := a.state(), b.state()
+		leads, known := here.Acts("srv2", time.Now())
+		waits, heard := there.Acts("srv1", time.Now())
+		return known && leads && heard && !waits
+	})
 	until(t, "srv1 is ready", func() bool { return b.state().Ready == "srv1" })
 	b.noSaxo.Store(true)
 	always(t, "srv2 leads, though it does not reach Saxo for a moment", swift.Saxo/2, b.acts)
@@ -621,6 +627,9 @@ func TestAServerIsMadeToLeadWithoutAMajorityAndTheOthersAreLeftBehind(t *testing
 	v.run(nil, nil)
 	a.run(nil, data.has("srv1", true))
 	until(t, "srv1 learns that it was left behind", func() bool { return strings.Contains(a.state().Refusal, "by force") })
+	if s := a.state(); !s.LeftBehind || s.Leader != "" || b.state().LeftBehind {
+		t.Errorf("srv1, whose leader is %q, says that it was left behind: %t; srv2: %t", s.Leader, s.LeftBehind, b.state().LeftBehind)
+	}
 	until(t, "the third does", func() bool { return strings.Contains(v.state().Refusal, "by force") })
 	for end := time.Now().Add(2 * swift.Wait); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		if a.acts() || !b.acts() {

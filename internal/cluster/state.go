@@ -38,6 +38,23 @@ type State struct {
 	Machine  *Machine           `json:"machine,omitempty"`
 	// Beginning is how far it is in coming to its place, when the console asked for it.
 	Beginning *Beginning `json:"beginning,omitempty"`
+	// LeftBehind is for a server that has no part in the cluster any more, as Refusal says: it has to join again.
+	LeftBehind bool `json:"left_behind,omitempty"`
+}
+
+// SilentAfter is how long another server may say nothing before it is taken for silent: the agents ask each other every 5 s.
+const SilentAfter = 20 * time.Second
+
+// Acts says whether the programs of a server may act, and whether that is known: what another one said is good for a while only.
+func (s *State) Acts(name string, now time.Time) (acts, known bool) {
+	if name == s.Server {
+		return s.Leads, true
+	}
+	r := s.Reached[name]
+	if r.Own == nil || now.Sub(r.At) > SilentAfter {
+		return false, false
+	}
+	return r.Own.Leads, true
 }
 
 // Base is a server's database.
@@ -71,6 +88,7 @@ type Reached struct {
 // Own is what a server says of itself to the others.
 type Own struct {
 	At      time.Time        `json:"at"`
+	Leads   bool             `json:"leads,omitempty"` // its programs may act
 	Online  bool             `json:"online"`
 	Saxo    bool             `json:"saxo"`
 	Refusal string           `json:"refusal,omitempty"` // why it would not take over were the leader to end now

@@ -71,7 +71,8 @@ class Agent:
                 reached[name] = {"at": _iso(now - timedelta(minutes=6)), "milliseconds": 5000, "release": self.release, "saxo": True, "ahead_milliseconds": 3,
                                  "error": "dial tcp 192.0.2.1:7443: connect: no route to host"}
                 continue
-            own = {"at": _iso(now), "online": True, "saxo": True, "vote": self._vote(now), "machine": None if name == "vote" else self._machine(name)}
+            own = {"at": _iso(now), "leads": name == self.leader, "online": True, "saxo": True, "vote": self._vote(now),
+                   "machine": None if name == "vote" else self._machine(name)}
             if name != self.leader and name != "vote":
                 own |= {"files": files, "refusal": refusal, "doing": "copying the leader's database" if behind else ""}
             reached[name] = {"at": _iso(now - timedelta(seconds=2)), "milliseconds": 9, "release": self.release, "saxo": True, "ahead_milliseconds": 3, "own": own}

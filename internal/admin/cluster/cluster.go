@@ -26,10 +26,16 @@ const (
 )
 
 const (
-	askWithin = 15 * time.Second // an order waits for the vote
+	askWithin = 25 * time.Second // an order waits for the vote, for 20 s at most (changeWithin of the agent)
 	lookAfter = 3 * time.Second
 	mostSaid  = 4 << 20
 )
+
+// unsure is what became of an order that nobody knows: the agent was asked, and what it did of it was not heard.
+type unsure struct{ why error }
+
+func (u *unsure) Error() string { return u.why.Error() }
+func (u *unsure) Unwrap() error { return u.why }
 
 // Agent is the one of this server.
 type Agent struct{ Folder string }
@@ -51,13 +57,15 @@ func (a Agent) Ask(ctx context.Context, path string, asked, into any) error {
 		return err
 	}
 	answer, err := a.client().Do(r)
-	if err != nil {
-		return refuse.Unavailablef("watacluster: the agent of this server does not answer: %w", errors.Unwrap(err))
+	if way := (*net.OpError)(nil); errors.As(err, &way) && way.Op == "dial" {
+		return refuse.Unavailablef("watacluster: the agent of this server does not answer: %w", way)
+	} else if err != nil {
+		return &unsure{refuse.Unavailablef("watacluster: the agent of this server did not answer in time: %w", errors.Unwrap(err))}
 	}
 	defer answer.Body.Close()
 	said, err := io.ReadAll(io.LimitReader(answer.Body, mostSaid))
 	if err != nil {
-		return refuse.Unavailablef("watacluster: %w", err)
+		return &unsure{refuse.Unavailablef("watacluster: the agent of this server did not answer to the end: %w", err)}
 	}
 	if answer.StatusCode != http.StatusOK {
 		var no struct {
@@ -65,6 +73,9 @@ func (a Agent) Ask(ctx context.Context, path string, asked, into any) error {
 		}
 		if json.Unmarshal(said, &no) != nil || no.Error == "" {
 			return refuse.Unavailablef("watacluster: it refused (%d)", answer.StatusCode)
+		}
+		if answer.StatusCode == http.StatusGatewayTimeout {
+			return &unsure{refuse.NotPossiblef("%s", no.Error)}
 		}
 		return refuse.NotPossiblef("%s", no.Error)
 	}

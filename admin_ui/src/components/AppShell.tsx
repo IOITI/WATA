@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ShortcutsDialog, StateSummary, TextLink, UserMenu } from 'ioiti-ui'
+import { ShortcutsDialog, StateSummary, TextLink, useFreshness, UserMenu } from 'ioiti-ui'
 import type { Menu } from 'ioiti-ui'
 import { RouterAppShell, RouterLink } from 'ioiti-ui/react-router'
 import { Keyboard } from 'lucide-react'
@@ -24,6 +24,9 @@ import { recordLiveValues } from '@/features/positions/liveSamples'
 import { useLiveEvents } from '@/features/live/useLiveEvents'
 import { api } from '@/lib/api'
 import type { Session } from '@/lib/types'
+
+/** How often the shell asks how the services are: what tells, on every page, whether the server still answers. */
+const HEALTH_EVERY = 15_000
 
 /** Where the browser keeps the reader's choice of the folded sidebar (⌘B), beside the theme's `wata.theme`. */
 const SIDEBAR_COLLAPSED_KEY = 'wata.sidebar.collapsed'
@@ -57,7 +60,10 @@ function operatorDetail(session: Session): string | undefined {
 function Shell() {
   const session = useSession()
   const { logout } = useAuth()
-  const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
+  const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: HEALTH_EVERY })
+  const answers = useFreshness({ query: healthQuery, every: HEALTH_EVERY })
+  const silentSince = answers?.stale ? answers.at : undefined // null: it never answered
+  const silentWhy = healthQuery.error?.message
   // Shared with the dashboard, which refreshes it more often; a pause or a
   // resume is also announced by a live event, which refreshes it at once.
   const overviewQuery = useQuery({
@@ -85,7 +91,10 @@ function Shell() {
     () => ({ ...ADMIN_MENU, entries: ADMIN_MENU.entries.map((entry) => ({ ...entry, icon: MENU_ICONS[entry.id], ...badges[entry.id] })) }),
     [badges],
   )
-  const states = useMemo(() => stateItems({ health: healthQuery.data, session, live }), [healthQuery.data, session, live])
+  const states = useMemo(
+    () => stateItems({ health: healthQuery.data, session, live, silent: silentSince === undefined ? undefined : { since: silentSince, why: silentWhy } }),
+    [healthQuery.data, session, live, silentSince, silentWhy],
+  )
 
   return (
     <>
@@ -106,7 +115,7 @@ function Shell() {
         }
         topBarEnd={
           <>
-            <LivePill />
+            <LivePill silent={silentSince !== undefined} />
             <CommandPalette />
             <EventsBell />
             <UserMenu

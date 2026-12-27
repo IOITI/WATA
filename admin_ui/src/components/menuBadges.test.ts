@@ -53,8 +53,10 @@ describe("the sidebar's badges", () => {
         service('disk', 'down'),
         service('edge_watch', 'warning'),
         service('watchlist_manager', 'warning'),
+        service('cluster', 'warning'),
       ]),
     })
+    expect(badges.cluster).toEqual({ badge: 'Warning', badgeTone: 'warning' })
     expect(badges.providers).toEqual({ badge: 'Warning', badgeTone: 'warning' })
     expect(badges['ta-monitor']).toEqual({ badge: 'Down', badgeTone: 'danger' })
     expect(badges.disk).toEqual({ badge: 'Critical', badgeTone: 'danger' })

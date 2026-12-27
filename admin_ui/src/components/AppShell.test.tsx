@@ -42,6 +42,8 @@ interface ServerState {
   logout?: () => Promise<void>
   /** The page shown. */
   path?: string
+  /** Whether the server still answers, at each request. */
+  answers?: () => boolean
 }
 
 /** A stand-in for the browser's EventSource: the test plays the server's messages. */
@@ -80,6 +82,7 @@ function renderShell({
   agent = { enabled: false },
   logout = async () => {},
   path = '/positions',
+  answers = () => true,
 }: ServerState = {}) {
   const bodies: Record<string, unknown> = {
     ...more,
@@ -96,6 +99,7 @@ function renderShell({
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) => {
+      if (!answers()) throw new TypeError('Failed to fetch')
       if (!(path in bodies)) throw new Error(`Unexpected request: ${path}`)
       return new Response(JSON.stringify(bodies[path]), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
@@ -195,6 +199,29 @@ describe('the states not to miss, in the top bar', () => {
     await user.click(saxo)
     expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/system')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Status' })).not.toBeInTheDocument())
+  })
+
+  it('say no longer that all is well once the server stopped answering, nor that nothing is open', async () => {
+    const user = userEvent.setup()
+    let there = true
+    renderShell({ answers: () => there })
+    const pill = () => screen.getByRole('button', { name: /^Live trading:/ })
+    expect(await screen.findByRole('button', { name: 'Live trading: No position' })).toBeInTheDocument()
+
+    there = false
+    window.dispatchEvent(new Event('visibilitychange')) // looked at again
+    expect(await screen.findByRole('button', { name: 'Status: No answer' })).toBeInTheDocument()
+    const panel = await openStatus(user)
+    expect(panel.getByText(/The admin server cannot be reached\. Its last answer: /)).toBeInTheDocument()
+    expect(panel.queryByText(/All services up|Saxo: authorised/)).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(pill()).toHaveAccessibleName(/not known/i)
+    await user.click(pill())
+    expect(within(screen.getByRole('region', { name: 'Live trading' })).getByText('not known')).toBeInTheDocument()
+
+    there = true
+    window.dispatchEvent(new Event('visibilitychange'))
+    expect(await screen.findByRole('button', { name: 'Status: Polling' })).toBeInTheDocument()
   })
 
   it('do not raise the alarm when the token state could not be read', async () => {

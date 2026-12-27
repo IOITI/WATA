@@ -65,6 +65,15 @@ describe('the states of the top bar', () => {
     expect(stateItems({ session: placed, live: true }).find((item) => item.id === 'restart')).toMatchObject({ href: '/system' })
   })
 
+  it('say in red that the server does not answer, and nothing else: what was well may no longer be', () => {
+    const facts = { session: { ...SESSION, restart_required: true }, health: health([service('saxo', 'Saxo', 'ok'), service('trader', 'Trader', 'ok')]), live: false }
+    const [one, ...others] = stateItems({ ...facts, silent: { since: Date.parse('2026-12-27T08:00:00Z'), why: 'The server that leads did not answer. Try again in a moment.' } })
+    expect(others).toEqual([])
+    expect(one).toMatchObject({ id: 'server', tone: 'danger', label: 'No answer' })
+    expect(one.detail).toMatch(/^The server that leads did not answer\. Try again in a moment\. Its last answer: .*09:00.*\. What the pages show is from before\.$/)
+    expect(stateItems({ ...facts, silent: { since: null } })[0].detail).toBe('The admin server does not answer. What the pages show is from before.')
+  })
+
   it('say a page that polls in grey, asking nothing', () => {
     expect(stateItems({ session: SESSION, live: false }).at(-1)).toMatchObject({ id: 'live', tone: 'neutral', label: 'Polling' })
   })

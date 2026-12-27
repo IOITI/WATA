@@ -28,9 +28,10 @@ function Dot({ tone }: { tone: keyof typeof DOT }) {
 /**
  * On every page, in the top bar: the open positions' live result, or whether a new entry would be taken. Opened,
  * the positions with their Close, and what holds the next entry back. Reads the shell's overview, which is read
- * every few seconds while a position is open: its figure is muted once the server's answers stop, as the page's are.
+ * every few seconds while a position is open: its figure is muted once the server's answers stop, as the page's are,
+ * and that there is none, or that an entry would be taken, is no longer said. The shell tells sooner (`silent`).
  */
-export function LivePill() {
+export function LivePill({ silent = false }: { silent?: boolean }) {
   const { actions_enabled: actionsEnabled, timezone } = useSession()
   const [state, setState] = useState<StatusIslandState>('collapsed')
   const expanded = state === 'expanded'
@@ -38,7 +39,7 @@ export function LivePill() {
   const now = useNow(expanded ? 1_000 : 15_000)
   const overviewQuery = useQuery({ queryKey: ['overview'], queryFn: api.overview })
   const overview = overviewQuery.data
-  const stale = useFreshness({ query: overviewQuery, every: overviewEvery(overview) })?.stale
+  const stale = useFreshness({ query: overviewQuery, every: overviewEvery(overview) })?.stale || silent
   if (!overview) return null
 
   const positions = overview.open_positions ?? []
@@ -61,6 +62,14 @@ export function LivePill() {
         ) : (
           single !== null && <SignedValue value={single} kind="percent" stale={stale} animate />
         )}
+      </>
+    )
+  } else if (stale) {
+    compact = (
+      <>
+        <Dot tone="warning" />
+        <span className="hidden sm:inline">Positions not known</span>
+        <span className="sm:hidden">Not known</span>
       </>
     )
   } else if (paused) {
@@ -99,8 +108,9 @@ export function LivePill() {
     >
       <div className="space-y-3 pr-7 text-xs">
         <p className="text-sm font-semibold">
-          {positions.length === 0 ? 'No open position' : `${positions.length} open position${positions.length === 1 ? '' : 's'}`}
+          {positions.length === 0 ? (stale ? 'Positions not known' : 'No open position') : `${positions.length} open position${positions.length === 1 ? '' : 's'}`}
         </p>
+        {stale && <p className="text-warning">The server does not answer: this is from before.</p>}
         {positions.map((position) => (
           <div key={position.position_id} className="space-y-1.5">
             <div className="flex items-start justify-between gap-2">
@@ -115,9 +125,16 @@ export function LivePill() {
         ))}
         <div className="space-y-1 border-t border-border/60 pt-2">
           <p className="font-medium">
-            Next entry: {blockers.length > 0 ? <span className="text-warning">blocked</span> : <span className="text-positive">open</span>}
+            Next entry:{' '}
+            {stale ? (
+              <span className="text-warning">not known</span>
+            ) : blockers.length > 0 ? (
+              <span className="text-warning">blocked</span>
+            ) : (
+              <span className="text-positive">open</span>
+            )}
           </p>
-          {blockers.length > 0 && (
+          {!stale && blockers.length > 0 && (
             <ul className="space-y-0.5 text-muted-foreground">
               {blockers.map((blocker) => (
                 <li key={blocker.code}>{blocker.reason}</li>

@@ -282,7 +282,7 @@ export function ClusterPage() {
           )
         }}
       </QueryState>
-      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+      {inviting && state && <InviteDialog state={state} onClose={() => setInviting(false)} />}
       {asked && state && <ClusterConfirm asked={asked} state={state} holds={view?.holds ?? null} onClose={() => setAsked(null)} />}
     </>
   )

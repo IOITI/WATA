@@ -38,7 +38,8 @@ func (a *Agent) documented() {
 	if d := a.rules.Seen(); d != nil {
 		a.state.Leader, a.state.Term, a.state.Ready, a.state.Hold, a.state.Members, a.state.History = d.Leader, d.Term, d.Ready, d.Hold, d.Members, d.History
 	}
-	if why := a.over.Load(); why != nil {
+	why := a.over.Load()
+	if a.state.LeftBehind = why != nil; why != nil {
 		a.state.Refusal = *why
 		if a.state.Leader == a.settings.Name {
 			a.state.Leader = "" // it led by the vote that it knows, which is over
