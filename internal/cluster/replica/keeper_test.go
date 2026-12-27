@@ -37,7 +37,12 @@ type one struct {
 	machine *postgrestest.Machine
 }
 
-func (s *servers) named(name string) *one { s.mu.Lock(); defer s.mu.Unlock(); return s.all[name] }
+// keeperOf is the one that a server has by now: its agent may begin again while another server asks for it.
+func (s *servers) keeperOf(name string) *Keeper {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.all[name].keeper
+}
 
 func (s *servers) add(t *testing.T, name string, data bool) *one {
 	t.Helper()
@@ -67,13 +72,17 @@ func (l *locked) Write(p []byte) (int, error) { l.mu.Lock(); defer l.mu.Unlock()
 func (o *one) begins() { o.beginsWith(stuckFor, deadFor) }
 
 func (o *one) beginsWith(stuck, dead time.Duration) {
-	o.keeper = New(o.name, o.at, o.machine, Others{Dial: o.dial, Received: func(ctx context.Context, name string) (string, error) {
-		return o.cluster.named(name).keeper.Received(ctx)
+	k := New(o.name, o.at, o.machine, Others{Dial: o.dial, Received: func(ctx context.Context, name string) (string, error) {
+		return o.cluster.keeperOf(name).Received(ctx)
 	}}, slog.New(slog.NewTextHandler(&locked{to: o.log}, nil)))
-	o.keeper.stuck, o.keeper.dead = stuck, dead
+	k.stuck, k.dead = stuck, dead
+	o.cluster.mu.Lock()
+	o.keeper = k
+	o.cluster.mu.Unlock()
 	ctx, end := context.WithCancel(context.Background())
-	o.end, o.ended = end, make(chan error, 1)
-	go func(k *Keeper) { o.ended <- k.Run(ctx) }(o.keeper)
+	ended := make(chan error, 1)
+	o.end, o.ended = end, ended
+	go func() { ended <- k.Run(ctx) }()
 }
 
 func (o *one) leaves() {
@@ -85,9 +94,9 @@ func (o *one) leaves() {
 }
 
 func (o *one) dial(_ context.Context, name string) (net.Conn, error) {
-	far := o.cluster.named(name)
+	far := o.cluster.keeperOf(name)
 	here, there := net.Pipe()
-	go func() { _ = far.keeper.Lets(context.Background(), there, o.name) }()
+	go func() { _ = far.Lets(context.Background(), there, o.name) }()
 	return here, nil
 }
 
