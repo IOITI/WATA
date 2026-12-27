@@ -158,7 +158,7 @@ function HistoryPanel({ view }: { view: ClusterView }) {
 }
 
 /** The server that asks to come in. */
-function ComingAlert({ view, unavailable, onLetIn }: { view: ClusterView; unavailable: string | null; onLetIn: () => void }) {
+function ComingAlert({ view, unavailable, onAsk }: { view: ClusterView; unavailable: string | null; onAsk: (asked: Asked) => void }) {
   const away = useAction({ mutationFn: api.turnServerAway, invalidates: [['cluster']] })
   const coming = view.state!.coming
   if (!coming) return null
@@ -171,7 +171,7 @@ function ComingAlert({ view, unavailable, onLetIn }: { view: ClusterView; unavai
           {coming.vote_only ? ', to vote only' : ', to hold a copy of everything'}. Its key: <span className="font-mono text-xs break-words">{keyInGroups(coming.key)}</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" disabled={unavailable !== null} onClick={onLetIn}>
+          <Button size="sm" disabled={unavailable !== null} onClick={() => onAsk({ what: 'let-in', coming })}>
             Let it in
           </Button>
           <Button size="sm" variant="outline" disabled={unavailable !== null} pending={away.isPending} onClick={() => away.mutate()}>
@@ -194,7 +194,7 @@ export function ClusterOverview({ view, onAsk, troubleSaid = false }: { view: Cl
   const others = state.members.some((member) => member.name !== state.leader && !member.vote_only)
   return (
     <>
-      <ComingAlert view={view} unavailable={unavailable} onLetIn={() => onAsk({ what: 'let-in' })} />
+      <ComingAlert view={view} unavailable={unavailable} onAsk={onAsk} />
       <Panel bar title={judged.title} description={judged.then || undefined}>
         <div className="space-y-4">
           {judged.trouble && !troubleSaid && (

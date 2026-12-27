@@ -109,6 +109,24 @@ describe('the Cluster page', () => {
     await waitFor(() => expect(asked).toEqual([{ path: 'let-in', body: { name: 'srv3', key: KEY } }]))
   })
 
+  it('lets in the server whose key was compared, and no other that comes meanwhile', async () => {
+    const coming = { name: 'srv3', address: '192.0.2.3:7443', key: KEY, seen_from: '192.0.2.3', at: '2026-12-26T12:00:00Z' }
+    view = clusterView({ coming })
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Let it in' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'The new server shows the same key' }))
+    view = clusterView({ coming: { ...coming, name: 'srv4', key: 'cd34'.repeat(16) } })
+    window.dispatchEvent(new Event('visibilitychange')) // the page looks again
+    const dialog = screen.getByRole('dialog', { name: 'Let srv3 in' })
+    expect(await within(dialog).findByText(/srv3 does not ask to come in any more/)).toBeInTheDocument()
+    await slide(user)
+    expect(asked).toEqual([])
+    view = clusterView({ coming: null })
+    window.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(screen.queryByText('srv4 asks to come in')).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Let srv3 in' })).toBeInTheDocument()
+  })
+
   it('sets a cluster up from a server that is alone', async () => {
     view = clusterView({ alone: true, members: [] }, { judged: null })
     const user = show()

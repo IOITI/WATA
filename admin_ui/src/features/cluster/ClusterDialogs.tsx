@@ -14,7 +14,7 @@ export type Asked =
   | { what: 'force' }
   | { what: 'takeover'; on: boolean }
   | { what: 'remove'; name: string }
-  | { what: 'let-in' }
+  | { what: 'let-in'; coming: NonNullable<ClusterState['coming']> }
 
 const CHANGED = [['cluster'], ['health']] as const
 
@@ -89,7 +89,7 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
         case 'remove':
           return api.removeServer(asked.name)
         case 'let-in':
-          return api.letServerIn(state.coming!.name, state.coming!.key)
+          return api.letServerIn(asked.coming.name, asked.coming.key)
       }
     },
     invalidates: [...CHANGED],
@@ -168,23 +168,32 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
           description={`Its files stay on it: it had a copy of WATA's credentials. If ${asked.name} is not yours any more, change Saxo's app secret, the Telegram bot, the tokens, Capital.com's and Anthropic's keys (System, Credentials), and the passwords of .env.`}
         />
       )
-    case 'let-in':
+    case 'let-in': {
+      // The key that was compared is the one of the server that asked as this opened, whoever asks now.
+      const { coming } = asked
+      const gone = !act.isPending && !act.isSuccess && state.coming?.key !== coming.key
       return (
         <ConfirmLiveAction
           {...common}
-          title={`Let ${state.coming!.name} in`}
+          title={`Let ${coming.name} in`}
           confirmLabel="Slide to let it in"
           doneLabel="It is in"
-          blocked={!sure}
-          warning={state.coming!.vote_only ? 'It will vote on which server leads.' : 'It gets a copy of everything, the credentials included.'}
+          blocked={!sure || gone}
+          warning={coming.vote_only ? 'It will vote on which server leads.' : 'It gets a copy of everything, the credentials included.'}
           description={
             <div className="space-y-3">
-              <p>It asked from {state.coming!.seen_from}, and shows this key:</p>
-              <p className="rounded-lg border border-border/60 px-3 py-2 font-mono text-xs break-words">{keyInGroups(state.coming!.key)}</p>
+              {gone && (
+                <Alert tone="danger">
+                  <AlertDescription>{coming.name} does not ask to come in any more. Close this, and look at who does.</AlertDescription>
+                </Alert>
+              )}
+              <p>It asked from {coming.seen_from}, and shows this key:</p>
+              <p className="rounded-lg border border-border/60 px-3 py-2 font-mono text-xs break-words">{keyInGroups(coming.key)}</p>
               <Checkbox label="The new server shows the same key" checked={sure} onChange={(event) => setSure(event.target.checked)} />
             </div>
           }
         />
       )
+    }
   }
 }
