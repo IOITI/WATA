@@ -328,7 +328,7 @@ func (p places) isAlone(ctx context.Context, out io.Writer) error {
 func (p places) database(s Settings, log *slog.Logger) func(replica.Others) Database {
 	return func(others replica.Others) Database {
 		at := replica.Place{Data: p.data(), Socket: filepath.Join(p.postgres, "own"),
-			Link: filepath.Join(p.postgres, "leader"), Inside: "/run/wata-leader", User: "wata"}
+			Link: filepath.Join(p.postgres, "leader"), Inside: "/run/wata-leader", User: "wata", Kept: p.folder}
 		return replica.New(s.Name, at, replica.Container{Name: "postgres", Stopped: filepath.Join(p.folder, StoppedFile)}, others, log)
 	}
 }

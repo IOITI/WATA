@@ -19,7 +19,7 @@ import (
 func (s *server) holds(data bool) *postgrestest.Machine {
 	m := postgrestest.NewMachine(s.t, data)
 	s.keeps = func(others replica.Others) Database {
-		at := replica.Place{Data: m.Data, Socket: m.Socket, Link: m.Link, Inside: m.Link, User: "wata"}
+		at := replica.Place{Data: m.Data, Socket: m.Socket, Link: m.Link, Inside: m.Link, User: "wata", Kept: s.folder}
 		return replica.New(s.name, at, m, others, slog.New(slog.NewTextHandler(s.log, nil)))
 	}
 	return m

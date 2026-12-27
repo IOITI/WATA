@@ -33,13 +33,9 @@ func (k *Keeper) opens(ctx context.Context) error {
 	return nil
 }
 
-func (k *Keeper) ask(ctx context.Context, sql string) (string, error) {
-	return k.askWithin(ctx, answerWithin, sql)
-}
-
-// askWithin gives the one text that a command answers. After a failure the connection is opened anew.
-func (k *Keeper) askWithin(ctx context.Context, within time.Duration, sql string) (said string, err error) {
-	ctx, end := context.WithTimeout(ctx, within)
+// ask gives the one text that a command answers. After a failure the connection is opened anew.
+func (k *Keeper) ask(ctx context.Context, sql string) (said string, err error) {
+	ctx, end := context.WithTimeout(ctx, answerWithin)
 	defer end()
 	if err := k.opens(ctx); err != nil {
 		return "", err
@@ -48,6 +44,7 @@ func (k *Keeper) askWithin(ctx context.Context, within time.Duration, sql string
 		k.closes()
 		return "", err
 	}
+	k.heard()
 	return said, nil
 }
 
@@ -59,13 +56,12 @@ func (k *Keeper) looks(ctx context.Context) {
 	}
 	said, err := k.ask(ctx, "SELECT pg_is_in_recovery()::text || ' ' || extract(epoch FROM pg_postmaster_start_time())::text")
 	if err != nil {
-		if time.Since(k.answered) > silentFor {
+		if k.isSilent() {
 			k.say("answer", errors.New("it does not answer."))
 		}
 		return
 	}
 	k.say("answer", nil)
-	k.answered = time.Now()
 	recovers, started, _ := strings.Cut(said, " ")
 	if started != k.started {
 		k.started, k.proven, k.facts.Waits = started, "", ""
@@ -137,6 +133,7 @@ func (k *Keeper) proves(ctx context.Context, by string) bool {
 			k.closes()
 			return false
 		}
+		k.heard()
 		last := answers[len(answers)-1]
 		if len(last.Rows) != 1 || string(last.Rows[0][0]) != "true" {
 			return false

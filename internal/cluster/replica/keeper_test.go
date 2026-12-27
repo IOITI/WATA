@@ -42,7 +42,7 @@ func (s *servers) named(name string) *one { s.mu.Lock(); defer s.mu.Unlock(); re
 func (s *servers) add(t *testing.T, name string, data bool) *one {
 	t.Helper()
 	m := postgrestest.NewMachine(t, data)
-	o := &one{t: t, name: name, cluster: s, log: &strings.Builder{}, machine: m, at: Place{Data: m.Data, Socket: m.Socket, Link: m.Link, Inside: m.Link, User: "wata"}}
+	o := &one{t: t, name: name, cluster: s, log: &strings.Builder{}, machine: m, at: Place{Data: m.Data, Socket: m.Socket, Link: m.Link, Inside: m.Link, User: "wata", Kept: t.TempDir()}}
 	s.mu.Lock()
 	s.all[name] = o
 	s.mu.Unlock()
@@ -64,10 +64,13 @@ type locked struct {
 func (l *locked) Write(p []byte) (int, error) { l.mu.Lock(); defer l.mu.Unlock(); return l.to.Write(p) }
 
 // begins its agent's part, which knows nothing of before.
-func (o *one) begins() {
+func (o *one) begins() { o.beginsWith(stuckFor, deadFor) }
+
+func (o *one) beginsWith(stuck, dead time.Duration) {
 	o.keeper = New(o.name, o.at, o.machine, Others{Dial: o.dial, Received: func(ctx context.Context, name string) (string, error) {
 		return o.cluster.named(name).keeper.Received(ctx)
 	}}, slog.New(slog.NewTextHandler(&locked{to: o.log}, nil)))
+	o.keeper.stuck, o.keeper.dead = stuck, dead
 	ctx, end := context.WithCancel(context.Background())
 	o.end, o.ended = end, make(chan error, 1)
 	go func(k *Keeper) { o.ended <- k.Run(ctx) }(o.keeper)
@@ -204,7 +207,7 @@ func TestALeadThatIsNotGivenAfterAllGoesOn(t *testing.T) {
 	until(t, "it is written to again", func() bool { return a.keeper.Look().Waits == "srv-2" && !a.keeper.Look().Released })
 	a.must("INSERT INTO kept VALUES (2)")
 	until(t, "the copy goes on", func() bool { return rows(b) == "1 2" })
-	if exists(a.keeper.beside("given")) || a.keeper.mayFollow() {
+	if exists(a.keeper.given()) || a.keeper.mayFollow() {
 		t.Error("written to since, its data are still said to be the other's")
 	}
 }
@@ -235,6 +238,70 @@ func TestALostCopyHoldsNothingBackOnceItIsStruckOff(t *testing.T) {
 	until(t, "it is in step again", func() bool { return a.keeper.Look().Follower == "srv-2" })
 	if strings.Count(b.log.String(), "copied again") != first {
 		t.Error("it was copied again for a link that was lost")
+	}
+}
+
+// The leader keeps what a copy has not received for as long as it expects it, and no more than so much. Past that the copy can
+// never go on: it connects, is let in, and is refused, for ever.
+func TestACopyThatLacksWhatTheLeaderHasNoMoreIsMadeAgain(t *testing.T) {
+	t.Parallel()
+	a, b := pair(t)
+	b.leaves()
+	a.keeper.Carry(cluster.Orders{Leads: true}, nil) // and it is expected no more
+	until(t, "nothing is kept for it", func() bool { return a.must("SELECT count(*)::text FROM pg_replication_slots") == "0" })
+	for n := 2; n <= 4; n++ {
+		a.must(fmt.Sprintf("INSERT INTO kept VALUES (%d)", n))
+		a.must("SELECT pg_switch_wal()::text")
+		a.must("CHECKPOINT")
+	}
+	first := strings.Count(b.log.String(), "copied again")
+	b.beginsWith(3*time.Second, deadFor)
+	a.keeper.Carry(cluster.Orders{Leads: true}, []string{"srv-2"})
+	b.keeper.Carry(cluster.Orders{Follow: "srv-1"}, []string{"srv-1"})
+	until(t, "it is in step again", func() bool { return a.keeper.Look().Follower == "srv-2" && rows(b) == "1 2 3 4" })
+	if said := b.log.String(); strings.Count(said, "copied again") != first+1 || !strings.Contains(said, "receives nothing from a leader that is there") {
+		t.Errorf("copied again %d times", strings.Count(said, "copied again")-first)
+	}
+}
+
+// The copy goes on by itself once its leader is back, however long it was away.
+func TestACopyIsNotMadeAgainForALeaderThatWasAway(t *testing.T) {
+	t.Parallel()
+	a, b := pair(t)
+	b.leaves()
+	first := strings.Count(b.log.String(), "copied again")
+	b.beginsWith(2*time.Second, deadFor)
+	b.keeper.Carry(cluster.Orders{Follow: "srv-1"}, []string{"srv-1"})
+	a.leaves()
+	if err := a.machine.Stop(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * time.Second)
+	a.begins()
+	a.keeper.Carry(cluster.Orders{Leads: true}, []string{"srv-2"})
+	until(t, "it is in step again", func() bool { return a.keeper.Look().Follower == "srv-2" })
+	a.must("INSERT INTO kept VALUES (2)")
+	until(t, "with what is written", func() bool { return rows(b) == "1 2" })
+	if again := strings.Count(b.log.String(), "copied again"); again != first {
+		t.Errorf("copied again %d times", again-first)
+	}
+}
+
+func TestACopyThatDoesNotStartIsMadeAgain(t *testing.T) {
+	t.Parallel()
+	a, b := pair(t)
+	b.leaves()
+	if err := errors.Join(b.machine.Stop(t.Context()), os.Remove(filepath.Join(b.at.Data, "PG_VERSION"))); err != nil {
+		t.Fatal(err)
+	}
+	b.beginsWith(stuckFor, 2*time.Second)
+	b.keeper.Carry(cluster.Orders{Follow: "srv-1"}, []string{"srv-1"})
+	until(t, "it was seen to be gone", func() bool { return a.keeper.Look().Follower == "" })
+	until(t, "it is in step again", func() bool { return a.keeper.Look().Follower == "srv-2" })
+	a.must("INSERT INTO kept VALUES (2)")
+	until(t, "with what is written", func() bool { return rows(b) == "1 2" })
+	if !strings.Contains(b.log.String(), "the copy does not start") {
+		t.Error("it says nothing of why")
 	}
 }
 

@@ -15,15 +15,19 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/IOITI/wata/internal/plain"
 )
 
-// What is read and written in PostgreSQL's folder. The container writes there too, and this program is root on the host: all of
-// it goes through os.Root, which no link leads out of.
+// What is read and written in PostgreSQL's folder, and beside it. Containers write there too, as root, and this program is root on
+// the host: each folder is opened in the one before it, and nothing is read or written through a link (internal/plain).
 
 const (
 	ownFile    = "wata.conf"
 	signalFile = "standby.signal"
 	included   = "include_if_exists = 'wata.conf'"
+	givenFile  = "given.json" // in the agent's own folder
+	mostRead   = 1 << 20
 )
 
 // position is a place in what PostgreSQL writes down before anything else (its write-ahead log).
@@ -52,9 +56,15 @@ func isCopy(data string) bool { return exists(filepath.Join(data, signalFile)) }
 // HasOwn says whether a folder holds the data of a database that is no copy of another one.
 func HasOwn(data string) bool { return exists(filepath.Join(data, "PG_VERSION")) && !isCopy(data) }
 
+// folder opens a folder of data to work in it: neither it nor the one that it stands in is a link.
+func folder(data string) (*os.Root, error) {
+	above := filepath.Dir(data)
+	return plain.Root(filepath.Dir(above), filepath.Base(above), filepath.Base(data))
+}
+
 // put writes a file of the folder whole, its owner the folder's.
 func put(data, name, text string) error {
-	root, err := os.OpenRoot(data)
+	root, err := folder(data)
 	if err != nil {
 		return err
 	}
@@ -81,13 +91,26 @@ func put(data, name, text string) error {
 	return err
 }
 
-func readIn(data, name string) (string, error) {
-	root, err := os.OpenRoot(data)
+func readIn(data string, parts ...string) (string, error) {
+	root, err := folder(data)
 	if err != nil {
 		return "", err
 	}
-	defer root.Close()
-	text, err := root.ReadFile(name)
+	defer func() { _ = root.Close() }()
+	for _, part := range parts[:len(parts)-1] {
+		within, err := plain.In(root, part)
+		if err != nil {
+			return "", err
+		}
+		_ = root.Close()
+		root = within
+	}
+	file, err := plain.File(root, parts[len(parts)-1])
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	text, err := io.ReadAll(io.LimitReader(file, mostRead))
 	return string(text), err
 }
 
@@ -171,7 +194,7 @@ const (
 )
 
 func controlOf(data string) (c control, err error) {
-	text, err := readIn(data, "global/pg_control")
+	text, err := readIn(data, "global", "pg_control")
 	if err != nil {
 		return c, err
 	}
@@ -186,8 +209,17 @@ func controlOf(data string) (c control, err error) {
 // all is where a server must have received everything to, once this one stopped.
 func (c control) all() position { return c.Checkpoint + mostOfARecord }
 
-// The folders beside the data's.
+// The folders beside the data's: where they are, and what they are called in the one that all stand in.
 func (k *Keeper) beside(what string) string { return k.Data + "." + what }
+func (k *Keeper) called(what string) string { return filepath.Base(k.beside(what)) }
+
+// around opens the folder that the data's stands in.
+func (k *Keeper) around() (*os.Root, error) {
+	above := filepath.Dir(k.Data)
+	return plain.Root(filepath.Dir(above), filepath.Base(above))
+}
+
+func (k *Keeper) given() string { return filepath.Join(k.Kept, givenFile) }
 
 // gave writes down that this database stopped with the next leader holding all of it: it may follow that one as it is.
 func (k *Keeper) gave(c control) error {
@@ -195,12 +227,19 @@ func (k *Keeper) gave(c control) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(k.beside("given"), text, 0o600)
+	return os.WriteFile(k.given(), text, 0o600)
+}
+
+func (k *Keeper) givesNoMore() error {
+	if err := os.Remove(k.given()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // mayFollow says whether the data are those given, untouched since.
 func (k *Keeper) mayFollow() bool {
-	text, err := os.ReadFile(k.beside("given"))
+	text, err := os.ReadFile(k.given())
 	var given control
 	if err != nil || json.Unmarshal(text, &given) != nil {
 		return false
@@ -209,27 +248,31 @@ func (k *Keeper) mayFollow() bool {
 	return err == nil && now.Clean && now.System == given.System && now.Checkpoint == given.Checkpoint
 }
 
-// setAside makes room for a copy. Data that were a database's own are kept, the newest two; a copy is worth nothing.
-func (k *Keeper) setAside(now time.Time) error {
-	if !exists(k.Data) {
+// setAside makes room for a copy in the folder that the data's stands in. Data that were a database's own are kept, the newest
+// two; a copy is worth nothing.
+func (k *Keeper) setAside(in *os.Root, now time.Time) error {
+	data := filepath.Base(k.Data)
+	if _, err := in.Lstat(data); errors.Is(err, fs.ErrNotExist) {
 		return nil
-	}
-	if isCopy(k.Data) {
-		if err := os.RemoveAll(k.beside("old")); err != nil {
-			return err
-		}
-		return os.Rename(k.Data, k.beside("old"))
-	}
-	if err := os.Rename(k.Data, k.beside("before-"+now.UTC().Format("20060102-150405"))); err != nil {
+	} else if err != nil {
 		return err
 	}
-	kept, err := filepath.Glob(k.beside("before-*"))
+	if isCopy(k.Data) {
+		if err := in.RemoveAll(k.called("old")); err != nil {
+			return err
+		}
+		return in.Rename(data, k.called("old"))
+	}
+	if err := in.Rename(data, k.called("before-"+now.UTC().Format("20060102-150405"))); err != nil {
+		return err
+	}
+	kept, err := fs.Glob(in.FS(), k.called("before-*"))
 	if err != nil {
 		return err
 	}
 	slices.Sort(kept)
 	for len(kept) > 2 {
-		if err := os.RemoveAll(kept[0]); err != nil {
+		if err := in.RemoveAll(kept[0]); err != nil {
 			return err
 		}
 		kept = kept[1:]
