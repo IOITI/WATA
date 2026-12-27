@@ -283,14 +283,25 @@ func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
 	}
 }
 
+// leftBy comes between the name of the agent's folder, once it is set aside, and the moment.
+const leftBy = ".left-"
+
 // leaves forgets the cluster. What it knew is set aside: a server that comes back does so with another key.
 func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 	s, err := Load(p.folder)
 	if errors.Is(err, ErrNoCluster) {
-		if alone {
-			return p.isAlone(ctx, out) // cut short, the last time
+		last, _ := filepath.Glob(p.folder + leftBy + "*")
+		if !alone || len(last) == 0 {
+			return err
 		}
-		return err
+		// It was cut short, the last time. Or this server left without going on alone, and the others trade: what it knew says so.
+		if s, err = Load(slices.Max(last)); err == nil {
+			err = p.tradesAlone(s)
+		}
+		if err != nil {
+			return fmt.Errorf("This server left its cluster, and could not go on alone then: %w", err)
+		}
+		return p.isAlone(ctx, out)
 	}
 	if alone {
 		if err := errors.Join(err, p.tradesAlone(s)); err != nil {
@@ -300,7 +311,7 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 	if Tell(ctx, p.folder, "/state", nil, nil) == nil {
 		return errors.New("The agent of this server runs: stop it first (systemctl disable --now watacluster).")
 	}
-	aside := p.folder + ".left-" + time.Now().UTC().Format("20060102-150405")
+	aside := p.folder + leftBy + time.Now().UTC().Format("20060102-150405")
 	if err := os.Rename(p.folder, aside); err != nil {
 		return err
 	}

@@ -419,6 +419,9 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 	if err := command(ofA, "leave"); err != nil || len(ran) > 0 || !strings.Contains(out.String(), "trades here no more") {
 		t.Errorf("%v %q %s", err, ran, &out)
 	}
+	if err := command(ofA, "leave", "--alone"); err == nil || !strings.Contains(err.Error(), "two servers would trade") || len(ran) > 0 {
+		t.Errorf("once it has left: %v %q", err, ran)
+	}
 }
 
 func TestTheLastServerMayGoOnAlone(t *testing.T) {
@@ -458,6 +461,10 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 	}
 	if len(left) != 1 {
 		t.Errorf("%s", left)
+	}
+	ran = nil
+	if err := p.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); !errors.Is(err, ErrNoCluster) || len(ran) > 0 {
+		t.Errorf("a server that was in no cluster: %v %q", err, ran)
 	}
 }
 
