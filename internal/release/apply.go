@@ -170,15 +170,21 @@ func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*m
 	if err := h.dump(ctx); err != nil {
 		return err
 	}
-	if err := h.tellsAgent(ctx, "rests"); err != nil {
-		return err
+	stopped := h.stoppedByHand()
+	wrong := h.tellsAgent(ctx, "rests")
+	if wrong != nil && stopped { // it stays so
+		return wrong
 	}
-	// Whatever becomes of it, cut short by hand among others: left as it is told, no other server would ever take over.
+	// Whatever becomes of it, cut short by hand among others, and be it as the agent was told: left as it is told, no other
+	// server would ever take over.
 	defer func() {
 		limited, end := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer end()
 		ended = errors.Join(ended, h.tellsAgent(limited, "resumes"))
 	}()
+	if wrong != nil {
+		return wrong
+	}
 	if err := pinned.write(h.at.pins()); err != nil {
 		return err
 	}

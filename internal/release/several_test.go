@@ -132,6 +132,30 @@ func TestAFullRestartTellsTheAgent(t *testing.T) {
 		}
 	}
 
+	// Cut short as the agent is told, it may have switched automatic takeover off, or not have yet. Where WATA was stopped by hand
+	// before, it still is.
+	for before, wanted := range map[string][]string{"": {"rests", "resumes"}, "cluster/stopped.json": {"rests"}} {
+		m = aServer(t)
+		told = m.oneOfSeveral(true)
+		m.now = marketClosed
+		if before != "" {
+			m.write(before, "{}")
+		}
+		ctx, interrupts := context.WithCancel(t.Context())
+		tells := m.agent
+		m.agent = func(asking context.Context, c command) (answer, error) {
+			if said, err := tells(asking, c); err != nil || !slices.Contains(c.words, "rests") {
+				return said, err
+			}
+			interrupts()
+			return answer{}, asking.Err()
+		}
+		var said bytes.Buffer
+		if code := m.command(ctx, []string{"full"}, &said, &said); code == done || !slices.Equal(*told, wanted) {
+			t.Errorf("%q: %d %s: %q", before, code, &said, *told)
+		}
+	}
+
 	// The agent refuses: nothing is stopped, another server would trade.
 	m = aServer(t)
 	m.oneOfSeveral(true)

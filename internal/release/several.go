@@ -113,6 +113,13 @@ func (h *host) tellsAgent(ctx context.Context, what string) error {
 	return nil
 }
 
+// stoppedByHand says whether WATA is stopped here by hand: its agent keeps a file while it is (StoppedFile of
+// internal/cluster/agent).
+func (h *host) stoppedByHand() bool {
+	_, err := os.Lstat(filepath.Join(h.at.base, "cluster", "stopped.json"))
+	return err == nil
+}
+
 // onlyWaits says whether all that a service has to do here, once it runs, is to wait.
 func (h *host) onlyWaits(role string) (bool, error) {
 	if role == "service_control" {

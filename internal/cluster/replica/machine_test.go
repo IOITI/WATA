@@ -123,6 +123,11 @@ func TestACopyThatIsOfNoUseIsMadeAgainLessAndLessOften(t *testing.T) {
 	if over := strings.Count(log, "over: the copy failed"); over > m.copied {
 		t.Errorf("%d copies fail, and it is said %d times that this is over:\n%s", m.copied, over, log)
 	}
+	// One that comes to its end and cannot be made to follow, on a disk that is full, is one that failed.
+	m = &made{copies: func() error { return nil }}
+	if log = m.goesOn(t, lets, time.Hour); m.copied < 12 || m.copied > 20 || !strings.Contains(log, "the copy failed, and is tried again: ") {
+		t.Errorf("%d copies that cannot be readied in an hour:\n%s", m.copied, log)
+	}
 	// Without a leader to copy, nothing failed: it is copied as soon as there is one.
 	m = &made{}
 	began := time.Time{}
@@ -208,6 +213,7 @@ func TestWhatDockerSaysOfAContainer(t *testing.T) {
 		{"echo 'error: no such object: postgres' >&2; exit 1", false, ""},
 		{"echo 'Error response from daemon: No such container: postgres' >&2; exit 1", false, ""},
 		{"echo 'Cannot connect to the Docker daemon' >&2; exit 1", false, "Cannot connect"},
+		{"echo 'failed to connect to the docker API at unix:///var/run/docker.sock: dial unix /var/run/docker.sock: connect: no such file or directory' >&2; exit 1", false, "failed to connect"},
 	} {
 		dockers(t, one.script)
 		if runs, err := c.Running(t.Context()); runs != one.runs || (err == nil) != (one.fails == "") || err != nil && !strings.Contains(err.Error(), one.fails) {
@@ -220,6 +226,10 @@ func TestWhatDockerSaysOfAContainer(t *testing.T) {
 	}
 	if err := c.Start(t.Context()); err == nil || !strings.Contains(err.Error(), "docker start: it is not there") {
 		t.Errorf("%v", err)
+	}
+	dockers(t, "echo 'dial unix /var/run/docker.sock: connect: no such file or directory' >&2; exit 1")
+	if err := c.Stop(t.Context()); err == nil {
+		t.Error("a container is stopped by a Docker that is not there: its data would be moved from under it")
 	}
 	c.Stopped = asked // any file
 	if err := c.Start(t.Context()); !errors.Is(err, ErrStopped) {

@@ -40,7 +40,9 @@ func (c Container) docker(ctx context.Context, within time.Duration, arguments .
 			err = context.Cause(ctx)
 		}
 		text := strings.TrimSpace(wrong.String())
-		if text = text[max(0, len(text)-500):]; strings.Contains(strings.ToLower(text), "no such ") {
+		text = text[max(0, len(text)-500):]
+		// No more than that: of its own socket, when Docker is stopped, it says "no such file".
+		if low := strings.ToLower(text); strings.Contains(low, "no such container") || strings.Contains(low, "no such object") {
 			err = errAbsent
 		}
 		return "", fmt.Errorf("docker %s: %w: %s", arguments[0], err, text)

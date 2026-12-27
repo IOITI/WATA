@@ -600,6 +600,9 @@ func (k *Keeper) finishes(ctx context.Context) error {
 	case err := <-k.job.done:
 		k.job.end()
 		k.job, k.facts.Doing = nil, ""
+		if err == nil {
+			err = k.readies()
+		}
 		if err != nil {
 			k.putsOff(afterFailure)
 			k.last = fmt.Errorf("the copy failed, and is tried again: %w", err)
@@ -608,6 +611,11 @@ func (k *Keeper) finishes(ctx context.Context) error {
 	default:
 		return nil
 	}
+	return k.swaps(ctx)
+}
+
+// readies has what was just copied follow its leader once it is started, and names it a whole copy.
+func (k *Keeper) readies() error {
 	if err := k.copyOf(k.beside("new")); err != nil {
 		return err
 	}
@@ -620,7 +628,7 @@ func (k *Keeper) finishes(ctx context.Context) error {
 		return err
 	}
 	k.whole = true
-	return k.swaps(ctx)
+	return nil
 }
 
 // swaps puts the whole copy in the place of the data.
