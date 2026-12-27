@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/hashicorp/raft"
 )
 
 // stream is a server's own port, on this machine.
@@ -189,6 +191,44 @@ func TestTheVoteGoesOnWithoutOneServerAndNotWithoutTwo(t *testing.T) {
 		}
 		return true
 	})
+}
+
+// The one that orders the votes ends as soon as the last was taken, before the others hear that it was. The next one knows of it all
+// the same from its first answer on: a server that comes back would otherwise take itself for one that was left behind.
+func TestTheFirstReadAfterAnElectionKnowsOfTheLastVote(t *testing.T) {
+	a := assemble(t)
+	orders := func() *Quorum {
+		for _, q := range a.seats {
+			if q.raft.State() == raft.Leader {
+				return q
+			}
+		}
+		return nil
+	}
+	for serial := range int64(3) {
+		a.until("one orders the votes", func() bool { return orders() != nil })
+		last := orders()
+		if _, err := last.Replace(t.Context(), serial, paper(serial+1, last.name)); err != nil {
+			t.Fatal(err)
+		}
+		a.leaves(last.name)
+		for began := time.Now(); ; {
+			next := orders()
+			if next == nil {
+				if time.Since(began) > 20*time.Second {
+					t.Fatal("nobody orders the votes")
+				}
+				continue
+			}
+			if stands, err := next.Read(t.Context()); err == nil || errors.Is(err, ErrNone) {
+				if stands.Serial != serial+1 {
+					t.Errorf("%s was the last to be voted, and %s reads %d", last.name, next.name, stands.Serial)
+				}
+				break
+			}
+		}
+		a.sit(last.name)
+	}
 }
 
 // The server that leads WATA need not be the one that orders the votes. The link between those two may break while both still

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/hashicorp/go-hclog"
@@ -27,6 +28,7 @@ type Quorum struct {
 	kept  *kept
 	close func() error
 	pass  func(ctx context.Context, address string, request []byte) ([]byte, error)
+	knows atomic.Uint64 // the term of its order (Raft's) from which on this server knows of all that was voted before
 }
 
 // Seat is this server's place among those that vote.
@@ -320,9 +322,14 @@ func (q *Quorum) do(ctx context.Context, r request) (cluster.Paper, error) {
 		patience = max(time.Millisecond, time.Until(end))
 	}
 	var asked raft.Future
+	order := q.raft.CurrentTerm()
 	switch r.Do {
 	case "read":
-		asked = q.raft.VerifyLeader()
+		if q.knows.Load() == order {
+			asked = q.raft.VerifyLeader()
+		} else { // just chosen to order the votes, it may not know yet that the last one before took place
+			asked = q.raft.Barrier(patience)
+		}
 	case "replace":
 		if err := follows(r.Expected, r.Paper); err != nil {
 			return cluster.Paper{}, err
@@ -357,6 +364,9 @@ func (q *Quorum) do(ctx context.Context, r request) (cluster.Paper, error) {
 	}
 	if applied, is := asked.(raft.ApplyFuture); is && r.Do == "replace" {
 		return applied.Response().(cluster.Paper), nil
+	}
+	if r.Do == "read" {
+		q.knows.Store(order)
 	}
 	return q.kept.stands(), nil
 }

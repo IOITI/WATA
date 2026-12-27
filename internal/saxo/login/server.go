@@ -127,7 +127,7 @@ func (s *server) exchange(ctx context.Context, code string) (*pyjson.Object, err
 	}
 	if err != nil {
 		s.log.Error(fmt.Sprintf("Error exchanging code for token: %v", err))
-		return nil, nil
+		return nil, nil //nolint:nilerr // said: the code may have been used up
 	}
 	return found, nil
 }
