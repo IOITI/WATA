@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -55,6 +56,8 @@ const (
 	documentFile = "wata-cluster.json"
 	// mostBytes is far more than a document takes.
 	mostBytes = 1 << 20
+	// removedWithin is how long the file of the test may take to be removed, whoever waits for the test.
+	removedWithin = 10 * time.Second
 )
 
 // Bucket is a store of one file, replaced on the condition that it is still the one that was read (S3's conditional writes).
@@ -68,10 +71,25 @@ type Bucket struct {
 	mark   string // and the mark (ETag) the bucket gave it
 }
 
-// NewBucket is the store of a place. Each request has the time its context gives it.
+// direct are the connections to a bucket, each for one request at a time (HTTP/1.1): one that is dead ends with the request whose
+// time ran out on it, and the next request opens another. All on one connection, they would all wait until the system gave it up.
+func direct() http.RoundTripper {
+	var one http.Protocols
+	one.SetHTTP1(true)
+	return &http.Transport{
+		Proxy: http.ProxyFromEnvironment, DialContext: (&net.Dialer{Timeout: 10 * time.Second}).DialContext, Protocols: &one,
+		MaxIdleConnsPerHost: 2, IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 10 * time.Second, DisableCompression: true,
+	}
+}
+
+// NewBucket is the store of a place, over connections of its own unless a test gives others. Each request has the time its
+// context gives it.
 func NewBucket(p Place, transport http.RoundTripper) (*Bucket, error) {
 	if err := p.Check(); err != nil {
 		return nil, err
+	}
+	if transport == nil {
+		transport = direct()
 	}
 	client := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse // what is signed for one address goes to no other
@@ -161,7 +179,9 @@ func (b *Bucket) Prove(ctx context.Context) (err error) {
 		return err
 	}
 	defer func() {
-		status, _, said, gone := b.ask(context.WithoutCancel(ctx), http.MethodDelete, file, nil, nil)
+		limited, end := context.WithTimeout(context.WithoutCancel(ctx), removedWithin)
+		defer end()
+		status, _, said, gone := b.ask(limited, http.MethodDelete, file, nil, nil)
 		if gone == nil && status/100 != 2 {
 			gone = refused(status, said)
 		}

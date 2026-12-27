@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -243,4 +244,56 @@ func holdsOnePaper(t *testing.T, stores ...Store) {
 func TestABucketHoldsOnePaper(t *testing.T) {
 	open := bucketOf(t, &storage{})
 	holdsOnePaper(t, open(), open(), open())
+}
+
+// A connection whose other end is gone without a word: what was asked on it runs out of time, and the next request must not wait
+// on the same one.
+func TestADeadConnectionToTheBucketIsLeftWithItsRequest(t *testing.T) {
+	s, stuck := &storage{files: map[string]string{}}, make(chan struct{})
+	defer close(stuck)
+	var mu sync.Mutex
+	dead := map[string]bool{}
+	at := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		gone := dead[r.RemoteAddr]
+		mu.Unlock()
+		if gone {
+			<-stuck
+		}
+		s.ServeHTTP(w, r)
+	}))
+	at.EnableHTTP2 = true
+	at.StartTLS()
+	defer at.CloseClientConnections()
+	transport := direct().(*http.Transport)
+	transport.TLSClientConfig = at.Client().Transport.(*http.Transport).TLSClientConfig.Clone()
+	transport.TLSClientConfig.NextProtos = nil
+	var from string
+	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		c, err := new(net.Dialer).DialContext(ctx, network, address)
+		if err == nil {
+			from = c.LocalAddr().String()
+		}
+		return c, err
+	}
+	b, err := NewBucket(Place{Endpoint: at.URL, Region: "auto", Bucket: "votes", KeyID: "id", SecretKey: "secret"}, transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Replace(t.Context(), 0, paper(1, "a")); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	dead[from] = true
+	mu.Unlock()
+	limited, end := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer end()
+	if _, err := b.Read(limited); err == nil {
+		t.Fatal("this connection is not dead")
+	}
+	again, over := context.WithTimeout(t.Context(), 5*time.Second)
+	defer over()
+	if stands, err := b.Read(again); err != nil || stands.Text != "a" {
+		t.Errorf("%+v, %v", stands, err)
+	}
 }

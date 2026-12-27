@@ -22,6 +22,7 @@ import (
 // Quorum is a store that the servers hold themselves: a paper is replaced once most of them wrote it down (Raft). One of them
 // orders the writes, which need not be the one that leads WATA; the others hand it what they ask.
 type Quorum struct {
+	name  string
 	raft  *raft.Raft
 	kept  *kept
 	close func() error
@@ -72,6 +73,7 @@ const (
 	summariesKept = 2 // summaries kept of what was voted
 	summaryEvery  = 512
 	transportWait = 10 * time.Second
+	headStart     = 700 * time.Millisecond // of the server that orders the votes, before the others are asked to hand on the same
 )
 
 // Alone has a seat go on with itself alone, from what it knows: the others are lost for good, and must never vote again with
@@ -113,6 +115,7 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 	settings := raft.DefaultConfig()
 	settings.LocalID, settings.Logger = raft.ServerID(s.Name), log
 	settings.SnapshotThreshold, settings.TrailingLogs = summaryEvery, summaryEvery
+	settings.ShutdownOnRemove = false // one that loses its vote goes on listening
 	if len(voters) > 0 {
 		var first raft.Configuration
 		for _, one := range voters {
@@ -123,7 +126,7 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 			err = nil // it began before
 		}
 	}
-	q := &Quorum{kept: &kept{}, pass: s.Pass}
+	q := &Quorum{name: s.Name, kept: &kept{}, pass: s.Pass}
 	if err == nil {
 		q.raft, err = raft.NewRaft(settings, q.kept, written, written, summaries, transport)
 	}
@@ -141,15 +144,17 @@ func (q *Quorum) Close() error { return q.close() }
 
 // request is what a server asks of the one that orders the writes.
 type request struct {
-	Do       string        `json:"do"` // read, replace, add, remove
+	Do       string        `json:"do"` // read, replace, add, demote, remove
 	Expected int64         `json:"expected,omitempty"`
 	Paper    cluster.Paper `json:"paper,omitzero"`
 	Voter    Voter         `json:"voter,omitzero"`
+	Handed   bool          `json:"handed,omitempty"` // another handed it on: it goes no further
 }
 
 type answer struct {
 	Paper cluster.Paper `json:"paper,omitzero"`
 	Error string        `json:"error,omitempty"`
+	Other bool          `json:"other,omitempty"` // another server may do what this one could not
 }
 
 // ErrNoMajority is a vote that cannot take place.
@@ -176,7 +181,13 @@ func (q *Quorum) Add(ctx context.Context, v Voter) error {
 	return err
 }
 
-// Remove takes a server's vote away.
+// Demote takes a server's vote away, and goes on telling it what is voted.
+func (q *Quorum) Demote(ctx context.Context, name string) error {
+	_, err := q.ask(ctx, request{Do: "demote", Voter: Voter{Name: name}})
+	return err
+}
+
+// Remove takes a server out of those that vote or are told.
 func (q *Quorum) Remove(ctx context.Context, name string) error {
 	_, err := q.ask(ctx, request{Do: "remove", Voter: Voter{Name: name}})
 	return err
@@ -194,45 +205,113 @@ func (q *Quorum) Voters() (voters []Voter, err error) {
 	return voters, nil
 }
 
+// ask has a request done by the server that orders the votes. Where the link to that one is broken, another server may still reach
+// it: the others are asked to hand on the same. Done twice, none of the requests changes more than once.
 func (q *Quorum) ask(ctx context.Context, r request) (cluster.Paper, error) {
-	address, name := q.raft.LeaderWithID()
-	if name == "" {
-		return cluster.Paper{}, ErrNoMajority
-	}
 	if q.raft.State() == raft.Leader {
 		return q.do(ctx, r)
 	}
-	text, err := json.Marshal(r)
+	voters, err := q.Voters()
 	if err != nil {
 		return cluster.Paper{}, err
 	}
-	said, err := q.pass(ctx, string(address), text)
-	if err != nil {
-		return cluster.Paper{}, fmt.Errorf("The server that orders the votes does not answer: %w", err)
+	direct, name := q.raft.LeaderWithID()
+	var others []string
+	for _, one := range voters {
+		if one.Name != q.name && one.Name != string(name) {
+			others = append(others, one.Address)
+		}
 	}
-	var a answer
-	if err := json.Unmarshal(said, &a); err != nil {
-		return cluster.Paper{}, fmt.Errorf("The server that orders the votes answered what cannot be read: %w", err)
+	ctx, end := context.WithCancel(ctx)
+	defer end()
+	type came struct {
+		from string
+		answer
+		err error
 	}
-	if a.Error != "" {
-		return cluster.Paper{}, errors.New(a.Error)
+	said, waited := make(chan came, 1+len(others)), 0
+	asks := func(addresses ...string) {
+		for _, address := range addresses {
+			waited++
+			go func() {
+				a, err := q.hands(ctx, address, r)
+				said <- came{address, a, err}
+			}()
+		}
 	}
-	return a.Paper, nil
+	late := time.NewTimer(headStart)
+	defer late.Stop()
+	wrong := ErrNoMajority
+	if name != "" {
+		asks(string(direct))
+	} else {
+		asks(others...)
+		others = nil
+	}
+	for waited > 0 {
+		select {
+		case <-late.C:
+		case one := <-said:
+			waited--
+			switch {
+			case one.err == nil && one.Error == "":
+				return one.Paper, nil
+			case one.err == nil && !one.Other: // refused, and by the server that decides
+				return cluster.Paper{}, errors.New(one.Error)
+			case name != "" && one.from == string(direct) && one.err != nil:
+				wrong = fmt.Errorf("The server that orders the votes does not answer: %w", one.err)
+			}
+		}
+		asks(others...)
+		others = nil
+	}
+	return cluster.Paper{}, wrong
 }
 
-// Answer does what another server asks. It is never handed on: a server that no longer orders the votes says so.
+// hands gives a request to another server, and brings its answer back.
+func (q *Quorum) hands(ctx context.Context, address string, r request) (a answer, err error) {
+	text, err := json.Marshal(r)
+	if err != nil {
+		return a, err
+	}
+	said, err := q.pass(ctx, address, text)
+	if err != nil {
+		return a, err
+	}
+	if err := json.Unmarshal(said, &a); err != nil {
+		return a, fmt.Errorf("The answer cannot be read: %w", err)
+	}
+	return a, nil
+}
+
+// Answer does what another server asks, or hands it on, once, to the server that orders the votes.
 func (q *Quorum) Answer(ctx context.Context, text []byte) []byte {
 	var r request
 	var a answer
 	if err := json.Unmarshal(text, &r); err != nil {
 		a.Error = "The request cannot be read."
+	} else if q.raft.State() != raft.Leader {
+		a = q.handsOn(ctx, r)
 	} else if paper, err := q.do(ctx, r); err != nil {
-		a.Error = err.Error()
+		a.Error, a.Other = err.Error(), errors.Is(err, raft.ErrNotLeader)
 	} else {
 		a.Paper = paper
 	}
 	said, _ := json.Marshal(a)
 	return said
+}
+
+func (q *Quorum) handsOn(ctx context.Context, r request) answer {
+	address, name := q.raft.LeaderWithID()
+	if r.Handed || name == "" {
+		return answer{Error: "This server does not order the votes.", Other: true}
+	}
+	r.Handed = true
+	a, err := q.hands(ctx, string(address), r)
+	if err != nil {
+		return answer{Error: err.Error(), Other: true}
+	}
+	return a
 }
 
 func (q *Quorum) do(ctx context.Context, r request) (cluster.Paper, error) {
@@ -259,6 +338,8 @@ func (q *Quorum) do(ctx context.Context, r request) (cluster.Paper, error) {
 			add = q.raft.AddNonvoter
 		}
 		asked = add(raft.ServerID(r.Voter.Name), raft.ServerAddress(r.Voter.Address), 0, patience)
+	case "demote":
+		asked = q.raft.DemoteVoter(raft.ServerID(r.Voter.Name), 0, patience)
 	case "remove":
 		asked = q.raft.RemoveServer(raft.ServerID(r.Voter.Name), 0, patience)
 	default:

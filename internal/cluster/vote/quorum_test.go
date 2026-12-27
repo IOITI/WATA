@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
@@ -22,12 +23,62 @@ func (e everywhere) Addr() net.Addr {
 	return &net.TCPAddr{IP: net.IPv6unspecified, Port: e.Listener.Addr().(*net.TCPAddr).Port}
 }
 
-// assembly is some servers that vote, in one process.
+// assembly is some servers that vote, in one process. The link between two of them can be cut.
 type assembly struct {
 	t      *testing.T
 	folder string
 	seats  map[string]*Quorum // by address
 	at     map[string]string  // the address of each name
+
+	mu   sync.Mutex
+	cut  [2]string // the two addresses between which nothing goes
+	over chan struct{}
+	open map[net.Conn][2]string
+}
+
+// lost waits for as long as nothing can be answered where a link is cut, and says that it is.
+func (a *assembly) lost(ctx context.Context, from, to string) bool {
+	a.mu.Lock()
+	cut, over := a.cut == [2]string{from, to} || a.cut == [2]string{to, from}, a.over
+	a.mu.Unlock()
+	if cut {
+		select {
+		case <-ctx.Done():
+		case <-over:
+		}
+	}
+	return cut
+}
+
+// cuts breaks the link between two servers until the end of the test.
+func (a *assembly) cuts(one, other string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.cut, a.over = [2]string{a.at[one], a.at[other]}, make(chan struct{})
+	a.t.Cleanup(func() { close(a.over) })
+	for c, ends := range a.open {
+		if ends == a.cut || ends == [2]string{a.cut[1], a.cut[0]} {
+			_ = c.Close()
+		}
+	}
+}
+
+func (a *assembly) dials(from string) func(ctx context.Context, address string) (net.Conn, error) {
+	return func(ctx context.Context, address string) (net.Conn, error) {
+		if a.lost(ctx, from, address) {
+			return nil, errors.New("cut")
+		}
+		c, err := dial(ctx, address)
+		if err == nil {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			if a.open == nil {
+				a.open = map[net.Conn][2]string{}
+			}
+			a.open[c] = [2]string{from, address}
+		}
+		return c, err
+	}
 }
 
 func (a *assembly) sit(name string, voters ...Voter) *Quorum {
@@ -45,8 +96,11 @@ func (a *assembly) sit(name string, voters ...Voter) *Quorum {
 		voters[0].Address = a.at[name]
 	}
 	q, err := Sit(Seat{
-		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Votes: everywhere{listens}, Dial: dial, Log: a.t.Output(),
+		Name: name, Address: a.at[name], Folder: filepath.Join(a.folder, name), Votes: everywhere{listens}, Dial: a.dials(a.at[name]), Log: a.t.Output(),
 		Pass: func(ctx context.Context, address string, request []byte) ([]byte, error) {
+			if a.lost(ctx, a.at[name], address) {
+				return nil, errors.New("cut")
+			}
 			if other := a.seats[address]; other != nil {
 				return other.Answer(ctx, request), nil
 			}
@@ -135,6 +189,78 @@ func TestTheVoteGoesOnWithoutOneServerAndNotWithoutTwo(t *testing.T) {
 		}
 		return true
 	})
+}
+
+// The server that leads WATA need not be the one that orders the votes. The link between those two may break while both still
+// reach the third.
+func TestAVoteGoesByTheThirdServerWhereALinkIsBroken(t *testing.T) {
+	a := assemble(t)
+	if _, err := a.of("b").Replace(t.Context(), 0, paper(1, "b's")); err != nil {
+		t.Fatal(err)
+	}
+	a.cuts("a", "b") // a orders the votes, and goes on doing so with c
+	limited, end := context.WithTimeout(t.Context(), 4*time.Second)
+	defer end()
+	began := time.Now()
+	if stands, err := a.of("b").Replace(limited, 1, paper(2, "b's next")); err != nil || stands.Text != "b's next" {
+		t.Errorf("as soon as the link is cut: %+v, %v", stands, err)
+	}
+	t.Logf("voted in %s", time.Since(began).Round(time.Millisecond))
+	time.Sleep(3 * time.Second) // b has no news of who orders the votes by now
+	for serial := int64(2); serial < 6; serial++ {
+		stands, err := a.of("b").Replace(t.Context(), serial, paper(serial+1, "b goes on"))
+		if err != nil || stands.Text != "b goes on" || stands.Serial != serial+1 {
+			t.Errorf("%+v, %v", stands, err)
+		}
+	}
+	if stands, err := a.of("a").Read(t.Context()); err != nil || stands.Serial != 6 {
+		t.Errorf("%+v, %v", stands, err)
+	}
+	// Asked for something that cannot be, the server that decides says so: nobody else is waited for.
+	if err := a.of("b").Add(t.Context(), Voter{}); err == nil {
+		t.Error("a server without a name votes")
+	}
+}
+
+// With two servers, the one that leads WATA has the only vote: it is given with the lead, and the other may then end.
+func TestTheOnlyVoteIsGivenToAnotherServer(t *testing.T) {
+	a := &assembly{t: t, folder: t.TempDir(), seats: map[string]*Quorum{}, at: map[string]string{}}
+	first := a.sit("a", Voter{Name: "a"})
+	a.until("a votes", func() bool { _, err := first.Read(t.Context()); return errors.Is(err, ErrNone) })
+	second := a.sit("b")
+	defer a.leaves("b")
+	if err := first.Add(t.Context(), Voter{Name: "b", Address: a.at["b"], Listens: true}); err != nil {
+		t.Fatal(err)
+	}
+	a.until("b is told", func() bool { _, err := second.Read(t.Context()); return errors.Is(err, ErrNone) })
+	if err := errors.Join(second.Add(t.Context(), Voter{Name: "b", Address: a.at["b"]}), second.Demote(t.Context(), "a")); err != nil {
+		t.Fatal(err)
+	}
+	a.until("b votes, and a is told", func() bool {
+		stands, err := second.Read(t.Context())
+		if err == nil || errors.Is(err, ErrNone) {
+			_, err = second.Replace(t.Context(), stands.Serial, paper(stands.Serial+1, "b's"))
+		}
+		told, wrong := first.Read(t.Context())
+		return err == nil && wrong == nil && told.Text == "b's"
+	})
+	voters, err := second.Voters()
+	if err != nil || len(voters) != 2 {
+		t.Fatalf("%+v, %v", voters, err)
+	}
+	for _, one := range voters {
+		if one.Listens != (one.Name == "a") {
+			t.Errorf("%+v", voters)
+		}
+	}
+	a.leaves("a")
+	stands, err := second.Read(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := second.Replace(t.Context(), stands.Serial, paper(stands.Serial+1, "alone")); err != nil {
+		t.Errorf("the end of the server that waits stops the vote: %v", err)
+	}
 }
 
 func TestAServerThatIsRemovedVotesNoMore(t *testing.T) {
