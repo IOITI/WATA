@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -175,6 +176,21 @@ func TestItRunsHereWhenItCannotThere(t *testing.T) {
 		// It may be that server's own fault: its copy changed under a query, its disk is full, its memory short.
 		"it failed there": {"echo 'canceling statement due to conflict with recovery'; exit 1", func(*other, *Away) {}, "On the other one, it ended with code 1."},
 		"it was killed":   {"kill -9 $$", func(_ *other, a *Away) { a.Answer = a.Places[0] + "/summary.json" }, "On the other one, it was stopped by the kernel"},
+		"it says so":      {`echo wrong > "$2/summary.json"; exit 76`, func(_ *other, a *Away) { a.Answer = a.Places[0] + "/summary.json" }, "may be that server's doing"},
+		// A script goes on without a series that it was not given, and ends as if all were well.
+		"its database was cut": {`echo wrong > "$2/summary.json"`, func(o *other, a *Away) {
+			var asked atomic.Int64
+			o.Unbroken, a.Answer = func(context.Context) (string, error) { return strconv.FormatInt(asked.Add(1), 10), nil }, a.Places[0]+"/summary.json"
+		}, "Its copy of the database did not go on all the while."},
+		"its database is gone": {"exit 0", func(o *other, _ *Away) {
+			var asked atomic.Bool
+			o.Unbroken = func(context.Context) (string, error) {
+				if asked.Swap(true) {
+					return "", errors.New("connection refused")
+				}
+				return "", nil
+			}
+		}, "Its copy of the database did not go on all the while."},
 		"its memory is short": {"", func(o *other, a *Away) {
 			o.Memory, a.Room = func() (process.Usage, bool) { return process.Usage{Used: 900 << 20, Limit: 1000 << 20}, true }, 200
 		}, "Its console has 100 MB of memory free, and 200 are needed."},
@@ -188,6 +204,9 @@ func TestItRunsHereWhenItCannotThere(t *testing.T) {
 			one.but(o, a)
 			if _, err := a.Run(t.Context()); !errors.Is(err, ErrHere) || !strings.Contains(said.String(), one.said) {
 				t.Errorf("%v, and it said %q", err, said)
+			}
+			if _, err := os.Stat(a.Answer); a.Answer != "" && err == nil {
+				t.Error("what it answered there would be read as this server's answer")
 			}
 		})
 	}

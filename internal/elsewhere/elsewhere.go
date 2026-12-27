@@ -52,8 +52,12 @@ type told struct {
 	Refused string `json:"refused,omitempty"` // it was not started and will not be, or what it wrote cannot be given back
 }
 
-// Here is the code that wata-away ends with when the program is to run on this server, and whoever started it does that.
-const Here = 75
+// Here is the code that wata-away ends with when the program is to run on this server, and whoever started it does that. Doubtful is
+// the one of a program that came to an answer which may be the doing of the server it ran on: that of the other server is no answer.
+const (
+	Here     = 75
+	Doubtful = 76
+)
 
 const (
 	askedEntry  = "asked.json"

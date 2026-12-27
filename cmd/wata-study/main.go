@@ -4,7 +4,7 @@
 //
 // Everything it needs to know is in the request; it writes nothing but the answer and what the replay keeps of the
 // runner's answers. It exits 0 when the answer is a study, 1 when it says why there is none (or when it could say
-// nothing) and 2 when it was not asked as above.
+// nothing), elsewhere.Doubtful when it may be this server's doing, and 2 when it was not asked as above.
 package main
 
 import (
@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin"
+	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/history"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/process"
@@ -98,36 +99,40 @@ func run(args []string, errout io.Writer) int {
 	process.Yield(niceness)
 	runtime.GOMAXPROCS(1)
 	log := slog.New(slog.NewTextHandler(errout, &slog.HandlerOptions{Level: slog.LevelWarn}))
-	answer, err := a.study(context.Background(), log)
+	answer, doubt, err := a.study(context.Background(), log)
 	if err == nil {
 		err = write(a.out, answer)
 	}
-	if err != nil {
+	switch {
+	case err != nil:
 		fmt.Fprintf(errout, "The study failed: %v\n", err)
 		return 1
-	}
-	if !pyjson.Truthy(answer.Get("ok")) {
+	case doubt != nil:
+		fmt.Fprintf(errout, "Its answer may be this server's doing: %v\n", doubt)
+		return elsewhere.Doubtful
+	case !pyjson.Truthy(answer.Get("ok")):
 		return 1
 	}
 	return 0
 }
 
-func (a *asked) study(ctx context.Context, log *slog.Logger) (*pyjson.Object, error) {
+// study makes it. doubt is what may be this server's doing in its answer.
+func (a *asked) study(ctx context.Context, log *slog.Logger) (answer *pyjson.Object, doubt, err error) {
 	text, err := os.ReadFile(a.request)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	read, err := pyjson.UnmarshalString(string(text))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	request, is := read.(*pyjson.Object)
 	if !is {
-		return nil, errors.New("the request is not an object")
+		return nil, nil, errors.New("the request is not an object")
 	}
 	config, err := program.Config()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	made := &study.Study{
 		Config: config, Engine: pine.DefaultEngineSettings(), Node: a.node, Runner: a.runner, Checker: a.checker,
@@ -137,11 +142,11 @@ func (a *asked) study(ctx context.Context, log *slog.Logger) (*pyjson.Object, er
 	if config != nil {
 		settings, err := admin.SettingsFrom(config)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		root, prices = settings.Scripts, settings.Prices
 		if made.Engine, err = pine.ReadEngineSettings(config); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if a.root != "" {
@@ -154,9 +159,11 @@ func (a *asked) study(ctx context.Context, log *slog.Logger) (*pyjson.Object, er
 	if files, is := strings.CutPrefix(a.data, "files:"); is {
 		made.Files = files
 	} else if a.data != "database" {
-		return study.Failed(errors.New("--data is database or files:<folder>"))
+		answer, err = study.Failed(errors.New("--data is database or files:<folder>"))
+		return answer, nil, err
 	}
-	return made.Do(ctx, a.mode, request)
+	answer, err = made.Do(ctx, a.mode, request)
+	return answer, made.Doubt(), err
 }
 
 // write puts the answer in place at once: whoever reads it never sees a part of it.

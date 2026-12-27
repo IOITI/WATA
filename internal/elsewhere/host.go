@@ -49,6 +49,8 @@ type Host struct {
 	Version string
 	// Database says whether this server's copy holds all that was written so far.
 	Database func(ctx context.Context, written string) (bool, error)
+	// Unbroken is the same twice when that copy cut nobody's read in between. nil: that is not known.
+	Unbroken func(ctx context.Context) (string, error)
 	// Files says when the copy of a set of the leader's files that was whole last began, by the clock of whoever copies them.
 	Files func(ctx context.Context, set string) (time.Time, error)
 	// Hurry has it copied at once, and gives the moment of the order by that same clock, which need not be this program's.
@@ -220,7 +222,13 @@ func (h *Host) output(one *work) string { return filepath.Join(one.folder, outpu
 // works runs a program to its end, and waits until the other side knows it.
 func (h *Host) works(ctx context.Context, one *work, a asked) {
 	defer one.end()
-	err := fault.Try(func() error { return h.fresh(ctx, a) })
+	var began string
+	err := fault.Try(func() (err error) {
+		if err = h.fresh(ctx, a); err == nil && h.Unbroken != nil {
+			began, err = h.Unbroken(ctx)
+		}
+		return err
+	})
 	var child Child
 	if err == nil {
 		arguments := make([]string, len(a.Arguments))
@@ -258,7 +266,13 @@ func (h *Host) works(ctx context.Context, one *work, a asked) {
 				}
 			}
 		}
-		one.ends(told{Ended: true, Exit: int(child.Exit())})
+		how := told{Ended: true, Exit: int(child.Exit())}
+		if h.Unbroken != nil { // a script may go on without a series that it could not read, and its result be wrong
+			if now, err := h.Unbroken(ctx); err != nil || now != began {
+				how.Refused = "Its copy of the database did not go on all the while."
+			}
+		}
+		one.ends(how)
 	}
 	for !one.alone() && pause.For(ctx, time.Second) == nil { // until its last files are fetched, and it is forgotten
 	}

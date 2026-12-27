@@ -63,3 +63,11 @@ func (db *DB) Holds(ctx context.Context, written string) (bool, error) {
 	is, _, err := one(ctx, db, pgx.RowTo[bool], "SELECT coalesce(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_replay_lsn() ELSE pg_current_wal_lsn() END >= $1::text::pg_lsn, false)", written)
 	return is, err
 }
+
+// Unbroken is the same twice when nobody's read was cut in between: the server went on all the while (its checkpointer starts again
+// after a crash too), and as a copy it cancelled no read that stood in the way of what the leader wrote.
+func (db *DB) Unbroken(ctx context.Context) (string, error) {
+	since, _, err := one(ctx, db, pgx.RowTo[string], `SELECT coalesce((SELECT max(backend_start) FROM pg_stat_activity WHERE backend_type = 'checkpointer'), pg_postmaster_start_time())::text
+		|| ' ' || (SELECT coalesce(sum(confl_tablespace + confl_lock + confl_snapshot + confl_bufferpin + confl_deadlock), 0) FROM pg_stat_database_conflicts)`)
+	return since, err
+}

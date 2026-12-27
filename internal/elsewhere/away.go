@@ -91,6 +91,8 @@ func (a *Away) Run(ctx context.Context) (process.Exit, error) {
 			switch exit := process.Exit(now.Exit); {
 			case now.Refused != "":
 				return 0, a.here(ctx, errors.New(now.Refused))
+			case exit == Doubtful:
+				return 0, a.here(ctx, errors.New("What it came to on the other one may be that server's doing."))
 			case exit != 0 && ctx.Err() == nil && !a.explained():
 				return 0, a.here(ctx, fmt.Errorf("On the other one, it %s%s.", map[bool]string{true: "was "}[exit < 0], exit.Said()))
 			default:
@@ -130,6 +132,9 @@ func (a *Away) explained() bool {
 func (a *Away) here(ctx context.Context, why error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
+	}
+	if a.Answer != "" {
+		_ = os.Remove(a.Answer) // the one given there would be read as this server's
 	}
 	fmt.Fprintf(a.Output, "It runs on this server: %s\n", why)
 	return ErrHere

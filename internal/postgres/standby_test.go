@@ -2,6 +2,8 @@ package postgres_test
 
 import (
 	"context"
+	"strconv"
+	"syscall"
 	"testing"
 	"time"
 
@@ -77,6 +79,30 @@ func TestARowThatTheOtherServerDidNotConfirmIsNotSaidToBe(t *testing.T) {
 	defer func() { <-struck }() // the row may go on before the setting is answered, and the server must not end in between
 	if long, err := within(10*time.Second, confirm("released")); err != nil || long < 900*time.Millisecond || long > 5*time.Second {
 		t.Errorf("once struck off: %v after %v", err, long)
+	}
+}
+
+// A server that begins anew after a crash of one of its processes cut every read that was under way, as one that was started again.
+func TestAServerSaysWhetherItWentOnAllTheWhile(t *testing.T) {
+	s := postgrestest.Start(t, nil)
+	db := s.Database().Open(t, nil)
+	first, err := db.Unbroken(t.Context())
+	if again, wrong := db.Unbroken(t.Context()); err != nil || wrong != nil || first == "" || again != first {
+		t.Fatalf("%q, then %q: %v, %v", first, again, err, wrong)
+	}
+	victim, err := strconv.Atoi(s.SQL("SELECT pid::text FROM pg_stat_activity WHERE backend_type = 'walwriter'"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Kill(victim, syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if now, err := db.Unbroken(t.Context()); err == nil && now != first {
+			return
+		} else if time.Now().After(end) {
+			t.Fatalf("it says %q all the same: %v", now, err)
+		}
 	}
 }
 

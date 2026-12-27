@@ -127,6 +127,7 @@ func (s *Study) checkerAnswers(ctx context.Context, source string, libraries []r
 	var failed *runner.Failed
 	var down *runner.Down
 	if errors.Is(err, rulecheck.ErrNoChecker) || errors.As(err, &failed) || errors.As(err, &down) {
+		s.doubts(err)
 		return nil, nil, nil
 	}
 	return rules, read, err

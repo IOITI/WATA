@@ -89,7 +89,7 @@ func (s *Settings) forTheLeader(ctx context.Context, log *slog.Logger) (over fun
 	base := copied{log: log}
 	answers := backtests.New(backtests.Options{Folder: s.Backtests, AnswersKept: new(int64(s.AnswersKept) << 20), Log: log})
 	host := &elsewhere.Host{
-		Version: program.Version(), Database: base.holds, Log: log, Memory: process.Kernel{}.ContainerMemory,
+		Version: program.Version(), Database: base.holds, Unbroken: base.unbroken, Log: log, Memory: process.Kernel{}.ContainerMemory,
 		After: answers.PruneNowAndThen, // of the Pine runner, which the leader's console prunes on its own disk alone
 		Files: func(ctx context.Context, set string) (time.Time, error) {
 			s, err := agent.State(ctx)
@@ -137,18 +137,34 @@ type copied struct {
 }
 
 func (c *copied) holds(ctx context.Context, written string) (bool, error) {
+	db, err := c.open()
+	if err != nil {
+		return false, err
+	}
+	return db.Holds(ctx, written)
+}
+
+func (c *copied) unbroken(ctx context.Context) (string, error) {
+	db, err := c.open()
+	if err != nil {
+		return "", err
+	}
+	return db.Unbroken(ctx)
+}
+
+func (c *copied) open() (*postgres.DB, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.db == nil {
 		config, err := program.Config()
 		if config == nil {
-			return false, cmp.Or(err, errors.New("There is no configuration to read the database by."))
+			return nil, cmp.Or(err, errors.New("There is no configuration to read the database by."))
 		}
 		if c.db, err = postgres.ForLooking(config, 1, c.log); err != nil {
-			return false, err
+			return nil, err
 		}
 	}
-	return c.db.Holds(ctx, written)
+	return c.db, nil
 }
 
 func (c *copied) close() {
