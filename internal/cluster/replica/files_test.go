@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -88,10 +89,12 @@ func TestNoLinkLeadsToAnotherFolderOfData(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := errors.Join(os.Symlink("../keys", at("lib", "postgresql")), os.Symlink("real", at("lib", "pg", "data"))); err != nil {
-		t.Fatal(err)
+	for name, to := range map[string]string{"postgresql": "../keys", "nowhere": "none", "beside": "pg", "pg/data": "real"} {
+		if err := os.Symlink(to, at("lib", name)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for _, data := range []string{at("lib", "postgresql", "data"), at("lib", "pg", "data")} {
+	for _, data := range []string{at("lib", "postgresql", "data"), at("lib", "nowhere", "data"), at("lib", "beside", "data"), at("lib", "pg", "data")} {
 		k := &Keeper{Place: Place{Data: data}}
 		_, set := settings{name: "srv-1"}.set(data)
 		_, read := controlOf(data)
@@ -103,6 +106,9 @@ func TestNoLinkLeadsToAnotherFolderOfData(t *testing.T) {
 		} else if err == nil {
 			_ = in.Close()
 		}
+	}
+	if _, err := os.Lstat(at("lib", "none")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a folder was made behind a link: %v", err)
 	}
 }
 
