@@ -37,8 +37,19 @@ install_agent() {
 #!/bin/bash
 set -euo pipefail
 # watacluster status | create | invite | join | let-in | hold | release | remove | lead | leave (watacluster alone says how)
-VERSION="$(cat /app/wata/VERSION)"
-exec "/app/wata/$VERSION/bin/watacluster" "$@"
+APP_BASE="/app/wata"
+PROGRAM="$APP_BASE/$(cat "$APP_BASE/VERSION" || true)/bin/watacluster"
+if [ ! -x "$PROGRAM" ]; then
+    # A release from before 1.3.0 was installed since: it knows nothing of the cluster, and this server is in it all the
+    # same. The newest one here that does goes on, or another server would take this one for dead while it trades. In the
+    # folders of the releases alone: containers write in others.
+    PROGRAM="$(find "$APP_BASE" -mindepth 3 -maxdepth 3 -path "$APP_BASE/[0-9]*/bin/watacluster" | sort -V | tail -n 1)"
+fi
+if [ -z "$PROGRAM" ]; then
+    echo "Error: no release in $APP_BASE has watacluster." >&2
+    exit 78 # which the service does not try again
+fi
+exec "$PROGRAM" "$@"
 EOF
     chmod +x /usr/local/bin/watacluster
     # /run/wata, /run/wata-postgres and /run/wata-console are tmpfiles.d's, never this unit's: containers mount them.
@@ -53,6 +64,7 @@ StartLimitIntervalSec=0
 ExecStart=/usr/local/bin/watacluster serve
 Restart=always
 RestartSec=1
+RestartPreventExitStatus=78
 OOMScoreAdjust=-900
 
 [Install]
@@ -157,11 +169,12 @@ mkdir -p "$APP_BASE_DIR/release/status" "$APP_BASE_DIR/release/manifests" "$APP_
 
 # Where a server that is one of several says who leads (internal/lease): in memory, so that nothing of it outlives a
 # restart of the server. Every service mounts this folder: made once at each boot, before Docker starts, and never removed
-# while the server runs, or the services would go on reading the one that is gone. The sockets of the database's copies
-# are apart, which its container alone mounts: 70 is the user postgres of its image.
+# while the server runs, or the services would go on reading the one that is gone. The sockets of the database and of its
+# copies are apart, in a folder that root alone enters: PostgreSQL asks whoever reaches its own for no password. Its
+# container alone mounts the two inside: 70 is the user postgres of its image.
 cat << 'EOF' > /etc/tmpfiles.d/wata.conf
 d /run/wata 0755 root root -
-d /run/wata-postgres 0711 root root -
+d /run/wata-postgres 0700 root root -
 d /run/wata-postgres/own 0775 70 70 -
 d /run/wata-postgres/leader 0700 70 70 -
 d /run/wata-console 0711 root root -

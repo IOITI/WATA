@@ -64,7 +64,8 @@ Take an evening, with the market closed and no position open: every container is
    with `--vote-only` for one that only votes. `--address` says where the others reach it, when that is not the address it comes from.
 5. **Compare the two keys.** The new server prints its key, and the page shows the key of the server that asks. Let it in only if
    they are the same: from there it is given every secret of WATA.
-6. **Wait for the page to say that it is ready.** The first copy takes as long as your database takes to cross.
+6. **Wait for the page to say that it is ready.** The first copy takes as long as your database takes to cross. The backtests and the
+   history of prices may go on crossing after that: the lead is given by order once all of it is there, and taken in need without.
 7. **Prove it once**: make the new server lead, look at it trade, and give the lead back. The page has the button.
 
 Automatic takeover is on as soon as a server is ready. **Hold** switches it off for as long as you want.
@@ -77,11 +78,11 @@ The same from a shell: `watacluster create`, `invite`, `join`, `let-in`, `status
 |---|---|
 | The leader dies, or is cut off from everything | The ready server takes over by itself. |
 | The link between the two breaks | The leader goes on. The other is no longer ready, and the page and Telegram say so. |
-| The vote does not answer | The leader goes on, as long as the ready server agrees or there is none. Nobody can take over until the vote is back. |
+| The vote does not answer | The leader goes on, as long as the ready server agrees, there is none, or takeover is switched off. Nobody can take over until the vote is back. |
 | The leader reaches neither the vote nor the ready server | It stops trading within 15 seconds. The other takes over if it reaches the vote. |
 | The leader does not reach Saxo for 20 seconds, and the ready server does | It gives the lead. |
 | The leader's database does not answer for 20 seconds | It lets the lead go. |
-| A server that waits dies | Trading goes on. A purchase in those very seconds may wait for up to 5. |
+| A server that waits dies | Trading goes on. A purchase in those very seconds waits until that server is counted on no more, some 5 seconds; after 8 it is not made. |
 | The old leader comes back | It waits, and copies again what it needs. It does not take the lead back. |
 | The lead changed by itself three times in a day | It no longer does: something else is wrong, and it waits for you. |
 
@@ -93,7 +94,8 @@ A change of the lead is said on Telegram at once, a trouble once it has lasted 3
   that wait, one after the other, and on the leader last: a release that does not start on one of the others never reaches it.
 - **The console** answers at each server's address, and shows the leader's from any of them.
 - **Stopping WATA on purpose** (`watastop`, `watadeploy full`) says so first, and no other server takes over. `watastart` goes on.
-- **Maintenance of a server**: make the other one lead first. It is held back while a position is open, unless you insist.
+- **Maintenance of a server**: make the other one lead first, from the page, or with `watacluster lead` on that other one. For about half
+  a minute nobody watches an open position: the page waits until there is none, unless you insist. The command does not ask.
 - **Commands that write or use Saxo's login** (`watasaxoauth`, `watawebtoken`, `watavault`…) run on the leader, and say where it is
   from the others.
 - **Backtests**, days on paper and studies run on the server that is ready to take over, on its copy: the leader's processor is left to
@@ -107,8 +109,20 @@ The console of any server then shows the Cluster page alone: which server is mis
 
 - **The leader is lost and the other was not ready.** `watacluster lead` asks for the lead in order. If the others do not answer and
   the old leader **is off and stays off** (switch it off in your provider's panel first), `watacluster lead --force` takes it
-  without them. What the copy lacks is lost, and a leader that was only cut off would trade beside this one: this is the one way to
-  have two of them.
+  without them. What the copy lacks is lost, and a leader that was only cut off would trade beside this one until it hears of it:
+  this is the one way to have two of them.
+- **After a lead taken by force**, the others were left behind. One that comes back hears of it, trades no more and says so. To have
+  it again, take it out and in again. On it:
+
+  ```bash
+  systemctl disable --now watacluster
+  ```
+  ```bash
+  watacluster leave
+  ```
+
+  Remove it on the page, choose "Add a server", then on it `watacluster join <code> --name <name> --replace`. It had a WATA of its
+  own: `--replace` says that the leader's is to take its place, and sets it aside.
 - **Setting up, or joining, was cut short**: `watacluster start` does the remaining steps again. The page has "Go on".
 - **To see what an agent says**: `watacluster status`, then `journalctl -u watacluster`.
 
@@ -116,7 +130,9 @@ The console of any server then shows the Cluster page alone: which server is mis
 
 - **A server you no longer want**: "Remove" on the page, or `watacluster remove <name>` on the leader. It is cut off at once. It had a
   copy of all of WATA's secrets: change them if the server is no longer yours.
-- **Back to one server**: remove the others, then on the one that is left
+- **Back to one server**: with the market closed and no position open, since WATA stops with the first of these commands and trades
+  again after the last. Make the server that you keep lead, and remove the others. Those that were left behind by a lead taken by
+  force have to stay off for good, or be erased: nobody will be there to tell them that it is over. Then on the one that is left
 
   ```bash
   systemctl disable --now watacluster
@@ -127,6 +143,8 @@ The console of any server then shows the Cluster page alone: which server is mis
   ```bash
   watadeploy full
   ```
+
+  If you had to do it with the market open, the last one is held back: `watadeploy full --force`, since nothing trades any more.
 
 ## How two servers never trade at once
 
@@ -147,7 +165,8 @@ The console of any server then shows the Cluster page alone: which server is mis
 
 - During a takeover, an open position has no stop-loss from WATA. Count on up to a minute.
 - The prices of that minute are missing for good, and a signal due in it comes late or not at all.
-- What was saved in the console in the last 2 seconds before a crash may be lost.
+- What was saved in the console in the last 2 seconds before a crash is not on the server that takes over. Once the old leader is back,
+  it is in `/app/wata/cluster/aside` there, as is whatever else it alone had: the last two times are kept.
 - If the leader dies in the very second in which it renews Saxo's login, you have to log in to Saxo again.
 - You sign in to the console again after a change of the lead. With WireGuard, each server is a tunnel of its own.
 - Every server but one that only votes holds all of WATA's secrets, and needs the same care as the first.

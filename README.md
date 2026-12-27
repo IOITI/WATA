@@ -364,7 +364,8 @@ that every image in use still starts on it; one that would not is said on the Sy
 `watadeploy rollback trader1` one of them. The older releases go from the server as new ones come, but for those that
 something still needs: the newest three, those a container runs or was made from, those a rollback may go back to, and
 the last whose image also holds WATA in Python, as it was before v1.2.0. To go back to an older one still, install it
-again with its own package.
+again with its own package. Where WATA has several servers, go [back to one](docs/cluster/README.md#leaving) before you
+install a release older than 1.3.0: it asks nobody who leads, and would trade beside the server that does.
 
 ### Several servers
 

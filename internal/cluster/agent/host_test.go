@@ -370,6 +370,22 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// It cannot be switched off: WATA is not stopped, and nothing says that it is.
+	bucket.cut(true)
+	short, end := context.WithTimeout(t.Context(), time.Second)
+	if err := ofA.rests(short, io.Discard); err == nil || !strings.Contains(err.Error(), "would begin to trade") {
+		t.Errorf("%v", err)
+	}
+	end()
+	if _, err := os.Stat(filepath.Join(a.folder, StoppedFile)); err == nil {
+		t.Error("it is said to be stopped by hand, and goes on")
+	}
+	bucket.cut(false)
+	until(t, "the vote answers again", func() bool { return a.acts() && a.state().Vote.Error == "" && a.state().Ready == "srv2" })
+	if a.state().Hold && a.tell("/hold", switched{false}, nil) != nil {
+		t.Error("it cannot be switched on again")
+	}
+
 	// Stopped by hand, it is made sure of each time that it is said: the operator may have switched it on meanwhile.
 	if err := errors.Join(command(ofA, "rests"), a.tell("/hold", switched{false}, nil), command(ofA, "rests")); err != nil || !a.state().Hold {
 		t.Errorf("%v", err)

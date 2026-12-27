@@ -1,6 +1,7 @@
 package release
 
 import (
+	"bytes"
 	"context"
 	"slices"
 	"strings"
@@ -15,9 +16,11 @@ func (m *made) oneOfSeveral(leads bool) *[]string {
 	m.t.Helper()
 	told := &[]string{}
 	m.host.at.lease = m.t.TempDir()
-	m.agent = func(_ context.Context, c command) (answer, error) {
-		*told = append(*told, strings.Join(c.words, " "))
-		return answer{}, nil
+	m.agent = func(ctx context.Context, c command) (answer, error) {
+		if ctx.Err() == nil { // or it is not even started
+			*told = append(*told, strings.Join(c.words, " "))
+		}
+		return answer{}, ctx.Err()
 	}
 	m.installs(firstOfSeveral)
 	m.changes(rules)
@@ -109,6 +112,24 @@ func TestAFullRestartTellsTheAgent(t *testing.T) {
 	}
 	if !slices.Equal(*told, []string{"rests", "resumes"}) || down != 1 {
 		t.Errorf("%q, %d told before everything stopped", *told, down)
+	}
+
+	// Cut short, it is no stop by hand any more: another server is to take over if this one is lost.
+	for _, what := range []string{" down", " up -d --pull never"} {
+		m = aServer(t)
+		told = m.oneOfSeveral(true)
+		m.now = marketClosed
+		ctx, interrupts := context.WithCancel(t.Context())
+		m.meanwhile = func(words string) (*answer, error) {
+			if strings.HasSuffix(words, what) {
+				interrupts()
+			}
+			return nil, ctx.Err()
+		}
+		var said bytes.Buffer
+		if code := m.command(ctx, []string{"full"}, &said, &said); code == done || !slices.Equal(*told, []string{"rests", "resumes"}) {
+			t.Errorf("%s: %d %s: %q", what, code, &said, *told)
+		}
 	}
 
 	// The agent refuses: nothing is stopped, another server would trade.

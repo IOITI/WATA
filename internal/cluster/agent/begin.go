@@ -183,29 +183,44 @@ func (p places) rests(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	var now stopped // what was held the last time that it was said, if it was not taken back since
-	if text, err := os.ReadFile(at); err == nil {
-		_ = json.Unmarshal(text, &now)
+	last, err := os.ReadFile(at)
+	if err == nil {
+		_ = json.Unmarshal(last, &now)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	var s State
+	holds := false
 	if p.standing() == nil {
 		if err := Tell(ctx, p.folder, "/state", nil, &s); err != nil {
 			return err
 		}
-		if !s.Hold {
-			if err := Tell(ctx, p.folder, "/hold", switched{true}, nil); err != nil {
-				return fmt.Errorf("Automatic takeover could not be switched off, and another server would begin to trade: %w", err)
-			}
-			now.Held = true
-			fmt.Fprintln(out, "Automatic takeover is switched off while WATA is stopped here.")
-		}
+		holds = !s.Hold
 	}
-	text, err := json.Marshal(now)
+	// Written down first: whatever cuts this short, it is known who switched automatic takeover off.
+	text, err := json.Marshal(stopped{Held: now.Held || holds})
 	if err != nil {
 		return err
 	}
-	return puts(at, text)
+	if err := puts(at, text); err != nil {
+		return err
+	}
+	if !holds {
+		return nil
+	}
+	if err := Tell(ctx, p.folder, "/hold", switched{true}, nil); err != nil {
+		err = fmt.Errorf("Automatic takeover could not be switched off, and another server would begin to trade: %w", err)
+		// WATA is not to be stopped, then. Whether it was switched off after all is not known.
+		limited, end := context.WithTimeout(context.WithoutCancel(ctx), askWithin)
+		defer end()
+		_ = Tell(limited, p.folder, "/hold", switched{false}, nil)
+		if last != nil {
+			return errors.Join(err, puts(at, last))
+		}
+		return errors.Join(err, os.Remove(at))
+	}
+	fmt.Fprintln(out, "Automatic takeover is switched off while WATA is stopped here.")
+	return nil
 }
 
 // resumes is said once WATA runs again here.

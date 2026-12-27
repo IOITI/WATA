@@ -2,6 +2,7 @@ package release
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -160,7 +161,7 @@ func (h *host) full(ctx context.Context, e errand) (*pyjson.Object, error) {
 	return record, h.refresh(ctx)
 }
 
-func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*move, pinned pins) error {
+func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*move, pinned pins) (ended error) {
 	version := record.Text("version")
 	tell := func() error {
 		record.Set("steps", objects(moves))
@@ -172,6 +173,12 @@ func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*m
 	if err := h.tellsAgent(ctx, "rests"); err != nil {
 		return err
 	}
+	// Whatever becomes of it, cut short by hand among others: left as it is told, no other server would ever take over.
+	defer func() {
+		limited, end := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+		defer end()
+		ended = errors.Join(ended, h.tellsAgent(limited, "resumes"))
+	}()
 	if err := pinned.write(h.at.pins()); err != nil {
 		return err
 	}
@@ -212,5 +219,5 @@ func (h *host) restartAll(ctx context.Context, record *pyjson.Object, moves []*m
 			return err
 		}
 	}
-	return h.tellsAgent(ctx, "resumes")
+	return nil
 }
