@@ -7,12 +7,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/sys/unix"
 )
 
 // Machine is a PostgreSQL that is started, stopped and copied by what keeps it, not by the test: a server of a cluster has one.
@@ -23,6 +25,7 @@ type Machine struct {
 	mu      sync.Mutex
 	running *exec.Cmd
 	gone    chan struct{}
+	left    []int // the shared memory of those that were killed
 }
 
 // NewMachine is one that does not run, with an empty database or with no data at all: as on a new server, the folder that they
@@ -54,6 +57,9 @@ func NewMachine(t testing.TB, withData bool) *Machine {
 		defer end()
 		if m.Stop(ctx) != nil {
 			_ = m.Kill(context.Background())
+		}
+		for _, id := range m.left {
+			_, _ = unix.SysvShmCtl(id, unix.IPC_RMID, nil) // PostgreSQL may have done it, once started again
 		}
 		if t.Failed() {
 			said, _ := os.ReadFile(m.Data + ".log")
@@ -126,8 +132,21 @@ func (m *Machine) ends(ctx context.Context, by syscall.Signal) error {
 // Stop stops it in order.
 func (m *Machine) Stop(ctx context.Context) error { return m.ends(ctx, syscall.SIGINT) }
 
-// Kill ends it as a server that dies does.
-func (m *Machine) Kill(ctx context.Context) error { return m.ends(ctx, syscall.SIGKILL) }
+// Kill ends it as a server that dies does. It leaves a segment of shared memory, whose number is in the seventh line of its
+// postmaster.pid, and which is given back with the test: a Mac has 32 of them for all that runs there.
+func (m *Machine) Kill(ctx context.Context) error {
+	err := m.ends(ctx, syscall.SIGKILL)
+	text, _ := os.ReadFile(filepath.Join(m.Data, "postmaster.pid"))
+	if lines := strings.Split(string(text), "\n"); len(lines) > 6 {
+		var key, id int
+		if _, wrong := fmt.Sscan(lines[6], &key, &id); wrong == nil {
+			m.mu.Lock()
+			m.left = append(m.left, id)
+			m.mu.Unlock()
+		}
+	}
+	return err
+}
 
 // Copy copies the database that Link leads to.
 func (m *Machine) Copy(ctx context.Context, into, slot string) error {
