@@ -215,7 +215,8 @@ func (m *monitor) attempt(ctx context.Context, one *intent, p *saxo.Position, no
 	return &outcome{one.id, sent, false}
 }
 
-// atWork are the orders at Saxo that sell a position already; none when Saxo cannot say.
+// atWork are the orders at Saxo that sell a position already; none when Saxo cannot say. What rests on the position itself, as its
+// protective stop, waits for a price of its own: a sale takes it back first.
 func (m *monitor) atWork(ctx context.Context, p *saxo.Position) []string {
 	var orders []saxo.OpenOrder
 	var err error
@@ -232,7 +233,7 @@ func (m *monitor) atWork(ctx context.Context, p *saxo.Position) []string {
 	}
 	var working []string
 	for _, one := range orders {
-		if p.UIC != nil && one.UIC == *p.UIC && one.Side == side && one.ID != "" {
+		if p.UIC != nil && one.UIC == *p.UIC && one.Side == side && one.ID != "" && !slices.Contains(p.Resting, one.ID) {
 			working = append(working, one.ID)
 		}
 	}

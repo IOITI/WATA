@@ -3,7 +3,9 @@ package login
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -60,5 +62,49 @@ func TestACodeIsLeftToTheServerThatLeads(t *testing.T) {
 		}
 		l.server.sure = func(context.Context) error { return nil }
 		l.is(t, "once it leads", "access-code")
+	})
+	// Lost once the code is in its hand, before anything of it leaves.
+	synctest.Test(t, func(t *testing.T) {
+		l, asked := lives(t, 2*time.Hour, gives("code")), 0
+		l.rows.code = &written{Code: "code-0"}
+		l.server.sure = func(context.Context) error {
+			if asked++; asked > 1 {
+				return errElsewhere
+			}
+			return nil
+		}
+		if _, err := l.Token(t.Context()); !errors.Is(err, errElsewhere) || l.rows.code == nil || len(l.saxo.asked) != 0 || l.rows.row.refusal != nil {
+			t.Errorf("%v, the code is %v, Saxo was asked %d times, and is said to refuse: %v", err, l.rows.code, len(l.saxo.asked), l.rows.row.refusal)
+		}
+	})
+}
+
+// A code is good for one use and a few minutes: one that never reached Saxo is tried again, and Saxo is not said to refuse it.
+func TestACodeThatDidNotReachSaxoIsTriedAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l, tried := lives(t, 2*time.Hour, gives("code")), 0
+		l.rows.code = &written{Code: "code-0"}
+		l.server.dial = func(ctx context.Context, network, address string) (net.Conn, error) {
+			if tried++; tried > 2 {
+				return l.saxo.dial(ctx, network, address)
+			}
+			return nil, &net.OpError{Op: "dial", Net: network, Err: syscall.ECONNREFUSED}
+		}
+		said := any(nil)
+		go func() {
+			time.Sleep(time.Second)
+			l.rows.alone(func() { said = l.rows.row.refusal })
+		}()
+		l.is(t, "once Saxo is reached", "access-code")
+		if want := "Saxo could not be reached with the code handed over (ConnectionError): it is tried again"; tried != 3 || said != want {
+			t.Errorf("tried %d times, and %v is said", tried, said)
+		}
+	})
+	synctest.Test(t, func(t *testing.T) { // one that did is of no use any more, whatever became of the answer
+		l := lives(t, 2*time.Hour, answer{}, gives("code"))
+		l.rows.code = &written{Code: "code-0"}
+		if token, err := l.Token(t.Context()); err == nil || l.rows.code != nil || len(l.saxo.asked) != 1 {
+			t.Errorf("it gives %q, and Saxo was asked %d times", token, len(l.saxo.asked))
+		}
 	})
 }

@@ -269,6 +269,10 @@ func (l *Login) claimCode(ctx context.Context) (*pyjson.Object, error) {
 	return l.open(codeName(l.environment), sealed)
 }
 
+func (l *Login) giveCodeBack(ctx context.Context) error {
+	return l.database(ctx, func(ctx context.Context) error { return l.rows.GiveSaxoCodeBack(ctx, l.environment, l.role) })
+}
+
 // noteRefusal writes what Saxo refused beside the tokens, for the admin to show. A database that does not answer is no
 // reason to stop.
 func (l *Login) noteRefusal(ctx context.Context, refusal string) {

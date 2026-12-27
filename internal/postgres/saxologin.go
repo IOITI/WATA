@@ -146,6 +146,15 @@ func (db *DB) ClaimSaxoCode(ctx context.Context, environment, role string) (*pyj
 	return objectOf(sealed), nil
 }
 
+// GiveSaxoCodeBack gives back the code that a role took, nothing of which was sent, to be taken again while it is fresh. One
+// handed over since is left as it is.
+func (db *DB) GiveSaxoCodeBack(ctx context.Context, environment, role string) error {
+	_, err := db.exec(ctx, `
+            UPDATE saxo_auth_code SET consumed_at = NULL, consumed_by = NULL WHERE environment = $1 AND consumed_by = $2
+            `, environment, role)
+	return err
+}
+
 // ExpectSaxoLogin keeps the state the link of a login was made with, as its SHA-256 in hexadecimal, until it ends: the
 // one of a link made before is forgotten.
 func (db *DB) ExpectSaxoLogin(ctx context.Context, environment, stateSHA256 string, until time.Time) error {

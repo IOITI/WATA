@@ -93,6 +93,10 @@ func (m *monitor) reconcile(ctx context.Context) {
 				m.main.Error("Looking for positions WATA lost failed: " + fault.Told(err))
 			}
 			held = idsOf(at)
+			if !m.told { // the stream tells of no empty account: what was to be sold in one is over all the same
+				m.endSold(ctx, mine)
+				m.keepToSell(ctx)
+			}
 		}
 	}
 	m.closeSold(ctx, held)

@@ -180,7 +180,11 @@ type unconfirmed struct{ cause error }
 
 func (u *unconfirmed) Unwrap() error { return u.cause }
 func (u *unconfirmed) Error() string {
-	return "The server that would take over could not be told of it first (" + Words(u.cause) + ")"
+	why := Words(u.cause)
+	if errors.Is(u.cause, context.DeadlineExceeded) { // which Python's name says without a word
+		why = "it was not confirmed in time"
+	}
+	return "The server that would take over could not be told of it first (" + why + ")"
 }
 
 // done writes down that Saxo did what it was asked. orderID is the order it gave, "" for a cancellation. Like failed, it

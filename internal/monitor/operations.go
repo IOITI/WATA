@@ -3,10 +3,13 @@ package monitor
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/IOITI/wata/internal/broker"
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -37,6 +40,10 @@ func (m *monitor) operation(ctx context.Context, body []byte) {
 	err = fault.Try(func() error {
 		switch asked.Get("action") {
 		case "daily_stats":
+			if when := pytext.Str(asked.Get("mqsend_timestamp")); m.settings.dayGone(when) {
+				m.main.Warn("Ignoring a report asked on a day that is over: " + when)
+				return nil
+			}
 			return m.report(ctx)
 		case "close_position":
 			return m.closeAsked(ctx, asked)
@@ -69,6 +76,9 @@ func (m *monitor) closeAsked(ctx context.Context, asked *pyjson.Object) error {
 			return nil
 		}
 		m.main.Warn(fmt.Sprintf("Ignoring a close request for %s that is not fresh: %s", id, when))
+		if m.isOver(ctx, id) { // asked as this server led before, some days ago: the position is long gone
+			return nil
+		}
 		return m.say(ctx, fmt.Sprintf("Close of position %s requested from the admin was IGNORED: the request was not fresh (sent %s).", id, when))
 	}
 	reason, by := askedFor(id), "the admin"
@@ -102,13 +112,28 @@ func (m *monitor) wasLeft(id string) bool {
 	return one != nil && one.left
 }
 
+// isOver says that WATA has no open position of that number. While its rows cannot be read, nobody knows.
+func (m *monitor) isOver(ctx context.Context, id string) bool {
+	open, err := m.rows.OpenPositions(ctx)
+	return err == nil && !slices.ContainsFunc(open, func(one postgres.OpenPosition) bool { return one.ID == id })
+}
+
 func freshlyAsked(when string) bool {
-	at, aware, err := pytime.Parse(strings.ReplaceAll(when, "Z", "+00:00"))
-	if err != nil || !aware {
-		return false
-	}
+	at, said := momentOf(when)
 	age := pytime.Now().Sub(at).Seconds()
-	return 0 <= age && age <= askedWithin
+	return said && 0 <= age && age <= askedWithin
+}
+
+// dayGone says whether something was asked on a day before this one: a report made now would be of another day.
+func (s *settings) dayGone(when string) bool {
+	at, said := momentOf(when)
+	return said && pytime.DateOf(at.In(s.trading)).Before(pytime.DateOf(pytime.Now().In(s.trading)))
+}
+
+// momentOf is when a message says that it was sent, if it does.
+func momentOf(when string) (at time.Time, said bool) {
+	at, aware, err := pytime.Parse(strings.ReplaceAll(when, "Z", "+00:00"))
+	return at, err == nil && aware
 }
 
 // lookAsked judges the positions on what Saxo's REST API says of them. Nothing asks for it any more.

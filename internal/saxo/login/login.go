@@ -60,6 +60,7 @@ type Rows interface {
 	SaxoReminderDue(ctx context.Context, environment string, every time.Duration) (bool, error)
 	NoteSaxoRefusal(ctx context.Context, environment, refusal string) error
 	ClaimSaxoCode(ctx context.Context, environment, role string) (*pyjson.Object, error)
+	GiveSaxoCodeBack(ctx context.Context, environment, role string) error
 }
 
 // Options are what the service that logs in brings.
@@ -430,7 +431,17 @@ func (l *Login) exchange(ctx context.Context, held *tokens) (string, error) {
 		l.log.Error("A code was handed over, but no redirect address is set (SAXO_REDIRECT_URL in .env)")
 		return "", nil
 	}
-	given := l.server.exchange(ctx, pytext.Str(code.Get("code")))
+	given, err := l.server.exchange(ctx, pytext.Str(code.Get("code")))
+	if err != nil { // Saxo has nothing of the code, which is good for its few minutes still
+		if err := l.giveCodeBack(ctx); err != nil {
+			l.log.Error(fmt.Sprintf("The code handed over could not be given back (%v): ask for another login", err))
+		}
+		if !errors.Is(err, errUnsent) {
+			return "", err
+		}
+		l.noteRefusal(ctx, "Saxo could not be reached with the code handed over ("+saxo.Kind(err)+"): it is tried again")
+		return "", nil
+	}
 	if given.Len() == 0 {
 		l.noteRefusal(ctx, "Saxo refused the code handed over: ask for another login")
 		return "", nil

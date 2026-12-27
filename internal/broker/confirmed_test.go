@@ -3,6 +3,7 @@ package broker
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -69,23 +70,26 @@ func TestAPurchaseLeavesOnceTheOtherServerKnowsOfIt(t *testing.T) {
 }
 
 func TestAPurchaseThatTheOtherServerMayNotKnowOfIsNotSent(t *testing.T) {
-	late := errors.New("it did not confirm it in time")
-	for name, confirm := range map[string]func() error{
-		"it does not say so": func() error { return late },
-		"a fault":            func() error { panic("a nil followed") },
+	for name, one := range map[string]struct {
+		confirm func() error
+		why     string
+	}{
+		"it does not say so":  {func() error { return errors.New("the connection was lost") }, "Exception: the connection was lost)"},
+		"it does not in time": {func() error { return fmt.Errorf("the commit: %w", context.DeadlineExceeded) }, "it was not confirmed in time)"},
+		"a fault":             {func() error { panic("a nil followed") }, "RuntimeError: a nil followed)"},
 	} {
 		synctest.Test(t, func(t *testing.T) {
 			s, sales := selling(t, taken)
 			rows := &noting{stage: s}
 			sales.Broker.records.rows = rows
-			sales.Broker.records.Confirm = func(context.Context, postgres.OrderRequest) error { return confirm() }
+			sales.Broker.records.Confirm = func(context.Context, postgres.OrderRequest) error { return one.confirm() }
 			_, err := sales.Broker.Order(t.Context(), three, Why{Purpose: ToOpen, Direction: "long"})
 			sales.Broker.records.Wait()
 			unsent := (*saxo.NotSent)(nil)
 			if !errors.As(err, &unsent) || Kind(err) != saxo.KindNotSent || len(placed(s)) != 0 {
 				t.Fatalf("%s: %v, and Saxo was asked %v", name, err, placed(s))
 			}
-			if want := "The order was not sent. The server that would take over could not be told of it first ("; !strings.HasPrefix(err.Error(), want) {
+			if want := "The order was not sent. The server that would take over could not be told of it first (" + one.why; err.Error() != want {
 				t.Errorf("%s: it says %q", name, err)
 			}
 			// Its row says that nothing of it is at Saxo: the position monitor looks for no position of it.

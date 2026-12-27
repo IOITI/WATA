@@ -86,6 +86,7 @@ type table struct {
 	row     *row
 	codes   []written
 	code    *written
+	claimed *written // the one taken last
 	renewed []written
 	lost    []int
 	done    [][]any
@@ -202,9 +203,13 @@ func (d *table) ClaimSaxoCode(_ context.Context, _, role string) (sealed *pyjson
 		if d.code != nil && float64(d.code.At) >= d.now()-600 {
 			sealed = d.seal("code", string(pyjson.MustMarshal(pyjson.Obj("code", d.code.Code), pyjson.Style{})))
 		}
-		d.code = nil
+		d.claimed, d.code = d.code, nil
 	})
 	return sealed, err
+}
+
+func (d *table) GiveSaxoCodeBack(_ context.Context, _, role string) error {
+	return d.do([]any{"given back", role}, func() { d.code = d.claimed })
 }
 
 // toldOnce leaves out of a list what repeats itself, one or two things at a time: a code looked for sixty times.

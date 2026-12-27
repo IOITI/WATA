@@ -11,6 +11,7 @@ import (
 
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pytime"
 )
 
 // kept are the positions that the table says are to be sold.
@@ -94,6 +95,76 @@ func TestASaleTakenUpLooksForTheOneThatIsAtWork(t *testing.T) {
 	})
 }
 
+// A protective stop that rests on the position waits for a price of its own: it is no sale at work, and is taken back by one.
+func TestAPositionsOwnStopIsNoSaleAtWork(t *testing.T) {
+	for name, starts := range map[string]func(t *testing.T, d *desk){
+		"just taken over": func(_ *testing.T, d *desk) { d.m.looksFirst = now() + looksFirstFor },
+		"a sale taken up": func(t *testing.T, d *desk) {
+			d.toSell = []postgres.ToSell{{PositionID: "5001", Direction: "long", Reason: "Performance (Stoploss)", Since: time.Now()}}
+			d.m.takeUp(t.Context())
+		},
+	} {
+		led(t, 1, `[]`, func(t *testing.T, d *desk) {
+			back := false
+			d.positions[0].In("one").In("PositionBase").Set("RelatedOpenOrders", []any{pyjson.Obj("OrderId", "8000", "OpenOrderType", "StopIfTraded")})
+			d.resting = []any{pyjson.Obj("OrderId", "8000", "Uic", 5001, "BuySell", "Sell", "OpenOrderType", "StopIfTraded")}
+			d.Answer = func(ctx context.Context, kind, path string, asked any) (*pyjson.Object, error) {
+				if kind != "cancel" {
+					return d.saxo(ctx, kind, path, asked)
+				}
+				d.mu.Lock()
+				back, d.resting = true, nil
+				d.mu.Unlock()
+				return d.Given(ctx, path, pyjson.Obj("after", 0.05, "body", pyjson.Obj("Orders", []any{})))
+			}
+			starts(t, d)
+			d.bid("5001", 4)
+			d.seconds(t, 2)
+			if !back || !slices.Equal(d.ordered(), []string{"5001"}) {
+				t.Errorf("%s: it had the orders %v, the stop taken back: %t", name, d.ordered(), back)
+			}
+		})
+	}
+}
+
+// The stream tells nothing of an account that holds nothing: a sale taken up for a position that is gone is over all the same.
+func TestASaleTakenUpForAnAccountThatHoldsNothingIsOver(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+		d.toSell = []postgres.ToSell{{PositionID: "5001", Direction: "long", Reason: "Performance (Stoploss)", Since: time.Now()}}
+		d.leaves("5001") // while no monitor ran
+		time.Sleep(time.Second)
+		d.m.takeUp(t.Context())
+		d.locked(func() { d.m.flatten(t.Context()) })
+		if d.kept(t) != "5001" {
+			t.Fatal("it is forgotten before Saxo says what it holds")
+		}
+		d.locked(func() { d.m.reconcile(t.Context()) })
+		time.Sleep(time.Second)
+		if d.kept(t) != "" || len(d.m.intents) != 0 || len(d.ordered()) != 0 {
+			t.Errorf("the table holds %q, and it had the orders %v", d.kept(t), d.ordered())
+		}
+	})
+}
+
+// What waited in the queue of a server that leads again is of the days it did not: a report made now would be of today.
+func TestAReportAskedOnAnotherDayIsNotMade(t *testing.T) {
+	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+		ask := func(at time.Time) {
+			d.m.operation(t.Context(), pyjson.MustMarshal(pyjson.Obj("action", "daily_stats", "mqsend_timestamp", at.UTC().Format(pytime.Zulu)), pyjson.Style{}))
+		}
+		today := pytime.DateOf(time.Now().In(d.m.settings.trading)).Localize(0, 0, 0, d.m.settings.trading)
+		ask(today.Add(-time.Second))
+		if made := d.Told("report"); len(made) != 0 {
+			t.Errorf("the report of the day before was made: %v", made)
+		}
+		ask(today)
+		d.m.operation(t.Context(), []byte(`{"action": "daily_stats"}`)) // which says no moment
+		if made := d.Told("report"); len(made) != 2 {
+			t.Errorf("%d reports were made of those asked today", len(made))
+		}
+	})
+}
+
 // What Saxo no longer lists as the monitor starts was sold meanwhile.
 func TestASaleEndedMeanwhileIsForgotten(t *testing.T) {
 	led(t, 1, `[]`, func(t *testing.T, d *desk) {
@@ -173,14 +244,15 @@ func TestATableThatCouldNotBeReadIsNotEmptied(t *testing.T) {
 // A stop leaves a sale both in the table and in the queue, whose messages are worth a minute: a longer stop has it taken up
 // from the table, and nobody is told that it was forgotten.
 func TestASaleTakenUpIsNotSaidToBeIgnored(t *testing.T) {
-	led(t, 1, `[]`, func(t *testing.T, d *desk) {
+	led(t, 2, `[]`, func(t *testing.T, d *desk) {
 		d.toSell = []postgres.ToSell{{PositionID: "5001", Direction: "long", Reason: "Explicit Close (position 5001)", Since: time.Now()}}
 		asked := d.closes("5001")
 		time.Sleep(5 * time.Minute)
 		d.m.takeUp(t.Context())
 		d.m.operation(t.Context(), asked)
-		d.m.operation(t.Context(), bytes.Replace(asked, []byte("5001"), []byte("4000"), 1)) // which nothing holds
-		if said := d.Told("said"); len(said) != 1 || !strings.Contains(said[0], "Close of position 4000 requested from the admin was IGNORED") {
+		d.m.operation(t.Context(), bytes.Replace(asked, []byte("5001"), []byte("4000"), 1)) // which ended as another server led
+		d.m.operation(t.Context(), bytes.Replace(asked, []byte("5001"), []byte("5002"), 1))
+		if said := d.Told("said"); len(said) != 1 || !strings.Contains(said[0], "Close of position 5002 requested from the admin was IGNORED") {
 			t.Errorf("said %v", said)
 		}
 		d.seconds(t, 2)

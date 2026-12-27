@@ -107,13 +107,18 @@ func isTransient(status int) bool {
 	return false
 }
 
-// exchange has a code turned into tokens. It gives none when Saxo does not: the log says why.
-func (s *server) exchange(ctx context.Context, code string) *pyjson.Object {
+// exchange has a code turned into tokens. It gives none when Saxo does not: the log says why. Its error is that of a code
+// that never left: an unasked, or an errUnsent.
+func (s *server) exchange(ctx context.Context, code string) (*pyjson.Object, error) {
 	given, err := s.post(ctx, form("grant_type", "authorization_code", "code", code, "redirect_uri", s.app.redirect,
 		"client_id", s.app.key, "client_secret", s.app.secret))
+	if kept := (*unasked)(nil); errors.As(err, &kept) || errors.Is(err, errUnsent) {
+		s.log.Error(fmt.Sprintf("The code handed over was not sent to Saxo: %v", err))
+		return nil, err
+	}
 	if err == nil && given.status != http.StatusCreated {
 		s.log.Error("Failed to exchange code for token: " + given.text())
-		return nil
+		return nil, nil
 	}
 	found := (*pyjson.Object)(nil)
 	if err == nil {
@@ -122,10 +127,13 @@ func (s *server) exchange(ctx context.Context, code string) *pyjson.Object {
 	}
 	if err != nil {
 		s.log.Error(fmt.Sprintf("Error exchanging code for token: %v", err))
-		return nil
+		return nil, nil
 	}
-	return found
+	return found, nil
 }
+
+// errUnsent marks what kept a form from leaving: Saxo's login server could not be reached.
+var errUnsent = errors.New("nothing was sent")
 
 // unasked is something that Saxo was not asked, for the reason under it.
 type unasked struct{ cause error }
@@ -196,10 +204,11 @@ func (s *server) post(ctx context.Context, form string) (*given, error) {
 		}
 		return nil
 	}}
-	insecure := atomic.Bool{}
-	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{TLSHandshakeDone: func(_ tls.ConnectionState, err error) {
-		insecure.Store(err != nil)
-	}})
+	insecure, reached := atomic.Bool{}, atomic.Bool{}
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		TLSHandshakeDone: func(_ tls.ConnectionState, err error) { insecure.Store(err != nil) },
+		GotConn:          func(httptrace.GotConnInfo) { reached.Store(true) },
+	})
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.address, strings.NewReader(form))
 	if err != nil {
 		return nil, err
@@ -213,7 +222,11 @@ func (s *server) post(ctx context.Context, form string) (*given, error) {
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, &failure{lost(err, insecure.Load()), err.Error(), err}
+		why := &failure{lost(err, insecure.Load()), err.Error(), err}
+		if !reached.Load() {
+			why.cause = errors.Join(errUnsent, err)
+		}
+		return nil, why
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(response.Body)
