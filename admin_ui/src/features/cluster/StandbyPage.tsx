@@ -8,7 +8,7 @@ import { ClusterConfirm } from './ClusterDialogs'
 import type { Asked } from './ClusterDialogs'
 import { standing } from './clusterModel'
 import { ClusterOverview } from './ClusterPage'
-import { CLUSTER_EVERY, useCluster } from './useCluster'
+import { CLUSTER_EVERY, useCluster, useKnownView } from './useCluster'
 
 /**
  * What a server that does not lead shows while it cannot show the pages of the one that does: the cluster alone, what is
@@ -20,6 +20,7 @@ export function StandbyPage() {
   const { logout } = useAuth()
   const query = useCluster()
   const [asked, setAsked] = useState<Asked | null>(null)
+  const known = useKnownView(query.data)
   const state = query.data?.state
   const how = query.data && state && !state.alone ? standing(query.data) : null
   return (
@@ -33,7 +34,12 @@ export function StandbyPage() {
       <h1 className="text-2xl font-semibold tracking-tight">{how?.heading ?? 'This server does not lead'}</h1>
       <QueryState query={query} every={CLUSTER_EVERY}>
         {(view) =>
-          !view.state || !how ? (
+          view.state?.alone ? (
+            <Alert tone="danger">
+              <AlertTitle>This server is in no cluster any more</AlertTitle>
+              <AlertDescription>Nothing trades here: its programs wait for a lead that nobody gives. On the server, watacluster join brings it into a cluster again.</AlertDescription>
+            </Alert>
+          ) : !view.state || !how ? (
             <Alert tone="danger">
               <AlertTitle>The agent of this server does not answer</AlertTitle>
               <AlertDescription>{view.error} On the server, systemctl status watacluster says why.</AlertDescription>
@@ -58,7 +64,7 @@ export function StandbyPage() {
           )
         }
       </QueryState>
-      {asked && state && <ClusterConfirm asked={asked} state={state} holds={null} onClose={() => setAsked(null)} />}
+      {asked && known && <ClusterConfirm asked={asked} state={known.state!} holds={null} onClose={() => setAsked(null)} />}
     </main>
   )
 }

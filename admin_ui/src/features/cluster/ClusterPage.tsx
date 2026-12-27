@@ -41,7 +41,7 @@ import { ClusterConfirm, InviteDialog } from './ClusterDialogs'
 import type { Asked } from './ClusterDialogs'
 import { changeSaid, CHECK_LABEL, clusterMap, keyInGroups, machineOf, partLabel, partOf, partStatus, releaseOf, sentence, VOTE_ID } from './clusterModel'
 import { BeginningAlert, SetUpPanel } from './SetUpPanel'
-import { CLUSTER_EVERY, useCluster } from './useCluster'
+import { CLUSTER_EVERY, useCluster, useKnownView } from './useCluster'
 
 /** Why nothing may be asked here, null when it may. */
 const unavailableOf = (view: ClusterView | undefined): string | null =>
@@ -233,6 +233,7 @@ export function ClusterPage() {
   const view = query.data
   const [asked, setAsked] = useState<Asked | null>(null)
   const [inviting, setInviting] = useState(false)
+  const known = useKnownView(view)
   const state = view?.state
   const unavailable = unavailableOf(view)
   const inCluster = Boolean(state && !state.alone)
@@ -282,8 +283,8 @@ export function ClusterPage() {
           )
         }}
       </QueryState>
-      {inviting && state && <InviteDialog state={state} onClose={() => setInviting(false)} />}
-      {asked && state && <ClusterConfirm asked={asked} state={state} holds={view?.holds ?? null} onClose={() => setAsked(null)} />}
+      {inviting && known && <InviteDialog state={known.state!} onClose={() => setInviting(false)} />}
+      {asked && known && <ClusterConfirm asked={asked} state={known.state!} holds={known.holds} onClose={() => setAsked(null)} />}
     </>
   )
 }

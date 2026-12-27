@@ -198,8 +198,9 @@ func (p *Pages) turnAway(r *http.Request, _ *none) (any, error) {
 // lead moves the lead to a server, or has this one take it whatever the others say, when it does not lead.
 func (p *Pages) lead(r *http.Request, in *struct {
 	Body struct {
-		To    string `json:"to" min_length:"1" max_length:"32"`
-		Force bool   `json:"force" default:"false"`
+		To    string  `json:"to" min_length:"1" max_length:"32"`
+		Force bool    `json:"force" default:"false"`
+		Off   *string `json:"off" max_length:"32"` // by force: the server that the operator said to be off, "" for all the others
 	} `body:"json"`
 },
 ) (any, error) {
@@ -212,9 +213,12 @@ func (p *Pages) lead(r *http.Request, in *struct {
 	case to == s.Server && s.Leads:
 		return nil, web.Refuse(http.StatusConflict, "This server leads already")
 	case to == s.Server && in.Body.Force: // the one that led last too, once the others that vote are gone
-		off := s.Leader + " is off and stays off"
+		leads, off := s.Leader, s.Leader+" is off and stays off"
 		if s.Leader == "" || s.Leader == s.Server {
-			off = "the other servers are off and stay off"
+			leads, off = "", "the other servers are off and stay off"
+		}
+		if said := in.Body.Off; said != nil && *said != leads { // another leads by now, of which nobody said so
+			return nil, web.Refuse(http.StatusConflict, "Who leads changed meanwhile. Look at the page again, and say which server is off")
 		}
 		return done, p.does(r, "/lead", switched{true}, nil, "have "+to+" lead BY FORCE", "The operator said that "+off)
 	case to == s.Server || s.Leader != s.Server:

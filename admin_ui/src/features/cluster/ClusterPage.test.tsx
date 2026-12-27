@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'ioiti-ui'
 import type { ReactNode } from 'react'
@@ -37,11 +37,14 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+let client: QueryClient
+
 function show(session: Session = SESSION, element: ReactNode = <ClusterPage />) {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: '*', element: <WithTrail>{element}</WithTrail> }], { initialEntries: ['/system/cluster'] })
   render(
     <ThemeProvider storageKey="wata.theme">
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <AuthContext.Provider value={{ session, login: vi.fn(), logout: vi.fn(), error: null }}>
           <RouterProvider router={router} />
         </AuthContext.Provider>
@@ -96,6 +99,17 @@ describe('the Cluster page', () => {
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('watacluster join wata-code --name srv2'))
     // The cluster votes in a bucket: a server that only votes would be refused.
     expect(screen.queryByRole('radio', { name: 'Only votes' })).toBeNull()
+  })
+
+  it('keeps the code while the agent does not answer one look', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Add a server' }))
+    await user.click(await screen.findByRole('button', { name: 'Get a code' }))
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('wata-code'))
+    view = clusterView({}, { available: false, error: 'It does not answer.', state: null, judged: null })
+    await act(() => client.refetchQueries({ queryKey: ['cluster'] }))
+    expect(await screen.findByText('The agent of this server does not answer')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveTextContent('wata-code')
   })
 
   it('takes in a server that only votes, where the servers do', async () => {
@@ -194,7 +208,29 @@ describe('a server that waits, while none that leads is reached', () => {
     expect(asked).toEqual([])
     await user.click(screen.getByRole('checkbox', { name: 'srv1 is off, and stays off' }))
     await slide(user)
-    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv2', force: true } }]))
+    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv2', force: true, off: 'srv1' } }]))
+  })
+
+  it('has the server that leads by then said to be off, and not the one before', async () => {
+    view = waitingView(silent(60), { ready: '' })
+    const user = show(waiting, <RequireAuth>the pages</RequireAuth>)
+    await user.click(await screen.findByRole('button', { name: 'Have srv2 lead by force' }))
+    await user.click(screen.getByRole('checkbox', { name: 'srv1 is off, and stays off' }))
+    view = waitingView(silent(60), { ready: '', leader: 'srv3', reached: { srv1: silent(60), srv3: silent(60) } })
+    await act(() => client.refetchQueries({ queryKey: ['cluster'] }))
+    expect(await screen.findByRole('checkbox', { name: 'srv3 is off, and stays off' })).not.toBeChecked()
+    await slide(user)
+    expect(asked).toEqual([])
+    await user.click(screen.getByRole('checkbox', { name: 'srv3 is off, and stays off' }))
+    await slide(user)
+    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv2', force: true, off: 'srv3' } }]))
+  })
+
+  it('says when it is in no cluster, and not that its agent is silent', async () => {
+    view = clusterView({ alone: true, members: [] }, { judged: null })
+    show(waiting, <RequireAuth>the pages</RequireAuth>)
+    expect(await screen.findByText('This server is in no cluster any more')).toBeInTheDocument()
+    expect(screen.queryByText('The agent of this server does not answer')).toBeNull()
   })
 
   it('offers no lead by force over a leader that answers, whose pages alone are away', async () => {
@@ -214,6 +250,6 @@ describe('a server that waits, while none that leads is reached', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('If another server still runs, two servers will trade the same account.')
     await user.click(screen.getByRole('checkbox', { name: 'The other servers are off, and stay off' }))
     await slide(user)
-    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv1', force: true } }]))
+    await waitFor(() => expect(asked).toEqual([{ path: 'lead', body: { to: 'srv1', force: true, off: '' } }]))
   })
 })

@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle, Button, Checkbox, CodeBlock, Dialog, ErrorText, SegmentedControl } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
+import type { ChangeEvent } from 'react'
 
 import { ConfirmLiveAction } from '@/components/ConfirmLiveAction'
 import { api } from '@/lib/api'
@@ -77,16 +78,36 @@ export function InviteDialog({ state, onClose }: { state: ClusterState; onClose:
   )
 }
 
+/** What the operator ticks before it is done, in the words that they agree to: null for nothing. */
+function toTick(asked: Asked, state: ClusterState, holds: string | null): string | null {
+  switch (asked.what) {
+    case 'lead':
+      return holds
+    case 'force': {
+      const off = toBeOff(state)
+      return off ? `${off} is off, and stays off` : 'The other servers are off, and stay off'
+    }
+    case 'let-in':
+      return 'The new server shows the same key'
+    default:
+      return null
+  }
+}
+
 /** The confirmations. Each says what will happen, and what is at stake. */
 export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked; state: ClusterState; holds: string | null; onClose: () => void }) {
-  const [sure, setSure] = useState(false)
+  // The page is read again meanwhile. Ticked of one server, or for one reason, it is not of the next: another may lead by then.
+  const words = toTick(asked, state, holds)
+  const [ticked, setTicked] = useState<string | null>(null)
+  const sure = words !== null && ticked === words
+  const tick = { checked: sure, onChange: (event: ChangeEvent<HTMLInputElement>) => setTicked(event.target.checked ? words : null) }
   const act = useAction({
     mutationFn: () => {
       switch (asked.what) {
         case 'lead':
-          return api.moveLead(asked.to, Boolean(holds) && sure)
+          return api.moveLead(asked.to, sure)
         case 'force':
-          return api.moveLead(state.server, true)
+          return api.forceLead(state.server, toBeOff(state))
         case 'takeover':
           return api.switchTakeover(asked.on)
         case 'remove':
@@ -118,7 +139,7 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
                     <AlertTitle>Better not now</AlertTitle>
                     <AlertDescription>{sentence(holds)}</AlertDescription>
                   </Alert>
-                  <Checkbox label="Move the lead anyway" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+                  <Checkbox label="Move the lead anyway" {...tick} />
                 </>
               )}
               <p>
@@ -146,7 +167,7 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
                   ? `Switch ${off} off first, in its provider's panel. What it wrote after its copy stopped is lost, and it has to join again before it comes back.`
                   : "Switch the other servers off first, in their providers' panels. They have to join again before they come back."}
               </p>
-              <Checkbox label={off ? `${off} is off, and stays off` : 'The other servers are off, and stay off'} checked={sure} onChange={(event) => setSure(event.target.checked)} />
+              <Checkbox label={words} {...tick} />
             </div>
           }
         />
@@ -195,7 +216,7 @@ export function ClusterConfirm({ asked, state, holds, onClose }: { asked: Asked;
               )}
               <p>It asked from {coming.seen_from}, and shows this key:</p>
               <p className="rounded-lg border border-border/60 px-3 py-2 font-mono text-xs break-words">{keyInGroups(coming.key)}</p>
-              <Checkbox label="The new server shows the same key" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+              <Checkbox label={words} {...tick} />
             </div>
           }
         />

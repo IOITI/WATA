@@ -491,6 +491,8 @@ export const api = {
   letServerIn: (name: string, key: string) => request<{ done: boolean }>('POST', '/api/system/cluster/let-in', { body: { name, key } }),
   turnServerAway: () => request<{ done: boolean }>('POST', '/api/system/cluster/turn-away'),
   moveLead: (to: string, force: boolean) => request<{ done: boolean }>('POST', '/api/system/cluster/lead', { body: { to, force } }),
+  /** `off` is the server that the operator says to be off, null for all the others. */
+  forceLead: (to: string, off: string | null) => request<{ done: boolean }>('POST', '/api/system/cluster/lead', { body: { to, force: true, off: off ?? '' } }),
   switchTakeover: (on: boolean) => request<{ done: boolean }>('POST', '/api/system/cluster/takeover', { body: { on } }),
   removeServer: (name: string) => request<{ done: boolean }>('POST', '/api/system/cluster/remove', { body: { name } }),
   disk: () => request<DiskOverview>('GET', '/api/system/disk'),

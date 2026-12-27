@@ -360,7 +360,11 @@ func TestWhatThePageAsksIsAskedOfTheAgentAndWrittenDown(t *testing.T) {
 		if code, body := ask("POST", at+"/lead", `{"to":"`+one.server+`"}`); code != 409 || !strings.Contains(body, "by force") || a.last() != "" {
 			t.Errorf("%+v: %d %s", one, code, body)
 		}
-		if code, _ := ask("POST", at+"/lead", `{"to":"`+one.server+`","force":true}`); code != 200 || a.last() != `/lead {"on":true}` {
+		if code, body := ask("POST", at+"/lead", `{"to":"`+one.server+`","force":true,"off":"srv3"}`); code != 409 || !strings.Contains(body, "Who leads changed meanwhile") || a.last() != "" {
+			t.Errorf("another was said to be off, %+v: %d %s", one, code, body)
+		}
+		said := map[bool]string{true: one.leader}[one.leader != one.server]
+		if code, _ := ask("POST", at+"/lead", `{"to":"`+one.server+`","force":true,"off":"`+said+`"}`); code != 200 || a.last() != `/lead {"on":true}` {
 			t.Errorf("%+v: %d %s", one, code, a.last())
 		}
 		if trail, err := desk.Trail.Read(1); err != nil || trail[0].Text("action") != "have "+one.server+" lead BY FORCE" || trail[0].Text("detail") != "The operator said that "+one.off {
