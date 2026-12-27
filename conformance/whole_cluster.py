@@ -650,16 +650,26 @@ class Stories:
         self.falls(self.buys(takes), takes)
 
     def a_server_goes_on_alone(self):
-        """Back to one server, as the guide has it: the others are removed, and the last one trades as before"""
-        last = self.leader
-        for one in self.servers:
-            if one is not last:
-                last.run("watacluster", "remove", one.name)
+        """Back to one server, as the guide has it: the others are removed, or lost for good with the bucket, and the last one trades"""
+        self.is_ready()
+        leads, how = self.leader, []
+        last = leads
+        position = self.buys(leads)
+        if self.vote == "bucket":  # nobody can be removed any more, and the last one has a copy of the data
+            last, how = self.other, ["--force"]
+            last.cut(HERE, port=BUCKET_PORT)
+            said("docker", "kill", leads.name)
+            self.goes_on(40)
+        else:
+            for one in self.servers:
+                if one is not last:
+                    last.run("watacluster", "remove", one.name)
         last.run("systemctl", "disable", "--now", "watacluster")
-        last.run("watacluster", "leave", "--alone", quiet=False)
+        last.run("watacluster", "leave", "--alone", *how, quiet=False)
         last.run("watadeploy", "full", "--force", quiet=False, within=600)
         self.trades(last, 180)
         assert last.state().get("alone"), last.state()
+        self.falls(position, last)
         self.falls(self.buys(last), last)
 
     @property
