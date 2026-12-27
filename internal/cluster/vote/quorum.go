@@ -47,7 +47,8 @@ type Seat struct {
 // ballots are a seat's connections as Raft takes them.
 type ballots struct {
 	net.Listener
-	seat Seat
+	seat  Seat
+	taken context.Context //nolint:containedctx // until the seat is left: Raft asks for connections without one
 }
 
 // Addr is where the others reach this server, which they are told when it orders the writes: its port is open on all its
@@ -60,9 +61,25 @@ func (reached) Network() string  { return "tcp" }
 func (r reached) String() string { return string(r) }
 
 func (b ballots) Dial(address raft.ServerAddress, patience time.Duration) (net.Conn, error) {
-	ctx, end := context.WithTimeout(context.Background(), patience)
+	ctx, end := context.WithTimeout(b.taken, patience)
 	defer end()
-	return b.seat.Dial(ctx, string(address))
+	c, err := b.seat.Dial(ctx, string(address))
+	if err != nil {
+		return nil, err
+	}
+	return ballot{c, context.AfterFunc(b.taken, func() { _ = c.Close() })}, nil
+}
+
+// ballot is a connection to another server, which ends with the seat: Raft ends only once what it asked is answered or given up,
+// and a server that is off, or a link that is cut, answers nothing.
+type ballot struct {
+	net.Conn
+	closed func() bool
+}
+
+func (b ballot) Close() error {
+	b.closed()
+	return b.Conn.Close()
 }
 
 // Voter is a server that votes, or that is only told what was voted.
@@ -113,7 +130,8 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 		_ = written.Close()
 		return nil, err
 	}
-	transport := raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{Stream: ballots{s.Votes, s}, MaxPool: 2, Timeout: transportWait, Logger: log})
+	taken, leave := context.WithCancel(context.Background())
+	transport := raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{Stream: ballots{s.Votes, s, taken}, MaxPool: 2, Timeout: transportWait, Logger: log})
 	settings := raft.DefaultConfig()
 	settings.LocalID, settings.Logger = raft.ServerID(s.Name), log
 	settings.SnapshotThreshold, settings.TrailingLogs = summaryEvery, summaryEvery
@@ -133,11 +151,16 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 		q.raft, err = raft.NewRaft(settings, q.kept, written, written, summaries, transport)
 	}
 	if err != nil {
+		leave()
 		_ = transport.Close()
 		_ = written.Close()
 		return nil, fmt.Errorf("This server cannot take its seat among those that vote: %w", err)
 	}
-	q.close = sync.OnceValue(func() error { return errors.Join(q.raft.Shutdown().Error(), transport.Close(), written.Close()) })
+	q.close = sync.OnceValue(func() error {
+		ends := q.raft.Shutdown()
+		leave()
+		return errors.Join(ends.Error(), transport.Close(), written.Close())
+	})
 	return q, nil
 }
 

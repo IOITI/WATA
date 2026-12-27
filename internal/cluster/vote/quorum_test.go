@@ -3,6 +3,7 @@ package vote
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -228,6 +229,48 @@ func TestTheFirstReadAfterAnElectionKnowsOfTheLastVote(t *testing.T) {
 			}
 		}
 		a.sit(last.name)
+	}
+}
+
+// An agent that is made again ends its vote before it begins another, and takes up its lead only if that has not run out meanwhile.
+// What Raft asked of a server that is off, or over a link that is cut, is not waited for: it gives each ten seconds.
+func TestASeatIsLeftAtOnceWhateverTheOthersAreAsked(t *testing.T) {
+	for what, dials := range map[string]func(ctx context.Context) (net.Conn, error){
+		"a server that cannot be reached": func(ctx context.Context) (net.Conn, error) {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		},
+		"a server that answers nothing": func(context.Context) (net.Conn, error) {
+			here, there := net.Pipe()
+			go func() { _, _ = io.Copy(io.Discard, there) }()
+			return here, nil
+		},
+	} {
+		t.Run(what, func(t *testing.T) {
+			listens, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			asked := make(chan struct{}, 100)
+			seat := Seat{Name: "a", Address: listens.Addr().String(), Folder: t.TempDir(), Votes: listens, Log: t.Output(), Dial: func(ctx context.Context, _ string) (net.Conn, error) {
+				asked <- struct{}{}
+				return dials(ctx)
+			}}
+			q, err := Sit(seat, Voter{Name: "a", Address: seat.Address})
+			if err != nil {
+				t.Fatal(err)
+			}
+			new(assembly{t: t}).until("a votes", func() bool { _, err := q.Read(t.Context()); return errors.Is(err, ErrNone) })
+			if err := q.Add(t.Context(), Voter{Name: "b", Address: "192.0.2.1:7443", Listens: true}); err != nil {
+				t.Fatal(err)
+			}
+			<-asked
+			time.Sleep(100 * time.Millisecond) // for what is asked to be on its way
+			began := time.Now()
+			if err := q.Close(); err != nil || time.Since(began) > 3*time.Second {
+				t.Errorf("left after %s: %v", time.Since(began).Round(time.Millisecond), err)
+			}
+		})
 	}
 }
 
