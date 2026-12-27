@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { marketDay, minuteBars } from '@/test/marketDays'
 
-import { averageLine, dayCandles, dayMarkers, priceDecimalsOf, windowFocus } from './marketDayMarks'
+import { averageLine, dayCandles, dayMarkers, dayMoments, dayPlayed, priceDecimalsOf, windowFocus } from './marketDayMarks'
 
 const at = (moment: string) => Date.parse(moment)
 
@@ -68,6 +68,35 @@ describe('the marks of a window', () => {
     // The US open stays: it is the session's, not the window's figures'.
     expect(dayMarkers(bare, 'day').map((mark) => mark.id)).toEqual(['us-open'])
     expect(dayMarkers(bare, 'nothing')).toEqual([])
+  })
+})
+
+describe('the moments of a window', () => {
+  it('are its marks in their order, each at its own time and on the bar that stands for it', () => {
+    const detail = marketDay()
+    // The bars of 15:00 to 15:03 UTC are missing: the release of 15:00 is read on the bar of 15:04.
+    const holed = { ...detail, bars: detail.bars.filter(([t]) => t < Date.parse('2026-11-02T15:00:00Z') / 1000 || t >= Date.parse('2026-11-02T15:04:00Z') / 1000) }
+    const moments = dayMoments(holed, 'day')
+    expect(moments.map((moment) => moment.label)).toEqual(['Low', 'End of the first hour', 'US open', 'ISM', 'High'])
+    expect(moments[3]).toEqual({ id: 'release-ISM', at: at('2026-11-02T15:00:00Z'), bar: at('2026-11-02T15:04:00Z'), label: 'ISM', price: 25484 })
+    expect(moments[4]).toMatchObject({ price: 25650 })
+  })
+
+  it('leave out a release of other hours', () => {
+    const early = marketDay({ releases: [{ event: 'CPI', time_new_york: '08:30', at: '2026-11-02T13:30:00Z' }] })
+    expect(dayMoments(early, 'us').map((moment) => moment.label)).not.toContain('CPI')
+    expect(dayMoments(early, 'day').map((moment) => moment.label)).toContain('CPI')
+  })
+})
+
+describe('what can be played again', () => {
+  it('runs from the first bar in the window’s hours to the last there is', () => {
+    expect(dayPlayed(marketDay(), 'us')).toEqual({ from: at('2026-11-02T14:30:00Z'), to: at('2026-11-02T20:59:00Z') })
+    // A session under way: up to its latest bar.
+    expect(dayPlayed(marketDay({ bars: minuteBars('2026-11-02T07:00:00Z', 90) }), 'day')).toEqual({ from: at('2026-11-02T07:00:00Z'), to: at('2026-11-02T08:29:00Z') })
+    // Its hours not begun, or a single bar: nothing to play.
+    expect(dayPlayed(marketDay({ bars: minuteBars('2026-11-02T07:00:00Z', 90) }), 'us')).toBeNull()
+    expect(dayPlayed(marketDay({ bars: minuteBars('2026-11-02T07:00:00Z', 1) }), 'day')).toBeNull()
   })
 })
 

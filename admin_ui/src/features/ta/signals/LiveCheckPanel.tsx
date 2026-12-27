@@ -10,6 +10,7 @@ import {
   Button,
   ButtonLink,
   cn,
+  Disclosure,
   FilterBar,
   formatDateTime,
   formatDay,
@@ -26,6 +27,7 @@ import {
   TableHeaderCell,
   TableRow,
   useDescribeError,
+  Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
@@ -96,18 +98,19 @@ export function BridgeSegment({ segment }: { segment: LiveCheckSegment }) {
 /** The configuration linked as the rule's backtest, whether it plays its strategy, and its nightly; or a way to link one. */
 function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
   const describe = useDescribeError()
-  const [choosing, setChoosing] = useState(false)
+  // What there is to link, shown: once linked, until the page shows the one linked.
+  const [choosing, setChoosing] = useState<boolean | 'linked'>(false)
   const [chosen, setChosen] = useState('')
   const candidates = useQuery({
     queryKey: ['live-check-candidates', rule.id],
     queryFn: () => api.liveCheckCandidates(rule.id),
-    enabled: choosing,
+    enabled: choosing === true,
   })
   const link = useAction({
     mutationFn: (configuration: string) => api.linkLiveCheck(rule.id, configuration),
     invalidates: [['live-check', rule.id]],
     failure: 'inline',
-    onSuccess: () => setChoosing(false),
+    onSuccess: () => setChoosing('linked'),
   })
   const unlink = useAction({ mutationFn: () => api.unlinkLiveCheck(rule.id), invalidates: [['live-check', rule.id]], failure: 'inline' })
   const nightly = useAction({
@@ -116,100 +119,103 @@ function LinkedBacktest({ rule, check }: { rule: TaRule; check: LiveCheck }) {
     failure: 'inline',
   })
 
-  if (!check.link || choosing) {
-    return (
-      <div className="space-y-2 text-sm">
-        <p className="text-muted-foreground">
-          {check.link ? 'Another backtest for it:' : 'No backtest is linked to it yet.'} A configuration whose runs play its
-          strategy (the same script source, chart, alerts, history and inputs) is set beside its paper and live days, and made
-          again each evening with what the live trades measured.
-        </p>
-        {!choosing ? (
-          <Button size="sm" variant="outline" onClick={() => setChoosing(true)}>
-            Link a backtest
-          </Button>
-        ) : (
-          <QueryState query={candidates}>
-            {({ items }) => items.length === 0 ? (
-              <p className="text-muted-foreground">No configuration plays its strategy: make a backtest from the rule first.</p>
-            ) : (
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="w-full max-w-md">
-                  <Select
-                    aria-label="The configuration to link"
-                    value={chosen || items[0].configuration}
-                    onChange={(event) => setChosen(event.target.value)}
-                    options={items.map((item) => ({
-                      value: item.configuration,
-                      label: `${item.name ?? item.configuration} (${item.from ?? '?'} to ${item.to ?? '?'})`,
-                    }))}
-                  />
-                </div>
-                <Button size="sm" pending={link.isPending} onClick={() => link.mutate(chosen || items[0].configuration)}>
-                  Link it
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setChoosing(false)}>
-                  Cancel
-                </Button>
-              </div>
-            )}
-          </QueryState>
-        )}
-        {link.error && (
-          <Alert tone="danger" role="alert">
-            <AlertDescription>{describe(link.error)}</AlertDescription>
-          </Alert>
-        )}
-      </div>
-    )
-  }
-
+  const open = choosing === 'linked' ? link.isPending : choosing
   const strategy = strategySaid(check.strategy)
   return (
-    <div className="space-y-2 text-sm">
-      <p>
-        Its backtest:{' '}
-        <Link className="font-medium underline-offset-2 hover:underline" to={configurationHref(check.link.configuration)}>
-          {check.template?.name ?? check.link.configuration}
-        </Link>
-        {check.template && (
-          <>
-            {', its newest run '}
-            <RunPeekLink id={check.template.id} className="underline-offset-2 hover:underline">
-              {check.template.from} to {check.template.to}
-            </RunPeekLink>
-          </>
-        )}
-        .
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={STRATEGY_TONE[strategy.tone]}>{check.strategy?.same ? 'Same strategy' : check.strategy ? 'Another strategy' : 'Not checked'}</Badge>
-        <span className="text-xs text-muted-foreground">{strategy.text}</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {check.link.nightly.on ? (
-          <span>Made again after each trading day (its nightly is on), so each live day has its backtest.</span>
-        ) : (
-          <>
-            <span>Its nightly is off: the days after its newest run have no backtest.</span>
-            <Button size="sm" variant="outline" pending={nightly.isPending} onClick={() => nightly.mutate(check.link!.configuration)}>
-              Switch its nightly on
+    <Views value={!check.link || open ? 'to-link' : 'linked'}>
+      {!check.link || open ? (
+        <div className="space-y-2 text-sm">
+          <p className="text-muted-foreground">
+            {check.link ? 'Another backtest for it:' : 'No backtest is linked to it yet.'} A configuration whose runs play its
+            strategy (the same script source, chart, alerts, history and inputs) is set beside its paper and live days, and made
+            again each evening with what the live trades measured.
+          </p>
+          <Views value={open ? 'choice' : 'button'}>
+            {!open ? (
+              <Button size="sm" variant="outline" onClick={() => setChoosing(true)}>
+                Link a backtest
+              </Button>
+            ) : (
+              <QueryState query={candidates}>
+                {({ items }) => items.length === 0 ? (
+                  <p className="text-muted-foreground">No configuration plays its strategy: make a backtest from the rule first.</p>
+                ) : (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="w-full max-w-md">
+                      <Select
+                        aria-label="The configuration to link"
+                        value={chosen || items[0].configuration}
+                        onChange={(event) => setChosen(event.target.value)}
+                        options={items.map((item) => ({
+                          value: item.configuration,
+                          label: `${item.name ?? item.configuration} (${item.from ?? '?'} to ${item.to ?? '?'})`,
+                        }))}
+                      />
+                    </div>
+                    <Button size="sm" pending={link.isPending} onClick={() => link.mutate(chosen || items[0].configuration)}>
+                      Link it
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setChoosing(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </QueryState>
+            )}
+          </Views>
+          {link.error && (
+            <Alert tone="danger" role="alert">
+              <AlertDescription>{describe(link.error)}</AlertDescription>
+            </Alert>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2 text-sm">
+          <p>
+            Its backtest:{' '}
+            <Link className="font-medium underline-offset-2 hover:underline" to={configurationHref(check.link.configuration)}>
+              {check.template?.name ?? check.link.configuration}
+            </Link>
+            {check.template && (
+              <>
+                {', its newest run '}
+                <RunPeekLink id={check.template.id} className="underline-offset-2 hover:underline">
+                  {check.template.from} to {check.template.to}
+                </RunPeekLink>
+              </>
+            )}
+            .
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={STRATEGY_TONE[strategy.tone]}>{check.strategy?.same ? 'Same strategy' : check.strategy ? 'Another strategy' : 'Not checked'}</Badge>
+            <span className="text-xs text-muted-foreground">{strategy.text}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {check.link.nightly.on ? (
+              <span>Made again after each trading day (its nightly is on), so each live day has its backtest.</span>
+            ) : (
+              <>
+                <span>Its nightly is off: the days after its newest run have no backtest.</span>
+                <Button size="sm" variant="outline" pending={nightly.isPending} onClick={() => nightly.mutate(check.link!.configuration)}>
+                  Switch its nightly on
+                </Button>
+              </>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setChoosing(true)}>
+              Another
             </Button>
-          </>
-        )}
-        <Button size="sm" variant="ghost" onClick={() => setChoosing(true)}>
-          Another
-        </Button>
-        <Button size="sm" variant="ghost" pending={unlink.isPending} onClick={() => unlink.mutate()}>
-          Unlink
-        </Button>
-      </div>
-      {(nightly.error || unlink.error) && (
-        <Alert tone="danger" role="alert">
-          <AlertDescription>{describe(nightly.error ?? unlink.error)}</AlertDescription>
-        </Alert>
+            <Button size="sm" variant="ghost" pending={unlink.isPending} onClick={() => unlink.mutate()}>
+              Unlink
+            </Button>
+          </div>
+          {(nightly.error || unlink.error) && (
+            <Alert tone="danger" role="alert">
+              <AlertDescription>{describe(nightly.error ?? unlink.error)}</AlertDescription>
+            </Alert>
+          )}
+        </div>
       )}
-    </div>
+    </Views>
   )
 }
 
@@ -263,9 +269,11 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
           )}
         </FilterBar>
         {check.calibration.history.length > 0 && (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-muted-foreground">What the evenings measured ({check.calibration.history.length})</summary>
-            <ul className="mt-2 space-y-1">
+          <Disclosure
+            className="text-xs"
+            summary={<span className="font-normal text-muted-foreground">What the evenings measured ({check.calibration.history.length})</span>}
+          >
+            <ul className="space-y-1">
               {check.calibration.history.slice(0, 10).map((line) => (
                 <li key={line.at}>
                   {formatDateTime(line.at, timeZone)}: {Object.entries(line.values).map(([name, value]) => `${name} ${value}`).join(', ') || 'nothing'}
@@ -274,7 +282,7 @@ function Calibration({ check, timeZone }: { check: LiveCheck; timeZone: string }
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
       </div>
     </Section>

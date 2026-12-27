@@ -6,10 +6,8 @@ import { api, ApiError, setUnauthorizedListener } from '@/lib/api'
 import { forgetRemembered } from '@/lib/remembered'
 import type { Session } from '@/lib/types'
 
-import { AuthContext } from './auth-context'
+import { AuthContext, SESSION_KEY } from './auth-context'
 import type { AuthState } from './auth-context'
-
-const SESSION_KEY = ['session'] as const
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()

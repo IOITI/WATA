@@ -144,6 +144,7 @@ export function SignalJournal({ rules, timeZone, fixed = false }: {
 
   return (
     <Panel
+      expandable
       title="Signals"
       description="Each alert of a rule that became a signal: journaled in shadow, sent to the trader when the rule is live."
     >

@@ -162,7 +162,8 @@ describe("the AI agent's memory page", () => {
     renderAt('/agent/memory?find=range-ticks')
 
     await user.click(await screen.findByRole('button', { name: 'Forget it' }))
-    expect(screen.queryByText(LESSON.description)).toBeNull()
+    // Its row is drawn for a moment more, out of reach.
+    await waitFor(() => expect(screen.queryByText(LESSON.description)).toBeNull())
     await user.click(await screen.findByRole('button', { name: /Undo/ }))
     expect(await screen.findByText(LESSON.description)).toBeInTheDocument()
     expect(sent.some((request) => request.method === 'DELETE')).toBe(false)
@@ -170,6 +171,16 @@ describe("the AI agent's memory page", () => {
     await user.click(await screen.findByRole('button', { name: 'Forget it' }))
     await user.click(await screen.findByRole('button', { name: 'Close notification' }))
     await waitFor(() => expect(posted('/api/agent/memory/range-ticks?revision=2')).toBeDefined())
+  })
+
+  it('shows the history in place of the entries once its tab is chosen', async () => {
+    const user = userEvent.setup()
+    renderAt('/agent/memory')
+
+    expect(await screen.findByText('answer-short')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'History' }))
+    expect(await screen.findByText('The AI agent changed range-ticks')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('answer-short')).toBeNull())
   })
 
   it('pauses the agent\'s changes, and says so with the memory off', async () => {

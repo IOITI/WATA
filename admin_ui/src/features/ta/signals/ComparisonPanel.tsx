@@ -1,9 +1,10 @@
 // A rule's signals of one day beside TradingView's (what the trader received for
 // the rule's indice from anywhere but the engine): paired by action within a
-// tolerance, listed, and marked on the day's prices.
+// tolerance, listed, and marked on the day's prices: a bar and its rows read by
+// either of them, the day played again if asked.
 
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, FilterBar, formatDateTime, Input, Panel, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Badge, Button, ChartGroup, FilterBar, formatDateTime, Input, Panel, Playback, QueryState, Select, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Views } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { ChartSpline, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -25,7 +26,7 @@ const BAR_SECONDS = 60
 export function ComparisonPanel({ rules, timeZone, fixed = false }: {
   rules: TaRule[]
   timeZone: string
-  /** Held to the one rule given (a rule's page): no rule to choose. */
+  /** Held to the one rule given (a rule's page): no rule to choose, and the keys p and n are the page's own day's. */
   fixed?: boolean
 }) {
   const [ruleId, setRuleId] = useState(() => rules.find((rule) => rule.mode !== 'off')?.id ?? rules[0]?.id ?? '')
@@ -52,6 +53,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
     return { candles: toCandles(bars, rule?.side ?? 'bid', BAR_SECONDS), decimals: priceDecimals(bars) }
   }, [barsQuery.data, rule?.side])
   const markers = useMemo(() => comparisonMarkers(comparison?.rows ?? []), [comparison])
+  const [first, last] = [chart.candles[0], chart.candles.at(-1)]
 
   if (rules.length === 0) return null
   const ticker = rule
@@ -65,6 +67,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
 
   return (
     <Panel
+      expandable
       title="Beside TradingView"
       description="A rule’s signals of a day, paired with what the trader received for its indice from anywhere but the engine: TradingView’s alerts."
       action={
@@ -87,7 +90,15 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
         )}
         {/* Day after day, the weekends stepped over: the agreement of one day says little. */}
         <div className="flex items-end gap-1">
-          <Button variant="outline" size="icon" className="size-10" aria-label="The weekday before" title="The weekday before" onClick={() => setDay(nextWeekday(day, -1))}>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-10"
+            aria-label="The weekday before"
+            title="The weekday before"
+            shortcut={fixed ? undefined : 'p'}
+            onClick={() => setDay(nextWeekday(day, -1))}
+          >
             <ChevronLeft className="size-4" />
           </Button>
           <label className="flex flex-col gap-1">
@@ -100,6 +111,7 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
             className="size-10"
             aria-label="The weekday after"
             title="The weekday after"
+            shortcut={fixed ? undefined : 'n'}
             disabled={day >= today}
             onClick={() => setDay((current) => (nextWeekday(current, 1) > today ? today : nextWeekday(current, 1)))}
           >
@@ -118,78 +130,82 @@ export function ComparisonPanel({ rules, timeZone, fixed = false }: {
           />
         </label>
       </FilterBar>
-      <QueryState query={comparisonQuery}>
-        {(comparison) => rule && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge tone="success">{comparison.paired} paired</Badge>
-              <Badge tone={comparison.only_wata ? 'warning' : 'neutral'}>{comparison.only_wata} WATA only</Badge>
-              <Badge tone={comparison.only_tradingview ? 'warning' : 'neutral'}>{comparison.only_tradingview} TradingView only</Badge>
-              <span className="text-xs text-muted-foreground">
-                {rule.asset.key} · {barsLabel(rule.bars)} · {comparison.indice}, paired within {comparison.tolerance_seconds} s of
-                their bars’ open.
-              </span>
-            </div>
-            {chart.candles.length > 0 && (
-              <CandlestickChart
-                data={chart.candles}
-                timeZone={timeZone}
-                decimals={chart.decimals}
-                showVolume={false}
-                markers={markers}
-                view={`${ruleId}-${day}`}
-                aria-label={`${rule.asset.key} on ${day}, with WATA’s signals above the bars and TradingView’s below`}
-              />
-            )}
-            {comparison.rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No signal on either side that day.</p>
-            ) : (
-              <Table>
-                <TableHead className="text-left text-text-secondary">
-                  <TableRow>
-                    <TableHeaderCell className="pr-3">Bar</TableHeaderCell>
-                    <TableHeaderCell className="pr-3">Signal</TableHeaderCell>
-                    <TableHeaderCell className="pr-3">WATA</TableHeaderCell>
-                    <TableHeaderCell className="pr-3">TradingView</TableHeaderCell>
-                    <TableHeaderCell>Apart</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody className="divide-border">
-                  {comparison.rows.map((row, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="whitespace-nowrap py-2 pr-3">{formatDateTime(row.at, timeZone)}</TableCell>
-                      <TableCell className="py-2 pr-3">
-                        <ActionBadge action={row.action} />
-                      </TableCell>
-                      <TableCell className="py-2 pr-3">
-                        {row.wata ? (
-                          <span>
-                            {row.wata.alert_title ?? 'alert()'}{' '}
-                            <span className="text-xs text-muted-foreground">({row.wata.outcome})</span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-warning">none</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2 pr-3">
-                        {row.tradingview ? (
-                          <span>
-                            {formatDateTime(row.tradingview.signal_timestamp, timeZone)}{' '}
-                            <span className="text-xs text-muted-foreground">({row.tradingview.outcome ?? 'not decided'})</span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-warning">none</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</TableCell>
+      {/* A day in place of another, from its side. */}
+      <Views value={day} order={[nextWeekday(day, -1), day, nextWeekday(day, 1)]}>
+        <QueryState query={comparisonQuery}>
+          {(comparison) => rule && (
+            <ChartGroup className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Badge tone="success">{comparison.paired} paired</Badge>
+                <Badge tone={comparison.only_wata ? 'warning' : 'neutral'}>{comparison.only_wata} WATA only</Badge>
+                <Badge tone={comparison.only_tradingview ? 'warning' : 'neutral'}>{comparison.only_tradingview} TradingView only</Badge>
+                <span className="text-xs text-muted-foreground">
+                  {rule.asset.key} · {barsLabel(rule.bars)} · {comparison.indice}, paired within {comparison.tolerance_seconds} s of
+                  their bars’ open.
+                </span>
+              </div>
+              {first && last && last.t > first.t && <Playback aria-label="The day, played again" from={first.t} to={last.t} timeZone={timeZone} />}
+              {chart.candles.length > 0 && (
+                <CandlestickChart
+                  data={chart.candles}
+                  timeZone={timeZone}
+                  decimals={chart.decimals}
+                  showVolume={false}
+                  markers={markers}
+                  view={`${ruleId}-${day}`}
+                  aria-label={`${rule.asset.key} on ${day}, with WATA’s signals above the bars and TradingView’s below`}
+                />
+              )}
+              {comparison.rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No signal on either side that day.</p>
+              ) : (
+                <Table>
+                  <TableHead className="text-left text-text-secondary">
+                    <TableRow>
+                      <TableHeaderCell className="pr-3">Bar</TableHeaderCell>
+                      <TableHeaderCell className="pr-3">Signal</TableHeaderCell>
+                      <TableHeaderCell className="pr-3">WATA</TableHeaderCell>
+                      <TableHeaderCell className="pr-3">TradingView</TableHeaderCell>
+                      <TableHeaderCell>Apart</TableHeaderCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        )}
-      </QueryState>
+                  </TableHead>
+                  <TableBody className="divide-border">
+                    {comparison.rows.map((row, index) => (
+                      <TableRow key={index} moment={row.at}>
+                        <TableCell className="whitespace-nowrap py-2 pr-3">{formatDateTime(row.at, timeZone)}</TableCell>
+                        <TableCell className="py-2 pr-3">
+                          <ActionBadge action={row.action} />
+                        </TableCell>
+                        <TableCell className="py-2 pr-3">
+                          {row.wata ? (
+                            <span>
+                              {row.wata.alert_title ?? 'alert()'}{' '}
+                              <span className="text-xs text-muted-foreground">({row.wata.outcome})</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-warning">none</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="py-2 pr-3">
+                          {row.tradingview ? (
+                            <span>
+                              {formatDateTime(row.tradingview.signal_timestamp, timeZone)}{' '}
+                              <span className="text-xs text-muted-foreground">({row.tradingview.outcome ?? 'not decided'})</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-warning">none</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="py-2 font-mono text-xs">{row.delta_seconds === null ? '' : `${row.delta_seconds} s`}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </ChartGroup>
+          )}
+        </QueryState>
+      </Views>
     </Panel>
   )
 }

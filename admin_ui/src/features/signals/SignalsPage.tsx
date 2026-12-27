@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Fold,
   formatDateTime,
   FormControl,
   FormDescription,
@@ -111,8 +112,9 @@ function SendSignal() {
     <div className="grid max-w-xl gap-4">
       <SelectMenu label="Signal" options={ACTION_OPTIONS} value={action} onChange={setAction} />
 
-      {opens && (
-        <>
+      {/* What an entry asks for: a close has none of it. */}
+      <Fold open={opens}>
+        <div className="grid gap-4">
           {indices.length === 0 ? (
             <Alert tone="warning">
               <AlertDescription>
@@ -141,8 +143,8 @@ function SendSignal() {
             </FormControl>
             <FormDescription>Scales the position size when confidence scaling is enabled.</FormDescription>
           </FormItem>
-        </>
-      )}
+        </div>
+      </Fold>
 
       <div>
         <Button

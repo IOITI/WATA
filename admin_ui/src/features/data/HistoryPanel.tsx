@@ -5,15 +5,19 @@ import {
   Button,
   cn,
   DateRangePicker,
+  Fold,
+  FollowEnd,
   formatDateTime,
   formatDay,
   lastDays,
   Panel,
+  ProgressBar,
   QueryState,
   rangeParams,
   SelectMenu,
   Switch,
   useDescribeError,
+  WorkState,
 } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -22,9 +26,9 @@ import { useMemo, useState } from 'react'
 
 import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
-import type { PriceCoverageDay, PriceFetchStatus } from '@/lib/types'
+import type { PriceCoverage, PriceCoverageDay, PriceFetchStatus } from '@/lib/types'
 
-import { KEEP_DAYS, keepSentence } from './providers'
+import { fetchProgress, KEEP_DAYS, keepSentence } from './providers'
 
 const DAY_STATE: Record<PriceCoverageDay['state'], { label: string; className: string }> = {
   ready: { label: 'ready', className: 'bg-positive' },
@@ -105,6 +109,60 @@ export function Coverage({ days }: { days: readonly PriceCoverageDay[] }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+/** The download that runs, or the last one: how far it is, then what it left, its last lines under it. */
+function Fetched({ coverage, elsewhere }: { coverage: PriceCoverage; elsewhere: string | null }) {
+  const download = coverage.fetch
+  const running = download.state === 'running'
+  // The days read are of the instrument shown: of another's download they say nothing.
+  const progress = elsewhere ? null : fetchProgress(coverage)
+  // Said once, by the panel of its own instrument.
+  const endedWell = download.state === 'done' && !elsewhere
+  const sentence = (
+    <>
+      {download.automatic && download.state === 'incomplete'
+        ? 'Ended with days still missing: the server refused part of it. The service will ask again later.'
+        : FETCH_STATE[download.state]}{' '}
+      {download.from && (
+        <span className="text-muted-foreground">
+          ({elsewhere ? `${elsewhere}, ` : ''}
+          {formatDay(download.from)} to {formatDay(download.to)})
+        </span>
+      )}
+    </>
+  )
+  return (
+    <>
+      {/* WorkState says by itself that it ended well. */}
+      <div aria-live={endedWell ? 'off' : 'polite'}>
+        <WorkState
+          pending={running}
+          done={endedWell}
+          doneText={FETCH_STATE.done}
+          work={
+            <ProgressBar
+              size="sm"
+              label={<span className="text-sm text-foreground">{sentence}</span>}
+              value={progress?.fetched}
+              max={progress?.days}
+              valueText={progress ? `${progress.fetched} of ${progress.days} day${progress.days === 1 ? '' : 's'} fetched` : undefined}
+            />
+          }
+        >
+          <p className="text-sm">{sentence}</p>
+        </WorkState>
+      </div>
+      {download.lines.length > 0 && (
+        // Apart from what ends: the same lines before and after. The last one in sight as they come, until one reads further up.
+        <div className="mt-2 max-h-40 overflow-auto">
+          <FollowEnd of={download.started_at} live={running}>
+            <pre className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">{download.lines.join('\n')}</pre>
+          </FollowEnd>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -233,27 +291,9 @@ export function HistoryPanel({ label, title = 'Prices', name = 'the index' }: Hi
                 </Alert>
               )}
 
-              {coverage.fetch.state !== 'idle' && (
-                <div className="rounded-xl border border-border/60 p-3" aria-live="polite">
-                  <p className="text-sm">
-                    {coverage.fetch.automatic && coverage.fetch.state === 'incomplete'
-                      ? 'Ended with days still missing: the server refused part of it. The service will ask again later.'
-                      : FETCH_STATE[coverage.fetch.state]}
-                    {coverage.fetch.from && (
-                      <span className="text-muted-foreground">
-                        {' '}
-                        ({elsewhere ? `${fetchedLabel}, ` : ''}
-                        {formatDay(coverage.fetch.from)} to {formatDay(coverage.fetch.to)})
-                      </span>
-                    )}
-                  </p>
-                  {coverage.fetch.lines.length > 0 && (
-                    <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs text-muted-foreground">
-                      {coverage.fetch.lines.join('\n')}
-                    </pre>
-                  )}
-                </div>
-              )}
+              <Fold open={coverage.fetch.state !== 'idle'} className="rounded-xl border border-border/60 p-3">
+                <Fetched coverage={coverage} elsewhere={elsewhere ? fetchedLabel : null} />
+              </Fold>
             </div>
           </div>
         )}

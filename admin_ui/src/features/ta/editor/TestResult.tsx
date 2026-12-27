@@ -1,8 +1,9 @@
 // What the editor's test found, under the editor across the page: the day drawn
-// with the script's plots and alerts, every alert of the day (a click brings it
-// into view), the plots' last values and what PineTS warned of.
+// with the script's plots and alerts, played again if asked, every alert of the
+// day (read with its bar, by either of them; a click brings it into view), the
+// plots' last values and what PineTS warned of. Its place while it runs, too.
 
-import { Columns, Panel, Section } from 'ioiti-ui'
+import { ChartGroup, Columns, LiveListItem, Panel, Playback, ProgressBar, Section } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { useMemo, useState } from 'react'
 
@@ -17,6 +18,17 @@ function formatValue(value: number | boolean | string | null): string {
   return String(value)
 }
 
+const nameOf = (scriptName: string) => `Test of ${scriptName || 'the script'}`
+
+/** The test at work, where what it finds will be. */
+export function TestRunning({ scriptName }: { scriptName: string }) {
+  return (
+    <Panel title={nameOf(scriptName)}>
+      <ProgressBar label="Running the script on the bars of the day" />
+    </Panel>
+  )
+}
+
 export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scriptName: string; timeZone: string }) {
   const response = run.response
   const chart = useMemo(
@@ -28,19 +40,33 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
     [run, response, timeZone],
   )
   const [focus, setFocus] = useState<{ from: number; to: number } | null>(null)
+  // Where its day is paused: another result is shown whole, wherever the one before it was.
+  const [paused, setPaused] = useState<{ run: TestDone; at: number | null }>({ run, at: null })
   const alertsOfDay = response.alerts.filter((alert) => dayIn(alert.time, timeZone) === run.day)
   const timeOf = (ms: number) =>
     new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(ms)
   const marked = new Map(chart.markers.map((marker) => [marker.id, marker.t]))
+  const [first, last] = [chart.candles[0], chart.candles.at(-1)]
 
   return (
     <Panel
-      title={`Test of ${scriptName || 'the script'}`}
+      expandable
+      title={nameOf(scriptName)}
       description={`${tickerText(run.ticker)} on ${run.day}: ${response.bars} bars run in ${response.milliseconds} ms, the day before warming the indicators up.`}
     >
-      <div className="flex flex-col gap-4 text-xs" data-testid="test-result">
+      <ChartGroup className="flex flex-col gap-4 text-xs" data-testid="test-result">
         {chart.candles.length > 0 && (
           <div className="flex flex-col gap-1.5">
+            {first && last && last.t > first.t && (
+              <Playback
+                aria-label="The day, played again"
+                from={first.t}
+                to={last.t}
+                timeZone={timeZone}
+                value={paused.run === run ? paused.at : null}
+                onChange={(moment) => setPaused({ run, at: moment })}
+              />
+            )}
             <CandlestickChart
               data={chart.candles}
               timeZone={timeZone}
@@ -66,7 +92,8 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
                   {alertsOfDay.map((alert, index) => {
                     const at = marked.get(`alert-${response.alerts.indexOf(alert)}`)
                     return (
-                      <li key={`${alert.time}:${index}`}>
+                      // Its bar's own moment, which the chart has.
+                      <LiveListItem key={`${alert.time}:${index}`} moment={at} className="py-0 [--mark-reach:0px]">
                         <button
                           type="button"
                           className="flex w-full flex-col gap-0.5 px-2 py-1.5 text-left hover:bg-surface-hover disabled:cursor-default"
@@ -79,7 +106,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
                           </span>
                           {alert.message && <span className="break-all font-mono text-muted-foreground">{alert.message}</span>}
                         </button>
-                      </li>
+                      </LiveListItem>
                     )
                   })}
                 </ul>
@@ -115,7 +142,7 @@ export function TestResult({ run, scriptName, timeZone }: { run: TestDone; scrip
             </ul>
           </Section>
         )}
-      </div>
+      </ChartGroup>
     </Panel>
   )
 }

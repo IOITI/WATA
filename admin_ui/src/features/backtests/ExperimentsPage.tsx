@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  TabPanel,
   Tabs,
   useDescribeError,
 } from 'ioiti-ui'
@@ -289,6 +290,13 @@ export function ExperimentsPage() {
     else changed.set('tab', next)
     setParams(changed, { replace: true })
   }
+  const tabs = EXPERIMENTS_TABS.map((entry) => ({
+    id: entry.id,
+    label: entry.label,
+    href: entry.id === 'journal' ? '/backtests/experiments' : `/backtests/experiments?tab=${entry.id}`,
+    // The checks running, said only when there are some.
+    badge: entry.id === 'forward' && found?.forward?.active ? found.forward.active : undefined,
+  }))
 
   return (
     <>
@@ -296,27 +304,15 @@ export function ExperimentsPage() {
         title="Experiments"
         description="The journal of the research: each idea with its hypothesis, the runs that tried it, how many configurations they tried, what was concluded, and how what was kept held on the days after it. Nothing here trades."
       />
-      <Tabs
-        tabs={EXPERIMENTS_TABS.map((entry) => ({
-          id: entry.id,
-          label: entry.label,
-          href: entry.id === 'journal' ? '/backtests/experiments' : `/backtests/experiments?tab=${entry.id}`,
-          // The checks running, said only when there are some.
-          badge: entry.id === 'forward' && found?.forward?.active ? found.forward.active : undefined,
-        }))}
-        value={tab}
-        onChange={setTab}
-        linkComponent={RouterLink}
-        renderContent={false}
-      />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} linkComponent={RouterLink} renderContent={false} />
       <QueryState query={experimentsQuery}>
         {(found) => (
-          <>
+          <TabPanel tabs={tabs} value={tab}>
             {tab === 'forward' && <ForwardBoard experiments={found.experiments} />}
             {tab === 'challengers' && <ChallengersBoard />}
             {tab === 'record' && found.track_record && <TrackRecordPanel record={found.track_record} />}
             {tab === 'journal' && (
-              <div className="flex flex-col gap-6">
+              <>
                 <LockboxPanel key={`${found.lockbox?.from ?? ''}-${found.lockbox?.to ?? ''}`} box={found.lockbox} />
                 <AdvancedDataTable<Experiment>
                   title="Experiments"
@@ -329,9 +325,9 @@ export function ExperimentsPage() {
                   defaultPageSize={10}
                   selectable={false}
                 />
-              </div>
+              </>
             )}
-          </>
+          </TabPanel>
         )}
       </QueryState>
     </>

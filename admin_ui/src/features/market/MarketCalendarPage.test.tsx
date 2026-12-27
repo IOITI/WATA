@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
@@ -98,6 +98,17 @@ describe('the Market calendar page', () => {
     expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/market-calendar?year=2026')
   })
 
+  it('goes from a year to the next, the days of the one before out of reach at once', async () => {
+    renderPage()
+
+    await dayItem('Thu 26 Nov 2026')
+    await userEvent.click(screen.getByRole('link', { name: '2027' }))
+    expect(screen.getByRole('heading', { name: '2027 at a glance' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Fri 01 Jan 2027' })).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'Thu 26 Nov 2026' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('2026 at a glance')).not.toBeInTheDocument())
+  })
+
   it('leaves the release windows out when asked', async () => {
     renderPage()
 
@@ -142,6 +153,10 @@ describe('the Market calendar page', () => {
     expect(screen.queryByRole('listitem', { name: 'Tue 15 Dec 2026' })).not.toBeInTheDocument()
     // Still not a blocked day: the counts and the next day off are as before.
     expect(screen.getByText('2 early closes, 0 release windows')).toBeInTheDocument()
+    // The kinds are asked for while the releases are shown, no longer.
+    expect(screen.getByRole('combobox', { name: 'Release kinds' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: /US releases not applied/ }))
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Release kinds' })).not.toBeInTheDocument())
   })
 
   it('shows the kinds chosen in the address, applied or not', async () => {

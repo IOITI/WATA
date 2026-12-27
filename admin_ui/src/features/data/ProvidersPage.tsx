@@ -59,15 +59,16 @@ function providerColumns(timeZone: string, edit: (provider: DataProvider) => voi
       accessorKey: 'name',
       cell: ({ row }) => (
         <div className="min-w-0">
-          <Link
-            to={`${PROVIDERS_PATH}/${row.id}`}
-            className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <ProviderMark id={row.id} />
+          {/* Its mark beside the link: its name alone goes into the title of its page. */}
+          <span className="inline-flex items-center gap-1.5">
+            <ProviderMark id={row.id} />
+            <Link
+              to={`${PROVIDERS_PATH}/${row.id}`}
+              className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+            >
               {row.name}
-            </span>
-          </Link>
+            </Link>
+          </span>
           <p className="line-clamp-2 max-w-[18rem] whitespace-normal text-xs text-muted-foreground" title={row.description}>
             {row.description}
           </p>

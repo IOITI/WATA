@@ -1,5 +1,5 @@
-import { cn } from 'ioiti-ui'
-import { AlertCircle, AlertTriangle, Info, LoaderCircle } from 'lucide-react'
+import { cn, Fold, Loader } from 'ioiti-ui'
+import { AlertCircle, AlertTriangle, Info } from 'lucide-react'
 
 import { checkSummary } from './diagnostics'
 import type { Diagnostic, Severity } from './diagnostics'
@@ -18,11 +18,12 @@ export function DiagnosticsList({ diagnostics, checking }: { diagnostics: Diagno
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs">
         <span className="font-medium">Problems</span>
         <span className="flex items-center gap-1.5 text-muted-foreground" aria-live="polite">
-          {checking && <LoaderCircle className="size-3.5 animate-spin" aria-hidden />}
+          {/* The words beside it say it. */}
+          {checking && <Loader size={14} aria-hidden />}
           {checking ? 'Checking…' : checkSummary(diagnostics)}
         </span>
       </header>
-      {diagnostics.length > 0 && (
+      <Fold open={diagnostics.length > 0}>
         <ul className="max-h-56 divide-y divide-border overflow-auto text-xs">
           {diagnostics.map((diagnostic, index) => {
             const Icon = ICON[diagnostic.severity]
@@ -38,7 +39,7 @@ export function DiagnosticsList({ diagnostics, checking }: { diagnostics: Diagno
             )
           })}
         </ul>
-      )}
+      </Fold>
     </section>
   )
 }

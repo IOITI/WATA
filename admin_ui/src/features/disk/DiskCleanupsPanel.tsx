@@ -3,7 +3,7 @@
 // through the release's status (the `release` live event), and Telegram says what it gave back.
 
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, formatBytes, formatDateTime, Hint, Panel, QueryState } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, formatBytes, formatDateTime, Hint, Panel, ProgressBar, QueryState, WorkState } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
@@ -12,7 +12,7 @@ import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 import type { DiskCleanupId, DiskCleanupOffer } from '@/lib/types'
 
-import { CLEANUP_BUTTON, CLEANUP_TITLE, cleanupGain, cleanupSentence, keptSentence, lastCleanupSentence } from './diskModel'
+import { CLEANUP_BUTTON, CLEANUP_TITLE, cleanupGain, cleanupMade, cleanupSentence, keptSentence, lastCleanupSentence } from './diskModel'
 
 const WARNING: Record<DiskCleanupId, string> = {
   server: 'This acts on the server: Docker and the release folders. Running containers are never touched.',
@@ -24,6 +24,10 @@ function Offer({ offer, onAsk, actionsEnabled }: { offer: DiskCleanupOffer; onAs
   const { timezone } = useSession()
   const moment = (iso: string) => formatDateTime(iso, timezone, false)
   const kept = keptSentence(offer)
+  // The cleanup waited for in front of the reader: its record, once watadeploy has written it, says whether it was made.
+  const [asked, setAsked] = useState(offer.waiting?.id ?? null)
+  if (offer.waiting && offer.waiting.id !== asked) setAsked(offer.waiting.id)
+  const last = offer.last && <p className="text-xs text-muted-foreground">{lastCleanupSentence(offer.last, moment)}</p>
   const why = !actionsEnabled ? 'Operator actions are disabled in the configuration (admin.actions_enabled)' : offer.waiting
     ? 'Asked: watadeploy takes it within a minute'
     : offer.why_not
@@ -40,8 +44,22 @@ function Offer({ offer, onAsk, actionsEnabled }: { offer: DiskCleanupOffer; onAs
         </p>
         <p className="text-sm text-muted-foreground">{cleanupSentence(offer)}</p>
         {kept && <p className="text-xs text-muted-foreground">{kept}</p>}
-        {offer.waiting && <p className="text-xs">Asked {moment(offer.waiting.at)}: waiting for watadeploy.</p>}
-        {offer.last && <p className="text-xs text-muted-foreground">{lastCleanupSentence(offer.last, moment)}</p>}
+        {(offer.waiting || last) && (
+          <WorkState
+            className="gap-1"
+            pending={Boolean(offer.waiting)}
+            done={!offer.waiting && cleanupMade(offer.last, asked)}
+            doneText="Cleanup done"
+            work={
+              <>
+                {offer.waiting && <ProgressBar className="max-w-md" size="sm" label={`Asked ${moment(offer.waiting.at)}: waiting for watadeploy.`} />}
+                {last}
+              </>
+            }
+          >
+            {last}
+          </WorkState>
+        )}
       </div>
       <div className="shrink-0">{why ? <Hint content={why} wrap>{button}</Hint> : button}</div>
     </li>

@@ -10,6 +10,7 @@ import {
   Dialog,
   ErrorText,
   Field,
+  Fold,
   Input,
   NumberInput,
   QueryState,
@@ -243,13 +244,11 @@ function SettingsFields({
               </li>
             ))}
           </ul>
-          {form.custom && (
-            <div>
-              <Button variant="ghost" size="sm" onClick={() => change({ custom: false, windows: settings.windows })}>
-                Follow the trading hours of config.json
-              </Button>
-            </div>
-          )}
+          <Fold open={form.custom}>
+            <Button variant="ghost" size="sm" onClick={() => change({ custom: false, windows: settings.windows })}>
+              Follow the trading hours of config.json
+            </Button>
+          </Fold>
         </div>
       </Section>
     </div>

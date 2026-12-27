@@ -12,6 +12,7 @@ import type { AgentState, Position, ReleaseSummary, Session } from '@/lib/types'
 import { run, RUN_ID } from '@/test/backtests'
 import { played, resetPlayed } from '@/test/fakeWataLogo'
 import { openPosition, overview } from '@/test/overview'
+import { stubPhone } from '@/test/phone'
 
 import { AppShell } from './AppShell'
 import { APP_NAME } from './navigation'
@@ -312,6 +313,95 @@ describe("the operator's menu", () => {
     await user.click(await operator())
     await user.click(within(await screen.findByRole('menu', { name: 'Account' })).getByRole('menuitem', { name: /Keyboard shortcuts/ }))
     expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+  })
+})
+
+describe('on a phone, one bar at the foot of the page', () => {
+  /** The bar's own button, which says where the page is and opens the menu. */
+  const bar = () => screen.findByRole('button', { name: /^Navigation/ })
+
+  it('says where the page is and holds the live result, in place of the top bar and of the drawer', async () => {
+    stubPhone()
+    const user = userEvent.setup()
+    renderShell({ openPositions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG')] })
+
+    expect(await bar()).toHaveAccessibleName('Navigation, Trading, Positions')
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument()
+
+    // Pressed, it opens in the bar: the positions and their Close, whose confirmation is asked as anywhere.
+    const pill = await screen.findByRole('button', { name: /^Live trading: 1 open/ })
+    expect(pill).toHaveTextContent('+€20.80')
+    await user.click(pill)
+    const panel = within(await screen.findByRole('dialog', { name: 'Live trading' }))
+    expect(panel.getByText('TURBO LONG NASDAQ-100 KO 24150 SG')).toBeInTheDocument()
+    await user.click(panel.getByRole('button', { name: 'Close' }))
+    expect(await screen.findByRole('dialog', { name: 'Close this position' })).toBeInTheDocument()
+  })
+
+  it('keeps a close being confirmed as the phone is turned, and says there what the server answers', async () => {
+    const phone = stubPhone()
+    const user = userEvent.setup()
+    renderShell({ openPositions: [openPosition('5002', 'TURBO LONG NASDAQ-100 KO 24150 SG')] })
+    await user.click(await screen.findByRole('button', { name: /^Live trading: 1 open/ }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'Live trading' })).getByRole('button', { name: 'Close' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Close this position' })
+
+    // Sideways, it is a wide window: the top bar in place of the phone's.
+    phone.turn()
+    expect(screen.getAllByRole('navigation', { name: 'Breadcrumb', hidden: true }).length).toBeGreaterThan(0)
+    expect(dialog).toBeInTheDocument()
+    within(dialog).getByRole('slider', { name: 'Slide to close' }).focus()
+    await user.keyboard('{Enter}')
+    // The fake server takes no close: refused, said where it was asked.
+    expect(await within(dialog).findByText('The admin server cannot be reached')).toBeInTheDocument()
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('/api/actions/close-position', expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('has the whole menu, the operator\'s at its head, and the palette as its search', async () => {
+    stubPhone()
+    const user = userEvent.setup()
+    const logout = vi.fn(async () => {})
+    renderShell({ logout })
+
+    await user.click(await bar())
+    let menu = within(await screen.findByRole('dialog', { name: 'Navigation' }))
+    expect(menu.getByRole('link', { name: 'Positions' })).toHaveAttribute('aria-current', 'page')
+    expect(menu.getByRole('link', { name: 'AI agent' })).toHaveAttribute('href', '/agent')
+    expect(menu.getByRole('link', { name: 'WATA' })).toHaveAttribute('href', '/')
+
+    // Its search is the palette, and ⌘K's: one and the same.
+    await user.click(menu.getByRole('button', { name: 'Go to a page…' }))
+    const palette = within(await screen.findByRole('dialog', { name: 'Go to' }))
+    await waitFor(() => expect(palette.getByRole('combobox', { name: 'Search' })).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Go to' })).not.toBeInTheDocument())
+
+    await user.click(await bar())
+    menu = within(await screen.findByRole('dialog', { name: 'Navigation' }))
+    await user.click(menu.getByRole('button', { name: /^Operator/ }))
+    await user.click(within(await screen.findByRole('menu', { name: 'Account' })).getByRole('menuitem', { name: 'Sign out' }))
+    expect(logout).toHaveBeenCalledOnce()
+  })
+
+  it('holds the states not to miss and what the live events told', async () => {
+    FakeEventSource.opened = []
+    vi.stubGlobal('EventSource', FakeEventSource)
+    window.sessionStorage.clear()
+    stubPhone()
+    const user = userEvent.setup()
+    renderShell({ saxo: 'down' })
+
+    await user.click(await screen.findByRole('button', { name: 'Status: Saxo: authorise' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Status' })).getByRole('link', { name: /Saxo: authorise/ })).toHaveAttribute('href', '/system')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Status' })).not.toBeInTheDocument())
+
+    act(() => FakeEventSource.opened[0].send('position_closed', { position_id: '5098', instrument_name: 'TURBO LONG', profit_loss: 25.2, performance_percent: 2.26 }))
+    await user.click(await screen.findByRole('button', { name: '1 unread notification' }))
+    const told = within(await screen.findByRole('dialog', { name: 'Notifications' }))
+    await user.click(told.getByRole('link', { name: 'Position closed' }))
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('/positions?find=5098')
   })
 })
 

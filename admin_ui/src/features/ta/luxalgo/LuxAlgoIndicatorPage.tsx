@@ -28,6 +28,7 @@ import {
   useDescribeError,
   FilterBar,
   Columns,
+  TabPanel,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -339,7 +340,7 @@ function AtAGlance({ indicator, source, compat, asRule, families, picture }: {
         {!!indicator.concepts?.length && (
           <div className="flex flex-wrap gap-2">
             {indicator.concepts.map((concept) => (
-              <Link key={concept.slug} to={conceptPath(concept.slug)}>
+              <Link key={concept.slug} to={conceptPath(concept.slug)} data-page-name="">
                 <Badge variant="outline">{concept.name}</Badge>
               </Link>
             ))}
@@ -425,10 +426,12 @@ export function LuxAlgoIndicatorPage() {
     return `?${next.toString()}`
   }
   const asRule = found?.known?.rule_check ?? sourceCheck
+  const loading = status.isPending || (enabled && indicator.isPending)
   return (
     <>
       <PageHeader
-        title={found?.name ?? 'Indicator'}
+        // Until it is read, the name its link said.
+        title={found?.name ?? (loading ? undefined : 'Indicator')}
         description={found
           ? [familyName(families.data?.families, found.family), found.date_displayed && formatDay(found.date_displayed), `by ${found.author ?? 'LuxAlgo'}`]
             .filter(Boolean).join(' · ')
@@ -450,7 +453,7 @@ export function LuxAlgoIndicatorPage() {
         </div>
       )}
       {found && <AgentVerdict about={`luxalgo:${slug}`} />}
-      <QueryState isPending={status.isPending || (enabled && indicator.isPending)} error={status.error ?? indicator.error} hasData={!!found || !enabled}>
+      <QueryState isPending={loading} error={status.error ?? indicator.error} hasData={!!found || !enabled}>
         {!enabled && (
           <Alert tone="neutral">
             <AlertDescription>
@@ -474,26 +477,28 @@ export function LuxAlgoIndicatorPage() {
                   linkComponent={RouterLink}
                   renderContent={false}
                 />
-                {tab === 'about' && (
-                  found.body_markdown ? (
+                <TabPanel tabs={tabs} value={tab}>
+                  {tab === 'about' && (
+                    found.body_markdown ? (
+                      <Panel>
+                        <LuxAlgoWriteUp markdown={found.body_markdown} />
+                      </Panel>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">LuxAlgo says nothing more of it.</p>
+                    )
+                  )}
+                  {tab === 'source' && (
                     <Panel>
-                      <LuxAlgoWriteUp markdown={found.body_markdown} />
+                      <QueryState query={source}>
+                        {(read) => (
+                          <SourceTab indicator={found} source={read} signedIn={signedIn} check={sourceCheck} line={lineOf(params.get('line'))} />
+                        )}
+                      </QueryState>
                     </Panel>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">LuxAlgo says nothing more of it.</p>
-                  )
-                )}
-                {tab === 'source' && (
-                  <Panel>
-                    <QueryState query={source}>
-                      {(read) => (
-                        <SourceTab indicator={found} source={read} signedIn={signedIn} check={sourceCheck} line={lineOf(params.get('line'))} />
-                      )}
-                    </QueryState>
-                  </Panel>
-                )}
-                {tab === 'rule' && <RuleTab slug={slug} source={source.data} check={sourceCheck} lineHref={sourceLineHref} />}
-                {tab === 'wata' && found.known && <InWataPanel slug={slug} known={found.known} />}
+                  )}
+                  {tab === 'rule' && <RuleTab slug={slug} source={source.data} check={sourceCheck} lineHref={sourceLineHref} />}
+                  {tab === 'wata' && found.known && <InWataPanel slug={slug} known={found.known} />}
+                </TabPanel>
               </div>
               <AtAGlance indicator={found} source={source.data} compat={compat} asRule={asRule} families={families.data?.families}
                 picture={takeable} />

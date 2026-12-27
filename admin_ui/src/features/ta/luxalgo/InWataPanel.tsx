@@ -64,7 +64,7 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
             <ul className="flex flex-col gap-1">
               {known.scripts.map((script) => (
                 <li key={script.id}>
-                  <Link to={`/ta/indicators/${script.id}`} className="underline-offset-4 hover:underline">
+                  <Link to={`/ta/indicators/${script.id}`} data-page-name="" className="underline-offset-4 hover:underline">
                     {script.name}
                   </Link>
                   {script.made_by === 'claude' && <ClaudeBadge className="ml-2" />}
@@ -96,7 +96,7 @@ export function InWataPanel({ slug, known }: { slug: string; known: LuxAlgoKnown
             <ul className="flex flex-col gap-1">
               {known.rules.map((rule) => (
                 <li key={rule.id} className="flex flex-wrap items-center gap-2">
-                  <Link to={rulePath(rule.id)} className="underline-offset-4 hover:underline">
+                  <Link to={rulePath(rule.id)} data-page-name="" className="underline-offset-4 hover:underline">
                     {rule.name}
                   </Link>
                   <Badge variant="outline">{MODE_LABEL[rule.mode]}</Badge>

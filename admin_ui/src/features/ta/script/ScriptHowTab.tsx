@@ -4,7 +4,7 @@
 // the page's (`draft`): another tab keeps it, and leaving the page asks first.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Button, ButtonLink, Columns, ErrorText, formatDateTime, Hint, Panel, QueryState, Textarea } from 'ioiti-ui'
+import { Alert, AlertTitle, Button, ButtonLink, Columns, ErrorText, Fold, formatDateTime, Hint, Panel, QueryState, Textarea, Views } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { BookOpen, History, Pencil, RotateCcw, Save, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -63,6 +63,7 @@ function HowHistory({ script, current, onRestore, restoring }: {
   const { timezone } = useSession()
   const history = useQuery({ queryKey: historyKey(script.id), queryFn: () => api.taScriptHowHistory(script.id) })
   const [open, setOpen] = useState<number | null>(null)
+  const textId = useId()
   return (
     <Panel title="Its revisions" description="Every save is kept: one put back becomes the newest." density="compact">
       <QueryState query={history}>
@@ -81,7 +82,7 @@ function HowHistory({ script, current, onRestore, restoring }: {
                   </div>
                   <div className="flex gap-2">
                     {entry.text && (
-                      <Button variant="ghost" size="sm" aria-expanded={open === entry.revision}
+                      <Button variant="ghost" size="sm" aria-expanded={open === entry.revision} aria-controls={`${textId}-${entry.revision}`}
                         onClick={() => setOpen(open === entry.revision ? null : entry.revision)}>
                         {open === entry.revision ? 'Hide it' : 'Show it'}
                       </Button>
@@ -94,11 +95,11 @@ function HowHistory({ script, current, onRestore, restoring }: {
                     )}
                   </div>
                 </div>
-                {open === entry.revision && (
+                <Fold id={`${textId}-${entry.revision}`} open={open === entry.revision}>
                   <div className="rounded-xl border border-border/70 p-4">
                     <WriteUp markdown={howShown(entry.text, entry.from)} />
                   </div>
-                )}
+                </Fold>
               </li>
             ))}
           </ul>
@@ -123,6 +124,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
   const [showHistory, setShowHistory] = useState(false)
   const [conflict, setConflict] = useState<string | null>(null)
   const fieldId = useId()
+  const historyId = useId()
 
   /** A revision saved: the list's and the page's scripts, and the history read again; then the tab shows it. */
   const savedKeys = [historyKey(script.id), ['ta-scripts'], ['ta-script', script.id]]
@@ -197,7 +199,7 @@ export function ScriptHowTab({ script, draft, onDraft }: {
         </Hint>
       )}
       {(how.data?.revision ?? 0) > 0 && (
-        <Button variant="ghost" size="sm" leftIcon={<History className="size-3.5" />} aria-expanded={showHistory}
+        <Button variant="ghost" size="sm" leftIcon={<History className="size-3.5" />} aria-expanded={showHistory} aria-controls={historyId}
           onClick={() => setShowHistory((before) => !before)}>
           {showHistory ? 'Hide its revisions' : 'Its revisions'}
         </Button>
@@ -205,101 +207,102 @@ export function ScriptHowTab({ script, draft, onDraft }: {
     </div>
   )
 
-  if (draft) {
-    const changed = draft.text !== draft.original
-    return (
-      <Panel
-        bar
-        title="How it works"
-        description="In Markdown: what it shows, how it decides, what its inputs change. Saved as a new revision."
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" onClick={() => { setConflict(null); onDraft(null) }}>
-              {changed ? 'Drop the changes' : 'Cancel'}
-            </Button>
-            <Button size="sm" leftIcon={<Save className="size-3.5" />} pending={save.isPending} disabled={!changed}
-              onClick={() => save.mutate({ text: draft.text, revision: draft.revision })}>
-              Save
-            </Button>
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          {conflict && (
-            <Alert tone="warning">
-              <AlertTitle>Saved meanwhile</AlertTitle>
-              <p className="text-sm">{conflict}. What you wrote is still here.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => { setConflict(null); onDraft(null); void how.refetch() }}>
-                  Read theirs (drop mine)
-                </Button>
-                <Button size="sm" pending={save.isPending} onClick={() => void overIt()}>
-                  Save mine over it
-                </Button>
-              </div>
-            </Alert>
-          )}
-          {!conflict && <ErrorText error={save.error} />}
-          <Columns density="compact">
-            <div className="flex flex-col gap-1 text-xs">
-              <label htmlFor={fieldId} className="text-text-secondary">Its text, in Markdown</label>
-              <Textarea
-                id={fieldId}
-                value={draft.text}
-                rows={18}
-                maxLength={MAX_HOW}
-                className="font-mono text-sm"
-                onChange={(event) => onDraft({ ...draft, text: event.target.value })}
-                onKeyDown={(event) => {
-                  if ((event.metaKey || event.ctrlKey) && event.key === 's') {
-                    event.preventDefault()
-                    if (changed && !save.isPending) save.mutate({ text: draft.text, revision: draft.revision })
-                  }
-                }}
-              />
-              <span className="text-muted-foreground">
-                {draft.text.length.toLocaleString('en-GB')} of {MAX_HOW.toLocaleString('en-GB')} characters
-              </span>
-            </div>
-            <section aria-label="As it will be shown" className="min-w-0 rounded-xl border border-border/70 p-4">
-              {draft.text.trim() ? (
-                <WriteUp markdown={howShown(draft.text, null)} />
-              ) : (
-                <p className="text-sm text-muted-foreground">Saved empty, the script has no How it works.</p>
-              )}
-            </section>
-          </Columns>
-        </div>
-      </Panel>
-    )
-  }
-
+  const changed = draft !== null && draft.text !== draft.original
+  // Read, then written in its place.
   return (
-    <div className="flex flex-col gap-4">
-      <Panel bar title="How it works" action={editButton || undefined}>
-        <QueryState query={how}>
-          {(written) => (
-            <div className="flex flex-col gap-3">
-              {(agentOn || (fromLuxAlgo && luxalgoOn) || written.revision > 0) && actions}
-              {written.text ? (
-                <>
-                  <Byline meta={written} timeZone={timezone} />
-                  <WriteUp markdown={howShown(written.text, written.from)} />
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Nothing says yet what {script.name} does: write it, or ask the AI agent to.
-                  {fromLuxAlgo ? " LuxAlgo's write-up of the indicator it was taken from can be taken as it." : ''}
-                </p>
-              )}
+    <Views value={draft ? 'written' : 'read'} order={['read', 'written']}>
+      {draft ? (
+        <Panel
+          bar
+          title="How it works"
+          description="In Markdown: what it shows, how it decides, what its inputs change. Saved as a new revision."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" size="sm" onClick={() => { setConflict(null); onDraft(null) }}>
+                {changed ? 'Drop the changes' : 'Cancel'}
+              </Button>
+              <Button size="sm" leftIcon={<Save className="size-3.5" />} pending={save.isPending} disabled={!changed}
+                onClick={() => save.mutate({ text: draft.text, revision: draft.revision })}>
+                Save
+              </Button>
             </div>
-          )}
-        </QueryState>
-      </Panel>
-      {showHistory && (
-        <HowHistory script={script} current={how.data?.revision ?? 0} restoring={restore.isPending}
-          onRestore={(entry) => restore.mutate(entry)} />
+          }
+        >
+          <div className="flex flex-col gap-3">
+            {conflict && (
+              <Alert tone="warning">
+                <AlertTitle>Saved meanwhile</AlertTitle>
+                <p className="text-sm">{conflict}. What you wrote is still here.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => { setConflict(null); onDraft(null); void how.refetch() }}>
+                    Read theirs (drop mine)
+                  </Button>
+                  <Button size="sm" pending={save.isPending} onClick={() => void overIt()}>
+                    Save mine over it
+                  </Button>
+                </div>
+              </Alert>
+            )}
+            {!conflict && <ErrorText error={save.error} />}
+            <Columns density="compact">
+              <div className="flex flex-col gap-1 text-xs">
+                <label htmlFor={fieldId} className="text-text-secondary">Its text, in Markdown</label>
+                <Textarea
+                  id={fieldId}
+                  value={draft.text}
+                  rows={18}
+                  maxLength={MAX_HOW}
+                  className="font-mono text-sm"
+                  onChange={(event) => onDraft({ ...draft, text: event.target.value })}
+                  onKeyDown={(event) => {
+                    if ((event.metaKey || event.ctrlKey) && event.key === 's') {
+                      event.preventDefault()
+                      if (changed && !save.isPending) save.mutate({ text: draft.text, revision: draft.revision })
+                    }
+                  }}
+                />
+                <span className="text-muted-foreground">
+                  {draft.text.length.toLocaleString('en-GB')} of {MAX_HOW.toLocaleString('en-GB')} characters
+                </span>
+              </div>
+              <section aria-label="As it will be shown" className="min-w-0 rounded-xl border border-border/70 p-4">
+                {draft.text.trim() ? (
+                  <WriteUp markdown={howShown(draft.text, null)} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Saved empty, the script has no How it works.</p>
+                )}
+              </section>
+            </Columns>
+          </div>
+        </Panel>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <Panel bar title="How it works" action={editButton || undefined}>
+            <QueryState query={how}>
+              {(written) => (
+                <div className="flex flex-col gap-3">
+                  {(agentOn || (fromLuxAlgo && luxalgoOn) || written.revision > 0) && actions}
+                  {written.text ? (
+                    <>
+                      <Byline meta={written} timeZone={timezone} />
+                      <WriteUp markdown={howShown(written.text, written.from)} />
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Nothing says yet what {script.name} does: write it, or ask the AI agent to.
+                      {fromLuxAlgo ? " LuxAlgo's write-up of the indicator it was taken from can be taken as it." : ''}
+                    </p>
+                  )}
+                </div>
+              )}
+            </QueryState>
+          </Panel>
+          <Fold id={historyId} open={showHistory}>
+            <HowHistory script={script} current={how.data?.revision ?? 0} restoring={restore.isPending}
+              onRestore={(entry) => restore.mutate(entry)} />
+          </Fold>
+        </div>
       )}
-    </div>
+    </Views>
   )
 }

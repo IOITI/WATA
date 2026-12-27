@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, FilterBar, Hint, Input, Panel, QueryState, Select, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, FilterBar, Fold, Hint, Input, Panel, QueryState, Select, useDescribeError } from 'ioiti-ui'
 import { Scale } from 'lucide-react'
 import { useState } from 'react'
 
@@ -104,6 +104,7 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
 
   return (
     <Panel
+      expandable={Boolean(kept)}
       title="Funded challenges (LuxAlgo)"
       description="Would a funded-account challenge pass with these trades? LuxAlgo's simulator draws many paths from the run's results, keeping their streaks, and screens the challenges it knows against a pass per attempt of one in two. A screen of distributions, not a ranking."
     >
@@ -144,7 +145,8 @@ export function PropFirmPanel({ run }: { run: BacktestRun }) {
                 <AlertDescription>{describe(check.error)}</AlertDescription>
               </Alert>
             )}
-            {kept && <Screened kept={kept} />}
+            {/* The first answer, up to a minute after it is asked, opens under the form. */}
+            <Fold open={Boolean(kept)}>{kept && <Screened kept={kept} />}</Fold>
           </div>
         )}
       </QueryState>

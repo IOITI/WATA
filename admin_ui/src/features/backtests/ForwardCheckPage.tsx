@@ -80,7 +80,7 @@ export function ForwardCheckPage() {
   return (
     <>
       <PageHeader
-        title={check ? `Forward check: ${check.title ?? check.experiment}` : 'Forward check'}
+        title={check ? `Forward check: ${check.title ?? check.experiment}` : checkQuery.isLoading ? undefined : 'Forward check'}
         description={check ? `${check.family ?? ''} · judged from ${formatDay(check.start)} on the days no run of its family had seen` : undefined}
         actions={
           check?.state === 'active' && (
@@ -93,7 +93,7 @@ export function ForwardCheckPage() {
       <QueryState query={checkQuery}>
         {(check) => (
           <div className="flex flex-col gap-6">
-            <Panel bar title="On later days">
+            <Panel bar expandable={Boolean(track && check.cone)} title="On later days">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={forwardTone(judged?.verdict ?? null)}>{judged ? VERDICT_LABEL[judged.verdict] : 'Nothing judged yet'}</Badge>

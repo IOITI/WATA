@@ -17,6 +17,7 @@ import { Link } from 'react-router'
 import { ActionBadge } from '@/components/status'
 import type { BacktestDay, BacktestSignal, BacktestTrade, BacktestTurbos } from '@/lib/types'
 
+import { signalMoment } from './dayChart'
 import { DAY_STATUS_LABEL, dayStatusLabel, FATE_LABEL, heldFor, ruleLabel } from './model'
 import { FateBadge } from './parts'
 import { tradeFlags } from './restsOn'
@@ -337,6 +338,8 @@ export function TradesTable({
         data={trades}
         columns={columns}
         getRowId={(row) => String(row.id)}
+        // Read with the day's chart (its ChartGroup): lit for as long as it was held.
+        rowMoment={(row) => ({ from: row.entry.filled_at, to: row.exit.filled_at })}
         defaultPageSize={10}
         selectable={false}
       />
@@ -494,6 +497,8 @@ export function SignalsTable({
         data={signals}
         columns={columns}
         getRowId={(row) => String(row.id)}
+        // Where the day's chart marks it: a row and its arrow are of the same bar.
+        rowMoment={signalMoment}
         defaultPageSize={10}
         selectable={false}
       />

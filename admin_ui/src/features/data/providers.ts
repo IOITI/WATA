@@ -8,6 +8,7 @@ import type {
   DataProviders,
   JsonObject,
   JsonValue,
+  PriceCoverage,
   PriceKeepStatus,
   RecorderSettings,
 } from '@/lib/types'
@@ -321,6 +322,22 @@ export function retainChoices(keep: PriceKeepStatus): { value: string; label: st
     value: String(value),
     label: value === 0 ? 'Every day' : `${value} days`,
   }))
+}
+
+/**
+ * How far a download is, in the days of its period the market was open: those that need nothing more. None where
+ * the days read do not hold that period.
+ */
+export function fetchProgress({
+  from,
+  to,
+  days,
+  fetch,
+}: Pick<PriceCoverage, 'from' | 'to' | 'days' | 'fetch'>): { fetched: number; days: number } | null {
+  if (!fetch.from || !fetch.to || fetch.from < from || fetch.to > to) return null
+  const asked = days.filter((day) => day.state !== 'closed' && day.day >= fetch.from! && day.day <= fetch.to!)
+  if (asked.length === 0) return null
+  return { fetched: asked.filter((day) => day.state !== 'missing' && day.state !== 'incomplete').length, days: asked.length }
 }
 
 export function keepSentence(keep: PriceKeepStatus, formatMoment: (iso: string) => string): string {

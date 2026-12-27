@@ -48,22 +48,44 @@ export function splitQueue(items: QueueItem[]): { waiting: QueueItem[]; others: 
   return { waiting: items.filter((item) => item.state === 'waiting'), others: items.filter((item) => item.state !== 'waiting') }
 }
 
+/** Whose a hypothesis waiting is: the operator puts theirs in order, tried before those research tasks left. */
+export const isYours = (item: Pick<QueueItem, 'by'>): boolean => item.by === 'operator'
+
+/** *items* in the order just given to them (by id), held until the queue is read again; one it does not name after them. */
+export function inGivenOrder(items: QueueItem[], order: readonly string[] | null): QueueItem[] {
+  if (!order) return items
+  const place = ({ id }: QueueItem) => (order.includes(id) ? order.indexOf(id) : order.length)
+  return [...items].sort((one, other) => place(one) - place(other))
+}
+
+/** A hypothesis of the operator's put at another place, as the server is asked it, and theirs as it leaves them. */
+export interface QueueMove {
+  item: QueueItem
+  move: number
+  order: string[]
+}
+
 /**
- * The place an operator's hypothesis moves to among theirs, one up or one down; null at either end. The server places
- * it among the operator's others (without it), so one up is its place less one, one down its place and one more.
+ * What the operator moved, from *theirs* (in the order shown) to *shown*, the same without those being dropped; null when
+ * nothing did. The server places it among the others of theirs, where one still being dropped counts: right after the
+ * one it is shown under. Of two neighbours that changed places, the lower one is said moved up: the order is the same.
  */
-export function movedTo(waiting: QueueItem[], id: string, step: -1 | 1): number | null {
-  const theirs = waiting.filter((item) => item.by === 'operator')
-  const place = theirs.findIndex((item) => item.id === id)
-  if (place < 0) return null
-  const next = place + step
-  if (next < 0 || next >= theirs.length) return null
-  return next
+export function moveOf(theirs: readonly QueueItem[], shown: readonly QueueItem[]): QueueMove | null {
+  const was = theirs.filter((item) => shown.includes(item))
+  const at = shown.findIndex((item, place) => item !== was[place])
+  if (at < 0) return null
+  const without = (items: readonly QueueItem[], gone: QueueItem) => items.filter((item) => item !== gone)
+  const others = without(was, shown[at])
+  const item = without(shown, shown[at]).every((each, place) => each === others[place]) ? shown[at] : was[at]
+  const rest = without(theirs, item)
+  const place = shown.indexOf(item)
+  const move = place === 0 ? 0 : rest.indexOf(shown[place - 1]) + 1
+  return { item, move, order: [...rest.slice(0, move), item, ...rest.slice(move)].map((each) => each.id) }
 }
 
 /** A research task's hypothesis taken as the operator's: last of theirs, so tried before every task's. */
 export function asYours(waiting: QueueItem[]): number {
-  return waiting.filter((item) => item.by === 'operator').length
+  return waiting.filter(isYours).length
 }
 
 /** The days a hypothesis came from, as typed: separated by commas or spaces. */

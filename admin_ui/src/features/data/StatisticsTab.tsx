@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiTile, Panel, QueryState } from 'ioiti-ui'
+import { AdvancedDataTable, Disclosure, ExportButton, formatDay, formatNumber, formatPercent, formatTime, KpiTile, Panel, QueryState } from 'ioiti-ui'
 import type { ColumnDef, CsvColumn } from 'ioiti-ui'
 import { useMemo } from 'react'
 
@@ -237,17 +237,15 @@ export function StatisticsTab({ asset, from, to, limits, timeZone }: StatisticsT
 
           {statistics.spread && statistics.spread_by_time.length > 0 && (
             <Panel
+              expandable
               title="Spread through the day"
               description={`The average spread of each half hour, ${timeZone} time.${
                 dearest ? ` Dearest from ${dearest.slot}.` : ''
               }`}
             >
               <SpreadByTimeChart slots={statistics.spread_by_time} decimals={decimals} />
-              <details className="mt-3 text-xs text-muted-foreground">
-                <summary className="w-fit cursor-pointer rounded text-foreground/80 hover:text-foreground">
-                  The figures
-                </summary>
-                <table className="mt-2 w-full max-w-xl text-left tabular-nums">
+              <Disclosure summary={<span className="font-normal">The figures</span>} className="mt-3 text-xs">
+                <table className="w-full max-w-xl text-left tabular-nums text-muted-foreground">
                   <thead>
                     <tr>
                       <th className="py-1 pr-4 font-medium">From</th>
@@ -267,7 +265,7 @@ export function StatisticsTab({ asset, from, to, limits, timeZone }: StatisticsT
                     ))}
                   </tbody>
                 </table>
-              </details>
+              </Disclosure>
             </Panel>
           )}
         </>

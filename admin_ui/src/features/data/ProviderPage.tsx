@@ -26,11 +26,10 @@ import { HistoryPanel } from '@/features/data/HistoryPanel'
 import { GapsPanel } from '@/features/prices/GapsPanel'
 import { RestartAction } from '@/features/system/RestartViews'
 import { api } from '@/lib/api'
-import type { CapitalProviderDetails, DataProvider, DukascopyProviderDetails, SaxoProviderDetails } from '@/lib/types'
+import type { CapitalProviderDetails, DataProvider, DataProviderId, DukascopyProviderDetails, SaxoProviderDetails } from '@/lib/types'
 
 import { assetHref, assetsLink, PROVIDERS_PATH } from './assets'
 import { CapitalSettingsDialog } from './CapitalSettingsDialog'
-import type { CapitalDialogStart } from './CapitalSettingsDialog'
 import { HistorySettingsDialog } from './HistorySettingsDialog'
 import { KIND_LABELS, PROVIDER_NAMES, quoteFilesSaid } from './providers'
 import { RecorderSettingsDialog } from './RecorderSettingsDialog'
@@ -76,29 +75,25 @@ function Overview({ provider, timeZone }: { provider: DataProvider; timeZone: st
   )
 }
 
-function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
+/** A provider's header: its name from the first moment, which its address gives, and what it says of itself once it is read. */
+function ProviderHeader({ id, provider, actions }: { id: DataProviderId; provider: DataProvider | undefined; actions: ReactNode }) {
+  return (
+    <PageHeader
+      title={PROVIDER_NAMES[id]}
+      description={provider && `${KIND_LABELS[provider.kind]}. ${provider.description}`}
+      actions={actions}
+    />
+  )
+}
+
+function SaxoProvider({ provider, onEdit }: { provider: SaxoProviderDetails; onEdit: (start: RecorderDialogStart) => void }) {
   const { timezone } = useSession()
-  const [editing, setEditing] = useState<RecorderDialogStart | null>(null)
   const { settings } = provider
   // Switched on in the file, and not writing: the server has to start it.
   const notRunning = provider.enabled && provider.status === 'down'
 
   return (
     <>
-      <PageHeader
-        title={provider.name}
-        description={`${KIND_LABELS[provider.kind]}. ${provider.description}`}
-        actions={
-          <>
-            <Button variant="outline" size="sm" leftIcon={<Plus className="size-3.5" />} onClick={() => setEditing('add-instrument')}>
-              Add instrument
-            </Button>
-            <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing('edit')}>
-              Edit configuration
-            </Button>
-          </>
-        }
-      />
       <Overview provider={provider} timeZone={timezone} />
       {provider.restart_required && (
         <Alert tone="warning">
@@ -127,7 +122,7 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
           title="Settings"
           description="trade.config.price_recorder, as the file holds it now."
           action={
-            <Button variant="ghost" size="sm" onClick={() => setEditing('edit')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit('edit')}>
               Edit
             </Button>
           }
@@ -150,7 +145,7 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
           title="Recorded besides the turbos"
           description="Instruments of the configuration: an index Saxo quotes for the account, for example."
           action={
-            <Button variant="ghost" size="sm" onClick={() => setEditing('add-instrument')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit('add-instrument')}>
               Add
             </Button>
           }
@@ -177,28 +172,43 @@ function SaxoProvider({ provider }: { provider: SaxoProviderDetails }) {
           </p>
         </Panel>
       </Columns>
+    </>
+  )
+}
 
+function SaxoPage() {
+  const query = useQuery({ queryKey: ['data-provider', 'saxo'], queryFn: api.saxoProvider, refetchInterval: REFRESH_MS })
+  const [editing, setEditing] = useState<RecorderDialogStart | null>(null)
+  return (
+    <>
+      <ProviderHeader
+        id="saxo"
+        provider={query.data}
+        actions={
+          <>
+            <Button variant="outline" size="sm" leftIcon={<Plus className="size-3.5" />} onClick={() => setEditing('add-instrument')}>
+              Add instrument
+            </Button>
+            <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing('edit')}>
+              Edit configuration
+            </Button>
+          </>
+        }
+      />
+      <QueryState query={query} every={REFRESH_MS}>
+        {(provider) => <SaxoProvider provider={provider} onEdit={setEditing} />}
+      </QueryState>
       <RecorderSettingsDialog open={editing !== null} start={editing ?? 'edit'} onClose={() => setEditing(null)} />
     </>
   )
 }
 
-function DukascopyProvider({ provider }: { provider: DukascopyProviderDetails }) {
+function DukascopyProvider({ provider, onEdit }: { provider: DukascopyProviderDetails; onEdit: () => void }) {
   const { timezone } = useSession()
-  const [editing, setEditing] = useState(false)
   const storage = provider.storage
 
   return (
     <>
-      <PageHeader
-        title={provider.name}
-        description={`${KIND_LABELS[provider.kind]}. ${provider.description}`}
-        actions={
-          <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing(true)}>
-            Edit configuration
-          </Button>
-        }
-      />
       <Overview provider={provider} timeZone={timezone} />
       {!provider.enabled && (
         <Alert tone="neutral">
@@ -216,7 +226,7 @@ function DukascopyProvider({ provider }: { provider: DukascopyProviderDetails })
           storage ? `The prices take ${formatBytes(storage.bars_bytes + storage.fetched_bytes)} of disk.` : ''
         }`}
         action={
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+          <Button variant="ghost" size="sm" onClick={onEdit}>
             Add or remove
           </Button>
         }
@@ -263,7 +273,31 @@ function DukascopyProvider({ provider }: { provider: DukascopyProviderDetails })
             />
           ),
         )}
+    </>
+  )
+}
 
+function DukascopyPage() {
+  const query = useQuery({
+    queryKey: ['data-provider', 'dukascopy'],
+    queryFn: api.dukascopyProvider,
+    refetchInterval: REFRESH_MS,
+  })
+  const [editing, setEditing] = useState(false)
+  return (
+    <>
+      <ProviderHeader
+        id="dukascopy"
+        provider={query.data}
+        actions={
+          <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing(true)}>
+            Edit configuration
+          </Button>
+        }
+      />
+      <QueryState query={query} every={REFRESH_MS}>
+        {(provider) => <DukascopyProvider provider={provider} onEdit={() => setEditing(true)} />}
+      </QueryState>
       <HistorySettingsDialog open={editing} onClose={() => setEditing(false)} />
     </>
   )
@@ -302,9 +336,8 @@ function SettingUp() {
   )
 }
 
-function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
+function CapitalProvider({ provider, onEdit }: { provider: CapitalProviderDetails; onEdit: () => void }) {
   const { timezone } = useSession()
-  const [editing, setEditing] = useState<CapitalDialogStart | null>(null)
   const { settings, feed } = provider
   const figures = feed?.figures ?? {}
   const delays = figures.delay_ms
@@ -319,15 +352,6 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
 
   return (
     <>
-      <PageHeader
-        title={provider.name}
-        description={`${KIND_LABELS[provider.kind]}. ${provider.description}`}
-        actions={
-          <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing('edit')}>
-            Edit configuration
-          </Button>
-        }
-      />
       <Overview provider={provider} timeZone={timezone} />
       {provider.restart_required && (
         <Alert tone="warning">
@@ -424,7 +448,7 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
           title="Instruments"
           description="Capital.com's epic, and the label WATA gives it: the indice of the rules, the folder of its day files."
           action={
-            <Button variant="ghost" size="sm" onClick={() => setEditing('edit')}>
+            <Button variant="ghost" size="sm" onClick={onEdit}>
               Change
             </Button>
           }
@@ -474,7 +498,7 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
           title="Settings"
           description="trade.config.capital_feed, as the file holds it now."
           action={
-            <Button variant="ghost" size="sm" onClick={() => setEditing('edit')}>
+            <Button variant="ghost" size="sm" onClick={onEdit}>
               Edit
             </Button>
           }
@@ -548,8 +572,6 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
       )}
 
       <SettingUp />
-
-      <CapitalSettingsDialog open={editing !== null} start={editing ?? 'edit'} onClose={() => setEditing(null)} />
     </>
   )
 }
@@ -557,49 +579,38 @@ function CapitalProvider({ provider }: { provider: CapitalProviderDetails }) {
 /** The feed writes what it does every ten seconds. */
 const FEED_REFRESH_MS = 10_000
 
+function CapitalPage() {
+  const query = useQuery({
+    queryKey: ['data-provider', 'capital'],
+    queryFn: api.capitalProvider,
+    refetchInterval: FEED_REFRESH_MS,
+  })
+  const [editing, setEditing] = useState(false)
+  return (
+    <>
+      <ProviderHeader
+        id="capital"
+        provider={query.data}
+        actions={
+          <Button size="sm" leftIcon={<Settings2 className="size-3.5" />} onClick={() => setEditing(true)}>
+            Edit configuration
+          </Button>
+        }
+      />
+      <QueryState query={query} every={FEED_REFRESH_MS}>
+        {(provider) => <CapitalProvider provider={provider} onEdit={() => setEditing(true)} />}
+      </QueryState>
+      <CapitalSettingsDialog open={editing} onClose={() => setEditing(false)} />
+    </>
+  )
+}
+
 /** One provider: what it is doing, how it is set, and what it holds. */
 export function ProviderPage() {
   const { providerId = '' } = useParams()
-  const saxoQuery = useQuery({
-    queryKey: ['data-provider', 'saxo'],
-    queryFn: api.saxoProvider,
-    enabled: providerId === 'saxo',
-    refetchInterval: REFRESH_MS,
-  })
-  const dukascopyQuery = useQuery({
-    queryKey: ['data-provider', 'dukascopy'],
-    queryFn: api.dukascopyProvider,
-    enabled: providerId === 'dukascopy',
-    refetchInterval: REFRESH_MS,
-  })
-  const capitalQuery = useQuery({
-    queryKey: ['data-provider', 'capital'],
-    queryFn: api.capitalProvider,
-    enabled: providerId === 'capital',
-    refetchInterval: FEED_REFRESH_MS,
-  })
-
-  if (providerId === 'saxo') {
-    return (
-      <QueryState query={saxoQuery} every={REFRESH_MS}>
-        {(provider) => <SaxoProvider provider={provider} />}
-      </QueryState>
-    )
-  }
-  if (providerId === 'dukascopy') {
-    return (
-      <QueryState query={dukascopyQuery} every={REFRESH_MS}>
-        {(provider) => <DukascopyProvider provider={provider} />}
-      </QueryState>
-    )
-  }
-  if (providerId === 'capital') {
-    return (
-      <QueryState query={capitalQuery} every={FEED_REFRESH_MS}>
-        {(provider) => <CapitalProvider provider={provider} />}
-      </QueryState>
-    )
-  }
+  if (providerId === 'saxo') return <SaxoPage />
+  if (providerId === 'dukascopy') return <DukascopyPage />
+  if (providerId === 'capital') return <CapitalPage />
   // Its own names only: an address like /data/providers/constructor names nothing.
   const name = Object.hasOwn(PROVIDER_NAMES, providerId) ? PROVIDER_NAMES[providerId] : undefined
   if (!name) {

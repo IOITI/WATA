@@ -1,7 +1,7 @@
 // The parts of the Engine monitor that read a period: the rules' runs, the charts over time, the
 // delivery of the live signals and their results.
 
-import { AdvancedDataTable, Badge, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, ChartGroup, Columns, formatDateTime, formatDay, formatNumber, formatPercent, formatWait, Meter, Panel, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -70,6 +70,7 @@ function spread(values: { p50: number | null; p95: number | null }): string {
 function Warned({ said }: { said: { summary: string; detail: string } | null }) {
   if (!said) return null
   return (
+    // The browser's own mark, which stands in the words: a Disclosure's takes a third of so narrow a cell.
     <details className="mt-1 text-xs">
       <summary className="w-fit cursor-pointer select-none text-warning">{said.summary}</summary>
       <p className="mt-1 break-words text-muted-foreground">{said.detail}</p>
@@ -211,6 +212,7 @@ export function RulesPanel({ period, timeZone }: { period: TaMonitor; timeZone: 
   )
   return (
     <Panel
+      expandable={period.rules.length > 0}
       id="rules"
       title="Rules"
       description={`Each rule's runs in the period: the runner's time (median and 95 %), against its limit, the runner's ${limitText(limits.run_timeout_ms)} or its bar when shorter; and from its bar's close to its signals journaled and sent.`}
@@ -289,11 +291,13 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
   const restarts = marksLegend(series.marks)
   return (
     <Panel
+      expandable
       id="charts"
       title="Over time"
       description={`In bars of ${barLength(period.bucket_seconds)}. A limit is drawn once the figures come near it; the dotted lines across are the engine's restarts (each day's, a runner started again) and the moments a rule's run was let go, each of its new bars a whole run from then on.`}
     >
-      <div className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
+      {/* Over the same time, read together: what the ticks and the memory were at a slow run. */}
+      <ChartGroup className="grid gap-x-8 gap-y-10 lg:grid-cols-2">
         <ChartCard
           title="Run time"
           description={`${chosen ? ruleName(chosen) : 'Every rule'}: the runner's time over each new bar; its limit ${limitText(runLimit)}. ${NO_NEW_BAR}`}
@@ -388,7 +392,7 @@ export function ChartsPanel({ period, timeZone }: { period: TaMonitor; timeZone:
           />
           <SeriesLegend lines={SIGNAL_BARS} />
         </ChartCard>
-      </div>
+      </ChartGroup>
     </Panel>
   )
 }

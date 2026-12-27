@@ -3,7 +3,7 @@
 // (src/admin/backtest_nightly.py). What can be wrong without a browser is here, with its tests.
 
 import { formatDay, formatSpan } from 'ioiti-ui'
-import type { CheckState } from 'ioiti-ui'
+import type { CheckState, RemovalState } from 'ioiti-ui'
 
 import type {
   BacktestConfiguration,
@@ -16,6 +16,7 @@ import type {
 } from '@/lib/types'
 
 import { runFilterOf, type RunFilter } from './model'
+import type { RunsRemoved } from './pending-removals-context'
 import { listedChecks, verdictOf, type Judged } from './verdict'
 
 export const configurationHref = (id: string) => `/backtests/configurations/${id}`
@@ -98,6 +99,22 @@ export function configurationJudged(items: readonly BacktestConfiguration[]): Ma
     if (checks.length > 0) found.set(item.id, { checks, verdict: verdictOf(checks) })
   }
   return found
+}
+
+/** Whether every run of a configuration is among *runs*. */
+const allAmong = (item: BacktestConfiguration, runs: ReadonlySet<string>) =>
+  item.removable.length === item.count && item.removable.every((id) => runs.has(id))
+
+/**
+ * The table of configurations' `removal`: one whose every run is being removed leaves with them, and is marked as they
+ * come back (several together are not).
+ */
+export function configurationRemoval(items: readonly BacktestConfiguration[], { hidden, back }: RunsRemoved): RemovalState {
+  const returned = back.size > 0 ? items.filter((item) => allAmong(item, back)) : []
+  return {
+    hidden: new Set(items.filter((item) => allAmong(item, hidden)).map((item) => item.id)),
+    back: returned.length === 1 ? returned[0].id : null,
+  }
 }
 
 /** The days from one day to another, both counted. */

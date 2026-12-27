@@ -1,7 +1,7 @@
-import { Button, cn, ExportButton, Freshness, Hint, Panel, QueryState, Skeleton, Switch } from 'ioiti-ui'
+import { Button, cn, Disclosure, ExportButton, Fold, Freshness, Hint, Panel, QueryState, Skeleton, Switch, Views } from 'ioiti-ui'
 import type { QueryLike } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
-import { Maximize2 } from 'lucide-react'
+import { MoveHorizontal } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -127,9 +127,8 @@ function Legend({
  */
 function AboutRangeBars({ tick, side, unit }: { tick: string; side: Side; unit: string }) {
   return (
-    <details className="text-xs text-muted-foreground">
-      <summary className="w-fit cursor-pointer rounded text-foreground/80 hover:text-foreground">About range bars</summary>
-      <div className="mt-2 max-w-3xl space-y-1.5">
+    <Disclosure summary={<span className="font-normal">About range bars</span>} className="text-xs">
+      <div className="max-w-3xl space-y-1.5 text-muted-foreground">
         <p>
           A range bar ends when the price has left a range of the size set, however long that took. It closes at its
           high or at its low, and the next bar opens there.
@@ -148,7 +147,7 @@ function AboutRangeBars({ tick, side, unit }: { tick: string; side: Side; unit: 
           progress ends as it is and the chart leaves one empty slot.
         </p>
       </div>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -315,7 +314,8 @@ export function AssetChart({
           </Button>
         ))}
       </div>
-      <Button variant="ghost" size="sm" leftIcon={<Maximize2 className="size-3.5" />} onClick={() => setRefits((count) => count + 1)}>
+      {/* Another icon than the button of its panel, which makes it all large. */}
+      <Button variant="ghost" size="sm" leftIcon={<MoveHorizontal className="size-3.5" />} onClick={() => setRefits((count) => count + 1)}>
         Whole period
       </Button>
       {streaming && <LiveBadge status={liveStatus} />}
@@ -337,56 +337,59 @@ export function AssetChart({
   }
   const drawing = (
     <QueryState query={drawn} skeleton={<Skeleton className={cn('w-full rounded-xl', full ? 'h-[26rem]' : 'h-[18rem]')} />}>
-      {chart?.hasCandles ? (
-        <div className="flex flex-col gap-3 transition-opacity">
-          {/* Under the chart on a phone: the chart is what was come for. */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:order-last">
-            <Legend
-              indexName={chart.index?.label}
-              hasTrades={hasTrades}
-              hasSignals={hasSignals}
-              hasVolume={volumeShown && chart.kind === 'time'}
-            />
-            {/* With the legend, which says what is drawn, and not in the row of buttons above: one more
-                there wraps it. Not "Signals" alone: that is the name of a page in the menu. */}
-            {full && (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {chart.kind === 'time' && (
-                  <Switch label="Volume" checked={volumeShown} onChange={setVolumeShown} className="gap-2" />
-                )}
-                <Switch
-                  label="Signal marks"
-                  checked={signalsShown}
-                  onChange={(shown) => {
-                    rememberSignals(shown)
-                    setSignalsShown(shown)
-                  }}
-                  className="gap-2"
-                />
-              </div>
+      {/* A side or a period without a bar says so in the chart's place. */}
+      <Views value={chart?.hasCandles ? 'chart' : 'none'}>
+        {chart?.hasCandles ? (
+          <div className="flex flex-col gap-3 transition-opacity">
+            {/* Under the chart on a phone: the chart is what was come for. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:order-last">
+              <Legend
+                indexName={chart.index?.label}
+                hasTrades={hasTrades}
+                hasSignals={hasSignals}
+                hasVolume={volumeShown && chart.kind === 'time'}
+              />
+              {/* With the legend, which says what is drawn, and not in the row of buttons above: one more
+                  there wraps it. Not "Signals" alone: that is the name of a page in the menu. */}
+              {full && (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  {chart.kind === 'time' && (
+                    <Switch label="Volume" checked={volumeShown} onChange={setVolumeShown} className="gap-2" />
+                  )}
+                  <Switch
+                    label="Signal marks"
+                    checked={signalsShown}
+                    onChange={(shown) => {
+                      rememberSignals(shown)
+                      setSignalsShown(shown)
+                    }}
+                    className="gap-2"
+                  />
+                </div>
+              )}
+            </div>
+            {chart.kind === 'time' ? (
+              <CandlestickChart
+                {...shared}
+                data={chart.candles}
+                live={streaming ? liveChart : null}
+                showVolume={volumeShown}
+                volumeLabel="Quote changes"
+                details={ofQuote}
+              />
+            ) : (
+              <CandlestickChart {...shared} data={chart.candles} details={ofRange} />
             )}
           </div>
-          {chart.kind === 'time' ? (
-            <CandlestickChart
-              {...shared}
-              data={chart.candles}
-              live={streaming ? liveChart : null}
-              showVolume={volumeShown}
-              volumeLabel="Quote changes"
-              details={ofQuote}
-            />
-          ) : (
-            <CandlestickChart {...shared} data={chart.candles} details={ofRange} />
-          )}
-        </div>
-      ) : (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {/* An asset is listed because it has bars: with none on the ask, it is the ask that is missing. */}
-          {chart?.side === 'ask' && (chart.hasBars || chart.kind === 'range')
-            ? `No ask was recorded for ${shownLabel} in this period: the bid is what there is.`
-            : `No bar of ${shownLabel} in this period.`}
-        </p>
-      )}
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            {/* An asset is listed because it has bars: with none on the ask, it is the ask that is missing. */}
+            {chart?.side === 'ask' && (chart.hasBars || chart.kind === 'range')
+              ? `No ask was recorded for ${shownLabel} in this period: the bid is what there is.`
+              : `No bar of ${shownLabel} in this period.`}
+          </p>
+        )}
+      </Views>
     </QueryState>
   )
 
@@ -417,17 +420,20 @@ export function AssetChart({
     <div className="flex flex-col gap-6">
       <Panel
         bar
+        expandable
         title={instrumentLabel(asset)}
         description={[asset.description, asset.symbol, asset.currency].filter(Boolean).join(' · ')}
       >
         <div className="flex flex-col gap-4">
           {controls}
-          {ranged && (
+          <Fold open={ranged}>
             <RangeControl built={built} unit={unit} auto={view.range === 'auto'} refusal={refusal} onChange={chooseRange} />
-          )}
+          </Fold>
           {drawing}
           {footer}
-          {ranged && <AboutRangeBars tick={built ? built.tick.toFixed(built.decimals) : '0.01'} side={view.side} unit={unit} />}
+          <Fold open={ranged}>
+            <AboutRangeBars tick={built ? built.tick.toFixed(built.decimals) : '0.01'} side={view.side} unit={unit} />
+          </Fold>
         </div>
       </Panel>
 

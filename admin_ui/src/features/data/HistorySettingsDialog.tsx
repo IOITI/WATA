@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatNumber,
   Input,
+  ItemList,
   QueryState,
   Section,
   SelectMenu,
@@ -152,7 +153,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
 
       <Section title="Instruments">
         <div className="space-y-3">
-          <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
+          <ItemList aria-label="Instruments fetched" className="divide-y divide-border/60 rounded-xl border border-border/60">
             {provider.instruments.map((instrument) => (
               <li key={instrument.label} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                 <div className="min-w-0">
@@ -179,7 +180,7 @@ function Settings({ provider }: { provider: DukascopyProviderDetails }) {
                 )}
               </li>
             ))}
-          </ul>
+          </ItemList>
           <p className="text-xs text-muted-foreground">
             An instrument no longer fetched keeps its days, and its asset stays on the Assets View.
           </p>

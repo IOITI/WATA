@@ -9,6 +9,7 @@ import {
   AlertDescription,
   Badge,
   cn,
+  Fold,
   Hint,
   KpiTile,
   MultiSelect,
@@ -16,6 +17,7 @@ import {
   Panel,
   QueryState,
   Switch,
+  TabPanel,
   Tabs,
 } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -345,6 +347,7 @@ export function MarketCalendarPage() {
     params.set('year', String(chosen))
     return `?${params.toString()}`
   }
+  const years = calendar ? yearsOf(calendar).map((each) => ({ id: String(each), label: String(each), href: yearHref(each) })) : []
   const closedHref = calendar?.closed_dates.link ? configKeyHref(calendar.closed_dates.link) : '/config'
   const newsHref = calendar?.news.link ? configKeyHref(calendar.news.link) : '/config'
 
@@ -361,7 +364,7 @@ export function MarketCalendarPage() {
             <Tiles calendar={calendar} year={year} days={daysOfYear(calendar, year)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs
-                tabs={yearsOf(calendar).map((each) => ({ id: String(each), label: String(each), href: yearHref(each) }))}
+                tabs={years}
                 value={String(year)}
                 onChange={(chosen) => setSearchParams((params) => {
                   params.set('year', chosen)
@@ -384,19 +387,19 @@ export function MarketCalendarPage() {
                 )}
               </div>
             </div>
-            {showsReleases(view, calendar) && calendar.news.all_events.length > 0 && (
-              <div className="max-w-xl">
-                <MultiSelect
-                  label="Release kinds"
-                  options={calendar.news.all_events.map((kind) => ({ value: kind, label: kind }))}
-                  value={view.kinds ?? calendar.news.all_events}
-                  onChange={(kinds) => setView({ kinds })}
-                  placeholder="No kind: no release shown"
-                />
-              </div>
-            )}
-            <YearPanel calendar={calendar} year={year} days={days} view={view} />
-            <DaysPanel calendar={calendar} days={days} />
+            <Fold open={showsReleases(view, calendar) && calendar.news.all_events.length > 0} className="max-w-xl">
+              <MultiSelect
+                label="Release kinds"
+                options={calendar.news.all_events.map((kind) => ({ value: kind, label: kind }))}
+                value={view.kinds ?? calendar.news.all_events}
+                onChange={(kinds) => setView({ kinds })}
+                placeholder="No kind: no release shown"
+              />
+            </Fold>
+            <TabPanel tabs={years} value={String(year)}>
+              <YearPanel calendar={calendar} year={year} days={days} view={view} />
+              <DaysPanel calendar={calendar} days={days} />
+            </TabPanel>
             <p className="text-xs text-muted-foreground">
               The US holidays and early closes come with WATA (<code>src/trade/data/us_market_calendar.csv</code>, known until{' '}
               {calendar.us.until ?? 'nothing'}), as the release days do (<code>src/trade/data/macro_calendar.csv</code>

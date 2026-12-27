@@ -259,7 +259,10 @@ function serve() {
         return json({ items: [{ configuration: '2bb6f8514b16', run: '20261119-050828-c18c49', name: 'v4 (again)', from: '2026-10-15',
           to: '2026-10-21', headline: null, strategy: { same: true, checks: [] } }] })
       }
-      if (url.pathname === `/api/ta/rules/${ID}/live-check/backtest`) return json({ configuration: '2bb6f8514b16', strategy: { same: true, checks: [] } })
+      if (url.pathname === `/api/ta/rules/${ID}/live-check/backtest`) {
+        checked = liveCheck()
+        return json({ configuration: '2bb6f8514b16', strategy: { same: true, checks: [] } })
+      }
       if (url.pathname === '/api/backtests/configurations/2bb6f8514b16' && method === 'PATCH') return json({})
       if (url.pathname === '/api/agent') return json({ enabled: false, model: 'claude-opus-5-5' })
       if (url.pathname === `/api/ta/rules/${ID}/protections`) return json(PROTECTIONS)
@@ -375,6 +378,15 @@ describe("a signal rule's page", () => {
     await user.click(within(day).getByRole('button', { name: 'The weekday before' }))
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent(`/ta/signals/${ID}?day=${before}`))
     await waitFor(() => expect(sent.some((request) => request.path === `/api/ta/rules/${ID}/days/${before}/indicator`)).toBe(true))
+
+    // By the keys too, the comparison's day left where it is.
+    const compared = within(screen.getByRole('heading', { name: 'Beside TradingView' }).closest('section')!).getByLabelText('Day')
+    const stood = (compared as HTMLInputElement).value
+    await user.keyboard('n')
+    await waitFor(() => expect(within(day).getByLabelText('Day')).toHaveValue(opening))
+    await user.keyboard('p')
+    await waitFor(() => expect(within(day).getByLabelText('Day')).toHaveValue(before))
+    expect(compared).toHaveValue(stood)
   })
 
   it('says why a day cannot be drawn', async () => {
@@ -457,9 +469,29 @@ describe("a rule's real trades beside its paper days and its backtest", () => {
     renderAt(`/ta/signals/${ID}`)
 
     const panel = (await screen.findByRole('heading', { name: 'Live, paper and backtest' })).closest('section')!
+    // What there is to link, put away and shown again.
     await userEvent.click(await within(panel).findByRole('button', { name: 'Link a backtest' }))
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Cancel' }))
+    expect(within(panel).queryByRole('button', { name: 'Link it' })).toBeNull()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Link a backtest' }))
     await userEvent.click(await within(panel).findByRole('button', { name: 'Link it' }))
     await waitFor(() => expect(sent).toContainEqual({ method: 'PUT', path: `/api/ta/rules/${ID}/live-check/backtest` }))
+    // The one linked in its place.
+    expect(await within(panel).findByRole('link', { name: 'v4: room to the session extreme' })).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Link a backtest' })).toBeNull()
+  })
+
+  it('unfolds what the evenings measured', async () => {
+    rules = [rule({ mode: 'live' })]
+    const { now } = liveCheck().calibration
+    checked = liveCheck({ calibration: { now, history: [{ at: '2026-10-21T21:30:00Z', template: now!.template_run, values: { capital: 20 },
+      template_values: now!.template, measured: now!.measured, said: [], run: CALIBRATED_RUN }] } })
+    renderAt(`/ta/signals/${ID}`)
+
+    const summary = await screen.findByText('What the evenings measured (1)')
+    expect(screen.getByText(/capital 20/)).not.toBeVisible()
+    await userEvent.click(summary)
+    await waitFor(() => expect(screen.getByText(/capital 20/)).toBeVisible())
   })
 
   it('opens a day: each signal and each trade on each track, under the rule in the trail', async () => {

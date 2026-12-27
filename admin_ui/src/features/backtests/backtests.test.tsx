@@ -336,7 +336,11 @@ function serve() {
         return json(turboModel, method === 'POST' ? 202 : 200)
       }
       if (route === '/api/backtests/former' && method === 'DELETE') return json({ removed: 7 })
-      if (route === '/api/backtests/remove' && method === 'POST') return json({ removed: (body as { ids: string[] }).ids, kept: [] })
+      if (route === '/api/backtests/remove' && method === 'POST') {
+        const { ids } = body as { ids: string[] }
+        runs = Object.fromEntries(Object.entries(runs).filter(([id]) => !ids.includes(id)))
+        return json({ removed: ids, kept: [] })
+      }
       if (route === '/api/backtests/favourites' && method === 'POST') {
         const { ids, favourite } = body as { ids: string[]; favourite: boolean }
         for (const id of ids) runs = { ...runs, [id]: { ...runs[id], favourite } }
@@ -472,6 +476,9 @@ const address = () => screen.getByRole('status', { name: 'address' }).textConten
 
 /** How long a removal waits for its Undo here: short, unless a test undoes it. */
 let undoMs = 50
+
+/** The links to a run in use: of one that leaves a list, the row fades for a moment as the others close up, out of reach. */
+const linksTo = (name: string) => screen.queryAllByRole('link', { name }).filter((link) => !link.closest('[inert]'))
 
 const removals = () => sent.filter((request) => request.method === 'POST' && request.path === '/api/backtests/remove')
 const favourings = () => sent.filter((request) => request.method === 'POST' && request.path === '/api/backtests/favourites').map((request) => request.body)
@@ -637,6 +644,28 @@ describe('a configuration’s page', () => {
     await waitFor(() => expect(sent.find((request) => request.method === 'PATCH')?.body).toEqual({ name: 'Kernel with room' }))
   })
 
+  it('lets go of its older runs at once, with an Undo that brings them back', async () => {
+    undoMs = 10_000
+    const user = userEvent.setup()
+    const older = configurationRun({ id: '20261018-210000-aaaaaa', created_at: '2026-10-18T19:00:00Z' })
+    configurationPages[CONFIGURATION_ID] = configurationPage({ configuration: { ...configurations[0], runs: [...configurations[0].runs, older], count: 3 } })
+    renderAt(here)
+
+    const part = (await screen.findByRole('heading', { name: 'Its runs (3)' })).closest('section') as HTMLElement
+    const lines = () => within(part).getAllByRole('listitem').filter((line) => !line.closest('[inert]'))
+    expect(lines()).toHaveLength(3)
+    await user.click(within(part).getByRole('button', { name: 'Remove the 1 older run' }))
+
+    expect(lines()).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Its runs (2)' })).toBeInTheDocument()
+    expect(within(part).queryByRole('button', { name: /older run/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => expect(lines()).toHaveLength(3))
+    expect(lines()[2]).toHaveAttribute('data-landed')
+    expect(removals()).toEqual([])
+  })
+
   it('says none is there once its runs are gone', async () => {
     renderAt('/backtests/configurations/ffffffffffff')
 
@@ -706,7 +735,8 @@ describe('the list of backtests', () => {
     await user.click(within(await screen.findByRole('toolbar', { name: 'Bulk actions toolbar' })).getByRole('button', { name: 'Remove 1' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('“Stop at 10” removed')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Stop at 10' })).not.toBeInTheDocument()
+    expect(linksTo('Stop at 10')).toEqual([])
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Stop at 10' })).not.toBeInTheDocument())
     await waitFor(() => expect(removals().map((request) => request.body)).toEqual([{ ids: ['20261019-210000-bbbbbb'] }]))
   })
 
@@ -717,11 +747,13 @@ describe('the list of backtests', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select Stop at 10' }))
     await user.click(within(await screen.findByRole('toolbar', { name: 'Bulk actions toolbar' })).getByRole('button', { name: 'Remove 1' }))
-    expect(screen.queryByRole('link', { name: 'Stop at 10' })).not.toBeInTheDocument()
+    expect(linksTo('Stop at 10')).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    expect(await screen.findByRole('link', { name: 'Stop at 10' })).toBeInTheDocument()
-    expect(screen.getByText('Kept: nothing was deleted')).toBeInTheDocument()
+    // Back in its place, marked for a moment.
+    await waitFor(() => expect(linksTo('Stop at 10')).toHaveLength(1))
+    expect(linksTo('Stop at 10')[0].closest('tr')).toHaveAttribute('data-landed')
+    expect(screen.getByText('Restored successfully')).toBeInTheDocument()
     expect(removals()).toEqual([])
   })
 
@@ -1013,6 +1045,28 @@ describe('a new backtest', () => {
       changes: { stoploss_percent: -10, capital: 21.82, signal_delay_seconds: 2.6, order_seconds: 0.4, slippage: 0.005 },
       baseline: { repetitions: 100, seed: 1 },
     })
+  })
+
+  it('sweeps along axes that keep what they hold as another is removed', async () => {
+    const user = userEvent.setup()
+    renderAt('/backtests/new')
+    await screen.findByRole('combobox', { name: 'Asset' })
+    for (const _step of ['the strategy', 'the period', 'the settings']) await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Try several values (a sweep)' }))
+    const fields = () => screen.getAllByRole('textbox', { name: /^Values, separated by commas/ }).filter((field) => !field.closest('[inert]'))
+    await user.type(fields()[0], '-8, -12')
+    await user.click(screen.getByRole('button', { name: 'Add an axis' }))
+    const second = fields()[1]
+    await user.type(second, '1, 2')
+    await user.click(screen.getByRole('button', { name: 'Remove axis 1' }))
+
+    // The second is the first now, the same field with what was typed in it.
+    expect(fields()).toHaveLength(1)
+    expect(fields()[0]).toBe(second)
+    expect(second).toHaveValue('1, 2')
+    expect(screen.getByRole('button', { name: 'Remove axis 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove axis 2' })).not.toBeInTheDocument()
   })
 
   it('takes a period of several days in two clicks of its calendar', async () => {
@@ -1459,6 +1513,27 @@ describe('a run', () => {
     expect(await screen.findByText('One backtest runs at a time: this one is number 2 in line.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
   })
+
+  it('leaves its results in the place of its progress as it ends', async () => {
+    runs[RUN_ID] = run({
+      status: { state: 'running', created_at: '2026-10-19T20:33:49Z', started_at: '2026-10-19T20:33:50Z' },
+      progress: { phase: 'days', done: 2, total: 3, day: '2026-10-16' }, lines: ['2026-10-15: 1 trade'], summary: null, headline: null,
+    })
+    renderAt(`/backtests/${RUN_ID}`)
+
+    expect(await screen.findByRole('progressbar', { name: 'Trading the recorded turbos: day 3 of 3 (2026-10-16).' })).toHaveAttribute('aria-valuenow', '2')
+    expect(screen.getByText('2026-10-15: 1 trade')).toBeInTheDocument()
+    expect(screen.queryByText('Can it be believed?')).not.toBeInTheDocument()
+
+    // Read again every few seconds while it runs.
+    runs[RUN_ID] = run()
+    expect(await screen.findByText('Can it be believed?', {}, { timeout: 5_000 })).toBeInTheDocument()
+    expect(await screen.findByText('The backtest is done')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('2026-10-15: 1 trade')).not.toBeInTheDocument())
+    expect(screen.queryByRole('progressbar', { name: /^Trading/ })).not.toBeInTheDocument()
+    // What it ran, on the page all along, is there once.
+    expect(document.querySelectorAll('#setup')).toHaveLength(1)
+  })
 })
 
 function figures(total: number) {
@@ -1595,6 +1670,10 @@ describe('a day of a run', () => {
     expect(screen.getByRole('button', { name: 'Day before' })).toBeDisabled()
     // The 16th had no turbo recorded: the day after the 14th that was traded is the 15th.
     await waitFor(() => expect(screen.getByRole('link', { name: 'Day after' })).toHaveAttribute('href', `/backtests/${RUN_ID}/days/2026-10-15`))
+    expect(screen.getByRole('link', { name: 'Day after' })).toHaveAttribute('rel', 'next')
+    // Vela's chart is not played, nor made large.
+    expect(screen.queryByRole('group', { name: 'Playback' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Enlarge Capital/ })).not.toBeInTheDocument()
   })
 
   it('asks the AI agent about the day with the chart as it is on screen attached, and the day\'s own requests offered', async () => {
@@ -1683,6 +1762,12 @@ describe('a day of a run', () => {
     expect(sent.some((request) => request.path.startsWith('/api/data/assets/capital/US100/bars?from=2026-10-14&to=2026-10-14&interval=60'))).toBe(true)
     expect(sent.some((request) => request.path.endsWith('/indicator'))).toBe(false)
     expect(velas).toHaveLength(0)
+
+    // The day can be played, from its first bar to its last, and each row says its moment: a trade's while it was held.
+    expect(screen.getByRole('group', { name: 'Playback' })).toBeInTheDocument()
+    const rowOf = async (part: string) => within(await findPart(part)).getAllByRole('row').find((row) => row.dataset.moment)
+    expect((await rowOf('Trades'))?.dataset.moment).toBe(`${ms('2026-10-14T06:51:04Z')} ${ms('2026-10-14T07:07:10Z')}`)
+    expect((await rowOf('Signals'))?.dataset.moment).toBe(String(ms('2026-10-14T06:50:00Z')))
   })
 
   it('draws the asset alone, saying why, when the script cannot be drawn', async () => {

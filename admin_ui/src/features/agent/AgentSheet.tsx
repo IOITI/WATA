@@ -2,7 +2,7 @@
 // day, an entry of the health). A sheet that pushes the page aside on a wide screen (over it on a narrow one),
 // its conversations about this subject, the one open, and what to ask next. Its state is in the address
 // (?agent=<conversation>, ?agent=new, and for a list's row ?about=<kind>:<id>): a link opens it, a reload keeps it.
-// While it works, the sheet follows its newest step (useFollowLatest).
+// While it works, the sheet follows its newest step (useConversationFollow).
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -17,7 +17,6 @@ import {
   QueryState,
 } from 'ioiti-ui'
 import { ExternalLink, Plus } from 'lucide-react'
-import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { api } from '@/lib/api'
@@ -26,9 +25,9 @@ import type { AgentConversation, AgentProposal, AgentSubject } from '@/lib/types
 import { AgentComposer } from './AgentComposer'
 import { ConversationView } from './ConversationView'
 import { LatestButton } from './LatestButton'
-import { ABOUT_PARAM, AGENT_PARAM, conversationSaid, costText, isUnderWay, NEW, subjectOf, subjectSaid, withAgent } from './model'
+import { ABOUT_PARAM, AGENT_PARAM, conversationSaid, costText, NEW, subjectOf, subjectSaid, withAgent } from './model'
 import { useConversation } from './useConversation'
-import { useFollowLatest } from './useFollowLatest'
+import { useConversationFollow } from './useConversationFollow'
 
 // The conversation open in the accent where the look has one, as a tab shown is.
 const CHIP =
@@ -67,10 +66,7 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
     next.delete(ABOUT_PARAM)
     setParams(next, { replace: true })
   }
-  const body = useRef<HTMLDivElement>(null)
-  const drawn = useRef<HTMLDivElement>(null)
-  const shown = chosen ? conversation.data : undefined
-  const follow = useFollowLatest(body, drawn, { id: shown ? shown.id : null, live: !!shown && isUnderWay(shown.status) })
+  const follow = useConversationFollow(chosen ? conversation.data : undefined)
   if (!subject && !chosen) return null
 
   return (
@@ -82,7 +78,7 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
             {subject ? `${subjectSaid(subject)}: ` : ''}it reads it, runs backtests within its limits and proposes changes you apply.
           </SheetDescription>
         </SheetHeader>
-        <SheetBody ref={body} className="space-y-4">
+        <SheetBody className="space-y-4">
           <nav aria-label="Conversations about it" className="flex flex-wrap gap-1.5">
             <Link to={withAgent(params, NEW)} replace aria-current={open === NEW ? 'page' : undefined} className={CHIP}>
               <Plus aria-hidden className="size-3" /> New
@@ -100,7 +96,8 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
           {chosen ? (
             <QueryState query={conversation}>
               {(data) => (
-                <div ref={drawn}>
+                // Another conversation is drawn anew, read already or not.
+                <div key={data.id} ref={follow.ref}>
                   <ConversationView conversation={data} blockedFor={blockedFor} onApplied={onApplied} />
                 </div>
               )}
@@ -113,9 +110,9 @@ export function AgentSheet({ subject: given, initialFiles, blockedFor, onApplied
           )}
         </SheetBody>
         <SheetFooter className="relative block space-y-2">
-          {follow.away && <LatestButton onClick={follow.jump} />}
+          <LatestButton away={follow.away} onClick={follow.toEnd} />
           <AgentComposer conversation={chosen ? conversation.data : null} subject={chosen ? null : subject}
-            initialFiles={chosen ? null : initialFiles} onStarted={choose} onSent={follow.follow} />
+            initialFiles={chosen ? null : initialFiles} onStarted={choose} onSent={follow.toEnd} />
           {chosen && (
             <ButtonLink href={`/agent/${encodeURIComponent(chosen)}`} size="sm" variant="ghost" leftIcon={<ExternalLink className="size-3.5" />}>
               On its own page

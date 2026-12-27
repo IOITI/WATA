@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle, Button, ChangeList, DragToConfirm,
 import { useAction } from 'ioiti-ui/react-query'
 import { useCallback, useMemo, useState } from 'react'
 
+import { SettingsSteps } from '@/components/SettingsSteps'
 import { diffConfigs, setAt } from '@/features/config/configModel'
 import { DraftProvider, NumberField, SwitchField } from '@/features/config/fields'
 import { keyChanges } from '@/features/config/keyChanges'
@@ -105,61 +106,59 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
   })
   const conflict = isConfigSavedMeanwhile(save.error)
 
-  if (reviewing) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          {changes.length} change{changes.length === 1 ? '' : 's'} to <code>trade.config.price_recorder</code> in{' '}
-          <code>config.json</code>. The current file is kept as a backup beside it, and the new one is checked with the
-          services&rsquo; own validator before it is written.
-        </p>
-        <ChangeList
-          label="What saving changes"
-          className="max-h-64 overflow-y-auto"
-          changes={keyChanges(changes, 'trade.config.price_recorder')}
-        />
-        {warnings.map((warning) => (
-          <Alert key={warning} tone="warning">
-            <AlertDescription>{warning}</AlertDescription>
-          </Alert>
-        ))}
-        <p className="text-xs text-muted-foreground">
-          The recorder reads its settings when it starts: once saved, its page offers to restart it, which leaves the
-          trading services as they are. Switching it on for the first time also needs <code>recorder</code> in{' '}
-          <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and <code>watastart</code> on the server: a container
-          not created cannot be restarted.
-        </p>
-        {save.error && (
-          <Alert tone="danger" role="alert">
-            <AlertTitle>Not saved</AlertTitle>
-            <AlertDescription>
-              {conflict
-                ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
-                : describe(save.error)}
-            </AlertDescription>
-          </Alert>
-        )}
-        <DragToConfirm
-          // A fresh slider for each attempt.
-          key={save.error?.message ?? 'first'}
-          label="Slide to save"
-          confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
-          tone="warning"
-          autoResetDelay={0}
-          haptic={false}
-          disabled={save.isPending}
-          onConfirm={() => save.mutate()}
-        />
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => setReviewing(false)}>
-            Back to the settings
-          </Button>
-        </div>
+  const review = (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {changes.length} change{changes.length === 1 ? '' : 's'} to <code>trade.config.price_recorder</code> in{' '}
+        <code>config.json</code>. The current file is kept as a backup beside it, and the new one is checked with the
+        services&rsquo; own validator before it is written.
+      </p>
+      <ChangeList
+        label="What saving changes"
+        className="max-h-64 overflow-y-auto"
+        changes={keyChanges(changes, 'trade.config.price_recorder')}
+      />
+      {warnings.map((warning) => (
+        <Alert key={warning} tone="warning">
+          <AlertDescription>{warning}</AlertDescription>
+        </Alert>
+      ))}
+      <p className="text-xs text-muted-foreground">
+        The recorder reads its settings when it starts: once saved, its page offers to restart it, which leaves the
+        trading services as they are. Switching it on for the first time also needs <code>recorder</code> in{' '}
+        <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and <code>watastart</code> on the server: a container
+        not created cannot be restarted.
+      </p>
+      {save.error && (
+        <Alert tone="danger" role="alert">
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>
+            {conflict
+              ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
+              : describe(save.error)}
+          </AlertDescription>
+        </Alert>
+      )}
+      <DragToConfirm
+        // A fresh slider for each attempt.
+        key={save.error?.message ?? 'first'}
+        label="Slide to save"
+        confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
+        tone="warning"
+        autoResetDelay={0}
+        haptic={false}
+        disabled={save.isPending}
+        onConfirm={() => save.mutate()}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => setReviewing(false)}>
+          Back to the settings
+        </Button>
       </div>
-    )
-  }
+    </div>
+  )
 
-  return (
+  const settings = (
     <div className="space-y-5">
       {disabled && (
         <Alert tone="neutral">
@@ -245,4 +244,6 @@ function RecorderForm({ config, start, onClose }: { config: RecorderConfig; star
       </div>
     </div>
   )
+
+  return <SettingsSteps reviewing={reviewing} settings={settings} review={review} />
 }

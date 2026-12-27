@@ -2,7 +2,7 @@
 // runs, the script's own inputs (read by PineTS in the page's worker), what
 // each alert becomes, the price side and the bars.
 
-import { Alert, AlertDescription, Badge, Checkbox, cn, Input, Section, Select } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Checkbox, cn, Fold, Input, Section, Select, Views } from 'ioiti-ui'
 import type { IPineInput } from 'pinets'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
@@ -177,6 +177,8 @@ export function BarsFields({
   const length = typing ? (typed && 'timeframe' in typed ? typed.timeframe : null) : offered.find((timeframe) => timeframe.pine === draft.timeframe)
   const note = draft.barsType === 'time' && length ? unevenNote(length.seconds) : null
   const helpId = useId()
+  // What the bars chosen ask for or say, in the cell after them: empty, it keeps its place.
+  const asks = draft.barsType === 'range' ? 'range' : typing ? 'length' : note ? 'note' : 'nothing'
   return (
     <>
       <label className="flex flex-col gap-1">
@@ -210,51 +212,53 @@ export function BarsFields({
           ]}
         />
       </label>
-      {draft.barsType === 'range' ? (
-        <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-text-secondary">Range, in steps of the price</span>
-            <Input
-              type="number"
-              min={1}
-              step={1}
-              value={draft.ticks}
-              aria-describedby={rangeNote ? helpId : undefined}
-              onChange={(event) => update({ ticks: event.target.value })}
-            />
-          </label>
-          {rangeNote && (
-            <span id={helpId} className="text-xs text-muted-foreground">
-              {rangeNote}
+      <Views value={asks} className={asks === 'note' ? 'self-center' : undefined}>
+        {asks === 'range' ? (
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-text-secondary">Range, in steps of the price</span>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={draft.ticks}
+                aria-describedby={rangeNote ? `${helpId}-range` : undefined}
+                onChange={(event) => update({ ticks: event.target.value })}
+              />
+            </label>
+            {rangeNote && (
+              <span id={`${helpId}-range`} className="text-xs text-muted-foreground">
+                {rangeNote}
+              </span>
+            )}
+          </div>
+        ) : asks === 'length' ? (
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-text-secondary">Length of the bars</span>
+              <Input
+                value={draft.timeframe}
+                placeholder="45s, 90s, 2m"
+                title={TIMEFRAME_HINT}
+                autoComplete="off"
+                spellCheck={false}
+                error={!length}
+                aria-invalid={!length}
+                aria-describedby={helpId}
+                onChange={(event) => update({ timeframe: event.target.value })}
+              />
+            </label>
+            <span id={helpId} className={cn('text-xs', length ? 'text-muted-foreground' : 'text-red-700 dark:text-[#FF7A7A]')}>
+              {length ? `Bars of ${length.label}.` : typed && 'error' in typed ? `${typed.error} ${TIMEFRAME_HINT}` : TIMEFRAME_HINT}
             </span>
-          )}
-        </div>
-      ) : typing ? (
-        <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-text-secondary">Length of the bars</span>
-            <Input
-              value={draft.timeframe}
-              placeholder="45s, 90s, 2m"
-              title={TIMEFRAME_HINT}
-              autoComplete="off"
-              spellCheck={false}
-              error={!length}
-              aria-invalid={!length}
-              aria-describedby={helpId}
-              onChange={(event) => update({ timeframe: event.target.value })}
-            />
-          </label>
-          <span id={helpId} className={cn('text-xs', length ? 'text-muted-foreground' : 'text-red-700 dark:text-[#FF7A7A]')}>
-            {length ? `Bars of ${length.label}.` : typed && 'error' in typed ? `${typed.error} ${TIMEFRAME_HINT}` : TIMEFRAME_HINT}
-          </span>
-          {note && <span className="text-xs text-muted-foreground">{note}</span>}
-        </div>
-      ) : note ? (
-        <p className="self-center text-xs text-muted-foreground">{note}</p>
-      ) : (
-        <div />
-      )}
+            <Fold open={note !== null}>
+              <p className="text-xs text-muted-foreground">{note}</p>
+            </Fold>
+          </div>
+        ) : (
+          asks === 'note' && <p className="text-xs text-muted-foreground">{note}</p>
+        )}
+      </Views>
     </>
   )
 }

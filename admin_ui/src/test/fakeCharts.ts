@@ -45,6 +45,13 @@ export interface FakeChart {
   removed: boolean
   /** Moves the pointer over the chart as the library tells of it: to a time, or off the chart (none). */
   hover: (time?: number) => void
+  /**
+   * Moves the crosshair as the library does by itself: kept on its pixel while the view slides, over another time. One that
+   * is not there (none put it, or it was taken away) stays so, and is told of to nobody.
+   */
+  carry: (time: number) => void
+  /** Moves the view as the reader does by the wheel: to these logical indexes. */
+  show: (logical: { from: number; to: number }) => void
   /** The time points of its series, in order: what the logical indexes count. */
   times: () => number[]
 }
@@ -87,6 +94,8 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
       (a, b) => a - b,
     )
   const tell = (event: CrosshairEvent) => crosshairHandlers.forEach((handler) => handler(event))
+  // The crosshair is there: under a pointer, or where it was put.
+  let there = false
   const chart: FakeChart = {
     container,
     options: copied(options),
@@ -98,7 +107,17 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
     crosshair: null,
     removed: false,
     // A pointer's move comes with the event that made it, and a place on the chart.
-    hover: (time) => tell(time === undefined ? { sourceEvent: {} } : { time, point: { x: 10, y: 10 }, sourceEvent: {} }),
+    hover: (time) => {
+      there = time !== undefined
+      tell(time === undefined ? { sourceEvent: {} } : { time, point: { x: 10, y: 10 }, sourceEvent: {} })
+    },
+    // The library's own move of it, as the view slides under a crosshair kept on its pixel: it tells of it without one.
+    carry: (time) => {
+      if (!there) return
+      if (chart.crosshair) chart.crosshair = { price: Number.NaN, time }
+      tell({ time, point: { x: 10, y: 10 } })
+    },
+    show: (logical) => moved(logical),
     times,
   }
   charts.push(chart)
@@ -142,9 +161,13 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
           const last = series.data[series.data.length - 1]
           if (last && point.time < last.time) throw new Error('Cannot update oldest data')
           series.updates.push(point)
+          const before = times().length
           if (last && last.time === point.time) series.data = [...series.data.slice(0, -1), point]
           else series.data = [...series.data, point]
           chart.calls.push(`${type} update`)
+          // As the library: the view slides with a point added past the last, while that one was in view, if only a part of it.
+          const added = times().length - before
+          if (added > 0 && chart.logical && Math.ceil(chart.logical.to) >= before - 1) moved({ from: chart.logical.from + added, to: chart.logical.to + added })
         },
         priceScale() {
           return {
@@ -219,6 +242,26 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
         coordinateToLogical() {
           return null
         },
+        // A plot of 300 px over a scale of 20, what is in view across all of it. As the library: a whole index only, 0 for any
+        // other, and none while it has no point.
+        width() {
+          return 300
+        },
+        height() {
+          return 20
+        },
+        logicalToCoordinate(logical: number) {
+          if (!chart.logical || times().length === 0) return null
+          return Number.isInteger(logical) ? ((logical - chart.logical.from) / (chart.logical.to - chart.logical.from)) * 300 : 0
+        },
+        subscribeVisibleLogicalRangeChange(handler: () => void) {
+          rangeHandlers.add(handler)
+        },
+        unsubscribeVisibleLogicalRangeChange(handler: () => void) {
+          rangeHandlers.delete(handler)
+        },
+        subscribeSizeChange() {},
+        unsubscribeSizeChange() {},
       }
     },
     subscribeCrosshairMove(handler: (event: CrosshairEvent) => void) {
@@ -229,10 +272,12 @@ function createChart(container: HTMLElement, options: Record<string, any>) {
     },
     // As the library: the crosshair put somewhere, or taken away, tells of nothing.
     setCrosshairPosition(price: number, time: number) {
+      there = true
       chart.crosshair = { price, time }
       chart.calls.push('crosshair')
     },
     clearCrosshairPosition() {
+      there = false
       chart.crosshair = null
     },
     remove() {

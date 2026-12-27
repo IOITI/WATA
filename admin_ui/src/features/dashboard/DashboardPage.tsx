@@ -9,6 +9,7 @@ import {
   formatRelative,
   Freshness,
   Hint,
+  ItemList,
   KpiTile,
   LiveList,
   LiveListItem,
@@ -30,6 +31,7 @@ import {
   useNow,
   KpiGrid,
   Columns,
+  Views,
 } from 'ioiti-ui'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
@@ -167,29 +169,25 @@ function TradesTile({ overview }: { overview: Overview }) {
  */
 function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
   const blockers = entryBlockers(overview, now)
-  if (blockers.length > 0) {
-    return (
-      <KpiTile label="Next entry" value={<span className="text-warning">Blocked</span>}>
-        {/* Every reason, not the first one only: lifting one must not look like it opens entries. */}
-        <ul className="space-y-0.5 text-xs text-muted-foreground">
-          {blockers.map((blocker) => (
-            <li key={blocker.code}>{blocker.reason}</li>
-          ))}
-        </ul>
-        <NextDayOff />
-        <TodaySession />
-      </KpiTile>
-    )
-  }
-
+  const blocked = blockers.length > 0
   const duplicates = openDirections(overview).map((direction) => actionLabel(direction).toLowerCase())
   const news = upcomingNews(overview, now)
-  const hint =
+  const open =
     duplicates.length > 0
       ? `Except another ${duplicates.join(' or ')} signal: that position is already open`
       : 'Not paused, in trading hours, within the daily limits, no cooldown'
   return (
-    <KpiTile label="Next entry" value={<span className="text-positive">Open</span>} hint={news ? `${hint}. ${news}` : hint}>
+    <KpiTile
+      label="Next entry"
+      value={blocked ? <span className="text-warning">Blocked</span> : <span className="text-positive">Open</span>}
+      hint={blocked ? undefined : news ? `${open}. ${news}` : open}
+    >
+      {/* Every reason, not the first one only: lifting one must not look like it opens entries. It goes as it is lifted. */}
+      <ItemList className="space-y-0.5 text-xs text-muted-foreground">
+        {blockers.map((blocker) => (
+          <li key={blocker.code}>{blocker.reason}</li>
+        ))}
+      </ItemList>
       <NextDayOff />
       <TodaySession />
     </KpiTile>
@@ -442,14 +440,17 @@ export function DashboardPage() {
               }
               bodyClassName="pt-2"
             >
-              <OpenPositions positions={overview.open_positions} timeZone={timezone} actionsEnabled={actionsEnabled} />
-              {overview.open_positions.length > 0 && (
-                <Columns density="compact" className="mt-4">
-                  {overview.open_positions.map((position) => (
-                    <LivePositionChart key={position.position_id} position={position} />
-                  ))}
-                </Columns>
-              )}
+              {/* The first position takes the place of the words that there is none, and the words the last one's. */}
+              <Views value={overview.open_positions.length > 0 ? 'some' : 'none'}>
+                <OpenPositions positions={overview.open_positions} timeZone={timezone} actionsEnabled={actionsEnabled} />
+                {overview.open_positions.length > 0 && (
+                  <Columns density="compact" className="mt-4">
+                    {overview.open_positions.map((position) => (
+                      <LivePositionChart key={position.position_id} position={position} />
+                    ))}
+                  </Columns>
+                )}
+              </Views>
             </Panel>
           </>
         )}

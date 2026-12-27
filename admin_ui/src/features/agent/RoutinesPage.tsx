@@ -14,7 +14,6 @@ import {
   Hint,
   PageHeader,
   QueryState,
-  UndoToast,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
@@ -24,6 +23,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
+import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
 import { api } from '@/lib/api'
 import type { AgentRoutine, AgentRoutineTemplate } from '@/lib/types'
 
@@ -32,9 +32,9 @@ import { RoutineDialog } from './RoutineDialog'
 import { draftOf, monthCommitted, scheduleSaid } from './routineModel'
 import { useAgentState } from './useConversation'
 
-const UNDO_MS = 8000
 /** The routines' list, its revision with it. */
 const ROUTINES = [['agent-routines']]
+const NONE: AgentRoutine[] = []
 
 export function RoutinesPage() {
   const { timezone } = useSession()
@@ -45,8 +45,6 @@ export function RoutinesPage() {
   // Ready-made routines: the LuxAlgo scout while the agent has LuxAlgo's tools.
   const templates = useQuery({ queryKey: ['agent-routine-templates'], queryFn: api.agentRoutineTemplates, enabled: !!state.data?.enabled })
   const [editing, setEditing] = useState<{ routine: AgentRoutine | null; template?: AgentRoutineTemplate } | null>(null)
-  // Hidden at once, removed once the Undo's time is over: nothing is sent before.
-  const [hidden, setHidden] = useState<AgentRoutine | null>(null)
   const revision = list.data?.revision ?? ''
   const run = useAction({
     mutationFn: (routine: AgentRoutine) => api.runAgentRoutine(routine.id),
@@ -61,13 +59,19 @@ export function RoutinesPage() {
     invalidatesOnFailure: ROUTINES,
     failure: 'inline',
   })
+  // A failure said in a toast, as the removal is: the page may be left by then.
   const remove = useAction({
     mutationFn: (routine: AgentRoutine) => api.removeAgentRoutine(routine.id, revision),
     invalidates: ROUTINES,
     invalidatesOnFailure: ROUTINES,
-    failure: 'inline',
+    failureTitle: 'Routine not removed',
   })
-  const routines = useMemo(() => (list.data?.routines ?? []).filter((routine) => routine.id !== hidden?.id), [list.data, hidden])
+  // Off the page at once, removed once the Undo's time is over: nothing is sent before.
+  const removal = useSessionRemoval<AgentRoutine>({
+    title: (routine) => `Routine removed: ${routine.name}`,
+    onRemove: (routine) => remove.mutateAsync(routine),
+  })
+  const routines = removal.kept(list.data?.routines ?? NONE)
   const committed = monthCommitted(routines)
   const budget = state.data?.month?.budget_usd
   const full = !!list.data && list.data.routines.length >= list.data.max
@@ -147,10 +151,7 @@ export function RoutinesPage() {
             </Button>
           </Hint>
           <Hint content="Remove">
-            <Button variant="ghost" size="icon" aria-label={`Remove ${row.name}`} onClick={() => {
-              if (hidden) remove.mutate(hidden)
-              setHidden(row)
-            }}>
+            <Button variant="ghost" size="icon" aria-label={`Remove ${row.name}`} onClick={() => removal.remove(row)}>
               <Trash2 className="size-4" />
             </Button>
           </Hint>
@@ -158,7 +159,7 @@ export function RoutinesPage() {
       ),
     },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [timezone, hidden, revision])
+  ], [timezone, revision, removal.remove])
 
   return (
     <>
@@ -206,9 +207,9 @@ export function RoutinesPage() {
                   {budget ? <> (the month&apos;s budget is {costText(budget)})</> : null}.
                 </p>
               )}
-              {(run.error || toggle.error || remove.error) && (
+              {(run.error || toggle.error) && (
                 <Alert tone="danger" role="alert">
-                  <AlertDescription>{describe(run.error ?? toggle.error ?? remove.error)}</AlertDescription>
+                  <AlertDescription>{describe(run.error ?? toggle.error)}</AlertDescription>
                 </Alert>
               )}
               <AdvancedDataTable<AgentRoutine>
@@ -217,6 +218,7 @@ export function RoutinesPage() {
                 emptyTitle="No routine yet"
                 emptyDescription="Make one: a goal the agent works on alone, each trading day or each week."
                 data={routines}
+                removal={removal}
                 columns={columns}
                 getRowId={(row) => row.id}
                 defaultPageSize={20}
@@ -229,21 +231,6 @@ export function RoutinesPage() {
       {editing && (
         <RoutineDialog key={editing.routine?.id ?? editing.template?.key ?? 'new'} open routine={editing.routine}
           template={editing.template} revision={revision} state={state.data} onClose={() => setEditing(null)} />
-      )}
-      {hidden && (
-        <UndoToast
-          key={hidden.id}
-          open
-          title="Routine removed"
-          description={hidden.name}
-          restoredMessage="Kept: nothing was removed"
-          duration={UNDO_MS}
-          onUndo={() => setHidden(null)}
-          onDismiss={() => {
-            if (hidden) remove.mutate(hidden)
-            setHidden(null)
-          }}
-        />
       )}
     </>
   )
