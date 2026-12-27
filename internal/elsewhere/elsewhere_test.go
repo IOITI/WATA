@@ -237,7 +237,8 @@ func (p *piecewise) Write(text []byte) (int, error) {
 	return len(text), nil
 }
 
-const large = `head -c 60000 /dev/zero > "$2/data"; echo done > "$2/summary.json"; echo over`
+// large is a file that is there whole at once: one that is looked at while it is written is sent again once it is.
+const large = `head -c 60000 /dev/zero > "$2.part"; mv "$2.part" "$2/data"; echo done > "$2/summary.json"; echo over`
 
 // What takes long to cross is waited for, as long as it comes.
 func TestALongAnswerComesWhole(t *testing.T) {
