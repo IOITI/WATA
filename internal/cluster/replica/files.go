@@ -250,10 +250,18 @@ func (c control) all() position { return c.Checkpoint + mostOfARecord }
 func (k *Keeper) beside(what string) string { return k.Data + "." + what }
 func (k *Keeper) called(what string) string { return filepath.Base(k.beside(what)) }
 
-// around opens the folder that the data's stands in.
+// around opens the folder that the data's stands in. Docker makes that one as PostgreSQL starts: a new server has none yet.
 func (k *Keeper) around() (*os.Root, error) {
 	above := filepath.Dir(k.Data)
-	return plain.Root(filepath.Dir(above), filepath.Base(above))
+	in, err := plain.Root(filepath.Dir(above))
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	if err := in.Mkdir(filepath.Base(above), 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+		return nil, err
+	}
+	return plain.In(in, filepath.Base(above))
 }
 
 func (k *Keeper) given() string { return filepath.Join(k.Kept, givenFile) }

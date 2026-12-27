@@ -25,8 +25,8 @@ type Machine struct {
 	gone    chan struct{}
 }
 
-// NewMachine is one that does not run, with an empty database or with no data at all. Without the programs the test is passed
-// over, as by Start.
+// NewMachine is one that does not run, with an empty database or with no data at all: as on a new server, the folder that they
+// would stand in is not there either. Without the programs the test is passed over, as by Start.
 func NewMachine(t testing.TB, withData bool) *Machine {
 	t.Helper()
 	if os.Getenv(Programs) == "" {
@@ -43,7 +43,7 @@ func NewMachine(t testing.TB, withData bool) *Machine {
 		t.Cleanup(func() { _ = os.RemoveAll(at) })
 		return at
 	}
-	m := &Machine{t: t, Data: filepath.Join(t.TempDir(), "data"), Socket: short(), Link: short()}
+	m := &Machine{t: t, Data: filepath.Join(t.TempDir(), "postgresql", "data"), Socket: short(), Link: short()}
 	if withData {
 		if said, err := m.program(t.Context(), "initdb", "-D", m.Data, "-U", "wata", "-A", "trust", "-E", "UTF8", "--no-locale", "--no-sync").CombinedOutput(); err != nil {
 			t.Fatalf("%v\n%s", err, said)

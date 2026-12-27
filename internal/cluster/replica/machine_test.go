@@ -83,7 +83,7 @@ func (m *made) goesOn(t *testing.T, dial func(context.Context, string) (net.Conn
 	folder := t.TempDir()
 	synctest.Test(t, func(t *testing.T) {
 		var said bytes.Buffer
-		k := New("srv1", Place{Data: filepath.Join(folder, "data"), Socket: folder, Link: folder, Inside: folder, User: "wata", Kept: folder}, m, Others{Dial: dial},
+		k := New("srv1", Place{Data: filepath.Join(folder, "postgresql", "data"), Socket: folder, Link: folder, Inside: folder, User: "wata", Kept: folder}, m, Others{Dial: dial},
 			slog.New(slog.NewTextHandler(&said, nil)))
 		k.Carry(cluster.Orders{Follow: "srv2"}, []string{"srv2"})
 		for began := time.Now(); time.Since(began) < long; time.Sleep(turnEvery) {
