@@ -33,8 +33,8 @@ const usage = `usage: watacluster <command>
   create --name N --address HOST[:PORT] --vote bucket|servers
                               set a cluster up on this server; the bucket's address and key are asked for
   invite                      a code with which one server may ask to come in, good once and for 15 minutes
-  join CODE --name N [--address HOST[:PORT]] [--vote-only]
-                              ask to come in, from the new server
+  join CODE --name N [--address HOST[:PORT]] [--vote-only] [--replace]
+                              ask to come in, from the new server; with --replace, the leader's data take the place of those here
   let-in KEY | turn-away      take in the server that waits, once its key is the one it shows; or not
   hold | release              switch automatic takeover off, or on again
   remove NAME                 take a server out of the cluster
@@ -96,7 +96,8 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 	what, rest := arguments[0], arguments[1:]
 	flags := flag.NewFlagSet(what, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	name, address, by, voteOnly, force, alone := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", ""), flags.Bool("vote-only", false, ""), flags.Bool("force", false, ""), flags.Bool("alone", false, "")
+	name, address, by := flags.String("name", "", ""), flags.String("address", "", ""), flags.String("vote", "", "")
+	voteOnly, force, alone, replace := flags.Bool("vote-only", false, ""), flags.Bool("force", false, ""), flags.Bool("alone", false, ""), flags.Bool("replace", false, "")
 	var given []string
 	for len(rest) > 0 { // what is named may come before or after what is not
 		if err := flags.Parse(rest); err != nil {
@@ -148,6 +149,9 @@ func (p places) command(ctx context.Context, arguments []string, in io.Reader, o
 	case "join":
 		if *name == "" {
 			return errUsage
+		}
+		if err := p.mayJoin(*voteOnly, *replace); err != nil {
+			return err
 		}
 		if err := Joins(ctx, p.folder, given[0], *name, withPort(*address), ":"+strconv.Itoa(Port), *voteOnly, func(text string) { fmt.Fprintln(out, text) }); err != nil {
 			return err
@@ -243,19 +247,38 @@ func (p places) serve(ctx context.Context, out io.Writer) error {
 	}
 }
 
-const leadsWithin = 2 * time.Minute
+// mayJoin says why this server may not come into a cluster as it is, nil when it may. Whoever comes in holds a copy of the leader's
+// WATA: one that is there would be put aside.
+func (p places) mayJoin(voteOnly, replace bool) error {
+	switch has := replica.HasOwn(p.data()); {
+	case has && voteOnly:
+		return errors.New("This server has a WATA of its own, which would go on trading beside the cluster: one that only votes has none.")
+	case has && !replace:
+		return errors.New("This server has a WATA of its own. To come in is to hold a copy of the leader's: its data, its settings and its keys take the place of those here, " +
+			"which are set aside. If this is what you want, add --replace. If this is the WATA to keep, set the cluster up on this server instead (watacluster create).")
+	}
+	return nil
+}
+
+func (p places) data() string { return filepath.Join(p.base, "var/lib/postgresql/data") }
+
+const leadsWithin = 2*time.Minute + 30*time.Second // more than an order to lead stands
 
 func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
 	ctx, end := context.WithTimeout(ctx, leadsWithin)
 	defer end()
+	why := ""
 	for {
 		var s State
-		if err := Tell(ctx, p.folder, "/state", nil, &s); err == nil && s.Leads {
-			fmt.Fprintf(out, "%s leads (term %d).\n", s.Server, s.Term)
-			return nil
+		if err := Tell(ctx, p.folder, "/state", nil, &s); err == nil {
+			if s.Leads {
+				fmt.Fprintf(out, "%s leads (term %d).\n", s.Server, s.Term)
+				return nil
+			}
+			why = s.Refusal
 		}
 		if pause.For(ctx, 500*time.Millisecond) != nil {
-			return errors.New("This server does not lead yet: watacluster status says how it stands.")
+			return errors.New(strings.TrimSpace("This server does not lead yet. " + why + " watacluster status says how it stands."))
 		}
 	}
 }
@@ -264,6 +287,9 @@ func (p places) untilItLeads(ctx context.Context, out io.Writer) error {
 func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 	s, err := Load(p.folder)
 	if errors.Is(err, ErrNoCluster) {
+		if alone {
+			return p.isAlone(ctx, out) // cut short, the last time
+		}
 		return err
 	}
 	if alone {
@@ -283,7 +309,15 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 		fmt.Fprintln(out, "WATA trades here no more: its programs wait for a lead that nobody gives.")
 		return nil
 	}
+	return p.isAlone(ctx, out)
+}
+
+// isAlone has the programs of this server, which is in no cluster, wait for no lead any more. Done again, it changes nothing.
+func (p places) isAlone(ctx context.Context, out io.Writer) error {
 	if err := p.shows(ctx, out, "watadeploy", "gate", "off"); err != nil {
+		return err
+	}
+	if err := lease.Forget(p.lease); err != nil { // what the agent said last: they would wait for its lead, which nobody gives
 		return err
 	}
 	fmt.Fprintln(out, "WATA has one server again, this one. Make its containers again to have them trade: watadeploy full")
@@ -293,7 +327,7 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 // database is what keeps this server's PostgreSQL.
 func (p places) database(s Settings, log *slog.Logger) func(replica.Others) Database {
 	return func(others replica.Others) Database {
-		at := replica.Place{Data: filepath.Join(p.base, "var/lib/postgresql/data"), Socket: filepath.Join(p.postgres, "own"),
+		at := replica.Place{Data: p.data(), Socket: filepath.Join(p.postgres, "own"),
 			Link: filepath.Join(p.postgres, "leader"), Inside: "/run/wata-leader", User: "wata"}
 		return replica.New(s.Name, at, replica.Container{Name: "postgres", Stopped: filepath.Join(p.folder, StoppedFile)}, others, log)
 	}
@@ -418,7 +452,7 @@ func words(s State, now time.Time) string {
 			role = " (votes only)"
 		}
 		if m.Lost {
-			role += " (left behind: remove it, then have it leave and join again)"
+			role += " (left behind: have it leave the cluster, remove it here, then have it join again)"
 		}
 		fmt.Fprintf(&w, "  %-12s %s%s: %s\n", m.Name, m.Address, role, reached)
 	}

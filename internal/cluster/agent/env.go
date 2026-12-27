@@ -19,7 +19,7 @@ var shared = []string{"POSTGRES_PASSWORD", "RABBITMQ_PASSWORD", "COMPOSE_PROFILE
 	"BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY", "BACKUP_OFFSITE_KEEP", "BACKUP_OFFSITE_KEEP_WEEKS"}
 
 // firsts are given to a server that says nothing of them, and never changed there afterwards.
-var firsts = []string{"ACME_EMAIL", "ADMIN_ALLOWED_IPS", "ADMIN_ENTRYPOINT", "ADMIN_PORT"}
+var firsts = []string{"ACME_EMAIL", "ADMIN_ALLOWED_IPS", "ADMIN_ENTRYPOINT", "ADMIN_PORT", "SAXO_REDIRECT_URL"}
 
 // env is what the leader gives of its own, each value as it is written there, its quotes included.
 type env struct {
@@ -32,14 +32,19 @@ var setting = regexp.MustCompile(`^\s*([A-Z][A-Z0-9_]*)=(.*)$`)
 
 func linesOfEnv(base string) ([]string, error) {
 	text, err := os.ReadFile(filepath.Join(base, ".env"))
-	if errors.Is(err, fs.ErrNotExist) || len(text) == 0 {
-		return nil, nil
+	if err != nil || len(text) == 0 {
+		return nil, err
 	}
-	return strings.Split(strings.TrimSuffix(string(text), "\n"), "\n"), err
+	return strings.Split(strings.TrimSuffix(string(text), "\n"), "\n"), nil
 }
 
+// envOf reads what this server gives. One whose .env is not there, or holds nothing of it, gives nothing: the others would
+// strike out theirs.
 func envOf(base string) (e env, err error) {
 	lines, err := linesOfEnv(base)
+	if err != nil {
+		return e, err
+	}
 	e = env{Shared: map[string]string{}, First: map[string]string{}}
 	for _, line := range lines {
 		if m := setting.FindStringSubmatch(line); m != nil {
@@ -53,15 +58,21 @@ func envOf(base string) (e env, err error) {
 			}
 		}
 	}
-	return e, err
+	if len(e.Shared) == 0 {
+		return e, errors.New("The .env of this server holds nothing of what the servers share.")
+	}
+	return e, nil
 }
 
 // takes writes in this server's .env what the leader gave, and says whether anything changed. address is this server's own: its
 // domain, until the operator gives it another.
 func (e env) takes(base, address string) (bool, error) {
+	if len(e.Shared) == 0 {
+		return false, errors.New("The server that leads gave nothing of its .env.")
+	}
 	lines, err := linesOfEnv(base)
-	if err != nil {
-		return false, err
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return false, err // unread, it would be written over
 	}
 	before := strings.Join(lines, "\n")
 	has := map[string]bool{}

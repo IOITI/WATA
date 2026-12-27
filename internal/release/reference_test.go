@@ -97,14 +97,14 @@ func TestWhatAnImageRunsIsReadAsPythonDoes(t *testing.T) {
 			Code: got.Code, Libraries: got.Libraries, Platform: got.Platform, Files: got.Files, Distributions: got.Distributions,
 			PlatformSaid: got.PlatformSaid,
 		}
-		if a, b := pyjson.MustMarshal(plain(as), pyjson.Style{SortKeys: true}), pyjson.MustMarshal(plain(*c.Go), pyjson.Style{SortKeys: true}); string(a) != string(b) {
+		if a, b := pyjson.MustMarshal(objectFrom(as), pyjson.Style{SortKeys: true}), pyjson.MustMarshal(objectFrom(*c.Go), pyjson.Style{SortKeys: true}); string(a) != string(b) {
 			return reference.Different(c.Manifest, string(a), string(b))
 		}
 		return nil
 	})
 }
 
-func plain(f fingerprinted) *pyjson.Object {
+func objectFrom(f fingerprinted) *pyjson.Object {
 	object := func(of map[string]string) *pyjson.Object {
 		found := &pyjson.Object{}
 		for key, value := range of {

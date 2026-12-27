@@ -104,18 +104,15 @@ func Splice(ctx context.Context, a, b net.Conn) {
 // listens opens the socket that PostgreSQL copies through, its owner's alone.
 func listens(ctx context.Context, folder string) (net.Listener, error) {
 	at := filepath.Join(folder, socketName)
-	if err := os.Remove(at); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	socket, err := new(net.ListenConfig).Listen(ctx, "unix", at)
+	socket, err := Listen(ctx, at)
 	if err != nil {
 		return nil, err
 	}
-	err = os.Chmod(at, 0o600)
-	if info, wrong := os.Stat(folder); wrong != nil {
-		err = errors.Join(err, wrong)
-	} else if owner, is := info.Sys().(*syscall.Stat_t); is {
-		err = errors.Join(err, os.Lchown(at, int(owner.Uid), int(owner.Gid)))
+	info, err := os.Stat(folder)
+	if err == nil {
+		if owner, is := info.Sys().(*syscall.Stat_t); is {
+			err = os.Lchown(at, int(owner.Uid), int(owner.Gid))
+		}
 	}
 	if err != nil {
 		_ = socket.Close()

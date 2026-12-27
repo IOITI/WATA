@@ -25,6 +25,7 @@ const (
 	codeLasts   = 15 * time.Minute // to be used
 	comingLasts = 30 * time.Minute // to be let in, once used
 	mostTries   = 5
+	mostJoining = 4 << 10 // bytes that a server says to come in: whoever sends them may be anybody
 	codeStart   = "wata-"
 )
 
@@ -138,7 +139,7 @@ func (d *door) knock(asked joining, from *link.Conn) (*Settings, error) {
 
 func (a *Agent) joinRoute(w http.ResponseWriter, r *http.Request) {
 	var asked joining
-	if !read(w, r, &asked) {
+	if !readOf(w, r, &asked, mostJoining) {
 		return
 	}
 	settings, err := a.door.knock(asked, link.From(r.Context()))
@@ -171,13 +172,14 @@ func (a *Agent) LetIn(ctx context.Context, key string) error {
 	}
 	member := cluster.Member{Name: coming.Name, Address: coming.Address, Key: coming.Key, VoteOnly: coming.VoteOnly}
 	if err := a.change(ctx, func(d *cluster.Document) error {
-		d.Members = append(d.Members, member)
+		d.Takes(member) // once, though it is let in again before the vote answered
 		return nil
 	}); err != nil {
 		return err
 	}
 	known := a.known.Load()
-	given := Settings{Cluster: a.settings.Cluster, Name: member.Name, Address: member.Address, VoteOnly: member.VoteOnly, VoteBy: a.settings.VoteBy, Members: known.members, Serial: known.serial}
+	given := Settings{Cluster: a.settings.Cluster, Name: member.Name, Address: member.Address, VoteOnly: member.VoteOnly, VoteBy: a.settings.VoteBy, Members: known.members,
+		Term: known.Term, Serial: known.Serial}
 	if !member.VoteOnly {
 		given.Secret, given.Place = a.settings.Secret, a.settings.Place
 	}

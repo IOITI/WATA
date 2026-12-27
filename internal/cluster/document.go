@@ -26,7 +26,7 @@ type Document struct {
 	Ready   string   `json:"ready,omitempty"` // the one whose copy holds every confirmed write, which may take over by itself
 	Hold    bool     `json:"hold,omitempty"`  // nobody takes over by itself
 	Members []Member `json:"members"`
-	Behind  []Member `json:"behind,omitempty"`  // left behind, then removed: they may believe that they lead, and are told that they do not
+	Behind  []Member `json:"behind,omitempty"`  // left behind, then removed: they may go on by a vote of before, and are told that it is over
 	History []Change `json:"history,omitempty"` // the last changes of the lead, oldest first
 	Writer  string   `json:"writer"`
 	Write   string   `json:"write"` // the write's own id: how a server whose answer was lost knows its own
@@ -114,10 +114,10 @@ func (d *Document) Takes(m Member) {
 	d.Members = append(d.Members, m)
 }
 
-// Leaves takes a server out of the cluster. One that was left behind is remembered: switched on again, it would still believe
-// that it leads, by the vote that it knows.
+// Leaves takes a server out of the cluster. One that was left behind is remembered: switched on again, it would lead, or have
+// another lead, by the vote that it knows.
 func (d *Document) Leaves(name string) {
-	if m := d.Member(name); m != nil && m.Lost && !m.VoteOnly {
+	if m := d.Member(name); m != nil && m.Lost {
 		d.Behind = append(slices.Clone(d.Behind), *m)
 		d.Behind = d.Behind[max(0, len(d.Behind)-behindKept):]
 	}

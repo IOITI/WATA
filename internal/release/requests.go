@@ -17,6 +17,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/plain"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -45,7 +46,7 @@ type left struct {
 // The folder is worked through as it was opened, and never by its path: one that was made a link to another folder of the
 // server is refused, and nothing there is listed, moved or removed.
 func (h *host) serveRequests(ctx context.Context) (int, error) {
-	folder, err := openWithin(h.at.base, requestsIn...)
+	folder, err := plain.Folder(h.at.base, requestsIn...)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return 0, nil
@@ -165,9 +166,9 @@ const noRequest = refusal("not a request")
 
 // readRequest reads a request once it is out of the console's reach, no larger than one can be.
 func readRequest(path string) (*pyjson.Object, error) {
-	file, err := openPlain(path, false)
+	file, err := plain.Open(path, false)
 	switch {
-	case errors.Is(err, errNotPlain):
+	case errors.Is(err, plain.ErrNot):
 		return nil, noRequest
 	case err != nil:
 		return nil, refusal("unreadable")

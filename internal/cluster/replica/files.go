@@ -49,6 +49,9 @@ func exists(path string) bool {
 // isCopy says whether a folder of data starts as a copy of another server.
 func isCopy(data string) bool { return exists(filepath.Join(data, signalFile)) }
 
+// HasOwn says whether a folder holds the data of a database that is no copy of another one.
+func HasOwn(data string) bool { return exists(filepath.Join(data, "PG_VERSION")) && !isCopy(data) }
+
 // put writes a file of the folder whole, its owner the folder's.
 func put(data, name, text string) error {
 	root, err := os.OpenRoot(data)

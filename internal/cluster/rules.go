@@ -387,10 +387,10 @@ func (r *Rules) lead(s Sight, o *Orders) {
 		}
 	}
 
-	if r.op == nil && !letsGo {
+	if r.op == nil && !letsGo && !r.awaits(s) {
 		next := r.next()
 		switch {
-		case r.forced && !s.Silent: // the last that led, whose others are gone: it leads again, alone
+		case r.forced: // the last that led, whose others are gone: it leads again, alone
 			next.Term, next.Ready = r.byOrder(s.Wall), ""
 			r.write(now, change(next, s.Wall, "", Forced), true, 0, o)
 		case yields && s.Released:
@@ -420,6 +420,14 @@ func (r *Rules) lead(s Sight, o *Orders) {
 	o.Leads, o.Until = r.leads && s.Primary && !yields, r.until
 	o.Promote = r.leads && !s.Primary
 	o.Release = yields
+}
+
+// awaits says that the lead is not to be taken up again yet. An order to lead is carried out once the database answers; and where
+// this server votes alone, the lead of before the order is not for its own vote to give again: another may have taken it since.
+func (r *Rules) awaits(s Sight) bool {
+	last := len(r.seen.History) - 1
+	byOrder := last >= 0 && r.seen.History[last].How == Forced
+	return r.forced && s.Silent || r.apart && !r.forced && !r.leads && !byOrder
 }
 
 // holds says that automatic takeover is switched off, and that no write under way switches it on.

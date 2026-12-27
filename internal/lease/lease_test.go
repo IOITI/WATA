@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -241,5 +242,37 @@ func TestTheClockIsTheMachines(t *testing.T) {
 	boot, err := Boot()
 	if again, _ := Boot(); err != nil || len(boot) < 32 || again != boot {
 		t.Errorf("the machine's start is %q, then %q: %v", boot, again, err)
+	}
+}
+
+// The agent reads the configuration at each step, and the console, which writes it, is a container.
+func TestAConfigurationThatIsNoFileHoldsNobody(t *testing.T) {
+	folder := t.TempDir()
+	pipe, link := filepath.Join(folder, "pipe"), filepath.Join(folder, "link")
+	if err := errors.Join(syscall.Mkfifo(pipe, 0o600), os.Symlink(pipe, link), os.WriteFile(filepath.Join(folder, "plain"), nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range []string{pipe, link, folder, filepath.Join(folder, "absent")} {
+		if d := Digest(one); d != "" {
+			t.Errorf("%s has the digest %s", one, d)
+		}
+	}
+	if Digest(filepath.Join(folder, "plain")) == "" {
+		t.Error("an empty one has none")
+	}
+}
+
+func TestAServerThatIsAloneAgainWaitsForNothing(t *testing.T) {
+	folder := t.TempDir()
+	put(t, folder, State{Server: "srv1", Leader: "srv1"})
+	t.Setenv(elsewhere, folder)
+	if _, err := Of(t.Context()); err == nil {
+		t.Fatal("a server that is one of several asks for no lead")
+	}
+	if err := errors.Join(Forget(folder), Forget(folder)); err != nil {
+		t.Fatal(err)
+	}
+	if l, err := Of(t.Context()); l != nil || err != nil {
+		t.Errorf("%v, %v", l, err)
 	}
 }

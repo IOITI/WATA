@@ -14,6 +14,7 @@ import (
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/mirror"
 	"github.com/IOITI/wata/internal/fault"
+	"github.com/IOITI/wata/internal/pause"
 )
 
 // The leader's files, which a server that follows it holds too.
@@ -28,9 +29,8 @@ type file struct {
 // sends answers those that copy this server's files.
 func (a *Agent) sends(mux *http.ServeMux) {
 	allowed := func(w http.ResponseWriter, r *http.Request) bool {
-		m, is := a.named(link.From(r.Context()).Name)
 		switch {
-		case !is || m.VoteOnly || m.Lost:
+		case !a.holdsData(link.From(r.Context()).Name):
 			refuse(w, http.StatusForbidden, errors.New("This server holds nothing of WATA."))
 		case !a.leading.Load():
 			refuse(w, http.StatusConflict, errors.New("This server does not lead: its files are not the ones to copy."))
@@ -103,7 +103,7 @@ func (a *Agent) mirrors(ctx context.Context, set mirror.Set) {
 			if seen.Error = words; err == nil {
 				seen.At = began
 			}
-			a.files[set.Name] = seen
+			a.files[set.Name], a.tried[set.Name] = seen, tried{began, err}
 			a.mu.Unlock()
 			if words != said && ctx.Err() == nil {
 				if words != "" {
@@ -137,6 +137,41 @@ func (a *Agent) hurry(name string) error {
 	default: // it is to be already
 	}
 	return nil
+}
+
+// copiesNow copies the leader's files once more, and comes back once each set was, from what there was as it was asked.
+func (a *Agent) copiesNow(ctx context.Context) error {
+	asked := time.Now()
+	for _, set := range mirror.Sets {
+		if err := a.hurry(set.Name); err != nil {
+			return err
+		}
+	}
+	for {
+		var wrong error
+		done := true
+		a.mu.Lock()
+		for _, set := range mirror.Sets {
+			if last := a.tried[set.Name]; last.at.Before(asked) {
+				done = false
+			} else {
+				wrong = errors.Join(wrong, last.err)
+			}
+		}
+		a.mu.Unlock()
+		if done {
+			return wrong
+		}
+		if err := pause.For(ctx, 20*time.Millisecond); err != nil {
+			return errors.New("The files were not all copied in time.")
+		}
+	}
+}
+
+// tried is how the last copy of a set went, and when it began.
+type tried struct {
+	at  time.Time
+	err error
 }
 
 func (a *Agent) mirror(ctx context.Context, set mirror.Set, from string) error {

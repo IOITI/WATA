@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 )
@@ -28,7 +29,9 @@ var protocols = []Protocol{Calls, Votes, Copy, Pages, Works, Join}
 
 const (
 	handshakeWithin = 10 * time.Second
-	mostUnknown     = 16 // connections whose handshake is not over: past them, one more is closed
+	mostUnknown     = 16 // connections whose handshake is not over: past them, the oldest is closed
+	mostJoining     = 4  // and those of who asks to come in, which anybody may be while an invitation is open
+	askedWithin     = 10 * time.Second
 	silentAfter     = 15 * time.Second
 )
 
@@ -41,7 +44,8 @@ type Conn struct {
 
 // Rules are who may talk to this server.
 type Rules struct {
-	// Known gives the name of the server that has a key, false for none.
+	// Known gives the name of the server that has a key, false for none. One that is known without a name may ask (Calls), to be
+	// answered as the others are, and nothing else.
 	Known func(key string) (string, bool)
 	// Inviting says whether a server that is not known may ask to come in now.
 	Inviting func() bool
@@ -54,8 +58,9 @@ type Port struct {
 	on    map[Protocol]*queue
 	raw   net.Listener
 
-	mu   sync.Mutex
-	open map[*Conn]struct{}
+	mu      sync.Mutex
+	open    map[*Conn]struct{}
+	joining []*Conn // oldest first
 }
 
 // Open listens at an address, until it is closed.
@@ -103,7 +108,8 @@ func (p *Port) Drop(those func(key string) bool) {
 }
 
 func (p *Port) accept() {
-	unknown := make(chan struct{}, mostUnknown)
+	var mu sync.Mutex
+	var unknown []net.Conn // oldest first
 	for {
 		raw, err := p.raw.Accept()
 		if errors.Is(err, net.ErrClosed) {
@@ -112,18 +118,21 @@ func (p *Port) accept() {
 			time.Sleep(100 * time.Millisecond) // no more files for a moment
 			continue
 		}
-		select {
-		case unknown <- struct{}{}:
-			go func() {
-				c, what := p.meet(raw)
-				<-unknown
-				if c != nil {
-					p.on[what].give(c)
-				}
-			}()
-		default:
-			_ = raw.Close()
+		mu.Lock()
+		if unknown = append(unknown, raw); len(unknown) > mostUnknown {
+			_ = unknown[0].Close() // a server of the cluster proves its key in a moment: those that take their time are not waited for
+			unknown = unknown[1:]
 		}
+		mu.Unlock()
+		go func() {
+			c, what := p.meet(raw)
+			mu.Lock()
+			unknown = slices.DeleteFunc(unknown, func(one net.Conn) bool { return one == raw })
+			mu.Unlock()
+			if c != nil {
+				p.on[what].give(c)
+			}
+		}()
 	}
 }
 
@@ -149,7 +158,7 @@ func (p *Port) meet(raw net.Conn) (*Conn, Protocol) {
 			return errors.New("no protocol")
 		case what == Join && p.rules.Inviting():
 			return nil
-		case what != Join && known:
+		case known && (name != "" && what != Join || what == Calls):
 			return nil
 		}
 		return errors.New("not a server of this cluster")
@@ -161,7 +170,7 @@ func (p *Port) meet(raw net.Conn) (*Conn, Protocol) {
 		_ = raw.Close()
 		return nil, ""
 	}
-	met := &Conn{Conn: c, Name: name, Key: key}
+	met, what := &Conn{Conn: c, Name: name, Key: key}, Protocol(c.ConnectionState().NegotiatedProtocol)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.open[met] = struct{}{}
@@ -169,8 +178,15 @@ func (p *Port) meet(raw net.Conn) (*Conn, Protocol) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		delete(p.open, met)
+		p.joining = slices.DeleteFunc(p.joining, func(one *Conn) bool { return one == met })
 	}}
-	return met, Protocol(c.ConnectionState().NegotiatedProtocol)
+	if what == Join {
+		if p.joining = append(p.joining, met); len(p.joining) > mostJoining {
+			_ = p.joining[0].Conn.Close()
+			p.joining = p.joining[1:]
+		}
+	}
+	return met, what
 }
 
 // counted tells when it is closed, once.
@@ -250,6 +266,9 @@ func (p *Port) Serve(what Protocol, handler http.Handler) error {
 			}
 			return ctx
 		},
+	}
+	if what == Join {
+		server.ReadTimeout = askedWithin // whoever asks may be anybody
 	}
 	if err := server.Serve(p.On(what)); !errors.Is(err, net.ErrClosed) {
 		return err

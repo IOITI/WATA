@@ -135,11 +135,11 @@ func Sit(s Seat, voters ...Voter) (*Quorum, error) {
 		_ = written.Close()
 		return nil, fmt.Errorf("This server cannot take its seat among those that vote: %w", err)
 	}
-	q.close = func() error { return errors.Join(q.raft.Shutdown().Error(), transport.Close(), written.Close()) }
+	q.close = sync.OnceValue(func() error { return errors.Join(q.raft.Shutdown().Error(), transport.Close(), written.Close()) })
 	return q, nil
 }
 
-// Close leaves the seat, until it is taken again.
+// Close leaves the seat, until it is taken again. Whatever is asked afterwards is refused.
 func (q *Quorum) Close() error { return q.close() }
 
 // request is what a server asks of the one that orders the writes.

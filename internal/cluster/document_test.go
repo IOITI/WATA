@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -59,10 +60,6 @@ func TestADocumentThatCannotBeOneIsNeitherSignedNorRead(t *testing.T) {
 
 func TestAServerThatWasLeftBehindIsRememberedOnceItIsRemoved(t *testing.T) {
 	d := standing("b")
-	d.Members[2].Lost = true
-	if d.Leaves("v"); len(d.Members) != 2 || len(d.Behind) != 0 {
-		t.Errorf("a server that only votes never leads: %+v", d)
-	}
 	b := *d.Member("b")
 	if d.Leaves("b"); len(d.Behind) != 0 {
 		t.Errorf("one that follows the vote knows that it was removed: %+v", d.Behind)
@@ -70,6 +67,13 @@ func TestAServerThatWasLeftBehindIsRememberedOnceItIsRemoved(t *testing.T) {
 	b.Lost = true
 	d.Members = append(d.Members, b)
 	d.Leaves("b")
+	voter := d
+	voter.Members = slices.Clone(d.Members)
+	voter.Members[1].Lost = true
+	if voter.Leaves("v"); len(voter.Members) != 1 || len(voter.Behind) != 2 || voter.Behind[1].Name != "v" {
+		t.Errorf("one that only votes would have another lead by the vote of before: %+v", voter)
+	}
+	d.Leaves("v")
 	if d.Leaves("nobody"); len(d.Members) != 1 || len(d.Behind) != 1 || d.Behind[0].Key != b.Key {
 		t.Fatalf("%+v", d)
 	}

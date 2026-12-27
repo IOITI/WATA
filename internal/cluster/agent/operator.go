@@ -3,15 +3,13 @@ package agent
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
-	"slices"
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/replica"
 )
 
 // What the operator asks of this server's agent, through a socket that root alone opens.
@@ -112,7 +110,7 @@ func (a *Agent) orders() http.Handler {
 	mux.HandleFunc("POST /remove", func(w http.ResponseWriter, r *http.Request) {
 		var asked named
 		if read(w, r, &asked) {
-			answer(w, nil, a.change(r.Context(), func(d *cluster.Document) error { return without(d, asked.Name) }))
+			answer(w, nil, a.removes(r.Context(), asked.Name))
 		}
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -120,17 +118,6 @@ func (a *Agent) orders() http.Handler {
 		defer end()
 		mux.ServeHTTP(w, r.WithContext(ctx))
 	})
-}
-
-func without(d *cluster.Document, name string) error {
-	switch {
-	case d.Member(name) == nil:
-		return fmt.Errorf("No server of the cluster is called %q.", name)
-	case d.Leader == name:
-		return errors.New("The server that leads cannot be removed: have another lead first.")
-	}
-	d.Members = slices.DeleteFunc(d.Members, func(m cluster.Member) bool { return m.Name == name })
-	return nil
 }
 
 func answer(w http.ResponseWriter, value any, err error) {
@@ -146,15 +133,7 @@ func answer(w http.ResponseWriter, value any, err error) {
 
 // listens opens the socket in the agent's folder, over the one of an agent that ended.
 func listens(ctx context.Context, folder string) (net.Listener, error) {
-	at := filepath.Join(folder, socketFile)
-	if err := os.Remove(at); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	socket, err := new(net.ListenConfig).Listen(ctx, "unix", at)
-	if err != nil {
-		return nil, err
-	}
-	return socket, os.Chmod(at, 0o600) // its folder is root's alone already
+	return replica.Listen(ctx, filepath.Join(folder, socketFile))
 }
 
 // Tell asks something of the agent that runs on this server.

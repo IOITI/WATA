@@ -56,15 +56,15 @@ type Outside struct{ Internet, Saxo bool }
 
 const (
 	stepEvery   = 200 * time.Millisecond
-	voteWithin  = 10 * time.Second
+	voteWithin  = 10 * time.Second // where the lead does not wait for it (patience)
 	askWithin   = 5 * time.Second
 	lookedEvery = 5 * time.Second // at the internet and at the other servers
 	lookedAgain = time.Second     // at Saxo, after a look that failed
-	// A leader that did not reach Saxo for so long, nor in so many looks one after the other, gives the lead to a ready server
-	// that does, and not again before long.
-	withoutSaxo = 20 * time.Second
-	missesOfIt  = 4
-	givesAgain  = 10 * time.Minute
+	keepsAgain  = 5 * time.Second // the database, after its keeper could not begin
+	// A leader that did not reach Saxo for long (cluster.Timing), nor in so many looks one after the other, gives the lead to a
+	// ready server that does, and not again before long.
+	missesOfIt = 4
+	givesAgain = 10 * time.Minute
 )
 
 // errAgain is an agent that has to begin again, with settings that it changed.
@@ -88,17 +88,24 @@ type Agent struct {
 	tell  chan func()
 
 	leading   atomic.Bool
+	apart     atomic.Bool // it votes alone by order, and the others are not written down as lost yet: none of them votes with it
+	met       atomic.Bool // the other servers were asked once whether they know of a later lead
 	online    atomic.Bool
 	saxo      atomic.Bool
 	missed    atomic.Int64           // the looks at Saxo that failed since the last that did not
 	following atomic.Pointer[string] // the leader whose copy this server is, "" for none
 	over      atomic.Pointer[string] // why this server has no part any more in what is decided, nil while it has
+	later     atomic.Pointer[heard]  // which server knows of a later lead than the vote gives here, nil for none
+	proving   atomic.Bool            // whether it does is being looked into
 	db        Database
 	mends     atomic.Bool // the leader may settle who votes
 	saxoAt    time.Time   // when it was last reached
 	gaveAt    time.Time
-	giving    bool         // it is giving the lead
-	voters    atomic.Int64 // as the leader last counted them
+	giving    *atomic.Bool  // the lead is being given: whether the other server has the last of the files; nil while it is not
+	ordered   bool          // an order to lead stood at the last step
+	voters    atomic.Int64  // as the leader last counted them
+	begun     chan struct{} // it begins to lead: who votes is settled at once
+	settling  sync.Mutex    // held as who votes is changed
 	known     atomic.Pointer[knows]
 
 	mu      sync.Mutex
@@ -106,6 +113,7 @@ type Agent struct {
 	state   State
 	reached map[string]Reached
 	files   map[string]Files
+	tried   map[string]tried
 	hurried map[string]chan struct{} // the sets of files, each to be copied at once
 
 	lately  atomic.Pointer[Own] // what this server said last of itself
@@ -124,11 +132,17 @@ type Agent struct {
 
 // knows are the servers of the cluster as last read.
 type knows struct {
-	members []cluster.Member
-	serial  int64
-	leader  string
-	ready   string
-	term    int64
+	cluster.Edition // of the document that says so
+	members         []cluster.Member
+	behind          []cluster.Member // left behind, then removed: they may ask, and are told who leads
+	leader          string
+	ready           string
+}
+
+// heard is what a server said of a lead that the vote does not give here.
+type heard struct {
+	from, leader string
+	term         int64
 }
 
 func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
@@ -140,14 +154,20 @@ func (k *knows) by(is func(cluster.Member) bool) (cluster.Member, bool) {
 
 // Run is an agent until ctx is over.
 func Run(ctx context.Context, o Options) (err error) {
-	a := &Agent{Options: o, tell: make(chan func(), 64), clients: map[string]*http.Client{}, reached: map[string]Reached{}, files: map[string]Files{}, reasons: map[string]string{}}
+	a := &Agent{Options: o, tell: make(chan func(), 64), begun: make(chan struct{}, 1), clients: map[string]*http.Client{}, reached: map[string]Reached{},
+		files: map[string]Files{}, tried: map[string]tried{}, reasons: map[string]string{}}
 	if a.settings, err = Load(o.Folder); err != nil {
 		return err
 	}
 	if a.key, err = link.KeyIn(o.Folder); err != nil {
 		return err
 	}
-	a.known.Store(&knows{members: a.settings.Members, serial: a.settings.Serial})
+	a.known.Store(&knows{members: a.settings.Members, Edition: a.settings.edition()})
+	a.apart.Store(a.settings.Forced != "")
+	if why := a.settings.Over; why != "" {
+		a.over.Store(&why)
+		a.Log.Error(why)
+	}
 	ctx, end := context.WithCancel(ctx)
 	defer end()
 	a.ends, a.during = end, ctx
@@ -157,8 +177,12 @@ func Run(ctx context.Context, o Options) (err error) {
 	}
 	a.port, err = link.Open(ctx, a.settings.Listen, a.key, link.Rules{
 		Known: func(key string) (string, bool) {
-			m, is := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
-			return m.Name, is
+			has := func(m cluster.Member) bool { return m.Key == key }
+			known := a.known.Load()
+			if m, is := known.by(has); is {
+				return m.Name, true
+			}
+			return "", slices.ContainsFunc(known.behind, has)
 		},
 		Inviting: a.door.isOpen,
 	})
@@ -166,12 +190,15 @@ func Run(ctx context.Context, o Options) (err error) {
 		return fmt.Errorf("The agent cannot listen at %s: %w", a.settings.Listen, err)
 	}
 	defer a.port.Close()
+	context.AfterFunc(ctx, func() { _ = a.port.Close() }) // what answers at it ends with it, and is waited for below
 	a.saxoAt = time.Now()
 	if !a.settings.VoteOnly {
 		a.db = o.Database(replica.Others{Dial: a.dialsCopy, Received: a.received})
 	}
-	if err := a.votes(); err != nil {
-		return err
+	if a.over.Load() == nil {
+		if err := a.votes(); err != nil {
+			return err
+		}
 	}
 	if a.quorum != nil {
 		defer a.quorum.Close()
@@ -203,6 +230,9 @@ func Run(ctx context.Context, o Options) (err error) {
 	}
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the internet failed", a.looksOutside) })
 	beside.Go(func() { fault.Keep(ctx, a.Log, "Looking at the other servers failed", a.looks) })
+	if a.quorum != nil {
+		beside.Go(func() { fault.Keep(ctx, a.Log, "Settling who votes failed", a.settles) })
+	}
 	if o.Host != nil {
 		beside.Go(func() { fault.Keep(ctx, a.Log, "Looking after this server failed", a.minds) })
 	}
@@ -211,15 +241,8 @@ func Run(ctx context.Context, o Options) (err error) {
 		for _, set := range mirror.Sets {
 			beside.Go(func() { a.mirrors(ctx, set) })
 		}
-		beside.Go(func() {
-			fault.Keep(ctx, a.Log, "The database's keeper failed", func(ctx context.Context) {
-				if err := a.db.Run(ctx); err != nil {
-					a.Log.Error(err.Error())
-				}
-			})
-		})
+		beside.Go(func() { fault.Keep(ctx, a.Log, "The database's keeper failed", a.keepsTheDatabase) })
 	}
-	go func() { <-ctx.Done(); _ = a.port.Close() }()
 	a.Log.Info(fmt.Sprintf("%s takes part in the cluster (WATA %s), at %s.", a.settings.Name, a.Release, a.settings.Address))
 
 	step := time.NewTicker(stepEvery)
@@ -236,6 +259,19 @@ func Run(ctx context.Context, o Options) (err error) {
 			fault.Guard(a.Log, "What was learnt could not be taken in", told)
 		case <-step.C:
 			fault.Guard(a.Log, "A step of the agent failed", func() { a.step(ctx) })
+		}
+	}
+}
+
+// keepsTheDatabase has it kept for as long as the agent runs: a keeper that cannot begin is begun again.
+func (a *Agent) keepsTheDatabase(ctx context.Context) {
+	for said := ""; ; {
+		if err := a.db.Run(ctx); err != nil && err.Error() != said {
+			said = err.Error()
+			a.Log.Error(said + " It is tried again.")
+		}
+		if pause.For(ctx, keepsAgain) != nil {
+			return
 		}
 	}
 }
@@ -274,22 +310,50 @@ func (a *Agent) votes() (err error) {
 			voters = []vote.Voter{{Name: a.settings.Name, Address: a.settings.Address}}
 		}
 		seat := vote.Seat{
-			Name: a.settings.Name, Address: a.settings.Address, Folder: filepath.Join(a.Folder, "votes"), Votes: a.port.On(link.Votes), Dial: a.dialsVote,
+			Name: a.settings.Name, Address: a.settings.Address, Folder: filepath.Join(a.Folder, "votes"), Votes: voting{a.port.On(link.Votes), a}, Dial: a.dialsVote,
 			Pass: a.pass, Log: a.lines(),
 		}
 		if a.settings.Forced == Rebuilds {
 			if err := vote.Alone(seat); err != nil {
 				return fmt.Errorf("The vote cannot go on with this server alone: %w", err)
 			}
-			a.settings.Forced = Takes
+			// What was read by way of another server may be newer than what this one wrote down itself: it begins again from that.
+			a.settings.Forced, a.settings.Term, a.settings.Serial = Takes, 0, 0
 			if err := a.settings.Save(a.Folder); err != nil {
 				return err
 			}
+			a.known.Store(&knows{members: a.settings.Members})
 		}
 		a.quorum, err = vote.Sit(seat, voters...)
 		a.store = a.quorum
 	}
 	return err
+}
+
+// voting are the connections of the servers that vote with this one.
+type voting struct {
+	net.Listener
+	a *Agent
+}
+
+func (v voting) Accept() (net.Conn, error) {
+	for {
+		c, err := v.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		if from, is := c.(*link.Conn); is && v.a.votesWith(from.Name) {
+			return c, nil
+		}
+		_ = c.Close()
+	}
+}
+
+// votesWith says whether another server has a part in what is voted here. One that was left behind goes on by what it knows, and
+// would have this server take that for what stands.
+func (a *Agent) votesWith(name string) bool {
+	m, is := a.named(name)
+	return is && !m.Lost && !a.apart.Load() && a.over.Load() == nil
 }
 
 // lines hands what Raft says to the agent's log.
@@ -329,52 +393,55 @@ func (a *Agent) step(ctx context.Context) {
 		return
 	}
 	if a.settings.VoteOnly {
-		a.standsBy(ctx)
+		a.standsBy()
 		return
 	}
 	copies := a.db.Look()
 	sight := cluster.Sight{Now: now, Wall: time.Now(), Online: a.online.Load(), Primary: copies.Primary, Cut: copies.Cut, Follower: copies.Follower, Waits: copies.Waits,
-		Silent: copies.Silent, Released: copies.Released}
-	if why := a.over.Load(); why != nil {
+		Silent: copies.Silent, Released: copies.Released && a.giving != nil && a.giving.Load()}
+	if a.over.Load() != nil {
 		a.leading.Store(false)
+		a.following.Store(new(string))
 		a.lease(now, cluster.Orders{})
 		a.standing(sight, cluster.Orders{}, copies)
-		a.state.Refusal = *why
 		return
 	}
-	if a.settings.Forced == Takes && a.rules.Seen() != nil {
-		a.settings.Forced = Marks
-		if err := a.rules.Force(); err != nil {
-			a.settings.Forced = ""
-			a.Log.Error("The lead is not taken: " + err.Error())
-		}
-		if err := a.settings.Save(a.Folder); err != nil {
-			a.say("settings", fmt.Sprintf("The cluster's settings cannot be kept: %s", err))
-		}
+	if a.settings.VoteBy == ByServers && !a.met.Load() { // one of them may have been made to lead, without the vote that is known here
+		a.lease(now, cluster.Orders{})
+		a.standing(sight, cluster.Orders{}, copies)
+		return
 	}
-	if a.settings.Forced == Marks && a.rules.Leading(now) {
-		if err := a.rules.Edit(now, a.losesTheOthers); err != nil {
-			a.say("lost", err.Error())
-		} else {
-			a.settings.Forced = "" // kept with the document, once it is written
-		}
-	}
+	a.takesByOrder(now)
 	a.givesForSaxo(now)
 	o := a.rules.Next(sight)
-	a.leading.Store(a.rules.Leading(now))
 	a.mends.Store(a.settings.Forced == "" && !a.rules.Changing())
-	a.lease(now, o)
-	if a.giving && !o.Release && a.rules.Seen().Leader == a.settings.Name {
-		a.Log.Warn("The lead could not be given in time: this server goes on.")
+	if led := a.leading.Swap(a.rules.Leading(now)); !led && a.leading.Load() {
+		select {
+		case a.begun <- struct{}{}:
+		default:
+		}
 	}
-	a.giving = o.Release
+	if stands := a.rules.Ordered(); a.ordered != stands {
+		if a.ordered = stands; !stands && !a.leading.Load() {
+			a.Log.Warn("This server was told to lead, and could not in time: the order is over.")
+		}
+	}
+	a.lease(now, o)
+	switch {
+	case o.Release && a.giving == nil:
+		a.giving = a.handsOver(ctx, o.WaitFor)
+	case !o.Release && a.giving != nil:
+		if a.giving = nil; a.rules.Seen().Leader == a.settings.Name {
+			a.Log.Warn("The lead could not be given in time: this server goes on.")
+		}
+	}
 	if a.rules.Seen() != nil { // before, nothing is known of what the database should be
 		a.db.Carry(o, a.dataOthers())
 		a.following.Store(&o.Follow)
 	}
 	if o.Read && !a.reading {
 		a.reading = true
-		a.beside(ctx, func(limited context.Context) func() {
+		a.beside(ctx, a.patience(), func(limited context.Context) func() {
 			began := time.Now()
 			paper, err := a.store.Read(limited)
 			return func() { a.reading = false; a.voted(ctx, paper, err, time.Since(began)) }
@@ -383,7 +450,7 @@ func (a *Agent) step(ctx context.Context) {
 	if o.Write != nil && !a.writing {
 		a.writing = true
 		write := *o.Write
-		a.beside(ctx, func(limited context.Context) func() {
+		a.beside(ctx, a.patience(), func(limited context.Context) func() {
 			began := time.Now()
 			paper, err := write.Document.Sign(a.settings.Secret)
 			if err == nil {
@@ -398,11 +465,50 @@ func (a *Agent) step(ctx context.Context) {
 	a.standing(sight, o, copies)
 }
 
+// takesByOrder goes on with what is left to do of an order to lead that this server took without a majority.
+func (a *Agent) takesByOrder(now time.Duration) {
+	last := a.settings.Forced
+	a.rules.Apart(last != "")
+	switch d := a.rules.Seen(); {
+	case last == Takes && d != nil:
+		a.settings.Forced = Marks
+		if err := a.rules.Force(now); err != nil {
+			a.settings.Forced = ""
+			a.Log.Error("The lead is not taken: " + err.Error())
+		}
+	case last == Marks && a.rules.Leading(now):
+		if !slices.ContainsFunc(d.Members, func(m cluster.Member) bool { return !m.Lost && m.Name != a.settings.Name }) {
+			a.settings.Forced = ""
+		} else if !a.rules.Changing() {
+			if err := a.rules.Edit(now, a.losesTheOthers); err != nil {
+				a.say("lost", err.Error())
+			}
+		}
+	}
+	if a.settings.Forced != last {
+		a.keepsSettings()
+	}
+	a.apart.Store(a.settings.Forced != "")
+	a.rules.Apart(a.settings.Forced != "")
+}
+
+func (a *Agent) keepsSettings() {
+	words := ""
+	if err := a.settings.Save(a.Folder); err != nil {
+		words = fmt.Sprintf("The cluster's settings cannot be kept: %s", err)
+	}
+	a.say("settings", words)
+}
+
+// patience is how long the vote may take to answer. A write without an answer is sent again after a while, but only once the one
+// before is given up: were it waited for much longer, the lead would run out before the second.
+func (a *Agent) patience() time.Duration { return a.Timing.Again * 4 / 5 }
+
 // beside does what waits for others, and hands what came of it back to the loop. The time that do is given ends with it: what
 // it hands back must not go on with that.
-func (a *Agent) beside(ctx context.Context, do func(ctx context.Context) func()) {
+func (a *Agent) beside(ctx context.Context, within time.Duration, do func(ctx context.Context) func()) {
 	go func() {
-		limited, end := context.WithTimeout(ctx, voteWithin)
+		limited, end := context.WithTimeout(ctx, within)
 		defer end()
 		var then func()
 		if err := fault.Try(func() error { then = do(limited); return nil }); err != nil {
@@ -429,8 +535,8 @@ func (a *Agent) voted(ctx context.Context, paper cluster.Paper, err error, took 
 	if err == nil {
 		d, err = paper.Open(a.settings.Cluster, a.settings.Secret)
 	}
-	if err == nil && d.Serial < a.settings.Serial {
-		err = fmt.Errorf("The vote gives a document of before the one known (%d, %d is known).", d.Serial, a.settings.Serial)
+	if last := a.settings.edition(); err == nil && last.After(d.Edition()) {
+		err = fmt.Errorf("The vote gives a document of before the one known (term %d, serial %d; term %d, serial %d is known).", d.Term, d.Serial, last.Term, last.Serial)
 	}
 	a.state.Vote.Milliseconds, a.state.Vote.Error = took.Milliseconds(), ""
 	if err != nil {
@@ -450,7 +556,7 @@ func (a *Agent) begins(ctx context.Context) {
 	}
 	a.writing = true
 	d := first(a.settings, rand.Text(), time.Now())
-	a.beside(ctx, func(limited context.Context) func() {
+	a.beside(ctx, voteWithin, func(limited context.Context) func() {
 		paper, err := d.Sign(a.settings.Secret)
 		if err == nil {
 			paper, err = a.store.Replace(limited, 0, paper)
@@ -462,10 +568,13 @@ func (a *Agent) begins(ctx context.Context) {
 // learns keeps what the document says of the servers, and cuts off those that are no longer among them.
 func (a *Agent) learns(d cluster.Document) {
 	before := a.known.Load()
-	if d.Serial <= before.serial {
+	if !d.Edition().After(before.Edition) {
 		return
 	}
-	a.known.Store(&knows{members: d.Members, serial: d.Serial, leader: d.Leader, ready: d.Ready, term: d.Term})
+	a.known.Store(&knows{Edition: d.Edition(), members: d.Members, behind: d.Behind, leader: d.Leader, ready: d.Ready})
+	if said := a.later.Load(); said != nil && d.Term >= said.term {
+		a.later.Store(nil)
+	}
 	last := a.state
 	moved := last.Term != d.Term || last.Leader != d.Leader || last.Ready != d.Ready || last.Hold != d.Hold || !slices.Equal(before.members, d.Members)
 	if !moved && !a.settings.Begins {
@@ -474,13 +583,12 @@ func (a *Agent) learns(d cluster.Document) {
 	if last.Term != d.Term && last.Term != 0 {
 		a.Log.Info(fmt.Sprintf("%s leads (term %d).", d.Leader, d.Term))
 	}
-	a.settings.Members, a.settings.Serial, a.settings.Begins = d.Members, d.Serial, false
-	if err := a.settings.Save(a.Folder); err != nil {
-		a.say("settings", fmt.Sprintf("The cluster's settings cannot be kept: %s", err))
-	}
+	a.settings.Members, a.settings.Serial, a.settings.Term, a.settings.Begins = d.Members, d.Serial, d.Term, false
+	a.keepsSettings()
 	a.port.Drop(func(key string) bool {
-		_, still := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
-		return !still && (a.door.waiting() == nil || a.door.waiting().Key != key)
+		m, still := a.known.Load().by(func(m cluster.Member) bool { return m.Key == key })
+		coming := a.door.waiting()
+		return !still && (coming == nil || coming.Key != key) || m.Lost
 	})
 }
 
@@ -489,9 +597,7 @@ func (a *Agent) ask(ctx context.Context, asked cluster.Ask) {
 	if !is {
 		return
 	}
-	a.beside(ctx, func(limited context.Context) func() {
-		limited, end := context.WithTimeout(limited, askWithin)
-		defer end()
+	a.beside(ctx, askWithin, func(limited context.Context) func() {
 		var said promise
 		err := call(limited, a.client(m), "/promise", promise{Term: asked.Term}, &said)
 		return func() {
@@ -525,7 +631,7 @@ func (a *Agent) lease(now time.Duration, o cluster.Orders) {
 	last := a.leased
 	near := s.Until - last.Until
 	last.Until = s.Until
-	if last == s && near >= 0 && near < time.Second && a.leasedAt != 0 && now-a.leasedAt < 5*time.Second {
+	if last == s && near >= 0 && near < a.Timing.Lead/15 && a.leasedAt != 0 && now-a.leasedAt < 5*time.Second {
 		return
 	}
 	if err := lease.Write(a.Lease, s); err != nil {

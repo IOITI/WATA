@@ -73,6 +73,14 @@ func Read(folder string) (s State, err error) {
 	return s, nil
 }
 
+// Forget takes away what a folder says, for a server that is alone again. The agent that wrote it must have ended.
+func Forget(folder string) error {
+	if err := os.Remove(filepath.Join(folder, file)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // ErrLost is what every reason not to act is.
 var ErrLost = errors.New("this server does not lead")
 

@@ -36,8 +36,11 @@ func refuse(w http.ResponseWriter, status int, err error) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 }
 
-func read(w http.ResponseWriter, r *http.Request, into any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, mostSaid)).Decode(into); err != nil {
+func read(w http.ResponseWriter, r *http.Request, into any) bool { return readOf(w, r, into, mostSaid) }
+
+// readOf reads a request that may be this long.
+func readOf(w http.ResponseWriter, r *http.Request, into any, most int64) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, most)).Decode(into); err != nil {
 		refuse(w, http.StatusBadRequest, errors.New("The request cannot be read."))
 		return false
 	}

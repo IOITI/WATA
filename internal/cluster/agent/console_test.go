@@ -111,9 +111,7 @@ func TestTheConsoleOfAServerThatWaitsIsTheLeaders(t *testing.T) {
 	if err := a.asks("/hold", switched{false}, nil); err != nil {
 		t.Error(err)
 	}
-	if err := a.asks("/give", named{"srv2"}, nil); err != nil {
-		t.Error(err)
-	}
+	until(t, "the lead is given", func() bool { return a.asks("/give", named{"srv2"}, nil) == nil })
 	until(t, "srv2 leads", b.acts)
 	until(t, "srv1's console is srv2's", func() bool { return a.page(consoleLeader) == "srv2's page" })
 }

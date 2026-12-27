@@ -50,14 +50,7 @@ func listensIn(ctx context.Context, folder, name string) (net.Listener, error) {
 	if _, err := os.Stat(filepath.Dir(at)); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	if err := os.Remove(at); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	socket, err := new(net.ListenConfig).Listen(ctx, "unix", at)
-	if err != nil {
-		return nil, err
-	}
-	return socket, os.Chmod(at, 0o600)
+	return replica.Listen(ctx, at)
 }
 
 // answersIn has a handler answer at a socket of the console's until ctx ends.
@@ -145,9 +138,15 @@ func (a *Agent) ownWorks(ctx context.Context, from net.Conn) (net.Conn, error) {
 	return replica.Socket(ctx, filepath.Join(a.Console, consoleWorks))
 }
 
-func (a *Agent) ownConsole(ctx context.Context, _ net.Conn) (net.Conn, error) {
+// ownConsole leads the console of a server that waits to this one's. It stands for the operator who signs in there: one that only
+// votes, or was left behind, has none.
+func (a *Agent) ownConsole(ctx context.Context, from net.Conn) (net.Conn, error) {
 	if a.Console == "" || !a.leading.Load() {
 		return nil, errors.New("This server does not lead.")
+	}
+	known, is := from.(*link.Conn)
+	if !is || !a.holdsData(known.Name) {
+		return nil, errors.New("That server has no console.")
 	}
 	return replica.Socket(ctx, filepath.Join(a.Console, consoleOwn))
 }

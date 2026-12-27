@@ -30,6 +30,7 @@ import (
 var swift = cluster.Timing{
 	Renew: 300 * time.Millisecond, Lead: 2 * time.Second, Wait: 2500 * time.Millisecond, Again: time.Second, Ask: 200 * time.Millisecond,
 	Strike: 800 * time.Millisecond, Look: 200 * time.Millisecond, LookLead: 400 * time.Millisecond, Yield: 20 * time.Second, Silent: 2 * time.Second,
+	Saxo: 2 * time.Second, Order: 10 * time.Second,
 }
 
 // sheet is a vote kept in memory, which can be cut off.
@@ -138,6 +139,8 @@ type server struct {
 	console             string
 }
 
+func silent() *slog.Logger { return slog.New(slog.DiscardHandler) }
+
 type said struct {
 	mu   sync.Mutex
 	text bytes.Buffer
@@ -244,8 +247,17 @@ func until(t *testing.T, what string, so func() bool) {
 	}
 }
 
+// hasEnv gives a server the .env that the first one always has.
+func (s *server) hasEnv() {
+	s.t.Helper()
+	if s.file(".env") == "" {
+		s.keepsFile(".env", "POSTGRES_PASSWORD=p\n")
+	}
+}
+
 func (s *server) creates(by VoteBy) {
 	s.t.Helper()
+	s.hasEnv()
 	if by == ByBucket { // without a bucket to prove
 		key, err := link.KeyIn(s.folder)
 		if err != nil {
@@ -266,13 +278,18 @@ func (s *server) creates(by VoteBy) {
 // comes into the cluster that another leads, as the operator does it.
 func (s *server) comes(leader *server, voteOnly bool) {
 	s.t.Helper()
+	s.comesAt(leader, s.address, voteOnly)
+}
+
+func (s *server) comesAt(leader *server, address string, voteOnly bool) {
+	s.t.Helper()
 	var code coded
 	if err := leader.tell("/invite", nil, &code); err != nil {
 		s.t.Fatal(err)
 	}
 	in := make(chan error, 1)
 	go func() {
-		in <- Joins(s.t.Context(), s.folder, code.Code, s.name, s.address, s.address, voteOnly, func(string) {})
+		in <- Joins(s.t.Context(), s.folder, code.Code, s.name, address, s.address, voteOnly, func(string) {})
 	}()
 	until(s.t, s.name+" waits to come in", func() bool { c := leader.state().Coming; return c != nil && c.Name == s.name })
 	if err := leader.tell("/let-in", keyed{strings.Repeat("0", 64)}, nil); err == nil {
@@ -412,6 +429,32 @@ func TestThreeServersVoteThemselves(t *testing.T) {
 	if v.acts() {
 		t.Error("a server that only votes leads")
 	}
+	// The one before was only late to learn of it: it goes on in the cluster.
+	a.run(nil, data.has("srv1", true))
+	until(t, "srv1 is ready in its turn", func() bool { return b.state().Ready == "srv1" })
+	if s := a.state(); a.acts() || s.Leader != "srv2" || strings.Contains(s.Refusal, "by force") {
+		t.Errorf("%+v", s)
+	}
+}
+
+// An agent that cannot begin ends, and says why: systemd starts it again.
+func TestAnAgentThatCannotBeginEnds(t *testing.T) {
+	t.Parallel()
+	s := newServer(t, "srv1")
+	s.creates(ByBucket)
+	s.console = t.TempDir()
+	if err := os.MkdirAll(filepath.Join(s.console, "agent", "agent.sock", "in the way"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.run(&sheet{}, (&copying{all: map[string]*made{}}).has("srv1", true))
+	select {
+	case err := <-s.ended:
+		if s.end = nil; err == nil || !strings.Contains(err.Error(), "cannot answer the console") {
+			t.Errorf("%v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("it has not ended")
+	}
 }
 
 func TestACodeIsGoodOnce(t *testing.T) {
@@ -515,15 +558,14 @@ func TestTheLeadMovesByOrderAndWhenSaxoIsNotReached(t *testing.T) {
 	if err := a.tell("/lead", switched{false}, nil); err == nil {
 		t.Error("the leader asks for its own lead")
 	}
-	if err := b.tell("/lead", switched{false}, nil); err != nil {
-		t.Fatal(err)
-	}
+	until(t, "the lead is given", func() bool { return b.tell("/lead", switched{false}, nil) == nil })
 	until(t, "srv2 leads", b.acts)
 	if s := b.state(); s.History[len(s.History)-1].How != cluster.Given || a.acts() {
 		t.Errorf("%+v", s.History)
 	}
 	until(t, "srv1 is ready", func() bool { return b.state().Ready == "srv1" })
 	b.noSaxo.Store(true)
+	always(t, "srv2 leads, though it does not reach Saxo for a moment", swift.Saxo/2, b.acts)
 	until(t, "srv1 leads, which reaches Saxo", a.acts)
 	if s := a.state(); s.History[len(s.History)-1].How != cluster.Given {
 		t.Errorf("%+v", s.History)
@@ -579,6 +621,7 @@ func TestAServerIsMadeToLeadWithoutAMajorityAndTheOthersAreLeftBehind(t *testing
 	v.run(nil, nil)
 	a.run(nil, data.has("srv1", true))
 	until(t, "srv1 learns that it was left behind", func() bool { return strings.Contains(a.state().Refusal, "by force") })
+	until(t, "the third does", func() bool { return strings.Contains(v.state().Refusal, "by force") })
 	for end := time.Now().Add(2 * swift.Wait); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		if a.acts() || !b.acts() {
 			t.Fatalf("srv1 acts: %t, srv2 acts: %t", a.acts(), b.acts())

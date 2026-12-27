@@ -5,10 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"os"
 	"time"
 
 	"github.com/IOITI/wata/internal/pause"
+	"github.com/IOITI/wata/internal/plain"
 )
 
 // settled is how long a program waits at least before it starts again for a configuration that changed. One that has just
@@ -20,9 +20,13 @@ const settled = 15 * time.Second
 // its container still shows it the file of before.
 var ErrConfig = errors.New("config.json was replaced while this program waited: it starts again to read it")
 
-// Digest is that of a configuration, as State says it: "" for a file that cannot be read.
+// mostOfConfig is far above what a configuration ever holds.
+const mostOfConfig = 16 << 20
+
+// Digest is that of a configuration, as State says it: "" for a file that cannot be read. The console writes it as root: what is
+// no plain file there would hold the server's agent, which reads it at each step, and the lead with it.
 func Digest(path string) string {
-	content, err := os.ReadFile(path)
+	content, err := plain.Read(path, true, mostOfConfig)
 	if err != nil {
 		return ""
 	}

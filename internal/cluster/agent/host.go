@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -36,16 +37,20 @@ const hostLookedEvery = 10 * time.Second
 
 // minds looks after this server: nothing of WATA trades here without asking who leads, and nobody else reaches the port.
 func (a *Agent) minds(ctx context.Context) {
-	said := ""
+	said, trades := "", ""
 	for {
 		var wrong error
-		if a.anotherLeads() {
+		if !a.settings.VoteOnly {
 			names, err := a.Host.Ungated(ctx)
-			if len(names) > 0 && a.anotherLeads() {
-				a.Log.Error(fmt.Sprintf("Stopped on a server that does not lead, since they would trade without asking who does: %s. watadeploy full makes them again.", strings.Join(names, ", ")))
+			which := strings.Join(names, ", ")
+			switch {
+			case which != "" && a.anotherLeads():
+				a.Log.Error(fmt.Sprintf("Stopped on a server that does not lead, since they would trade without asking who does: %s. watadeploy full makes them again.", which))
 				err = a.Host.Stop(ctx, names)
+			case which != "" && which != trades:
+				a.Log.Warn(fmt.Sprintf("Some of WATA's programs here do not ask who leads, and would go on trading beside another server: %s. watadeploy full makes them again.", which))
 			}
-			wrong = err
+			trades, wrong = which, err
 		}
 		if seen, err := a.Host.Machine(ctx); err != nil {
 			wrong = errors.Join(wrong, err)
@@ -74,7 +79,7 @@ func (a *Agent) minds(ctx context.Context) {
 // not made again yet: they are left alone.
 func (a *Agent) anotherLeads() bool {
 	leader := a.known.Load().leader
-	return !a.settings.VoteOnly && leader != "" && leader != a.settings.Name
+	return !a.settings.VoteOnly && (leader != "" && leader != a.settings.Name || a.over.Load() != nil)
 }
 
 // admits has the firewall let in who may come now, and says whether it does.
@@ -97,9 +102,9 @@ func (a *Agent) admitted(ctx context.Context) ([]string, error) {
 	if a.door.expects() {
 		return nil, nil
 	}
-	from := []string{}
-	for _, m := range a.known.Load().members {
-		if m.Name == a.settings.Name {
+	from, known := []string{}, a.known.Load()
+	for i, m := range slices.Concat(known.members, known.behind) { // those left behind may come too, to be told so
+		if m.Key == a.key.Print() {
 			continue
 		}
 		host, _, err := net.SplitHostPort(m.Address)
@@ -109,7 +114,7 @@ func (a *Agent) admitted(ctx context.Context) ([]string, error) {
 		limited, end := context.WithTimeout(ctx, askWithin)
 		found, err := net.DefaultResolver.LookupHost(limited, host)
 		end()
-		if err != nil {
+		if err != nil && i < len(known.members) {
 			return nil, err
 		}
 		from = append(from, found...)
@@ -149,13 +154,18 @@ type linux struct {
 func runs(ctx context.Context, name string, arguments ...string) (string, error) {
 	ctx, end := context.WithTimeout(ctx, 2*time.Minute)
 	defer end()
-	said, err := exec.CommandContext(ctx, name, arguments...).CombinedOutput() //nolint:gosec // the server's own programs
-	text := strings.TrimSpace(string(said))
-	if err != nil {
+	c := exec.CommandContext(ctx, name, arguments...) //nolint:gosec // the server's own programs
+	var said, wrong bytes.Buffer
+	c.Stdout, c.Stderr = &said, &wrong
+	if err := c.Run(); err != nil { // what it said before it failed is not repeated: it may hold a password
+		text := strings.TrimSpace(wrong.String())
 		return "", fmt.Errorf("%s %s: %w: %s", name, arguments[0], err, text[max(0, len(text)-500):])
 	}
-	return text, nil
+	return strings.TrimSpace(said.String()), nil
 }
+
+// asked is what is read of a container: of all that it is told, whether it asks who leads and what it is. The rest holds passwords.
+const asked = `{{.Name}}|{{.Config.Image}}{{range .Config.Env}}{{if eq (index (split . "=") 0) "WATA_CLUSTER" "WATA_APP_ROLE"}}|{{.}}{{end}}{{end}}`
 
 func (l linux) Ungated(ctx context.Context) (names []string, err error) {
 	ids, err := l.run(ctx, "docker", "ps", "--quiet", "--no-trunc")
@@ -163,7 +173,7 @@ func (l linux) Ungated(ctx context.Context) (names []string, err error) {
 		return nil, err
 	}
 	// One that ends in between is asked about for nothing: docker inspect then fails, and all are looked at again soon.
-	said, err := l.run(ctx, "docker", append([]string{"inspect", "--format", `{{.Name}}|{{.Config.Image}}{{range .Config.Env}}|{{.}}{{end}}`}, strings.Fields(ids)...)...)
+	said, err := l.run(ctx, "docker", append([]string{"inspect", "--format", asked}, strings.Fields(ids)...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -172,9 +182,15 @@ func (l linux) Ungated(ctx context.Context) (names []string, err error) {
 		if len(parts) < 2 || !strings.HasPrefix(parts[1], "wata-base:") {
 			continue
 		}
-		env := parts[2:]
-		// What restarts the others trades nothing, and runs on each server.
-		if !slices.Contains(env, lease.Variable+"=on") && !slices.Contains(env, "WATA_APP_ROLE=service_control") {
+		role := ""
+		for _, one := range parts[2:] {
+			if is, found := strings.CutPrefix(one, "WATA_APP_ROLE="); found {
+				role = is
+			}
+		}
+		// One without a role is a command that a deploy runs, as its check of a new image. What restarts the others trades nothing,
+		// and runs on each server.
+		if role != "" && role != "service_control" && !slices.Contains(parts[2:], lease.Variable+"=on") {
 			names = append(names, strings.TrimPrefix(parts[0], "/"))
 		}
 	}

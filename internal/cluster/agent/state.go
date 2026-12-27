@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,7 +14,7 @@ import (
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
 	"github.com/IOITI/wata/internal/cluster/replica"
-	"github.com/IOITI/wata/internal/cluster/vote"
+	"github.com/IOITI/wata/internal/fault"
 	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/pause"
 )
@@ -33,8 +34,15 @@ func (a *Agent) standing(s cluster.Sight, o cluster.Orders, c replica.Copies) {
 }
 
 func (a *Agent) documented() {
+	a.state.Members = a.known.Load().members // known before the vote answers for the first time
 	if d := a.rules.Seen(); d != nil {
 		a.state.Leader, a.state.Term, a.state.Ready, a.state.Hold, a.state.Members, a.state.History = d.Leader, d.Term, d.Ready, d.Hold, d.Members, d.History
+	}
+	if why := a.over.Load(); why != nil {
+		a.state.Refusal = *why
+		if a.state.Leader == a.settings.Name {
+			a.state.Leader = "" // it led by the vote that it knows, which is over
+		}
 	}
 }
 
@@ -43,7 +51,7 @@ func (a *Agent) State(ctx context.Context) (s State, err error) {
 	if err := a.inLoop(ctx, func() { a.documented(); s = a.state }); err != nil {
 		return s, err
 	}
-	s.Members, s.History, s.Reached, s.Coming = slices.Clone(s.Members), slices.Clone(s.History), map[string]Reached{}, a.door.waiting()
+	s.Members, s.History, s.Reached, s.Coming = append([]cluster.Member{}, s.Members...), slices.Clone(s.History), map[string]Reached{}, a.door.waiting()
 	s.Machine = a.machine.Load()
 	if a.Begins != nil {
 		s.Beginning = a.Begins.said()
@@ -62,10 +70,10 @@ func (a *Agent) State(ctx context.Context) (s State, err error) {
 }
 
 // standsBy is all that a server that only votes has to do: know the other servers, which it can only be told.
-func (a *Agent) standsBy(ctx context.Context) {
+func (a *Agent) standsBy() {
 	a.state.At, a.state.Server, a.state.Release, a.state.VoteOnly, a.state.Online = time.Now().UTC(), a.settings.Name, a.Release, true, a.online.Load()
-	a.state.Vote.By, a.state.Members = a.settings.VoteBy, a.known.Load().members
-	_ = ctx
+	a.state.Vote.By = a.settings.VoteBy
+	a.documented()
 	a.lately.Store(a.ownNow())
 }
 
@@ -91,20 +99,50 @@ func (a *Agent) looksOutside(ctx context.Context) {
 	}
 }
 
-// looks sees every few seconds whether the other servers are reached.
+// looks sees every few seconds whether the other servers are reached. One that takes long not to answer keeps no other waiting.
 func (a *Agent) looks(ctx context.Context) {
+	var all sync.WaitGroup
+	defer all.Wait()
+	asked := map[string]chan struct{}{} // by key: closed once it answered, or was given up
 	for {
-		var each sync.WaitGroup
-		for _, m := range a.known.Load().members {
-			if m.Name != a.settings.Name {
-				each.Go(func() { a.look(ctx, m) })
+		known := a.known.Load()
+		for _, m := range slices.Concat(known.members, known.behind) {
+			if last := asked[m.Key]; m.Key == a.key.Print() || last != nil && !isOver(last) {
+				continue
 			}
+			done := make(chan struct{})
+			asked[m.Key] = done
+			all.Go(func() {
+				defer close(done)
+				fault.Guard(a.Log, "Looking at "+m.Name+" failed", func() { a.look(ctx, m) })
+			})
 		}
-		each.Wait()
-		a.mendsVotes(ctx)
-		if pause.For(ctx, min(lookedEvery, a.Timing.Lead/3)) != nil {
+		if !a.met.Load() {
+			first, end := context.WithTimeout(ctx, min(askWithin, a.Timing.Lead/5))
+			for _, one := range asked {
+				select {
+				case <-one:
+				case <-first.Done():
+				}
+			}
+			end()
+			a.met.Store(true)
+		}
+		if pause.For(ctx, a.looked()) != nil {
 			return
 		}
+	}
+}
+
+// looked is how often the other servers are looked at.
+func (a *Agent) looked() time.Duration { return min(lookedEvery, a.Timing.Lead/3) }
+
+func isOver(done <-chan struct{}) bool {
+	select {
+	case <-done:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -115,13 +153,20 @@ type hello struct {
 	Leader  string           `json:"leader,omitempty"` // as the vote gives it, with its term
 	Term    int64            `json:"term,omitempty"`
 	Serial  int64            `json:"serial"`
+	Behind  bool             `json:"behind,omitempty"` // the one that is told was left behind as that lead was taken
 	Members []cluster.Member `json:"members"`
 	Own     *Own             `json:"own,omitempty"`
 }
 
-func (a *Agent) says() hello {
+// says is what this server says to another: to one that was left behind, and removed since, only who leads.
+func (a *Agent) says(key string) hello {
 	known := a.known.Load()
-	return hello{Release: a.Release, Saxo: a.saxo.Load(), Leader: known.leader, Term: known.term, Serial: known.serial, Members: known.members, Own: a.own()}
+	m, is := known.by(func(m cluster.Member) bool { return m.Key == key })
+	said := hello{Leader: known.leader, Term: known.Term, Serial: known.Serial, Behind: !is || m.Lost}
+	if is {
+		said.Release, said.Saxo, said.Members, said.Own = a.Release, a.saxo.Load(), known.members, a.own()
+	}
+	return said
 }
 
 func (a *Agent) look(ctx context.Context, m cluster.Member) {
@@ -129,14 +174,14 @@ func (a *Agent) look(ctx context.Context, m cluster.Member) {
 	defer end()
 	began := time.Now()
 	var said hello
-	err := call(limited, a.client(m), "/hello", a.says(), &said)
+	err := call(limited, a.client(m), "/hello", a.says(m.Key), &said)
+	took := time.Since(began)
 	if err == nil {
 		a.hears(ctx, m, said)
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	seen := a.reached[m.Name]
-	took := time.Since(began)
 	seen.Milliseconds, seen.Error = took.Milliseconds(), ""
 	if err != nil {
 		seen.Error = err.Error()
@@ -147,44 +192,6 @@ func (a *Agent) look(ctx context.Context, m cluster.Member) {
 		}
 	}
 	a.reached[m.Name] = seen
-}
-
-// mendsVotes gives each server its vote once they are three, and takes away that of one that was removed. With two, the vote
-// stays the first one's: were both needed, the end of either would leave the other without a vote.
-func (a *Agent) mendsVotes(ctx context.Context) {
-	if a.quorum == nil || !a.leading.Load() || !a.mends.Load() {
-		return
-	}
-	voters, err := a.quorum.Voters()
-	if err != nil {
-		return
-	}
-	voting := 0
-	for _, one := range voters {
-		if !one.Listens {
-			voting++
-		}
-	}
-	a.voters.Store(int64(voting))
-	members := slices.DeleteFunc(slices.Clone(a.known.Load().members), func(m cluster.Member) bool { return m.Lost })
-	limited, end := context.WithTimeout(ctx, voteWithin)
-	defer end()
-	for _, one := range voters {
-		if _, still := a.named(one.Name); !still {
-			err = errors.Join(err, a.quorum.Remove(limited, one.Name))
-		}
-	}
-	for _, m := range members {
-		wanted := vote.Voter{Name: m.Name, Address: m.Address, Listens: len(members) < 3}
-		full := wanted
-		full.Listens = false
-		if !slices.Contains(voters, wanted) && !slices.Contains(voters, full) {
-			err = errors.Join(err, a.quorum.Add(limited, wanted))
-		}
-	}
-	if err != nil {
-		a.Log.Warn(fmt.Sprintf("The servers that vote could not all be settled, which is tried again: %s", err))
-	}
 }
 
 // pass hands a vote to the server that orders them.
@@ -206,13 +213,15 @@ func (a *Agent) calls() http.Handler {
 		if !read(w, r, &said) {
 			return
 		}
-		if m, is := a.named(link.From(r.Context()).Name); is {
+		known, key := a.known.Load(), link.From(r.Context()).Key
+		has := func(m cluster.Member) bool { return m.Key == key }
+		if m, is := known.by(has); is {
 			a.hears(r.Context(), m, said)
-			if a.settings.VoteOnly {
-				a.isTold(r.Context(), m.Name, said)
-			}
+			a.isTold(r.Context(), m, said)
+		} else if i := slices.IndexFunc(known.behind, has); i >= 0 {
+			a.hears(r.Context(), known.behind[i], said)
 		}
-		reply(w, a.says())
+		reply(w, a.says(key))
 	})
 	mux.HandleFunc("POST /promise", func(w http.ResponseWriter, r *http.Request) {
 		var asked promise
@@ -232,6 +241,13 @@ func (a *Agent) calls() http.Handler {
 	if a.db != nil {
 		a.sends(mux)
 	}
+	mux.HandleFunc("POST /last-files", func(w http.ResponseWriter, r *http.Request) {
+		if a.db == nil || link.From(r.Context()).Name != a.known.Load().leader {
+			refuse(w, http.StatusForbidden, errors.New("The server that leads alone may ask for this."))
+			return
+		}
+		answer(w, nil, a.copiesNow(r.Context()))
+	})
 	mux.HandleFunc("POST /received", func(w http.ResponseWriter, r *http.Request) {
 		if a.db == nil {
 			refuse(w, http.StatusNotFound, errors.New("This server only votes."))
@@ -249,28 +265,39 @@ func (a *Agent) calls() http.Handler {
 	})
 	mux.HandleFunc("POST /vote", func(w http.ResponseWriter, r *http.Request) {
 		var asked []byte
-		if a.quorum == nil {
+		if a.settings.VoteBy != ByServers {
 			refuse(w, http.StatusNotFound, errors.New("The servers of this cluster do not vote: a bucket holds the vote."))
+		} else if a.quorum == nil || !a.votesWith(link.From(r.Context()).Name) {
+			refuse(w, http.StatusForbidden, errors.New("This server does not vote with the one that asks."))
 		} else if read(w, r, &asked) {
 			ctx, end := context.WithTimeout(r.Context(), voteWithin)
 			defer end()
 			reply(w, a.quorum.Answer(ctx, asked))
 		}
 	})
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if link.From(r.Context()).Name == "" && r.URL.Path != "/hello" {
+			refuse(w, http.StatusForbidden, errors.New("The one that asks is no longer of the cluster."))
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
-// isTold takes from a server that holds WATA's data who is in the cluster: one that only votes cannot read the document.
-func (a *Agent) isTold(ctx context.Context, from string, said hello) {
-	m, is := a.named(from)
-	if !is || m.VoteOnly || said.Serial <= a.known.Load().serial {
+// isTold has a server that only votes, and cannot read the document, take from one that holds WATA's data who is in the cluster.
+func (a *Agent) isTold(ctx context.Context, from cluster.Member, said hello) {
+	last := a.known.Load().Edition
+	if !a.settings.VoteOnly || from.VoteOnly || a.over.Load() != nil || !(cluster.Edition{Term: said.Term, Serial: said.Serial}).After(last) {
 		return
 	}
-	if !slices.ContainsFunc(said.Members, func(one cluster.Member) bool { return one.Key == a.key.Print() }) {
-		a.Log.Warn(fmt.Sprintf("%s says that this server is no longer of the cluster.", from))
-		return
+	switch {
+	case said.Behind:
+		a.isLeftBehind(leftBehindBy(cmp.Or(said.Leader, from.Name), said.Term))
+	case !slices.ContainsFunc(said.Members, func(one cluster.Member) bool { return one.Key == a.key.Print() }):
+		a.isLeftBehind(fmt.Sprintf("%s says that this server is no longer of the cluster: it votes no more. It has to leave the cluster, and to join it again.", from.Name))
+	default:
+		_ = a.inLoop(ctx, func() { a.learns(cluster.Document{Term: said.Term, Serial: said.Serial, Members: said.Members}) })
 	}
-	_ = a.inLoop(ctx, func() { a.learns(cluster.Document{Serial: said.Serial, Members: said.Members}) })
 }
 
 func (a *Agent) joins() http.Handler {

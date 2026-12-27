@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/IOITI/wata/internal/plain"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -343,13 +344,13 @@ func TestOnlyAPlainFileIsRead(t *testing.T) {
 	if _, err := objectIn(at("deep"), false); !errors.Is(err, pyjson.ErrTooDeep) {
 		t.Error("one whose parts hold one another too far down says", err)
 	}
-	if _, err := openWithin(folder, "folder"); err != nil {
+	if _, err := plain.Folder(folder, "folder"); err != nil {
 		t.Error("a folder in another:", err)
 	}
-	if _, err := openWithin(folder, "absent"); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := plain.Folder(folder, "absent"); !errors.Is(err, fs.ErrNotExist) {
 		t.Error("one that is not there:", err)
 	}
-	if _, err := openWithin(folder, "plain"); err == nil || pytext.OSError(err) == "" {
+	if _, err := plain.Folder(folder, "plain"); err == nil || pytext.OSError(err) == "" {
 		t.Error("a file taken for a folder:", err)
 	}
 }

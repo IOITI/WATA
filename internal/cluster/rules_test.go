@@ -353,8 +353,15 @@ func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testin
 	}
 	last = server("a", "b")
 	last.Apart(true)
-	_ = last.Force(30 * s)
 	at := Sight{Now: 30 * s, Wall: noon.Add(time.Hour), Primary: true}
+	if o = last.Next(at); o.Leads || o.Write != nil {
+		t.Errorf("it takes up the lead of before by its own vote, with no order: another may have it: %+v", o)
+	}
+	_ = last.Force(30 * s)
+	if at.Silent = true; last.Next(at).Write != nil {
+		t.Error("it takes up the lead of before as the order waits for its database")
+	}
+	at.Silent = false
 	if o = last.Next(at); o.Leads || o.Write == nil {
 		t.Fatalf("%+v", o)
 	}
@@ -365,6 +372,14 @@ func TestAServerThatVotesAloneLeadsByOrderUnderATermThatNoOtherReaches(t *testin
 	last.Saw(30*s, d)
 	if o = last.Next(at); !o.Leads || o.WaitFor != "" {
 		t.Errorf("%+v", o)
+	}
+
+	// Started again, it goes on with the lead that the order gave.
+	again := New("a", 60*s, Usual, func() string { return "again" })
+	again.Apart(true)
+	again.Saw(60*s, d)
+	if at.Now = 61 * s; again.Next(at).Write == nil {
+		t.Error("a lead that an order gave is not taken up again")
 	}
 }
 

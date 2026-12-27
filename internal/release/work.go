@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/deploy"
+	"github.com/IOITI/wata/internal/plain"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -170,7 +171,7 @@ const (
 
 // schedulerLine is the last line of the scheduler's log that says it started, runs or stopped, "" when there is none.
 func (h *host) schedulerLine() string {
-	log, err := openPlain(filepath.Join(h.at.base, "var", "log", "wata-scheduler", "wata-scheduler.log"), false)
+	log, err := plain.Open(filepath.Join(h.at.base, "var", "log", "wata-scheduler", "wata-scheduler.log"), false)
 	if err != nil {
 		return ""
 	}

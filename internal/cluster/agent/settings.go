@@ -26,8 +26,10 @@ type Settings struct {
 	Place    *vote.Place      `json:"place,omitempty"`
 	Secret   []byte           `json:"secret,omitempty"` // signs the document; a server that only votes has none
 	Members  []cluster.Member `json:"members"`          // as last known
-	Serial   int64            `json:"serial"`           // no document of before this one is believed
+	Serial   int64            `json:"serial"`           // with Term, the newest document known: none of before it is believed
+	Term     int64            `json:"term,omitempty"`
 	Forced   Forced           `json:"forced,omitempty"` // what is left to do of an operator's order to lead whatever the others say
+	Over     string           `json:"over,omitempty"`   // why this server has no part any more in what is decided, for as long as it is in this cluster
 	Begins   bool             `json:"begins,omitempty"` // the cluster is set up here: its first document is to be written
 }
 
@@ -39,6 +41,8 @@ const (
 	Takes    Forced = "takes"    // the lead is taken as soon as the document is read
 	Marks    Forced = "marks"    // the others are written down as lost: what they voted since is not known here
 )
+
+func (s Settings) edition() cluster.Edition { return cluster.Edition{Term: s.Term, Serial: s.Serial} }
 
 const settingsFile = "cluster.json"
 

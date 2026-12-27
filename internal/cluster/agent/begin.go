@@ -179,10 +179,12 @@ func (p places) rests(ctx context.Context, out io.Writer) error {
 	} else if err != nil {
 		return err
 	}
-	if _, err := os.Lstat(at); err == nil {
-		return nil // said already: what it held is known
+	var now stopped // what was held the last time that it was said, if it was not taken back since
+	if text, err := os.ReadFile(at); err == nil {
+		_ = json.Unmarshal(text, &now)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
-	var now stopped
 	var s State
 	if p.standing() == nil {
 		if err := Tell(ctx, p.folder, "/state", nil, &s); err != nil {
@@ -200,7 +202,10 @@ func (p places) rests(ctx context.Context, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(at, text, 0o600)
+	if err := os.WriteFile(at+".part", text, 0o600); err != nil { // half of it would keep WATA stopped for good
+		return err
+	}
+	return os.Rename(at+".part", at)
 }
 
 // resumes is said once WATA runs again here.
@@ -217,10 +222,16 @@ func (p places) resumes(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	if last.Held {
-		if err := Tell(ctx, p.folder, "/hold", switched{false}, nil); err != nil {
+		err := Tell(ctx, p.folder, "/hold", switched{false}, nil)
+		var s State
+		switch {
+		case err == nil:
+			fmt.Fprintln(out, "Automatic takeover is switched on again.")
+		case Tell(ctx, p.folder, "/state", nil, &s) != nil || s.Leader == "" || s.Leader == s.Server:
 			return fmt.Errorf("Automatic takeover is still switched off (watacluster release, on the server that leads): %w", err)
+		case s.Hold: // it was made to lead meanwhile, and alone may switch it on
+			fmt.Fprintf(out, "%s leads by now, where automatic takeover is still switched off: watacluster release, on %s, switches it on again.\n", s.Leader, s.Leader)
 		}
-		fmt.Fprintln(out, "Automatic takeover is switched on again.")
 	}
 	return os.Remove(at)
 }

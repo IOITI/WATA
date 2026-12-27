@@ -177,14 +177,64 @@ func TestStrangersThatSayNothingDoNotHoldThePort(t *testing.T) {
 		}
 		defer raw.Close()
 	}
-	// Their time is counted: a server of the cluster is heard again once it ran out.
-	for end := time.Now().Add(handshakeWithin + 5*time.Second); ; time.Sleep(200 * time.Millisecond) {
-		said, err := s.ask(t, s.friend, s.own.Print(), Calls)
-		if strings.HasPrefix(said, "srv2") {
-			return
-		}
-		if time.Now().After(end) {
+	began := time.Now()
+	if said, err := s.ask(t, s.friend, s.own.Print(), Calls); !strings.HasPrefix(said, "srv2") || time.Since(began) > handshakeWithin/2 {
+		t.Errorf("a server of the cluster is answered %q after %s: %v", said, time.Since(began), err)
+	}
+}
+
+// While an invitation is open, anybody may ask to come in. Those who do hold neither memory nor files for long.
+func TestStrangersThatAskToComeInAreFew(t *testing.T) {
+	s := set(t)
+	s.inviting.Store(true)
+	var open []net.Conn
+	for range 3 * mostJoining {
+		c, err := Dial(t.Context(), key(t), s.port.Address(), s.own.Print(), Join)
+		if err != nil {
 			t.Fatal(err)
+		}
+		defer c.Close()
+		open = append(open, c)
+	}
+	closed := 0
+	for _, c := range open {
+		_ = c.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
+		if _, err := c.Read(make([]byte, 1)); !errors.Is(err, os.ErrDeadlineExceeded) {
+			closed++
+		}
+	}
+	if closed != len(open)-mostJoining {
+		t.Errorf("%d of %d were closed", closed, len(open))
+	}
+	if said, err := s.ask(t, s.friend, s.own.Print(), Calls); err != nil {
+		t.Errorf("%q, %v", said, err)
+	}
+}
+
+// One that was left behind, then removed, is told so when it asks. Nothing else is open to it.
+func TestAServerThatWasLeftBehindMayAskAlone(t *testing.T) {
+	left, own := key(t), key(t)
+	port, err := Open(t.Context(), "127.0.0.1:0", own, Rules{Known: func(k string) (string, bool) { return "", k == left.Print() }, Inviting: func() bool { return false }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer port.Close()
+	go func() {
+		_ = port.Serve(Calls, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprintf(w, "[%s]", From(r.Context()).Name) }))
+	}()
+	s := &setting{port: port, own: own}
+	if said, err := s.ask(t, left, own.Print(), Calls); err != nil || said != "[]" {
+		t.Errorf("%q, %v", said, err)
+	}
+	for _, what := range protocols[1:] {
+		c, err := Dial(t.Context(), left, port.Address(), own.Print(), what)
+		if err == nil { // the other end's refusal comes with what is read first
+			_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+			_, err = c.Read(make([]byte, 1))
+			_ = c.Close()
+		}
+		if err == nil || errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Errorf("%s is open to it: %v", what, err)
 		}
 	}
 }

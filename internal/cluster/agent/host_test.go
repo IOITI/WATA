@@ -182,12 +182,24 @@ func TestTheContainersThatWouldNotAsk(t *testing.T) {
 		return strings.Join([]string{
 			"/trader1|wata-base:1.2.0|WATA_APP_ROLE=trader|WATA_RUNTIME=go", "/web_server1|wata-base:1.3.0|WATA_APP_ROLE=web_server|WATA_CLUSTER=on",
 			"/scheduler1|wata-base:1.3.0|WATA_APP_ROLE=scheduler|WATA_CLUSTER=", "/service_control1|wata-base:1.3.0|WATA_APP_ROLE=service_control",
-			"/postgres|postgres:16-alpine|POSTGRES_DB=wata", "/other|theirs:1",
+			"/postgres|postgres:16-alpine", "/other|theirs:1",
+			"/eager_curie|wata-base:1.4.0", "/wata-trader1-run-5|wata-base:1.4.0|WATA_APP_ROLE=trader|WATA_CLUSTER=on", // a deploy's own, and a command's
 		}, "\n"), nil
 	}}
 	names, err := linux{run: c.run}.Ungated(t.Context())
 	if err != nil || !slices.Equal(names, []string{"scheduler1", "trader1"}) || !strings.HasSuffix(c.ran[1], " 1 2") {
 		t.Errorf("%s, %v: %s", names, err, c.ran)
+	}
+	if strings.Contains(c.ran[1], "{{range .Config.Env}}|{{.}}") {
+		t.Errorf("every password of every container is printed: %s", c.ran[1])
+	}
+	// What a command says that failed is its complaint, and no part of what it had to say.
+	if said, err := runs(t.Context(), "sh", "-c", "echo POSTGRES_PASSWORD=secret; echo no such container >&2; exit 3"); err == nil || said != "" ||
+		strings.Contains(err.Error(), "secret") || !strings.Contains(err.Error(), "no such container") {
+		t.Errorf("%q, %v", said, err)
+	}
+	if said, err := runs(t.Context(), "sh", "-c", "echo yes; echo a warning >&2"); err != nil || said != "yes" {
+		t.Errorf("%q, %v", said, err)
 	}
 }
 
@@ -243,6 +255,34 @@ func TestTheSharedPartOfEnv(t *testing.T) {
 	}
 	if e, err := envOf(base); err != nil || e.Shared["POSTGRES_PASSWORD"] != `"new"` || e.Shared["API_DOMAIN"] != "" || e.First["API_DOMAIN"] != "" {
 		t.Errorf("%+v %v", e, err)
+	}
+
+	// A leader whose file is gone, or was emptied, gives nothing; and nothing of it is taken: the others would strike out theirs.
+	other := t.TempDir()
+	for _, text := range []string{"", "# nothing here\nMINE=1\n"} {
+		if _, err := envOf(other); err == nil {
+			t.Errorf("a leader gives what is in %q", text)
+		}
+		if err := os.WriteFile(filepath.Join(other, ".env"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if changed, err := (env{}).takes(base, "203.0.113.7:7443"); changed || err == nil {
+		t.Error("the passwords are struck out")
+	}
+	if err := os.Mkdir(filepath.Join(t.TempDir(), ".env"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	unread := t.TempDir()
+	if err := os.Mkdir(filepath.Join(unread, ".env"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := theirs.takes(unread, "203.0.113.7:7443"); changed || err == nil {
+		t.Error("a file that cannot be read is written over")
+	}
+	first := t.TempDir()
+	if changed, err := theirs.takes(first, "203.0.113.7:7443"); !changed || err != nil {
+		t.Errorf("a new server is given none: %v", err)
 	}
 }
 
@@ -326,6 +366,33 @@ func TestAServerBeginsInItsClusterAndIsStoppedByHand(t *testing.T) {
 	if err := errors.Join(command(ofA, "rests"), command(ofA, "resumes")); err != nil || !a.state().Hold {
 		t.Errorf("switched on again, though the operator had switched it off: %v", err)
 	}
+	if err := a.tell("/hold", switched{false}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	// Stopped by hand, it is made sure of each time that it is said: the operator may have switched it on meanwhile.
+	if err := errors.Join(command(ofA, "rests"), a.tell("/hold", switched{false}, nil), command(ofA, "rests")); err != nil || !a.state().Hold {
+		t.Errorf("%v", err)
+	}
+	// The other one was made to lead before WATA runs here again. It alone switches takeover on, and here all goes on.
+	data.stops("srv1")
+	a.stop()
+	until(t, "srv1 is not reached", func() bool { return b.state().Reached["srv1"].Error != "" })
+	if err := b.tell("/lead", switched{true}, nil); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "srv2 leads", b.acts)
+	a.run(bucket, data.has("srv1", true))
+	until(t, "srv1 knows it", func() bool { return a.state().Leader == "srv2" })
+	if err := command(ofA, "resumes"); err != nil || !strings.Contains(out.String(), "watacluster release, on srv2") {
+		t.Errorf("%v %s", err, &out)
+	}
+	if _, err := os.Stat(filepath.Join(a.folder, StoppedFile)); err == nil {
+		t.Error("its database is left stopped for good")
+	}
+	if err := errors.Join(command(ofA, "resumes"), b.tell("/hold", switched{false}, nil)); err != nil {
+		t.Errorf("%v", err)
+	}
 
 	// Two that would trade: the one that leaves may not go on alone.
 	a.stop()
@@ -348,8 +415,20 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
+	if err := lease.Write(s.lease, lease.State{Server: "srv1", Leader: "srv1"}); err != nil {
+		t.Fatal(err)
+	}
+	// Cut short by whatever fails, it is done again.
+	fails := s.at(&ran, func(line string) bool { return line == "watadeploy gate off" })
+	if err := fails.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err == nil {
+		t.Error("what failed is not said")
+	}
+	ran = nil
 	if err := p.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err != nil || !slices.Equal(ran, []string{"watadeploy gate off", "systemctl enable --now watacluster"}) {
 		t.Errorf("%v %q", err, ran)
+	}
+	if _, err := lease.Read(s.lease); err == nil {
+		t.Error("the programs still wait for a lead that nobody gives")
 	}
 	left, _ := filepath.Glob(s.folder + ".left-*")
 	for _, one := range left {
@@ -357,5 +436,37 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 	}
 	if len(left) != 1 {
 		t.Errorf("%s", left)
+	}
+}
+
+func TestAServerWithAWATAOfItsOwnDoesNotLoseItByJoining(t *testing.T) {
+	t.Parallel()
+	s := newServer(t, "srv2")
+	var ran []string
+	p := s.at(&ran, nil)
+	p.folder = filepath.Join(s.folder, "cluster")
+	join := func(words ...string) string {
+		err := p.command(t.Context(), append([]string{"join", "wata-xx", "--name", "srv2"}, words...), nil, io.Discard, io.Discard)
+		if err == nil {
+			return ""
+		}
+		return err.Error()
+	}
+	if why := join(); !strings.Contains(why, "no code") {
+		t.Errorf("a new server: %s", why)
+	}
+	s.keepsFile("var/lib/postgresql/data/PG_VERSION", "16\n")
+	if why := join(); !strings.Contains(why, "add --replace") {
+		t.Errorf("one that trades: %s", why)
+	}
+	if why := join("--vote-only"); !strings.Contains(why, "a WATA of its own") {
+		t.Errorf("one that trades, to vote only: %s", why)
+	}
+	if why := join("--replace"); !strings.Contains(why, "no code") {
+		t.Errorf("at the operator's word: %s", why)
+	}
+	s.keepsFile("var/lib/postgresql/data/standby.signal", "")
+	if why := join(); !strings.Contains(why, "no code") {
+		t.Errorf("one that held a copy before: %s", why)
 	}
 }
