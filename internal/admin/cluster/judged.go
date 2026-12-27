@@ -112,6 +112,25 @@ func Judge(s cluster.State, now time.Time) Judged {
 	return j
 }
 
+// How bad a trouble is.
+const (
+	covered  = 1 + iota // another server would take over all the same
+	bare                // none would
+	stopping            // what trades is close to stopping
+)
+
+func (j Judged) grade() int64 {
+	switch {
+	case j.Trouble == "":
+		return 0
+	case j.Grave:
+		return stopping
+	case slices.ContainsFunc(j.Servers, func(one Server) bool { return one.Able }):
+		return covered
+	}
+	return bare
+}
+
 // answers says whether a server does, as far as this one knows.
 func answers(s cluster.State, name string, now time.Time) bool {
 	return name == s.Server || now.Sub(s.Reached[name].At) <= cluster.SilentAfter

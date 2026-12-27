@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -20,7 +21,7 @@ import (
 
 const (
 	lookEvery  = 10 * time.Second
-	sureAfter  = 30 * time.Second // a trouble that lasts less is not said: a server that starts again, a link that comes back
+	sureAfter  = 30 * time.Second // what lasts less is not said: a server that starts again, a link that comes back, or goes again
 	tellWithin = 10 * time.Second
 	// stillNews is how old a change of the lead may be for a console that has said nothing yet.
 	stillNews = time.Hour
@@ -36,8 +37,8 @@ type Watch struct {
 	Log     *slog.Logger
 	Now     func() time.Time
 
-	troubled bool      // at the last look
-	since    time.Time // when it became so
+	way   int       // at the last look, all was worse than what was said (1), better (-1), or as said
+	since time.Time // when it became so
 
 	mu      sync.Mutex
 	pending *said // what could not be written down
@@ -47,6 +48,7 @@ type Watch struct {
 type said struct {
 	Term    int64
 	Trouble string
+	Grade   int64
 }
 
 // Health is the cluster's line of the health, on a server that is in one.
@@ -105,7 +107,8 @@ func (w *Watch) was() said {
 		return said{}
 	}
 	term, _ := pyjson.Whole(kept.Get("term"))
-	return said{Term: term, Trouble: kept.Text("trouble")}
+	grade, _ := pyjson.Whole(kept.Get("grade"))
+	return said{Term: term, Trouble: kept.Text("trouble"), Grade: grade}
 }
 
 func (w *Watch) look(ctx context.Context, s cluster.State) {
@@ -126,20 +129,32 @@ func (w *Watch) look(ctx context.Context, s cluster.State) {
 	if before.Term == 0 && after.Term == 0 {
 		after.Term = s.Term
 	}
-	// The words of one trouble may change at each look, with what a copy lacks: it is said when it comes and when it is over.
-	trouble := Judge(s, now).Trouble
-	if troubled := trouble != ""; troubled != w.troubled || w.since.IsZero() {
-		w.troubled, w.since = troubled, now
+	// The words of one trouble may change at each look, with what a copy lacks: it is said when it comes, when it gets worse, and
+	// when it is over. One that lasts for days, as a third server that is off, would hide the next.
+	j := Judge(s, now)
+	if way := cmp.Compare(j.grade(), before.Grade); way != w.way || w.since.IsZero() {
+		w.way, w.since = way, now
 	}
-	if came := trouble != "" && before.Trouble == "" && now.Sub(w.since) >= sureAfter; came && w.tell(ctx, "⚠️ Cluster: "+trouble+".") {
-		after.Trouble = trouble
-	} else if over := trouble == "" && before.Trouble != "" && now.Sub(w.since) >= lookEvery; over && w.tell(ctx, "✅ Cluster: "+Judge(s, now).Title) {
-		after.Trouble = ""
+	if w.way != 0 && now.Sub(w.since) >= sureAfter && w.tell(ctx, became(s, j, w.way)) {
+		after.Trouble, after.Grade = j.Trouble, j.grade()
 	}
 	if after != before && w.Publish != nil {
-		w.Publish("cluster_changed", pyjson.Obj("title", Judge(s, now).Title, "trouble", after.Trouble))
+		w.Publish("cluster_changed", pyjson.Obj("title", j.Title, "trouble", after.Trouble))
 	}
 	w.keeps(after, after != before)
+}
+
+// became says what is worse than what was said, or better.
+func became(s cluster.State, j Judged, way int) string {
+	switch grade := j.grade(); {
+	case grade == 0:
+		return "✅ Cluster: " + j.Title
+	case way > 0:
+		return "⚠️ Cluster: " + j.Trouble + "."
+	case grade == covered:
+		return "⚠️ Cluster: " + j.Title + " " + j.Trouble + "."
+	}
+	return "⚠️ Cluster: " + s.Leader + " leads. " + j.Trouble + "."
 }
 
 // keeps writes down what was said. What cannot be is remembered, and tried again at the next look: it is not said again meanwhile.
@@ -151,7 +166,7 @@ func (w *Watch) keeps(now said, changed bool) {
 	}
 	err := os.MkdirAll(w.Folder, 0o755) //nolint:gosec // as the console's other folders
 	if err == nil {
-		err = jsonfile.Write(filepath.Join(w.Folder, saidFile), pyjson.Obj("term", now.Term, "trouble", now.Trouble, "at", pytime.ISO(pytime.Now())), pyjson.Style{})
+		err = jsonfile.Write(filepath.Join(w.Folder, saidFile), pyjson.Obj("term", now.Term, "trouble", now.Trouble, "grade", now.Grade, "at", pytime.ISO(pytime.Now())), pyjson.Style{})
 	}
 	if err != nil && w.pending == nil {
 		w.Log.Warn("What was said of the cluster could not be written down, which is tried again: " + err.Error())

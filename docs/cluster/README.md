@@ -86,7 +86,7 @@ The same from a shell: `watacluster create`, `invite`, `join`, `let-in`, `status
 | The old leader comes back | It waits, and copies again what it needs. It does not take the lead back. |
 | The lead changed by itself three times in a day | It no longer does: something else is wrong, and it waits for you. |
 
-A change of the lead is said on Telegram at once, a trouble once it has lasted 30 seconds.
+A change of the lead is said on Telegram at once, a trouble once it has lasted 30 seconds, and again if it gets worse.
 
 ## Day to day
 

@@ -451,6 +451,52 @@ func TestATroubleIsSaidThoughItsWordsChange(t *testing.T) {
 	}
 }
 
+// A third server that is off for days is a trouble that was said. That no server would take over any more is another, and worse.
+func TestATroubleThatGetsWorseIsSaidAgain(t *testing.T) {
+	t.Parallel()
+	at := now
+	w, told := watched(t, t.TempDir(), &at)
+	lasts := func(when string, how func(s *cluster.State), text string) {
+		t.Helper()
+		for range 5 {
+			s := asOf(at, two())
+			s.Members = append(s.Members, cluster.Member{Name: "srv3"})
+			s.Reached["srv3"] = cluster.Reached{Error: "no route to host"}
+			how(&s)
+			w.look(t.Context(), s)
+			at = at.Add(lookEvery)
+		}
+		if all := told(); !slices.Equal(all, []string{text}) && (text != "" || len(all) > 0) {
+			t.Errorf("%s: %q", when, all)
+		}
+	}
+	off := func(*cluster.State) {}
+	lacks := func(s *cluster.State) { s.Ready, s.Database.Behind = "", map[string]int64{"srv2": 5 << 20} }
+	silent := func(s *cluster.State) { lacks(s); s.Vote.Error, s.Vote.At = "It is off.", at.Add(-time.Minute) }
+	const third = "srv3, which holds a copy, does not answer."
+	lasts("the third is off", off, "⚠️ Cluster: "+third)
+	lasts("it goes on", off, "")
+	lasts("the second fails", lacks, "⚠️ Cluster: No server would take over. srv2: its copy lacks 5 MB.")
+	lasts("so does the vote", silent, "⚠️ Cluster: The vote has not answered for a while: It is off. Nobody can take over until it does.")
+	lasts("which is back", lacks, "⚠️ Cluster: srv1 leads. No server would take over. srv2: its copy lacks 5 MB.")
+	lasts("as is the second", off, "⚠️ Cluster: srv1 leads. srv2 is ready to take over. "+third)
+	lasts("it fails again", lacks, "⚠️ Cluster: No server would take over. srv2: its copy lacks 5 MB.")
+	lasts("all are back", func(s *cluster.State) { s.Reached["srv3"] = s.Reached["srv2"] }, "✅ Cluster: srv1 leads. srv2 is ready to take over.")
+
+	// One that is back for ten seconds in each minute is said once.
+	for n := range 24 {
+		s := asOf(at, two())
+		if n%6 != 5 {
+			s.Ready, s.Database.Behind = "", map[string]int64{"srv2": 5 << 20}
+		}
+		w.look(t.Context(), s)
+		at = at.Add(lookEvery)
+	}
+	if all := told(); len(all) != 1 {
+		t.Errorf("a server that comes and goes: %q", all)
+	}
+}
+
 func TestASecondClusterIsNoSilentOne(t *testing.T) {
 	t.Parallel()
 	folder, at := t.TempDir(), now
@@ -467,7 +513,7 @@ func TestASecondClusterIsNoSilentOne(t *testing.T) {
 	w, told = watched(t, folder, &at)
 	for range 2 {
 		w.look(t.Context(), cluster.State{Server: "srv1"})
-		at = at.Add(time.Minute)
+		at = at.Add(lookEvery)
 	}
 	if all := told(); len(all) != 0 {
 		t.Errorf("a trouble that was said already: %q", all)
@@ -574,6 +620,9 @@ func TestWhatHappensIsSaidOnce(t *testing.T) {
 	expect("said already")
 	look(asOf(at, s))
 	at = at.Add(10 * time.Second)
+	look(asOf(at, s))
+	expect("over for ten seconds")
+	at = at.Add(20 * time.Second)
 	look(asOf(at, s))
 	expect("it is over", "✅ Cluster: srv1 leads. srv2 is ready to take over.")
 
