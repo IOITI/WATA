@@ -11,9 +11,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/backtests"
 	"github.com/IOITI/wata/internal/admin/cluster"
 	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/postgres"
@@ -26,7 +28,18 @@ const awayProgram = "wata-away"
 
 // onTheOther is what stands before a program to have it run on the server that is ready to take over, its console being of this
 // one's release: nothing while there is none.
-func onTheOther(places []string) []string {
+func onTheOther(places []string) []string { return away(places) }
+
+// studyOnTheOther is the same for a study, whose answer somebody waits for: it waits less for the copy there, only where that
+// console has the memory for it, and is started here by who asked for it, once this one has.
+func studyOnTheOther(places []string, answer string, roomMB int) []string {
+	return away(places, "--answer", answer, "--within", studyWaits.String(), "--room-mb", strconv.Itoa(roomMB), "--or-say")
+}
+
+// studyWaits is how long a study waits there for what this server had when it was asked: the files are copied within seconds.
+const studyWaits = 10 * time.Second
+
+func away(places []string, more ...string) []string {
 	ctx, end := context.WithTimeout(context.Background(), time.Second)
 	defer end()
 	s, err := cluster.Agent{Folder: sockets()}.State(ctx)
@@ -50,13 +63,13 @@ func onTheOther(places []string) []string {
 		for _, place := range places {
 			command = append(command, "--place", place)
 		}
-		return append(command, "--")
+		return append(append(command, more...), "--")
 	}
 	return nil
 }
 
 // forTheLeader runs the backtests and the studies of the server that leads, while this one waits. over ends them.
-func forTheLeader(ctx context.Context, log *slog.Logger) (over func(), err error) {
+func (s *Settings) forTheLeader(ctx context.Context, log *slog.Logger) (over func(), err error) {
 	at := filepath.Join(sockets(), elsewhere.HostSocket)
 	if _, err := os.Stat(filepath.Dir(at)); err != nil {
 		return func() {}, nil //nolint:nilerr // a server that no agent runs on
@@ -74,8 +87,10 @@ func forTheLeader(ctx context.Context, log *slog.Logger) (over func(), err error
 	ctx, end := context.WithCancel(ctx)
 	agent := cluster.Agent{Folder: sockets()}
 	base := copied{log: log}
+	answers := backtests.New(backtests.Options{Folder: s.Backtests, AnswersKept: new(int64(s.AnswersKept) << 20), Log: log})
 	host := &elsewhere.Host{
-		Version: program.Version(), Database: base.holds, Log: log,
+		Version: program.Version(), Database: base.holds, Log: log, Memory: process.Kernel{}.ContainerMemory,
+		After: answers.PruneNowAndThen, // of the Pine runner, which the leader's console prunes on its own disk alone
 		Files: func(ctx context.Context, set string) (time.Time, error) {
 			s, err := agent.State(ctx)
 			if err != nil {

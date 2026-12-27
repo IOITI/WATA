@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/program"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -33,7 +34,8 @@ var Modes = []string{"check", "run", "signals", "rule", "view"}
 const (
 	waitFor = 15 * time.Second // how long a study waits for the one before it
 	// grace is beyond the study's own time limit: the program's and Node's start, reading the bars.
-	grace = 20 * time.Second
+	grace   = 20 * time.Second
+	farther = 40 * time.Second // Farther, much more than it takes
 	// marginMB is the free memory a study needs beside its Node heap.
 	marginMB = 128
 	megabyte = 1024 * 1024
@@ -59,9 +61,10 @@ type Settings struct {
 	// Data is where Capital.com's and Saxo's bars are read: the database of the configuration ("database", the usual), or
 	// files:<folder>.
 	Data string
-	// Before is what stands before a study's program to have it run on another server, given the files that it reads and writes:
-	// nothing when it is to run here. nil: always here.
-	Before func(places []string) []string
+	// Before is what stands before a study's program to have it run on another server, given the files that it reads and writes,
+	// the one of its answer and the megabytes of memory that it needs: nothing when none is ready. It ends with the code
+	// elsewhere.Here when the study is to run here after all. nil: always here.
+	Before func(places []string, answer string, roomMB int) []string
 }
 
 // Service makes the studies. New makes one; a test replaces what it needs of its fields before the first study.
@@ -73,6 +76,9 @@ type Service struct {
 	Now    func() time.Time
 	Wait   time.Duration // for the study before
 	Grace  time.Duration
+	// Farther is what a study may take on another server beside its own time: to be sent, to wait for the copy there, to be brought
+	// back.
+	Farther time.Duration
 
 	one     chan struct{} // held while a study runs
 	mu      sync.Mutex
@@ -103,7 +109,7 @@ func New(settings Settings) *Service {
 			}
 			return child, nil
 		},
-		Memory: kernel.ContainerMemory, Kills: kernel.Kills, Now: time.Now, Wait: waitFor, Grace: grace,
+		Memory: kernel.ContainerMemory, Kills: kernel.Kills, Now: time.Now, Wait: waitFor, Grace: grace, Farther: farther,
 		one: make(chan struct{}, 1),
 	}
 }
@@ -174,11 +180,11 @@ func (s *Service) run(ctx context.Context, mode string, request *pyjson.Object) 
 	rand.Read(random) //nolint:errcheck // it cannot fail
 	name := filepath.Join(s.Folder, mode+"-"+hex.EncodeToString(random))
 	requestPath, out, log := name+".request.json", name+".out.json", name+".log"
-	var command []string
+	var before []string
 	if s.Before != nil && mode != "check" { // which reads nothing, and is over before it would be sent
-		command = s.Before([]string{requestPath, out})
+		before = s.Before([]string{requestPath, out}, out, s.MemoryMB+marginMB)
 	}
-	if len(command) == 0 {
+	if len(before) == 0 {
 		if err := s.room(); err != nil {
 			return nil, err
 		}
@@ -191,7 +197,6 @@ func (s *Service) run(ctx context.Context, mode string, request *pyjson.Object) 
 		return nil, err
 	}
 	started := s.Now()
-	killsBefore, counted := s.Kills()
 	defer func() {
 		s.mu.Lock()
 		s.running = nil
@@ -207,28 +212,50 @@ func (s *Service) run(ctx context.Context, mode string, request *pyjson.Object) 
 	if err != nil {
 		return nil, err
 	}
-	child, err := s.Start(append(command,
+	command := []string{
 		studyProgram, mode, "--request", requestPath, "--out", out,
-		"--memory-mb", strconv.Itoa(s.MemoryMB), "--timeout", strconv.Itoa(int(s.Timeout/time.Second)), "--node", s.Node,
+		"--memory-mb", strconv.Itoa(s.MemoryMB), "--timeout", strconv.Itoa(int(s.Timeout / time.Second)), "--node", s.Node,
 		"--root", s.Scripts, "--prices", s.Prices, "--signal-cache", s.SignalCache, "--data", s.Data,
-	), program.Root(), log)
+	}
+	if len(before) > 0 {
+		answer, err := s.made(ctx, append(before, command...), out, log, s.Timeout+s.Grace+s.Farther)
+		if !errors.Is(err, errHere) {
+			return answer, err
+		}
+		if err := s.room(); err != nil {
+			return nil, err
+		}
+	}
+	return s.made(ctx, command, out, log, s.Timeout+s.Grace)
+}
+
+// errHere says that a study is to run on this server after all.
+var errHere = errors.New("studies: run here")
+
+// made runs a study's program to its end, for so long at most, and reads its answer.
+func (s *Service) made(ctx context.Context, command []string, out, log string, most time.Duration) (*pyjson.Object, error) {
+	killsBefore, counted := s.Kills()
+	child, err := s.Start(command, program.Root(), log)
 	if err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
 	s.running = child
 	s.mu.Unlock()
-	limit := time.NewTimer(s.Timeout + s.Grace)
+	limit := time.NewTimer(most)
 	defer limit.Stop()
 	select {
 	case <-child.Ended():
 	case <-limit.C:
 		child.Kill()
 		<-child.Ended()
-		return nil, refuse.NotPossiblef("The study did not finish in %d s: fewer days, or longer bars", int((s.Timeout+s.Grace)/time.Second))
+		return nil, refuse.NotPossiblef("The study did not finish in %d s: fewer days, or longer bars", int(most/time.Second))
 	case <-ctx.Done():
 		child.Kill()
 		return nil, ctx.Err()
+	}
+	if child.Exit() == elsewhere.Here {
+		return nil, errHere
 	}
 	answer, err := read(out)
 	if err != nil {

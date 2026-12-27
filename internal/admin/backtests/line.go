@@ -340,7 +340,7 @@ func (r *Runs) make(ctx context.Context, one *making) {
 	}
 	name, _ := request.Get("name").(string)
 	r.announce("backtest_finished", pyjson.Obj("run_id", id, "state", string(ended.state), "name", name))
-	r.pruneNowAndThen()
+	r.PruneNowAndThen()
 }
 
 // end writes how a run ended, and takes it out of the line: both at once, for whoever reads them.
@@ -463,7 +463,8 @@ func (r *Runs) handKinds(ctx context.Context, run folder, request *pyjson.Object
 	}
 }
 
-func (r *Runs) pruneNowAndThen() {
+// PruneNowAndThen prunes the answers kept, unless it was done lately.
+func (r *Runs) PruneNowAndThen() {
 	if r.AnswersKept == nil {
 		return
 	}

@@ -2,7 +2,6 @@ package elsewhere
 
 import (
 	"archive/tar"
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -11,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -26,8 +26,7 @@ const (
 	lostAfter  = aloneAfter + 7*time.Second
 	againAfter = 500 * time.Millisecond
 	endsWithin = 5 * time.Second // once it was asked to stop
-	// conflict is PostgreSQL's word for a query of a copy that what the leader writes put an end to.
-	conflict = "conflict with recovery"
+	mostCut    = 5               // answers in a row that did not come whole
 )
 
 // ErrHere says that the program is to be run on this server.
@@ -42,11 +41,17 @@ type Away struct {
 	Places    []string // the files and folders that it reads and writes, as its arguments name them
 	Database  string   // how far this server's database is written
 	Files     []string // the sets of files that it reads beside
-	Output    io.Writer
-	Lost      time.Duration // instead of lostAfter: a test's
+	// Answer is one of the places, where the program says why it came to nothing. A failure that it does not explain there may be
+	// the other server's alone: a full disk, a database that stopped, the kernel short of memory. It is then run here.
+	Answer string
+	Within time.Duration // how long it may wait there for the copy, no longer than a backtest's unless given
+	Room   int           // the megabytes of memory that it needs free there, if that is known
+	Output io.Writer
+	Lost   time.Duration // instead of lostAfter: a test's
+	Silent time.Duration // instead of askWithin: a test's
 
 	client *http.Client
-	last   []byte // the end of what it printed
+	heard  time.Time // when anything came of it last
 }
 
 // Run has it run there until it ends, and says how it did. ErrHere: it did not, or not to an end that counts, and nothing of it
@@ -68,23 +73,29 @@ func (a *Away) Run(ctx context.Context) (process.Exit, error) {
 	lives := context.WithoutCancel(ctx)
 	stopped := ctx.Done()
 	var until <-chan time.Time
-	got, heard := 0, time.Now()
+	got, cut := 0, 0
+	a.heard = time.Now()
 	for {
+		asked := time.Now()
 		now, err := a.hears(lives, address, got)
 		switch {
 		case err == nil:
-			got, heard = now.Serial, time.Now()
-		case errors.Is(err, errForgotten) || time.Since(heard) > cmp.Or(a.Lost, lostAfter):
+			got, cut = now.Serial, 0
+		case a.heard.After(asked):
+			cut++
+		}
+		if err != nil && (errors.Is(err, errForgotten) || cut >= mostCut || time.Since(a.heard) > cmp.Or(a.Lost, lostAfter)) {
 			return 0, a.here(ctx, err)
 		}
 		if err == nil && now.Ended {
-			switch {
+			switch exit := process.Exit(now.Exit); {
 			case now.Refused != "":
 				return 0, a.here(ctx, errors.New(now.Refused))
-			case now.Exit != 0 && bytes.Contains(a.last, []byte(conflict)):
-				return 0, a.here(ctx, errors.New("What it read of the copy was changed meanwhile."))
+			case exit != 0 && ctx.Err() == nil && !a.explained():
+				return 0, a.here(ctx, fmt.Errorf("On the other one, it %s%s.", map[bool]string{true: "was "}[exit < 0], exit.Said()))
+			default:
+				return exit, nil
 			}
-			return process.Exit(now.Exit), nil
 		}
 		wait := time.NewTimer(0)
 		if err != nil {
@@ -106,6 +117,15 @@ func (a *Away) Run(ctx context.Context) (process.Exit, error) {
 
 var errForgotten = errors.New("The other server knows nothing of it any more.")
 
+// explained says whether the program wrote why it came to nothing.
+func (a *Away) explained() bool {
+	if a.Answer == "" {
+		return false
+	}
+	_, err := os.Stat(a.Answer)
+	return err == nil
+}
+
 // here says why it is run on this server after all, unless it was stopped.
 func (a *Away) here(ctx context.Context, why error) error {
 	if ctx.Err() != nil {
@@ -118,7 +138,7 @@ func (a *Away) here(ctx context.Context, why error) error {
 func (a *Away) sends(ctx context.Context) (string, error) {
 	ctx, end := context.WithTimeout(ctx, sendWithin)
 	defer end()
-	what := asked{Version: a.Version, Program: a.Program, Database: a.Database, Files: a.Files}
+	what := asked{Version: a.Version, Program: a.Program, Database: a.Database, Files: a.Files, Within: a.Within, Room: a.Room}
 	for _, argument := range a.Arguments {
 		what.Arguments = append(what.Arguments, inPlaces(argument, a.Places, false))
 	}
@@ -168,10 +188,28 @@ func (a *Away) sends(ctx context.Context) (string, error) {
 	return string(said), nil
 }
 
+// coming is an answer that may take long to cross, as long as something of it comes.
+type coming struct {
+	io.Reader
+
+	comes func()
+}
+
+func (c coming) Read(into []byte) (int, error) {
+	n, err := c.Reader.Read(into)
+	if n > 0 {
+		c.comes()
+	}
+	return n, err
+}
+
 // hears asks how it goes, and puts in place what it wrote since.
 func (a *Away) hears(ctx context.Context, address string, got int) (now told, err error) {
-	ctx, end := context.WithTimeout(ctx, askWithin)
+	ctx, end := context.WithCancel(ctx)
 	defer end()
+	most := cmp.Or(a.Silent, askWithin)
+	silence := time.AfterFunc(most, end)
+	defer silence.Stop()
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, address+"?got="+strconv.Itoa(got), nil)
 	if err != nil {
 		return now, err
@@ -187,7 +225,10 @@ func (a *Away) hears(ctx context.Context, address string, got int) (now told, er
 	if answer.StatusCode != http.StatusOK {
 		return now, fmt.Errorf("The other server's console answers %d.", answer.StatusCode)
 	}
-	from := tar.NewReader(io.LimitReader(answer.Body, mostSent))
+	from := tar.NewReader(coming{io.LimitReader(answer.Body, mostSent), func() {
+		a.heard = time.Now()
+		silence.Reset(most)
+	}})
 	var output []byte
 	for {
 		entry, err := from.Next()
@@ -212,8 +253,6 @@ func (a *Away) hears(ctx context.Context, address string, got int) (now told, er
 	if now.Serial == 0 {
 		return now, errors.New("The other server's answer was cut.")
 	}
-	a.last = append(a.last, output...)
-	a.last = a.last[max(0, len(a.last)-8192):]
 	_, err = a.Output.Write(output)
 	return now, err
 }

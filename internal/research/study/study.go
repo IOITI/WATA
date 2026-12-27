@@ -22,6 +22,7 @@ import (
 	"github.com/IOITI/wata/internal/config"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pine/runner"
+	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/pytime"
@@ -106,9 +107,9 @@ func Failed(err error) (*pyjson.Object, error) {
 		return said(failed.Said)
 	case errors.As(err, &down):
 		return said(pyjson.Obj("message", "The script did not finish: "+down.Why))
-	case errors.As(err, &broken), errors.As(err, &file), errors.As(err, &network),
+	case errors.As(err, &broken), errors.As(err, &file), errors.As(err, &network), postgres.Failed(err),
 		errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return nil, err
+		return nil, err // on another server, it is asked again on this one (internal/elsewhere)
 	}
 	return said(pyjson.Obj("message", err.Error()))
 }

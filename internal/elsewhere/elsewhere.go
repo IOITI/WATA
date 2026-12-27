@@ -39,6 +39,9 @@ type asked struct {
 	Places    []string `json:"places"`    // the name of each file or folder
 	Database  string   `json:"database"`  // how far the leader's was written
 	Files     []string `json:"files"`     // the sets of files that it reads
+
+	Within time.Duration `json:"within,omitempty"` // how long it may wait for the copy to hold that
+	Room   int           `json:"room,omitempty"`   // the megabytes of memory that have to be free
 }
 
 // told is how it goes there.
@@ -46,8 +49,11 @@ type told struct {
 	Serial  int    `json:"serial"`
 	Ended   bool   `json:"ended"`
 	Exit    int    `json:"exit"`
-	Refused string `json:"refused,omitempty"` // it was not started, and will not be
+	Refused string `json:"refused,omitempty"` // it was not started and will not be, or what it wrote cannot be given back
 }
+
+// Here is the code that wata-away ends with when the program is to run on this server, and whoever started it does that.
+const Here = 75
 
 const (
 	askedEntry  = "asked.json"
@@ -135,7 +141,8 @@ func adds(to *tar.Writer, name string, content []byte) error {
 	return err
 }
 
-// addsFile adds a file as it is now, whole: one that is written meanwhile is read once, and is another at the next look.
+// addsFile adds a file as it is now, whole: one that is written meanwhile is read once, and is another at the next look. One that
+// cannot be read is an fs.PathError.
 func addsFile(to *tar.Writer, name, from string) error {
 	content, err := os.ReadFile(from) //nolint:gosec // one that the walk found
 	if errors.Is(err, fs.ErrNotExist) {

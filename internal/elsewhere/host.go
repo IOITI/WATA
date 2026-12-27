@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -53,8 +54,12 @@ type Host struct {
 	// Hurry has it copied at once, and gives the moment of the order by that same clock, which need not be this program's.
 	Hurry func(ctx context.Context, set string) (time.Time, error)
 	Start func(program string, arguments []string, output string) (Child, error)
-	Log   *slog.Logger
-	Alone time.Duration // instead of aloneAfter: a test's
+	// Memory is what this console's container has of it, After what is done once a program has ended. Both may be nil.
+	Memory func() (process.Usage, bool)
+	After  func()
+	Log    *slog.Logger
+	Alone  time.Duration // instead of aloneAfter: a test's
+	Folder string        // where the work is kept meanwhile, instead of the system's: a test's
 
 	mu      sync.Mutex
 	working map[string]*work
@@ -115,6 +120,17 @@ func (h *Host) one(id string) *work {
 	return h.working[id]
 }
 
+// room says whether so many megabytes of memory are free here, as far as that is known.
+func (h *Host) room(needed int) error {
+	if h.Memory == nil || needed == 0 {
+		return nil
+	}
+	if has, known := h.Memory(); known && has.Limit-has.Used < int64(needed)<<20 {
+		return fmt.Errorf("Its console has %d MB of memory free, and %d are needed.", (has.Limit-has.Used)>>20, needed)
+	}
+	return nil
+}
+
 // takes keeps what is sent, and begins.
 func (h *Host) takes(ctx context.Context, body io.Reader) (id string, err error) {
 	from := tar.NewReader(body)
@@ -132,7 +148,10 @@ func (h *Host) takes(ctx context.Context, body io.Reader) (id string, err error)
 	if !slices.Contains(Programs, a.Program) {
 		return "", fmt.Errorf("%q is not run here.", a.Program)
 	}
-	folder, err := os.MkdirTemp("", "wata-elsewhere-")
+	if err := h.room(a.Room); err != nil {
+		return "", err
+	}
+	folder, err := os.MkdirTemp(h.Folder, "wata-elsewhere-")
 	if err != nil {
 		return "", err
 	}
@@ -189,6 +208,9 @@ func (h *Host) takes(ctx context.Context, body io.Reader) (id string, err error)
 		delete(h.working, id)
 		h.mu.Unlock()
 		_ = os.RemoveAll(folder)
+		if h.After != nil {
+			fault.Guard(h.Log, "What follows a program that ran here failed", h.After)
+		}
 	}()
 	return id, nil
 }
@@ -244,7 +266,7 @@ func (h *Host) works(ctx context.Context, one *work, a asked) {
 
 // fresh waits until this server holds what the leader had when it asked.
 func (h *Host) fresh(ctx context.Context, a asked) error {
-	ctx, end := context.WithTimeout(ctx, freshWithin)
+	ctx, end := context.WithTimeout(ctx, min(freshWithin, cmp.Or(a.Within, freshWithin)))
 	defer end()
 	since := map[string]time.Time{}
 	for _, set := range a.Files {
@@ -313,8 +335,10 @@ func (w *work) answers(ctx context.Context, to http.ResponseWriter, got int) {
 
 func (w *work) answered(to http.ResponseWriter, got int, anyway bool) bool {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.heard = time.Now()
+	defer func() { // an answer may take long to cross
+		w.heard = time.Now()
+		w.mu.Unlock()
+	}()
 	if w.pending != nil {
 		if got == w.told.Serial { // it has the last answer
 			w.known, w.output = w.pending, w.written
@@ -341,13 +365,8 @@ func (w *work) answered(to http.ResponseWriter, got int, anyway bool) bool {
 	w.pending, w.written = now, w.output+int64(len(output))
 	said := w.told
 	said.Ended = said.Ended && len(output) < mostOutput // what it printed is given whole first
-	text, err := json.Marshal(said)
-	if err != nil {
-		http.Error(to, err.Error(), http.StatusInternalServerError)
-		return true
-	}
 	archive := tar.NewWriter(to)
-	err = errors.Join(adds(archive, toldEntry, text), adds(archive, outputEntry, output))
+	err = adds(archive, outputEntry, output)
 	for _, name := range changed {
 		if err != nil {
 			break
@@ -357,8 +376,15 @@ func (w *work) answered(to http.ResponseWriter, got int, anyway bool) bool {
 			err = addsFile(archive, name, from)
 		}
 	}
-	if err == nil {
-		_ = archive.Close() // one that is not whole has no end, and the other side asks again
+	if unread, is := errors.AsType[*fs.PathError](err); is {
+		said.Ended, said.Refused, err = true, "What it wrote cannot be read: "+unread.Error(), nil
+	}
+	text, wrong := json.Marshal(said)
+	if err = errors.Join(err, wrong); err == nil {
+		err = errors.Join(adds(archive, toldEntry, text), archive.Close()) // last: an answer that holds it is whole
+	}
+	if err != nil {
+		panic(http.ErrAbortHandler) // the answer is cut, for the other side to see that it is
 	}
 	return true
 }

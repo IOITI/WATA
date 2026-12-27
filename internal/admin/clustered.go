@@ -84,7 +84,7 @@ func (s *Settings) waits(ctx context.Context, listen, interfaceIn string, log *l
 	for _, work := range []func(context.Context){desk.Proxies.Follow, console.Keep} {
 		go fault.Keep(ctx, as("app"), "What goes on behind the pages failed", work)
 	}
-	works, err := forTheLeader(ctx, as("elsewhere"))
+	works, err := s.forTheLeader(ctx, as("elsewhere"))
 	if err != nil {
 		return err
 	}

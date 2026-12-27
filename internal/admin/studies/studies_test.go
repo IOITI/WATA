@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/admin/refuse"
+	"github.com/IOITI/wata/internal/elsewhere"
 	"github.com/IOITI/wata/internal/process"
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -136,6 +137,76 @@ func TestRecordedDayFiles(t *testing.T) {
 	s.Data = "files:/days"
 	if err := study(s, "run"); err != nil || option(launched.commands[0], "--data") != "files:/days" {
 		t.Error(launched.commands, err)
+	}
+}
+
+// elsewhereFirst is a service whose studies are sent to another server, which ends as it is told.
+func elsewhereFirst(t *testing.T, there, here func(out string) (after time.Duration, exit process.Exit)) (s *Service, commands *[][]string) {
+	t.Helper()
+	commands = new([][]string)
+	s = service(t, &started{})
+	s.Before = func(places []string, answer string, roomMB int) []string {
+		if len(places) != 2 || answer != places[1] || roomMB != 384+128 {
+			t.Errorf("sent with %v, %q and %d MB", places, answer, roomMB)
+		}
+		return []string{"wata-away", "--"}
+	}
+	s.Start = func(command []string, _, _ string) (Child, error) {
+		*commands = append(*commands, command)
+		made, does := &child{ended: make(chan struct{})}, here
+		if command[0] == "wata-away" {
+			does = there
+		}
+		after, exit := does(option(command, "--out"))
+		time.AfterFunc(after, func() { made.end(exit) })
+		return made, nil
+	}
+	return s, commands
+}
+
+func answers(t *testing.T, after time.Duration, exit process.Exit) func(out string) (time.Duration, process.Exit) {
+	return func(out string) (time.Duration, process.Exit) {
+		if err := os.WriteFile(out, []byte(`{"ok": true}`), 0o600); err != nil {
+			t.Error(err)
+		}
+		return after, exit
+	}
+}
+
+func fails(after time.Duration, exit process.Exit) func(string) (time.Duration, process.Exit) {
+	return func(string) (time.Duration, process.Exit) { return after, exit }
+}
+
+func TestAStudyMadeOnAnotherServer(t *testing.T) {
+	short := func() (process.Usage, bool) { return process.Usage{Used: 900 << 20, Limit: 1000 << 20}, true }
+
+	// It takes none of the memory here, which is not asked for.
+	s, commands := elsewhereFirst(t, answers(t, 0, 0), fails(0, 1))
+	s.Memory = short
+	if err := study(s, "run"); err != nil || len(*commands) != 1 || filepath.Base((*commands)[0][2]) != "wata-study" {
+		t.Errorf("%v, by %v", err, *commands)
+	}
+	// One that comes back is made here, if there is room for it.
+	s, commands = elsewhereFirst(t, fails(0, elsewhere.Here), answers(t, 0, 0))
+	if err := study(s, "run"); err != nil || len(*commands) != 2 || filepath.Base((*commands)[1][0]) != "wata-study" {
+		t.Errorf("%v, by %v", err, *commands)
+	}
+	s, commands = elsewhereFirst(t, fails(0, elsewhere.Here), answers(t, 0, 0))
+	s.Memory = short
+	refused(t, study(s, "run"), "The admin has 100 MB of memory free, a study needs 512")
+	if len(*commands) != 1 {
+		t.Errorf("made by %v", *commands)
+	}
+	// What was lost there is not taken from its time here, nor is what it waits for there.
+	s, commands = elsewhereFirst(t, fails(400*time.Millisecond, elsewhere.Here), answers(t, 200*time.Millisecond, 0))
+	s.Timeout, s.Grace, s.Farther = 0, 300*time.Millisecond, 300*time.Millisecond
+	if err := study(s, "run"); err != nil || len(*commands) != 2 {
+		t.Errorf("%v, by %v", err, *commands)
+	}
+	// A check is over before it would be sent.
+	s, commands = elsewhereFirst(t, fails(0, 1), answers(t, 0, 0))
+	if err := study(s, "check"); err != nil || len(*commands) != 1 || filepath.Base((*commands)[0][0]) != "wata-study" {
+		t.Errorf("%v, by %v", err, *commands)
 	}
 }
 

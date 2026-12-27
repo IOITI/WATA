@@ -2,7 +2,8 @@
 //
 //	wata-away --place FOLDER [--place FILE] --files settings,history -- /app/bin/wata-backtest --run FOLDER ...
 //
-// When the other server cannot run it, or not to its end, this becomes that program, which then runs here.
+// When the other server cannot run it, or not to its end, this becomes that program, which then runs here. With --or-say, it ends
+// with the code elsewhere.Here instead.
 package main
 
 import (
@@ -36,6 +37,10 @@ func run() int {
 		return nil
 	})
 	flag.StringVar(&away.Socket, "socket", "/run/wata-console/"+elsewhere.Socket, "what leads to the other console")
+	flag.StringVar(&away.Answer, "answer", "", "the `place` where the program says why it came to nothing")
+	flag.DurationVar(&away.Within, "within", 0, "how long it may wait there for the copy")
+	flag.IntVar(&away.Room, "room-mb", 0, "the `megabytes` of memory that it needs free there")
+	says := flag.Bool("or-say", false, "end with a code of its own when it is to run here, instead of becoming it")
 	flag.Parse()
 	command := flag.Args()
 	if len(command) == 0 {
@@ -53,23 +58,17 @@ func run() int {
 		exit, err = away.Run(ctx)
 	}
 	switch {
-	case ctx.Err() != nil:
+	case ctx.Err() != nil || exit < 0: // it was stopped
 		return 1
-	case err != nil && !errors.Is(err, elsewhere.ErrHere):
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	case err != nil:
-		stop()
-		err := syscall.Exec(command[0], command, os.Environ()) //nolint:gosec // what the console asked for
-		fmt.Fprintf(os.Stderr, "%s: %s\n", command[0], err)
-		return 1
-	case exit == -process.Exit(syscall.SIGKILL): // as a run that the kernel stopped here
-		_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
-	case exit < 0:
-		fmt.Printf("On the other server, it was %s.\n", exit.Said())
-		return 1
+	case err == nil:
+		return int(exit)
+	case *says:
+		return elsewhere.Here
 	}
-	return int(exit)
+	stop()
+	err = syscall.Exec(command[0], command, os.Environ()) //nolint:gosec // what the console asked for
+	fmt.Fprintf(os.Stderr, "%s: %s\n", command[0], err)
+	return 1
 }
 
 // written is how far this server's database is written.
