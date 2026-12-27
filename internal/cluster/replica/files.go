@@ -122,11 +122,15 @@ type settings struct {
 	waits string // the server each confirmed write waits for
 }
 
-func (s settings) text() string {
-	names := ""
-	if s.waits != "" {
-		names = `FIRST 1 ("` + s.waits + `")`
+// names are the servers that each confirmed write waits for, as PostgreSQL has them.
+func (s settings) names() string {
+	if s.waits == "" {
+		return ""
 	}
+	return `FIRST 1 ("` + s.waits + `")`
+}
+
+func (s settings) text() string {
 	return fmt.Sprintf(`# Written by watacluster: what is changed here is written over.
 wal_level = replica
 hot_standby = on
@@ -140,7 +144,7 @@ synchronous_commit = remote_write
 synchronous_standby_names = '%s'
 primary_conninfo = 'host=%s user=%s application_name=%s sslmode=disable gssencmode=disable connect_timeout=5'
 primary_slot_name = '%s'
-`, names, s.link, s.user, s.name, slot(s.name))
+`, s.names(), s.link, s.user, s.name, slot(s.name))
 }
 
 // slot is what the leader keeps for a server what it has not received yet under.
@@ -178,6 +182,20 @@ func waitsIn(data string) string {
 		return ""
 	}
 	return name
+}
+
+// WaitForNobody has the database of a server that goes on alone wait for no other one, once it starts again. The agent sees to that
+// as a server is removed, unless it was ended first: a purchase would then wait for a server that is gone, and never be made.
+func WaitForNobody(data string) error {
+	waits := waitsIn(data)
+	if waits == "" {
+		return nil
+	}
+	text, err := readIn(data, ownFile)
+	if err != nil {
+		return err
+	}
+	return put(data, ownFile, strings.Replace(text, settings{waits: waits}.names(), "", 1))
 }
 
 // control is what PostgreSQL 16 says of its data as it stopped (global/pg_control).

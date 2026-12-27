@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -434,6 +435,8 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 	if err := lease.Write(s.lease, lease.State{Server: "srv1", Leader: "srv1"}); err != nil {
 		t.Fatal(err)
 	}
+	const waits = "max_slot_wal_keep_size = '4GB'\nsynchronous_standby_names = '%s'\n" // of an agent that was ended as srv2 was removed
+	s.keepsFile("var/lib/postgresql/data/wata.conf", fmt.Sprintf(waits, `FIRST 1 ("srv2")`))
 	// Cut short by whatever fails, it is done again.
 	fails := s.at(&ran, func(line string) bool { return line == "watadeploy gate off" })
 	if err := fails.command(t.Context(), []string{"leave", "--alone"}, nil, &out, io.Discard); err == nil {
@@ -445,6 +448,9 @@ func TestTheLastServerMayGoOnAlone(t *testing.T) {
 	}
 	if _, err := lease.Read(s.lease); err == nil {
 		t.Error("the programs still wait for a lead that nobody gives")
+	}
+	if now := s.file("var/lib/postgresql/data/wata.conf"); now != fmt.Sprintf(waits, "") {
+		t.Errorf("a purchase waits for a server that is gone: %s", now)
 	}
 	left, _ := filepath.Glob(s.folder + ".left-*")
 	for _, one := range left {

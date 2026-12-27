@@ -314,8 +314,12 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone bool) error {
 	return nil
 }
 
-// isAlone has the programs of this server, which is in no cluster, wait for no lead any more. Done again, it changes nothing.
+// isAlone has the programs of this server, which is in no cluster, wait for no lead any more, and its database for no other one.
+// Done again, it changes nothing.
 func (p places) isAlone(ctx context.Context, out io.Writer) error {
+	if err := replica.WaitForNobody(p.data()); err != nil {
+		return err
+	}
 	if err := p.shows(ctx, out, "watadeploy", "gate", "off"); err != nil {
 		return err
 	}
