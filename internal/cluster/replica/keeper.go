@@ -160,7 +160,7 @@ func New(name string, at Place, machine Machine, others Others, log *slog.Logger
 	k := &Keeper{Place: at, name: name, machine: machine, others: others, log: log, replies: map[string]reply{}, said: map[string]string{}, unread: true, well: now, answered: now,
 		stuck: stuckFor, dead: deadFor}
 	k.way = passage{dial: others.Dial, open: map[net.Conn]bool{}}
-	k.facts.Primary = exists(at.Data) && !isCopy(at.Data)
+	k.facts.Primary = exists(at.Data) && !IsCopy(at.Data)
 	k.copies = k.facts
 	return k
 }
@@ -437,7 +437,7 @@ func (k *Keeper) follows(ctx context.Context, leader string) error {
 	if !exists(k.Data) {
 		return k.copiesFrom(ctx, leader, "this server has no data")
 	}
-	if !isCopy(k.Data) {
+	if !IsCopy(k.Data) {
 		if !k.mayFollow() {
 			return k.copiesFrom(ctx, leader, "its data may hold what the leader never had")
 		}

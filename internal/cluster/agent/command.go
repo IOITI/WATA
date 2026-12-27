@@ -340,6 +340,7 @@ func (p places) leaves(ctx context.Context, out io.Writer, alone, force bool) er
 // isAlone has the programs of this server, which is in no cluster, wait for no lead any more, and its database for no other one.
 // Done again, it changes nothing.
 func (p places) isAlone(ctx context.Context, out io.Writer) error {
+	copied := replica.IsCopy(p.data())
 	if err := replica.WaitForNobody(p.data()); err != nil {
 		return err
 	}
@@ -349,8 +350,17 @@ func (p places) isAlone(ctx context.Context, out io.Writer) error {
 	if err := lease.Forget(p.lease); err != nil { // what the agent said last: they would wait for its lead, which nobody gives
 		return err
 	}
+	if err := p.shows(ctx, out, "systemctl", "enable", "--now", "watacluster"); err != nil { // to wait for another one to be set up
+		return err
+	}
+	if err := replica.FollowNobody(p.data()); err != nil { // the last, for a copy to be known as one until all is done
+		return err
+	}
+	if copied {
+		fmt.Fprintln(out, "Its copy of the data is the database from now on. What did not reach it before the other server was lost is lost too.")
+	}
 	fmt.Fprintln(out, "WATA has one server again, this one. Make its containers again to have them trade: watadeploy full")
-	return p.shows(ctx, out, "systemctl", "enable", "--now", "watacluster") // to wait for another one to be set up
+	return nil
 }
 
 // database is what keeps this server's PostgreSQL.

@@ -50,11 +50,11 @@ func exists(path string) bool {
 	return err == nil
 }
 
-// isCopy says whether a folder of data starts as a copy of another server.
-func isCopy(data string) bool { return exists(filepath.Join(data, signalFile)) }
+// IsCopy says whether a folder of data starts as a copy of another server.
+func IsCopy(data string) bool { return exists(filepath.Join(data, signalFile)) }
 
 // HasOwn says whether a folder holds the data of a database that is no copy of another one.
-func HasOwn(data string) bool { return exists(filepath.Join(data, "PG_VERSION")) && !isCopy(data) }
+func HasOwn(data string) bool { return exists(filepath.Join(data, "PG_VERSION")) && !IsCopy(data) }
 
 // folder opens a folder of data to work in it: neither it nor the one that it stands in is a link.
 func folder(data string) (*os.Root, error) {
@@ -204,6 +204,19 @@ func WaitForNobody(data string) error {
 	return put(data, ownFile, strings.Replace(text, settings{waits: waits}.names(), "", 1))
 }
 
+// FollowNobody has the copy of a server that goes on alone be the database, once it starts again, with all that it received.
+func FollowNobody(data string) error {
+	root, err := folder(data)
+	if err == nil {
+		defer root.Close()
+		err = root.Remove(signalFile)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
 // control is what PostgreSQL 16 says of its data as it stopped (global/pg_control).
 type control struct {
 	System     uint64   `json:"system"`
@@ -281,7 +294,7 @@ func (k *Keeper) setAside(in *os.Root, now time.Time) error {
 	} else if err != nil {
 		return err
 	}
-	if isCopy(k.Data) {
+	if IsCopy(k.Data) {
 		if err := in.RemoveAll(k.called("old")); err != nil {
 			return err
 		}

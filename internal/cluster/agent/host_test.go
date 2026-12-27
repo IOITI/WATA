@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/IOITI/wata/internal/cluster"
+	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
 )
@@ -494,11 +495,14 @@ func TestTheOneThatLedLastGoesOnAloneOnceTheVoteIsLostForGood(t *testing.T) {
 	}
 	var ran []string
 	var fails func(string) bool
+	var out bytes.Buffer
 	leaves := func(s *server, how ...string) error {
 		p := s.at(&ran, fails)
 		p.store = bucket
-		return p.command(t.Context(), append([]string{"leave", "--alone"}, how...), nil, io.Discard, io.Discard)
+		out.Reset()
+		return p.command(t.Context(), append([]string{"leave", "--alone"}, how...), nil, &out, io.Discard)
 	}
+	alone := []string{"watadeploy gate off", "systemctl enable --now watacluster"}
 	refused := func(err error, why string) {
 		t.Helper()
 		if err == nil || !strings.Contains(err.Error(), why) || len(ran) > 0 {
@@ -511,12 +515,14 @@ func TestTheOneThatLedLastGoesOnAloneOnceTheVoteIsLostForGood(t *testing.T) {
 	bucket.cut(true)
 	refused(leaves(a, "--force"), "srv2 answers: it is not off")
 	b.stop()
-	refused(leaves(b, "--force"), "srv1 led last")
+	refused(leaves(b, "--force"), "srv1 led last, and this server has no copy")
 
 	t.Cleanup(func() {
-		left, _ := filepath.Glob(a.folder + leftBy + "*")
-		for _, one := range left {
-			_ = os.RemoveAll(one)
+		for _, s := range []*server{a, b} {
+			left, _ := filepath.Glob(s.folder + leftBy + "*")
+			for _, one := range left {
+				_ = os.RemoveAll(one)
+			}
 		}
 	})
 	fails = func(string) bool { return true }
@@ -525,8 +531,23 @@ func TestTheOneThatLedLastGoesOnAloneOnceTheVoteIsLostForGood(t *testing.T) {
 	}
 	fails, ran = nil, nil
 	refused(leaves(a), "add --force") // what it knew of the others is not forgotten
-	if err := leaves(a, "--force"); err != nil || !slices.Equal(ran, []string{"watadeploy gate off", "systemctl enable --now watacluster"}) {
-		t.Errorf("%v %q", err, ran)
+	if err := leaves(a, "--force"); err != nil || !slices.Equal(ran, alone) || strings.Contains(out.String(), "copy") {
+		t.Errorf("%v %q %s", err, ran, &out)
+	}
+
+	// Were srv1 lost with the bucket, the other one would go on with its copy, which stays one until all is done.
+	const signal = "var/lib/postgresql/data/standby.signal"
+	b.keepsFile(signal, "")
+	fails = func(line string) bool { return line == alone[1] }
+	if err := leaves(b, "--force"); err == nil {
+		t.Error("what failed is not said")
+	}
+	fails, ran = nil, nil
+	if err := leaves(b, "--force"); err != nil || !slices.Equal(ran, alone) || !strings.Contains(out.String(), "Its copy of the data is the database from now on") {
+		t.Errorf("%v %q %s", err, ran, &out)
+	}
+	if replica.IsCopy(filepath.Join(b.base, "var/lib/postgresql/data")) {
+		t.Error("its database would wait for a leader that nobody is")
 	}
 }
 

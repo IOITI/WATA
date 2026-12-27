@@ -175,6 +175,36 @@ func TestACopyTakesOverWithEachConfirmedRow(t *testing.T) {
 	}
 }
 
+// The vote is lost for good, and the leader too: the server that holds the copy goes on alone, with no agent to promote it.
+func TestACopyIsTheDatabaseOfAServerThatGoesOnAlone(t *testing.T) {
+	t.Parallel()
+	a, b := pair(t)
+	for n := 2; n <= 5; n++ {
+		a.must(fmt.Sprintf("INSERT INTO kept VALUES (%d)", n))
+	}
+	a.leaves()
+	if err := a.machine.Kill(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b.leaves()
+	if !IsCopy(b.at.Data) {
+		t.Error("a copy is not known as one")
+	}
+	if err := errors.Join(WaitForNobody(b.at.Data), FollowNobody(b.at.Data), FollowNobody(b.at.Data)); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(b.machine.Stop(t.Context()), b.machine.Start(t.Context())); err != nil { // watadeploy full
+		t.Fatal(err)
+	}
+	until(t, "it can be written to", func() bool { _, err := b.machine.Asks("INSERT INTO kept VALUES (6)"); return err == nil })
+	if said := rows(b); said != "1 2 3 4 5 6" || IsCopy(b.at.Data) {
+		t.Errorf("%q", said)
+	}
+	if err := FollowNobody(filepath.Join(t.TempDir(), "postgresql", "data")); err != nil {
+		t.Errorf("a server without data: %v", err)
+	}
+}
+
 func TestTheLeadIsGivenWithoutACopyAndBack(t *testing.T) {
 	t.Parallel()
 	a, b := pair(t)

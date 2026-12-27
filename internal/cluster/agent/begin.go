@@ -16,6 +16,7 @@ import (
 
 	"github.com/IOITI/wata/internal/cluster"
 	"github.com/IOITI/wata/internal/cluster/link"
+	"github.com/IOITI/wata/internal/cluster/replica"
 	"github.com/IOITI/wata/internal/cluster/vote"
 	"github.com/IOITI/wata/internal/lease"
 	"github.com/IOITI/wata/internal/pause"
@@ -289,7 +290,8 @@ func (p places) resumes(ctx context.Context, out io.Writer) error {
 
 // tradesAlone says why the server that leaves may not trade by itself afterwards, nil when it may: it was the only one left. What it
 // knew of its cluster is in a folder. By force, the vote being lost for good, nobody could be removed, and the operator says that
-// the others are off and stay off. They are asked all the same, and so is the vote.
+// the others are off and stay off: they are asked all the same, and so is the vote. It then led last, or holds the copy of the one
+// that did.
 func (p places) tradesAlone(ctx context.Context, folder string, s Settings, force bool) error {
 	other := slices.IndexFunc(s.Members, func(m cluster.Member) bool { return m.Name != s.Name && !m.VoteOnly })
 	switch {
@@ -297,13 +299,13 @@ func (p places) tradesAlone(ctx context.Context, folder string, s Settings, forc
 		return errors.New("This server only votes: it has nothing to trade with.")
 	case other >= 0 && !force:
 		return fmt.Errorf("%s is still in the cluster and may lead it: two servers would trade. Remove it first, from the server that leads. If the vote is "+
-			"lost for good, nobody can be removed: once the others are off and stay off, add --force, on the server that led last.", s.Members[other].Name)
+			"lost for good, nobody can be removed: once the others are off and stay off, add --force, on the one that led last if you still have it.", s.Members[other].Name)
 	case s.Forced != "":
 		return errors.New("This server is taking the lead: wait until it has it.")
 	case other < 0:
 		return nil
-	case s.Leader != s.Name:
-		return fmt.Errorf("%s led last, and this server holds a copy of its data: it cannot go on alone.", cmp.Or(s.Leader, "Another server"))
+	case s.Leader != s.Name && !replica.IsCopy(p.data()):
+		return fmt.Errorf("%s led last, and this server has no copy of its data: it cannot go on alone.", cmp.Or(s.Leader, "Another server"))
 	case p.canBeRead(ctx, s):
 		return errors.New("The bucket answers: remove the others first, from the server that leads.")
 	}

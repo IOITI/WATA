@@ -121,8 +121,9 @@ console alone is away, as while a deploy makes it again. Then there is nothing t
   want of its database, it says so, and takes the same command again. Only you know whether another server led while this one was
   off: made to lead by itself, it cannot tell, and what was written meanwhile is lost.
 - **The bucket, or its key, is lost for good.** Nobody can take the lead, nor be removed, and the leader trades only until its agent
-  starts again. Go [back to one server](#leaving) on the one that led last: with the others **off for good**, type
-  `watacluster leave --alone --force` in the place of the second command. Then set the cluster up again, with a bucket that answers.
+  starts again. Go [back to one server](#leaving) on the one that led last or, if you lost it too, on the one that held its copy.
+  With the others **off for good**, type `watacluster leave --alone --force` in the place of the second command. Then set the
+  cluster up again, with a bucket that answers.
 - **After a lead taken by force**: with a bucket, the old leader waits once it is back, and copies again what it needs. Where the
   servers vote and this one had to go on without their votes, they were left behind: one that comes back hears of it, trades no more
   and says so. To have it again, take it out and in again. On it:
@@ -158,7 +159,8 @@ console alone is away, as while a deploy makes it again. Then there is nothing t
   watadeploy full
   ```
 
-  If you had to do it with the market open, the last one is held back: `watadeploy full --force`, since nothing trades any more.
+  The last one is held back with the market open, or when the database does not run and cannot say whether a position is open:
+  `watadeploy full --force` then, since nothing trades any more.
 
 ## How two servers never trade at once
 

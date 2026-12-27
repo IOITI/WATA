@@ -176,7 +176,8 @@ func (a *Agent) forces(ctx context.Context) error {
 	case a.leading.Load():
 		return errors.New("This server is the leader already.")
 	case led && a.quorum == nil:
-		return errors.New("This server led last: it leads again as soon as the bucket answers.")
+		return errors.New("This server led last: it leads again as soon as the bucket answers. If that one is lost for good, this server can only go on alone " +
+			"(watacluster leave --alone --force), once the others are off and stay off.")
 	case led && !a.apart.Load():
 		return errors.New("This server led last, and the servers that vote answer: it leads again by itself.")
 	}
