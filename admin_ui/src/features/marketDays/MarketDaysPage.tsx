@@ -15,6 +15,7 @@ import {
   EmptyText,
   Field,
   FilterBar,
+  Fold,
   Hint,
   MultiSelect,
   PageHeader,
@@ -31,6 +32,7 @@ import {
   SheetHeader,
   SheetTitle,
   Switch,
+  Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useAddress, useAddressParam, useAddressRange } from 'ioiti-ui/react-router'
@@ -290,7 +292,14 @@ function Calendar({
       action={
         <span className="flex items-center gap-2">
           {earlier >= bounds.first ? (
-            <ButtonLink href={monthHref(earlier)} variant="outline" size="sm" aria-label={`Earlier: ${monthLabel(earlier)}`}>
+            <ButtonLink
+              href={monthHref(earlier)}
+              rel="prev"
+              shortcut="p"
+              variant="outline"
+              size="sm"
+              aria-label={`Earlier: ${monthLabel(earlier)}`}
+            >
               ←
             </ButtonLink>
           ) : (
@@ -299,7 +308,14 @@ function Calendar({
             </Button>
           )}
           {later <= bounds.last ? (
-            <ButtonLink href={monthHref(later)} variant="outline" size="sm" aria-label={`Later: ${monthLabel(later)}`}>
+            <ButtonLink
+              href={monthHref(later)}
+              rel="next"
+              shortcut="n"
+              variant="outline"
+              size="sm"
+              aria-label={`Later: ${monthLabel(later)}`}
+            >
               →
             </ButtonLink>
           ) : (
@@ -310,55 +326,57 @@ function Calendar({
         </span>
       }
     >
-      <div
-        className="grid grid-cols-[repeat(5,minmax(0,1fr))_1.5rem_1.5rem] gap-1 sm:grid-cols-[repeat(5,minmax(0,1fr))_2.25rem_2.25rem] sm:gap-1.5"
-        role="group"
-        aria-label={`Sessions of ${view.label}`}
-      >
-        {WEEK_HEADS.map((head, index) => (
-          <span key={head} className="pb-1 text-center text-xs text-muted-foreground" aria-hidden>
-            {index < 5 ? head : head.slice(0, 1)}
-          </span>
-        ))}
-        {view.weeks.flatMap((week, row) =>
-          week.map((cell, column) => {
-            const key = `${row}-${column}`
-            if (!cell) return <span key={key} />
-            const session = cell.session
-            if (!session) {
+      <Views value={month} order={[earlier, month, later]}>
+        <div
+          className="grid grid-cols-[repeat(5,minmax(0,1fr))_1.5rem_1.5rem] gap-1 sm:grid-cols-[repeat(5,minmax(0,1fr))_2.25rem_2.25rem] sm:gap-1.5"
+          role="group"
+          aria-label={`Sessions of ${view.label}`}
+        >
+          {WEEK_HEADS.map((head, index) => (
+            <span key={head} className="pb-1 text-center text-xs text-muted-foreground" aria-hidden>
+              {index < 5 ? head : head.slice(0, 1)}
+            </span>
+          ))}
+          {view.weeks.flatMap((week, row) =>
+            week.map((cell, column) => {
+              const key = `${row}-${column}`
+              if (!cell) return <span key={key} />
+              const session = cell.session
+              if (!session) {
+                return (
+                  <span
+                    key={key}
+                    className={cn(
+                      'flex min-h-14 items-start justify-start rounded-md px-1.5 py-1 text-xs tabular-nums text-muted-foreground/60 sm:min-h-[4.5rem] sm:px-2',
+                      cell.weekend && 'justify-center px-0 sm:px-0',
+                      cell.today && 'font-semibold text-foreground underline underline-offset-2',
+                    )}
+                    aria-hidden
+                  >
+                    {cell.date}
+                  </span>
+                )
+              }
+              const isMarked = marked?.has(session.day) ?? false
+              const dimmed = marked ? !isMarked : filtered && session.status === 'typed' && !session.matches
               return (
-                <span
+                <SessionCell
                   key={key}
-                  className={cn(
-                    'flex min-h-14 items-start justify-start rounded-md px-1.5 py-1 text-xs tabular-nums text-muted-foreground/60 sm:min-h-[4.5rem] sm:px-2',
-                    cell.weekend && 'justify-center px-0 sm:px-0',
-                    cell.today && 'font-semibold text-foreground underline underline-offset-2',
-                  )}
-                  aria-hidden
-                >
-                  {cell.date}
-                </span>
+                  cell={cell}
+                  session={session}
+                  named={named}
+                  letters={letters}
+                  href={hrefOf(session.day)}
+                  chosen={chosenDay === session.day}
+                  marked={isMarked}
+                  dimmed={dimmed}
+                />
               )
-            }
-            const isMarked = marked?.has(session.day) ?? false
-            const dimmed = marked ? !isMarked : filtered && session.status === 'typed' && !session.matches
-            return (
-              <SessionCell
-                key={key}
-                cell={cell}
-                session={session}
-                named={named}
-                letters={letters}
-                href={hrefOf(session.day)}
-                chosen={chosenDay === session.day}
-                marked={isMarked}
-                dimmed={dimmed}
-              />
-            )
-          }),
-        )}
-      </div>
-      {inMonth.length === 0 && <EmptyText className="mt-3">No session of {view.label} is kept in the period shown.</EmptyText>}
+            }),
+          )}
+        </div>
+        {inMonth.length === 0 && <EmptyText className="mt-3">No session of {view.label} is kept in the period shown.</EmptyText>}
+      </Views>
       <Legend data={data} letters={letters} rules={rules} />
     </Panel>
   )
@@ -630,18 +648,21 @@ export function MarketDaysPage() {
                   hrefOf={hrefOf}
                   monthHref={(other) => hrefWith({ month: other })}
                 />
-                {marked && (
-                  <p className="text-sm text-muted-foreground" role="status">
-                    Marked in the calendar: the {marked.days.size} session{marked.days.size === 1 ? '' : 's'} of{' '}
-                    {named.find((each) => each.id === marked.configuration)?.name ?? marked.configuration},{' '}
-                    {columnLabel(marked.column).toLowerCase()}.{' '}
-                    <Link className="underline underline-offset-2" to={hrefWith({ mark: null })} replace>
-                      Clear the mark
-                    </Link>
-                  </p>
-                )}
+                <Fold open={marked !== null}>
+                  {marked && (
+                    <p className="text-sm text-muted-foreground" role="status">
+                      Marked in the calendar: the {marked.days.size} session{marked.days.size === 1 ? '' : 's'} of{' '}
+                      {named.find((each) => each.id === marked.configuration)?.name ?? marked.configuration},{' '}
+                      {columnLabel(marked.column).toLowerCase()}.{' '}
+                      <Link className="underline underline-offset-2" to={hrefWith({ mark: null })} replace>
+                        Clear the mark
+                      </Link>
+                    </p>
+                  )}
+                </Fold>
                 {data.backtests && (
                   <Panel
+                    expandable
                     id="by-kind"
                     title="Configurations by kind of day"
                     description={`${data.from ? `${dayLabel(data.from, false)} to ${dayLabel(data.to ?? data.from, false)}` : 'No session in the period'}, ${

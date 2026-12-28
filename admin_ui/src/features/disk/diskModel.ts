@@ -303,6 +303,11 @@ export function cleanupGain(offer: DiskCleanupOffer): string {
   return `${offer.up_to ? 'Up to' : 'About'} ${formatBytes(offer.bytes)}`
 }
 
+/** Whether the last cleanup is the one asked, *request*, and nothing of it failed. */
+export function cleanupMade(record: DiskCleanupRecord | null | undefined, request: string | null): boolean {
+  return Boolean(record && request && record.request === request && !record.error && !record.errors?.length)
+}
+
 /** What watadeploy's last cleanup did, in a sentence. */
 export function lastCleanupSentence(record: DiskCleanupRecord, formatMoment: (iso: string) => string): string {
   const when = record.finished_at ? formatMoment(record.finished_at) : 'at an unknown time'

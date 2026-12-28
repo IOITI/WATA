@@ -1,17 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { cn, StatusIsland, SignedValue, toneOf, useNow } from 'ioiti-ui'
+import { cn, StatusIsland, SignedValue, toneOf, useFreshness, useNow } from 'ioiti-ui'
 import type { StatusIslandState } from 'ioiti-ui'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { ActionBadge } from '@/components/status'
 import { useSession } from '@/features/auth/auth-context'
-import { ClosePositionButton } from '@/features/positions/ClosePositionButton'
+import { CloseButton } from '@/features/positions/ClosePositionButton'
 import { PositionLiveValue } from '@/features/positions/PositionLiveValue'
 import { unrealisedProfitLoss } from '@/features/positions/unrealised'
 import { api } from '@/lib/api'
+import type { Position } from '@/lib/types'
 
 import { entryBlockers } from './entryState'
+import { overviewEvery } from './overviewEvery'
 
 const DOT = {
   positive: 'bg-positive',
@@ -27,9 +29,10 @@ function Dot({ tone }: { tone: keyof typeof DOT }) {
 /**
  * On every page, in the top bar: the open positions' live result, or whether a new entry would be taken. Opened,
  * the positions with their Close, and what holds the next entry back. Reads the shell's overview, which is read
- * every few seconds while a position is open.
+ * every few seconds while a position is open: its figure is muted once the server's answers stop, as the page's are.
+ * Its Close is confirmed by the shell (`onClose`): a phone turned has another pill, in the other bar.
  */
-export function LivePill() {
+export function LivePill({ onClose }: { onClose: (position: Position) => void }) {
   const { actions_enabled: actionsEnabled, timezone } = useSession()
   const [state, setState] = useState<StatusIslandState>('collapsed')
   const expanded = state === 'expanded'
@@ -37,6 +40,7 @@ export function LivePill() {
   const now = useNow(expanded ? 1_000 : 15_000)
   const overviewQuery = useQuery({ queryKey: ['overview'], queryFn: api.overview })
   const overview = overviewQuery.data
+  const stale = useFreshness({ query: overviewQuery, every: overviewEvery(overview) })?.stale
   if (!overview) return null
 
   const positions = overview.open_positions ?? []
@@ -52,12 +56,12 @@ export function LivePill() {
     const single = positions.length === 1 ? (positions[0].live_performance_percent ?? null) : null
     compact = (
       <>
-        <Dot tone={toneOf(total ?? single)} />
+        <Dot tone={stale ? 'neutral' : toneOf(total ?? single)} />
         <span className="hidden sm:inline">{positions.length} open</span>
         {total !== null ? (
-          <SignedValue value={total} kind="money" animate />
+          <SignedValue value={total} kind="money" stale={stale} animate />
         ) : (
-          single !== null && <SignedValue value={single} kind="percent" animate />
+          single !== null && <SignedValue value={single} kind="percent" stale={stale} animate />
         )}
       </>
     )
@@ -92,10 +96,11 @@ export function LivePill() {
       state={state}
       onStateChange={setState}
       compact={compact}
-      // Nothing to say on a phone, where the top bar has no room to spare.
+      // Nothing to say on a phone, whose bar has no room to spare.
       className={quiet ? 'hidden shrink-0 sm:inline-flex' : 'shrink-0'}
     >
-      <div className="space-y-3 pr-7 text-xs">
+      {/* Clear of the island's close button, which a phone's bar has at its foot. */}
+      <div className="space-y-3 text-xs md:pr-7">
         <p className="text-sm font-semibold">
           {positions.length === 0 ? 'No open position' : `${positions.length} open position${positions.length === 1 ? '' : 's'}`}
         </p>
@@ -107,7 +112,7 @@ export function LivePill() {
             </div>
             <div className="flex items-end justify-between gap-2">
               <PositionLiveValue position={position} timeZone={timezone} />
-              {actionsEnabled && <ClosePositionButton position={position} />}
+              {actionsEnabled && <CloseButton onClick={() => onClose(position)} />}
             </div>
           </div>
         ))}

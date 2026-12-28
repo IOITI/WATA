@@ -319,8 +319,8 @@ describe('a row opened', () => {
     await user.click(screen.getByRole('button', { name: 'Open Short 25,900 · BNP' }))
 
     await waitFor(() => expect(document.getElementById('asset-facts-saxo/5')).not.toBeNull())
-    expect(document.getElementById('asset-facts-saxo/2')).toBeNull()
-    // One chart at a time.
+    // The first folds as the second opens, then goes: one chart at a time.
+    await waitFor(() => expect(document.getElementById('asset-facts-saxo/2')).toBeNull())
     await waitFor(() => expect(seriesOf(theChart(), 'Candlestick')?.data.length).toBeGreaterThan(0))
   })
 

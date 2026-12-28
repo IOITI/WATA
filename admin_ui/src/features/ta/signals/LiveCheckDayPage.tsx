@@ -254,10 +254,10 @@ export function LiveCheckDayPage() {
                   )}
                 </QueryState>
               </Panel>
-              <Panel title="Its trades" description="Each track’s trade of each entry signal: its prices, when it was held, how it ended, and how far from paper.">
+              <Panel expandable={found.trades.length > 0} title="Its trades" description="Each track’s trade of each entry signal: its prices, when it was held, how it ended, and how far from paper.">
                 <Trades found={found} timeZone={timezone} />
               </Panel>
-              <Panel title="Its signals" description="What became of each signal on each track; why the engine raised nothing at a bar the backtest alerted on.">
+              <Panel expandable={found.signals.length > 0} title="Its signals" description="What became of each signal on each track; why the engine raised nothing at a bar the backtest alerted on.">
                 <Signals found={found} timeZone={timezone} />
               </Panel>
             </div>

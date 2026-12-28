@@ -448,7 +448,8 @@ describe('a link from an order to its position', () => {
 
     expect(screen.getByLabelText('address')).toHaveTextContent('/positions?status=closed')
     expect(screen.getByLabelText('address')).not.toHaveTextContent('find')
-    expect(screen.getByPlaceholderText(/Search/)).toHaveValue('')
+    // The table left fades beside the new one for a moment: one search, then, and an empty one.
+    await waitFor(() => expect(screen.getByPlaceholderText(/Search/)).toHaveValue(''))
   })
 })
 

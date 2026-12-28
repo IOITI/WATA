@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, PageHeader, param, QueryState, rangeParams, Tabs } from 'ioiti-ui'
+import { AdvancedDataTable, DateRangeFilter, ExportButton, FilterBar, Freshness, PageHeader, param, QueryState, rangeParams, TabPanel, Tabs } from 'ioiti-ui'
 import { RouterLink, useAddress, useAddressParam, useAddressRange, useAddressTable } from 'ioiti-ui/react-router'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { AgentSheet } from '@/features/agent/AgentSheet'
 import { AgentVerdict } from '@/features/agent/AgentVerdict'
@@ -78,21 +78,28 @@ export function PositionsPage() {
   }
   const asked: PositionsParams = served ? { ...listed, limit: size, offset: (wanted.page - 1) * size } : { status: 'open' }
 
+  // Open positions carry a live value that the monitor publishes every few seconds.
+  const every = status === 'open' ? 5_000 : 15_000
   const positionsQuery = useQuery({
     queryKey: ['positions', asked],
     queryFn: () => api.positions(asked),
-    // Open positions carry a live value that the monitor publishes every few seconds.
-    refetchInterval: status === 'open' ? 5_000 : 15_000,
+    refetchInterval: every,
     // The rows there stay, dimmed by QueryState, while another page, sort or tab comes.
     placeholderData: keepPreviousData,
   })
   const page = positionsQuery.data
+  // The tab whose rows are shown: the one chosen, once its own are there. The rows of the one before stay under their
+  // own title until then, dimmed, and the view then comes from its tab's side.
+  const [shown, setShown] = useState(status)
+  if (shown !== status && !positionsQuery.isPlaceholderData) setShown(status)
+  const shownColumns = useMemo(() => positionColumns(timezone, shown, { canClose: actionsEnabled }), [timezone, shown, actionsEnabled])
 
   return (
     <>
       <PageHeader
         title="Positions"
         description={`What the trader and the position monitor recorded. Times are in ${timezone}.`}
+        actions={<Freshness query={positionsQuery} every={every} />}
       />
 
       <FilterBar
@@ -123,38 +130,41 @@ export function PositionsPage() {
         />
       </FilterBar>
 
-      <QueryState query={positionsQuery}>
-        {(page) => (
-          <AdvancedDataTable<Position>
-            // The columns change with the tab, and a link that looks for a position opens its row.
-            key={`${status}:${find}`}
-            title={TABLE_TEXT[status].title}
-            emptyTitle={TABLE_TEXT[status].emptyTitle}
-            emptyDescription={TABLE_TEXT[status].emptyDescription}
-            searchPlaceholder="Search instrument, id…"
-            data={page.items}
-            columns={columns}
-            getRowId={(row) => row.position_id}
-            defaultPageSize={PAGE_SIZE}
-            selectable={false}
-            state={table.state}
-            onStateChange={table.onStateChange}
-            paging={served ? 'server' : 'client'}
-            total={served ? page.total : undefined}
-            initialExpandedRowIds={find ? [find] : undefined}
-            renderSubComponent={(row) => (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <AgentVerdict about={`position:${row.position_id}`} />
-                  <AskAgentLink subject={{ kind: 'position', id: row.position_id }} />
+      <TabPanel tabs={TABS} value={shown}>
+        <QueryState query={positionsQuery} every={every}>
+          {(page) => (
+            <AdvancedDataTable<Position>
+              live
+              // The columns change with the tab, and a link that looks for a position opens its row.
+              key={`${shown}:${find}`}
+              title={TABLE_TEXT[shown].title}
+              emptyTitle={TABLE_TEXT[shown].emptyTitle}
+              emptyDescription={TABLE_TEXT[shown].emptyDescription}
+              searchPlaceholder="Search instrument, id…"
+              data={page.items}
+              columns={shownColumns}
+              getRowId={(row) => row.position_id}
+              defaultPageSize={PAGE_SIZE}
+              selectable={false}
+              state={table.state}
+              onStateChange={table.onStateChange}
+              paging={shown === 'open' ? 'client' : 'server'}
+              total={shown === 'open' ? undefined : page.total}
+              initialExpandedRowIds={find ? [find] : undefined}
+              renderSubComponent={(row) => (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <AgentVerdict about={`position:${row.position_id}`} />
+                    <AskAgentLink subject={{ kind: 'position', id: row.position_id }} />
+                  </div>
+                  {row.position_status === 'Open' ? <LivePositionChart position={row} /> : <PositionChart position={row} />}
+                  <PositionOrders positionId={row.position_id} />
                 </div>
-                {row.position_status === 'Open' ? <LivePositionChart position={row} /> : <PositionChart position={row} />}
-                <PositionOrders positionId={row.position_id} />
-              </div>
-            )}
-          />
-        )}
-      </QueryState>
+              )}
+            />
+          )}
+        </QueryState>
+      </TabPanel>
       <AgentSheet />
     </>
   )

@@ -7,6 +7,7 @@ import {
   bringUpToDate,
   configurationFilterOf,
   configurationJudged,
+  configurationRemoval,
   daysBetween,
   distinctSaid,
   earlierStress,
@@ -55,6 +56,21 @@ describe('the list of configurations', () => {
     expect(filterConfigurations(items, configurationFilterOf(new URLSearchParams('verdict=pass')), verdicts).map((item) => item.id)).toEqual([
       'aaaaaaaaaaaa',
     ])
+  })
+
+  it('leaves out a configuration whose every run is being removed, and says which one came back', () => {
+    const [one, two] = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'].map((id) => configuration({ id, removable: [`${id}-1`, `${id}-2`], count: 2 }))
+    // A run of its own is kept (a reference): it stays, with it.
+    const kept = configuration({ id: 'cccccccccccc', removable: ['cccccccccccc-1'], count: 2 })
+    const every = [...one.removable, ...two.removable, ...kept.removable]
+    const none = new Set<string>()
+    const removal = (hidden: string[], back: string[]) => configurationRemoval([one, two, kept], { hidden: new Set(hidden), back: new Set(back) })
+
+    expect(removal([], [])).toEqual({ hidden: none, back: null })
+    expect(removal(one.removable.slice(0, 1), [])).toEqual({ hidden: none, back: null })
+    expect(removal(every, [])).toEqual({ hidden: new Set([one.id, two.id]), back: null })
+    expect(removal([], one.removable)).toEqual({ hidden: none, back: one.id })
+    expect(removal([], every)).toEqual({ hidden: none, back: null })
   })
 
   it('judges each configuration by its latest result, read with the runs that judge it', () => {

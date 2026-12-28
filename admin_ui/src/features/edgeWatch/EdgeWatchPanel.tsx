@@ -16,7 +16,7 @@ import {
   VERDICT_TONE,
   verdictLine,
 } from './edgeWatch'
-import { useEdgeWatch, useEdgeWatchOwner } from './useEdgeWatch'
+import { EDGE_WATCH_EVERY_MS, useEdgeWatch, useEdgeWatchOwner } from './useEdgeWatch'
 
 const percent = (value: number) => formatPercent(value, true)
 
@@ -173,6 +173,8 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
     <Panel
       id="edge-watch"
       className={className}
+      // Its cone is what one looks into.
+      expandable={Boolean(track && owner?.cone)}
       title="Edge Watch: broken, or just unlucky?"
       description={
         live
@@ -183,7 +185,7 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
       }
       action={track ? <Badge tone={VERDICT_TONE[track.verdict]}>{VERDICT_LABEL[track.verdict]}</Badge> : undefined}
     >
-      <QueryState query={query}>
+      <QueryState query={query} every={EDGE_WATCH_EVERY_MS}>
         {() => (owner === null || !owner || !track ? (
           <p className="text-sm text-muted-foreground">
             {live ? (
@@ -207,7 +209,11 @@ export function EdgeWatchPanel({ owner: ownerId, enabled, className, liveRule = 
             <p className="text-xs text-muted-foreground">
               Judged against{' '}
               {owner.reference ? (
-                <Link className="font-medium text-foreground underline-offset-4 hover:underline" to={`/backtests/${owner.reference.run_id}`}>
+                <Link
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
+                  to={`/backtests/${owner.reference.run_id}`}
+                  data-page-name={owner.reference.name ? '' : undefined}
+                >
                   {owner.reference.name ?? 'its reference'}
                 </Link>
               ) : (

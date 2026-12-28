@@ -108,7 +108,7 @@ function Comparison({ runs }: { runs: BacktestRun[] }) {
 
   return (
     <>
-      <Panel bar title="Side by side" bodyClassName="pt-2">
+      <Panel bar expandable title="Side by side" bodyClassName="pt-2">
         <ComparisonTable
           plans={plans}
           categories={categories}
@@ -125,7 +125,11 @@ function Comparison({ runs }: { runs: BacktestRun[] }) {
         )}
       </Panel>
 
-      <Panel title="All days so far, one applied on the other" description="In percent, as WATA counts a day. Each run over the days it traded.">
+      <Panel
+        expandable
+        title="All days so far, one applied on the other"
+        description="In percent, as WATA counts a day. Each run over the days it traded."
+      >
         <div className="flex flex-col gap-3">
           {/* In the body, where it can wrap: beside the title it would push a phone's page sideways. */}
           <CurvesLegend curves={curves} />

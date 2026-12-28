@@ -106,6 +106,7 @@ export function SweepPanel({
 
   return (
     <Panel
+      expandable
       title={stress ? 'Later and dearer fills' : noisy ? 'Fills moved at random' : 'The combinations'}
       description={
         stress
@@ -211,6 +212,7 @@ export function ChoicePanel({ runId, summary, fields }: { runId: string; summary
   if (trust.length === 0 && walk === undefined) return null
   return (
     <Panel
+      expandable
       title="Would choosing have worked"
       description="The best of many combinations looks good by chance. These say whether choosing one would have held on days that had no say in it."
     >

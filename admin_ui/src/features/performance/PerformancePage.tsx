@@ -183,6 +183,9 @@ function ByDirection({ performance }: { performance: Performance }) {
   )
 }
 
+/** How often the figures are read again: what QueryState counts the answers by. */
+const EVERY_MS = 60_000
+
 export function PerformancePage() {
   const { timezone, backtests_enabled: backtestsEnabled } = useSession()
   // The days, in the address (`?period=30`, `?period=2026-10-01..2026-10-31`): the last 90 by default.
@@ -192,7 +195,7 @@ export function PerformancePage() {
   const performanceQuery = useQuery({
     queryKey: ['performance', params.from, params.to],
     queryFn: () => api.performance(params),
-    refetchInterval: 60_000,
+    refetchInterval: EVERY_MS,
     placeholderData: keepPreviousData,
   })
   const performance = performanceQuery.data
@@ -216,7 +219,7 @@ export function PerformancePage() {
       />
 
       {/* A new range keeps the previous figures in place, dimmed, until its own arrive. */}
-      <QueryState query={performanceQuery}>
+      <QueryState query={performanceQuery} every={EVERY_MS}>
         {(performance) => (
           <>
             <Summary performance={performance} />
@@ -234,6 +237,7 @@ export function PerformancePage() {
               <>
                 <Panel
                   bar
+                  expandable
                   title="Cumulative profit and loss"
                   description={
                     performance.from
@@ -244,11 +248,12 @@ export function PerformancePage() {
                   <CumulativeProfitChart days={performance.daily} />
                 </Panel>
 
-                <Panel title="Profit and loss per day" action={<ProfitLossLegend />}>
+                <Panel expandable title="Profit and loss per day" action={<ProfitLossLegend />}>
                   <DailyProfitChart days={performance.daily} />
                 </Panel>
 
                 <Panel
+                  expandable
                   title="Calendar"
                   description="The same days by week, Monday at the top: gains and losses each by size."
                 >

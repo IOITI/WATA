@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, ErrorText, Panel, QueryState } from 'ioiti-ui'
+import { Button, ErrorText, Fold, Panel, QueryState } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Scale } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import type { BacktestModelCheck, BacktestRun } from '@/lib/types'
 
+import { AskedRun } from './AskedRun'
 import { isActive } from './model'
-import { StateBadge } from './parts'
-import { RunPeekLink } from './RunPeek'
 import { modelCheckSentences } from './turboModel'
 
 function Sentences({ found }: { found: BacktestModelCheck }) {
@@ -83,15 +82,12 @@ function CheckAction({ run }: { run: BacktestRun }) {
               : 'The turbos are not measured yet: measure them on the Backtests page first.'}
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <StateBadge status={latest.status} />
-              <RunPeekLink id={latest.id} className="font-medium underline-offset-4 hover:underline">
-                {latest.name}
-              </RunPeekLink>
-            </div>
-            {done && found && <Sentences found={found} />}
-          </div>
+          <AskedRun run={latest} doneText="The check is done">
+            {/* Read once it is done: its sentences make their room as they come. */}
+            <Fold open={Boolean(found)}>
+              <div className="pt-3">{found && <Sentences found={found} />}</div>
+            </Fold>
+          </AskedRun>
         )}
         <ErrorText error={ask.error} className="mt-2" />
       </QueryState>

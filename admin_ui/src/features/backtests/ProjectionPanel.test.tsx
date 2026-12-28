@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -101,6 +101,9 @@ describe('ProjectionPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Percent' }))
     await user.click(screen.getByRole('tab', { name: '3 months' }))
 
+    // What is under the tabs is the panel of the one pressed; the year before it fades for a moment, out of reach.
+    expect(screen.getByRole('tabpanel', { name: '3 months' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('At its average day', { selector: 'dt' })).toHaveLength(1))
     const tile = screen.getByText('At its average day', { selector: 'dt' }).parentElement as HTMLElement
     expect(tile).toHaveTextContent(/^At its average day\+\d+\.\d\d%By \d+ (Feb|Mar) 2027, \d+ trading days on\./)
   })

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { QueryState } from 'ioiti-ui'
+import { ChartGroup, Playback, QueryState } from 'ioiti-ui'
 import { CandlestickChart } from 'ioiti-ui/candles'
 import { useMemo } from 'react'
 
@@ -11,7 +11,8 @@ import { positionFocus, positionLines, positionMarkers, reasonLevel } from './po
 
 /**
  * A closed position on the chart of its turbo, as the price recorder kept it, with the index below: the signal
- * that opened it, where it was bought and sold, and its levels while it was held. As a backtest's trade is drawn.
+ * that opened it, where it was bought and sold, and its levels while it was held. As a backtest's trade is drawn. The
+ * trade can be played again, from a little before its signal to a little after its sale.
  */
 export function PositionChart({ position }: { position: Position }) {
   const refsQuery = useQuery({
@@ -38,6 +39,7 @@ export function PositionChart({ position }: { position: Position }) {
   const markers = useMemo(() => positionMarkers(position, signal), [position, signal])
   const lines = useMemo(() => (chart ? positionLines(position, chart.bars) : []), [chart, position])
   const level = reasonLevel(position.position_close_reason, position.position_open_price)
+  const focus = positionFocus(position, signal)
 
   if (refsQuery.isError) return null
   if (refs && !refs.turbo) {
@@ -46,7 +48,8 @@ export function PositionChart({ position }: { position: Position }) {
   return (
     <QueryState isPending={refsQuery.isPending || chartQuery.isPending} error={chartQuery.error} hasData={!!chart}>
       {chart && (
-        <div className="flex flex-col gap-2">
+        <ChartGroup className="flex flex-col gap-2">
+          {focus && <Playback aria-label="The trade, played again" from={focus.from} to={focus.to} timeZone={chart.timeZone} />}
           <CandlestickChart
             data={chart.candles}
             timeZone={chart.timeZone}
@@ -56,7 +59,7 @@ export function PositionChart({ position }: { position: Position }) {
             lines={lines}
             pane={chart.index}
             view={`${chart.key}|${position.position_id}`}
-            focus={positionFocus(position, signal)}
+            focus={focus}
             height={352}
             aria-label={`The bid of ${position.instrument_symbol ?? position.instrument_name ?? 'the turbo'}, with the index below`}
           />
@@ -65,7 +68,7 @@ export function PositionChart({ position }: { position: Position }) {
             dashed ones its best and worst while held{level ? `, and the line of its close: ${level.label.toLowerCase()}` : ''}.
             {signal ? ' The first arrow is the signal that opened it.' : ''}
           </p>
-        </div>
+        </ChartGroup>
       )}
     </QueryState>
   )

@@ -29,10 +29,12 @@ export function LuxAlgoConceptPage() {
     )
   }
   const found = concept.data
+  const loading = status.isPending || (enabled && concept.isPending)
   return (
     <>
       <PageHeader
-        title={found?.name ?? 'Concept'}
+        // Until it is read, the name its link said.
+        title={found?.name ?? (loading ? undefined : 'Concept')}
         description={
           found?.family
             ? `A concept of ${familyName(families.data?.families, found.family)}${found.cluster ? ` (${found.cluster})` : ''}.`
@@ -44,7 +46,7 @@ export function LuxAlgoConceptPage() {
           </ButtonLink>
         )}
       />
-      <QueryState isPending={status.isPending || (enabled && concept.isPending)} error={status.error ?? concept.error} hasData={!!found || !enabled}>
+      <QueryState isPending={loading} error={status.error ?? concept.error} hasData={!!found || !enabled}>
         {!enabled && (
           <Alert tone="neutral">
             <AlertDescription>

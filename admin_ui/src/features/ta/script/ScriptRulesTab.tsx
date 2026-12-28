@@ -24,7 +24,7 @@ function RuleRow({ rule, script, paper }: { rule: TaRule; script: TaScriptSummar
     <li className="flex flex-col gap-1 border-b border-border/60 py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
-          <Link to={rulePath(rule.id)} className="font-medium underline-offset-4 hover:underline">
+          <Link to={rulePath(rule.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
             {rule.name}
           </Link>
           <Badge tone={MODE_TONE[rule.mode]} dot={rule.mode === 'live'} pulse={rule.mode === 'live'}>
@@ -96,7 +96,7 @@ export function ScriptRulesTab({ script }: { script: TaScriptSummary }) {
             <ul className="flex flex-col gap-1 text-sm">
               {users.map((user) => (
                 <li key={user.id}>
-                  <Link to={`/ta/indicators/${user.id}`} className="underline-offset-4 hover:underline">
+                  <Link to={`/ta/indicators/${user.id}`} data-page-name="" className="underline-offset-4 hover:underline">
                     {user.name}
                   </Link>
                 </li>

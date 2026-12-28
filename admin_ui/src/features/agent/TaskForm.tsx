@@ -3,7 +3,7 @@
 // things and files, useAttachments). It goes on whether the page stays open or not; it is followed, and stopped,
 // from its conversation, and its end said on Telegram when asked.
 
-import { Alert, AlertDescription, Button, Field, Hint, NumberInput, Textarea, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Field, Fold, Hint, ItemList, NumberInput, Textarea, useDescribeError } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { FlaskConical } from 'lucide-react'
 import { useState } from 'react'
@@ -58,11 +58,11 @@ export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
         <Textarea value={goal} maxLength={MAX_GOAL} rows={3} onChange={(event) => setGoal(event.target.value)}
           placeholder="e.g. Find whether a slower fast line holds on the recorded days, with stress, and propose it if it does." />
       </Field>
-      {attachments.pending.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Given to the task">
+      <Fold open={attachments.pending.length > 0}>
+        <ItemList as="div" className="flex flex-wrap gap-1.5" role="group" aria-label="Given to the task">
           <PendingChips pending={attachments.pending} onRemove={attachments.remove} />
-        </div>
-      )}
+        </ItemList>
+      </Fold>
       {attachments.leftOut && <p role="status" className="text-xs text-muted-foreground">{attachments.leftOut}</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Dollars at most">

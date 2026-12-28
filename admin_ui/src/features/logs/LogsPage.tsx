@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Badge, Button, FilterBar, formatDateTime, Input, PageHeader, QueryState, SelectMenu } from 'ioiti-ui'
+import { Badge, Button, cn, FilterBar, formatDateTime, Input, PageHeader, Panel, QueryState, SelectMenu } from 'ioiti-ui'
 import type { BadgeTone } from 'ioiti-ui'
 import { Pause, Play, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
@@ -39,6 +39,8 @@ export function LogsPage() {
   const [level, setLevel] = useState('ALL')
   const [search, setSearch] = useState('')
   const [following, setFollowing] = useState(true)
+  // The lines laid over the page, which then have all its height.
+  const [large, setLarge] = useState(false)
   // The request follows the typing at its own pace instead of firing on every key.
   const deferredSearch = useDeferredValue(search.trim())
 
@@ -94,27 +96,37 @@ export function LogsPage() {
       {/* Another service, level or search keeps the lines there, dimmed, until its own arrive. */}
       <QueryState query={tailQuery}>
         {(tail) => (
-          <section className="overflow-hidden rounded-2xl border border-border/70 bg-surface/50 dark:bg-surface/25 glass-card">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 text-xs text-muted-foreground">
-              <span>
-                {tail.exists
-                  ? `${tail.entries.length} entr${tail.entries.length === 1 ? 'y' : 'ies'}, newest first`
-                  : 'This service has not written a log file yet'}
-              </span>
-              {tail.modified_at && <span>File last written {formatDateTime(tail.modified_at, timezone)}</span>}
-            </header>
+          <Panel
+            expandable
+            expanded={large}
+            onExpandedChange={setLarge}
+            // The service these lines are of, while another's are on their way.
+            title={serviceOptions.find((entry) => entry.value === tail.service)?.label ?? tail.service}
+            description={
+              tail.exists
+                ? `${tail.entries.length} entr${tail.entries.length === 1 ? 'y' : 'ies'}, newest first`
+                : 'This service has not written a log file yet'
+            }
+            action={
+              tail.modified_at && (
+                <span className="text-xs text-muted-foreground">File last written {formatDateTime(tail.modified_at, timezone)}</span>
+              )
+            }
+            className="overflow-hidden"
+            bodyClassName="mt-4 border-t border-border/50 p-0"
+          >
             {tail.entries.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
                 {tail.exists ? 'No entry matches.' : 'Nothing to show.'}
               </p>
             ) : (
-              <ol className="max-h-[65vh] divide-y divide-border/30 overflow-y-auto">
+              <ol className={cn('divide-y divide-border/30 overflow-y-auto', large ? 'max-h-full' : 'max-h-[65vh]')}>
                 {tail.entries.toReversed().map((entry, index) => (
                   <LogLine key={`${entry.timestamp}-${index}`} entry={entry} />
                 ))}
               </ol>
             )}
-          </section>
+          </Panel>
         )}
       </QueryState>
     </>

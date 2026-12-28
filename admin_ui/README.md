@@ -170,8 +170,8 @@ pages.
   script editor); every list of changes (a save's review, a backup, the price recorder's and Capital.com's
   settings, a run's settings) is its `ChangeList` (`features/config/keyChanges.tsx` for config.json's keys); an
   open position's live value is its `SignedValue`, `LiveValue` and `RelativeTime`
-  (`features/positions/PositionLiveValue.tsx`: muted and said stale after a minute, its age never in the future
-  when the server's clock is ahead), every clock its `useNow`; the charts Recharts drew are its `LineChart` and
+  (`features/positions/PositionLiveValue.tsx`: muted and said stale after a minute, or as soon as the page's answers
+  stop, its age never in the future when the server's clock is ahead), every clock its `useNow`; the charts Recharts drew are its `LineChart` and
   `BarChart` (`components/charts/PerformanceCharts.tsx`, the same names and props for the pages). What they
   lacked was added to the package for this (0.4.0), and one difference found in a browser fixed there (0.4.1: a
   line chart wrote "7 Oct" where the rest writes "07 Oct").
@@ -188,6 +188,13 @@ pages.
   which takes its heading's level and size from where it stands and draws a line between two parts; Configuration's
   blocks are `AnnotatedSection`s, their titles beside their parameters; the panel a page is about has a bar beside
   its title. A `Section` is no landmark: a test finds a part by its heading (`src/test/parts.ts`).
+- **What changes by itself** (ioiti-ui 1.10.0): a signal, a position, an order or a paper trade that comes into a list is
+  marked for a moment while the others make room for it, and one that goes fades out first; a figure rolls the digits that
+  changed, not all of them. The dashboard, the positions and the signals say whether they are live ("Live", "12 s ago",
+  "Cut off", at once without a network), and once the server's answers stop, the figures of every page read again are
+  muted, the top bar's too; an asset's chart says the same of its stream. The part an address names is marked by the
+  shell: Configuration's and the market calendar's own hooks for it are gone, with the asset chart's own dimming and the
+  own spring of the card that follows a close. The script editor's Save draws a check beside "Saved".
 
 Chart colours are in ioiti-ui's `theme.css`, one set per theme. Each profit and loss pair was checked for colour-blind
 separation and lightness against the card surface of its theme; check a new pair the same way before

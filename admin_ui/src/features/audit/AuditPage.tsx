@@ -14,9 +14,12 @@ const AUDIT_CSV: CsvColumn<AuditEntry>[] = [
   { header: 'ip', value: (row) => row.ip },
 ]
 
+/** How often the trail is read again: what QueryState counts the answers by. */
+const EVERY_MS = 30_000
+
 export function AuditPage() {
   const { timezone } = useSession()
-  const auditQuery = useQuery({ queryKey: ['audit'], queryFn: api.audit, refetchInterval: 30_000 })
+  const auditQuery = useQuery({ queryKey: ['audit'], queryFn: api.audit, refetchInterval: EVERY_MS })
   const entries = auditQuery.data?.items
 
   const columns = useMemo<ColumnDef<AuditEntry>[]>(
@@ -62,9 +65,10 @@ export function AuditPage() {
         description={`Every sign-in and every action taken through this interface. Times are in ${timezone}.`}
         actions={<ExportButton name="wata-audit" rows={entries ?? []} columns={AUDIT_CSV} />}
       />
-      <QueryState query={auditQuery}>
+      <QueryState query={auditQuery} every={EVERY_MS}>
         {({ items }) => (
           <AdvancedDataTable<AuditEntry>
+            live
             title="Actions"
             searchPlaceholder="Search action, detail, address…"
             emptyTitle="Nothing recorded yet"

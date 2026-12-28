@@ -1,4 +1,5 @@
 import type { StatusTone } from 'ioiti-ui'
+import type { CandleGap } from 'ioiti-ui/candles'
 
 import { momentOf } from '@/features/prices/chartData'
 import type { ChartMark } from '@/features/prices/chartData'
@@ -93,4 +94,18 @@ export function tradeFocus(trade: BacktestTrade, marginSeconds = 900): { from: n
   const closed = momentOf(trade.exit.filled_at)
   if (opened === null || closed === null) return null
   return { from: opened - marginSeconds * 1000, to: closed + marginSeconds * 1000 }
+}
+
+/**
+ * What the day's chart can play again: the trade it shows, where one is open (its view holds nothing else), or the whole
+ * day, from its first bar to its last. Null where it has fewer than two bars.
+ */
+export function dayPlayed(bars: readonly CandleGap[], trade: BacktestTrade | null): { from: number; to: number } | null {
+  if (bars.length < 2) return null
+  const [first, last] = [bars[0], bars[bars.length - 1]].map((bar) => new Date(bar.t).getTime())
+  const day = { from: first, to: last }
+  const shown = trade && tradeFocus(trade)
+  if (!shown) return day
+  const [from, to] = [Math.max(day.from, shown.from), Math.min(day.to, shown.to)]
+  return from < to ? { from, to } : day
 }

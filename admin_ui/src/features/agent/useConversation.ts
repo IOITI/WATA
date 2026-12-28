@@ -71,6 +71,9 @@ export function useConversation(id: string | null) {
   return query
 }
 
+/** How often the shell reads the agent's state again, on every page, in milliseconds. */
+export const AGENT_EVERY_MS = 60_000
+
 /** Whether the agent is on, its key set, its month's spending and its limits. */
 export function useAgentState() {
   return useQuery({ queryKey: ['agent'], queryFn: api.agent, staleTime: 10_000 })

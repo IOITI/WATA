@@ -468,7 +468,7 @@ Payload:
 
 An optional web interface for the operator, served on its own domain or on a port of its own:
 
-- **Dashboard**: the day's profit and loss, trades against the daily limit, whether the next signal would be traded and what holds it back, open positions with their live value, latest signals and the state of each service. The page is updated as things happen and can raise browser notifications. On every page, the top bar says where the page is (Home, the section, the page, and the asset or the backtest it shows, each a link back) and when new entries are paused, when Saxo needs a new authorisation and when a restart is needed.
+- **Dashboard**: the day's profit and loss, trades against the daily limit, whether the next signal would be traded and what holds it back, open positions with their live value, latest signals and the state of each service. The page is updated as things happen and can raise browser notifications. On every page, the top bar says where the page is (Home, the section, the page, and the asset or the backtest it shows, each a link back) and when new entries are paused, when Saxo needs a new authorisation and when a restart is needed. On a phone, one bar at the foot of the page, under the thumb, says all of it and opens the menu.
 - **Positions, orders and performance**: history with CSV export, cumulative and daily profit and loss, win rate, long/short and per-instrument figures, read live from PostgreSQL.
 - **Each order followed to its position**: the Orders page says what became of every order sent to Saxo (opened a position, closed one, gave none and was cancelled) and how long it took, and a row opens onto each moment, the earliest first: order sent, accepted by Saxo, filled at Saxo, seen by WATA (Saxo often dates its fill before its answer reaches WATA: the fill is then shown before the acceptance). A position shows the order that opened it and the one that closed it, with a link each way. Three times are worth telling apart:
   - *sent* to *accepted by Saxo* is Saxo's answer to the request, network included;
@@ -506,7 +506,7 @@ An optional web interface for the operator, served on its own domain or on a por
   - **Before a save**, the change is checked as a save would be, and the review says what each parameter becomes, which services apply it at their next start, what else reads it, and what works against what (a close of the day after the end of trading, a trailing stop that never arms).
   - **After a save**: the previous file is kept as `config.json.bak-<date>`; the keys changed are written down beside it (the Previous versions tab, the audit trail and Telegram); and the page gives the restart command of the services named.
 - **Logs**: the end of each service's log file, filtered by level and text.
-- **Light and dark**: the interface follows the system setting of the computer or phone, and a button in the top bar (also on the login page) sets it to always light or always dark; the choice is remembered in that browser.
+- **Light and dark**: the interface follows the system setting of the computer or phone, and the Operator menu (at the end of the top bar; on a phone, in the menu of the bar at the foot) sets it to always light or always dark, as a button does on the login page; the choice is remembered in that browser.
 
 ### Enabling it
 

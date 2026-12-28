@@ -1,4 +1,4 @@
-import { Button, Input } from 'ioiti-ui'
+import { Button, ErrorText, Input } from 'ioiti-ui'
 import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -198,20 +198,14 @@ export function RangeControl({ built, unit, auto, refusal, onChange }: RangeCont
       )}
 
       {invalid === 'ticks' && (
-        <p role="alert" className="basis-full text-negative">
-          A whole number of ticks, 1 at least.
-        </p>
+        <ErrorText className="basis-full text-xs">A whole number of ticks, 1 at least.</ErrorText>
       )}
       {invalid === 'size' && (
-        <p role="alert" className="basis-full text-negative">
+        <ErrorText className="basis-full text-xs">
           At least {tick.toFixed(decimals)} {unit}, which is one tick.
-        </p>
+        </ErrorText>
       )}
-      {refusal && !invalid && (
-        <p role="alert" className="basis-full text-negative">
-          {refusal}
-        </p>
-      )}
+      {refusal && !invalid && <ErrorText className="basis-full text-xs">{refusal}</ErrorText>}
     </form>
   )
 }

@@ -1,6 +1,5 @@
-import { Alert, AlertDescription, AlertTitle, Button } from 'ioiti-ui'
-import { Check, Copy, X } from 'lucide-react'
-import { useState } from 'react'
+import { Alert, AlertDescription, AlertTitle, CopyButton } from 'ioiti-ui'
+import { X } from 'lucide-react'
 
 import { RestartAction } from '@/features/system/RestartViews'
 import type { ConfigCatalog, ConfigSaved } from '@/lib/types'
@@ -14,7 +13,6 @@ import { ImpactSaid } from './ReviewChanges'
  * (through the control service) or on the server.
  */
 export function ApplyCard({ catalog, saved, onDismiss }: { catalog: ConfigCatalog; saved: ConfigSaved; onDismiss: () => void }) {
-  const [copied, setCopied] = useState(false)
   const services = saved.impact?.services ?? []
   const command = restartCommand(catalog, services)
   const changed = saved.changes?.length ?? 0
@@ -35,16 +33,7 @@ export function ApplyCard({ catalog, saved, onDismiss }: { catalog: ConfigCatalo
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">Or on the server:</span>
                   <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1 text-xs">{command}</code>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(command).then(() => setCopied(true))
-                    }}
-                  >
-                    {copied ? 'Copied' : 'Copy'}
-                  </Button>
+                  <CopyButton value={command} showLabel />
                 </div>
               )}
             </div>

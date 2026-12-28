@@ -1,4 +1,23 @@
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, formatDateTime, Hint, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  Button,
+  Checkbox,
+  Fold,
+  formatDateTime,
+  Hint,
+  Panel,
+  QueryState,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Views,
+} from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Rocket } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -40,7 +59,11 @@ export function ApplyProgress({ apply, running, timeZone }: { apply: ReleaseAppl
           {apply.steps.map((step) => (
             <li key={step.container} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium text-foreground">{step.container}</span>
-              <Badge tone={RELEASE_STEP_TONE[step.state]} dot={step.state === 'recreating' || step.state === 'starting'}>
+              <Badge
+                tone={RELEASE_STEP_TONE[step.state]}
+                dot={step.state === 'recreating' || step.state === 'starting'}
+                done={step.state === 'ready'}
+              >
                 {RELEASE_STEP_LABEL[step.state]}
               </Badge>
               <span className="text-xs text-muted-foreground">
@@ -50,7 +73,9 @@ export function ApplyProgress({ apply, running, timeZone }: { apply: ReleaseAppl
             </li>
           ))}
         </ol>
-        {!running && <p className="mt-2 text-xs">{applyOutcome(apply)}</p>}
+        <Fold open={!running}>
+          <p className="pt-2 text-xs">{applyOutcome(apply)}</p>
+        </Fold>
       </AlertDescription>
     </Alert>
   )
@@ -180,7 +205,7 @@ function WaitingTable({
           </TableHeaderCell>
         </TableRow>
       </TableHead>
-      <TableBody>
+      <TableBody live>
         {waitingContainers(state).map((entry: ReleaseContainer) => {
           const held = heldSaid(state, entry)
           const group = entry.group
@@ -257,8 +282,8 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
   const waiting = state ? waitingContainers(state) : []
   const unavailable = state ? applyUnavailable(state) : null
   const followed = requestFollowed(state, request?.id ?? null, request?.at ?? null, now)
-  // The last apply once none runs: what the server did, whoever asked.
-  const last = state && !state.applying ? (state.status.last ?? null) : null
+  // The apply that runs, else the last one, whoever asked: the same panel, which goes from its steps to what it came to.
+  const apply = state?.applying ?? state?.status.last ?? null
 
   return (
     <Panel
@@ -316,13 +341,14 @@ export function ReleasePanel({ timeZone }: { timeZone: string }) {
                 <AlertDescription>Asked: the server takes the request within seconds.</AlertDescription>
               </Alert>
             )}
-            {state.applying && <ApplyProgress apply={state.applying} running timeZone={timeZone} />}
-            {last && <ApplyProgress apply={last} running={false} timeZone={timeZone} />}
-            {waiting.length > 0 ? (
-              <WaitingTable state={state} onApply={setAsked} unavailable={unavailable} />
-            ) : (
-              <p className="text-xs text-muted-foreground">Every container runs the code of {state.status.newest}.</p>
-            )}
+            {apply && <ApplyProgress apply={apply} running={state.applying !== null} timeZone={timeZone} />}
+            <Views value={waiting.length > 0 ? 'waiting' : 'none'}>
+              {waiting.length > 0 ? (
+                <WaitingTable state={state} onApply={setAsked} unavailable={unavailable} />
+              ) : (
+                <p className="text-xs text-muted-foreground">Every container runs the code of {state.status.newest}.</p>
+              )}
+            </Views>
             <ApplyDialog
               state={state}
               ids={asked}

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Columns, formatMoney, formatNumber, formatPercent, FunnelChart, KpiTile, Panel, QueryState, Section, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, TextLink, Views } from 'ioiti-ui'
 import { useState } from 'react'
 
 import { WeekdayHourHeatmap } from '@/components/charts/Heatmaps'
@@ -186,6 +186,7 @@ export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
   const days = curveDays(curve, unit, capital)
   return (
     <Panel
+      expandable
       title="Day after day"
       description={
         unit === 'percent'
@@ -207,7 +208,7 @@ export function CurvesPanel({ summary }: { summary: BacktestSummary }) {
       ) : (
         <Columns>
           <CumulativeProfitChart days={days} unit={unit} />
-          <DailyProfitChart days={days} unit={unit} />
+          <DailyProfitChart days={days} unit={unit} beside />
         </Columns>
       )}
     </Panel>
@@ -300,6 +301,11 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
   const breakdowns = breakdownsQuery.data
   const chosen = DIMENSIONS.find((candidate) => candidate.id === dimension) ?? DIMENSIONS[0]
   const groups = (breakdowns?.groups[dimension] ?? []).filter((group) => group.trade_count > 0 || dimension === 'hour')
+  const choices = DIMENSIONS.filter((candidate) => breakdowns?.groups[candidate.id]).flatMap((candidate) =>
+    candidate.id === 'weekday' && breakdowns?.groups.weekday_hour
+      ? [candidate, { id: WEEKDAY_HOUR, label: 'Weekday and hour' } as const]
+      : [candidate],
+  )
   const nameOf = (group: BacktestGroupRow) => {
     const value = group[chosen.key] as string | number | null
     return chosen.name ? chosen.name(value) : String(value)
@@ -311,6 +317,7 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
       : null
   return (
     <Panel
+      expandable
       title="Where the result comes from"
       description="The trades by the hour and the weekday they were bought (and both at once), their direction, what sold them, their confidence, how long they were held, the turbo's price and its issuer; by their place against the US open and the kind of day they were made on (its session's shape, size and opening gap as the Market days page types it, its US open, its macro news)."
     >
@@ -318,86 +325,83 @@ export function BreakdownsPanel({ runId }: { runId: string }) {
         {(breakdowns) => (
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Trades grouped by">
-              {DIMENSIONS.filter((candidate) => breakdowns.groups[candidate.id])
-                .flatMap((candidate) =>
-                  candidate.id === 'weekday' && breakdowns.groups.weekday_hour
-                    ? [candidate, { id: WEEKDAY_HOUR, label: 'Weekday and hour' } as const]
-                    : [candidate],
-                )
-                .map((candidate) => (
-                  <Button
-                    key={candidate.id}
-                    variant={candidate.id === choice ? 'primary' : 'outline'}
-                    size="sm"
-                    aria-pressed={candidate.id === choice}
-                    onClick={() => setChoice(candidate.id)}
-                  >
-                    {candidate.label}
-                  </Button>
-                ))}
+              {choices.map((candidate) => (
+                <Button
+                  key={candidate.id}
+                  variant={candidate.id === choice ? 'primary' : 'outline'}
+                  size="sm"
+                  aria-pressed={candidate.id === choice}
+                  onClick={() => setChoice(candidate.id)}
+                >
+                  {candidate.label}
+                </Button>
+              ))}
             </div>
-            {choice === WEEKDAY_HOUR ? (
-              <WeekdayHourHeatmap
-                rows={breakdowns.groups.weekday_hour ?? []}
-                label="Profit and loss of the run's trades by weekday and hour of entry"
-              />
-            ) : groups.every((group) => group.trade_count === 0) ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No trade to group.</p>
-            ) : (
-              <>
-                <ProfitByGroupChart
-                  groups={groups.map((group) => ({ ...group, profit_loss: group.profit_loss, trade_count: group.trade_count, win_rate: group.win_rate }))}
-                  label={nameOf}
-                  unit="money"
-                  more={(group) => [{ label: 'Per trade', value: formatPercent(group.average_percent, true) }]}
+            {/* Each grouping comes from the side of its button, the box gliding to its height: an hour has more rows than a direction. */}
+            <Views value={choice} order={choices.map((candidate) => candidate.id)}>
+              {choice === WEEKDAY_HOUR ? (
+                <WeekdayHourHeatmap
+                  rows={breakdowns.groups.weekday_hour ?? []}
+                  label="Profit and loss of the run's trades by weekday and hour of entry"
                 />
-                <Table density="compact">
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell scope="col">{chosen.label}</TableHeaderCell>
-                      <TableHeaderCell numeric scope="col">Trades</TableHeaderCell>
-                      <TableHeaderCell numeric scope="col">Winning</TableHeaderCell>
-                      <TableHeaderCell numeric scope="col">Per trade</TableHeaderCell>
-                      <TableHeaderCell numeric scope="col">Best level, on average</TableHeaderCell>
-                      <TableHeaderCell numeric scope="col">In money</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {groups.map((group) => (
-                      <TableRow key={nameOf(group)}>
-                        <TableHeaderCell scope="row" className="py-2.5 font-normal">{nameOf(group)}</TableHeaderCell>
-                        <TableCell numeric>{formatNumber(group.trade_count)}</TableCell>
-                        <TableCell numeric>{formatPercent(group.win_rate, false, 0)}</TableCell>
-                        <TableCell className="text-right">
-                          <SignedValue value={group.average_percent} kind="percent" />
-                        </TableCell>
-                        <TableCell numeric>{formatPercent(group.average_best_percent, true)}</TableCell>
-                        <TableCell className="text-right">
-                          <SignedValue value={group.profit_loss} kind="money" />
-                        </TableCell>
+              ) : groups.every((group) => group.trade_count === 0) ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">No trade to group.</p>
+              ) : (
+                <div className="flex flex-col gap-5">
+                  <ProfitByGroupChart
+                    groups={groups.map((group) => ({ ...group, profit_loss: group.profit_loss, trade_count: group.trade_count, win_rate: group.win_rate }))}
+                    label={nameOf}
+                    unit="money"
+                    more={(group) => [{ label: 'Per trade', value: formatPercent(group.average_percent, true) }]}
+                  />
+                  <Table density="compact">
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell scope="col">{chosen.label}</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">Trades</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">Winning</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">Per trade</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">Best level, on average</TableHeaderCell>
+                        <TableHeaderCell numeric scope="col">In money</TableHeaderCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                {note &&
-                  (note.tone === 'warning' ? (
-                    <Alert tone="warning">
-                      <AlertDescription>
+                    </TableHead>
+                    <TableBody>
+                      {groups.map((group) => (
+                        <TableRow key={nameOf(group)}>
+                          <TableHeaderCell scope="row" className="py-2.5 font-normal">{nameOf(group)}</TableHeaderCell>
+                          <TableCell numeric>{formatNumber(group.trade_count)}</TableCell>
+                          <TableCell numeric>{formatPercent(group.win_rate, false, 0)}</TableCell>
+                          <TableCell className="text-right">
+                            <SignedValue value={group.average_percent} kind="percent" />
+                          </TableCell>
+                          <TableCell numeric>{formatPercent(group.average_best_percent, true)}</TableCell>
+                          <TableCell className="text-right">
+                            <SignedValue value={group.profit_loss} kind="money" />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {note &&
+                    (note.tone === 'warning' ? (
+                      <Alert tone="warning">
+                        <AlertDescription>
+                          {note.text} <TextLink href="/market-days">Market days</TextLink>
+                        </AlertDescription>
+                      </Alert>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
                         {note.text} <TextLink href="/market-days">Market days</TextLink>
-                      </AlertDescription>
-                    </Alert>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {note.text} <TextLink href="/market-days">Market days</TextLink>
-                    </p>
-                  ))}
-                <p className="text-xs text-muted-foreground">
-                  Given back from the best level seen to the sale: {formatPercent(breakdowns.given_back.average_given_back, false)} on average;{' '}
-                  {breakdowns.given_back.turned_negative_count} trade{breakdowns.given_back.turned_negative_count === 1 ? '' : 's'} (
-                  {formatPercent(breakdowns.given_back.turned_negative_percent, false, 0)}) were in profit and closed at a loss.
-                </p>
-              </>
-            )}
+                      </p>
+                    ))}
+                  <p className="text-xs text-muted-foreground">
+                    Given back from the best level seen to the sale: {formatPercent(breakdowns.given_back.average_given_back, false)} on average;{' '}
+                    {breakdowns.given_back.turned_negative_count} trade{breakdowns.given_back.turned_negative_count === 1 ? '' : 's'} (
+                    {formatPercent(breakdowns.given_back.turned_negative_percent, false, 0)}) were in profit and closed at a loss.
+                  </p>
+                </div>
+              )}
+            </Views>
           </div>
         )}
       </QueryState>

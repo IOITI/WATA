@@ -33,6 +33,8 @@ vi.mock('lightweight-charts', async () => (await import('@/test/fakeCharts')).fa
 let answered: MarketDays = marketDays()
 let detail: MarketDayDetail = marketDay()
 let alike: MarketDayAlike = marketDayAlike()
+// The session after, which the panel goes to.
+const TUESDAY = marketDay({ day: '2026-11-03', weekday: 'Tuesday', earlier: '2026-11-02', later: '2026-11-04', releases: [] })
 let asked: { method: string; path: string; body: unknown }[] = []
 let saves: (() => Response) | null = null
 
@@ -56,6 +58,8 @@ beforeEach(() => {
       if (route === '/api/market-days') return json(answered)
       if (route === '/api/market-days/days/2026-11-02') return json(detail)
       if (route === '/api/market-days/days/2026-11-02/alike') return json(alike)
+      if (route === '/api/market-days/days/2026-11-03') return json(TUESDAY)
+      if (route === '/api/market-days/days/2026-11-03/alike') return json({ ...alike, day: '2026-11-03' })
       if (route === '/api/market-days/settings' && method === 'GET') return json(marketDaySettings())
       if (route === '/api/market-days/settings' && method === 'PUT') return saves ? saves() : json(marketDaySettings({ revision: 4 }))
       if (route === '/api/market-days/calibration') return json(marketDayCalibration())
@@ -154,6 +158,7 @@ describe('the Market days page', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Clear the mark' }))
     expect(address().has('mark')).toBe(false)
+    await waitFor(() => expect(screen.queryByText(/^Marked in the calendar/)).not.toBeInTheDocument())
   })
 
   it("shows a live rule's real trades and days on paper as rows of their own, and leaves them out when asked", async () => {
@@ -356,6 +361,80 @@ describe('the Market days page', () => {
     expect(within(panel).getByRole('link', { name: 'Session after →' })).toHaveAttribute('href', '/market-days?day=2026-11-03&month=2026-11')
     expect(within(panel).getByText('2.64 %')).toBeInTheDocument()
     expect(within(panel).getByText('Every figure of the window')).toBeInTheDocument()
+  })
+
+  it('reads the moments marked together with the chart', async () => {
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    const rows = within(await within(panel).findByRole('table', { name: 'The moments of the window' })).getAllByRole('row').slice(1)
+    // In their order, on the market's clock: the high and the low at their price, the others at the first of their bar.
+    const said = (row: HTMLElement) => {
+      const [time, moment, price] = within(row).getAllByRole('cell')
+      return [within(time).getByText(/^\d\d:\d\d$/).textContent, moment.textContent, price.textContent]
+    }
+    expect(rows.map(said)).toEqual([
+      ['02:05', 'Low', '24,990.0'],
+      ['03:00', 'End of the first hour', '25,060.0'],
+      ['09:30', 'US open', '25,450.0'],
+      ['10:00', 'ISM', '25,480.0'],
+      ['15:20', 'High', '25,650.0'],
+    ])
+    expect(within(rows[3]).getByText('10:00').closest('[aria-describedby]')).toHaveAccessibleDescription('16:00 in Paris')
+
+    await userEvent.hover(rows[3])
+    expect(theChart().crosshair).toEqual({ price: 25481, time: Date.parse('2026-11-02T10:00:00Z') / 1000 })
+    expect(rows.map((row) => row.hasAttribute('data-lit'))).toEqual([false, false, false, true, false])
+    await userEvent.unhover(rows[3])
+    expect(theChart().crosshair).toBeNull()
+  })
+
+  it('plays the window shown again, from its first bar to its last', async () => {
+    answered = marketDays({ window: 'us' })
+    renderPage('/market-days?day=2026-11-02&window=us')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    const playback = await within(panel).findByRole('group', { name: 'Playback' })
+    const handle = within(playback).getByRole('slider')
+    expect(handle).toHaveAttribute('min', String(Date.parse('2026-11-02T14:30:00Z')))
+    expect(handle).toHaveAttribute('max', String(Date.parse('2026-11-02T20:59:00Z')))
+    // On the market's clock, all of it shown: nothing plays by itself.
+    expect(handle).toHaveAttribute('aria-valuetext', '15:59')
+    expect(within(playback).getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
+  it('goes to the sessions beside it by a link or a key, what was opened still open', async () => {
+    renderPage('/market-days?day=2026-11-02')
+
+    const panel = await screen.findByRole('dialog', { name: 'Monday 2 November 2026' })
+    await userEvent.click(await within(panel).findByText('Every figure of the window'))
+    await userEvent.click(within(panel).getByRole('radio', { name: '30 min' }))
+    expect(within(panel).getByRole('link', { name: '← Session before' })).toHaveAttribute('rel', 'prev')
+
+    await userEvent.keyboard('n')
+    expect(address().get('day')).toBe('2026-11-03')
+    expect(await screen.findByRole('dialog', { name: 'Tuesday 3 November 2026' })).toBeInTheDocument()
+    // Its own content takes the place of the one before, which leaves.
+    await waitFor(() => expect(within(panel).queryByText('ISM 10:00')).not.toBeInTheDocument())
+    expect(within(panel).getByText('Every figure of the window').closest('details')).toHaveAttribute('open')
+    expect(within(panel).getByRole('radio', { name: '30 min' })).toBeChecked()
+
+    await userEvent.keyboard('p')
+    expect(address().get('day')).toBe('2026-11-02')
+    expect(await within(panel).findByText('ISM 10:00')).toBeInTheDocument()
+  })
+
+  it('goes from month to month by a key too', async () => {
+    answered = marketDays({ first: '2026-10-16' })
+    renderPage()
+
+    await screen.findByRole('group', { name: 'Sessions of November 2026' })
+    await userEvent.keyboard('p')
+    expect(address().get('month')).toBe('2026-10')
+    expect(screen.getByRole('group', { name: 'Sessions of October 2026' })).toBeInTheDocument()
+    // The month left is out of reach at once.
+    expect(screen.queryByRole('group', { name: 'Sessions of November 2026' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Later: November 2026' })).toHaveAttribute('rel', 'next')
   })
 
   it('says what the session looked like after its first minutes, with how such sessions ended and what a look is worth', async () => {

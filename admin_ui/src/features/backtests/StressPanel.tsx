@@ -4,26 +4,13 @@ import { useAction } from 'ioiti-ui/react-query'
 import { Dices, Gauge } from 'lucide-react'
 
 import { api } from '@/lib/api'
-import type { BacktestRun, BacktestRunListed } from '@/lib/types'
+import type { BacktestRun } from '@/lib/types'
 
+import { AskedRun } from './AskedRun'
 import { isActive } from './model'
-import { StateBadge } from './parts'
 import { noiseSentences, STRESS_AXES, stressVerdict } from './robustness'
-import { RunPeekLink } from './RunPeek'
 import { METRICS } from './sweep'
 import { SweepTable } from './SweepPanel'
-
-/** A stress of the run, its state and its page. */
-function Latest({ latest }: { latest: BacktestRunListed }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <StateBadge status={latest.status} />
-      <RunPeekLink id={latest.id} className="font-medium underline-offset-4 hover:underline">
-        {latest.name}
-      </RunPeekLink>
-    </div>
-  )
-}
 
 /**
  * How much of a run's result its fills hold: the run made again with each
@@ -97,9 +84,8 @@ export function StressPanel({ run }: { run: BacktestRun }) {
           {!latest ? (
             <p className="text-sm text-muted-foreground">Not stressed yet: sixteen combinations, one replay of the script.</p>
           ) : (
-            <div className="flex flex-col gap-4">
-              <Latest latest={latest} />
-              {done && (
+            <AskedRun run={latest} doneText="The stress is done">
+              <div className="flex flex-col gap-4 pt-4">
                 <QueryState query={sweepQuery}>
                   {(sweep) => (
                     <>
@@ -112,35 +98,32 @@ export function StressPanel({ run }: { run: BacktestRun }) {
                     </>
                   )}
                 </QueryState>
-              )}
-            </div>
+              </div>
+            </AskedRun>
           )}
           <Section title="Fills moved at random">
-            <div className="flex flex-col gap-3">
-              {!noisy ? (
-                <p className="text-sm text-muted-foreground">
-                  Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, either way, each drawn four times. What the
-                  total keeps of its luck.
-                </p>
-              ) : (
-                <>
-                  <Latest latest={noisy} />
-                  {noisy.status.state === 'done' && (
-                    <QueryState query={noiseQuery}>
-                      {levels.length > 0 ? (
-                        <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
-                          {noiseSentences(levels, own).map((sentence) => (
-                            <li key={sentence}>{sentence}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">It gave no total to compare.</p>
-                      )}
-                    </QueryState>
-                  )}
-                </>
-              )}
-            </div>
+            {!noisy ? (
+              <p className="text-sm text-muted-foreground">
+                Not asked yet: each fill moved at random by up to 0.1, 0.3 and 0.5 % of its price, either way, each drawn four times. What the
+                total keeps of its luck.
+              </p>
+            ) : (
+              <AskedRun run={noisy} doneText="The random fills are done">
+                <div className="pt-3">
+                  <QueryState query={noiseQuery}>
+                    {levels.length > 0 ? (
+                      <ul className="flex flex-col gap-1.5 text-sm leading-relaxed">
+                        {noiseSentences(levels, own).map((sentence) => (
+                          <li key={sentence}>{sentence}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">It gave no total to compare.</p>
+                    )}
+                  </QueryState>
+                </div>
+              </AskedRun>
+            )}
           </Section>
         </div>
         <ErrorText error={ask.error} className="mt-2" />

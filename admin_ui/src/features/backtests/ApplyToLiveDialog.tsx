@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Dialog, D
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
+import { SettingsSteps } from '@/components/SettingsSteps'
 import { useSession } from '@/features/auth/auth-context'
 import { ReviewChanges } from '@/features/config/ReviewChanges'
 import { api } from '@/lib/api'
@@ -69,112 +70,114 @@ function ApplyForm({ runId, found, fields, onClose, onSaved, onReread }: {
   const refused = found.differences.filter((row) => !row.apply)
   const blocked = reviewBlocked(ticked, editable)
 
-  if (reviewing) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          What saving changes in <code>config.json</code>, key by key, as the server checked it. The current file is kept
-          as a backup beside it.
-        </p>
-        <QueryState isPending={preview.isPending || catalog.isPending} error={preview.error ?? catalog.error}
-          hasData={!!preview.data && !!catalog.data}>
-          {preview.data && catalog.data && <ReviewChanges catalog={catalog.data} preview={preview.data} />}
-        </QueryState>
-        <Alert tone="warning">
-          <AlertDescription>
-            This acts on the live trading account: each service named applies it at its next start, a restart after a
-            crash included.
-          </AlertDescription>
-        </Alert>
-        {save.error && (
-          <Alert tone="danger" role="alert">
-            <AlertTitle>Not saved</AlertTitle>
+  return (
+    <SettingsSteps
+      reviewing={reviewing}
+      review={(
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            What saving changes in <code>config.json</code>, key by key, as the server checked it. The current file is kept
+            as a backup beside it.
+          </p>
+          <QueryState isPending={preview.isPending || catalog.isPending} error={preview.error ?? catalog.error}
+            hasData={!!preview.data && !!catalog.data}>
+            {preview.data && catalog.data && <ReviewChanges catalog={catalog.data} preview={preview.data} />}
+          </QueryState>
+          <Alert tone="warning">
             <AlertDescription>
-              {conflict ? CONFIG_SAVED_MEANWHILE : describe(save.error)}
+              This acts on the live trading account: each service named applies it at its next start, a restart after a
+              crash included.
             </AlertDescription>
           </Alert>
-        )}
-        {conflict ? (
-          <Button size="sm" onClick={() => {
-            save.reset()
-            setReviewing(false)
-            onReread()
-          }}>
-            Review again
-          </Button>
-        ) : (
-          <DragToConfirm
-            // A fresh slider for each attempt.
-            key={save.error?.message ?? 'first'}
-            label="Slide to save"
-            confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
-            tone="warning"
-            autoResetDelay={0}
-            haptic={false}
-            disabled={save.isPending || !preview.isSuccess || !catalog.data}
-            onConfirm={() => preview.data && save.mutate(preview.data.revision)}
-          />
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => {
-            save.reset()
-            setReviewing(false)
-          }}>
-            Back to the settings
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">{differencesSaid(found.differences)}</p>
-      {applicable.length > 0 && (
-        <ul aria-label="Settings to apply" className="divide-y divide-border/60 rounded-lg border border-border/60">
-          {applicable.map((row) => (
-            <DifferenceRow key={row.setting} row={row} field={fields.find((field) => field.name === row.setting)}
-              checked={ticked.includes(row.setting)}
-              onChange={(on) => setTicked((current) => (on ? [...current, row.setting] : current.filter((name) => name !== row.setting)))} />
-          ))}
-        </ul>
-      )}
-      {refused.length > 0 && (
-        <Section title="Different, but not applied from here">
-          <ul aria-label="Settings not applied" className="divide-y divide-border/60 rounded-lg border border-border/60">
-            {refused.map((row) => (
-              <DifferenceRow key={row.setting} row={row} field={fields.find((field) => field.name === row.setting)} />
-            ))}
-          </ul>
-        </Section>
-      )}
-      {found.backtest_only.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Only a backtest has these, nothing to apply:{' '}
-          {found.backtest_only.map((entry) => `${entry.label} ${differenceValue(entry.value, entry)}`).join(' · ')}.
-        </p>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-        <p className="text-xs text-muted-foreground">
-          {ticked.length} of {applicable.length} ticked
-        </p>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {found.differences.length === 0 ? 'Close' : 'Cancel'}
-          </Button>
-          {applicable.length > 0 && (
-            <Hint content={blocked ?? undefined} wrap={!!blocked}>
-              <Button size="sm" disabled={!!blocked} onClick={() => {
-                setReviewing(true)
-                preview.mutate()
-              }}>
-                Review the changes
-              </Button>
-            </Hint>
+          {save.error && (
+            <Alert tone="danger" role="alert">
+              <AlertTitle>Not saved</AlertTitle>
+              <AlertDescription>
+                {conflict ? CONFIG_SAVED_MEANWHILE : describe(save.error)}
+              </AlertDescription>
+            </Alert>
           )}
+          {conflict ? (
+            <Button size="sm" onClick={() => {
+              save.reset()
+              setReviewing(false)
+              onReread()
+            }}>
+              Review again
+            </Button>
+          ) : (
+            <DragToConfirm
+              // A fresh slider for each attempt.
+              key={save.error?.message ?? 'first'}
+              label="Slide to save"
+              confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
+              tone="warning"
+              autoResetDelay={0}
+              haptic={false}
+              disabled={save.isPending || !preview.isSuccess || !catalog.data}
+              onConfirm={() => preview.data && save.mutate(preview.data.revision)}
+            />
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => {
+              save.reset()
+              setReviewing(false)
+            }}>
+              Back to the settings
+            </Button>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+      settings={(
+        <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">{differencesSaid(found.differences)}</p>
+          {applicable.length > 0 && (
+            <ul aria-label="Settings to apply" className="divide-y divide-border/60 rounded-lg border border-border/60">
+              {applicable.map((row) => (
+                <DifferenceRow key={row.setting} row={row} field={fields.find((field) => field.name === row.setting)}
+                  checked={ticked.includes(row.setting)}
+                  onChange={(on) => setTicked((current) => (on ? [...current, row.setting] : current.filter((name) => name !== row.setting)))} />
+              ))}
+            </ul>
+          )}
+          {refused.length > 0 && (
+            <Section title="Different, but not applied from here">
+              <ul aria-label="Settings not applied" className="divide-y divide-border/60 rounded-lg border border-border/60">
+                {refused.map((row) => (
+                  <DifferenceRow key={row.setting} row={row} field={fields.find((field) => field.name === row.setting)} />
+                ))}
+              </ul>
+            </Section>
+          )}
+          {found.backtest_only.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Only a backtest has these, nothing to apply:{' '}
+              {found.backtest_only.map((entry) => `${entry.label} ${differenceValue(entry.value, entry)}`).join(' · ')}.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+            <p className="text-xs text-muted-foreground">
+              {ticked.length} of {applicable.length} ticked
+            </p>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                {found.differences.length === 0 ? 'Close' : 'Cancel'}
+              </Button>
+              {applicable.length > 0 && (
+                <Hint content={blocked ?? undefined} wrap={!!blocked}>
+                  <Button size="sm" disabled={!!blocked} onClick={() => {
+                    setReviewing(true)
+                    preview.mutate()
+                  }}>
+                    Review the changes
+                  </Button>
+                </Hint>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    />
   )
 }
 

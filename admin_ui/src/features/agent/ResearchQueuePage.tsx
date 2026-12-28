@@ -1,7 +1,7 @@
 // AI agent › Research queue: the hypotheses the research autopilot works through (src/admin/research_queue.py), the
 // operator's first in their order, then those research tasks left, a family tried long with nothing that held last.
-// The operator files one, moves theirs, takes a task's as theirs, drops one (with an Undo) or puts one back; each
-// change is sent with the revision the page read (409 once the queue moved on).
+// The operator files one, puts theirs in order by hand, takes a task's as theirs, drops one (with an Undo) or puts one
+// back; each change is sent with the revision the page read (409 once the queue moved on).
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -11,27 +11,32 @@ import {
   Badge,
   Button,
   ButtonLink,
+  cn,
   FormDescription,
   FormItem,
   FormLabel,
   formatDateTime,
   Hint,
   Input,
+  ItemList,
   PageHeader,
   Panel,
   QueryState,
   Dialog,
+  SortableList,
   Textarea,
-  UndoToast,
   useDescribeError,
+  Views,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, UserCheck } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { Plus, RotateCcw, Trash2, UserCheck } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
+import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { ApiError, api } from '@/lib/api'
 import type { QueueDraft, QueueItem } from '@/lib/types'
@@ -44,7 +49,9 @@ import {
   emptyDraft,
   filedBy,
   filedByTask,
-  movedTo,
+  inGivenOrder,
+  isYours,
+  moveOf,
   parseDays,
   QUEUE_STATE,
   sourceRun,
@@ -52,7 +59,18 @@ import {
 } from './queueModel'
 import { useAgentState } from './useConversation'
 
-const UNDO_MS = 8000
+const QUEUE = [['research-queue']]
+const NONE: QueueItem[] = []
+
+/** What the operator changes of a hypothesis. */
+interface QueueChange {
+  item: QueueItem
+  state?: 'waiting' | 'dropped'
+  /** Its place among the others of theirs. */
+  move?: number
+  /** Theirs as the move leaves them, held on the page until the queue is read again. */
+  order?: string[]
+}
 
 function errorText(error: Error | null, describe: (error: unknown) => string): string | null {
   if (error instanceof ApiError && error.status === 409) return `${error.message}.`
@@ -165,24 +183,72 @@ function ItemFacts({ item, timezone }: { item: QueueItem; timezone: string }) {
   )
 }
 
+/** A hypothesis waiting: its place in the whole queue, what it says, and what can be done with it. */
+function Waiting({ item, place, timezone, children }: { item: QueueItem; place: number; timezone: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 gap-3">
+        <span className="mt-0.5 w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{place}</span>
+        <div className="min-w-0">
+          <p className="font-medium">{item.title}</p>
+          <p className="text-sm text-text-secondary">{item.hypothesis}</p>
+          {item.rationale && <p className="text-xs text-muted-foreground">{item.rationale}</p>}
+          <ItemFacts item={item} timezone={timezone} />
+        </div>
+      </div>
+      <div className="flex shrink-0 justify-end gap-1">{children}</div>
+    </div>
+  )
+}
+
 export function ResearchQueuePage() {
   const { timezone } = useSession()
   const describe = useDescribeError()
   const state = useAgentState()
   const queue = useQuery({ queryKey: ['research-queue'], queryFn: api.researchQueue })
   const [adding, setAdding] = useState(false)
-  // Dropped at once on the page, sent once the Undo's time is over: nothing is sent before.
-  const [hidden, setHidden] = useState<QueueItem | null>(null)
   const revision = queue.data?.revision ?? ''
-  // Read again however it ends: refused (409) once the queue changed meanwhile, its newer revision is read.
-  const change = useAction({
-    mutationFn: ({ item, ...body }: { item: QueueItem; state?: 'waiting' | 'dropped'; move?: number }) =>
-      api.changeHypothesis(item.id, revision, body),
-    invalidates: [['research-queue']],
-    invalidatesOnFailure: [['research-queue']],
-    failure: 'inline',
+  // One change after the other: one made while another is on its way (a hypothesis moved twice by the keys) is sent with
+  // the revision that one gives. Refused (409, the queue changed meanwhile), neither is made, and the queue is read again.
+  const onItsWay = useRef<{ change: QueueChange; made: Promise<{ revision: string }> } | null>(null)
+  // The order just given to the operator's, until the queue is read again: they do not go back to it for a moment.
+  const [given, setGiven] = useState<string[] | null>(null)
+  const sent = {
+    mutationFn: (change: QueueChange) => {
+      const { item, state, move } = change
+      const made = (onItsWay.current?.made ?? Promise.resolve({ revision }))
+        .then((read) => api.changeHypothesis(item.id, read.revision, { state, move }))
+      onItsWay.current = { change, made }
+      return made
+    },
+    invalidates: QUEUE,
+    invalidatesOnFailure: QUEUE,
+    // Once read again, however it ended.
+    onSettled: (_: unknown, __: Error | null, change: QueueChange) => {
+      if (onItsWay.current?.change === change) onItsWay.current = null
+      setGiven((order) => (order === change.order ? null : order))
+    },
+  }
+  const change = useAction({ ...sent, failure: 'inline' })
+  // Its failure said in a toast, as the drop is: the page may be left by then.
+  const drop = useAction({ ...sent, failureTitle: 'Hypothesis not dropped' })
+  // Off the page at once, dropped once the Undo's time is over: nothing is sent before.
+  const removal = useSessionRemoval<QueueItem>({
+    title: (item) => `Hypothesis dropped: ${item.title}`,
+    onRemove: (item) => drop.mutateAsync({ item, state: 'dropped' }),
   })
-  const { waiting, others } = useMemo(() => splitQueue((queue.data?.items ?? []).filter((item) => item.id !== hidden?.id)), [queue.data, hidden])
+  const { waiting, others } = useMemo(() => splitQueue(queue.data?.items ?? NONE), [queue.data])
+  const ordered = useMemo(() => inGivenOrder(waiting, given), [waiting, given])
+  const shown = removal.kept(ordered)
+  const yours = shown.filter(isYours)
+  const left = shown.filter((item) => !isYours(item))
+  const dropButton = (item: QueueItem) => (
+    <Hint content="Drop it">
+      <Button variant="ghost" size="icon" aria-label={`Drop ${item.title}`} onClick={() => removal.remove(item)}>
+        <Trash2 className="size-4" />
+      </Button>
+    </Hint>
+  )
 
   const columns = useMemo<ColumnDef<QueueItem>[]>(() => [
     {
@@ -285,65 +351,53 @@ export function ResearchQueuePage() {
               title="Waiting"
               description={`Research tasks keep ${data.limits.agent_waiting} of theirs waiting at most, ${data.limits.per_conversation} from one task.`}
             >
-              {waiting.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Nothing waits. The autopilot then reads the forward checks and the newest autopsies, and files what deserves an experiment.
-                </p>
-              ) : (
-                <ol aria-label="Waiting, in the order they are tried" className="flex flex-col divide-y divide-border">
-                  {waiting.map((item, place) => {
-                    const yours = item.by === 'operator'
-                    const up = yours ? movedTo(waiting, item.id, -1) : null
-                    const down = yours ? movedTo(waiting, item.id, 1) : null
-                    return (
-                      <li key={item.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex min-w-0 gap-3">
-                          <span className="mt-0.5 w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{place + 1}</span>
-                          <div className="min-w-0">
-                            <p className="font-medium">{item.title}</p>
-                            <p className="text-sm text-text-secondary">{item.hypothesis}</p>
-                            {item.rationale && <p className="text-xs text-muted-foreground">{item.rationale}</p>}
-                            <ItemFacts item={item} timezone={timezone} />
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 justify-end gap-1">
-                          {yours ? (
-                            <>
-                              <Hint content="Tried sooner" wrap={up === null}>
-                                <Button variant="ghost" size="icon" aria-label={`Move ${item.title} up`} disabled={up === null}
-                                  onClick={() => up !== null && change.mutate({ item, move: up })}>
-                                  <ArrowUp className="size-4" />
-                                </Button>
-                              </Hint>
-                              <Hint content="Tried later" wrap={down === null}>
-                                <Button variant="ghost" size="icon" aria-label={`Move ${item.title} down`} disabled={down === null}
-                                  onClick={() => down !== null && change.mutate({ item, move: down })}>
-                                  <ArrowDown className="size-4" />
-                                </Button>
-                              </Hint>
-                            </>
-                          ) : (
+              <Views value={shown.length === 0 ? 'none' : 'waiting'}>
+                {shown.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Nothing waits. The autopilot then reads the forward checks and the newest autopsies, and files what deserves an experiment.
+                  </p>
+                ) : (
+                  <div role="group" aria-label="Waiting, in the order they are tried">
+                    <SortableList
+                      label="Yours, in the order they are tried"
+                      value={yours}
+                      onChange={(now) => {
+                        const moved = moveOf(ordered.filter(isYours), now)
+                        if (!moved) return
+                        setGiven(moved.order)
+                        change.mutate(moved)
+                      }}
+                      getKey={(item) => item.id}
+                      getName={(item) => item.title}
+                      disabled={yours.length === 1}
+                      // Lines of one list with those under them: a card only while it is held.
+                      className="gap-0"
+                      itemClassName="items-start rounded-none border-0 border-b bg-transparent py-3 pl-0 pr-0 text-base last:border-b-0 data-held:rounded-lg data-held:bg-surface-raised"
+                    >
+                      {(item, index) => (
+                        <Waiting item={item} place={index + 1} timezone={timezone}>{dropButton(item)}</Waiting>
+                      )}
+                    </SortableList>
+                    <ItemList as="ol" aria-label="Those research tasks left, in the order they are tried" removal={removal}
+                      className={cn('flex flex-col divide-y divide-border', yours.length > 0 && left.length > 0 && 'border-t border-border')}>
+                      {left.map((item, index) => (
+                        // Their places under those of the operator's, which stand beside a grip.
+                        <li key={item.id} className={cn('py-3 transition-[padding] duration-300 ease-soft motion-reduce:transition-none', yours.length > 0 && 'pl-9')}>
+                          <Waiting item={item} place={yours.length + index + 1} timezone={timezone}>
                             <Hint content="Take it as yours: tried before every task's, last of yours">
                               <Button variant="ghost" size="icon" aria-label={`Take ${item.title} as yours`}
                                 onClick={() => change.mutate({ item, move: asYours(waiting) })}>
                                 <UserCheck className="size-4" />
                               </Button>
                             </Hint>
-                          )}
-                          <Hint content="Drop it">
-                            <Button variant="ghost" size="icon" aria-label={`Drop ${item.title}`} onClick={() => {
-                              if (hidden) change.mutate({ item: hidden, state: 'dropped' })
-                              setHidden(item)
-                            }}>
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </Hint>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
+                            {dropButton(item)}
+                          </Waiting>
+                        </li>
+                      ))}
+                    </ItemList>
+                  </div>
+                )}
+              </Views>
             </Panel>
             <AdvancedDataTable<QueueItem>
               title="Tried, being tried, dropped"
@@ -360,21 +414,6 @@ export function ResearchQueuePage() {
         )}
       </QueryState>
       {adding && <NewHypothesisDialog onClose={() => setAdding(false)} />}
-      {hidden && (
-        <UndoToast
-          key={hidden.id}
-          open
-          title="Hypothesis dropped"
-          description={hidden.title}
-          restoredMessage="Kept: it still waits"
-          duration={UNDO_MS}
-          onUndo={() => setHidden(null)}
-          onDismiss={() => {
-            if (hidden) change.mutate({ item: hidden, state: 'dropped' })
-            setHidden(null)
-          }}
-        />
-      )}
     </>
   )
 }

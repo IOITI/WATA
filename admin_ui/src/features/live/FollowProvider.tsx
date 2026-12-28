@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
-import { RequestStatus } from 'ioiti-ui'
+import { motionEntrances, RequestStatus } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -82,9 +82,9 @@ function SignalCard({ sent, onDismiss }: { sent: SignalSent; onDismiss: () => vo
 
 /**
  * Follows what the operator asked for until it is done: a close until the position is sold (or Saxo refuses), a
- * signal sent by hand until the trader decides. One card at a time, docked under the top bar (across a phone, at the
- * right elsewhere), clear of the toasts and of a table's selection at the bottom, under the dialogs; a new request
- * replaces the one followed.
+ * signal sent by hand until the trader decides. One card at a time, docked under the top bar (at the top of a phone,
+ * across it: its bar is at the foot), clear of the toasts and of a table's selection at the bottom, under the dialogs;
+ * a new request replaces the one followed.
  */
 export function FollowProvider({ children }: { children: ReactNode }) {
   const [followed, setFollowed] = useState<Followed | null>(null)
@@ -93,24 +93,21 @@ export function FollowProvider({ children }: { children: ReactNode }) {
   return (
     <FollowContext.Provider value={setFollowed}>
       {children}
-      <AnimatePresence>
-        {followed && (
-          <motion.div
-            key={followedKey(followed)}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className="fixed inset-x-4 top-16 z-40 sm:inset-x-auto sm:right-6 sm:w-96"
-          >
-            {followed.kind === 'close' ? (
-              <CloseCard asked={followed} onDismiss={dismiss} />
-            ) : (
-              <SignalCard sent={followed} onDismiss={dismiss} />
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Its place, which does not move: over a change of page too, which is drawn above the whole document (over-page).
+          One card takes the other's. */}
+      <div className="over-page fixed inset-x-4 top-4 z-40 grid sm:inset-x-auto sm:right-6 sm:w-96 md:top-16">
+        <AnimatePresence>
+          {followed && (
+            <motion.div key={followedKey(followed)} {...motionEntrances.bar('top')} className="col-start-1 row-start-1 min-w-0">
+              {followed.kind === 'close' ? (
+                <CloseCard asked={followed} onDismiss={dismiss} />
+              ) : (
+                <SignalCard sent={followed} onDismiss={dismiss} />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </FollowContext.Provider>
   )
 }

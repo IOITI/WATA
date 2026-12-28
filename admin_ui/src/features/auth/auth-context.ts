@@ -2,6 +2,9 @@ import { createContext, useContext } from 'react'
 
 import type { Session } from '@/lib/types'
 
+/** Where the query cache keeps the session: `null` once signed out. */
+export const SESSION_KEY = ['session'] as const
+
 export interface AuthState {
   /** `undefined` while the first check is in flight, `null` when signed out. */
   session: Session | null | undefined
