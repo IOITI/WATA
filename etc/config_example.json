@@ -122,8 +122,6 @@
         "rule_config": {
           "cooldown_after_loss_minutes": 10,
           "max_trades_per_day": 8,
-          "size_to_day_loss": false,
-          "stop_overshoot_percent": 2,
           "max_consecutive_losses": 0,
           "max_drawdown_from_day_best_percent": 0,
           "pause_below_balance_eur": 0,
