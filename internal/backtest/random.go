@@ -8,6 +8,7 @@ import (
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/backtest/simulated"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pyrand"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rules"
@@ -150,6 +151,17 @@ func (c *chance) totals(tested map[string]bool) []float64 {
 		totals[i] = rules.Compounded(results)
 	}
 	return totals
+}
+
+// means are what a trade of each repetition made on average, in percent of its stake: nil for one that made none.
+func (c *chance) means() []any {
+	found := make([]any, len(c.accounts))
+	for i, account := range c.accounts {
+		if account.Made > 0 {
+			found[i] = pynum.Round(account.Results/float64(account.Made), 4)
+		}
+	}
+	return found
 }
 
 // trades are how many each repetition made.

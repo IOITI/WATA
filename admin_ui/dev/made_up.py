@@ -325,9 +325,9 @@ async def index_kept(tables: Tables, rows: list[list]) -> None:
 class Life:
     """What WATA's services do while the console runs, and what they make of what the pages ask."""
 
-    def __init__(self, trading: Trading, tables: Tables, rabbitmq: str):
+    def __init__(self, trading: Trading, tables: Tables, rabbitmq: str, lost: float = 0):
         self.trading, self.services = trading, fake_api.FakeServices(trading)
-        self._tables = tables
+        self._tables, self._lost = tables, lost  # percent of the account, today; 0 where orders are not sized to it
         login, _, host = rabbitmq.rpartition("@")
         name, _, port = host.partition(":")
         self._broker = pika.BlockingConnection(pika.ConnectionParameters(name, int(port), credentials=pika.PlainCredentials(*login.split(":", 1))))
@@ -389,7 +389,10 @@ class Life:
         while True:
             now = datetime.now(UTC)
             bucket = int(now.timestamp()) // 10 * 10
-            await self._tables.put("service_heartbeat", "service", [{"service": service, **beat} for service, beat in (await self.trading.service_heartbeats()).items()])
+            beats = await self.trading.service_heartbeats()
+            if self._lost:
+                beats["trader"]["figures"]["day_limit"] = day_limit(self._lost)
+            await self._tables.put("service_heartbeat", "service", [{"service": service, **beat} for service, beat in beats.items()])
             await self._tables.put("capital_feed_state", "id", [{"id": 1, **fake_capital.feed_state(now)}])
             await engine.says(self._tables)
             if bucket > until:
@@ -403,6 +406,13 @@ class Life:
                     {**row, "instruments": 7, "bars": 7 if row["feed_ok"] else 0} for row in fake_prices.coverage(start, end, end + timedelta(seconds=10))])
                 until = bucket
             await asyncio.sleep(10 - datetime.now(UTC).timestamp() % 10 + 0.1)
+
+
+def day_limit(lost: float) -> dict:
+    """What the trader says of a day the account has lost so much of, by the example's limit of 25 %, its stop and its allowance."""
+    room = max(0, 25 - lost)
+    return {"day": datetime.now(UTC).date().isoformat(), "result_percent": -lost, "room_percent": room,
+            "next_order_percent": round(min(100, 100 * room / ((100 - lost) * 0.17)), 1)}
 
 
 def saxo_token(now: datetime, *, lapsed: bool = False, environment: str = "live") -> dict:

@@ -282,10 +282,15 @@ func (r *run) againstChance(its *pyjson.Object, days []*simulated.Day) (*pyjson.
 	for i, total := range totals {
 		rounded[i] = pynum.Round(total, 2)
 	}
-	err := r.folder.write("baseline.json", pyjson.Obj(
+	made := pyjson.Obj(
 		"repetitions", len(totals), "seed", r.seed, "entries", r.chance.entries, "hours", []int{r.chance.hours.first, r.chance.hours.last}, "totals", rounded,
 		"trades", r.chance.trades(), "histogram", figures.Histogram(totals),
-	))
+	)
+	if r.settings.SizeToDayLoss {
+		// Totals on the account do not say what a trade made: one after a loss weighs less in them.
+		made.Set("mean_trade", r.chance.means())
+	}
+	err := r.folder.write("baseline.json", made)
 	total, _ := pyjson.Number(its.Get("total_percent"))
 	return figures.AgainstRandom(total, totals, r.seed, r.chance.entries), err
 }

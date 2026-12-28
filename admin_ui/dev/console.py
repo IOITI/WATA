@@ -20,6 +20,7 @@ FAKE_TOTP=1           a one-time code to sign in; its key is printed
 FAKE_SELL_REFUSED=1   Saxo refuses the first sale asked from the pages
 FAKE_BALANCE=21.82    what the account is worth (10,250 € unless set)
 FAKE_EDGE=broken      entries paused by the edge guard
+FAKE_DAY_LOSS=18      orders sized to the day's loss (25 % at most), and the account 18 % down today; =25 leaves no room for one
 FAKE_TA_TROUBLE=slow  a live rule's runs are slow now
 FAKE_NO_KEYS=1        a console without the keys of the credentials
 FAKE_MCP=1            Claude's MCP endpoint, on http://127.0.0.1:8082/mcp; its token is printed
@@ -219,6 +220,7 @@ def settings(place: Place, web_server: str, watchlist: str) -> dict:
         "telegram.bot_token": "", "telegram.chat_id": "",
         # Over since a moment, and open all the hours before: the signals of the days gone by are traded on paper.
         **({"trade.rules.market_hours.timezone": where_it_is_late(), "trade.rules.market_hours.trading_start_hour": 0} if on("FAKE_EVENING") else {}),
+        **({"trade.rules.risk_management.size_to_day_loss": True} if os.environ.get("FAKE_DAY_LOSS") else {}),
         **({"admin.mcp_enabled": True, "admin.mcp.shadow_rules": True} if on("FAKE_MCP") else {}),
         **({"admin.luxalgo_enabled": True} if os.environ.get("FAKE_LUXALGO") else {}),
         **({f"admin.ai_agent.{name}": True for name in ("enabled", "debrief_enabled", "briefing_enabled", "triage_enabled", "skeptic_review")} if on("FAKE_AI") else {}),
@@ -290,7 +292,7 @@ async def run(place: Place, scripts, around: Around, start) -> None:
     try:
         trading = await made_up.begin(tables, scripts, now)
         await rows(tables, now)
-        around.loop, around.life = asyncio.get_running_loop(), made_up.Life(trading, tables, place.rabbitmq)
+        around.loop, around.life = asyncio.get_running_loop(), made_up.Life(trading, tables, place.rabbitmq, float(os.environ.get("FAKE_DAY_LOSS") or 0))
         going.append(asyncio.create_task(around.life.go_on()))
         going.append(asyncio.create_task(Releases(os.path.join(place.folder, "var", "lib")).go_on()))
         service = await asyncio.to_thread(start)

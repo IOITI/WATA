@@ -1,6 +1,7 @@
 package edgewatch
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -42,13 +43,17 @@ const (
 	betterOver   = 95
 )
 
+// ofTheStake are settings of those groups that change what is staked on a trade, or that entries are paused: not what a trade
+// makes in percent of its stake, which is all that is judged.
+var ofTheStake = []string{"pause_below_balance_eur", "pause_after_drawdown_percent", "size_to_day_loss", "stop_overshoot_percent"}
+
 // shaping are the settings that shape a trade's result: a reference made under others does not describe the live
 // trades.
 var shaping = func() (names []string) {
 	for _, field := range settings.Fields {
 		switch field.Group {
 		case settings.Entries, settings.Day, settings.Exits, settings.Turbo:
-			if field.Name != "pause_below_balance_eur" && field.Name != "pause_after_drawdown_percent" {
+			if !slices.Contains(ofTheStake, field.Name) {
 				names = append(names, field.Name)
 			}
 		}

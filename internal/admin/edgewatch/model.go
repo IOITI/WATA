@@ -109,10 +109,21 @@ func DayBlocks(days, trades []*pyjson.Object) [][]float64 {
 // (baseline.json: each repetition's compounded total and its trades): the median of each repetition's geometric mean
 // per trade, with the drag of compounding (spread squared over 200, the reference's spread) added back, so that it
 // compares with an arithmetic mean. False without a repetition that traded.
+//
+// A run whose orders are sized to the day's loss says each repetition's mean itself (mean_trade): its totals are on the
+// account, where a trade after a loss weighs less.
 func randomMean(baseline *pyjson.Object, spread float64) (float64, bool) {
+	var means []float64
+	for _, given := range baseline.List("mean_trade") {
+		if mean, has := pyjson.Real(given); has {
+			means = append(means, mean)
+		}
+	}
+	if len(means) > 0 {
+		return pynum.Median(means), true
+	}
 	totals := baseline.List("totals")
 	trades := baseline.List("trades")
-	var means []float64
 	for i := range min(len(totals), len(trades)) {
 		total, has := pyjson.Real(totals[i])
 		count, _ := pyjson.Real(trades[i])

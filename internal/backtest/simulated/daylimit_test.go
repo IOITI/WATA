@@ -79,6 +79,9 @@ func TestALosingDayEndsWithinItsLimit(t *testing.T) {
 	if got := units(held.Trades); len(got) != 2 || got[0] != 200 || got[1] != 80 {
 		t.Fatalf("with the limit, the orders are of %v turbos", got)
 	}
+	if held.Made != 2 || held.Results != -20 { // each of its own stake, whatever that was
+		t.Errorf("its %d trades made %v%% together", held.Made, held.Results)
+	}
 	day := held.Days[0]
 	if day.Percent != -14 || day.Equity != 860 || day.Profit != -140 {
 		t.Errorf("with the limit, the day ends at %v%%, %v €", day.Percent, day.Equity)

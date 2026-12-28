@@ -8,7 +8,8 @@
 //
 // Most settings are one key of config.json, placed as the catalog names it. Four are not: the window around US releases
 // is the presence of the macro_news rule, its releases are one list, the hours' timezone of the trading one is the
-// absence of "timezone", and a rule a setting is kept in that config.json does not have yet is added.
+// absence of "timezone", and a rule a setting is kept in that config.json does not have yet is added. The orders sized to the
+// day's loss, and their allowance, are in a run's settings only while they were on: none is said to be off.
 //
 // Nothing is saved here: the console previews and saves through the configuration's editor.
 package tolive
@@ -22,7 +23,9 @@ import (
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
+	"github.com/IOITI/wata/internal/rules"
 )
 
 const (
@@ -32,6 +35,8 @@ const (
 	window, events = "news_window", "news_events"
 	eventsLabel    = "Releases the window is kept around"
 	timezone       = "market_timezone"
+	sized          = "size_to_day_loss"
+	allowance      = "stop_overshoot_percent"
 	engineNote     = "Moves the engine day of every signal rule: each runs on its new history from the TA engine's next start"
 )
 
@@ -208,6 +213,28 @@ func windowSaid(run *pyjson.Object) string {
 	return said
 }
 
+// sizing is the row of the orders sized to the day's loss, or of their allowance, when it differs. The settings of a run,
+// and those a backtest reads of config.json, have the two only while they are on: neither is there otherwise.
+func sizing(field settings.Field, run, config, live *pyjson.Object) (Row, bool) {
+	path := catalog.PathOf(field.Source)
+	row := Row{Setting: field.Name, Label: field.Label, Unit: field.Unit, Group: field.Group, Paths: []string{path}}
+	on := run.Get(sized) == true
+	if field.Name == sized {
+		row.Before, row.After = live.Get(sized) == true, on
+		if !on { // what the run did is said, and nothing takes the limit off in passing
+			row.WhyNot = "The run's orders were not sized to the day's loss: it is switched off on the Configuration page alone"
+			return row, row.Before == true
+		}
+	} else {
+		if !on {
+			return row, false
+		}
+		row.Before, row.After = rules.DayLimitFrom(objectAt(ruleOf(config, "risk_management"), "rule_config"), pynum.Number{}, pynum.Number{}).Overshoot, run.Get(allowance)
+	}
+	row.WhyNot, row.Note = checked(field.Label, path, row.After, config)
+	return row, !pyjson.Equal(row.Before, row.After)
+}
+
 // Compare says what differs between a run's settings and config.json's now. runFile is the run's settings.json whole,
 // config config.json as the editor loads it, live the settings a backtest reads from that very config.
 func Compare(runFile, config, live *pyjson.Object) Differences {
@@ -216,6 +243,13 @@ func Compare(runFile, config, live *pyjson.Object) Differences {
 	differs := func(name string) bool { return !pyjson.Equal(run.Get(name), live.Get(name)) }
 	for _, field := range settings.Fields {
 		name := field.Name
+		if name == sized || name == allowance {
+			if row, is := sizing(field, run, config, live); is {
+				row.Own = changed.Has(name)
+				found.Rows = append(found.Rows, row)
+			}
+			continue
+		}
 		if field.Source == "" || release(name) || name == window || !run.Has(name) || !live.Has(name) {
 			continue
 		}

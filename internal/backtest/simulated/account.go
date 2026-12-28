@@ -26,7 +26,8 @@ type Account struct {
 	Trades  []*Trade
 	Signals []*Signal
 	Days    []*Day
-	Made    int // the trades it closed
+	Made    int     // the trades it closed
+	Results float64 // what they made, each in percent of its own stake, added up
 
 	settings *settings.Settings
 	rules    *settings.Rules

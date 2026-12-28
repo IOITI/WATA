@@ -275,6 +275,7 @@ func (a *Account) settle(p *position, sold sale, moment, price, fee float64) {
 	}
 	a.held = slices.DeleteFunc(a.held, func(one *position) bool { return one == p })
 	a.Made++
+	a.Results += result
 	if a.Quiet {
 		return
 	}
