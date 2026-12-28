@@ -26,6 +26,7 @@ import { ScriptEditorPage } from './ScriptEditorPage'
 
 vi.mock('@luxalgo/vela', async () => (await import('@/test/fakeVela')).fakeVelaCore)
 vi.mock('@luxalgo/vela-pinets', async () => (await import('@/test/fakeVela')).fakeVelaPinets)
+vi.mock('lightweight-charts', async () => (await import('@/test/fakeCharts')).fakeLightweightCharts)
 
 // CodeMirror needs a laid-out page: the editor is a plain text box here (the browser checks see the real one).
 vi.mock('./editor/PineEditor', () => ({
@@ -34,14 +35,16 @@ vi.mock('./editor/PineEditor', () => ({
   ),
 }))
 
-// The worker compiles; a source containing "BROKEN" fails on its fourth line, as PineTS would say it.
+// The worker compiles; a source containing "BROKEN" fails on its fourth line, as PineTS would say it. A test may answer its
+// run itself, when it chooses.
+const pine = vi.hoisted(() => ({ run: null as (() => Promise<unknown>) | null }))
 vi.mock('./engine/pineWorkerClient', () => ({
   PineWorkerClient: class {
     compile = async (source: string) =>
       source.includes('BROKEN')
         ? { id: 1, ok: false, error: { message: 'Unexpected token at 4:3', line: 4, column: 3 } }
         : { id: 1, ok: true, op: 'compile', declaration: 'indicator', inputs: [] }
-    run = async () => ({ id: 2, ok: true, op: 'run', milliseconds: 3, bars: 10, plots: [], alerts: [], warnings: [] })
+    run = async () => (pine.run ? pine.run() : { id: 2, ok: true, op: 'run', milliseconds: 3, bars: 10, plots: [], alerts: [], warnings: [] })
     terminate() {}
   },
 }))
@@ -179,8 +182,9 @@ const RULE_CHECK = {
 const RULE_CHECKS_STATE = { available: true, queued: [], testing: null, this_hour: 0, an_hour: 6, checking: 0, last_refusal: null }
 
 let sent: { method: string; path: string; body: unknown }[] = []
-/** The assets the fake server lists (the editor's test offers them). */
+/** The assets the fake server lists (the editor's test offers them), and the minute bars it has of the index. */
 let assets: unknown[] = []
+let bars: (number | null)[][] = []
 /** What the fake server keeps of the scripts beside their code: stars, families, How it works, pictures. */
 let favourites = new Set<string>()
 let families = new Map<string, string>()
@@ -282,6 +286,10 @@ function serve({ saveConflict = false, deleteConflict = false } = {}) {
           : json({ report: RULE_CHECK, state: RULE_CHECKS_STATE })
       }
       if (url.pathname === '/api/data/assets') return json({ timezone: 'Europe/Paris', seen: 'all', items: assets, truncated: false, max: 5000, saxo_error: null })
+      if (url.pathname === '/api/data/assets/capital/US100' && bars.length > 0) {
+        return json({ asset: assets[0], timezone: 'Europe/Paris', first_day: '2026-10-01', last_day: '2026-10-21' })
+      }
+      if (url.pathname === '/api/data/assets/capital/US100/bars' && bars.length > 0) return json({ bars })
       if (url.pathname === '/api/ta/rules') {
         return json({ revision: 'r1', rules: RULES, indices: ['us100'], instruments: [{ epic: 'US100', label: 'us100' }], engine_history_days: 1, engine_restart_time: '21:15' })
       }
@@ -351,6 +359,8 @@ function rowOf(name: string): HTMLElement {
 
 beforeEach(() => {
   assets = []
+  bars = []
+  pine.run = null
   favourites = new Set()
   families = new Map()
   pictures = new Set()
@@ -570,7 +580,9 @@ describe("a script's Chart and How it works", () => {
     ])
 
     // Its revisions, the agent's among them, any one put back as the newest.
-    await user.click(screen.getByRole('button', { name: 'Its revisions' }))
+    const button = screen.getByRole('button', { name: 'Its revisions' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await user.click(button)
     const revisions = await screen.findByRole('list', { name: 'Its revisions' })
     expect(within(revisions).getByRole('link', { name: 'the AI agent' })).toHaveAttribute('href', '/agent/20261103-090000-a1b2c3')
     const first = within(revisions).getByText('Revision 1').closest('li') as HTMLElement
@@ -578,6 +590,10 @@ describe("a script's Chart and How it works", () => {
     await waitFor(() => expect(sent.filter((call) => call.method === 'PUT' && call.path.endsWith('/how-it-works')).at(-1)?.body)
       .toEqual({ text: '# EMA\n\nAn **average** of the close.', revision: 3 }))
     expect(query()).toBe('?tab=how')
+
+    // Put away, they are gone from the page once folded.
+    await user.click(screen.getByRole('button', { name: 'Hide its revisions' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Its revisions' })).toBeNull())
   })
 
   it('asks before leaving with a How it works being written', async () => {
@@ -725,12 +741,13 @@ describe('an address that names no script', () => {
 })
 
 describe("the editor's test", () => {
+  const instrument = (changes: Record<string, unknown>) => ({
+    provider: 'capital', key: 'US100', ref: 'capital/US100', id: null, uic: null, asset_type: 'INDICES', symbol: 'US100',
+    description: 'US Tech 100', currency: 'USD', role: 'underlying', indice: 'us100', underlying_uic: null, direction: null,
+    barrier: null, issuer: null, first_t: null, last_t: null, last_bid: null, last_ask: null, status: 'recording', ...changes,
+  })
+
   it('finds a turbo among the assets by its knock-out level, as typed', async () => {
-    const instrument = (changes: Record<string, unknown>) => ({
-      provider: 'capital', key: 'US100', ref: 'capital/US100', id: null, uic: null, asset_type: 'INDICES', symbol: 'US100',
-      description: 'US Tech 100', currency: 'USD', role: 'underlying', indice: 'us100', underlying_uic: null, direction: null,
-      barrier: null, issuer: null, first_t: null, last_t: null, last_bid: null, last_ask: null, status: 'recording', ...changes,
-    })
     assets = [
       instrument({}),
       instrument({ provider: 'saxo', key: '7', ref: 'saxo/7', id: 7, role: 'turbo', description: 'TURBO LONG NASDAQ-100 KO 24,150 SG', barrier: 24150, direction: 'long' }),
@@ -750,6 +767,44 @@ describe("the editor's test", () => {
     await user.keyboard('{Enter}')
 
     expect(field).toHaveTextContent('TURBO LONG NASDAQ-100 KO 24,150 SG · Saxo')
+  })
+
+  it('runs under the editor: at work, then what it found, kept while it runs again and gone once it fails', async () => {
+    // Ten minute bars of the 21st, in the morning in Paris.
+    const start = Date.parse('2026-10-21T07:30:00Z') / 1000
+    bars = Array.from({ length: 10 }, (_, index) => [start + index * 60, 24_000, 24_004, 23_996, 24_002, null, null, null, null, 10])
+    assets = [instrument({ last_t: start + 540 })]
+    let answer: ((found: unknown) => void) | null = null
+    pine.run = () => new Promise((resolve) => { answer = resolve })
+    const ran = async (found: Record<string, unknown>) => {
+      await waitFor(() => expect(answer).not.toBeNull())
+      answer!({ id: 2, op: 'run', ...found })
+      answer = null
+    }
+    const user = userEvent.setup()
+    renderAt(`/ta/indicators/${EMA.id}`)
+
+    const run = await screen.findByRole('button', { name: 'Run' })
+    await waitFor(() => expect(run).toBeEnabled(), { timeout: 3_000 })
+    await user.click(run)
+    expect(await screen.findByRole('progressbar', { name: 'Running the script on the bars of the day' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Test of EMA' })).toBeInTheDocument()
+
+    await ran({ ok: true, milliseconds: 3, bars: 10, plots: [], warnings: [],
+      alerts: [{ type: 'alertcondition', title: 'Long', message: '', barIndex: 4, time: (start + 240) * 1000 }] })
+    const found = await screen.findByTestId('test-result')
+    expect(within(found).getByText('Alerts on 2026-10-21 (1)')).toBeInTheDocument()
+    expect(within(found).getByRole('group', { name: 'The day, played again' })).toBeInTheDocument()
+    expect(await screen.findByText(/^Ran on 10 bars of CAPITAL_US100/)).toBeInTheDocument()
+
+    // Run again: what the last one found stays until this one has ended.
+    await user.click(run)
+    await waitFor(() => expect(answer).not.toBeNull())
+    expect(screen.getByTestId('test-result')).toBe(found)
+    expect(screen.queryByRole('progressbar', { name: 'Running the script on the bars of the day' })).toBeNull()
+    await ran({ ok: false, error: { message: 'Cannot read bar 11' } })
+    expect(await screen.findByText(/Cannot read bar 11/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('test-result')).toBeNull())
   })
 })
 
@@ -778,6 +833,25 @@ describe("a script's page", () => {
     expect(query()).toBe('')
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('EMA fast')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('is given no other name while it is read, then its own', async () => {
+    renderAt(`/ta/indicators/${EMA.id}`)
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Loading')
+    expect(await screen.findByRole('heading', { level: 1, name: 'EMA' })).toBeInTheDocument()
+    expect(document.title).toBe('EMA · WATA Admin')
+  })
+
+  it('shows a view in place of another at once, the one that leaves out of reach', async () => {
+    const user = userEvent.setup()
+    renderAt(`/ta/indicators/${EMA.id}?tab=rules`)
+
+    await screen.findByRole('list', { name: 'Rules running it' })
+    await user.click(tabs().getByRole('link', { name: 'History' }))
+    expect(screen.getByRole('list', { name: 'Versions' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Rules running it' })).toBeNull()
+    await waitFor(() => expect(screen.queryByText(/v2 is the newest/)).toBeNull())
   })
 
   it('lists the rules that run it, at the version each pins, leading to their pages', async () => {

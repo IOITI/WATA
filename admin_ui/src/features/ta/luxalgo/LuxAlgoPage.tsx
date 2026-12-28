@@ -19,7 +19,9 @@ import {
   QueryState,
   Section,
   Select,
+  TabPanel,
   Tabs,
+  Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
@@ -168,7 +170,7 @@ function SearchResults({ query, family, families, known }: {
             <ul className="flex flex-wrap gap-2">
               {group('concept').map((concept) => (
                 <li key={concept.slug}>
-                  <Link to={conceptPath(concept.slug)} className="rounded-md border border-border px-2 py-1 text-sm hover:bg-surface-hover">
+                  <Link to={conceptPath(concept.slug)} data-page-name="" className="rounded-md border border-border px-2 py-1 text-sm hover:bg-surface-hover">
                     {concept.name}
                   </Link>
                 </li>
@@ -233,7 +235,7 @@ function Checked() {
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 {item.slug && (
-                  <Link to={indicatorPath(item.slug)} className="font-medium underline-offset-4 hover:underline">
+                  <Link to={indicatorPath(item.slug)} data-page-name={item.name ? '' : undefined} className="font-medium underline-offset-4 hover:underline">
                     {item.name ?? item.slug}
                   </Link>
                 )}
@@ -248,8 +250,8 @@ function Checked() {
   )
 }
 
-function Library({ status }: { status: LuxAlgoStatus }) {
-  const [params, setParams] = useSearchParams()
+/** The Library, as its address says: given by the page, so that it keeps what it showed while another view takes its place. */
+function Library({ status, params, onParams }: { status: LuxAlgoStatus; params: URLSearchParams; onParams: (next: URLSearchParams) => void }) {
   const families = useLuxAlgoFamilies(status.enabled)
   const known = useKnown()
   const query = params.get('q') ?? ''
@@ -263,7 +265,7 @@ function Library({ status }: { status: LuxAlgoStatus }) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    setParams(next)
+    onParams(next)
   }
   const search = (event: FormEvent) => {
     event.preventDefault()
@@ -299,18 +301,20 @@ function Library({ status }: { status: LuxAlgoStatus }) {
           </Button>
         )}
       </form>
-      {query ? (
-        <SearchResults query={query} family={family} families={families.data?.families} known={known} />
-      ) : (
-        <Catalog
-          families={families.data?.families}
-          family={family}
-          concept={concept}
-          page={page}
-          onPage={(next) => change({ page: next ? String(next) : null })}
-          known={known}
-        />
-      )}
+      <Views value={query ? 'found' : 'catalog'}>
+        {query ? (
+          <SearchResults query={query} family={family} families={families.data?.families} known={known} />
+        ) : (
+          <Catalog
+            families={families.data?.families}
+            family={family}
+            concept={concept}
+            page={page}
+            onPage={(next) => change({ page: next ? String(next) : null })}
+            known={known}
+          />
+        )}
+      </Views>
     </>
   )
 }
@@ -364,7 +368,9 @@ export function LuxAlgoPage() {
                   linkComponent={RouterLink}
                   renderContent={false}
                 />
-                {view === 'checked' ? <Checked /> : <Library status={luxalgo} />}
+                <TabPanel tabs={VIEWS} value={view}>
+                  {view === 'checked' ? <Checked /> : <Library status={luxalgo} params={params} onParams={setParams} />}
+                </TabPanel>
               </div>
             )}
           </>

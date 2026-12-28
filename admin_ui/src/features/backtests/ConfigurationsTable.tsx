@@ -4,7 +4,7 @@
 // their runs.
 
 import { AdvancedDataTable, Badge, ButtonLink, FilterBar, formatDateTime, formatDay, formatPercent, formatSpan, Hint, SignedValue } from 'ioiti-ui'
-import type { ColumnDef } from 'ioiti-ui'
+import type { ColumnDef, RemovalState } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Columns3, Moon, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
@@ -62,7 +62,7 @@ function columnsOf(
       sortable: true,
       cell: ({ row }) => (
         <div className="max-w-96 whitespace-normal [td_&]:min-w-56">
-          <Link to={configurationHref(row.id)} className="font-medium underline-offset-4 hover:underline">
+          <Link to={configurationHref(row.id)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>
           <ConfigurationBadges item={row} />
@@ -169,7 +169,7 @@ function columnsOf(
 export function ConfigurationRunLine({ run, timezone }: { run: BacktestConfigurationRun; timezone: string }) {
   const kept = keptSentence(run)
   return (
-    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-sm">
       <Link to={`/backtests/${run.id}`} className="font-medium underline-offset-2 hover:underline">
         {formatDateTime(run.created_at, timezone, false)}
       </Link>
@@ -226,6 +226,7 @@ function OpenedConfiguration({ item, timezone }: { item: BacktestConfiguration; 
 
 export function ConfigurationsTable({
   rows,
+  removal,
   judged,
   tableKey,
   tagHref,
@@ -233,6 +234,8 @@ export function ConfigurationsTable({
   emptyDescription,
 }: {
   rows: readonly BacktestConfiguration[]
+  /** Those that left with their runs, and the one that came back with its own (configurations.ts). */
+  removal: RemovalState
   judged: ReadonlyMap<string, Judged>
   /** What is shown: a change starts the table over, its pages, sort and search being of another list. */
   tableKey: string
@@ -266,6 +269,7 @@ export function ConfigurationsTable({
       data={[...rows]}
       columns={columns}
       getRowId={(item) => item.id}
+      removal={removal}
       defaultPageSize={10}
       rowLabel={nameOf}
       expandOnRowClick

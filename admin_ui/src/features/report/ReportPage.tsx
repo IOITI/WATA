@@ -186,6 +186,7 @@ function ReportContent({ report, past = false }: { report: Report; past?: boolea
       </KpiGrid>
 
       <Panel
+        expandable={report.balance_history.length >= 2}
         title="Account value"
         description="Total value at Saxo (cash and open positions), one point per daily report."
       >

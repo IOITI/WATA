@@ -2,7 +2,7 @@
 // which comes back to the admin by itself; the address it landed on pasted when it could not.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertDescription, Badge, Button, FormControl, FormDescription, FormItem, FormLabel, Hint, Input, Panel, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, Badge, Button, Fold, FormControl, FormDescription, FormItem, FormLabel, Hint, Input, Panel, useDescribeError } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
@@ -88,7 +88,7 @@ export function SignInPanel({ status, editable }: { status: LuxAlgoStatus; edita
           The admin calls LuxAlgo&apos;s Library, market trackers and prop-firm tools, never its journal or its account. Signed in, the
           account&apos;s token is sealed for the admin alone and sent to LuxAlgo with those calls only.
         </p>
-        {pasting && !status.signed_in && (
+        <Fold open={pasting && !status.signed_in}>
           <div className="max-w-xl space-y-3">
             <p>
               LuxAlgo&apos;s page opened in another tab: once you said yes there, it comes back to this admin by itself. If it went to another
@@ -112,7 +112,7 @@ export function SignInPanel({ status, editable }: { status: LuxAlgoStatus; edita
               Finish the sign-in
             </Button>
           </div>
-        )}
+        </Fold>
         {failed && (
           <Alert tone="danger" role="alert">
             <AlertDescription>{describe(failed)}</AlertDescription>

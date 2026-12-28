@@ -132,6 +132,26 @@ describe('the dashboard', () => {
     expect(within(boards[0]).getByText(/^US OPEN \d\d:\d\d PARIS · [56] H APART$/)).toBeInTheDocument()
   })
 
+  it('says every reason that holds the next entry back, each gone as it is lifted, then that it is open', async () => {
+    serve(overview({ entries_paused_since: '2026-10-23T09:00:00Z', market_closed_today: true }))
+    const queryClient = renderDashboard()
+    const paused = await screen.findByText('Paused by the operator')
+    const reasons = within(paused.closest('ul')!)
+    expect(reasons.getAllByRole('listitem').map((reason) => reason.textContent)).toEqual(['Paused by the operator', 'Today is a closed date'])
+    expect(screen.getByText('Blocked')).toBeInTheDocument()
+
+    serve(overview({ market_closed_today: true }))
+    await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+    await waitFor(() => expect(reasons.getAllByRole('listitem').map((reason) => reason.textContent)).toEqual(['Today is a closed date']))
+    expect(screen.getByText('Blocked')).toBeInTheDocument()
+
+    serve(overview())
+    await act(() => queryClient.refetchQueries({ queryKey: ['overview'] }))
+    await waitFor(() => expect(reasons.queryAllByRole('listitem')).toHaveLength(0))
+    expect(screen.getByText('Open')).toBeInTheDocument()
+    expect(screen.getByText('Not paused, in trading hours, within the daily limits, no cooldown')).toBeInTheDocument()
+  })
+
   it('says the next day off under the next entry, leading to its line of the Market calendar', async () => {
     serve(overview())
     renderDashboard()

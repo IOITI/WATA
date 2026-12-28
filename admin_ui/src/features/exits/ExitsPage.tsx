@@ -118,6 +118,7 @@ function ExitsContent({ exits }: { exits: Exits }) {
       </Panel>
 
       <Panel
+        expandable
         title="By hour of entry"
         description={`Profit and loss of the trades opened in each hour (${exits.timezone}).`}
         action={<ProfitLossLegend profit="Profit" loss="Loss" />}
@@ -129,6 +130,7 @@ function ExitsContent({ exits }: { exits: Exits }) {
       </Panel>
 
       <Panel
+        expandable
         title="By weekday and hour of entry"
         description={`Profit and loss of the trades opened in each hour of each weekday (${exits.timezone}), gains and losses each by size.`}
       >

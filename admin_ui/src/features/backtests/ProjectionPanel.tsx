@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, FanChart, Field, formatDay, formatMoney, formatMoneyCompact, formatPercent, KpiStrip, NumberInput, Panel, QueryState, Tabs } from 'ioiti-ui'
+import { Button, FanChart, Field, formatDay, formatMoney, formatMoneyCompact, formatPercent, KpiStrip, NumberInput, Panel, QueryState, TabPanel, Tabs } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -27,6 +27,8 @@ import type { Horizon, Unit } from './projection'
 
 const percentTick = (value: number) => `${Math.round(value)}%`
 
+const TABS = HORIZONS.map((one) => ({ id: String(one), label: HORIZON_LABEL[one] }))
+
 /** The run's account at its own pace over the trading days to come, two years at most (src/admin/run_projection.py). */
 export function ProjectionPanel({ run }: { run: BacktestRun }) {
   const query = useQuery({
@@ -38,6 +40,7 @@ export function ProjectionPanel({ run }: { run: BacktestRun }) {
   const [unit, setUnit] = useState<Unit>('money')
   return (
     <Panel
+      expandable
       title="At this pace"
       description="The run’s own days drawn again, one for each trading day to come, 2,000 times: weekends, US holidays and early closes, and WATA’s closed dates left out."
       action={
@@ -128,65 +131,67 @@ function Projection({ projection, unit }: { projection: BacktestProjection; unit
       {/* Held to the panel (a flex item grows to its content): on a phone its tabs scroll. */}
       <Tabs
         className="min-w-0 max-w-full"
-        tabs={HORIZONS.map((one) => ({ id: String(one), label: HORIZON_LABEL[one] }))}
+        tabs={TABS}
         value={String(horizon.months)}
         onChange={(id) => setMonths(Number(id) as Horizon)}
         renderContent={false}
       />
 
-      <KpiStrip
-        columns={4}
-        items={[
-          {
-            label: 'At its average day',
-            value: shown(horizon.pace),
-            hint: `By ${formatDay(horizon.day, true)}, ${horizon.index} trading days on. ${paceSentence(projection) ?? ''}`.trim(),
-          },
-          { label: 'Half of the paths', value: `${formatIn(p25, unit)} to ${formatIn(p75, unit)}`, hint: `Nine in ten: ${formatIn(p5, unit)} to ${formatIn(p95, unit)}.` },
-          {
-            label: 'Below the start',
-            value: shareText(horizon.belowStart),
-            hint: `Below half of it: ${shareText(horizon.belowHalf)}.`,
-          },
-          {
-            label: 'Deepest fall',
-            value: formatPercent(-horizon.fallMedian),
-            hint: `On the way, for the middle path; one in twenty fell more than ${formatPercent(horizon.fallBad)} from its highest.`,
-          },
-        ]}
-      />
+      <TabPanel tabs={TABS} value={String(horizon.months)} className="gap-5">
+        <KpiStrip
+          columns={4}
+          items={[
+            {
+              label: 'At its average day',
+              value: shown(horizon.pace),
+              hint: `By ${formatDay(horizon.day, true)}, ${horizon.index} trading days on. ${paceSentence(projection) ?? ''}`.trim(),
+            },
+            { label: 'Half of the paths', value: `${formatIn(p25, unit)} to ${formatIn(p75, unit)}`, hint: `Nine in ten: ${formatIn(p5, unit)} to ${formatIn(p95, unit)}.` },
+            {
+              label: 'Below the start',
+              value: shareText(horizon.belowStart),
+              hint: `Below half of it: ${shareText(horizon.belowHalf)}.`,
+            },
+            {
+              label: 'Deepest fall',
+              value: formatPercent(-horizon.fallMedian),
+              hint: `On the way, for the middle path; one in twenty fell more than ${formatPercent(horizon.fallBad)} from its highest.`,
+            },
+          ]}
+        />
 
-      <FanChart
-        aria-label="Where the paths drawn from the run’s days went, over the trading days to come"
-        data={fanPoints(simulated, horizon, unit)}
-        bands={[
-          { lower: 'p5', upper: 'p95', label: 'Nine paths in ten' },
-          { lower: 'p25', upper: 'p75', label: 'Half of the paths' },
-        ]}
-        lines={[{ key: 'pace', label: 'At its average day' }]}
-        references={[{ value: unit === 'money' ? start : 0 }]}
-        markers={markers(days, horizon, projection.calendar?.estimated_from ?? null)}
-        xLabel="Trading days from now"
-        formatX={(place) => (place === 0 ? 'Now' : `${formatDay(dayOfPlace(days, from, place), true)}, trading day ${Math.round(place)}`)}
-        formatXTick={(place) => tickLabel(dayOfPlace(days, from, place), horizon.months)}
-        formatValue={(value) => formatIn(value, unit)}
-        formatTick={unit === 'money' ? formatMoneyCompact : percentTick}
-        height={280}
-      />
+        <FanChart
+          aria-label="Where the paths drawn from the run’s days went, over the trading days to come"
+          data={fanPoints(simulated, horizon, unit)}
+          bands={[
+            { lower: 'p5', upper: 'p95', label: 'Nine paths in ten' },
+            { lower: 'p25', upper: 'p75', label: 'Half of the paths' },
+          ]}
+          lines={[{ key: 'pace', label: 'At its average day' }]}
+          references={[{ value: unit === 'money' ? start : 0 }]}
+          markers={markers(days, horizon, projection.calendar?.estimated_from ?? null)}
+          xLabel="Trading days from now"
+          formatX={(place) => (place === 0 ? 'Now' : `${formatDay(dayOfPlace(days, from, place), true)}, trading day ${Math.round(place)}`)}
+          formatXTick={(place) => tickLabel(dayOfPlace(days, from, place), horizon.months)}
+          formatValue={(value) => formatIn(value, unit)}
+          formatTick={unit === 'money' ? formatMoneyCompact : percentTick}
+          height={280}
+        />
 
-      <section className="flex flex-col gap-2">
-        <p className="text-sm">{daysSentence(days, skipped, horizon)}</p>
-        {off.length > 0 && (
-          <ul className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2" aria-label="Weekdays off and early closes">
-            {off.map((day) => (
-              <li key={day.day}>
-                <span className="tabular-nums text-foreground">{formatDay(day.day, true)}</span> · {day.name} · {day.what}
-                {day.estimated ? ' (estimated by NYSE’s rules)' : ''}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="flex flex-col gap-2">
+          <p className="text-sm">{daysSentence(days, skipped, horizon)}</p>
+          {off.length > 0 && (
+            <ul className="grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2" aria-label="Weekdays off and early closes">
+              {off.map((day) => (
+                <li key={day.day}>
+                  <span className="tabular-nums text-foreground">{formatDay(day.day, true)}</span> · {day.name} · {day.what}
+                  {day.estimated ? ' (estimated by NYSE’s rules)' : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </TabPanel>
 
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
         {notes.map((note) => (

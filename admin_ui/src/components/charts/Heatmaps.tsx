@@ -1,4 +1,4 @@
-import { ActivityHeatmap, formatMoney, formatNumber, formatPercent, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { ActivityHeatmap, Disclosure, formatMoney, formatNumber, formatPercent, SignedValue, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
 
 import type { DailyPerformance, WeekdayHourStats } from '@/lib/types'
 
@@ -33,11 +33,8 @@ export function WeekdayHourHeatmap({ rows, label }: { rows: WeekdayHourStats[]; 
         summary={`${money(grid.total)} over ${formatNumber(grid.trades)} trade${grid.trades === 1 ? '' : 's'}`}
         aria-label={`${label}. ${KEYS} The figures are also in the table under it.`}
       />
-      <details className="text-xs">
-        <summary className="w-fit cursor-pointer rounded-md text-muted-foreground hover:text-foreground">
-          The figures as a table
-        </summary>
-        <Table density="compact" wrapperClassName="mt-3" className="min-w-[26rem]">
+      <Disclosure className="text-xs" summary="The figures as a table">
+        <Table density="compact" className="min-w-[26rem]">
           <TableHead>
             <TableRow>
               <TableHeaderCell scope="col">Opened</TableHeaderCell>
@@ -61,7 +58,7 @@ export function WeekdayHourHeatmap({ rows, label }: { rows: WeekdayHourStats[]; 
             ))}
           </TableBody>
         </Table>
-      </details>
+      </Disclosure>
     </div>
   )
 }

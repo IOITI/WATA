@@ -1,4 +1,4 @@
-import { Badge, cn, formatClock, formatNumber, formatWait } from 'ioiti-ui'
+import { Badge, cn, Disclosure, formatClock, formatNumber, formatWait } from 'ioiti-ui'
 import { Link } from 'react-router'
 
 import type { OrderRequest } from '@/lib/types'
@@ -23,9 +23,8 @@ function body(text: string): string {
 
 function Sent({ request }: { request: OrderRequest }) {
   return (
-    <details className="col-span-full mt-1 text-muted-foreground">
-      <summary className="w-fit cursor-pointer select-none hover:text-foreground">What was sent and received</summary>
-      <dl className="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
+    <Disclosure className="col-span-full text-xs" summary={<span className="font-normal">What was sent and received</span>}>
+      <dl className="grid gap-x-4 gap-y-1 text-muted-foreground sm:grid-cols-[9rem_minmax(0,1fr)]">
         {request.reason && (
           <>
             <dt>Why WATA sent it</dt>
@@ -67,7 +66,7 @@ function Sent({ request }: { request: OrderRequest }) {
           )}
         </dd>
       </dl>
-    </details>
+    </Disclosure>
   )
 }
 

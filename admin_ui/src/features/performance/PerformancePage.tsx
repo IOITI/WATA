@@ -237,6 +237,7 @@ export function PerformancePage() {
               <>
                 <Panel
                   bar
+                  expandable
                   title="Cumulative profit and loss"
                   description={
                     performance.from
@@ -247,11 +248,12 @@ export function PerformancePage() {
                   <CumulativeProfitChart days={performance.daily} />
                 </Panel>
 
-                <Panel title="Profit and loss per day" action={<ProfitLossLegend />}>
+                <Panel expandable title="Profit and loss per day" action={<ProfitLossLegend />}>
                   <DailyProfitChart days={performance.daily} />
                 </Panel>
 
                 <Panel
+                  expandable
                   title="Calendar"
                   description="The same days by week, Monday at the top: gains and losses each by size."
                 >

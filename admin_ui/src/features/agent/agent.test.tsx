@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -300,6 +300,9 @@ function serve() {
     if (route === '/api/agent/routines/templates') return json({ templates: [SCOUT] })
     if (route === '/api/agent/routines') return json({ revision: 'rv1', max: 10, routines: [ROUTINE] })
     if (route === `/api/agent/routines/${ROUTINE.id}/run`) return json({ conversation: ASKING_ID }, 201)
+    if (route === `/api/agent/routines/${ROUTINE.id}` && method === 'DELETE') {
+      return json({ detail: 'The routines changed since this page read them' }, 409)
+    }
     if (route === `/api/agent/conversations/${DRAFT_ID}/proposals/${CONVERSATION.proposals[0].id}/apply`) {
       return json({ ...CONVERSATION.proposals[0], status: 'applied', result: { into_editor: true, script_id: '8c2df05570d5' } })
     }
@@ -383,6 +386,7 @@ function renderAt(address: string) {
       </ThemeProvider>
     </QueryClientProvider>,
   )
+  return router
 }
 
 const address = () => screen.getByRole('status', { name: 'address' }).textContent
@@ -579,10 +583,27 @@ describe('the AI agent', () => {
     await waitFor(() => expect(sent.some((request) => request.method === 'POST' && request.path === '/api/agent/pause')).toBe(true))
 
     await user.click(screen.getByRole('button', { name: 'Remove Analyse this run' }))
-    expect(screen.queryByRole('link', { name: 'Analyse this run' })).toBeNull()
+    // Its row is drawn for a moment more, out of reach, as the others close up.
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Analyse this run' })).toBeNull())
     await user.click(await screen.findByRole('button', { name: /Undo/ }))
     expect(await screen.findByRole('link', { name: 'Analyse this run' })).toBeInTheDocument()
     expect(sent.some((request) => request.method === 'DELETE')).toBe(false)
+  })
+
+  it('removes a conversation once another is, the last one still waiting for its Undo', async () => {
+    const user = userEvent.setup()
+    listed = [LISTED, { ...LISTED, id: NEW_ID, title: 'Compare two runs' }]
+    renderAt('/agent')
+    const removed = () => sent.filter((request) => request.method === 'DELETE').map((request) => request.path)
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Analyse this run' }))
+    expect(await screen.findByText('Conversation removed: Analyse this run')).toBeInTheDocument()
+    expect(removed()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Remove Compare two runs' }))
+    await waitFor(() => expect(removed()).toEqual([`/api/agent/conversations/${ID}`]))
+    expect(await screen.findByText('Conversation removed: Compare two runs')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Compare two runs' })).toBeNull())
+    expect(removed()).toHaveLength(1)
   })
 
   it('starts a research task with its goal and budget, and follows it from its conversation', async () => {
@@ -796,6 +817,21 @@ describe('the AI agent', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ask the agent again' })).toBeEnabled())
   })
 
+  it('draws another conversation anew, nothing of the one before going on in it', async () => {
+    const user = userEvent.setup()
+    const router = renderAt(`/agent/${CONCLUDED_ID}`)
+    // Both read already: nothing loads between them.
+    await user.click(await screen.findByRole('link', { name: 'Another task' }))
+    await screen.findByRole('link', { name: 'an earlier task' })
+    await act(() => router.navigate(-1))
+    await user.click(await screen.findByRole('button', { name: /edit the title$/ }))
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument()
+
+    await act(() => router.navigate(1))
+    expect(await screen.findByRole('link', { name: 'an earlier task' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Title' })).not.toBeInTheDocument()
+  })
+
   it("lists Claude's tasks with the agent's, saying who works on them", async () => {
     listed = [
       { ...LISTED, id: CLAUDES_ID, title: 'Halve the fall of 2 Nov', subject: null, outcome: null, requests: 0, cost_usd: 0,
@@ -839,6 +875,22 @@ describe('the AI agent', () => {
     await user.click(screen.getByRole('button', { name: 'Run Weekly edge check now' }))
 
     await waitFor(() => expect(address()).toBe(`/agent/${ASKING_ID}`))
+  })
+
+  it('brings a routine back when its removal is refused, and says why', async () => {
+    const user = userEvent.setup()
+    renderAt('/agent/routines')
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Weekly edge check' }))
+    await waitFor(() => expect(screen.queryByText('Weekly edge check')).toBeNull())
+    expect(sent.some((request) => request.method === 'DELETE')).toBe(false)
+    await user.click(await screen.findByRole('button', { name: 'Close notification' }))
+
+    expect(await screen.findByText('Routine not removed')).toBeInTheDocument()
+    expect(screen.getByText('The routines changed since this page read them')).toBeInTheDocument()
+    expect(await screen.findByText('Weekly edge check')).toBeInTheDocument()
+    expect(sent.filter((request) => request.method === 'DELETE').map((request) => request.path))
+      .toEqual([`/api/agent/routines/${ROUTINE.id}?revision=rv1`])
   })
 })
 

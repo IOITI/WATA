@@ -158,6 +158,9 @@ const SIGN_IN = { href: '/login' }
 /** What failed in a page, said in the admin's log (the Logs page, Admin): src/lib/clientErrors.ts. */
 const reportError = errorReporter()
 
+/** ioiti-ui's words, but where the admin says more: an Undo comes before the server is asked to delete anything. */
+const WORDS = { toast: { restored: 'Kept: nothing was deleted' } }
+
 // A data router: the configuration page can then ask before unsaved changes are left behind.
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -440,8 +443,8 @@ export default function App() {
       {/* Light or dark for every page, the login included, kept under the key of the pre-paint
           script (`ioiti({ themeStorageKey })` in vite.config.ts); animations as the system's
           "reduce motion" setting says; the name ending every tab's title; what a page failed
-          with, to the admin's log. */}
-      <IoitiProvider appName={APP_NAME} onError={reportError} describeError={describeError}>
+          with, to the admin's log; the admin's own words. */}
+      <IoitiProvider appName={APP_NAME} onError={reportError} describeError={describeError} messages={WORDS}>
         <RouterProvider router={router} />
       </IoitiProvider>
     </QueryClientProvider>

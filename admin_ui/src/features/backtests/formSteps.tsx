@@ -9,18 +9,21 @@ import {
   DateRangePicker,
   DropdownMenu,
   FilterBar,
+  Fold,
   formatDay,
   formatMoney,
   formatNumber,
   Input,
+  ItemList,
   Section,
   Select,
   toIsoDay,
+  Views,
 } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { CalendarRange, ChevronDown, FoldHorizontal, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import type { IPineInput } from 'pinets'
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { todayIn } from '@/features/prices/chartData'
@@ -131,15 +134,22 @@ export function AssetStep({
           </div>
           <BarsFields draft={draft.rule} update={updateRule} rangeNote={rangeHint(draft.rule.ticks, tick)} />
         </div>
-        {chosen?.provider === 'saxo' && (
+        <Fold open={chosen?.provider === 'saxo'}>
           <p className="text-xs text-muted-foreground">Saxo quotes the index only from 15:30 to 22:15: the strategy has no bar before.</p>
-        )}
+        </Fold>
       </Part>
     </div>
   )
 }
 
 // ── 2. the strategy ──
+
+/** What makes the signals, in the order they are offered: another answer's fields come from its side. */
+const SOURCES = [
+  ['pine', 'A Pine script', 'Run as the TA engine runs a signal rule: day by day, each alert counting once its bar closed.'],
+  ['journal', 'The signals WATA received', 'TradingView’s, as the trader received them, each beside what WATA did of it.'],
+  ['ta_signals', 'The signals a rule raised', 'As the TA engine journaled them, live or in shadow: no script is run again. What paper trading trades.'],
+] as const
 
 export function StrategyStep({
   draft,
@@ -169,13 +179,7 @@ export function StrategyStep({
     <div className="space-y-5 text-sm">
       <Part title="What makes the signals">
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="What makes the signals">
-          {(
-            [
-              ['pine', 'A Pine script', 'Run as the TA engine runs a signal rule: day by day, each alert counting once its bar closed.'],
-              ['journal', 'The signals WATA received', 'TradingView’s, as the trader received them, each beside what WATA did of it.'],
-              ['ta_signals', 'The signals a rule raised', 'As the TA engine journaled them, live or in shadow: no script is run again. What paper trading trades.'],
-            ] as const
-          ).map(([kind, title, description]) => (
+          {SOURCES.map(([kind, title, description]) => (
             <label
               key={kind}
               className={cn(
@@ -202,37 +206,39 @@ export function StrategyStep({
         />
       </label>
 
-      {draft.sourceKind === 'pine' ? (
-        runnable.length === 0 ? (
-          <Alert tone="neutral">
-            <AlertDescription>No indicator or strategy to run yet: write one on the Indicators page.</AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <ScriptChoice draft={draft.rule} update={updateRule} scripts={scripts} onScriptChange={() => setInvalidInputs(() => ({}))} />
+      <Views value={draft.sourceKind} order={SOURCES.map(([kind]) => kind)}>
+        {draft.sourceKind === 'pine' ? (
+          runnable.length === 0 ? (
+            <Alert tone="neutral">
+              <AlertDescription>No indicator or strategy to run yet: write one on the Indicators page.</AlertDescription>
+            </Alert>
+          ) : (
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ScriptChoice draft={draft.rule} update={updateRule} scripts={scripts} onScriptChange={() => setInvalidInputs(() => ({}))} />
+              </div>
+              <ScriptSettings
+                draft={draft.rule}
+                update={updateRule}
+                inputs={inputs}
+                invalidInputs={invalidInputs}
+                setInvalidInputs={setInvalidInputs}
+              />
+              <p className="text-xs text-muted-foreground">
+                Only alerts make signals: the orders of a Pine strategy() are not read. A signal reaches the trader{' '}
+                {options.signal_delay.pine} s after its bar closed (a setting of the last step).
+              </p>
             </div>
-            <ScriptSettings
-              draft={draft.rule}
-              update={updateRule}
-              inputs={inputs}
-              invalidInputs={invalidInputs}
-              setInvalidInputs={setInvalidInputs}
-            />
-            <p className="text-xs text-muted-foreground">
-              Only alerts make signals: the orders of a Pine strategy() are not read. A signal reaches the trader{' '}
-              {options.signal_delay.pine} s after its bar closed (a setting of the last step).
-            </p>
-          </>
-        )
-      ) : draft.sourceKind === 'ta_signals' ? (
-        <RaisedSignals draft={draft} rules={rules} onRule={onRule} />
-      ) : (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          The journal of the period is read when the backtest is asked for. The scheduler’s close of the day is left out:
-          each day closes at the run’s own close time.
-        </p>
-      )}
+          )
+        ) : draft.sourceKind === 'ta_signals' ? (
+          <RaisedSignals draft={draft} rules={rules} onRule={onRule} />
+        ) : (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            The journal of the period is read when the backtest is asked for. The scheduler’s close of the day is left out:
+            each day closes at the run’s own close time.
+          </p>
+        )}
+      </Views>
     </div>
   )
 }
@@ -418,26 +424,28 @@ export function PeriodStep({
             }]}
           />
         </div>
-        {modelled ? null : coverage ? (
-          <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p className="text-sm">
-                {ready} day{ready === 1 ? '' : 's'} of the {periodDays(draft.from, draft.to)} can be traded.
-              </p>
-              {fitted && (
-                <Button size="sm" variant="outline" leftIcon={<FoldHorizontal aria-hidden className="size-3.5" />} onClick={() => update(fitted)}>
-                  Fit to the recorded days, {periodLabel(fitted.from, fitted.to, today)}
-                </Button>
-              )}
+        <Fold open={!modelled}>
+          {coverage ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="text-sm">
+                  {ready} day{ready === 1 ? '' : 's'} of the {periodDays(draft.from, draft.to)} can be traded.
+                </p>
+                {fitted && (
+                  <Button size="sm" variant="outline" leftIcon={<FoldHorizontal aria-hidden className="size-3.5" />} onClick={() => update(fitted)}>
+                    Fit to the recorded days, {periodLabel(fitted.from, fitted.to, today)}
+                  </Button>
+                )}
+              </div>
+              <RecordedDays
+                coverage={coverage}
+                signals={draft.sourceKind === 'journal' ? 'received' : draft.sourceKind === 'ta_signals' ? 'raised' : null}
+              />
             </div>
-            <RecordedDays
-              coverage={coverage}
-              signals={draft.sourceKind === 'journal' ? 'received' : draft.sourceKind === 'ta_signals' ? 'raised' : null}
-            />
-          </>
-        ) : (
-          coveragePending && <p className="text-xs text-muted-foreground">Reading what was recorded…</p>
-        )}
+          ) : (
+            coveragePending && <p className="text-xs text-muted-foreground">Reading what was recorded…</p>
+          )}
+        </Fold>
       </Part>
     </div>
   )
@@ -591,23 +599,36 @@ export function SettingsStep({
           checked={draft.sweep}
           onChange={(event) => update({ sweep: event.target.checked, axes: event.target.checked && draft.axes.length === 0 ? [{ kind: 'setting', name: 'stoploss_percent', values: '' }] : draft.axes })}
         />
-        {draft.sweep ? (
-          <SweepAxes draft={draft} update={update} options={options} meta={meta} />
-        ) : (
-          <div className="grid max-w-md gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Repetitions at random (0: none)</span>
-              <Input type="number" min={0} max={options.baseline.most} step={1} value={draft.repetitions} onChange={(event) => update({ repetitions: event.target.value })} />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Seed of the draws</span>
-              <Input type="number" min={0} step={1} value={draft.seed} onChange={(event) => update({ seed: event.target.value })} />
-            </label>
-          </div>
-        )}
+        <Views value={draft.sweep ? 'sweep' : 'random'}>
+          {draft.sweep ? (
+            <SweepAxes draft={draft} update={update} options={options} meta={meta} />
+          ) : (
+            <div className="grid max-w-md gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-text-secondary">Repetitions at random (0: none)</span>
+                <Input type="number" min={0} max={options.baseline.most} step={1} value={draft.repetitions} onChange={(event) => update({ repetitions: event.target.value })} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-text-secondary">Seed of the draws</span>
+                <Input type="number" min={0} step={1} value={draft.seed} onChange={(event) => update({ seed: event.target.value })} />
+              </label>
+            </div>
+          )}
+        </Views>
       </Part>
     </div>
   )
+}
+
+/** A name for each axis, its own while others are removed: an axis has none, and its place becomes another's. */
+function useAxisNames(count: number) {
+  const next = useRef(count)
+  const [names, setNames] = useState<readonly number[]>(() => Array.from({ length: count }, (_, place) => place))
+  return {
+    nameOf: (index: number) => names[index] ?? `place-${index}`,
+    added: () => setNames([...names, next.current++]),
+    removed: (index: number) => setNames(names.filter((_, place) => place !== index)),
+  }
 }
 
 function SweepAxes({
@@ -622,73 +643,83 @@ function SweepAxes({
   meta: readonly IPineInput[] | null
 }) {
   const fieldId = useId()
+  const { nameOf, added, removed } = useAxisNames(draft.axes.length)
   const setAxis = (index: number, changes: Partial<AxisDraft>) =>
     update({ axes: draft.axes.map((axis, place) => (place === index ? { ...axis, ...changes } : axis)) })
   const read = draft.axes.map((axis) => axisValues(axis, options.fields, meta, options.sweep.values))
   const cells = sweepCells(read.map((entry) => ({ values: 'values' in entry ? entry.values : [] })))
   return (
-    <div className="space-y-3">
-      {draft.axes.map((axis, index) => {
-        const names =
-          axis.kind === 'setting'
-            ? options.fields
-                .filter((field) => field.group !== 'engine' || draft.sourceKind === 'pine')
-                .map((field) => ({ value: field.name, label: field.label, keywords: [field.name] }))
-            : (meta ?? []).map((input) => ({ value: input.id, label: input.title ?? input.name ?? input.id }))
-        const entry = read[index]
-        return (
-          <div key={index} className="grid items-end gap-3 sm:grid-cols-[10rem_1fr_1fr_auto]">
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Axis {index + 1}</span>
-              <Select
-                value={axis.kind}
-                onChange={(event) => setAxis(index, { kind: event.target.value === 'input' ? 'input' : 'setting', name: '' })}
-                options={[
-                  { value: 'setting', label: 'A setting' },
-                  ...(draft.sourceKind === 'pine' ? [{ value: 'input', label: 'An input of the script' }] : []),
-                ]}
-              />
-            </label>
-            {/* Dozens of settings: found by typing. A label beside, not around: it would pass an option's click on to the field. */}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${fieldId}-${index}`} className="text-xs text-text-secondary">
-                Which
+    <div>
+      {/* Each axis with the room under it, so that a list without any takes none. */}
+      <ItemList as="div">
+        {draft.axes.map((axis, index) => {
+          const names =
+            axis.kind === 'setting'
+              ? options.fields
+                  .filter((field) => field.group !== 'engine' || draft.sourceKind === 'pine')
+                  .map((field) => ({ value: field.name, label: field.label, keywords: [field.name] }))
+              : (meta ?? []).map((input) => ({ value: input.id, label: input.title ?? input.name ?? input.id }))
+          const entry = read[index]
+          return (
+            <div key={nameOf(index)} className="grid items-end gap-3 pb-3 sm:grid-cols-[10rem_1fr_1fr_auto]">
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-text-secondary">Axis {index + 1}</span>
+                <Select
+                  value={axis.kind}
+                  onChange={(event) => setAxis(index, { kind: event.target.value === 'input' ? 'input' : 'setting', name: '' })}
+                  options={[
+                    { value: 'setting', label: 'A setting' },
+                    ...(draft.sourceKind === 'pine' ? [{ value: 'input', label: 'An input of the script' }] : []),
+                  ]}
+                />
               </label>
-              <Combobox
-                id={`${fieldId}-${index}`}
-                className="w-full"
-                value={axis.name || null}
-                onChange={(value) => setAxis(index, { name: value ?? '' })}
-                options={names}
-                placeholder="Choose…"
-                searchPlaceholder="A setting or an input…"
-                emptyText="Nothing of that name."
-              />
+              {/* Dozens of settings: found by typing. A label beside, not around: it would pass an option's click on to the field. */}
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${fieldId}-${index}`} className="text-xs text-text-secondary">
+                  Which
+                </label>
+                <Combobox
+                  id={`${fieldId}-${index}`}
+                  className="w-full"
+                  value={axis.name || null}
+                  onChange={(value) => setAxis(index, { name: value ?? '' })}
+                  options={names}
+                  placeholder="Choose…"
+                  searchPlaceholder="A setting or an input…"
+                  emptyText="Nothing of that name."
+                />
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-text-secondary">Values, separated by commas</span>
+                <Input value={axis.values} placeholder="-8, -12, -15" onChange={(event) => setAxis(index, { values: event.target.value })} />
+                {'error' in entry && axis.values.trim() !== '' && <span className="text-xs text-negative">{entry.error}</span>}
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Remove axis ${index + 1}`}
+                leftIcon={<Trash2 className="size-3.5" />}
+                onClick={() => {
+                  removed(index)
+                  update({ axes: draft.axes.filter((_, place) => place !== index) })
+                }}
+              >
+                Remove
+              </Button>
             </div>
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-text-secondary">Values, separated by commas</span>
-              <Input value={axis.values} placeholder="-8, -12, -15" onChange={(event) => setAxis(index, { values: event.target.value })} />
-              {'error' in entry && axis.values.trim() !== '' && <span className="text-xs text-negative">{entry.error}</span>}
-            </label>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Remove axis ${index + 1}`}
-              leftIcon={<Trash2 className="size-3.5" />}
-              onClick={() => update({ axes: draft.axes.filter((_, place) => place !== index) })}
-            >
-              Remove
-            </Button>
-          </div>
-        )
-      })}
+          )
+        })}
+      </ItemList>
       <FilterBar>
         {draft.axes.length < options.sweep.axes && (
           <Button
             variant="outline"
             size="sm"
             leftIcon={<Plus className="size-3.5" />}
-            onClick={() => update({ axes: [...draft.axes, { kind: 'setting', name: '', values: '' }] })}
+            onClick={() => {
+              added()
+              update({ axes: [...draft.axes, { kind: 'setting', name: '', values: '' }] })
+            }}
           >
             Add an axis
           </Button>

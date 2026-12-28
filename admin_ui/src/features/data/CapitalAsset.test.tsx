@@ -229,6 +229,21 @@ describe('a Capital.com asset followed live', () => {
     expect(stream.closed).toBe(true)
   })
 
+  it('is made large as it is: the same chart, on the same stream', async () => {
+    const user = userEvent.setup()
+    serve()
+    renderPage()
+    const stream = await opened()
+    const chart = theChart()
+
+    await user.click(screen.getByRole('button', { name: 'Enlarge US Tech 100' }))
+
+    expect(screen.getByRole('dialog', { name: 'US Tech 100' })).toBeInTheDocument()
+    expect(theChart()).toBe(chart)
+    expect(FakeEventSource.opened).toEqual([stream])
+    expect(stream.closed).toBe(false)
+  })
+
   it('says when the prices are not live, and why', async () => {
     serve()
     renderPage()

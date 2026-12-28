@@ -36,7 +36,7 @@ describe('the live result in the top bar, on every page', () => {
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <MemoryRouter>
-              <LivePill />
+              <LivePill onClose={() => {}} />
             </MemoryRouter>
           </ToastProvider>
         </QueryClientProvider>

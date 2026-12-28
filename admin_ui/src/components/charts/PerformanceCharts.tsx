@@ -11,6 +11,16 @@ import { compareColor } from './compare'
 const CHART_HEIGHT = 260
 const DISTRIBUTION_HEIGHT = 200
 
+/** From how many days on a stretch of them is worth choosing: a quarter of trading days. A shorter line is read whole. */
+const MANY_DAYS = 60
+/** What the strip of all its days takes under a line, in pixels. */
+const STRIP_HEIGHT = 44
+
+/** A line of many days has all of them in a strip under its axis: a stretch is chosen there, or dragged across the line. */
+function stripOf(days: number): { overview: true; defaultSpan: null } | undefined {
+  return days >= MANY_DAYS ? { overview: true, defaultSpan: null } : undefined
+}
+
 /** A day of the API ("2026-10-12") as a moment of a chart's time axis, read in UTC: the day itself, never shifted. */
 function dayMoment(day: string): number {
   return Date.parse(`${day}T00:00:00Z`)
@@ -46,6 +56,7 @@ export function CumulativeProfitChart({ days, currency = 'EUR', unit = 'money' }
       series={[{ key: 'cumulative', label: 'Cumulative' }]}
       area
       zero
+      {...stripOf(days.length)}
       height={CHART_HEIGHT}
       timeZone="UTC"
       formatValue={show}
@@ -56,8 +67,13 @@ export function CumulativeProfitChart({ days, currency = 'EUR', unit = 'money' }
   )
 }
 
+interface DailyProfitChartProps extends ChartProps {
+  /** Beside the cumulative line: as tall as it, its strip of all the days included. */
+  beside?: boolean
+}
+
 /** Profit or loss of each day, as bars above or below zero. */
-export function DailyProfitChart({ days, currency = 'EUR', unit = 'money' }: ChartProps) {
+export function DailyProfitChart({ days, currency = 'EUR', unit = 'money', beside = false }: DailyProfitChartProps) {
   const show = amountOf(unit, currency)
   return (
     <BarChart
@@ -65,7 +81,7 @@ export function DailyProfitChart({ days, currency = 'EUR', unit = 'money' }: Cha
       data={days.map((day) => ({ label: formatDay(day.day_date, false), profit_loss: day.profit_loss }))}
       series={[{ key: 'profit_loss', label: 'Result' }]}
       colorBy="sign"
-      height={CHART_HEIGHT}
+      height={beside && stripOf(days.length) ? CHART_HEIGHT + STRIP_HEIGHT : CHART_HEIGHT}
       formatValue={show}
       formatTick={unit === 'percent' ? percentTick : formatMoneyCompact}
       formatTitle={(_, index) => formatDay(days[index].day_date)}
@@ -192,6 +208,7 @@ export function BalanceChart({ points, currency = 'EUR' }: { points: BalancePoin
       aria-label="Account value, day by day"
       data={points.map((point) => ({ t: dayMoment(point.date_day), value: point.total_value }))}
       series={[{ key: 'value', label: 'Account value' }]}
+      {...stripOf(points.length)}
       height={CHART_HEIGHT}
       timeZone="UTC"
       formatValue={(value) => formatMoney(value, currency)}
@@ -241,6 +258,7 @@ export function CompareCurvesChart({ curves }: { curves: NamedCurve[] }) {
       series={curves.map((curve, index) => ({ key: `c${index}`, label: curve.name, color: compareColor(index) }))}
       zero
       connectGaps
+      {...stripOf(days.length)}
       height={CHART_HEIGHT}
       timeZone="UTC"
       formatValue={(value) => formatPercent(value, true)}

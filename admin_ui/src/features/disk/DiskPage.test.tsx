@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -144,6 +144,7 @@ function renderPage() {
       </ThemeProvider>
     </QueryClientProvider>,
   )
+  return queryClient
 }
 
 describe('the Disk page', () => {
@@ -188,6 +189,16 @@ describe('the Disk page', () => {
     expect(await screen.findByText(/In 1 year: 66.0 GB free as set now\./)).toBeInTheDocument()
   })
 
+  it('goes from a horizon to another by its tab', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(within(await screen.findByRole('tabpanel', { name: '1 year' })).getByText(/^In 1 year: /)).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: '1 month' }))
+    expect(within(screen.getByRole('tabpanel', { name: '1 month' })).getByText(/^In 1 month: /)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/^In 1 year: /)).not.toBeInTheDocument())
+  })
+
   it('offers the cleanups with what each would give back, and asks the server for its own after a slide', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -210,6 +221,24 @@ describe('the Disk page', () => {
     await waitFor(() => expect(cleaned).toEqual(['server']))
     expect(await screen.findByText(/Asked: watadeploy cleans up within a minute/)).toBeInTheDocument()
     expect(await screen.findByText(/waiting for watadeploy/)).toBeInTheDocument()
+  })
+
+  it('shows what a cleanup gave back in place of its wait, once watadeploy has made it', async () => {
+    cleanups = offers(true)
+    const queryClient = renderPage()
+
+    expect(await screen.findByRole('progressbar', { name: /^Asked .*: waiting for watadeploy\.$/ })).toBeInTheDocument()
+    // What the one before did is said meanwhile.
+    expect(screen.getByText(/by watadeploy prune: releases 0.82.0 removed/)).toBeInTheDocument()
+
+    const made = offers()
+    made.items[0].last = { id: 'c2', by: 'admin (ioiti)', request: 'a'.repeat(32), removed: ['0.85.0', '0.61.1'], images_bytes: 100 * MB,
+      build_cache_bytes: 800 * MB, finished_at: '2026-11-17T07:21:00Z' }
+    cleanups = made
+    await act(() => queryClient.invalidateQueries({ queryKey: ['disk-cleanups'] }))
+    expect(await screen.findByText(/by admin \(ioiti\): releases 0.85.0, 0.61.1 removed, 900 MB given back by Docker\./)).toBeInTheDocument()
+    expect(await screen.findByText('Cleanup done')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/waiting for watadeploy/)).not.toBeInTheDocument())
   })
 
   it('says a disk that is low, and how to get a first sample', async () => {

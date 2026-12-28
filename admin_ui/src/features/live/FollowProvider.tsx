@@ -82,9 +82,9 @@ function SignalCard({ sent, onDismiss }: { sent: SignalSent; onDismiss: () => vo
 
 /**
  * Follows what the operator asked for until it is done: a close until the position is sold (or Saxo refuses), a
- * signal sent by hand until the trader decides. One card at a time, docked under the top bar (across a phone, at the
- * right elsewhere), clear of the toasts and of a table's selection at the bottom, under the dialogs; a new request
- * replaces the one followed.
+ * signal sent by hand until the trader decides. One card at a time, docked under the top bar (at the top of a phone,
+ * across it: its bar is at the foot), clear of the toasts and of a table's selection at the bottom, under the dialogs;
+ * a new request replaces the one followed.
  */
 export function FollowProvider({ children }: { children: ReactNode }) {
   const [followed, setFollowed] = useState<Followed | null>(null)
@@ -95,7 +95,7 @@ export function FollowProvider({ children }: { children: ReactNode }) {
       {children}
       {/* Its place, which does not move: over a change of page too, which is drawn above the whole document (over-page).
           One card takes the other's. */}
-      <div className="over-page fixed inset-x-4 top-16 z-40 grid sm:inset-x-auto sm:right-6 sm:w-96">
+      <div className="over-page fixed inset-x-4 top-4 z-40 grid sm:inset-x-auto sm:right-6 sm:w-96 md:top-16">
         <AnimatePresence>
           {followed && (
             <motion.div key={followedKey(followed)} {...motionEntrances.bar('top')} className="col-start-1 row-start-1 min-w-0">

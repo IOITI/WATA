@@ -5,6 +5,7 @@ import {
   AlertDescription,
   Badge,
   Button,
+  CopyButton,
   Dialog,
   ErrorText,
   formatDateTime,
@@ -23,6 +24,7 @@ import {
   TableHeaderCell,
   TableRow,
   useDescribeError,
+  Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
@@ -140,7 +142,6 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
   const describe = useDescribeError()
   const [name, setName] = useState('claude-mac')
   const [days, setDays] = useState('90')
-  const [copied, setCopied] = useState(false)
   const mutation = useAction({
     mutationFn: () => api.createMcpToken(name.trim(), Number(days)),
     invalidates: [['mcp']],
@@ -148,7 +149,6 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
   })
   const close = () => {
     mutation.reset()
-    setCopied(false)
     onClose()
   }
   const made = mutation.data
@@ -175,48 +175,44 @@ function NewTokenDialog({ open, onClose }: { open: boolean; onClose: () => void 
         )
       }
     >
-      {made ? (
-        <div className="space-y-3 text-sm">
-          <p className="text-text-secondary">
-            Shown this once: keep it in the Mac&apos;s Keychain (README, Claude on the server). Valid until{' '}
-            {made.entry.expires_at}.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1 text-xs">{made.token}</code>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void navigator.clipboard?.writeText(made.token).then(() => setCopied(true))}
-            >
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
+      <Views value={made ? 'token' : 'form'} order={['form', 'token']}>
+        {made ? (
+          <div className="space-y-3 text-sm">
+            <p className="text-text-secondary">
+              Shown this once: keep it in the Mac&apos;s Keychain (README, Claude on the server). Valid until{' '}
+              {made.entry.expires_at}.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1 text-xs">{made.token}</code>
+              <CopyButton value={made.token} showLabel />
+            </div>
           </div>
-        </div>
-      ) : (
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (name.trim()) mutation.mutate()
-          }}
-        >
-          <FormItem>
-            <FormLabel htmlFor="mcp-token-name">Name</FormLabel>
-            <Input id="mcp-token-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
-            <FormDescription>The machine it is for: lowercase letters, digits and dashes.</FormDescription>
-          </FormItem>
-          <FormItem>
-            <FormLabel htmlFor="mcp-token-days">Days</FormLabel>
-            <Input id="mcp-token-days" type="number" min={1} max={365} value={days} onChange={(event) => setDays(event.target.value)} />
-            <FormDescription>1 to 365.</FormDescription>
-          </FormItem>
-          {mutation.error && (
-            <Alert tone="danger" role="alert">
-              <AlertDescription>{describe(mutation.error)}</AlertDescription>
-            </Alert>
-          )}
-        </form>
-      )}
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (name.trim()) mutation.mutate()
+            }}
+          >
+            <FormItem>
+              <FormLabel htmlFor="mcp-token-name">Name</FormLabel>
+              <Input id="mcp-token-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
+              <FormDescription>The machine it is for: lowercase letters, digits and dashes.</FormDescription>
+            </FormItem>
+            <FormItem>
+              <FormLabel htmlFor="mcp-token-days">Days</FormLabel>
+              <Input id="mcp-token-days" type="number" min={1} max={365} value={days} onChange={(event) => setDays(event.target.value)} />
+              <FormDescription>1 to 365.</FormDescription>
+            </FormItem>
+            {mutation.error && (
+              <Alert tone="danger" role="alert">
+                <AlertDescription>{describe(mutation.error)}</AlertDescription>
+              </Alert>
+            )}
+          </form>
+        )}
+      </Views>
     </Dialog>
   )
 }

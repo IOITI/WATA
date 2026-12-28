@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -76,8 +76,10 @@ function serve() {
   )
 }
 
+let queryClient: QueryClient
+
 function renderPanel(address = '/system') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [
       {
@@ -141,6 +143,22 @@ describe('the Saxo panel', () => {
     expect(sent.find((call) => call.path === '/api/system/saxo/authorize')!.body).toEqual({ environment: 'live' })
     expect(opened.mock.calls[0][0]).toBe('https://live.logonvalidation.net/authorize?response_type=code&state=made-here')
     expect(await screen.findByText(/hands the code over by itself/)).toBeInTheDocument()
+  })
+
+  it('gives the steps up for the login once a service has saved it', async () => {
+    status = saxoStatus(LAPSED)
+    renderPanel()
+    expect(await screen.findByRole('button', { name: /Open Saxo/ })).toBeInTheDocument()
+    expect(screen.queryByText('Refresh token expires')).not.toBeInTheDocument()
+
+    status = saxoStatus()
+    await act(() => queryClient.refetchQueries({ queryKey: ['saxo'] }))
+
+    // There at once, the steps fading over it, out of reach.
+    expect(await screen.findByText('Refresh token expires')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Open Saxo/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Authorised')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/invalid_grant/)).not.toBeInTheDocument())
   })
 
   it('hands a pasted address over with its state, and a code alone without one', async () => {

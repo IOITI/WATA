@@ -6,11 +6,9 @@ import { api, ApiError, setUnauthorizedListener } from '@/lib/api'
 import { forgetRemembered } from '@/lib/remembered'
 import type { Session } from '@/lib/types'
 
-import { AuthContext } from './auth-context'
+import { AuthContext, SESSION_KEY } from './auth-context'
 import type { AuthState } from './auth-context'
 import { wishesToSignOut, wishToSignOut } from './signOutWish'
-
-const SESSION_KEY = ['session'] as const
 
 const isOver = (error: unknown) => error instanceof ApiError && error.status === 401
 

@@ -6,6 +6,7 @@ import {
   Button,
   ButtonLink,
   ErrorText,
+  Fold,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -93,26 +94,30 @@ export function PaperReport({
     >
       <div className="space-y-3">
         <ErrorText error={ask.error} />
-        {report && (
+        {/* Asked for by the button above, or made in the evening: the first one opens here, its next one's digits move. */}
+        <Fold open={report !== null}>
           <KpiGrid columns={4}>
             <KpiTile
+              animate
               label="All its days"
               value={<SignedValue value={headline?.total_percent ?? null} kind="percent" />}
               hint={headline?.profit_loss !== null && headline?.profit_loss !== undefined ? <SignedValue value={headline.profit_loss} kind="money" /> : 'compounded'}
             />
             <KpiTile
+              animate
               label="Trades"
               value={formatNumber(headline?.trades ?? null)}
               hint={headline?.win_rate !== null && headline?.win_rate !== undefined ? `${formatPercent(headline.win_rate, false, 0)} won` : undefined}
             />
-            <KpiTile label="Worst drawdown" value={<SignedValue value={headline?.worst_drawdown ?? null} kind="percent" />} />
+            <KpiTile animate label="Worst drawdown" value={<SignedValue value={headline?.worst_drawdown ?? null} kind="percent" />} />
             <KpiTile
+              animate
               label="Days traded"
               value={formatNumber(headline?.days_tested ?? null)}
-              hint={report.signals !== null ? `${formatNumber(report.signals)} signal${report.signals === 1 ? '' : 's'}` : undefined}
+              hint={typeof report?.signals === 'number' ? `${formatNumber(report.signals)} signal${report.signals === 1 ? '' : 's'}` : undefined}
             />
           </KpiGrid>
-        )}
+        </Fold>
         {versions && <p className="text-xs text-muted-foreground">{versions}</p>}
       </div>
     </Section>
@@ -138,7 +143,11 @@ export function Reference({ reference, ruleId }: { reference: BacktestPaperRefer
   return (
     <p className="text-xs text-muted-foreground">
       Its reference,{' '}
-      <Link className="font-medium text-foreground underline-offset-4 hover:underline" to={`/backtests/${reference.run_id}`}>
+      <Link
+        className="font-medium text-foreground underline-offset-4 hover:underline"
+        to={`/backtests/${reference.run_id}`}
+        data-page-name={reference.name ? '' : undefined}
+      >
         {reference.name ?? 'a run made from it'}
       </Link>
       , {text}

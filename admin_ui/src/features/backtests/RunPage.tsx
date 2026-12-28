@@ -3,18 +3,21 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  TabPanel,
   Tabs,
   Badge,
   Button,
   ButtonLink,
   cn,
   ErrorText,
+  FollowEnd,
   formatDay,
   formatMoney,
   formatPercent,
   Input,
   PageHeader,
   Panel,
+  ProgressBar,
   QueryState,
   landOn,
   ScrollProgressNav,
@@ -22,6 +25,7 @@ import {
   SplitButton,
   useMainScroll,
   useToast,
+  WorkState,
 } from 'ioiti-ui'
 import type { SplitButtonOption } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -120,24 +124,25 @@ function hasModelCheck(run: BacktestRun): boolean {
   return Boolean(run.model_check_of) || (run.turbos ?? 'recorded') === 'recorded'
 }
 
+/** A run that waits or runs: its place in line, then how far it is, which fills to its end as it ends well (WorkState). */
 function Progress({ run }: { run: BacktestRun }) {
-  const progress = run.progress
-  const share = progress && progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0
+  // A phase of one step says nothing of how far it is: the bar then says that it works, without a share.
+  const progress = run.progress && run.progress.total > 1 ? run.progress : null
   return (
     <Panel title={run.status.state === 'queued' ? 'Waiting its turn' : 'Running'}>
       <div className="flex flex-col gap-3 text-sm">
-        <p>
-          {run.status.state === 'queued'
-            ? `One backtest runs at a time: this one is number ${run.position ?? '?'} in line.`
-            : progressSentence(progress)}
-        </p>
-        {run.status.state === 'running' && (
-          <div className="h-1.5 w-full max-w-md rounded-full bg-foreground/10" role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-1.5 rounded-full bg-foreground/60 transition-all accent:bg-brand" style={{ width: `${Math.max(share * 100, 3)}%` }} />
-          </div>
+        {run.status.state === 'queued' ? (
+          <p>One backtest runs at a time: this one is number {run.position ?? '?'} in line.</p>
+        ) : (
+          <ProgressBar label={progressSentence(run.progress)} value={progress?.done} max={progress?.total} className="max-w-md" />
         )}
         {run.lines.length > 0 && (
-          <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs text-muted-foreground">{run.lines.join('\n')}</pre>
+          // Its last line in sight as they come, until one reads further up.
+          <div className="max-h-40 overflow-auto">
+            <FollowEnd of={run.id}>
+              <pre className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">{run.lines.join('\n')}</pre>
+            </FollowEnd>
+          </div>
         )}
       </div>
     </Panel>
@@ -267,6 +272,20 @@ export function RunPage() {
     return <NotFoundState {...RUN_NOT_FOUND} />
   }
 
+  // The tables' tabs, as the bar and the panel under it are told them.
+  const tables = [
+    { id: 'trades', label: 'Trades', badge: tradesQuery.data?.items.length, href: tableHref('trades') },
+    { id: 'signals', label: 'Signals', badge: signalsQuery.data?.items.length, href: tableHref('signals') },
+    { id: 'days', label: 'Days', badge: daysQuery.data?.items.length, href: tableHref('days') },
+  ]
+
+  // At the foot of the page, under its progress as it runs, then under what it found.
+  const setup = run && (
+    <div id="setup" className={ANCHORED}>
+      <RunFacts run={run} labels={fields} />
+    </div>
+  )
+
   // What else can be done with the run, behind the chevron of "Run again with changes".
   const runActions = (shown: BacktestRun): SplitButtonOption[] => {
     const done = shown.kind === 'run' && shown.status.state === 'done'
@@ -336,7 +355,8 @@ export function RunPage() {
   return (
     <>
       <PageHeader
-        title={run?.name ?? 'Backtest'}
+        // While it is read, the name of the row that led here stands there.
+        title={run?.name ?? (runQuery.isLoading ? undefined : 'Backtest')}
         description={run ? `${sourceLabel(run)} · ${formatDay(run.from)} to ${formatDay(run.to)}` : undefined}
         parents={[...runParents(run), ...(configuration ? [{ label: configuration.name, href: configurationHref(configuration.id) }] : [])]}
         actions={
@@ -477,7 +497,11 @@ export function RunPage() {
                   {run.nightly
                     ? 'A nightly run of the configuration '
                     : 'Of the configuration '}
-                  <Link to={configurationHref(configuration.id)} className="font-medium text-foreground underline-offset-4 hover:underline">
+                  <Link
+                    to={configurationHref(configuration.id)}
+                    data-page-name=""
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
                     {configuration.name}
                   </Link>
                   {` (${configuration.count} run${configuration.count === 1 ? '' : 's'})`}
@@ -501,144 +525,144 @@ export function RunPage() {
               )}
 
               <ErrorText error={reference.error} />
-              {isActive(run.status.state) && <Progress run={run} />}
-              {(run.status.state === 'failed' || run.status.state === 'interrupted') && (
-                <Alert tone="danger" role="alert">
-                  <AlertTitle>{run.status.state === 'failed' ? 'The backtest failed' : 'Interrupted'}</AlertTitle>
-                  <AlertDescription>
-                    <pre className="whitespace-pre-wrap font-mono text-xs">{run.status.error}</pre>
-                  </AlertDescription>
-                </Alert>
-              )}
-              {run.status.state === 'cancelled' && (
-                <Alert tone="neutral">
-                  <AlertDescription>Stopped before it was done: nothing of it was kept.</AlertDescription>
-                </Alert>
-              )}
+              {/* Its progress, then what it left, never cut from one to the other when it ends in front of the reader. */}
+              <WorkState
+                pending={isActive(run.status.state)}
+                done={run.status.state === 'done'}
+                doneText="The backtest is done"
+                work={
+                  <>
+                    <Progress run={run} />
+                    {setup}
+                  </>
+                }
+              >
+                {(run.status.state === 'failed' || run.status.state === 'interrupted') && (
+                  <Alert tone="danger" role="alert">
+                    <AlertTitle>{run.status.state === 'failed' ? 'The backtest failed' : 'Interrupted'}</AlertTitle>
+                    <AlertDescription>
+                      <pre className="whitespace-pre-wrap font-mono text-xs">{run.status.error}</pre>
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {run.status.state === 'cancelled' && (
+                  <Alert tone="neutral">
+                    <AlertDescription>Stopped before it was done: nothing of it was kept.</AlertDescription>
+                  </Alert>
+                )}
 
-              {parts.length > 0 && (
-                <ScrollProgressNav mode="sticky" containerRef={scroller ?? undefined} label="Parts of this page" sections={parts} />
-              )}
+                {parts.length > 0 && (
+                  <ScrollProgressNav mode="sticky" containerRef={scroller ?? undefined} label="Parts of this page" sections={parts} />
+                )}
 
-              {done && summary && run.kind === 'sweep' && (
-                <>
-                  <p className="text-sm text-muted-foreground">{daysSentence(summary.days)}</p>
-                  <div id="verdict" className={ANCHORED}>
-                    <VerdictPanel run={run} />
-                  </div>
-                  <div id="sweep" className={ANCHORED}>
-                    <SweepPanel runId={run.id} fields={fields} stress={Boolean(run.stress_of)} noise={run.noise_of ? (summary.noise ?? []) : undefined} />
-                  </div>
-                  {!run.stress_of && !run.noise_of && (
-                    <div id="choice" className={ANCHORED}>
-                      <ChoicePanel runId={run.id} summary={summary} fields={fields} />
+                {done && summary && run.kind === 'sweep' && (
+                  <>
+                    <p className="text-sm text-muted-foreground">{daysSentence(summary.days)}</p>
+                    <div id="verdict" className={ANCHORED}>
+                      <VerdictPanel run={run} />
                     </div>
-                  )}
-                </>
-              )}
-
-              {single && summary && figures && money && (
-                <>
-                  <RunKpis summary={summary} />
-                  <p className="text-sm text-muted-foreground">
-                    {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
-                    what an order may use{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
-                    {money.unfunded ? `; ${money.unfunded} entr${money.unfunded === 1 ? 'y' : 'ies'} the account could not buy a turbo for` : ''}.
-                  </p>
-                  {/* What the run's trades and days are worth: said by the verdict's first check. */}
-                  <div id="verdict" className={ANCHORED}>
-                    <VerdictPanel run={run} />
-                  </div>
-                  {summary.warnings.length > 0 && (
-                    <Alert tone="neutral">
-                      <AlertTitle>What the Pine runner said</AlertTitle>
-                      <AlertDescription>{summary.warnings.slice(0, 5).join(' · ')}</AlertDescription>
-                    </Alert>
-                  )}
-                  <div id="trust" className={ANCHORED}>
-                    <TrustPanel runId={run.id} summary={summary} />
-                  </div>
-                  {run.request.source.kind === 'journal' && (
-                    <div id="reconciliation" className={ANCHORED}>
-                      <ReconciliationPanel runId={run.id} />
+                    <div id="sweep" className={ANCHORED}>
+                      <SweepPanel runId={run.id} fields={fields} stress={Boolean(run.stress_of)} noise={run.noise_of ? (summary.noise ?? []) : undefined} />
                     </div>
-                  )}
-                  <div id="edge" className={ANCHORED}>
-                    <EdgePanel runId={run.id} />
-                  </div>
-                  <div id="stress" className={ANCHORED}>
-                    <StressPanel run={run} />
-                  </div>
-                  {hasModelCheck(run) && (
-                    <div id="model-check" className={ANCHORED}>
-                      <ModelCheckPanel run={run} />
-                    </div>
-                  )}
-                  <div id="curves" className={ANCHORED}>
-                    <CurvesPanel summary={summary} />
-                  </div>
-                  {projectable(run) && (
-                    <div id="pace" className={ANCHORED}>
-                      <ProjectionPanel run={run} />
-                    </div>
-                  )}
-                  <div id="why" className={ANCHORED}>
-                    <WhyPanel summary={summary} />
-                  </div>
-                  <div id="breakdowns" className={ANCHORED}>
-                    <BreakdownsPanel runId={run.id} />
-                  </div>
-                  {!run.stress_of && !run.noise_of && !run.model_check_of && !run.forward_of && !run.calibrated_of && !run.paper && (
-                    <>
-                      <div id="autopsy" className={ANCHORED}>
-                        <AutopsyPanel runId={run.id} runName={run.name} family={run.research?.family?.name ?? null} />
+                    {!run.stress_of && !run.noise_of && (
+                      <div id="choice" className={ANCHORED}>
+                        <ChoicePanel runId={run.id} summary={summary} fields={fields} />
                       </div>
-                      <div id="caps" className={ANCHORED}>
-                        <CapsPanel runId={run.id} />
-                      </div>
-                    </>
-                  )}
-                  {luxalgo && !run.stress_of && !run.model_check_of && (
-                    <div id="propfirms" className={ANCHORED}>
-                      <PropFirmPanel run={run} />
-                    </div>
-                  )}
-                  <Panel id="tables" className={ANCHORED}>
-                    <Tabs
-                      tabs={[
-                        { id: 'trades', label: 'Trades', badge: tradesQuery.data?.items.length, href: tableHref('trades') },
-                        { id: 'signals', label: 'Signals', badge: signalsQuery.data?.items.length, href: tableHref('signals') },
-                        { id: 'days', label: 'Days', badge: daysQuery.data?.items.length, href: tableHref('days') },
-                      ]}
-                      value={tab}
-                      onChange={setTab}
-                      linkComponent={RouterLink}
-                      renderContent={false}
-                    />
-                    <div className="mt-4">
-                      {tab === 'trades' && (
-                        <QueryState query={tradesQuery}>
-                          {({ items }) => <TradesTable runId={run.id} trades={items} timezone={timezone} />}
-                        </QueryState>
-                      )}
-                      {tab === 'signals' && (
-                        <QueryState query={signalsQuery}>
-                          {({ items }) => <SignalsTable runId={run.id} signals={items} timezone={timezone} />}
-                        </QueryState>
-                      )}
-                      {tab === 'days' && (
-                        <QueryState query={daysQuery}>
-                          {({ items }) => <DaysTable runId={run.id} days={items} turbos={run.turbos} />}
-                        </QueryState>
-                      )}
-                    </div>
-                  </Panel>
-                </>
-              )}
+                    )}
+                  </>
+                )}
 
-              <div id="setup" className={ANCHORED}>
-                <RunFacts run={run} labels={fields} />
-              </div>
+                {single && summary && figures && money && (
+                  <>
+                    <RunKpis summary={summary} />
+                    <p className="text-sm text-muted-foreground">
+                      {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
+                      what an order may use{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
+                      {money.unfunded ? `; ${money.unfunded} entr${money.unfunded === 1 ? 'y' : 'ies'} the account could not buy a turbo for` : ''}.
+                    </p>
+                    {/* What the run's trades and days are worth: said by the verdict's first check. */}
+                    <div id="verdict" className={ANCHORED}>
+                      <VerdictPanel run={run} />
+                    </div>
+                    {summary.warnings.length > 0 && (
+                      <Alert tone="neutral">
+                        <AlertTitle>What the Pine runner said</AlertTitle>
+                        <AlertDescription>{summary.warnings.slice(0, 5).join(' · ')}</AlertDescription>
+                      </Alert>
+                    )}
+                    <div id="trust" className={ANCHORED}>
+                      <TrustPanel runId={run.id} summary={summary} />
+                    </div>
+                    {run.request.source.kind === 'journal' && (
+                      <div id="reconciliation" className={ANCHORED}>
+                        <ReconciliationPanel runId={run.id} />
+                      </div>
+                    )}
+                    <div id="edge" className={ANCHORED}>
+                      <EdgePanel runId={run.id} />
+                    </div>
+                    <div id="stress" className={ANCHORED}>
+                      <StressPanel run={run} />
+                    </div>
+                    {hasModelCheck(run) && (
+                      <div id="model-check" className={ANCHORED}>
+                        <ModelCheckPanel run={run} />
+                      </div>
+                    )}
+                    <div id="curves" className={ANCHORED}>
+                      <CurvesPanel summary={summary} />
+                    </div>
+                    {projectable(run) && (
+                      <div id="pace" className={ANCHORED}>
+                        <ProjectionPanel run={run} />
+                      </div>
+                    )}
+                    <div id="why" className={ANCHORED}>
+                      <WhyPanel summary={summary} />
+                    </div>
+                    <div id="breakdowns" className={ANCHORED}>
+                      <BreakdownsPanel runId={run.id} />
+                    </div>
+                    {!run.stress_of && !run.noise_of && !run.model_check_of && !run.forward_of && !run.calibrated_of && !run.paper && (
+                      <>
+                        <div id="autopsy" className={ANCHORED}>
+                          <AutopsyPanel runId={run.id} runName={run.name} family={run.research?.family?.name ?? null} />
+                        </div>
+                        <div id="caps" className={ANCHORED}>
+                          <CapsPanel runId={run.id} />
+                        </div>
+                      </>
+                    )}
+                    {luxalgo && !run.stress_of && !run.model_check_of && (
+                      <div id="propfirms" className={ANCHORED}>
+                        <PropFirmPanel run={run} />
+                      </div>
+                    )}
+                    <Panel id="tables" className={ANCHORED}>
+                      <Tabs tabs={tables} value={tab} onChange={setTab} linkComponent={RouterLink} renderContent={false} />
+                      <TabPanel tabs={tables} value={tab} className="pt-4">
+                        {tab === 'trades' && (
+                          <QueryState query={tradesQuery}>
+                            {({ items }) => <TradesTable runId={run.id} trades={items} timezone={timezone} />}
+                          </QueryState>
+                        )}
+                        {tab === 'signals' && (
+                          <QueryState query={signalsQuery}>
+                            {({ items }) => <SignalsTable runId={run.id} signals={items} timezone={timezone} />}
+                          </QueryState>
+                        )}
+                        {tab === 'days' && (
+                          <QueryState query={daysQuery}>
+                            {({ items }) => <DaysTable runId={run.id} days={items} turbos={run.turbos} />}
+                          </QueryState>
+                        )}
+                      </TabPanel>
+                    </Panel>
+                  </>
+                )}
+
+                {setup}
+              </WorkState>
             </div>
           )}
         </QueryState>

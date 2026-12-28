@@ -17,6 +17,7 @@ import { useAction } from 'ioiti-ui/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
+import { SettingsSteps } from '@/components/SettingsSteps'
 import { keyChanges } from '@/features/config/keyChanges'
 import { diffConfigs, getAt, setAt } from '@/features/config/configModel'
 import { useDraft } from '@/features/config/draft-context'
@@ -145,56 +146,54 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
   })
   const conflict = isConfigSavedMeanwhile(save.error)
 
-  if (reviewing) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          {changes.length} change{changes.length === 1 ? '' : 's'} to <code>{SECTION}</code> in <code>config.json</code>.
-          The current file is kept as a backup beside it, and the new one is checked with the feed&rsquo;s own rules
-          before it is written.
-        </p>
-        <ChangeList label="What saving changes" className="max-h-64 overflow-y-auto" changes={keyChanges(changes, SECTION)} />
-        {warnings.map((warning) => (
-          <Alert key={warning} tone="warning">
-            <AlertDescription>{warning}</AlertDescription>
-          </Alert>
-        ))}
-        <p className="text-xs text-muted-foreground">
-          The feed reads its settings when it starts: once saved, its page offers to restart it, which leaves the
-          trading services as they are. Switching it on for the first time also needs its login (Configuration,
-          Credentials) and <code>capital</code> in <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and{' '}
-          <code>watastart</code> on the server: a container not created cannot be restarted.
-        </p>
-        {save.error && (
-          <Alert tone="danger" role="alert">
-            <AlertTitle>Not saved</AlertTitle>
-            <AlertDescription>
-              {conflict
-                ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
-                : describe(save.error)}
-            </AlertDescription>
-          </Alert>
-        )}
-        <DragToConfirm
-          key={save.error?.message ?? 'first'}
-          label="Slide to save"
-          confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
-          tone="warning"
-          autoResetDelay={0}
-          haptic={false}
-          disabled={save.isPending}
-          onConfirm={() => save.mutate()}
-        />
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => setReviewing(false)}>
-            Back to the settings
-          </Button>
-        </div>
+  const review = (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {changes.length} change{changes.length === 1 ? '' : 's'} to <code>{SECTION}</code> in <code>config.json</code>.
+        The current file is kept as a backup beside it, and the new one is checked with the feed&rsquo;s own rules
+        before it is written.
+      </p>
+      <ChangeList label="What saving changes" className="max-h-64 overflow-y-auto" changes={keyChanges(changes, SECTION)} />
+      {warnings.map((warning) => (
+        <Alert key={warning} tone="warning">
+          <AlertDescription>{warning}</AlertDescription>
+        </Alert>
+      ))}
+      <p className="text-xs text-muted-foreground">
+        The feed reads its settings when it starts: once saved, its page offers to restart it, which leaves the
+        trading services as they are. Switching it on for the first time also needs its login (Configuration,
+        Credentials) and <code>capital</code> in <code>COMPOSE_PROFILES</code>, then <code>watastop</code> and{' '}
+        <code>watastart</code> on the server: a container not created cannot be restarted.
+      </p>
+      {save.error && (
+        <Alert tone="danger" role="alert">
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>
+            {conflict
+              ? 'The configuration file changed on the server since this dialog read it. Close it and open it again: the changes will have to be made again.'
+              : describe(save.error)}
+          </AlertDescription>
+        </Alert>
+      )}
+      <DragToConfirm
+        key={save.error?.message ?? 'first'}
+        label="Slide to save"
+        confirmedLabel={save.isPending ? 'Saving…' : 'Saved'}
+        tone="warning"
+        autoResetDelay={0}
+        haptic={false}
+        disabled={save.isPending}
+        onConfirm={() => save.mutate()}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" disabled={save.isPending} onClick={() => setReviewing(false)}>
+          Back to the settings
+        </Button>
       </div>
-    )
-  }
+    </div>
+  )
 
-  return (
+  const settings = (
     <div className="space-y-5">
       {disabled && (
         <Alert tone="neutral">
@@ -313,4 +312,6 @@ function CapitalForm({ config, start, onClose }: { config: CapitalConfig; start:
       </div>
     </div>
   )
+
+  return <SettingsSteps reviewing={reviewing} settings={settings} review={review} />
 }

@@ -104,7 +104,7 @@ function DayStepper({ day, first, last, onDay }: { day: string; first: string; l
   const { before, after } = steps(day, first, last)
   return (
     <div className="flex items-end gap-1">
-      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday before" disabled={!before}
+      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday before" shortcut="p" disabled={!before}
         onClick={() => before && onDay(before)}>
         <ChevronLeft className="size-4" />
       </Button>
@@ -112,7 +112,7 @@ function DayStepper({ day, first, last, onDay }: { day: string; first: string; l
         <span className="text-xs text-text-secondary">Day</span>
         <Input type="date" value={day} min={first} max={last} onChange={(event) => event.target.value && onDay(event.target.value)} />
       </label>
-      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday after" disabled={!after}
+      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday after" shortcut="n" disabled={!after}
         onClick={() => after && onDay(after)}>
         <ChevronRight className="size-4" />
       </Button>
@@ -263,7 +263,7 @@ export function SignalRulePage() {
   return (
     <>
       <PageHeader
-        title={rule?.name ?? 'Signal rule'}
+        title={rule?.name ?? (rulesQuery.isError ? 'Signal rule' : undefined)}
         description={rule
           ? `${rule.script_name ?? 'A deleted script'} v${rule.script.version} on ${rule.asset.key} · ${barsLabel(rule.bars)} · signals for ${rule.indice}`
           : undefined}
@@ -321,7 +321,7 @@ export function SignalRulePage() {
                     term: 'Its script',
                     details: (
                       <span>
-                        <Link className="underline-offset-2 hover:underline" to={`/ta/indicators/${rule.script.id}`}>
+                        <Link className="underline-offset-2 hover:underline" data-page-name={rule.script_name ? '' : undefined} to={`/ta/indicators/${rule.script.id}`}>
                           {rule.script_name ?? 'a deleted script'}
                         </Link>{' '}
                         v{rule.script.version}

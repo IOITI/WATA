@@ -5,6 +5,7 @@ import {
   AlertTitle,
   Badge,
   Button,
+  CopyButton,
   formatDateTime,
   formatRelative,
   FormControl,
@@ -17,9 +18,10 @@ import {
   StepPanels,
   Stepper,
   useDescribeError,
+  WorkState,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { Check, Copy, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -67,7 +69,6 @@ function TokenFigures({ status, timeZone }: { status: SaxoStatus; timeZone: stri
 
 /** The address Saxo sends the browser back to, which the app must register. */
 function RedirectAddress({ status }: { status: SaxoStatus }) {
-  const [copied, setCopied] = useState(false)
   if (!status.redirect_url) {
     return (
       <p className="text-xs text-muted-foreground">
@@ -81,14 +82,7 @@ function RedirectAddress({ status }: { status: SaxoStatus }) {
       <p className="text-muted-foreground">Redirect address, to register in the app in Saxo&apos;s developer portal:</p>
       <div className="flex flex-wrap items-center gap-2">
         <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1">{status.redirect_url}</code>
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          onClick={() => void navigator.clipboard?.writeText(status.redirect_url!).then(() => setCopied(true))}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
+        <CopyButton value={status.redirect_url} showLabel />
       </div>
     </div>
   )
@@ -273,7 +267,7 @@ export function SaxoPanel() {
             Authorisation required
           </Badge>
         ) : (
-          <Badge tone="success" dot>
+          <Badge tone="success" done>
             Authorised
           </Badge>
         ))
@@ -305,13 +299,23 @@ export function SaxoPanel() {
                   </AlertDescription>
                 </Alert>
               )}
-              {status.last_refusal && needsAuthorisation && (
-                <p className="text-xs text-muted-foreground">Saxo&apos;s last answer: {status.last_refusal}</p>
-              )}
-              {needsAuthorisation ? (
-                <Authorisation status={status} actionsEnabled={actionsEnabled} />
-              ) : (
-                known && <TokenFigures status={status} timeZone={timezone} />
+              {/* The steps give way to the token's dates once a service has saved it. */}
+              {known && (
+                <WorkState
+                  pending={needsAuthorisation}
+                  done={!needsAuthorisation}
+                  doneText="Saxo connection authorised"
+                  work={
+                    <div className="space-y-4">
+                      {status.last_refusal && (
+                        <p className="text-xs text-muted-foreground">Saxo&apos;s last answer: {status.last_refusal}</p>
+                      )}
+                      <Authorisation status={status} actionsEnabled={actionsEnabled} />
+                    </div>
+                  }
+                >
+                  <TokenFigures status={status} timeZone={timezone} />
+                </WorkState>
               )}
             </div>
           )}
