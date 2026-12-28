@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.6 - The console on a phone, and what moves in it
+
+**Release date:** 2026-12-28
+
+The console's interface moves from ioiti-ui 1.9.0 to 1.16.1 (nothing removed, nothing deprecated). Nothing else changes, in the Go as in the Python.
+
+- **On a phone, one bar at the foot of the page, under the thumb**: the page's name with the step back, the states, the live result and the bell. Pressed or drawn up, it holds the menu, the search and the Operator menu. The card that follows a close or a signal is at the top there. A wide window is as it was.
+- **What changes by itself says so**: a signal, a position, an order, a conversation, a line of a journal or of the audit trail that comes in is marked for a moment, while the others make room. The dashboard, the positions and the signals say whether they are live ("Live", "12 s ago", "Cut off"); once the server's answers stop, the figures that are read again are muted and said stale, the top bar's too.
+- **What is removed can be brought back first**: a conversation of the agent, a routine, an entry of its memory, a hypothesis and a backtest. The server is asked once the Undo has run out, whichever page is open by then; another removal sends the one before; signed out while an Undo waits, nothing is deleted.
+- **A position, a day of a backtest, a session of Market days, a script's test and a rule beside TradingView can be played.** The charts over one time are read at one moment, and the rows of what happened then light up with them. The large charts, tables and logs open over the page. The day before and the day after are P and N.
+- **What was asked is followed to its end where it was asked**: a cleanup, a download, Saxo's authorisation, a script's test, a stress and a model check. The agent at work is followed to the foot of its conversation. The research queue is put in order by hand or with the arrow keys.
+- **Fixed: the page is kept while the server cannot be asked again.** One read of the session that failed, a deploy or a restart of the admin being enough, put "The admin server cannot be reached" in place of the whole interface, and lost what was being typed in it: a script, settings not saved yet.
+- **Fixed**: a record opened from a list said its number before its name; the second step of a settings dialog lost the focus; a title being edited, or an error, passed from one conversation of the agent to the next; a setting's long saved value left its card.
+- `admin_ui` alone.
+
+**On the live path:** nothing. A deploy recreates the admin alone.
+
+**Verification status:** the interface's 1,866 tests, its lint, its types, ioiti-ui's guide and doctor. Each page was looked at on made-up data, on a wide window and on a phone's (390 px). Three independent readings looked for a request sent to the server twice, too late or when it must not be: none is left.
+
+**Not verified:** a real iPhone, Safari before its version 27, a download from Dukascopy followed to its end. An order, a sale or a live signal through the Go at Saxo: the market opens again on 28 December.
+
 ## v1.0.5 - Two faults of the console, met on the evenings and the pages to come
 
 **Release date:** 2026-12-25
