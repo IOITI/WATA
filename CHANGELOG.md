@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.5.0 - A real limit on the day
+
+**Release date:** not released yet
+
+**The day's loss could be passed by far.** "No entry below this day's loss" (`max_day_loss_percent`) refuses the entry after the loss, and nothing more: a day just above it still put the whole account on its next trade, whose stop then took the day well below.
+
+- **Orders may be sized to it** (`risk_management.size_to_day_loss`, off until you switch it on): each order is small enough that its stop leaves the account's day above that loss. Whole while the day has room, smaller after a loss, none once not one turbo fits. The sale at a stop often ends a little further: an allowance counts it (`stop_overshoot_percent`, 2 points unless set).
+- **It is said**: in the journal and on Telegram, from how many turbos to how many, or that nothing was bought for want of room; on the dashboard, how much of the account the next order may use; among a rule's protections, whether the day's loss is held or only refuses the next entry; on the Configuration page, a warning when no loss caps the day, or when even the first order of a day would be cut.
+- **The backtests do the same**, as a setting of the form, with the trader's own code. A run with it on counts its days on the account, and says so beside its total.
+- **What it does not do**: hold what is sold far past its stop, a turbo knocked out or jumping between two quotes. The day's profit target goes on counting each trade as the whole stake: after a loss, a smaller winning trade can close the day at its target with the account still under its start. When what the account was worth as the day began is not known (the trader started again with a position held, and no daily report ever recorded), nothing is bought.
+- **Going back to v1.4.0** with the setting on starts and trades as before: that release does not know it, and the limit is gone.
+
+**On the live path:** the trader. With the setting off, which it is until you switch it on, an order is what it was.
+
 ## v1.4.0 - Backtests on the server that waits
 
 **Release date:** 2026-12-28
