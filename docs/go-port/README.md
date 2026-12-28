@@ -25,7 +25,7 @@ was ported.
 
 A service was switched once it gave the same answers from outside (`conformance/`). It was to run five trading days beside its
 Python version first, ordering nothing. The operator went without those days: on a copy of the server's data, both languages
-were given whole recorded days instead, and the first five trading days of the Go were read one by one.
+were given whole recorded days instead.
 
 ## The releases whose image held both
 
@@ -272,3 +272,5 @@ them), and the tests run on both languages say which of the two does what.
 - A renewal of Saxo's login that got no answer is asked again with the same refresh token, which Saxo takes once: when the first was
   taken, its tokens are lost, and someone has to log in again.
 - A signal whose body is no JSON is answered with a 500.
+- Without `wait_for_fresh_quote` (on unless switched off), the position monitor learns how a turbo follows its index from the bid
+  that stood at the purchase too, which a backtest does not: between two quotes of Saxo's, the two may then sell a hair apart.

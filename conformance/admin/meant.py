@@ -1,7 +1,7 @@
 """
 What the Go console says otherwise than the Python's on purpose.
 
-The Python goes no further since January 2027. Its console still runs beside the Go's in these tests, and says that a change of
+The Python goes no further since December 2026. Its console still runs beside the Go's in these tests, and says that a change of
 the Go changed what it was to change and nothing else: what it was to change is written here, by what is compared (the path of
 a page without its query, a queue, a statement, a file), as the places left out of both answers. A place is a key's, those it is
 under before it, ``[]`` for each item of a list:

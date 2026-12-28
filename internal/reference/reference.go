@@ -4,7 +4,7 @@
 // one JSON object a line, in the testdata/python folder of the Go package that must answer the same. Only tests import
 // this package.
 //
-// The Go goes on alone since January 2027: these answers are what it did when it took the Python's place, and hold it to that
+// The Go goes on alone since December 2026: these answers are what it did when it took the Python's place, and hold it to that
 // until a change means otherwise. Those that a change contradicts on purpose are taken out of their file by the test itself,
 //
 //	WATA_FORGET=1 go test ./internal/rules
