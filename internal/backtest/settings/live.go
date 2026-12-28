@@ -102,6 +102,8 @@ func Live(configuration *pyjson.Object, capital *float64) Settings {
 	take("stoploss_percent", thresholds, "stoploss_percent")
 	take("max_profit_percent", thresholds, "max_profit_percent")
 	s.Trailing = pyjson.Truthy(trailing.Get("enabled"))
+	limit := rules.DayLimitFrom(risk, s.MaxDayLoss, s.StopLoss)
+	s.SizeToDayLoss, s.StopOvershoot = limit.On, pynum.Real(limit.Overshoot)
 	take("trailing_activation_percent", trailing, "activation_percent")
 	take("trailing_drawdown_percent", trailing, "drawdown_percent")
 	s.WaitForFreshQuote, s.IndexBetweenQuotes = turbo.WaitForFreshQuote(management), turbo.IndexBetweenQuotes(management)

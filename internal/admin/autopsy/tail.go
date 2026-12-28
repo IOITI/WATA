@@ -78,6 +78,7 @@ func daySequences(runDays, trades []*pyjson.Object) [][]dayTrade {
 type dayRules struct {
 	target, noEntryAbove, maxLoss, cooldown, maxTrades float64
 	breakers                                           rules.DayBreakers
+	limit                                              rules.DayLimit
 }
 
 func dayRulesOf(s *settings.Settings) dayRules {
@@ -85,13 +86,24 @@ func dayRulesOf(s *settings.Settings) dayRules {
 		target: s.DayTarget.Float(), noEntryAbove: s.NoEntryAbove.Float(), maxLoss: s.MaxDayLoss.Float(),
 		cooldown: s.CooldownMinutes.Float(), maxTrades: s.MaxTrades.Float(),
 		breakers: rules.DayBreakers{MaxLosses: int(math.Ceil(s.MaxLosses.Float())), MaxDrawdown: s.MaxDayDrawdown.Float()},
+		limit:    rules.DayLimit{On: s.SizeToDayLoss, MaxLoss: s.MaxDayLoss, StopLoss: s.StopLoss, Overshoot: s.StopOvershoot.Float()},
 	}
 }
 
 // replay puts a day's trades under the run's day rules, in the order the trader refuses entries: the day's result in
 // percent, and whether it ended at its target. done is room for the day's results.
+//
+// With orders sized to what the day may lose, its result is the account's, each trade weighing what its order was given; the
+// rules go on counting the trades one after the other.
 func replay(day []dayTrade, r *dayRules, bound string, done []float64) (float64, bool) {
 	done = done[:0]
+	account, share := 1.0, 1.0
+	made := func(last float64) float64 {
+		if !r.limit.On {
+			return rules.Compounded(append(done, last))
+		}
+		return pynum.Round((account*(1+share*last/100)-1)*100, 2)
+	}
 	var lastLoss *float64
 	entries := 0
 	for _, trade := range day {
@@ -110,19 +122,29 @@ func replay(day []dayTrade, r *dayRules, bound string, done []float64) (float64,
 				break
 			}
 		}
+		if r.limit.On {
+			if share = r.limit.Share(account, 1); share == 0 {
+				break
+			}
+		}
 		entries++
 		if bound == bestFirst && rules.Compounded(append(done, trade.best)) >= r.target {
 			// Its best point came first: everything is sold once the day would reach its target.
 			needed := ((1+r.target/100)/(1+level/100) - 1) * 100
-			return pynum.Round(rules.Compounded(append(done, needed)), 2), true
+			return pynum.Round(made(needed), 2), true
 		}
+		after := made(trade.result)
 		done = append(done, trade.result)
+		account *= 1 + share*trade.result/100
 		if trade.result < 0 {
 			lastLoss = trade.closed
 		}
 		if rules.Compounded(done) >= r.target {
-			return rules.Compounded(done), true
+			return after, true
 		}
+	}
+	if r.limit.On {
+		return pynum.Round((account-1)*100, 2), false
 	}
 	return rules.Compounded(done), false
 }

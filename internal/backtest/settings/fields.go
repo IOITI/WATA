@@ -10,6 +10,7 @@ import (
 
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
+	"github.com/IOITI/wata/internal/rules"
 )
 
 // Kind is what a setting may be given.
@@ -101,6 +102,10 @@ var Fields = []Field{
 		Source: "trade.rules.day_trading.dont_enter_trade_if_day_profit_is_more_than"},
 	{Name: "max_day_loss", Group: Day, Kind: Number, Label: "No new entry once the day is below", Least: pynum.Whole(-100), Most: pynum.Real(-0.01), Unit: "%",
 		Source: "trade.rules.day_trading.max_day_loss_percent"},
+	{Name: "size_to_day_loss", Group: Day, Kind: Boolean, Label: "Orders sized so that no stop takes the day below it",
+		Source: "trade.rules.risk_management.size_to_day_loss"},
+	{Name: "stop_overshoot_percent", Group: Day, Kind: Number, Label: "A position is counted to be sold this far past its stop (orders sized to the day's loss)", Least: pynum.Whole(0), Most: pynum.Real(rules.MaxOvershoot), Unit: "points",
+		Source: "trade.rules.risk_management.stop_overshoot_percent"},
 	{Name: "day_profit_target", Group: Day, Kind: Number, Label: "Sell once the day would reach", Least: pynum.Real(0.01), Most: pynum.Whole(10000), Unit: "%",
 		Source: "trade.rules.day_trading.percent_profit_wanted_per_days"},
 	{Name: "close_position_time", Group: Day, Kind: Time, Label: "Everything is sold at", Unit: "local time",

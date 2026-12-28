@@ -34,5 +34,8 @@ func Lines(timezone string, settings *pyjson.Object) ([]string, error) {
 	if breakers := DayBreakersFrom(settings); breakers.On() {
 		add("Day breakers: %d losses in a row, %s points under the day's best (0: off)", breakers.MaxLosses, pynum.General(breakers.MaxDrawdown, 6))
 	}
+	if limit := DayLimitFrom(settings, pynum.Number{}, pynum.Number{}); limit.On {
+		add("Orders sized to the day's loss: a position counts as sold %s points past its stop", pynum.General(limit.Overshoot, 6))
+	}
 	return lines, nil
 }

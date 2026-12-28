@@ -184,7 +184,7 @@ var ruleChecks = map[string]func(*pyjson.Object) error{
 		return err
 	},
 	"risk_management": func(settings *pyjson.Object) error {
-		for _, check := range []func(*pyjson.Object) error{checkLimits, rules.CheckAccountGuard, rules.CheckDayBreakers, rules.CheckEdgeGuard} {
+		for _, check := range []func(*pyjson.Object) error{checkLimits, rules.CheckAccountGuard, rules.CheckDayBreakers, rules.CheckDayLimit, rules.CheckEdgeGuard} {
 			if err := check(settings); err != nil {
 				return err
 			}

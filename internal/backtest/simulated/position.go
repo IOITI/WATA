@@ -46,6 +46,14 @@ type sale struct {
 	since        float64
 }
 
+// lastBid is what its turbo was last bid at, the price paid without a quote since.
+func (p *position) lastBid() float64 {
+	if bars := p.series.Bars; len(bars) > 0 {
+		return bars[len(bars)-1].Close
+	}
+	return p.opened
+}
+
 func (p *position) note(words string) { p.notes = append(p.notes, words) }
 
 func (p *position) flag(name string) { p.flags = flagged(p.flags, name) }

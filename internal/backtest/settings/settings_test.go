@@ -3,6 +3,7 @@ package settings
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -54,7 +55,9 @@ func TestARunsSettingsAreReadAsPythonReadsThem(t *testing.T) {
 			return reference.Different(c.File+": releases", got, want)
 		}
 		if c.Options != nil {
-			if got := said(kept.Options()); got != *c.Options {
+			// The Python has none of those that came since.
+			options := slices.DeleteFunc(kept.Options(), func(one *pyjson.Object) bool { return writtenWhen[one.Text("name")] != nil })
+			if got := said(options); got != *c.Options {
 				return reference.Different("the form", got, *c.Options)
 			}
 		}
@@ -155,4 +158,48 @@ func TestTheLiveConfigurationIsReadAsPythonReadsIt(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestOrdersSizedToTheDaysLossAreWrittenOnlyWhileTheyAre(t *testing.T) {
+	const from = `{"trade": {"rules": [{"rule_type": "day_trading", "rule_config": {"max_day_loss_percent": -12}},
+		{"rule_type": "risk_management", "rule_config": {%s}}],
+		"config": {"position_management": {"performance_thresholds": {"stoploss_percent": -8}}}}}`
+	read := func(risk string) Settings {
+		config, err := object(fmt.Sprintf(from, risk))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return Live(config, nil)
+	}
+	off, before := read(`"stop_overshoot_percent": 4`), read(``)
+	if off.SizeToDayLoss || said(off.Object()) != said(before.Object()) || off.Object().Has("size_to_day_loss") {
+		t.Error("a run whose orders are not sized to the day's loss says something of it")
+	}
+	on := read(`"size_to_day_loss": true, "stop_overshoot_percent": 4`)
+	file, err := object(said(on.Object()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := Read(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []Settings{on, again} {
+		traded, err := s.Rules()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if limit := traded.DayLimit; !limit.On || limit.Overshoot != 4 || limit.MaxLoss.Float() != -12 || limit.StopLoss.Float() != -8 {
+			t.Errorf("the limit is %+v", limit)
+		}
+	}
+	asked, _ := object(`{"size_to_day_loss": true, "max_day_loss": -10}`)
+	changed, changes, err := off.With(asked)
+	if err != nil || !changed.SizeToDayLoss || said(changes.Before) != `{"size_to_day_loss": false, "max_day_loss": -12}` {
+		t.Errorf("changed to %+v, before %s: %v", changed.SizeToDayLoss, said(changes.Before), err)
+	}
+	wrong, _ := object(`{"stop_overshoot_percent": 21}`)
+	if _, _, err := off.With(wrong); err == nil {
+		t.Error("an allowance of 21 points was taken")
+	}
 }

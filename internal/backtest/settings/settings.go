@@ -70,6 +70,10 @@ type Settings struct {
 	MaxDayLoss   pynum.Number
 	DayTarget    pynum.Number
 	CloseAt      string // everything is sold at, "21:55"
+	// Orders are sized so that no stop takes the day past MaxDayLoss, a position being counted to be sold StopOvershoot
+	// points past its stop.
+	SizeToDayLoss bool
+	StopOvershoot pynum.Number
 
 	// A position's exits.
 	StopLoss            pynum.Number
@@ -144,6 +148,7 @@ func Default() Settings {
 		MaxDayLoss:         pynum.Real(-25.0),
 		DayTarget:          pynum.Real(1.7),
 		CloseAt:            "21:55",
+		StopOvershoot:      pynum.Real(rules.DefaultOvershoot),
 		StopLoss:           pynum.Whole(-15),
 		TakeProfit:         pynum.Whole(60),
 		TrailingActivation: pynum.Whole(5),
@@ -211,6 +216,8 @@ var columns = []struct {
 	{"max_day_loss", func(s *Settings) any { return &s.MaxDayLoss }},
 	{"day_profit_target", func(s *Settings) any { return &s.DayTarget }},
 	{"close_position_time", func(s *Settings) any { return &s.CloseAt }},
+	{"size_to_day_loss", func(s *Settings) any { return &s.SizeToDayLoss }},
+	{"stop_overshoot_percent", func(s *Settings) any { return &s.StopOvershoot }},
 	{"stoploss_percent", func(s *Settings) any { return &s.StopLoss }},
 	{"max_profit_percent", func(s *Settings) any { return &s.TakeProfit }},
 	{"trailing_enabled", func(s *Settings) any { return &s.Trailing }},
@@ -248,6 +255,13 @@ var columns = []struct {
 	{"commission_percent", func(s *Settings) any { return &s.CommissionPercent }},
 	{"history_days", func(s *Settings) any { return &s.HistoryDays }},
 	{"restart_time", func(s *Settings) any { return &s.RestartTime }},
+}
+
+// writtenWhen says when a setting that came after the runs that are kept is written in a run's file: only while it is on.
+// The file of a run without it is then the one it always was, and is read as such.
+var writtenWhen = map[string]func(*Settings) bool{
+	"size_to_day_loss":       func(s *Settings) bool { return s.SizeToDayLoss },
+	"stop_overshoot_percent": func(s *Settings) bool { return s.SizeToDayLoss },
 }
 
 // of is where the setting of that name is kept, nil when there is none.
@@ -291,7 +305,9 @@ func (s *Settings) Value(name string) any {
 func (s *Settings) Object() *pyjson.Object {
 	all := &pyjson.Object{}
 	for _, column := range columns {
-		all.Set(column.name, s.Value(column.name))
+		if written := writtenWhen[column.name]; written == nil || written(s) {
+			all.Set(column.name, s.Value(column.name))
+		}
 	}
 	return all
 }
@@ -401,6 +417,7 @@ func whole(n pynum.Number) int { return int(n.Float()) }
 type Rules struct {
 	Entry      rules.Entry
 	Size       rules.Size
+	DayLimit   rules.DayLimit
 	Exits      rules.Exits
 	Retry      rules.FundsRetry
 	Preference turbo.Preference
@@ -438,6 +455,7 @@ func (s *Settings) Rules() (*Rules, error) {
 			FundsPercent: s.FundsPercent, ReservePercent: s.ReservePercent, SafetyUnits: s.SafetyUnits,
 			ByHour: s.ScaleByHour, Periods: s.Periods, Confidence: confidence,
 		},
+		DayLimit: rules.DayLimit{On: s.SizeToDayLoss, MaxLoss: s.MaxDayLoss, StopLoss: s.StopLoss, Overshoot: s.StopOvershoot.Float()},
 		Exits: rules.Exits{
 			StopLoss: s.StopLoss, TakeProfit: s.TakeProfit, DayTarget: s.DayTarget,
 			Trailing: rules.TrailingStop{On: s.Trailing, Activation: s.TrailingActivation, Drawdown: s.TrailingDrawdown},

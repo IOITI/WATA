@@ -47,8 +47,9 @@ type Account struct {
 	day     *recorded.Day
 	flats   market.Flats
 	results []float64 // of its closed trades, in the order they closed
-	result  float64   // of the day so far, in percent
+	result  float64   // of the day so far, in percent, each trade as the whole stake: what the rules go by
 	entries int
+	opened  float64 // what the account was worth as it began
 }
 
 // NewAccount is an account that trades with these settings, its orders filled as fills say.
@@ -69,6 +70,7 @@ func (a *Account) Trade(day *recorded.Day, events []Event) *Day {
 		a.flats = rule.Flats(a.rules.Entry.Releases, float64(day.Start), float64(day.End+recorded.Step))
 	}
 	made, noted, cash := a.Made, len(a.Signals), a.cash
+	a.opened = a.standing()
 	a.carryOver()
 
 	waiting := slices.Clone(events)
@@ -105,7 +107,25 @@ func (a *Account) Finish() {
 	last.Trades += a.Made - made
 	last.Profit = cents(last.Profit + a.cash - cash)
 	last.Equity = cents(a.cash)
-	last.Percent = a.result
+	last.Percent = a.made()
+}
+
+// made is the day's result. A trade counts as the whole stake in it, as WATA counts a day; but with orders sized to what
+// the day may lose, it is what the account did, or a loss on half of it would read as one on all of it.
+func (a *Account) made() float64 {
+	if !a.rules.DayLimit.On || a.opened <= 0 {
+		return a.result
+	}
+	return pynum.Round((a.standing()/a.opened-1)*100, 2)
+}
+
+// standing is what the account is worth between two days: its cash, and what it could not sell yet at its last bid.
+func (a *Account) standing() float64 {
+	value := a.cash
+	for _, one := range a.held {
+		value += float64(float64(one.units) * one.lastBid())
+	}
+	return value
 }
 
 // carryOver gives a position still to be sold its turbo's bars of the day; without any, it waits for a day that has
@@ -128,7 +148,7 @@ func (a *Account) carryOver() {
 
 func (a *Account) record(trades int, signals []*Signal, cash float64) *Day {
 	kept := &Day{
-		Day: a.day.Date.String(), Status: Tested, Entries: a.entries, Trades: trades, Percent: a.result,
+		Day: a.day.Date.String(), Status: Tested, Entries: a.entries, Trades: trades, Percent: a.made(),
 		Profit: cents(a.cash - cash), Equity: cents(a.cash),
 	}
 	if a.rules.Entry.Guard.On() {
@@ -514,11 +534,16 @@ type purchase struct {
 // It is sized on the ask standing as the turbo was chosen, and may cost more at the price it fills at: Saxo refuses an
 // order the cash does not cover, and WATA sends it again with fewer turbos (rules.FundsRetry).
 func (a *Account) order(p *purchase) *failure {
-	p.units = a.rules.Size.Units(a.cash, p.choice.ask, p.scale)
-	if p.units <= 0 {
+	left := a.left(p)
+	paid, held := a.units(p, p.choice.ask, left)
+	if paid <= 0 {
 		return &failure{fate: Failed, rule: InsufficientFunds,
 			reason: "InsufficientFundsException: Insufficient funds @ " + pynum.Repr(p.choice.ask)}
 	}
+	if held <= 0 {
+		return &failure{fate: Failed, rule: rules.NoRoomToday, reason: rules.KindNoRoom + ": " + a.rules.DayLimit.NoRoom(left, p.choice.ask)}
+	}
+	p.units = held
 	retry := a.rules.Retry
 	leftAsk := p.choice.ask
 	for {
@@ -537,7 +562,7 @@ func (a *Account) order(p *purchase) *failure {
 		p.refusals = append(p.refusals, RefusedOrder{p.units, p.price, p.cost + p.fee})
 		attempt, fewer := len(p.refusals), 0
 		if retry.On() && attempt <= retry.Retries {
-			sized := a.rules.Size.Units(a.cash, rules.SizingAsk(p.choice.ask, retry.Margin(attempt)), p.scale)
+			_, sized := a.units(p, rules.SizingAsk(p.choice.ask, retry.Margin(attempt)), left)
 			fewer = rules.NextAmount(p.units, sized)
 		}
 		if fewer <= 0 {
@@ -553,7 +578,30 @@ func (a *Account) order(p *purchase) *failure {
 	if len(p.refusals) > 0 {
 		p.notes = slices.Insert(p.notes, 0, boughtAfter(p.refusals, a.cash, retry.Margin(len(p.refusals))))
 	}
+	if held < paid {
+		p.notes = slices.Insert(p.notes, 0, rules.Smaller(held, paid, left))
+	}
 	return nil
+}
+
+// units are how many turbos an order buys at an ask: what the funds pay for, and how many of them the day's limit holds it
+// to, given what the day may still lose.
+func (a *Account) units(p *purchase, ask, left float64) (paid, held int) {
+	paid = a.rules.Size.Units(a.cash, ask, p.scale)
+	if !a.rules.DayLimit.On {
+		return paid, paid
+	}
+	return paid, min(paid, a.rules.DayLimit.Most(left, ask))
+}
+
+// left is what the day may still lose as an order is sized. All was sold before it, unless cash is kept aside: what is held
+// is then sold after it.
+func (a *Account) left(p *purchase) float64 {
+	worth := a.cash
+	if a.settings.ReservePercent.Float() > 0 {
+		worth = a.worth(p.chosenAt)
+	}
+	return a.rules.DayLimit.Left(worth, a.opened)
 }
 
 func (a *Account) commission(amount float64) float64 {

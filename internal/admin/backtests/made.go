@@ -490,7 +490,8 @@ func further(value pynum.Number, more []pynum.Number) []any {
 }
 
 // capsOff is every cap of the day off: no target, no level above or under which the entries stop, no breaker, no cooldown,
-// no number of entries.
+// no number of entries. With no loss for the day, orders that are sized to it are whole: that switch stays as the run has it,
+// for the two to count their days alike.
 func capsOff() *pyjson.Object {
 	return pyjson.Obj(
 		"no_entry_above_day_profit", 10_000.0, "max_day_loss", -100.0, "day_profit_target", 10_000.0,

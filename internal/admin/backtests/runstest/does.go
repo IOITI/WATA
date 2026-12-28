@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -313,7 +314,7 @@ var ofTheRuns = map[string]do{
 		return []any{pyjson.TextOrNull(l.TwinUnderWay(given.Text("run"))), pyjson.TextOrNull(l.TwinOf(given.Text("run")))}, nil
 	},
 	"decomposition": func(l *Living, given *pyjson.Object) (any, error) { return l.Decomposition(given.Text("run")) },
-	"offered":       func(l *Living, given *pyjson.Object) (any, error) { return l.Offered(number(given, "balance")) },
+	"offered":       offered,
 
 	"file": func(l *Living, given *pyjson.Object) (any, error) {
 		path := filepath.Join(l.root, given.Text("path"))
@@ -387,4 +388,17 @@ var ofTheRuns = map[string]do{
 		l.fails = given.Text("why")
 		return nil, nil
 	},
+}
+
+// offered is the form without the settings that came after the Python, which has none of them.
+func offered(l *Living, given *pyjson.Object) (any, error) {
+	form, err := l.Offered(number(given, "balance"))
+	if err != nil {
+		return nil, err
+	}
+	fields, _ := form.Get("fields").([]*pyjson.Object)
+	return form.Set("fields", slices.DeleteFunc(fields, func(one *pyjson.Object) bool {
+		name := one.Text("name")
+		return name == "size_to_day_loss" || name == "stop_overshoot_percent"
+	})), nil
 }
