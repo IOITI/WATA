@@ -57,6 +57,7 @@ type watch struct {
 	silence pynum.Number // minutes without a signal, in trading hours, that are said; 0 for never
 	hours   func(now time.Time) bool
 	full    bool
+	loss    func() *pyjson.Object // what the day may still lose, for the heartbeat; nil where orders are not sized to it
 
 	mu sync.Mutex
 	watched
@@ -323,12 +324,16 @@ func (w *watch) figures() *pyjson.Object {
 		level.Set("request_error", nullable(w.askRefused))
 		saw = level
 	}
-	return pyjson.Obj(
+	found := pyjson.Obj(
 		"last_poll_at", moment(w.polledAt), "poll_failing_since", moment(w.unreachable), "poll_error", nullable(w.pollError),
 		"last_signal_at", moment(w.signalAt), "signal_silence_minutes", silence, "signals_silent", w.silenceHas,
 		"saxo_login", pyjson.Obj("renewal_failing_since", moment(w.refusedSince), "error", nullable(w.refusal), "lapses_at", moment(w.lapsesAt)),
 		"saxo_session", saw,
 	)
+	if w.loss != nil {
+		found.Set("day_limit", w.loss())
+	}
+	return found
 }
 
 func moment(at time.Time) any {

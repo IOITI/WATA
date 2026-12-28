@@ -54,6 +54,7 @@ type buyer struct {
 	turbos    turbos
 	watchlist shortlist
 	balance   *balance
+	loss      *dayLoss
 	rows      bought
 	timings   string // the folder of the logs, where how long each purchase took is kept
 }
@@ -66,8 +67,16 @@ type purchase struct {
 	orderID   string
 	position  saxo.Position
 	scale     float64
-	refused   []int // the sizes of the orders Saxo refused for funds before
+	refused   []int  // the sizes of the orders Saxo refused for funds before
+	held      string // that it is smaller than the cash would have paid for, held to the day's limit, "" when it is not
 	marks     marks
+}
+
+// means are what an order is sized on: the cash there is, and what the day may still lose, nil where orders are not sized
+// to it.
+type means struct {
+	cash float64
+	left *float64
 }
 
 // total is what the position cost: nothing when Saxo leaves out its size or its price.
@@ -130,12 +139,21 @@ func (b *buyer) buy(ctx context.Context, e *entry) (*purchase, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.units, err = b.units(p.turbo, power, p.scale, 0); err != nil {
+	with := means{cash: power}
+	if with.left, err = b.loss.left(ctx, power); err != nil {
 		return nil, err
+	}
+	paid := 0
+	if p.units, paid, err = b.units(p.turbo, with, p.scale, 0); err != nil {
+		return nil, err
+	}
+	if p.units < paid {
+		p.held = rules.Smaller(p.units, paid, *with.left)
+		b.log.Info(p.held)
 	}
 	p.marks.mark(amountCalculated)
 	trace := broker.NewTrace(broker.ToOpen, "")
-	if p.orderID, err = b.order(ctx, e, p, power, trace); err != nil {
+	if p.orderID, err = b.order(ctx, e, p, with, trace); err != nil {
 		return nil, err
 	}
 	b.balance.forget()
@@ -218,31 +236,38 @@ func (b *buyer) choose(ctx context.Context, e *entry) (finder.Turbo, error) {
 	return finder.TurboOf(found)
 }
 
-// units is how many turbos the cash buys, sized a margin (in percent) above their ask.
-func (b *buyer) units(of finder.Turbo, power, scale, margin float64) (int, error) {
-	return b.sized(b.log, of, power, scale, margin)
+// units is how many turbos are bought, sized a margin (in percent) above their ask, and how many the cash pays for: more
+// when the day's limit holds the order.
+func (b *buyer) units(of finder.Turbo, with means, scale, margin float64) (units, paid int, err error) {
+	return b.sized(b.log, of, with, scale, margin)
 }
 
-func (b *buyer) sized(log *slog.Logger, of finder.Turbo, power, scale, margin float64) (int, error) {
+func (b *buyer) sized(log *slog.Logger, of finder.Turbo, with means, scale, margin float64) (units, paid int, err error) {
 	if !of.Ask.Known || of.Ask.Float() <= 0 {
-		return 0, &odd{"ValueError", "Invalid ask price: " + of.Ask.String()}
+		return 0, 0, &odd{"ValueError", "Invalid ask price: " + of.Ask.String()}
 	}
 	ask := of.Ask.Number
 	if margin != 0 {
 		ask = pynum.Real(rules.SizingAsk(ask.Float(), margin))
 	}
 	size := &b.settings.size
-	funds, units := size.Funds(power, scale), size.Units(power, ask.Float(), scale)
-	if units == 0 {
-		return 0, &short{funds: funds, ask: ask}
+	funds := size.Funds(with.cash, scale)
+	if paid = size.Units(with.cash, ask.Float(), scale); paid == 0 {
+		return 0, 0, &short{funds: funds, ask: ask}
+	}
+	units = paid
+	if with.left != nil {
+		if units = min(paid, b.loss.rule.Most(*with.left, ask.Float())); units == 0 {
+			return 0, paid, &noRoom{b.loss.rule.NoRoom(*with.left, ask.Float())}
+		}
 	}
 	log.Info(fmt.Sprintf("Calculated bid amount: %d (available=%.2f, ask=%.4f, scale=%.2f)", units, funds, ask.Float(), scale))
-	return units, nil
+	return units, paid, nil
 }
 
 // order sends the purchase, again with fewer turbos while Saxo refuses it for funds: WATA sizes it on the turbo's last
 // quote, and Saxo checks the cash at its live price.
-func (b *buyer) order(ctx context.Context, e *entry, p *purchase, power float64, trace *broker.Trace) (id string, err error) {
+func (b *buyer) order(ctx context.Context, e *entry, p *purchase, with means, trace *broker.Trace) (id string, err error) {
 	why := broker.Why{
 		Purpose: broker.ToOpen, SignalUUID: e.id, Direction: string(e.direction),
 		Instrument: instrumentOf(p.turbo), PriceSeen: known(p.turbo.Ask),
@@ -258,7 +283,7 @@ func (b *buyer) order(ctx context.Context, e *entry, p *purchase, power float64,
 			return "", err
 		}
 		margin := retry.Margin(attempt)
-		sized, short := b.units(p.turbo, power, p.scale, margin)
+		sized, _, short := b.units(p.turbo, with, p.scale, margin)
 		fewer := rules.NextAmount(p.units, sized)
 		if short != nil || fewer == 0 {
 			return "", err

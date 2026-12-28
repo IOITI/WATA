@@ -164,6 +164,9 @@ func (t *trader) tell(e *entry, p *purchase, stop string) {
 	if e.confidence != nil {
 		scale += " (confidence: " + pytext.Str(e.signal.Get("confidence")) + ")"
 	}
+	if p.held != "" {
+		scale += "\n" + p.held
+	}
 	e.message.Section("Position Sizing", scale)
 	if len(p.refused) > 0 {
 		var units []string
@@ -224,7 +227,8 @@ func (t *trader) notTraded(ctx context.Context, e *entry, err error) error {
 	}
 	critical := func(said string) { t.log.Log(ctx, logging.LevelCritical, said) }
 	switch kind := broker.Kind(err); kind {
-	case "NoMarketAvailableException", "NoTurbosAvailableException", saxo.KindFundsShort, saxo.KindNotSent:
+	case "NoMarketAvailableException", "NoTurbosAvailableException", saxo.KindFundsShort, saxo.KindNotSent,
+		rules.KindNoRoom, noStartKind:
 		t.log.Warn(fmt.Sprintf("Trade setup issue (%s): %s", kind, err))
 		t.journal.record(e.signal, failed, broker.Words(err), "", "")
 		e.message.Failed(kind, err)

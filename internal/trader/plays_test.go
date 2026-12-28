@@ -195,6 +195,18 @@ func (f *floor) PercentToday(ctx context.Context) (float64, error) {
 	return f.Stage.PercentToday(ctx)
 }
 
+func (f *floor) ProfitToday(context.Context) (float64, error) {
+	made, _ := pyjson.Real(f.Play.Get("made"))
+	return made, f.Failing("made")
+}
+
+func (f *floor) BalanceBefore(context.Context, pytime.Date) (*float64, error) {
+	if before, is := pyjson.Real(f.Play.Get("before")); is {
+		return &before, f.Failing("before")
+	}
+	return nil, f.Failing("before")
+}
+
 func (f *floor) TradesToday(context.Context) (int, error) {
 	count, _ := pyjson.Whole(f.Play.Get("trades"))
 	return int(count), f.Failing("trades")

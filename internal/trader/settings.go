@@ -15,6 +15,7 @@ import (
 type settings struct {
 	entry    rules.Entry
 	size     rules.Size
+	dayLimit rules.DayLimit
 	retry    rules.FundsRetry
 	indices  *pyjson.Object // Saxo's number of each index the trader takes
 	exchange string         // where the turbos are bought
@@ -71,6 +72,8 @@ func settingsOf(c *config.Config) (*settings, error) {
 		exchange:         c.Text("trade.config.turbo_preference.exchange_id", ""),
 		sellsWhenRefused: rules.CloseOnRefusedEntry(c.Section("trade.config.position_management")),
 	}
+	s.dayLimit = rules.DayLimitFrom(risk, s.entry.Limits.MaxLoss,
+		kept(c.Section("trade.config.position_management.performance_thresholds"), "stoploss_percent", -15))
 	for name := range s.indices.All() {
 		s.entry.Indices = append(s.entry.Indices, name)
 	}

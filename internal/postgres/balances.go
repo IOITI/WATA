@@ -35,3 +35,13 @@ func (db *DB) HighestBalance(ctx context.Context, since time.Time) (*float64, er
             `, orNever(since))
 	return highest, err
 }
+
+// BalanceBefore is the last value recorded before a day: what the account was worth as it began. It is nil when none was.
+func (db *DB) BalanceBefore(ctx context.Context, day pytime.Date) (*float64, error) {
+	value, _, err := one(ctx, db, pgx.RowTo[*float64], `
+            SELECT total_value FROM account_balance_history
+            WHERE total_value IS NOT NULL AND date_day < $1::date
+            ORDER BY date_day DESC LIMIT 1
+            `, day.String())
+	return value, err
+}

@@ -192,17 +192,25 @@ func (a *entryAsked) ofTheTrader(t *testing.T) (by string, no *rules.Refusal, st
 // What an entry does is written twice, for the trader and for the backtests. It sells what is held before it buys, or after when
 // cash is kept aside; refused, it sells what is held the other way; and an order that Saxo refuses for funds is sent again with
 // fewer turbos. Whatever is held, set or wrong, both must sell and order the same turbos, and refuse in the same words. The
-// size of an order also says whether the sale came before it.
+// size of an order also says whether the sale came before it, and it is held to what the day may still lose where it is set so.
 func TestABacktestTradesAnEntryAsTheTraderDoes(t *testing.T) {
 	seen := map[string]int{}
 	for _, held := range []turbo.Direction{"", turbo.Long, turbo.Short} {
 		for _, direction := range turbo.Directions {
 			for _, wrong := range []string{"nothing", "the day's trades", "its age", "its index", "its confidence", "no turbo", "a dearer turbo", "a far dearer turbo"} {
-				for set := range 8 {
-					one := &turning{held: held, direction: direction, wrong: wrong, reserves: set&1 > 0, sells: set&2 > 0, retries: set&4 > 0}
+				for set := range 8 * len(dayLimits) {
+					one := &turning{held: held, direction: direction, wrong: wrong, reserves: set&1 > 0, sells: set&2 > 0, retries: set&4 > 0, limit: dayLimits[set/8]}
 					backtested, before := one.backtested(t)
 					if traded := one.traded(t, before); traded != backtested {
 						t.Errorf("%+v:\n the trader: %s\n a backtest: %s", *one, traded, backtested)
+					}
+					if one.limit != 0 {
+						switch _, orders, _ := strings.Cut(backtested, "ordered "); {
+						case strings.Contains(backtested, rules.KindNoRoom):
+							seen["no room left"]++
+						case strings.Contains(orders, " ") && one.limit > -60:
+							seen["held, and ordered again"]++
+						}
 					}
 					outcome, _, _ := strings.Cut(backtested, " ")
 					seen[outcome]++
@@ -218,7 +226,7 @@ func TestABacktestTradesAnEntryAsTheTraderDoes(t *testing.T) {
 	}
 	for _, way := range []string{
 		executed + ", and sold what was held", failed + ", and sold what was held", refused + ", and sold what was held",
-		executed + ", ordered again", failed + ", ordered again",
+		executed + ", ordered again", failed + ", ordered again", "no room left", "held, and ordered again",
 	} {
 		if seen[way] == 0 {
 			t.Errorf("no entry is %s here, and this test says nothing of it: %v", way, seen)
@@ -232,7 +240,12 @@ type turning struct {
 	wrong           string
 	// A fifth of the cash is kept aside; a refused entry sells the other side; an order refused for funds is sent again.
 	reserves, sells, retries bool
+	// What the day may lose in percent, orders being sized to it; 0 when they are not.
+	limit float64
 }
+
+// dayLimits leave the order whole, a little smaller, much smaller, and nothing to buy: a turbo is counted to lose 57 %.
+var dayLimits = []float64{0, -60, -56, -30, -0.2}
 
 const (
 	turned = 9*3600 + 31 // the moment of the entry, in seconds of the day
@@ -271,17 +284,21 @@ func (o *turning) play(managed ...any) *pyjson.Object {
 	if o.retries {
 		again = 2
 	}
-	return pyjson.Obj("login", []any{[]any{0, nil, 2400000}}, "managed", managed, "trades", len(managed),
+	loss, stop := -99.0, -99
+	if o.limit != 0 {
+		loss, stop = o.limit, -55
+	}
+	return pyjson.Obj("login", []any{[]any{0, nil, 2400000}}, "managed", managed, "trades", len(managed), "before", 1000.0,
 		"rules", pyjson.Obj(
 			"allowed_indices", pyjson.Obj("indice_ids", pyjson.Obj("us100", "1909050")),
 			"signal_validation", pyjson.Obj("max_signal_age_seconds", 60),
 			"market_hours", pyjson.Obj("risky_trading_start_hour", 21, "risky_trading_start_minute", 54),
-			"risk_management", pyjson.Obj("max_trades_per_day", trades),
-			"day_trading", pyjson.Obj("percent_profit_wanted_per_days", 100.0, "max_day_loss_percent", -99.0,
+			"risk_management", pyjson.Obj("max_trades_per_day", trades, "size_to_day_loss", o.limit != 0),
+			"day_trading", pyjson.Obj("percent_profit_wanted_per_days", 100.0, "max_day_loss_percent", loss,
 				"dont_enter_trade_if_day_profit_is_more_than", 100.0, "close_position_time", "21:55")),
 		"set", pyjson.Obj(
 			"trade.config.position_management", pyjson.Obj("close_on_refused_entry", o.sells,
-				"performance_thresholds", pyjson.Obj("stoploss_percent", -99, "max_profit_percent", 900)),
+				"performance_thresholds", pyjson.Obj("stoploss_percent", stop, "max_profit_percent", 900)),
 			"trade.config.position_sizing", pyjson.Obj("confidence_scaling", pyjson.Obj("enabled", true, "min_confidence_threshold", 0.5)),
 			"trade.config.buying_power", pyjson.Obj("max_account_funds_to_use_percentage", 100, "reserve_cash_percent", aside,
 				"safety_margins", pyjson.Obj("bid_calculation", 1, "funds_retry_percent", 4, "funds_retries", again))))
@@ -303,7 +320,7 @@ func (o *turning) signal() (indice string, confidence float64, age time.Duration
 
 // dealt is what became of an entry: its outcome, why when it was refused, the sales it made and the size of each of its orders.
 func dealt(outcome, reason string, sold []string, ordered []int) string {
-	if outcome != refused { // why it fails is said by each in its own words
+	if outcome != refused && !strings.HasPrefix(reason, rules.KindNoRoom) { // why else it fails is said by each in its own words
 		reason = ""
 	}
 	return fmt.Sprintf("%s %q, sold %q, ordered %v", outcome, reason, sold, ordered)
@@ -458,7 +475,14 @@ func (x *venue) answer(ctx context.Context, kind, path string, asked any) (*pyjs
 	var answer *pyjson.Object
 	switch kind {
 	case "balance":
-		answer = pyjson.Obj("SpendingPower", x.cash)
+		worth := x.cash
+		for _, one := range x.open {
+			base := one.(*pyjson.Object).In("PositionBase")
+			units, _ := pyjson.Real(base.Get("Amount"))
+			price, _ := pyjson.Real(base.Get("OpenPrice"))
+			worth += units * (price - spread)
+		}
+		answer = pyjson.Obj("SpendingPower", x.cash, "TotalValue", worth)
 	case "positions":
 		answer = pyjson.Obj("Data", slices.Clone(x.open))
 	case "place":

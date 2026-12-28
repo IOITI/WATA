@@ -49,6 +49,12 @@ func (t *trader) readyOnce(ctx context.Context) {
 	}
 	if err != nil {
 		t.log.Warn("Saxo keep-warm call failed: " + fault.Told(err))
+	} else {
+		// A signal in hand may have an order at Saxo that no row has yet.
+		flat := func() bool { return !t.inHand.Load() && t.balance.stands(true) }
+		if err := fault.Try(func() error { return t.buyer.loss.look(ctx, power, flat) }); err != nil && ctx.Err() == nil {
+			t.log.Warn("What the day may still lose could not be worked out: " + fault.Told(err))
+		}
 	}
 	if !t.inHand.Load() {
 		fault.Guard(t.log, "A signal's way could not be rehearsed", func() {
@@ -147,7 +153,11 @@ func (b *buyer) rehearse(ctx context.Context, e *entry, underlying any, directio
 	if err != nil {
 		return err
 	}
-	_, err = b.sized(e.log, chosen, power, 1, 0)
+	with := means{cash: power}
+	if with.left, err = b.loss.left(ctx, power); err != nil {
+		return err
+	}
+	_, _, err = b.sized(e.log, chosen, with, 1, 0)
 	return err
 }
 

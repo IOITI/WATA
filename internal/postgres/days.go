@@ -53,6 +53,16 @@ func (db *DB) ResultsToday(ctx context.Context) ([]float64, error) {
             `, today().String())
 }
 
+// ProfitToday is what the positions closed today made, in the account's currency.
+func (db *DB) ProfitToday(ctx context.Context) (float64, error) {
+	made, _, err := one(ctx, db, pgx.RowTo[float64], `
+            SELECT COALESCE(SUM(position_profit_loss), 0.0)::float8 FROM turbo_data_position
+            WHERE position_status = 'Closed'
+              AND execution_time_close::date = $1::date
+            `, today().String())
+	return made, err
+}
+
 // percent reads a row of one result: a position without one counts for 0.
 func percent(row pgx.CollectableRow) (float64, error) {
 	var kept *float64

@@ -59,6 +59,7 @@ type exchange interface {
 // rows are WATA's tables (postgres.DB).
 type rows interface {
 	day
+	started
 	guarded
 	bought
 	broker.Rows
@@ -199,9 +200,16 @@ func newTrader(c *config.Config, settings *settings, o outside, log *slog.Logger
 		rules: &settings.entry, indices: settings.indices, rows: o.rows, worth: t.worth, login: t.watch.refusesEntries,
 		guard: &guard{rule: settings.entry.Guard, rows: o.rows, say: o.say, log: log, since: time.Now()},
 	}
+	loss := &dayLoss{
+		rule: settings.dayLimit, all: settings.size.ReservePercent.Float() > 0, rows: o.rows, last: orders.LastWorth,
+		log: logging.Named(log, servicesLog),
+	}
+	if loss.rule.On {
+		t.watch.loss = loss.figures
+	}
 	t.buyer = &buyer{
 		log: logging.Named(log, servicesLog), settings: settings, stop: stopFrom(c), broker: orders, records: records,
-		turbos: o.turbos, watchlist: o.watchlist, balance: t.balance, rows: o.rows, timings: c.Text("logging.persistant.log_path", "."),
+		turbos: o.turbos, watchlist: o.watchlist, balance: t.balance, loss: loss, rows: o.rows, timings: c.Text("logging.persistant.log_path", "."),
 	}
 	return t, nil
 }
