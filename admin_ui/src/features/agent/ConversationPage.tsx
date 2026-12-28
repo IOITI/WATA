@@ -84,8 +84,9 @@ export function ConversationPage() {
               <ConversationView conversation={data} />
             </div>
             {/* The field floats over what scrolls under it, with no band of its own: a band of the page's colour
-                was a box on the glass material's washes. Above the activity's step marks (z-10). */}
-            <div className="sticky bottom-3 z-20">
+                was a box on the glass material's washes. Above the activity's step marks (z-10), and above the bar of a phone,
+                which the window scrolls the page under. */}
+            <div className="sticky bottom-[calc(var(--phone-bar-room,0px)+0.75rem)] z-20">
               <LatestButton away={follow.away} onClick={follow.toEnd} />
               <AgentComposer conversation={data} floating onSent={follow.toEnd} />
             </div>

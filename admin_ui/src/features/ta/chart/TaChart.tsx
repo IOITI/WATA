@@ -153,7 +153,9 @@ function useMutedAlerts(): [boolean, (muted: boolean) => void, () => boolean] {
  * Whether the chart is shown alone. The page itself is made the browser's full screen, not the chart's
  * element, so that what opens over it (a dialog, a notice) stays in sight; where the browser has no full
  * screen for a page (an iPhone) or refuses it, the chart fills the window. Leaving the browser's full
- * screen (Escape) leaves the chart's too.
+ * screen (Escape) leaves the chart's too. The page under it is held still: the window scrolls it on a phone,
+ * and a finger on the chart's controls took it elsewhere. On the root, since a dialog over the chart holds
+ * the page by its body, and gives that back as it found it.
  */
 function useFullScreen(): [boolean, (full: boolean) => void] {
   const [full, setFull] = useState(false)
@@ -162,6 +164,7 @@ function useFullScreen(): [boolean, (full: boolean) => void] {
     let left = false
     let entered = false
     const root = document.documentElement
+    root.style.overflow = 'hidden'
     if (root.requestFullscreen && !document.fullscreenElement) {
       root.requestFullscreen().then(
         () => {
@@ -183,6 +186,7 @@ function useFullScreen(): [boolean, (full: boolean) => void] {
     document.addEventListener('keydown', onKey)
     return () => {
       left = true
+      root.style.overflow = ''
       document.removeEventListener('fullscreenchange', onChange)
       document.removeEventListener('keydown', onKey)
       if (entered && document.fullscreenElement === root) void document.exitFullscreen().catch(() => undefined)
