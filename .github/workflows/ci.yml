@@ -464,7 +464,7 @@ jobs:
     - name: Lint
       run: npm run lint
 
-    # ioiti-ui's guide at the end of AGENTS.md is the installed version's (npx ioiti-ui guide ../AGENTS.md writes it).
+    # ioiti-ui's guide in docs/notes/ioiti-ui.md is the installed version's (npx ioiti-ui guide ../docs/notes/ioiti-ui.md writes it).
     - name: The guide
       run: npm run guide
 

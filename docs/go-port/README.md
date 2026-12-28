@@ -8,7 +8,7 @@ was ported.
 | File | What it holds |
 |---|---|
 | `ledger.csv` | every Python file, what became of it in Go, and the version it was ported from (`python -m conformance.ledger`): the way from a name of the Python to a package of the Go |
-| `contracts/` | what each service promises outside itself, read in the Python before the port |
+| `contracts/` | what each service promises outside itself, read in the Python before the port (the `AGENTS.md` they speak of is that day's: what it said is in `docs/notes/` since) |
 | `../../conformance/` | what holds the Go to what it promised: reference answers, and the services run from outside |
 
 ## In which order it went

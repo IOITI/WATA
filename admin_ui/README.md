@@ -160,9 +160,9 @@ pages.
   only shrinks (`npm run doctor`, in CI; `npx ioiti-ui doctor --update-baseline` once one is gone). When it
   came, 26 tables and 6 grids of tiles written by hand became `Table`s and `KpiGrid`s that way; 14 tables a `Table`
   does not draw as they are, and 29 `title`s, are what the file held then. The guide the agents read (which component for
-  what, the rules of the design) is at the end of the repository's `AGENTS.md`, written by
-  `npx ioiti-ui guide ../AGENTS.md` from the version installed (`npm run guide` fails where it was not, after an
-  update).
+  what, the rules of the design) is `docs/notes/ioiti-ui.md`, written by
+  `npx ioiti-ui guide ../docs/notes/ioiti-ui.md` from the version installed (`npm run guide` fails where it was not,
+  after an update).
 - **Since 0.4**, the Configuration page's bar of unsaved changes is
   its `SaveBar` (there only while something is unsaved, Save held back and why while a field holds what cannot be
   used), leaving the page asks through its `RouterLeaveGuard` (its own views, `within="/config"`, are no leaving;

@@ -15,11 +15,17 @@ import (
 // What the operator makes on their own machine: git leaves it out.
 var operators = []string{"deploy/.env", "deploy/tools/ansible/inventory/inventory.ini", "etc/config.json"}
 
-// AGENTS.md is read at the start of every session, and README.md by whoever installs WATA: a file that they name is there.
+// AGENTS.md is read at the start of every session, a note (docs/notes) with the files it is about, and README.md by whoever
+// installs WATA: a file that they name is there, and so is the note that another sends to.
 func TestTheFilesThatTheDocumentsNameAreThere(t *testing.T) {
-	named := regexp.MustCompile("(?:^|[\\s(`\"])((?:cmd|conformance|deploy|docs/go-port|etc|internal|lab|skills|tests|\\.github|admin_ui)/[\\w./*-]*[\\w*])(-?<)?")
+	named := regexp.MustCompile("(?:^|[\\s(`\"])((?:cmd|conformance|deploy|docs/(?:brand|cluster|go-port|notes)|etc|internal|lab|skills|tests|\\.github|admin_ui)/[\\w./*-]*[\\w*])(-?<)?")
+	sentTo := regexp.MustCompile("`([a-z][a-z-]*\\.md)`")
 	root := reference.Root(t)
-	for _, document := range []string{"AGENTS.md", "README.md"} {
+	least := map[string]int{"AGENTS.md": 20, "README.md": 20}
+	for _, one := range notes(t) {
+		least["docs/notes/"+one.name] = 1
+	}
+	for document, atLeast := range least {
 		text, found := reference.File(t, document), 0
 		text, _, _ = strings.Cut(text, "ioiti-ui:guide start") // what ioiti-ui says of its own files
 		for _, one := range named.FindAllStringSubmatch(text, -1) {
@@ -32,8 +38,13 @@ func TestTheFilesThatTheDocumentsNameAreThere(t *testing.T) {
 				t.Errorf("%s names %s, which is not there", document, path)
 			}
 		}
-		if found < 20 {
+		if found < atLeast {
 			t.Errorf("%s: %d files named, which is not how it was", document, found)
+		}
+		for _, one := range sentTo.FindAllStringSubmatch(text, -1) {
+			if _, is := least["docs/notes/"+one[1]]; !is {
+				t.Errorf("%s sends to %s, which is no note", document, one[1])
+			}
 		}
 	}
 }

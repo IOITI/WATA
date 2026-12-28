@@ -11,7 +11,7 @@
     "build:checker": "vite build --config vite.checker.config.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "guide": "ioiti-ui guide ../AGENTS.md --check",
+    "guide": "ioiti-ui guide ../docs/notes/ioiti-ui.md --check",
     "doctor": "ioiti-ui doctor --check",
     "test": "vitest run",
     "preview": "vite preview"
