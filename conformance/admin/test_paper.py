@@ -103,7 +103,9 @@ def test_what_a_look_asked_for(bench, looked):
         left = runs.same_run(bench, name)
         states[left["status.json"]["state"]] += 1
         traded += len(left.get("trades.json") or [])
-    assert states["done"] == len(looked) and traded > 10, (states, traded)
+    # How many is the calendar's: some six for each of the five days that the US market was open on, none where it was closed, and
+    # where it closed early, what the hour the tests begin leaves of them. One of the five at least was open.
+    assert states["done"] == len(looked) and traded, (states, traded)
 
 
 def test_the_pages(bench, looked):
