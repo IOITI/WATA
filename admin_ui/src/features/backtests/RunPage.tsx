@@ -577,7 +577,7 @@ export function RunPage() {
                     <RunKpis summary={summary} settings={run.settings.settings} />
                     <p className="text-sm text-muted-foreground">
                       {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
-                      what an order may use{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
+                      what an order may use{run.settings.settings.size_to_day_loss ? ' before the day’s limit' : ''}{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}
                       {money.unfunded ? `; ${money.unfunded} entr${money.unfunded === 1 ? 'y' : 'ies'} the account could not buy a turbo for` : ''}.
                     </p>
                     {/* What the run's trades and days are worth: said by the verdict's first check. */}

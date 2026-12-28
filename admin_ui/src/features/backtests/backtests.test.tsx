@@ -1513,6 +1513,7 @@ describe('a run', () => {
     renderAt(`/backtests/${RUN_ID}`)
 
     expect(await screen.findByText('All days, on the account')).toBeInTheDocument()
+    expect(screen.getByText(/of what an order may use before the day’s limit/)).toBeInTheDocument()
   })
 
   it('follows a run while it waits its turn', async () => {

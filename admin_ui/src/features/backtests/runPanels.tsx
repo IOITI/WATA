@@ -20,7 +20,7 @@ export function RunKpis({ summary, settings }: { summary: BacktestSummary; setti
   if (!figures || !money) return null
   const range = figures.total_range
   // Its orders sized to the day's loss, a day's result is what the account did.
-  const counted = settings.size_to_day_loss ? 'on the account' : 'each trade as the whole stake'
+  const counted = settings.size_to_day_loss ? 'orders sized to the day’s loss' : 'each trade as the whole stake'
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
       <KpiTile

@@ -159,7 +159,7 @@ function TradeDetail({ run, trade, day, signals }: { run: BacktestRun; trade: Ba
               <span title={trade.exit.reason}>{trade.exit.group}</span>
             </Measure>
             <Measure label="Size">
-              {formatPercent(trade.scale_percent, false, 1)} of what an order may use
+              {formatPercent(trade.scale_percent, false, 1)} of what an order may use{run.settings.settings.size_to_day_loss ? ' before the day’s limit' : ''}
               {trade.confidence !== null ? `, confidence ${trade.confidence}` : ''}
             </Measure>
             <Measure label="The day before it">{formatPercent(trade.day_percent_before, true)}</Measure>
