@@ -313,7 +313,7 @@ func TestAFileThatCannotBeReadThereIsNoRunThatEnded(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
 	}
-	o := waiting(t, `echo x > "$2/summary.json"; echo x > "$2/trades.json"; chmod 000 "$2/trades.json"`)
+	o := waiting(t, `echo x > "$2/summary.json"; umask 777; echo x > "$2/trades.json"`)
 	a, _, said := o.asks(t)
 	if _, err := a.Run(t.Context()); !errors.Is(err, ErrHere) || !strings.Contains(said.String(), "What it wrote cannot be read") {
 		t.Errorf("%v, and it said %q", err, said)
