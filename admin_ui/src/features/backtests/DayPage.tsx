@@ -4,6 +4,7 @@ import {
   AlertDescription,
   Badge,
   ButtonLink,
+  ChartGroup,
   cn,
   Columns,
   formatDay,
@@ -12,8 +13,10 @@ import {
   formatPercent,
   formatTime,
   isPlainClick,
+  landOn,
   PageHeader,
   Panel,
+  Playback,
   QueryState,
   Section,
   SignedValue,
@@ -44,7 +47,7 @@ import { barsLabel } from '@/features/ta/signals/ruleModel'
 import { api, isNotFound } from '@/lib/api'
 import type { BacktestChart, BacktestRun, BacktestSignal, BacktestTrade } from '@/lib/types'
 
-import { signalMarkers, tradeFocus, tradeMarkers } from './dayChart'
+import { dayPlayed, signalMarkers, tradeFocus, tradeMarkers } from './dayChart'
 import { assetLabel, dayStatusLabel, heldFor, RUN_NOT_FOUND } from './model'
 import { runParents } from './paperModel'
 import { BacktestsDisabled, Measure } from './parts'
@@ -324,6 +327,7 @@ export function DayPage() {
   const signals = useMemo(() => signalsQuery.data?.items ?? [], [signalsQuery.data])
   const selected = trades.find((trade) => trade.id === tradeId) ?? null
   const markers = useMemo(() => [...signalMarkers(signals), ...tradeMarkers(trades)], [signals, trades])
+  const played = useMemo(() => dayPlayed(chartQuery.data?.candles ?? [], selected), [chartQuery.data, selected])
 
   const days = daysQuery.data?.items ?? []
   const record = days.find((entry) => entry.day === day)
@@ -350,7 +354,7 @@ export function DayPage() {
   useEffect(() => {
     if (selected && bringIntoView.current) {
       bringIntoView.current = false
-      detail.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      landOn(detail.current, { block: 'start' })
     }
   }, [selected])
 
@@ -388,10 +392,24 @@ export function DayPage() {
         parents={run ? [...runParents(run), { label: run.name, href: `/backtests/${runId}` }] : []}
         actions={
           <>
-            <ButtonLink href={previous && `/backtests/${runId}/days/${previous}`} variant="outline" size="sm" leftIcon={<ChevronLeft className="size-3.5" />}>
+            <ButtonLink
+              href={previous && `/backtests/${runId}/days/${previous}`}
+              rel="prev"
+              shortcut="p"
+              variant="outline"
+              size="sm"
+              leftIcon={<ChevronLeft className="size-3.5" />}
+            >
               Day before
             </ButtonLink>
-            <ButtonLink href={next && `/backtests/${runId}/days/${next}`} variant="outline" size="sm" leftIcon={<ChevronRight className="size-3.5" />}>
+            <ButtonLink
+              href={next && `/backtests/${runId}/days/${next}`}
+              rel="next"
+              shortcut="n"
+              variant="outline"
+              size="sm"
+              leftIcon={<ChevronRight className="size-3.5" />}
+            >
               Day after
             </ButtonLink>
             {done && record && (
@@ -408,7 +426,8 @@ export function DayPage() {
       ) : (
         <QueryState query={runQuery}>
           {(run) => (
-            <div className="flex flex-col gap-6">
+            // The day's chart, the turbo's of the trade opened and the tables' rows are read and played together.
+            <ChartGroup className="flex flex-col gap-6">
               {record && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   <Badge tone={record.status === 'tested' ? 'success' : 'neutral'}>{dayStatusLabel(record.status, run.turbos)}</Badge>
@@ -425,6 +444,8 @@ export function DayPage() {
 
               <Panel
                 bar
+                // Vela's chart keeps the height it is given, and has tools of its own.
+                expandable={plain}
                 title={`${assetLabel(run.request.chart.asset)} · ${barsLabel(run.request.chart.bars)}`}
                 description={
                   plain
@@ -456,6 +477,7 @@ export function DayPage() {
                   <QueryState query={chartQuery}>
                     {(chart) => (
                       <div className="flex flex-col gap-2">
+                        {played && <Playback from={played.from} to={played.to} timeZone={chart.timeZone} />}
                         {chart.hasCandles ? (
                           <CandlestickChart
                             data={chart.candles}
@@ -482,7 +504,7 @@ export function DayPage() {
               </Panel>
 
               {selected && (
-                <div ref={detail} className="scroll-mt-20">
+                <div ref={detail} className="scroll-mt-14">
                   <TradeDetail run={run} trade={selected} day={day} signals={signals} />
                 </div>
               )}
@@ -498,7 +520,7 @@ export function DayPage() {
                   <SignalsTable runId={runId} signals={signals} timezone={timezone} withDay={false} onTrade={(id) => show(id)} />
                 </QueryState>
               </Panel>
-            </div>
+            </ChartGroup>
           )}
         </QueryState>
       )}

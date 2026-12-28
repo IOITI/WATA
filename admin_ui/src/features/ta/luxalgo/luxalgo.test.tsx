@@ -308,6 +308,21 @@ describe('the LuxAlgo Library page', () => {
     expect(await screen.findByRole('link', { name: 'Tri-star' })).toHaveAttribute('href', '/ta/luxalgo/indicators/tri-star')
   })
 
+  it('keeps what was searched while what WATA checked takes its place, and asks nothing more of LuxAlgo', async () => {
+    checked = [{ slug: 'broken-one', name: 'Broken one', state: 'fails', error: 'Unknown function ta.foo', checked_at: CHECKED_AT }]
+    const user = userEvent.setup()
+    renderAt('/ta/luxalgo?q=supertrend')
+    await screen.findByRole('link', { name: 'AI Supertrend' })
+    const asked = () => sent.filter((request) => /^\/api\/luxalgo\/(search|indicators)/.test(request.path)).length
+    const before = asked()
+
+    await user.click(screen.getByRole('link', { name: 'Checked by WATA' }))
+    expect(await screen.findByRole('link', { name: 'Broken one' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'AI Supertrend' })).toBeNull()
+    await waitFor(() => expect(screen.queryByText('AI Supertrend')).toBeNull())
+    expect(asked()).toBe(before)
+  })
+
   it('says when LuxAlgo is off, and nothing else', async () => {
     status = { ...SIGNED_OUT, enabled: false }
     renderAt('/ta/luxalgo')

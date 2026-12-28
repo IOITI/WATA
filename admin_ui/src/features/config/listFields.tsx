@@ -1,4 +1,4 @@
-import { Badge, Button, DatePicker, FormDescription, FormLabel, Hint, Input, Select } from 'ioiti-ui'
+import { Badge, Button, DatePicker, Fold, FormDescription, FormLabel, Hint, Input, ItemList, Select } from 'ioiti-ui'
 import { Plus, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
@@ -72,6 +72,21 @@ function Cell({ ariaLabel, kind, value, disabled, onChange, choices }: CellProps
   )
 }
 
+/**
+ * A key for each of *count* rows, which have no name of their own: a row that stays keeps its key as another is added or
+ * taken away, so that what is typed in it goes with it to its new place.
+ */
+function useRowKeys(count: number) {
+  const [{ keys, next }, setKeys] = useState(() => ({ keys: Array.from({ length: count }, (_, at) => at), next: count }))
+  // Other rows, given by something else than this list: none of them is one that was there.
+  if (keys.length !== count) setKeys({ keys: Array.from({ length: count }, (_, at) => next + at), next: next + count })
+  return {
+    keys,
+    add: () => setKeys({ keys: [...keys, next], next: next + 1 }),
+    removeAt: (index: number) => setKeys({ keys: keys.filter((_, at) => at !== index), next }),
+  }
+}
+
 interface RowsEditorProps {
   label: string
   hint?: string
@@ -83,65 +98,70 @@ interface RowsEditorProps {
 }
 
 function RowsEditor({ label, hint, columns, rows, disabled, newRow, onChange }: RowsEditorProps) {
-  // Bumped when a row is added or removed, so every input shows the value of its new row.
-  const [layout, setLayout] = useState(0)
+  const { keys, add, removeAt } = useRowKeys(rows.length)
   const template = `${columns.map((column) => column.width ?? '1fr').join(' ')} auto`
-
-  const replaceRows = (next: JsonObject[]) => {
-    setLayout((version) => version + 1)
-    onChange(next)
-  }
 
   return (
     <div className="space-y-2">
       <FormLabel>{label}</FormLabel>
       <div className="overflow-x-auto">
-        <div className="min-w-[36rem] space-y-2">
+        <div className="min-w-[36rem]">
           <div className="grid items-center gap-2 text-xs text-muted-foreground" style={{ gridTemplateColumns: template }}>
             {columns.map((column) => (
               <span key={column.key}>{column.label}</span>
             ))}
             <span className="w-8" />
           </div>
-          {rows.map((row, index) => (
-            <div
-              key={`${layout}-${index}`}
-              className="grid items-center gap-2"
-              style={{ gridTemplateColumns: template }}
-            >
-              {columns.map((column) => (
-                <Cell
-                  key={column.key}
-                  ariaLabel={`${column.label}, row ${index + 1}`}
-                  kind={column.kind}
-                  choices={column.choices}
-                  value={row[column.key]}
-                  disabled={disabled}
-                  onChange={(value) =>
-                    onChange(rows.map((other, at) => (at === index ? { ...other, [column.key]: value } : other)))
-                  }
-                />
-              ))}
-              <button
-                type="button"
-                aria-label={`Remove row ${index + 1}`}
-                disabled={disabled}
-                onClick={() => replaceRows(rows.filter((_, at) => at !== index))}
-                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-ring disabled:opacity-30"
+          <ItemList as="div">
+            {rows.map((row, index) => (
+              <div
+                key={keys[index]}
+                // The room above a row is its own: none is left once the last one has gone.
+                className="grid items-center gap-2 pt-2"
+                style={{ gridTemplateColumns: template }}
               >
-                <Trash2 className="size-3.5" />
-              </button>
-            </div>
-          ))}
+                {columns.map((column) => (
+                  <Cell
+                    key={column.key}
+                    ariaLabel={`${column.label}, row ${index + 1}`}
+                    kind={column.kind}
+                    choices={column.choices}
+                    value={row[column.key]}
+                    disabled={disabled}
+                    onChange={(value) =>
+                      onChange(rows.map((other, at) => (at === index ? { ...other, [column.key]: value } : other)))
+                    }
+                  />
+                ))}
+                <button
+                  type="button"
+                  aria-label={`Remove row ${index + 1}`}
+                  disabled={disabled}
+                  onClick={() => {
+                    removeAt(index)
+                    onChange(rows.filter((_, at) => at !== index))
+                  }}
+                  className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-ring disabled:opacity-30"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </ItemList>
         </div>
       </div>
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">No row.</p>}
+      <Fold open={rows.length === 0}>
+        <p className="text-xs text-muted-foreground">No row.</p>
+      </Fold>
       <Button
         variant="outline"
         size="sm"
         leftIcon={<Plus className="size-3.5" />}
         disabled={disabled}
-        onClick={() => replaceRows([...rows, newRow()])}
+        onClick={() => {
+          add()
+          onChange([...rows, newRow()])
+        }}
       >
         Add a row
       </Button>
@@ -255,7 +275,7 @@ export function DateListField({ label, path, hint }: DateListFieldProps) {
   return (
     <div className="space-y-3">
       <FormLabel id={id}>{label}</FormLabel>
-      <ul aria-labelledby={id} className="flex flex-wrap gap-2">
+      <ItemList aria-labelledby={id} className="flex flex-wrap gap-2">
         {dates.map((date) => (
           <li key={date}>
             <Badge
@@ -267,8 +287,12 @@ export function DateListField({ label, path, hint }: DateListFieldProps) {
             </Badge>
           </li>
         ))}
-        {dates.length === 0 && <li className="text-xs text-muted-foreground">No date.</li>}
-      </ul>
+        {dates.length === 0 && (
+          <li key="none" className="text-xs text-muted-foreground">
+            No date.
+          </li>
+        )}
+      </ItemList>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
           // Emptied after each pick, ready for the next date.

@@ -13,10 +13,10 @@ export function StateBadge({ status }: { status: BacktestStatus }) {
   return <RunStateBadge state={status.state} />
 }
 
-/** A run's state alone: a configuration lists no more of its runs' status. */
+/** A run's state alone: a configuration lists no more of its runs' status. Done in front of the reader, its dot becomes a check. */
 export function RunStateBadge({ state }: { state: BacktestState }) {
   return (
-    <Badge tone={STATE_TONE[state]} dot pulse={state === 'running'}>
+    <Badge tone={STATE_TONE[state]} dot pulse={state === 'running'} done={state === 'done'}>
       {STATE_LABEL[state]}
     </Badge>
   )

@@ -2,7 +2,7 @@
 // weekday and time of the trading timezone), its budget (each part at most what a task may be given), its model and
 // effort, whether its end is told on Telegram, and whether it is on. Saved at the revision the page read.
 
-import { Alert, AlertDescription, Button, Field, Hint, Input, NumberInput, Select, Dialog, Switch, Textarea, useDescribeError } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, Field, Fold, Hint, Input, NumberInput, Select, Dialog, Switch, Textarea, useDescribeError } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useState } from 'react'
 
@@ -77,21 +77,23 @@ export function RoutineDialog({ open, routine, template = null, revision, state,
               options={[{ value: 'trading_day', label: 'Each trading day' }, { value: 'week', label: 'Each week' }]}
             />
           </Field>
-          {schedule.every === 'week' && (
-            <>
-              <Field label="On">
-                <Select
-                  value={String(schedule.weekday)}
-                  onChange={(event) => change({ schedule: { ...schedule, weekday: Number(event.target.value) } })}
-                  options={WEEKDAYS.map((day, index) => ({ value: String(index), label: day }))}
-                />
-              </Field>
-              <Field label="At (trading timezone)">
-                <Input value={schedule.time} maxLength={5} placeholder="HH:MM"
-                  onChange={(event) => change({ schedule: { ...schedule, time: event.target.value } })} />
-              </Field>
-            </>
-          )}
+          <Fold open={schedule.every === 'week'} className="sm:col-span-2">
+            {schedule.every === 'week' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="On">
+                  <Select
+                    value={String(schedule.weekday)}
+                    onChange={(event) => change({ schedule: { ...schedule, weekday: Number(event.target.value) } })}
+                    options={WEEKDAYS.map((day, index) => ({ value: String(index), label: day }))}
+                  />
+                </Field>
+                <Field label="At (trading timezone)">
+                  <Input value={schedule.time} maxLength={5} placeholder="HH:MM"
+                    onChange={(event) => change({ schedule: { ...schedule, time: event.target.value } })} />
+                </Field>
+              </div>
+            )}
+          </Fold>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Dollars at most">

@@ -23,7 +23,7 @@ export function IndicatorCard({ indicator, families, badges = [] }: {
         <LuxAlgoPicture url={indicator.image_url} name={indicator.name} family={indicator.family} />
       </Link>
       <div className="flex flex-col gap-1.5 p-4">
-        <Link to={indicatorPath(indicator.slug)} className="font-medium underline-offset-4 hover:underline">
+        <Link to={indicatorPath(indicator.slug)} data-page-name="" className="font-medium underline-offset-4 hover:underline">
           {indicator.name}
         </Link>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

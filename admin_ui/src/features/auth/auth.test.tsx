@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -50,6 +50,7 @@ function Private() {
   return (
     <>
       <p>Private page, WATA {session.version}</p>
+      <input aria-label="A note" />
       <button type="button" onClick={() => void logout()}>Sign out</button>
     </>
   )
@@ -57,7 +58,7 @@ function Private() {
 
 function renderApp(initialPath: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>
         <AuthProvider>
@@ -77,6 +78,7 @@ function renderApp(initialPath: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return queryClient
 }
 
 afterEach(() => {
@@ -259,6 +261,32 @@ describe('sign-in', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The admin server cannot be reached'))
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+  })
+
+  it('keeps the page and what is typed there while the server cannot be asked again, until it says the session is over', async () => {
+    let session: () => Response = () => json(200, SESSION)
+    stubApi({ 'GET /api/session': () => session() })
+    const queryClient = renderApp('/positions')
+    // Its answer, then the page drawn with it: the query's own notice comes a moment after.
+    const askedAgain = () =>
+      act(async () => {
+        await queryClient.refetchQueries({ queryKey: ['session'] })
+        await new Promise((drawn) => setTimeout(drawn, 20))
+      })
+    await userEvent.setup().type(await screen.findByLabelText('A note'), 'half a sentence')
+
+    // A deploy, a restart: the server is gone for a while.
+    session = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    await askedAgain()
+    expect(queryClient.getQueryState(['session'])?.status).toBe('error')
+    expect(screen.queryByText('The admin server cannot be reached')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('A note')).toHaveValue('half a sentence')
+
+    session = () => json(401, { detail: 'Not authenticated' })
+    await askedAgain()
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
   })
 })
 

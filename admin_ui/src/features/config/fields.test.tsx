@@ -145,6 +145,33 @@ function OptionalForm({ onInvalid, onDraft }: { onInvalid: (id: string, invalid:
   )
 }
 
+describe('the rows of a setting', () => {
+  it('keep what is typed in each as another is taken away, and say so once none is left', async () => {
+    const user = userEvent.setup()
+    const form = renderForm()
+    expect(screen.queryByText('No row.')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add a row' }))
+    await user.type(screen.getByLabelText('Name, row 2'), 'Afternoon')
+    // Emptied, the size is not a number: said on the row, which holds the form back.
+    await user.clear(screen.getByLabelText('Size (%), row 2'))
+    expect(form.invalidCount()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }))
+
+    // The row that stays is now the first, with what was typed in it, still held back by its empty size.
+    expect(screen.getByLabelText('Name, row 1')).toHaveValue('Afternoon')
+    expect(screen.getByLabelText('Size (%), row 1')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByLabelText('Name, row 2')).not.toBeInTheDocument()
+    expect(form.invalidCount()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }))
+
+    expect(screen.getByText('No row.')).toBeInTheDocument()
+    expect(form.invalidCount()).toBe(0)
+  })
+})
+
 describe('an optional number of the configuration', () => {
   it('may stay empty without holding the form back, and once emptied is saved as not set', async () => {
     const user = userEvent.setup()

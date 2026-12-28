@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { QueueItem } from '@/lib/types'
 
-import { asYours, criteriaSaid, draftProblem, emptyDraft, filedBy, filedByTask, hypothesisFromAutopsy, movedTo, parseDays, sourceRun, splitQueue } from './queueModel'
+import {
+  asYours, criteriaSaid, draftProblem, emptyDraft, filedBy, filedByTask, hypothesisFromAutopsy, inGivenOrder, moveOf, parseDays,
+  sourceRun, splitQueue,
+} from './queueModel'
 
 function item(id: string, by = 'operator', state: QueueItem['state'] = 'waiting', extra: Partial<QueueItem> = {}): QueueItem {
   return {
@@ -26,14 +29,36 @@ describe('the research queue, in words', () => {
       .toBe('edge t at least 2.6; pbo at most 0.5')
   })
 
-  it('moves an operator’s hypothesis among theirs and takes a task’s as theirs, last', () => {
+  it('splits what waits from the others, and takes a task’s as the operator’s, last of theirs', () => {
     const { waiting, others } = splitQueue([item('a'), item('b'), item('c'), item('t', 'agent:x'), item('d', 'operator', 'done')])
 
     expect(waiting.map((entry) => entry.id)).toEqual(['a', 'b', 'c', 't'])
     expect(others.map((entry) => entry.id)).toEqual(['d'])
-    expect([movedTo(waiting, 'b', -1), movedTo(waiting, 'b', 1)]).toEqual([0, 2])
-    expect([movedTo(waiting, 'a', -1), movedTo(waiting, 'c', 1), movedTo(waiting, 't', -1)]).toEqual([null, null, null])
     expect(asYours(waiting)).toBe(3)
+  })
+
+  it('says which of the operator’s moved, and its place among the others of theirs', () => {
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => item(id))
+    const said = (theirs: QueueItem[], shown: QueueItem[]) => {
+      const moved = moveOf(theirs, shown)
+      return moved && [moved.item.id, moved.move, moved.order.join('')]
+    }
+
+    expect(said([a, b, c, d], [c, a, b, d])).toEqual(['c', 0, 'cabd'])
+    expect(said([a, b, c, d], [b, c, d, a])).toEqual(['a', 3, 'bcda'])
+    expect(said([a, b, c, d], [a, c, d, b])).toEqual(['b', 3, 'acdb'])
+    // One up, or the one above it down: the same order either way.
+    expect(said([a, b, c, d], [a, c, b, d])).toEqual(['c', 1, 'acbd'])
+    expect(said([a, b, c, d], [a, b, c, d])).toBeNull()
+    // One being dropped, off the page, still waits on the server: it counts.
+    expect(said([a, b, c, d], [a, d, c])).toEqual(['d', 1, 'adbc'])
+    expect(said([a, b, c, d], [c, d, b])).toEqual(['b', 3, 'acdb'])
+  })
+
+  it('holds the order given until the queue is read again, one filed meanwhile after them', () => {
+    const items = [item('a'), item('b'), item('new')]
+    expect(inGivenOrder(items, null)).toBe(items)
+    expect(inGivenOrder(items, ['b', 'a']).map((entry) => entry.id)).toEqual(['b', 'a', 'new'])
   })
 
   it('checks the form before it is sent', () => {

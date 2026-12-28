@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Tabs, Button, ButtonLink, ErrorText, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
+import { TabPanel, Tabs, Button, ButtonLink, ErrorText, formatBytes, formatDuration, PageHeader, QueryState, Select, Dialog, FilterBar } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { FlaskConical, Newspaper, Plus } from 'lucide-react'
@@ -11,13 +11,13 @@ import { useSession } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 import type { BacktestRemaking, BacktestRunListed, Experiment } from '@/lib/types'
 
-import { CONFIGURATION_FILTER_NAMES, configurationFilterOf, configurationJudged, filterConfigurations } from './configurations'
+import { CONFIGURATION_FILTER_NAMES, configurationFilterOf, configurationJudged, configurationRemoval, filterConfigurations } from './configurations'
 import type { ConfigurationFilter } from './configurations'
 import { ConfigurationsTable } from './ConfigurationsTable'
 import { filterRuns, isActive, remakable, RUN_FILTER_NAMES, tagsInUse } from './model'
 import type { RunFilter } from './model'
 import { BacktestsDisabled } from './parts'
-import { useHiddenRuns } from './pending-removals-context'
+import { useRunsRemoved } from './pending-removals-context'
 import { ResearchFiles } from './ResearchFiles'
 import { RunsTable } from './RunsTable'
 import { TurboModelPanel } from './TurboModelPanel'
@@ -117,7 +117,7 @@ function RemakeLine({
           {remaking.failed.length > 0 && `, ${remaking.failed.length} could not be`}. Each waits until no other run does.
         </span>
         {running.map((run) => (
-          <Link key={run.id} to={`/backtests/${run.id}`} className="underline-offset-2 hover:underline">
+          <Link key={run.id} to={`/backtests/${run.id}`} data-page-name="" className="underline-offset-2 hover:underline">
             {run.name}
           </Link>
         ))}
@@ -214,6 +214,10 @@ export function BacktestsPage() {
     const text = next.toString()
     return text ? `/backtests?${text}` : '/backtests'
   }
+  const views = [
+    { id: 'configurations', label: 'Configurations', href: viewHref('configurations') },
+    { id: 'runs', label: 'Every run', href: viewHref('runs') },
+  ]
   const setFilter = (name: keyof ConfigurationFilter, value: string) =>
     setParams(
       (current) => {
@@ -225,7 +229,7 @@ export function BacktestsPage() {
       { replace: true },
     )
   const [clearing, setClearing] = useState(false)
-  const hidden = useHiddenRuns()
+  const removed = useRunsRemoved()
 
   const runsQuery = useQuery({
     queryKey: ['backtests'],
@@ -235,7 +239,7 @@ export function BacktestsPage() {
     refetchInterval: (query) => (query.state.data?.items.some((run) => isActive(run.status.state)) ? 2_000 : 30_000),
   })
   // Without the runs whose removal waits for its Undo, or is on its way.
-  const runs = useMemo(() => runsQuery.data?.items.filter((run) => !hidden.has(run.id)), [runsQuery.data, hidden])
+  const runs = useMemo(() => runsQuery.data?.items.filter((run) => !removed.hidden.has(run.id)), [runsQuery.data, removed.hidden])
   const storage = runsQuery.data?.storage
   // Names for the experiments the runs belong to.
   const experimentsQuery = useQuery({ queryKey: ['experiments'], queryFn: api.experiments, enabled, staleTime: 60_000 })
@@ -260,12 +264,13 @@ export function BacktestsPage() {
       query.state.data?.items.some((item) => item.runs.some((run) => isActive(run.state))) ? 10_000 : 30_000,
   })
   // Without those whose every run waits for its removal's Undo.
+  const configurationsRemoved = useMemo(
+    () => configurationRemoval(configurationsQuery.data?.items ?? [], removed),
+    [configurationsQuery.data, removed],
+  )
   const configurations = useMemo(
-    () =>
-      configurationsQuery.data?.items.filter(
-        (item) => !(item.removable.length === item.count && item.removable.every((id) => hidden.has(id))),
-      ),
-    [configurationsQuery.data, hidden],
+    () => configurationsQuery.data?.items.filter((item) => !configurationsRemoved.hidden.has(item.id)),
+    [configurationsQuery.data, configurationsRemoved],
   )
   const judgedConfigurations = useMemo(() => configurationJudged(configurations ?? []), [configurations])
   const configurationVerdicts = useMemo(
@@ -324,10 +329,7 @@ export function BacktestsPage() {
             {runs && (
               <div className="flex flex-col gap-2">
                 <Tabs
-                  tabs={[
-                    { id: 'configurations', label: 'Configurations', href: viewHref('configurations') },
-                    { id: 'runs', label: 'Every run', href: viewHref('runs') },
-                  ]}
+                  tabs={views}
                   value={view}
                   onChange={(tab) =>
                     setParams(
@@ -347,43 +349,47 @@ export function BacktestsPage() {
                   <RunFilters filter={filter} view={view} experiments={experiments} tags={tags} onChange={setFilter} />
                 )}
                 <RemakeLine stale={runs.filter(remakable).length} remaking={runsQuery.data?.remaking ?? null} byId={byId} />
-                {view === 'configurations' ? (
-                  <QueryState query={configurationsQuery}>
-                    <ConfigurationsTable
-                      rows={shownConfigurations}
-                      judged={judgedConfigurations}
+                {/* Its parts as close as the others of the page: the table, the basket under it, what its figures are. */}
+                <TabPanel tabs={views} value={view} className="gap-2">
+                  {view === 'configurations' ? (
+                    <QueryState query={configurationsQuery}>
+                      <ConfigurationsTable
+                        rows={shownConfigurations}
+                        removal={configurationsRemoved}
+                        judged={judgedConfigurations}
+                        tableKey={shownKey}
+                        tagHref={tagHref}
+                        emptyTitle={(configurations ?? []).length > 0 ? 'No configuration of these' : 'No backtest yet'}
+                        emptyDescription={
+                          (configurations ?? []).length > 0
+                            ? 'None is left once narrowed so: “Clear filters” shows them all again.'
+                            : 'Ask for one with “New backtest”: a Pine script or the signals WATA received, on days the price recorder kept turbos.'
+                        }
+                      />
+                    </QueryState>
+                  ) : (
+                    <RunsTable
+                      rows={narrowed}
+                      all={runs}
+                      judged={judged}
                       tableKey={shownKey}
                       tagHref={tagHref}
-                      emptyTitle={(configurations ?? []).length > 0 ? 'No configuration of these' : 'No backtest yet'}
+                      emptyTitle={runs.length > 0 ? 'No run of these' : 'No backtest yet'}
                       emptyDescription={
-                        (configurations ?? []).length > 0
-                          ? 'None is left once narrowed so: “Clear filters” shows them all again.'
+                        runs.length > 0
+                          ? 'No run is left once narrowed so: “Clear filters” shows them all again.'
                           : 'Ask for one with “New backtest”: a Pine script or the signals WATA received, on days the price recorder kept turbos.'
                       }
                     />
-                  </QueryState>
-                ) : (
-                  <RunsTable
-                    rows={narrowed}
-                    all={runs}
-                    judged={judged}
-                    tableKey={shownKey}
-                    tagHref={tagHref}
-                    emptyTitle={runs.length > 0 ? 'No run of these' : 'No backtest yet'}
-                    emptyDescription={
-                      runs.length > 0
-                        ? 'No run is left once narrowed so: “Clear filters” shows them all again.'
-                        : 'Ask for one with “New backtest”: a Pine script or the signals WATA received, on days the price recorder kept turbos.'
-                    }
-                  />
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {view === 'configurations' &&
-                    'A configuration is every run of the same strategy and settings, whatever its days; its latest run is what it shows, and switched on, it is made again after each trading day to the day just over. '}
-                  Every trade buys a turbo the price recorder kept, at its recorded ask, and sells it at its recorded bid.
-                  “Beats random” is the share of the same days traded with entries at random that did worse: near 50 %, the
-                  entries have shown nothing. Two to {MAX_COMPARED} finished runs can be compared.
-                </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {view === 'configurations' &&
+                      'A configuration is every run of the same strategy and settings, whatever its days; its latest run is what it shows, and switched on, it is made again after each trading day to the day just over. '}
+                    Every trade buys a turbo the price recorder kept, at its recorded ask, and sells it at its recorded bid.
+                    “Beats random” is the share of the same days traded with entries at random that did worse: near 50 %, the
+                    entries have shown nothing. Two to {MAX_COMPARED} finished runs can be compared.
+                  </p>
+                </TabPanel>
                 {storage && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                     <span>

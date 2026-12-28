@@ -5,7 +5,6 @@
       "src/features/backtests/CapsPanel.tsx": 1,
       "src/features/backtests/PropFirmPanel.tsx": 1,
       "src/features/backtests/SweepPanel.tsx": 1,
-      "src/features/dashboard/DashboardPage.tsx": 1,
       "src/features/data/StatisticsTab.tsx": 1,
       "src/features/market/MarketCalendarPage.tsx": 1,
       "src/features/ta/editor/TestResult.tsx": 1,

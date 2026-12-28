@@ -320,6 +320,18 @@ describe('opening an asset', () => {
     expect(title('NASDAQ 100')).toBeInTheDocument()
   })
 
+  it('says whose it is while it is read, its name still to come', async () => {
+    serve()
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Loading')
+    expect(screen.getByText('Saxo')).toBeInTheDocument()
+
+    await chartIsDrawn()
+    expect(title('NASDAQ 100')).toBeInTheDocument()
+    expect(screen.getByText('Saxo · NASDAQ 100 · NDX.I · USD')).toBeInTheDocument()
+  })
+
   it('says where it is, from the dashboard to itself', async () => {
     serve()
     renderPage('/data/assets/saxo/2')
@@ -509,8 +521,11 @@ describe('choosing what to look at', () => {
     await waitFor(() => expect(address()).toBe('/data/assets/saxo/2?from=2026-10-06&to=2026-10-12&tab=statistics'))
     await waitFor(() => expect(requests).toContain('/api/data/assets/saxo/2/statistics?from=2026-10-06&to=2026-10-12'))
     expect(screen.getByRole('link', { name: 'Statistics' })).toHaveAttribute('aria-current', 'page')
+    // The chart is drawn no longer than it is on its way out.
+    await waitFor(() => expect(charts.every((chart) => chart.removed)).toBe(true))
     await user.click(screen.getByRole('link', { name: 'Chart' }))
     await waitFor(() => expect(address()).toBe('/data/assets/saxo/2?from=2026-10-06&to=2026-10-12'))
+    await chartIsDrawn()
   })
 })
 

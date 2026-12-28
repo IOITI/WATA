@@ -1,5 +1,5 @@
 // A session as the price chart draws it: its minute bars, the average price of the window as a line, and marks at its
-// high, its low, the end of its first hour, the US open and the releases of the day.
+// high, its low, the end of its first hour, the US open and the releases of the day; the same marks as rows of a table.
 
 import type { Candle, CandleGap, CandleLine } from 'ioiti-ui/candles'
 
@@ -26,25 +26,28 @@ export function averageLine(average: readonly [number, number][]): CandleLine {
 }
 
 /** The bar a moment is marked on: its own minute's, else the first after it within ten minutes. */
-function barAt(bars: MarketDayDetail['bars'], moment: number): number | null {
+function barAt(bars: MarketDayDetail['bars'], moment: number): MarketDayDetail['bars'][number] | null {
   const minute = moment - (moment % MINUTE_MS)
   const found = bars.find(([t]) => t * 1000 >= minute)
-  return found && found[0] * 1000 - minute <= NEAREST_MS ? found[0] * 1000 : null
+  return found && found[0] * 1000 - minute <= NEAREST_MS ? found : null
 }
 
-/**
- * The marks of a window: its high and its low at their price, the end of its first hour, the US open when it falls
- * inside, and each release of the day.
- */
-export function dayMarkers(detail: MarketDayDetail, windowName: string): ChartMark[] {
+/** A mark with its own moment, and the first price of the bar it is on. */
+interface PlacedMark {
+  at: number
+  open: number
+  mark: ChartMark
+}
+
+function placedMarks(detail: MarketDayDetail, windowName: string): PlacedMark[] {
   const window = detail.windows.find((each) => each.name === windowName)
   const features = window?.features
   const start = momentOf(window?.start)
   const end = momentOf(window?.end)
-  const marks: ChartMark[] = []
+  const marks: PlacedMark[] = []
   const place = (at: number | null, mark: Omit<ChartMark, 't'>) => {
-    const t = at === null ? null : barAt(detail.bars, at)
-    if (t !== null) marks.push({ ...mark, t })
+    const bar = at === null ? null : barAt(detail.bars, at)
+    if (at !== null && bar) marks.push({ at, open: bar[1], mark: { ...mark, t: bar[0] * 1000 } })
   }
   if (features && start !== null) {
     if (features.high !== undefined && features.high_minute !== undefined) {
@@ -70,6 +73,46 @@ export function dayMarkers(detail: MarketDayDetail, windowName: string): ChartMa
     place(momentOf(release.at), { id: `release-${release.event}`, shape: 'circle', tone: 'warning', label: release.event, position: 'below' })
   }
   return marks
+}
+
+/**
+ * The marks of a window: its high and its low at their price, the end of its first hour, the US open when it falls
+ * inside, and each release of the day.
+ */
+export function dayMarkers(detail: MarketDayDetail, windowName: string): ChartMark[] {
+  return placedMarks(detail, windowName).map(({ mark }) => mark)
+}
+
+export interface DayMoment {
+  id: string
+  /** When it was; the bar that stands for it on the chart is a later one where its minute has none. */
+  at: number
+  bar: number
+  label: string
+  /** The high's or the low's own; for what is no price, the first of its bar. */
+  price: number
+}
+
+/** The marks that fall in the window, in their order: the rows read beside its chart. */
+export function dayMoments(detail: MarketDayDetail, windowName: string): DayMoment[] {
+  const focus = windowFocus(detail, windowName)
+  return placedMarks(detail, windowName)
+    .filter(({ at }) => !focus || (at >= focus.from && at <= focus.to))
+    .map(({ at, open, mark }) => ({
+      id: mark.id,
+      at,
+      bar: mark.t,
+      label: mark.id === 'first-hour' ? 'End of the first hour' : (mark.label ?? ''),
+      price: mark.price ?? open,
+    }))
+    .sort((one, other) => one.at - other.at)
+}
+
+/** What of the session can be played again: from the first bar in the window's hours to the last; null under two. */
+export function dayPlayed(detail: MarketDayDetail, windowName: string): { from: number; to: number } | null {
+  const focus = windowFocus(detail, windowName)
+  const times = detail.bars.map(([t]) => t * 1000).filter((t) => !focus || (t >= focus.from && t <= focus.to))
+  return times.length < 2 ? null : { from: times[0], to: times[times.length - 1] }
 }
 
 /** The moments a window is brought into view with. */

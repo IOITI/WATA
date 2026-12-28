@@ -299,9 +299,12 @@ describe('the Charts page', () => {
       const chart = screen.getByTestId('ta-chart').parentElement as HTMLElement
 
       await user.click(screen.getByRole('button', { name: 'Full screen' }))
+      // The window scrolls a phone's page: it stays where it is under the chart.
+      expect(root.style.overflow).toBe('hidden')
       expect(chart).toHaveAttribute('data-full-screen', 'true')
       await user.keyboard('{Escape}')
       expect(chart).not.toHaveAttribute('data-full-screen')
+      expect(root.style.overflow).toBe('')
     })
   })
 })

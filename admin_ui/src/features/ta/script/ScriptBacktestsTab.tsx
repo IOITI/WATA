@@ -12,13 +12,11 @@ import { judgedRuns } from '@/features/backtests/verdict'
 import { api } from '@/lib/api'
 import type { TaScriptSummary } from '@/lib/types'
 
-import { versionOf } from './scriptPageModel'
-
 const tagHref = (tag: string) => `/backtests?tag=${encodeURIComponent(tag)}`
 
-export function ScriptBacktestsTab({ script }: { script: TaScriptSummary }) {
-  const [params, setParams] = useSearchParams()
-  const version = versionOf(params.get('version'), script)
+/** Every version's runs, or those of the version the page's address names (`null`: every one). */
+export function ScriptBacktestsTab({ script, version }: { script: TaScriptSummary; version: number | null }) {
+  const [, setParams] = useSearchParams()
   const runsQuery = useQuery({
     queryKey: ['backtests', 'script', script.id],
     queryFn: () => api.scriptBacktests(script.id),

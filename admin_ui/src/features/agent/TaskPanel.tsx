@@ -111,7 +111,7 @@ export function TaskPanel({ conversation, task }: { conversation: AgentConversat
       description={standing(task, timezone)}
       action={
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <Badge variant="soft" tone={taskTone(task)}>{taskLabel(task)}</Badge>
+          <Badge variant="soft" tone={taskTone(task)} done={task.state === 'done'}>{taskLabel(task)}</Badge>
           {claudes && (
             <Hint content={over ? 'Its hours are over: Claude concludes it, or another task goes on from it' : undefined} wrap={over}>
               <Button size="sm" variant="outline" leftIcon={<Play className="size-3.5" />} disabled={over}

@@ -9,6 +9,7 @@ import {
   AlertDescription,
   Badge,
   cn,
+  Fold,
   Hint,
   KpiTile,
   MultiSelect,
@@ -16,11 +17,12 @@ import {
   Panel,
   QueryState,
   Switch,
+  TabPanel,
   Tabs,
 } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
-import { useEffect, useMemo } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router'
 
 import { configKeyHref } from '@/features/config/catalog'
 import type { BlockedDay, DayEffect, MarketCalendar } from '@/lib/types'
@@ -63,20 +65,6 @@ const EFFECT_CELL: Record<DayEffect, string> = {
 }
 
 const WEEK_HEADS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-/** Scrolls to the day the address names (#d-…) once the days are drawn, and marks it a moment. */
-function useScrollToDay(ready: boolean): void {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!ready || !hash.startsWith('#d-')) return
-    const element = document.getElementById(decodeURIComponent(hash.slice(1)))
-    if (!element) return
-    element.scrollIntoView?.({ block: 'center' })
-    element.classList.add('ring-2', 'ring-warning/60')
-    const timer = window.setTimeout(() => element.classList.remove('ring-2', 'ring-warning/60'), 2500)
-    return () => window.clearTimeout(timer)
-  }, [hash, ready])
-}
 
 function Notices({ calendar }: { calendar: MarketCalendar }) {
   const newsHref = calendar.news.link ? configKeyHref(calendar.news.link) : '/config'
@@ -296,7 +284,8 @@ function DaysPanel({ calendar, days }: { calendar: MarketCalendar; days: Blocked
                 id={dayAnchor(day.day)}
                 aria-label={dayLabel(day.day)}
                 className={cn(
-                  'grid scroll-mt-24 gap-2 rounded-md px-1 py-3 transition-shadow sm:grid-cols-[11rem_1fr] sm:gap-4',
+                  // Where the address names it (#d-…), the shell brings it in sight and marks it.
+                  'grid scroll-mt-18 gap-2 rounded-md px-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4',
                   day.day < calendar.today && 'opacity-60',
                   day.day === calendar.today && 'bg-surface-raised/60',
                 )}
@@ -352,13 +341,13 @@ export function MarketCalendarPage() {
     if (!calendar || !view) return
     setSearchParams((params) => withView(params, { ...view, ...change }, calendar), { replace: true })
   }
-  useScrollToDay(Boolean(calendar))
 
   const yearHref = (chosen: number) => {
     const params = new URLSearchParams(searchParams)
     params.set('year', String(chosen))
     return `?${params.toString()}`
   }
+  const years = calendar ? yearsOf(calendar).map((each) => ({ id: String(each), label: String(each), href: yearHref(each) })) : []
   const closedHref = calendar?.closed_dates.link ? configKeyHref(calendar.closed_dates.link) : '/config'
   const newsHref = calendar?.news.link ? configKeyHref(calendar.news.link) : '/config'
 
@@ -375,7 +364,7 @@ export function MarketCalendarPage() {
             <Tiles calendar={calendar} year={year} days={daysOfYear(calendar, year)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs
-                tabs={yearsOf(calendar).map((each) => ({ id: String(each), label: String(each), href: yearHref(each) }))}
+                tabs={years}
                 value={String(year)}
                 onChange={(chosen) => setSearchParams((params) => {
                   params.set('year', chosen)
@@ -398,19 +387,19 @@ export function MarketCalendarPage() {
                 )}
               </div>
             </div>
-            {showsReleases(view, calendar) && calendar.news.all_events.length > 0 && (
-              <div className="max-w-xl">
-                <MultiSelect
-                  label="Release kinds"
-                  options={calendar.news.all_events.map((kind) => ({ value: kind, label: kind }))}
-                  value={view.kinds ?? calendar.news.all_events}
-                  onChange={(kinds) => setView({ kinds })}
-                  placeholder="No kind: no release shown"
-                />
-              </div>
-            )}
-            <YearPanel calendar={calendar} year={year} days={days} view={view} />
-            <DaysPanel calendar={calendar} days={days} />
+            <Fold open={showsReleases(view, calendar) && calendar.news.all_events.length > 0} className="max-w-xl">
+              <MultiSelect
+                label="Release kinds"
+                options={calendar.news.all_events.map((kind) => ({ value: kind, label: kind }))}
+                value={view.kinds ?? calendar.news.all_events}
+                onChange={(kinds) => setView({ kinds })}
+                placeholder="No kind: no release shown"
+              />
+            </Fold>
+            <TabPanel tabs={years} value={String(year)}>
+              <YearPanel calendar={calendar} year={year} days={days} view={view} />
+              <DaysPanel calendar={calendar} days={days} />
+            </TabPanel>
             <p className="text-xs text-muted-foreground">
               The US holidays and early closes come with WATA (<code>src/trade/data/us_market_calendar.csv</code>, known until{' '}
               {calendar.us.until ?? 'nothing'}), as the release days do (<code>src/trade/data/macro_calendar.csv</code>

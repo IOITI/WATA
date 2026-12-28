@@ -10,6 +10,7 @@ import {
   AIResponseContent,
   Alert,
   AlertDescription,
+  TabPanel,
   Tabs,
   Badge,
   Button,
@@ -19,17 +20,17 @@ import {
   KpiTile,
   PageHeader,
   QueryState,
-  UndoToast,
   useDescribeError,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Download, History, Lock, LockOpen, Pause, Pencil, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
+import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
 import { api } from '@/lib/api'
 import type { AgentMemoryChange, AgentMemoryEntry, AgentMemoryState } from '@/lib/types'
 
@@ -53,7 +54,7 @@ import {
   versionOf,
 } from './memoryModel'
 
-const UNDO_MS = 8000
+const NONE: AgentMemoryEntry[] = []
 const TABS = [
   { id: 'entries', label: 'Entries' },
   { id: 'history', label: 'History' },
@@ -358,26 +359,22 @@ export function MemoryPage() {
   })
   // The dialog: a new entry (null) or one changed; absent while closed.
   const [editing, setEditing] = useState<AgentMemoryEntry | null | undefined>(undefined)
-  // Hidden at once, forgotten once the Undo's time is over: nothing is sent before, as for conversations.
-  const [hidden, setHidden] = useState<string | null>(null)
-  const [shown, setShown] = useState<AgentMemoryEntry | null>(null)
+  // Read again however it ends: gone once forgotten, back when it changed meanwhile, said in a toast as its removal is
+  // (the page may be left by then).
   const forget = useAction({
     mutationFn: (entry: AgentMemoryEntry) => api.forgetAgentMemory(entry.name, entry.revision),
-    // Read again before it is shown: gone once forgotten, back with the error when it changed meanwhile. The
-    // memory is asked again however it ends, and TanStack's onSettled comes after that.
     invalidates: [['agent-memory']],
     invalidatesOnFailure: [['agent-memory']],
-    failure: 'inline',
-    onSettled: (_, __, entry) => setHidden((current) => (current === entry.name ? null : current)),
+    failureTitle: 'Not forgotten',
   })
-  const forgetNow = forget.mutate
-  const startForgetting = useCallback((entry: AgentMemoryEntry) => {
-    if (shown && hidden === shown.name && shown.name !== entry.name) forgetNow(shown)
-    setHidden(entry.name)
-    setShown(entry)
-  }, [hidden, shown, forgetNow])
+  // Off the page at once, forgotten once the Undo's time is over: nothing is sent before, as for conversations.
+  const removal = useSessionRemoval<AgentMemoryEntry>({
+    title: (entry) => `Entry forgotten: ${entry.name}`,
+    onRemove: (entry) => forget.mutateAsync(entry),
+    getKey: (entry) => entry.name,
+  })
   const data = memory.data
-  const rows = useMemo(() => (data?.entries ?? []).filter((entry) => entry.name !== hidden), [data, hidden])
+  const rows = removal.kept(data?.entries ?? NONE)
   const figures = memoryFigures(rows)
   const tabs = TABS.map((entry) => ({ ...entry, href: `?tab=${entry.id}` }))
   const columns = useMemo(() => entryColumns(timezone), [timezone])
@@ -413,11 +410,9 @@ export function MemoryPage() {
         {(data) => (
           <div className="space-y-6">
             <Notices data={data} timezone={timezone} />
-            {(pause.error || restore.error || forget.error) && (
+            {(pause.error || restore.error) && (
               <Alert tone="danger" role="alert">
-                <AlertDescription>
-                  {forget.error ? `Not forgotten: ${describe(forget.error)}` : describe(pause.error ?? restore.error)}
-                </AlertDescription>
+                <AlertDescription>{describe(pause.error ?? restore.error)}</AlertDescription>
               </Alert>
             )}
             <KpiGrid columns={4}>
@@ -434,54 +429,57 @@ export function MemoryPage() {
               linkComponent={RouterLink}
               renderContent={false}
             />
-            {tab === 'entries' && (
-              <AdvancedDataTable<AgentMemoryEntry>
-                key={`entries:${find}`}
-                title="Entries"
-                searchPlaceholder="Search an entry…"
-                emptyTitle="Nothing kept yet"
-                emptyDescription="The agent saves what a later conversation needs as it works; you can write entries too."
-                data={rows}
-                columns={columns}
-                getRowId={(row) => row.name}
-                defaultPageSize={20}
-                selectable={false}
-                initialSearch={find || undefined}
-                initialExpandedRowIds={find ? [find] : undefined}
-                expandOnRowClick
-                singleExpand
-                rowLabel={(row) => row.name}
-                renderSubComponent={(row) => (
-                  <EntryDetails entry={row} timezone={timezone} onEdit={() => setEditing(row)} onForget={() => startForgetting(row)} />
-                )}
-              />
-            )}
-            {tab === 'history' && (
-              <QueryState query={history}>
-                {(changes) => (
-                  <AdvancedDataTable<AgentMemoryChange>
-                    key={`history:${find}`}
-                    title="History"
-                    searchPlaceholder="Search a change…"
-                    emptyTitle="No change yet"
-                    emptyDescription="Each entry saved, changed, locked or forgotten, by you or by the agent, is kept here."
-                    data={changes.items}
-                    columns={changeColumns}
-                    getRowId={(row) => String(row.seq)}
-                    defaultPageSize={20}
-                    selectable={false}
-                    initialSearch={find || undefined}
-                    expandOnRowClick
-                    singleExpand
-                    rowLabel={(row) => changeSentence(row)}
-                    renderSubComponent={(row) => (
-                      <ChangeDetails line={row} restoring={restore.isPending && restore.variables === row.seq}
-                        onRestore={() => restore.mutate(row.seq)} />
-                    )}
-                  />
-                )}
-              </QueryState>
-            )}
+            <TabPanel tabs={tabs} value={tab}>
+              {tab === 'entries' && (
+                <AdvancedDataTable<AgentMemoryEntry>
+                  key={`entries:${find}`}
+                  title="Entries"
+                  searchPlaceholder="Search an entry…"
+                  emptyTitle="Nothing kept yet"
+                  emptyDescription="The agent saves what a later conversation needs as it works; you can write entries too."
+                  data={rows}
+                  removal={removal}
+                  columns={columns}
+                  getRowId={(row) => row.name}
+                  defaultPageSize={20}
+                  selectable={false}
+                  initialSearch={find || undefined}
+                  initialExpandedRowIds={find ? [find] : undefined}
+                  expandOnRowClick
+                  singleExpand
+                  rowLabel={(row) => row.name}
+                  renderSubComponent={(row) => (
+                    <EntryDetails entry={row} timezone={timezone} onEdit={() => setEditing(row)} onForget={() => removal.remove(row)} />
+                  )}
+                />
+              )}
+              {tab === 'history' && (
+                <QueryState query={history}>
+                  {(changes) => (
+                    <AdvancedDataTable<AgentMemoryChange>
+                      key={`history:${find}`}
+                      title="History"
+                      searchPlaceholder="Search a change…"
+                      emptyTitle="No change yet"
+                      emptyDescription="Each entry saved, changed, locked or forgotten, by you or by the agent, is kept here."
+                      data={changes.items}
+                      columns={changeColumns}
+                      getRowId={(row) => String(row.seq)}
+                      defaultPageSize={20}
+                      selectable={false}
+                      initialSearch={find || undefined}
+                      expandOnRowClick
+                      singleExpand
+                      rowLabel={(row) => changeSentence(row)}
+                      renderSubComponent={(row) => (
+                        <ChangeDetails line={row} restoring={restore.isPending && restore.variables === row.seq}
+                          onRestore={() => restore.mutate(row.seq)} />
+                      )}
+                    />
+                  )}
+                </QueryState>
+              )}
+            </TabPanel>
           </div>
         )}
       </QueryState>
@@ -493,22 +491,6 @@ export function MemoryPage() {
           open
           onClose={() => setEditing(undefined)}
           onSaved={() => setEditing(undefined)}
-        />
-      )}
-      {shown && (
-        <UndoToast
-          key={shown.name}
-          open
-          title="Entry forgotten"
-          description={shown.name}
-          restoredMessage="Kept: nothing was forgotten"
-          duration={UNDO_MS}
-          onUndo={() => setHidden(null)}
-          // The countdown ran out, or the toast was closed; also called once an Undo has shown its message.
-          onDismiss={() => {
-            if (hidden === shown.name) forgetNow(shown)
-            setShown(null)
-          }}
         />
       )}
     </>

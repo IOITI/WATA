@@ -15,6 +15,7 @@ import {
   formatSpan,
   Hint,
   InlineEdit,
+  ItemList,
   PageHeader,
   Panel,
   QueryState,
@@ -55,7 +56,7 @@ import { ConfigurationBadges, ConfigurationRunLine } from './ConfigurationsTable
 import { isActive, showValue, sourceLabel } from './model'
 import { NightlyDialog } from './NightlyDialog'
 import { BacktestsDisabled } from './parts'
-import { useRemoveRuns } from './pending-removals-context'
+import { useRemoveRuns, useRunRemoval } from './pending-removals-context'
 import { RunFacts } from './RunFacts'
 import { CurvesPanel, RunKpis } from './runPanels'
 import { VerdictPanel } from './VerdictPanel'
@@ -144,6 +145,7 @@ export function ConfigurationPage() {
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const removeRuns = useRemoveRuns()
+  const removal = useRunRemoval()
   // The nightly dialog opened from a run's page (?nightly=open).
   const [switching, setSwitching] = useState(params.get('nightly') === 'open')
   const closeSwitch = () => {
@@ -189,15 +191,18 @@ export function ConfigurationPage() {
   if (isNotFound(pageQuery.error)) return <NotFoundState {...CONFIGURATION_NOT_FOUND} />
 
   const bring = item && page ? bringUpToDate(item, page.day) : null
+  // Its runs, those being removed left out as in the lists.
+  const runs = item?.runs.filter((run) => !removal.hidden.has(run.id)) ?? []
+  const count = item ? item.count - (item.runs.length - runs.length) : 0
   // The runs it may let go of by hand: those before its latest result, made by hand, nothing resting on them.
-  const older = item ? item.runs.filter((run) => run.id !== latest?.id && !run.nightly && run.kept.length === 0 && !isActive(run.state)) : []
+  const older = runs.filter((run) => run.id !== latest?.id && !run.nightly && run.kept.length === 0 && !isActive(run.state))
   const stress = item ? earlierStress(item) : null
 
   return (
     <>
       <PageHeader
-        title={item?.name ?? 'Configuration'}
-        description={item ? `${sourceLabel(item)}${item.turbos === 'modelled' ? ' · made-up turbos' : ''} · ${item.count} run${item.count === 1 ? '' : 's'}` : undefined}
+        title={item?.name ?? (pageQuery.isLoading ? undefined : 'Configuration')}
+        description={item ? `${sourceLabel(item)}${item.turbos === 'modelled' ? ' · made-up turbos' : ''} · ${count} run${count === 1 ? '' : 's'}` : undefined}
         actions={
           item &&
           bring && (
@@ -303,7 +308,7 @@ export function ConfigurationPage() {
               )}
 
               <Panel
-                title={`Its runs (${item.count})`}
+                title={`Its runs (${count})`}
                 description="The newest first; a nightly run is replaced by the next once that one is done, unless something rests on it."
                 action={
                   older.length > 0 ? (
@@ -318,11 +323,11 @@ export function ConfigurationPage() {
                   ) : null
                 }
               >
-                <ul className="flex flex-col gap-1.5">
-                  {item.runs.map((run) => (
+                <ItemList className="flex flex-col gap-1.5" removal={removal}>
+                  {runs.map((run) => (
                     <ConfigurationRunLine key={run.id} run={run} timezone={timezone} />
                   ))}
-                </ul>
+                </ItemList>
               </Panel>
 
               {page.related.length > 0 && (
@@ -330,7 +335,7 @@ export function ConfigurationPage() {
                   <ul className="flex flex-col gap-2 text-sm">
                     {page.related.map((other) => (
                       <li key={other.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <Link to={configurationHref(other.id)} className="font-medium underline-offset-4 hover:underline">
+                        <Link to={configurationHref(other.id)} className="font-medium underline-offset-4 hover:underline" data-page-name="">
                           {other.name}
                         </Link>
                         <span className="text-muted-foreground">

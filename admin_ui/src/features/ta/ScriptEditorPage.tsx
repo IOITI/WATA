@@ -6,7 +6,7 @@
 // in the header, as the Indicators list shows them.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, AlertTitle, Tabs, Button, ButtonLink, ErrorText, formatDateTime, Hint, Input, PageHeader, QueryState } from 'ioiti-ui'
+import { Alert, AlertTitle, Tabs, Button, ButtonLink, ErrorText, Fold, formatDateTime, Hint, Input, PageHeader, QueryState, TabPanel, WorkState } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RouterLeaveGuard, RouterLink } from 'ioiti-ui/react-router'
 import { ChartSpline, FlaskConical, History, Radar, Save, Sparkles } from 'lucide-react'
@@ -31,7 +31,7 @@ import { HistoryDialog } from './editor/HistoryDialog'
 import { PineEditor } from './editor/PineEditor'
 import { TestPanel } from './editor/TestPanel'
 import type { TestDone } from './editor/TestPanel'
-import { TestResult } from './editor/TestResult'
+import { TestResult, TestRunning } from './editor/TestResult'
 import { usePineReference, usePineWorker, useScriptCheck } from './editor/useScriptCheck'
 import { ScriptBacktestsTab } from './script/ScriptBacktestsTab'
 import { ScriptChartTab } from './script/ScriptChartTab'
@@ -82,6 +82,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   const script = id ? scriptQuery.data : undefined
   // The script's views, each a tab with its address; a new script is its editor alone.
   const tabs = script ? tabsOf(script.kind, backtestsEnabled) : []
+  const views = tabs.map((entry: ScriptTab) => ({ id: entry, label: TAB_LABEL[entry], href: scriptTabHref(entry) }))
   const tab = scriptTabOf(searchParams.get('tab'), tabs)
   const setTab = (next: string) =>
     setSearchParams(
@@ -110,8 +111,9 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   // The draft last sent to the AI agent for review: a change it proposes on it goes into the editor while it holds it.
   const [reviewed, setReviewed] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
-  // The last test that ran, drawn under the editor.
+  // The last test that ran, drawn under the editor, and whether one is running.
   const [tested, setTested] = useState<TestDone | null>(null)
+  const [testing, setTesting] = useState(false)
   // Its How it works being written: the page's, so that another tab keeps it and leaving asks first.
   const [howDraft, setHowDraft] = useState<HowDraft | null>(null)
   const howDirty = howDraft !== null && howDraft.text !== howDraft.original
@@ -137,6 +139,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   const worker = usePineWorker()
   const reference = usePineReference()
   const check = useScriptCheck(source, libraryName, draft ? worker : null, reference)
+  const libraries = check.result?.prepared?.libraries ?? []
 
   const dirty = useMemo(() => {
     if (!draft) return false
@@ -208,7 +211,15 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   const errors = check.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
 
   const saveButton = (
-    <Button size="sm" leftIcon={<Save className="size-3.5" />} pending={saveMutation.isPending} disabled={!dirty} onClick={save}>
+    <Button
+      size="sm"
+      leftIcon={<Save className="size-3.5" />}
+      pending={saveMutation.isPending}
+      done={saveMutation.isSuccess}
+      doneText="Saved"
+      disabled={!dirty}
+      onClick={save}
+    >
       {dirty ? 'Save' : 'Saved'}
     </Button>
   )
@@ -229,7 +240,8 @@ function ScriptEditor({ id }: { id: string | undefined }) {
   return (
     <>
       <PageHeader
-        title={title}
+        // A script kept has its own name, once it is read: until then the one its link said.
+        title={id && !script ? (scriptQuery.isError ? 'Script' : undefined) : title}
         description={
           script ? (
             <>
@@ -252,7 +264,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                 </span>
               )}
             </>
-          ) : (
+          ) : id ? undefined : (
             `A new ${KIND_LABEL[newKind].toLowerCase()}: it is kept once saved.`
           )
         }
@@ -335,7 +347,7 @@ function ScriptEditor({ id }: { id: string | undefined }) {
             {script && (
               <Tabs
                 label="Views of the script"
-                tabs={tabs.map((entry: ScriptTab) => ({ id: entry, label: TAB_LABEL[entry], href: scriptTabHref(entry) }))}
+                tabs={views}
                 value={tab}
                 onChange={setTab}
                 linkComponent={RouterLink}
@@ -387,12 +399,11 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                     className="h-[60vh] min-h-[420px]"
                   />
                   <DiagnosticsList diagnostics={check.diagnostics} checking={check.checking} />
-                  {check.result?.prepared && check.result.prepared.libraries.length > 0 && (
+                  <Fold open={libraries.length > 0}>
                     <p className="text-xs text-muted-foreground">
-                      Libraries inlined:{' '}
-                      {check.result.prepared.libraries.map((library) => `${library.name} (version ${library.version})`).join(', ')}.
+                      Libraries inlined: {libraries.map((library) => `${library.name} (version ${library.version})`).join(', ')}.
                     </p>
-                  )}
+                  </Fold>
                 </div>
                 <div className="flex min-w-0 flex-col gap-4">
                   {kind === 'library' ? (
@@ -410,54 +421,70 @@ function ScriptEditor({ id }: { id: string | undefined }) {
                       worker={worker}
                       scriptId={script?.id ?? null}
                       scriptName={title}
-                      onResult={setTested}
+                      onStart={() => setTesting(true)}
+                      onResult={(result) => {
+                        setTesting(false)
+                        setTested(result)
+                      }}
                     />
                   )}
                 </div>
               </div>
-              {tested && kind !== 'library' && <TestResult run={tested} scriptName={title} timeZone={timezone} />}
+              {/* The test at work, then what it found; run again, the last one stays until the next is there. */}
+              <Fold open={kind !== 'library' && (testing || tested !== null)}>
+                <WorkState pending={testing && tested === null} done={tested !== null} doneText="Test done" work={<TestRunning scriptName={title} />}>
+                  {tested && <TestResult run={tested} scriptName={title} timeZone={timezone} />}
+                </WorkState>
+              </Fold>
             </div>
-            {script && tab === 'rule' && (
-              <ScriptRuleTab
-                script={script}
-                version={versionOf(searchParams.get('version'), script) ?? script.version}
-                dirty={dirty}
-                draftCheck={check.result?.ruleCheck ?? null}
-                onAddAlerts={(chosen) => {
-                  const taken = (check.result?.ruleCheck?.alerts ?? []).map((alert) => alert.title).filter((title): title is string => title !== null)
-                  update({ source: withAlerts(source, chosen, taken) })
-                  setTab('editor')
-                }}
-              />
-            )}
-            {script && tab === 'chart' && (
-              <ScriptChartTab
-                script={script}
-                value={draft.source}
-                onChange={(next) => update({ source: next })}
-                prepared={check.result?.compiled ? check.result.prepared : null}
-                diagnostics={check.diagnostics}
-                checking={check.checking}
-                dirty={dirty}
-                title={title}
-                onSave={save}
-                functions={reference?.functions}
-              />
-            )}
-            {script && tab === 'how' && <ScriptHowTab script={script} draft={howDraft} onDraft={setHowDraft} />}
-            {script && tab === 'backtests' && <ScriptBacktestsTab script={script} />}
-            {script && tab === 'rules' && <ScriptRulesTab script={script} />}
-            {script && tab === 'history' && (
-              <ScriptHistoryTab
-                script={script}
-                runs={historyRuns.data?.items ?? []}
-                rules={historyRules.data?.rules ?? []}
-                backtests={tabs.includes('backtests')}
-                onRestore={(restored) => {
-                  update({ source: restored })
-                  setTab('editor')
-                }}
-              />
+            {/* The other views, one in place of another. The editor, there all along, is shown in their place at once. */}
+            {script && (
+              <div hidden={tab === 'editor'}>
+                <TabPanel tabs={views} value={tab}>
+                  {tab === 'rule' && (
+                    <ScriptRuleTab
+                      script={script}
+                      version={versionOf(searchParams.get('version'), script) ?? script.version}
+                      dirty={dirty}
+                      draftCheck={check.result?.ruleCheck ?? null}
+                      onAddAlerts={(chosen) => {
+                        const taken = (check.result?.ruleCheck?.alerts ?? []).map((alert) => alert.title).filter((title): title is string => title !== null)
+                        update({ source: withAlerts(source, chosen, taken) })
+                        setTab('editor')
+                      }}
+                    />
+                  )}
+                  {tab === 'chart' && (
+                    <ScriptChartTab
+                      script={script}
+                      value={draft.source}
+                      onChange={(next) => update({ source: next })}
+                      prepared={check.result?.compiled ? check.result.prepared : null}
+                      diagnostics={check.diagnostics}
+                      checking={check.checking}
+                      dirty={dirty}
+                      title={title}
+                      onSave={save}
+                      functions={reference?.functions}
+                    />
+                  )}
+                  {tab === 'how' && <ScriptHowTab script={script} draft={howDraft} onDraft={setHowDraft} />}
+                  {tab === 'backtests' && <ScriptBacktestsTab script={script} version={versionOf(searchParams.get('version'), script)} />}
+                  {tab === 'rules' && <ScriptRulesTab script={script} />}
+                  {tab === 'history' && (
+                    <ScriptHistoryTab
+                      script={script}
+                      runs={historyRuns.data?.items ?? []}
+                      rules={historyRules.data?.rules ?? []}
+                      backtests={tabs.includes('backtests')}
+                      onRestore={(restored) => {
+                        update({ source: restored })
+                        setTab('editor')
+                      }}
+                    />
+                  )}
+                </TabPanel>
+              </div>
             )}
           </>
         )}

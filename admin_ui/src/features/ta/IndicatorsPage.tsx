@@ -20,6 +20,7 @@ import {
   Select,
   Dialog,
   FilterBar,
+  TabPanel,
 } from 'ioiti-ui'
 import type { ColumnDef, UploadFileItem, UploadResult } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
@@ -72,7 +73,7 @@ function ScriptNames({ entries }: { entries: { name: string; script?: TaScriptSu
       {entries.map((entry) => (
         <li key={entry.script?.id ?? entry.name}>
           {entry.script ? (
-            <Link to={`/ta/indicators/${entry.script.id}`} className="underline-offset-4 hover:underline">
+            <Link to={`/ta/indicators/${entry.script.id}`} data-page-name="" className="underline-offset-4 hover:underline">
               {entry.name}
             </Link>
           ) : (
@@ -100,7 +101,7 @@ function ScriptTitle({ script, onFavourite }: { script: TaScriptSummary; onFavou
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <FavouriteStar on={Boolean(script.favourite)} name={script.name} onToggle={() => onFavourite(script)} className="-ml-1" />
-      <Link to={`/ta/indicators/${script.id}`} className="font-medium underline-offset-4 hover:underline">
+      <Link to={`/ta/indicators/${script.id}`} data-page-name="" className="font-medium underline-offset-4 hover:underline">
         {script.name}
       </Link>
       {madeByClaude(script) && <ClaudeBadge />}
@@ -505,6 +506,8 @@ export function IndicatorsPage() {
     [timezone, importers, libraries, backtests, uses, toggleFavourite],
   )
 
+  const views = (['table', 'cards'] as const).map((view) => ({ id: view, label: VIEW_LABEL[view], href: indicatorsHref({ ...address, view }) }))
+
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -574,32 +577,34 @@ export function IndicatorsPage() {
             <ScriptFilters address={address} families={families} />
             <Tabs
               label="How the list is shown"
-              tabs={(['table', 'cards'] as const).map((view) => ({ id: view, label: VIEW_LABEL[view], href: indicatorsHref({ ...address, view }) }))}
+              tabs={views}
               value={address.view}
               onChange={(view) => navigate(indicatorsHref({ ...address, view: view as IndicatorsView }), { replace: true })}
               linkComponent={RouterLink}
               renderContent={false}
             />
           </div>
-          {address.view === 'cards' ? (
-            <ScriptCards scripts={shown} uses={uses} backtests={backtests} onFavourite={toggleFavourite} />
-          ) : (
-            <AdvancedDataTable<TaScriptSummary>
-              title="Scripts"
-              searchPlaceholder="Search…"
-              emptyTitle={narrowed(address) ? 'No script here' : 'No script yet'}
-              emptyDescription={
-                narrowed(address)
-                  ? 'Change what narrows the list, or show every script.'
-                  : 'Write one with “New indicator”, or import a .pine file from TradingView.'
-              }
-              data={shown}
-              columns={columns}
-              getRowId={(row) => row.id}
-              defaultPageSize={20}
-              selectable={false}
-            />
-          )}
+          <TabPanel tabs={views} value={address.view}>
+            {address.view === 'cards' ? (
+              <ScriptCards scripts={shown} uses={uses} backtests={backtests} onFavourite={toggleFavourite} />
+            ) : (
+              <AdvancedDataTable<TaScriptSummary>
+                title="Scripts"
+                searchPlaceholder="Search…"
+                emptyTitle={narrowed(address) ? 'No script here' : 'No script yet'}
+                emptyDescription={
+                  narrowed(address)
+                    ? 'Change what narrows the list, or show every script.'
+                    : 'Write one with “New indicator”, or import a .pine file from TradingView.'
+                }
+                data={shown}
+                columns={columns}
+                getRowId={(row) => row.id}
+                defaultPageSize={20}
+                selectable={false}
+              />
+            )}
+          </TabPanel>
           <p className="text-xs text-muted-foreground">
             Every save keeps the version before it. A script's backtests are counted among the newest {MAX_LISTED_RUNS} runs.
             A script imports a library of WATA with{' '}

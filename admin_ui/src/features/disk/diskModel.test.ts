@@ -6,6 +6,7 @@ import {
   changedRetentions,
   changeText,
   cleanupGain,
+  cleanupMade,
   cleanupSentence,
   keptSentence,
   lastCleanupSentence,
@@ -167,6 +168,17 @@ describe('the cleanups', () => {
     expect(lastCleanupSentence({ id: 'c', by: 'x', removed: [], images_bytes: null, build_cache_bytes: null,
       finished_at: '2026-11-17T07:00:00Z', error: 'Another apply is under way: one at a time' }, at))
       .toBe('The last cleanup, 2026-11-17, was not made: Another apply is under way: one at a time.')
+  })
+
+  it('are made when the record is the one of the cleanup asked, nothing of it failed', () => {
+    const record = { id: 'c', by: 'x', request: 'r1', removed: [], images_bytes: 0, build_cache_bytes: 0, finished_at: '2026-11-17T07:00:00Z' }
+    expect(cleanupMade(record, 'r1')).toBe(true)
+    // Refused, its record is still the one before; or it was made in part, or not at all; or nothing was asked here.
+    expect(cleanupMade(record, 'r2')).toBe(false)
+    expect(cleanupMade({ ...record, errors: ['docker image prune failed: x'] }, 'r1')).toBe(false)
+    expect(cleanupMade({ ...record, error: 'Another apply is under way: one at a time' }, 'r1')).toBe(false)
+    expect(cleanupMade(record, null)).toBe(false)
+    expect(cleanupMade(null, 'r1')).toBe(false)
   })
 
   it('never say nothing was given back when Docker did not say', () => {
