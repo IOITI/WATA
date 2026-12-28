@@ -2,18 +2,20 @@
 
 ## v1.4.0 - Backtests on the server that waits
 
-**Release date:** to come
+**Release date:** 2026-12-28
+
+**Five releases in one**: v1.1.0 to v1.3.0, below, were never made by themselves. A server on v1.0.6 goes to this one at once, its own commands with it, and has no language to choose any more.
 
 - **The server that waits makes the backtests** (`internal/elsewhere`), the days traded on paper, the studies and the measure of the turbos, on its own copy of the database: what trades has its processor and its memory for itself. Nothing is to be set: the console sends a run there as soon as a server is ready to take over on the same release, and shows its progress as before.
 - **The results are the same**, and stay on the server that leads.
 - **When the other server is lost, takes the lead, or cannot do it** (its disk is full, its database stopped), the run is made again here by itself. A server that takes the lead ends the backtests first.
 - A WATA on one server goes on as before.
 
-**On the live path:** nothing.
+**On the live path:** nothing of its own. With the four below, every container of WATA is recreated once, market closed: on the image without Python, and for the folder that says who leads. The database's goes on as it is.
 
 ## v1.3.0 - WATA on several servers
 
-**Release date:** to come
+**Release date:** 2026-12-28, with v1.4.0
 
 One server trades; the others hold a copy of everything, and one of them takes over by itself when it is lost. **Nothing of this is there until a cluster is set up**: a WATA on one server goes on as before.
 
@@ -32,7 +34,7 @@ One server trades; the others hold a copy of everything, and one of them takes o
 - **Any server's address shows the console.** One that waits shows the pages of the one that leads. While it cannot show them it shows the cluster alone: that the leader trades and only its console is away, or who is missing, why nobody took over, and how to have this server lead.
 - **Setting it up by hand is three commands**: `watacluster create` on the server of today, `watacluster invite` for a code, `watacluster join` on the new one, whose settings, keys and database then follow by themselves. The firewall opens to the other servers alone.
 - **A deploy goes to every server**, the one that leads last: a release that does not run on another never reaches it. `watastop` and a full restart switch automatic takeover off meanwhile.
-- **PostgreSQL's container has two more folders** (`/run/wata-postgres`): this release needs one `-e full=true`, market closed.
+- **PostgreSQL's container has two more folders** (`/run/wata-postgres`): before a cluster is set up, this release needs one `-e full=true`, market closed. A WATA on one server does without.
 - **The lead moves** by order (`watacluster lead`), when the leader's database no longer answers, or when it no longer reaches Saxo and the other server does. By force only when the leader does not answer: a former leader that comes back afterwards hears of it, and trades no more.
 - **Whole clusters live through it on GitHub's machine** (`conformance/whole_cluster.py`), with a bucket and with three servers: installed by the operator's playbook, then the leader killed, frozen and cut off while it trades, the vote lost, a next release deployed, WATA stopped by hand, the lead taken by force, and one server going on alone. After each story no order was placed twice nor refused by Saxo, no login used twice, and every position was managed.
 - **How to set one up, and what to do when nobody leads**: [docs/cluster](docs/cluster/README.md).
@@ -41,7 +43,7 @@ One server trades; the others hold a copy of everything, and one of them takes o
 
 ## v1.2.0 - The image holds no Python
 
-**Release date:** to come
+**Release date:** 2026-12-28, with v1.4.0
 
 Everything runs in Go: the services since the night of 24 December 2026, the server's own commands since v1.1.0. The image still held the Python and its 67 libraries, and WATA the choice of a language. Both go. The Python stays in the repository, frozen, as the reference of what was ported.
 
@@ -62,9 +64,9 @@ Everything runs in Go: the services since the night of 24 December 2026, the ser
 
 ## v1.1.1 - What is new is written in Go alone
 
-**Release date:** to come
+**Release date:** 2026-12-28, with v1.4.0
 
-Everything runs in Go. The Python stays in the repository as it was left, and in the image for now: a container may still go back to it. From this release on a change is made in the Go, and no longer in both.
+Everything runs in Go. The Python stays in the repository as it was left; the image lost it with v1.2.0. From this release on a change is made in the Go, and no longer in both.
 
 - **A backtest's fingerprint is of the Go that made it.** It tells when the code that decides a result has changed, and was read in the Python's files, which no longer run: a change of the Go would have gone unseen. It keeps today's value, `c4722d13d251cc35`: no run becomes outdated by this. When it changes, a test asks which it is: other results, or the same ones and how that is known.
 - **Fixed: near the end of a calendar, the messages named a file that nothing reads any more.** The scheduler's each morning, the health's and the Market calendar page say where the next days go: `internal/market/data`. With the Python's file filled in, the trader would have gone on without them.
@@ -79,9 +81,9 @@ Everything runs in Go. The Python stays in the repository as it was left, and in
 
 ## v1.1.0 - The server's own commands, and an install, in Go
 
-**Release date:** to come
+**Release date:** 2026-12-28, with v1.4.0
 
-The eleven containers run in Go since the night of 24 December. What the server runs itself was still in Python: `watadeploy`, `watadisk`, the commands of the credentials, and the install. Their Go was tested on a made-up Docker; GitHub now runs a whole deploy with it on a real one. Nothing moves by itself: the commands go over with `watadeploy runtime tools go`.
+The eleven containers run in Go since the night of 24 December. What the server runs itself was still in Python: `watadeploy`, `watadisk`, the commands of the credentials, and the install. Their Go was tested on a made-up Docker; GitHub now runs a whole deploy with it on a real one. They go over with the install of v1.4.0, which leaves no Python to go back to (v1.2.0): the choice of a language, told here, was never installed.
 
 - **An install goes by the language of the server's commands**, with the programs of the release being installed. It was always in Python. When they do not run on the server, the install says so before it changes anything. `./deploy_app_to_your_server.sh -e tools=python` (or `go`) says the language of one deploy; the playbook no longer chooses one.
 - **A whole server, on GitHub's machine** (`conformance/whole_deploy.py`, the job `whole-deploy`): made from nothing by the operator's package and playbook, then updated, undone, asked for again as the console asks, restarted whole, cleaned up, and brought back to Python. A release that a service does not start on is put back. What only reads is asked of both languages, which must say the same.
