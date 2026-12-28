@@ -269,7 +269,7 @@ export function ConfigurationPage() {
                     </ButtonLink>
                   }
                 >
-                  {latestRun?.summary ? <RunKpis summary={latestRun.summary} /> : <p className="text-sm text-muted-foreground">Reading it…</p>}
+                  {latestRun?.summary ? <RunKpis summary={latestRun.summary} settings={latestRun.settings.settings} /> : <p className="text-sm text-muted-foreground">Reading it…</p>}
                 </Panel>
               ) : (
                 <Alert tone="neutral">

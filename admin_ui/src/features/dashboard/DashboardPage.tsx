@@ -49,7 +49,7 @@ import { api } from '@/lib/api'
 import { actionLabel } from '@/lib/labels'
 import type { Overview, Position } from '@/lib/types'
 
-import { entryBlockers, openDirections, upcomingNews } from './entryState'
+import { entryBlockers, openDirections, smallerOrder, upcomingNews } from './entryState'
 import { cityOfZone, marketClock, NEW_YORK } from './marketClock'
 import { PauseControl } from './PauseControl'
 
@@ -176,11 +176,12 @@ function NextEntryTile({ overview, now }: { overview: Overview; now: number }) {
     duplicates.length > 0
       ? `Except another ${duplicates.join(' or ')} signal: that position is already open`
       : 'Not paused, in trading hours, within the daily limits, no cooldown'
+  const said = [open, smallerOrder(overview), news].filter(Boolean).join('. ')
   return (
     <KpiTile
       label="Next entry"
       value={blocked ? <span className="text-warning">Blocked</span> : <span className="text-positive">Open</span>}
-      hint={blocked ? undefined : news ? `${open}. ${news}` : open}
+      hint={blocked ? undefined : said}
     >
       {/* Every reason, not the first one only: lifting one must not look like it opens entries. It goes as it is lifted. */}
       <ItemList className="space-y-0.5 text-xs text-muted-foreground">

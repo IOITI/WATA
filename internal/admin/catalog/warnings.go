@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/rules"
 	"github.com/IOITI/wata/internal/turbo"
@@ -51,6 +52,31 @@ func Warnings(config *pyjson.Object, live []string) []Warning {
 	if ends && closes && float64(closing) >= end*60 {
 		warn(dayEnds, "The close of the day (%s) comes at or after the end of trading (%s:00): "+
 			"from the end to the close, positions are held while no entry is taken.", pytext.Str(values.Get(dayEnds)), pytext.Str(values.Get(endHour)))
+	}
+
+	const (
+		dayLoss    = "trade.rules[day_trading].rule_config.max_day_loss_percent"
+		sized      = "trade.rules[risk_management].rule_config.size_to_day_loss"
+		allowance  = "trade.rules[risk_management].rule_config.stop_overshoot_percent"
+		stopLoss   = "trade.config.position_management.performance_thresholds.stoploss_percent"
+		noDayLimit = -100
+	)
+	if loss, is := pyjson.Number(values.Get(dayLoss)); values.Get(sized) == true {
+		stop, _ := pyjson.Kept(or(stopLoss, int64(-15)))
+		limit := rules.DayLimit{MaxLoss: pynum.Real(loss), StopLoss: stop, Overshoot: rules.DefaultOvershoot}
+		if points, given := pyjson.Number(values.Get(allowance)); given {
+			limit.Overshoot = points
+		}
+		switch first := limit.Share(1, 1); {
+		case !is || loss <= noDayLimit:
+			warn(sized, "Orders would be sized to the day's loss, and no loss caps the day: they stay whole. It needs a loss below which no entry is taken.")
+		case first == 0:
+			warn(sized, "The day may lose nothing (%s %%): no order would be bought at all.", pytext.Str(values.Get(dayLoss)))
+		case first < 1:
+			warn(sized, "Even the first order of a day would use %s %% of the account at most: a position is counted to lose %s %% (its stop and "+
+				"the allowance past it), more than the day may (%s %%).", pynum.General(pynum.Round(first*100, 1), 6),
+				pynum.General(pynum.Round(limit.Risk()*100, 2), 6), pytext.Str(values.Get(dayLoss)))
+		}
 	}
 
 	const (

@@ -13,6 +13,7 @@ import (
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/postgres"
 	"github.com/IOITI/wata/internal/pyjson"
+	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -68,15 +69,28 @@ func (t *Trading) LiveDays(ctx context.Context) ([]*pyjson.Object, error) {
 	if err != nil && !postgres.Failed(err) {
 		return nil, err
 	}
-	real := map[string]float64{}
+	real, onAccount := map[string]float64{}, map[string]float64{}
 	if err == nil {
+		sized := map[string]bool{}
+		for _, one := range paper {
+			sized[one.Text("day")] = one.Get(backtests.OnTheAccount) == true
+		}
 		for _, day := range made.Days {
-			if day.Figures.Trades > 0 {
-				real[day.Day.String()] = day.Percent
+			if day.Figures.Trades == 0 {
+				continue
+			}
+			name := day.Day.String()
+			real[name] = day.Percent
+			if !sized[name] {
+				continue
+			}
+			// What the day's trades made, over what the account held that morning.
+			if before, known, err := t.Book.BalanceBefore(ctx, day.Day); err == nil && known && before > 0 {
+				onAccount[name] = pynum.Round(day.Figures.Euros.Float()/before*100, 2)
 			}
 		}
 	}
-	return livecheck.LiveDays(paper, real), nil
+	return livecheck.LiveDays(paper, real, onAccount), nil
 }
 
 // IndexAsset is the index that an indice's days are drawn on: as the Capital.com feed records it, the one the signal rules

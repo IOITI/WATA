@@ -39,6 +39,7 @@ const (
 	macroRule  = "macro_news"
 
 	maxDayLoss    = "trade.rules[" + dayTrading + "].rule_config.max_day_loss_percent"
+	sizeToLoss    = "trade.rules[" + riskRule + "].rule_config.size_to_day_loss"
 	lossesInARow  = "trade.rules[" + riskRule + "].rule_config.max_consecutive_losses"
 	floorSetting  = "trade.rules[" + riskRule + "].rule_config.pause_below_balance_eur"
 	edgeSetting   = "trade.rules[" + riskRule + "].rule_config.pause_when_edge_broken"
@@ -198,8 +199,21 @@ func dayLimits(config *pyjson.Object) *pyjson.Object {
 		return check(id, label, open, "No loss caps the day: entries go on whatever the day lost; "+others+".",
 			link(maxDayLoss, false))
 	}
-	return check(id, label, pass, "No new entry once the day is at "+number(loss)+" %; "+others+".", link(maxDayLoss, false))
+	refuses := "No new entry once the day is at " + number(loss) + " %; " + others + "."
+	stop, given := pyjson.Kept(config.In("trade").In("config").In("position_management").In("performance_thresholds").Get("stoploss_percent"))
+	if !given {
+		stop = pynum.Whole(-15) // as the trader and the position monitor read it
+	}
+	limit := rules.DayLimitFrom(risk, pynum.Real(loss), stop)
+	if !limit.On {
+		return check(id, label, pass, refuses+notSized, link(maxDayLoss, false))
+	}
+	return check(id, label, pass, "Each order is small enough that its stop ("+number(stop.Float())+" %, counted "+number(limit.Overshoot)+
+		" points further) leaves the account's day above "+number(loss)+" %. "+refuses, link(sizeToLoss, false))
 }
+
+// notSized is said of a day's loss that only refuses the entry after it.
+const notSized = " It does not hold the day there: a day just above it still puts a whole order on its next trade, as orders are not sized to it."
 
 func breakersCheck(config *pyjson.Object) *pyjson.Object {
 	const id, label = "breakers", "The day's breakers"
@@ -495,7 +509,18 @@ func FundsWhatIf(live *settings.Settings, value *float64, entries []Entry, sourc
 	if err != nil {
 		return nil, err
 	}
-	size := made.Size
+	// The first order of a day, where orders are sized to its loss: what may be lost is then a share of the account.
+	size, limit := made.Size, made.DayLimit
+	if !limit.On {
+		limit = rules.DayLimit{}
+	}
+	mayLose := limit.Left(1, 1)
+	units := func(of *rules.Size, value, ask, scale float64) int {
+		if !limit.On {
+			return of.Units(value, ask, scale)
+		}
+		return min(of.Units(value, ask, scale), limit.Most(limit.Left(value, value), ask))
+	}
 	share := max(0, size.FundsPercent.Float()-size.ReservePercent.Float()) / 100
 	safety := size.SafetyUnits.Float()
 	without := size
@@ -507,15 +532,19 @@ func FundsWhatIf(live *settings.Settings, value *float64, entries []Entry, sourc
 		local := pytime.FromTimestamp(entry.At, zone)
 		scale := size.Scale(local.Hour()*60+local.Minute(), entry.Confidence)
 		if part := share * scale; part > 0 {
-			if need := entry.Ask * (1 + safety) / part; !math.IsInf(need, 0) && !math.IsNaN(need) {
+			need := entry.Ask * (1 + safety) / part
+			if limit.On {
+				need = max(need, entry.Ask*limit.Risk()/mayLose)
+			}
+			if !math.IsInf(need, 0) && !math.IsNaN(need) {
 				finite = append(finite, need)
 			}
 		}
 		if value != nil {
-			if size.Units(*value, entry.Ask, scale) > 0 {
+			if units(&size, *value, entry.Ask, scale) > 0 {
 				affordable++
 			}
-			if without.Units(*value, entry.Ask, scale) > 0 {
+			if units(&without, *value, entry.Ask, scale) > 0 {
 				affordableWithout++
 			}
 		}
@@ -528,7 +557,11 @@ func FundsWhatIf(live *settings.Settings, value *float64, entries []Entry, sourc
 	var held, pays, bought, boughtWithout, all, most any
 	if value != nil {
 		held, bought, boughtWithout = *value, affordable, affordableWithout
-		pays = pynum.Round(size.Funds(*value, 1.0)/(1+safety), 2)
+		dearest := size.Funds(*value, 1.0) / (1 + safety)
+		if risk := limit.Risk(); limit.On && risk > 0 {
+			dearest = min(dearest, max(0, *value*mayLose/risk))
+		}
+		pays = pynum.Round(dearest, 2)
 	}
 	if len(finite) > 0 {
 		all = centsUp(finite[len(finite)-1])

@@ -418,8 +418,20 @@ export interface Overview {
   news?: OverviewNews | null
   /** Saxo's login as the trader last said it; null or absent while the trader is not heard from. */
   saxo_login?: OverviewSaxoLogin | null
+  /** What the account may still lose today, while orders are sized to it: absent while they are not, null while the trader does not say it. */
+  day_limit?: OverviewDayLimit | null
   open_positions: Position[]
   recent_days: DailyPerformance[]
+}
+
+/** In percent of what the account was worth as the day began; null while the trader does not know that. */
+export interface OverviewDayLimit {
+  /** What the account did since: not the day's trades one after the other, each as the whole stake. */
+  result_percent: number | null
+  /** What it may still lose. */
+  room_percent: number | null
+  /** How much of the account the next order may use at most: 100 for a whole one, 0 for none. */
+  next_order_percent: number | null
 }
 
 export interface OverviewBreakers {
@@ -2684,6 +2696,8 @@ export interface LivePaperDay {
   paper_stale?: boolean | null
   /** The version of WATA its paper run was made with; absent before v0.59.0. */
   paper_made_with?: string | null
+  /** Both results are what the account did, orders being sized to the day's loss; absent when they count each trade as the whole stake. */
+  on_account?: boolean
 }
 
 export interface LivePaper {

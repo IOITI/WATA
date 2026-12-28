@@ -244,7 +244,7 @@ func TestTheDaysAreListedAsPythonListsThem(t *testing.T) {
 		for day, result := range in.Get("real").(*pyjson.Object).All() {
 			real[day] = *floatOf(result)
 		}
-		if got := text(LiveDays(objects(in.Get("paper")), real)); got != c.Want {
+		if got := text(LiveDays(objects(in.Get("paper")), real, nil)); got != c.Want {
 			return fmt.Errorf("%s: got %s\nwanted %s", c.In, got, c.Want)
 		}
 		return nil

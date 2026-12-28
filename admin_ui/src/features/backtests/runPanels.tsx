@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { WeekdayHourHeatmap } from '@/components/charts/Heatmaps'
 import { CumulativeProfitChart, DailyProfitChart, DistributionChart, ProfitByGroupChart } from '@/components/charts/PerformanceCharts'
 import { api } from '@/lib/api'
-import type { BacktestBreakdowns, BacktestFigures, BacktestGroupRow, BacktestSummary } from '@/lib/types'
+import type { BacktestBreakdowns, BacktestFigures, BacktestGroupRow, BacktestRun, BacktestSummary } from '@/lib/types'
 
 import { DAY_KIND_LABELS, DAY_KINDS, dayKindName, dayKindsNote, FORMER_KINDS, SESSION_KINDS } from './dayKinds'
 import { curveDays, distribution, FATE_LABEL, RANDOM_VERDICT, randomSentence, randomVerdict, roomSentences, ruleLabel, signalFunnel, tally } from './model'
@@ -14,16 +14,19 @@ import { restsOnSentences } from './restsOn'
 import { riskNote, riskRows, stressSentences } from './robustness'
 
 /** A finished run's figures at a glance: its result, in money, its trades, per trade, its worst fall, against random. */
-export function RunKpis({ summary }: { summary: BacktestSummary }) {
+export function RunKpis({ summary, settings }: { summary: BacktestSummary; settings: BacktestRun['settings']['settings'] }) {
   const figures = summary.figures
   const money = summary.money
   if (!figures || !money) return null
+  const range = figures.total_range
+  // Its orders sized to the day's loss, a day's result is what the account did.
+  const counted = settings.size_to_day_loss ? 'on the account' : 'each trade as the whole stake'
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
       <KpiTile
-        label="All days"
+        label={settings.size_to_day_loss ? 'All days, on the account' : 'All days'}
         value={<SignedValue value={figures.total_percent} kind="percent" />}
-        hint={figures.total_range ? `${formatPercent(figures.total_range.low, true)} to ${formatPercent(figures.total_range.high, true)} with other days` : 'each trade as the whole stake'}
+        hint={range ? `${formatPercent(range.low, true)} to ${formatPercent(range.high, true)} with other days` : counted}
       />
       <KpiTile
         label="In money"

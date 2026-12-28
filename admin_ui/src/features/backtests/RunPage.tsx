@@ -574,7 +574,7 @@ export function RunPage() {
 
                 {single && summary && figures && money && (
                   <>
-                    <RunKpis summary={summary} />
+                    <RunKpis summary={summary} settings={run.settings.settings} />
                     <p className="text-sm text-muted-foreground">
                       {daysSentence(summary.days)} Average stake {formatMoney(money.average_stake, 'EUR')}, {formatPercent(money.average_scale_percent, false, 0)} of
                       what an order may use{money.commissions ? `; ${formatMoney(money.commissions, 'EUR')} of commissions` : ''}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Overview, Position } from '@/lib/types'
 
-import { entryBlockers, openDirections, upcomingNews } from './entryState'
+import { entryBlockers, openDirections, smallerOrder, upcomingNews } from './entryState'
 
 // 12 Oct 2026, 15:20 in Paris (UTC+2).
 const NOW = Date.parse('2026-10-12T13:20:00Z')
@@ -20,6 +20,7 @@ function overview(changes: {
   pausedByGuard?: string | null
   pausedByEdgeGuard?: string | null
   breakers?: Overview['breakers']
+  dayLimit?: Overview['day_limit']
 } = {}): Overview {
   return {
     date: '2026-10-12',
@@ -56,6 +57,7 @@ function overview(changes: {
     breakers: changes.breakers ?? null,
     news: changes.news ?? null,
     saxo_login: changes.saxoLogin ?? null,
+    ...('dayLimit' in changes ? { day_limit: changes.dayLimit } : {}),
     open_positions: (changes.open ?? []).map((action, index) => ({ action, position_id: String(index) }) as Position),
     recent_days: [],
   }
@@ -271,5 +273,36 @@ describe('the account guard and the day’s breakers', () => {
   it('refuses nothing while the breakers are off, whatever the day', () => {
     const day = overview({ breakers: { losses_in_a_row: 9, day_best_percent: 10, day_percent: -20 } })
     expect(codes(day)).toEqual([])
+  })
+})
+
+describe('orders sized to the day’s loss', () => {
+  const room = (result: number | null, left: number | null, next: number | null) => ({ result_percent: result, room_percent: left, next_order_percent: next })
+
+  it('says the next order is smaller after a loss, and refuses nothing for it', () => {
+    const lost = overview({ dayLimit: room(-10, 4, 44.4) })
+
+    expect(codes(lost)).toEqual([])
+    expect(smallerOrder(lost)).toBe('The account is at −10.00% today: the next order uses 44% of it at most')
+  })
+
+  it('says nothing of a whole order, nor while orders are not sized to it', () => {
+    expect(smallerOrder(overview({ dayLimit: room(1.2, 16.2, 100) }))).toBeNull()
+    expect(smallerOrder(overview())).toBeNull()
+    expect(smallerOrder(overview({ dayLimit: null }))).toBeNull()
+  })
+
+  it('holds entries back once the day has no room left', () => {
+    const spent = overview({ dayLimit: room(-14.2, 0, 0) })
+
+    expect(entryBlockers(spent, NOW)).toEqual([{ code: 'day_room', reason: 'The account is at −14.20% today: no room left for an order today' }])
+    expect(smallerOrder(spent)).toBeNull()
+    // The trader's own refusal says it already.
+    expect(codes(overview({ day: { performance_percent: -26 }, dayLimit: room(-14.2, 0, 0) }))).toEqual(['day_stop'])
+  })
+
+  it('holds them back while the trader does not know the day’s start, as it buys nothing then', () => {
+    expect(codes(overview({ dayLimit: room(null, null, null) }))).toEqual(['day_room'])
+    expect(codes(overview({ dayLimit: null }))).toEqual([])
   })
 })

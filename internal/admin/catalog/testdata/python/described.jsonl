@@ -111,8 +111,6 @@
 {"part": "params", "at": 0, "name": "trade.rules[day_trading]", "digest": "51c47dde5715b0c8"}
 {"part": "params", "at": 1, "name": "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days", "digest": "71e1df1798f3c4b3"}
 {"part": "params", "at": 2, "name": "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than", "digest": "81c2b0a3def69682"}
-{"part": "params", "at": 3, "name": "trade.rules[day_trading].rule_config.max_day_loss_percent", "digest": "2165c1df450bb393"}
-{"part": "params", "at": 4, "name": "trade.rules[risk_management]", "digest": "ebb8f1c83784be2e"}
 {"part": "params", "at": 5, "name": "trade.rules[risk_management].rule_config.max_consecutive_losses", "digest": "0c3f6ed933113b4c"}
 {"part": "params", "at": 6, "name": "trade.rules[risk_management].rule_config.max_drawdown_from_day_best_percent", "digest": "a0bde6dd4d7f27e6"}
 {"part": "params", "at": 7, "name": "trade.rules[risk_management].rule_config.pause_below_balance_eur", "digest": "67f8abdff777a17a"}
@@ -136,7 +134,6 @@
 {"part": "params", "at": 26, "name": "trade.rules[macro_news].rule_config.minutes_after_fomc", "digest": "a896a0e40518ab67"}
 {"part": "params", "at": 27, "name": "trade.rules[macro_news].rule_config.flatten_minutes_before", "digest": "e4153f12760d14a7"}
 {"part": "params", "at": 28, "name": "trade.rules[*].rule_name", "digest": "1519cc37ef9ee0c9"}
-{"part": "params", "at": 29, "name": "trade.config.position_management.performance_thresholds.stoploss_percent", "digest": "0b79187d93885781"}
 {"part": "params", "at": 30, "name": "trade.config.position_management.performance_thresholds.max_profit_percent", "digest": "84efe9aec9d7ee98"}
 {"part": "params", "at": 31, "name": "trade.config.position_management.performance_thresholds.trailing_stop.enabled", "digest": "21ae20a0f8e139e7"}
 {"part": "params", "at": 32, "name": "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent", "digest": "ace951de5faeec8c"}

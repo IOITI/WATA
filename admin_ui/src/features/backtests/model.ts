@@ -91,6 +91,7 @@ export const RULE_LABEL: Record<string, string> = {
   no_turbo_in_range: 'No turbo in the price range',
   no_ask: 'No ask quoted',
   insufficient_funds: 'Account too small',
+  day_limit: 'No room left in the day',
   order_rejected: 'Order not filled',
   not_a_signal: 'Not a signal',
   unknown_action: 'Unknown action',

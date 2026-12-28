@@ -15,6 +15,7 @@ export type EntryBlockerCode =
   | 'cooldown'
   | 'loss_streak'
   | 'day_drawdown'
+  | 'day_room'
 
 export interface EntryBlocker {
   code: EntryBlockerCode
@@ -40,7 +41,7 @@ function hourAndMinute(now: number, timeZone: string): [number, number] {
 
 /**
  * What holds back a long or short signal at this moment, the operator's own
- * pause first. The same conditions as the trader's rules (src/trade/rules.py),
+ * pause first. The same conditions as the trader's rules (internal/rules),
  * on the figures the dashboard already shows: keep the two in step.
  *
  * Not looked at here, because they depend on the signal itself: its age, its
@@ -154,7 +155,27 @@ export function entryBlockers(overview: Overview, now: number): EntryBlocker[] {
     }
   }
 
+  // Orders sized to the day's loss (internal/rules, DayLimit): nothing is bought without room, nor while it is not known.
+  const room = overview.day_limit
+  if (room && room.next_order_percent === null) {
+    blockers.push({ code: 'day_room', reason: 'What the account was worth as the day began is not known: no order can be sized to the day’s loss' })
+  } else if (room && room.next_order_percent === 0 && !blockers.some((blocker) => blocker.code === 'day_stop')) {
+    blockers.push({ code: 'day_room', reason: `${accountToday(overview)}: no room left for an order today` })
+  }
+
   return blockers
+}
+
+/** What the account did today, which its orders are sized to. */
+function accountToday(overview: Overview): string {
+  return `The account is at ${formatPercent(overview.day_limit?.result_percent ?? null, true)} today`
+}
+
+/** The next order made smaller by what the day has lost; null while it is whole, or orders are not sized to it. */
+export function smallerOrder(overview: Overview): string | null {
+  const share = overview.day_limit?.next_order_percent ?? 100
+  if (share <= 0 || share >= 100) return null
+  return `${accountToday(overview)}: the next order uses ${formatPercent(share, false, 0)} of it at most`
 }
 
 /** The window around a US release still to come today, said before it starts; null when there is none. */

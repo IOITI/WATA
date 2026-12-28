@@ -2,6 +2,7 @@ package protections
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -68,6 +69,7 @@ func TestPythonSaysTheSameProtections(t *testing.T) {
 			said = pausedCheck(since, flag("account"), flag("edge"), zone)
 		case "day_limits":
 			said = dayLimits(object("config"))
+			said.Set("detail", strings.TrimSuffix(said.Text("detail"), notSized)) // which the Python does not say
 		case "breakers":
 			said = breakersCheck(object("config"))
 		case "account_guard":

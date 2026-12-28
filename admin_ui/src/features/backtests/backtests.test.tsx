@@ -593,6 +593,7 @@ describe('a configuration’s page', () => {
     expect(screen.getByText(/^Made again after each trading day, from 14 Oct 2026/)).toBeInTheDocument()
     expect(screen.getByText('Next: 14 Oct to 21 Oct, in a few minutes.')).toBeInTheDocument()
     expect(await screen.findByText('All days')).toBeInTheDocument()
+    expect(screen.queryByText('All days, on the account')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What each evening found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the run' })).toHaveAttribute('href', `/backtests/${RUN_ID}`)
     expect(screen.getAllByRole('link', { name: /19 Oct/ }).map((link) => link.getAttribute('href'))).toContain('/backtests/20261020-213000-cccccc')
@@ -1504,6 +1505,14 @@ describe('a run', () => {
 
     await waitFor(() => expect(sent.filter((request) => request.method === 'PATCH').map((request) => request.body))
       .toEqual([{ name: 'Smoke EMA cross', tags: ['late entries', 'october'] }]))
+  })
+
+  it('says that its days are counted on the account when its orders were sized to the day’s loss', async () => {
+    const made = run()
+    runs[RUN_ID] = { ...made, settings: { ...made.settings, settings: { ...made.settings.settings, size_to_day_loss: true } } }
+    renderAt(`/backtests/${RUN_ID}`)
+
+    expect(await screen.findByText('All days, on the account')).toBeInTheDocument()
   })
 
   it('follows a run while it waits its turn', async () => {

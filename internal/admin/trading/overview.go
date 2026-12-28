@@ -48,12 +48,17 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	sized := rules.DayLimitFrom(p.Config.Rule("risk_management"), pynum.Number{}, pynum.Number{}).On
+	room, err := p.dayLimit(ctx, now)
+	if err != nil {
+		return nil, err
+	}
 	positions, err := p.Book.OpenPositions(ctx)
 	if err != nil {
 		return nil, err
 	}
 	marketDay := unusual(&days, now)
-	return pyjson.Obj(
+	overview := pyjson.Obj(
 		"date", today,
 		"timezone", p.Zone.String(),
 		"trading_mode", p.Config.Value("trade.config.trading_mode"),
@@ -70,7 +75,11 @@ func (p *Pages) Overview(ctx context.Context) (*pyjson.Object, error) {
 		"saxo_login", login,
 		"open_positions", positions,
 		"recent_days", recent.Daily(),
-	), nil
+	)
+	if sized { // said only where orders are sized to the day's loss
+		overview.Set("day_limit", room)
+	}
+	return overview, nil
 }
 
 func orNever(at time.Time) any {
@@ -214,18 +223,38 @@ func (p *Pages) news(now time.Time) any {
 	return pyjson.Obj("window", window, "known_until", until, "readable", true)
 }
 
-// saxoLogin is whether Saxo refuses to renew WATA's login, which keeps entries out, as the trader last said: null while it
-// is not heard from.
-func (p *Pages) saxoLogin(ctx context.Context, now time.Time) (any, error) {
+// ofTheTrader is what the trader last said of itself under a name, false while it is not heard from.
+func (p *Pages) ofTheTrader(ctx context.Context, now time.Time, name string) (said *pyjson.Object, heard bool, err error) {
 	beats, err := p.Beats(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	beat, is := beats["trader"]
 	if !is || now.Sub(beat.At) > silentAfter {
-		return nil, nil
+		return nil, false, nil
 	}
-	login, _ := beat.Figures.Get("saxo_login").(*pyjson.Object)
+	said, _ = beat.Figures.Get(name).(*pyjson.Object)
+	return said, true, nil
+}
+
+// dayLimit is what the account may still lose today, as the trader last said it: null while it is not heard from, or does not
+// size its orders to it yet; null figures while it does not know what the account was worth as the day began.
+func (p *Pages) dayLimit(ctx context.Context, now time.Time) (any, error) {
+	said, _, err := p.ofTheTrader(ctx, now, "day_limit")
+	if err != nil || said == nil {
+		return nil, err
+	}
+	return pyjson.Obj("result_percent", said.Get("result_percent"), "room_percent", said.Get("room_percent"),
+		"next_order_percent", said.Get("next_order_percent")), nil
+}
+
+// saxoLogin is whether Saxo refuses to renew WATA's login, which keeps entries out, as the trader last said: null while it
+// is not heard from.
+func (p *Pages) saxoLogin(ctx context.Context, now time.Time) (any, error) {
+	login, heard, err := p.ofTheTrader(ctx, now, "saxo_login")
+	if err != nil || !heard {
+		return nil, err
+	}
 	return pyjson.Obj(
 		"renewal_failing_since", login.Get("renewal_failing_since"), "error", login.Get("error"), "lapses_at", login.Get("lapses_at"),
 	), nil

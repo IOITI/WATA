@@ -42,6 +42,12 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
                 , every trade on paper beside WATA’s real one.
               </p>
             )}
+            {live.days.some((day) => day.on_account) && (
+              <p className="text-xs text-muted-foreground">
+                On the days marked “on the account”, orders were sized to the day’s loss: both results are what the account did, not each trade as the whole
+                stake.
+              </p>
+            )}
             {live.days.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">No paper day yet: the first come once the market is closed.</p>
             ) : (
@@ -66,6 +72,7 @@ export function LivePaperPanel({ enabled }: { enabled: boolean }) {
                           ) : (
                             formatDay(day.day)
                           )}
+                          {day.on_account && <span className="text-xs font-normal text-muted-foreground">on the account</span>}
                           {/* The signals received are traded on paper whatever the rules: made again. */}
                           {day.paper_stale && <OlderCodeBadge madeWith={day.paper_made_with} madeAgain />}
                         </span>

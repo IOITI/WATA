@@ -348,6 +348,10 @@ func (r *Runs) referenceOrNull(references *pyjson.Object, owner string) any {
 	return r.ReferenceOf(references.Text(owner))
 }
 
+// OnTheAccount marks a day whose result is what the account did, its orders being sized to what the day may lose: any other
+// counts each trade as the whole stake.
+const OnTheAccount = "on_account"
+
 // paperDays are an owner's days, the newest first, each with what it made.
 func (r *Runs) paperDays(runs *pyjson.Object) []any {
 	days := []any{}
@@ -374,11 +378,15 @@ func (r *Runs) paperDays(runs *pyjson.Object) []any {
 		if record.Get("status") == "tested" {
 			result = record.Get("day_percent")
 		}
-		days = append(days, pyjson.Obj(
+		one := pyjson.Obj(
 			"day", day, "run_id", id, "state", status.Get("state"), "day_percent", result, "trades", record.Get("trades"),
 			// One made with other code than the server's is made again by paper trading.
 			"stale", r.isStale(madeWith), "made_with", madeWith.Get("version"),
-		))
+		)
+		if run.settings().Get("size_to_day_loss") == true {
+			one.Set(OnTheAccount, true)
+		}
+		days = append(days, one)
 	}
 	return days
 }

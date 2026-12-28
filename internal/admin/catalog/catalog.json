@@ -554,9 +554,13 @@
    "related": [
     "trade.rules[day_trading].rule_config.percent_profit_wanted_per_days",
     "trade.rules[day_trading].rule_config.dont_enter_trade_if_day_profit_is_more_than",
+    "trade.rules[risk_management].rule_config.size_to_day_loss",
     "trade.config.position_management.performance_thresholds.stoploss_percent"
    ],
-   "caveats": ["The day is counted on the server's clock, in UTC: the trading day of the US session lies within it."],
+   "caveats": [
+    "On its own it refuses the entry after the loss, and does not hold the day: a day just above it still puts a whole order on its next trade, whose stop then takes the day past it. Sizing the orders to it does hold it.",
+    "The day is counted on the server's clock, in UTC: the trading day of the US session lies within it."
+   ],
    "unit": "%",
    "minimum": -100,
    "maximum": 0
@@ -566,7 +570,7 @@
    "group": "day",
    "label": "Risk limits",
    "kind": "rule",
-   "help": "A pause after a loss, a limit on the trades of a day, the day's breakers, the account guard and the edge guard. Absent, none applies.",
+   "help": "A pause after a loss, a limit on the trades of a day, orders sized to the day's loss, the day's breakers, the account guard and the edge guard. Absent, none applies.",
    "readers": ["trader", "admin"],
    "consumers": ["dashboard", "backtests"],
    "risk": "trading",
@@ -575,6 +579,53 @@
    ],
    "optional": true,
    "rule_default": {"cooldown_after_loss_minutes": 0, "max_trades_per_day": 0}
+  },
+  {
+   "path": "trade.rules[risk_management].rule_config.size_to_day_loss",
+   "group": "day",
+   "label": "Size orders to the day's loss",
+   "kind": "bool",
+   "help": "Each order is small enough that its stop does not take the day below the loss it is allowed: whole while the day has room, smaller after a loss, none once not one turbo fits.",
+   "readers": ["trader", "admin"],
+   "consumers": ["dashboard", "backtests"],
+   "risk": "trading",
+   "effects": [
+    "The trader buys no more turbos than what the account may still lose today pays for, a position being counted to be sold at its stop and the allowance past it. When Saxo refuses an order for funds, the smaller one sent again is held to it too.",
+    "The journal and Telegram say when an order was held, from how many turbos to how many, or that nothing was bought for want of room."
+   ],
+   "related": [
+    "trade.rules[day_trading].rule_config.max_day_loss_percent",
+    "trade.rules[risk_management].rule_config.stop_overshoot_percent",
+    "trade.config.position_management.performance_thresholds.stoploss_percent"
+   ],
+   "caveats": [
+    "It counts on the account, in euros: what it is worth now against what it was as the day began. The day's profit target and the refusals of the day's limits go on counting each trade as the whole stake: after a loss, a smaller winning trade can close the day at its target while the account is still under its start.",
+    "What a sale loses beyond the stop and its allowance goes past the limit all the same: Saxo quotes a turbo about every 30 s, and one may be knocked out between two quotes.",
+    "Nothing is bought while what the account was worth as the day began is not known: the trader started with a position held, and no daily report was ever recorded."
+   ],
+   "optional": true,
+   "default": false
+  },
+  {
+   "path": "trade.rules[risk_management].rule_config.stop_overshoot_percent",
+   "group": "day",
+   "label": "Allowance past the stop",
+   "kind": "number",
+   "help": "How far past its stop-loss a position is expected to be sold, when orders are sized to the day's loss.",
+   "readers": ["trader"],
+   "consumers": ["dashboard", "backtests"],
+   "risk": "trading",
+   "effects": ["A position counts as losing its stop-loss and this much more: the more it is, the smaller the orders after a loss."],
+   "related": [
+    "trade.rules[risk_management].rule_config.size_to_day_loss",
+    "trade.config.position_management.performance_thresholds.stoploss_percent"
+   ],
+   "caveats": ["Without orders sized to the day's loss, it does nothing."],
+   "unit": "points",
+   "minimum": 0,
+   "maximum": 20,
+   "optional": true,
+   "default": 2
   },
   {
    "path": "trade.rules[risk_management].rule_config.max_consecutive_losses",
@@ -999,12 +1050,17 @@
    "label": "Stop-loss",
    "kind": "number",
    "help": "A position whose result falls to it is sold.",
-   "readers": ["position_monitor"],
+   "readers": ["trader", "position_monitor"],
    "consumers": ["backtests"],
    "risk": "trading",
-   "effects": ["The position monitor sells it at once.", "A sale at the stop starts the pause after a loss, if the risk limits have one."],
+   "effects": [
+    "The position monitor sells it at once.",
+    "A sale at the stop starts the pause after a loss, if the risk limits have one.",
+    "The trader sizes its orders on it, while they are sized to the day's loss: a deeper stop makes them smaller."
+   ],
    "related": [
     "trade.config.position_management.performance_thresholds.max_profit_percent",
+    "trade.rules[risk_management].rule_config.size_to_day_loss",
     "trade.rules[risk_management].rule_config.cooldown_after_loss_minutes",
     "trade.config.position_management.protective_stop.percent"
    ],
