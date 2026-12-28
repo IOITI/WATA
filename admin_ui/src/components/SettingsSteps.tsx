@@ -16,17 +16,28 @@ interface SettingsStepsProps {
  * focus: the button that led to it has gone with its own step.
  */
 export function SettingsSteps({ reviewing, settings, review }: SettingsStepsProps) {
-  const step = useRef<HTMLDivElement>(null)
-  const was = useRef(reviewing)
+  const shown = reviewing ? 'review' : 'settings'
+  // Each step by its own name: gone back to before it has left, it is the one that was there, not a new one, and a ref
+  // they shared stayed on the other.
+  const steps = useRef(new Map<string, HTMLDivElement>())
+  const was = useRef(shown)
   useLayoutEffect(() => {
-    if (was.current === reviewing) return
-    was.current = reviewing
-    step.current?.focus({ preventScroll: true })
-  }, [reviewing])
+    if (was.current === shown) return
+    was.current = shown
+    steps.current.get(shown)?.focus({ preventScroll: true })
+  }, [shown])
+
+  const stands = (element: HTMLDivElement) => {
+    const held = steps.current
+    held.set(shown, element)
+    return () => {
+      if (held.get(shown) === element) held.delete(shown)
+    }
+  }
 
   return (
-    <Views value={reviewing ? 'review' : 'settings'} order={STEPS}>
-      <div ref={step} tabIndex={-1} className="outline-none">
+    <Views value={shown} order={STEPS}>
+      <div ref={stands} tabIndex={-1} className="outline-none">
         {reviewing ? review : settings}
       </div>
     </Views>
