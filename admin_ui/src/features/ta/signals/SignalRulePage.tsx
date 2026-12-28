@@ -21,6 +21,7 @@ import {
   Hint,
   Input,
   InteractiveTimeline,
+  landOn,
   lastDays,
   PageHeader,
   Panel,
@@ -74,8 +75,8 @@ import { WholeLine } from './WholeLine'
 // Vela only once a day of the rule is drawn.
 const RunDayChart = lazy(() => import('@/features/ta/chart/RunDayChart').then((module) => ({ default: module.RunDayChart })))
 
-// The sticky index of the page leaves a part's top in view.
-const ANCHORED = 'scroll-mt-14'
+// The sticky index of the page leaves a part's top in view (with the shell's own margin).
+const ANCHORED = 'scroll-mt-10 sm:scroll-mt-8'
 const SECTIONS = [
   { id: 'going-live', label: 'Going live' },
   { id: 'protections', label: 'Protections' },
@@ -103,7 +104,7 @@ function DayStepper({ day, first, last, onDay }: { day: string; first: string; l
   const { before, after } = steps(day, first, last)
   return (
     <div className="flex items-end gap-1">
-      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday before" disabled={!before}
+      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday before" shortcut="p" disabled={!before}
         onClick={() => before && onDay(before)}>
         <ChevronLeft className="size-4" />
       </Button>
@@ -111,7 +112,7 @@ function DayStepper({ day, first, last, onDay }: { day: string; first: string; l
         <span className="text-xs text-text-secondary">Day</span>
         <Input type="date" value={day} min={first} max={last} onChange={(event) => event.target.value && onDay(event.target.value)} />
       </label>
-      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday after" disabled={!after}
+      <Button variant="outline" size="icon" className="size-10" aria-label="The weekday after" shortcut="n" disabled={!after}
         onClick={() => after && onDay(after)}>
         <ChevronRight className="size-4" />
       </Button>
@@ -235,10 +236,11 @@ export function SignalRulePage() {
     enabled: rule?.mode === 'live',
   })
 
-  // An address that names a part of the page (#paper) is brought to it once the rule is drawn.
+  // An address that names a part of the page (#paper) is brought to it once the rule is drawn, however long that took:
+  // the shell does it too, but waits for it a few seconds only.
   const drawn = Boolean(rule)
   useEffect(() => {
-    if (drawn && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+    if (drawn && hash) landOn(document.getElementById(decodeURIComponent(hash.slice(1))), { block: 'start' })
   }, [drawn, hash])
 
   if (rules && !rule) return <NotFoundState {...RULE_NOT_FOUND} />
@@ -261,7 +263,7 @@ export function SignalRulePage() {
   return (
     <>
       <PageHeader
-        title={rule?.name ?? 'Signal rule'}
+        title={rule?.name ?? (rulesQuery.isError ? 'Signal rule' : undefined)}
         description={rule
           ? `${rule.script_name ?? 'A deleted script'} v${rule.script.version} on ${rule.asset.key} · ${barsLabel(rule.bars)} · signals for ${rule.indice}`
           : undefined}
@@ -319,7 +321,7 @@ export function SignalRulePage() {
                     term: 'Its script',
                     details: (
                       <span>
-                        <Link className="underline-offset-2 hover:underline" to={`/ta/indicators/${rule.script.id}`}>
+                        <Link className="underline-offset-2 hover:underline" data-page-name={rule.script_name ? '' : undefined} to={`/ta/indicators/${rule.script.id}`}>
                           {rule.script_name ?? 'a deleted script'}
                         </Link>{' '}
                         v{rule.script.version}

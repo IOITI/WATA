@@ -5,23 +5,26 @@ import { RouterAppShell, RouterLink } from 'ioiti-ui/react-router'
 import { Keyboard } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { CommandPalette } from '@/components/CommandPalette'
+import { CommandPalette, GoToButton } from '@/components/CommandPalette'
 import { menuBadges } from '@/components/menuBadges'
 import { MENU_ICONS } from '@/components/menuIcons'
 import { ADMIN_MENU, isWidePage } from '@/components/navigation'
 import type { MenuSection } from '@/components/navigation'
 import { stateItems } from '@/components/stateItems'
 import { WataBrand } from '@/components/WataBrand'
+import { AGENT_EVERY_MS } from '@/features/agent/useConversation'
 import { useAuth, useSession } from '@/features/auth/auth-context'
 import { EventLogProvider } from '@/features/live/EventLogProvider'
 import { PendingRemovalsProvider } from '@/features/backtests/PendingRemovalsProvider'
 import { LivePill } from '@/features/dashboard/LivePill'
+import { overviewEvery } from '@/features/dashboard/overviewEvery'
 import { EventsBell } from '@/features/live/EventsBell'
 import { FollowProvider } from '@/features/live/FollowProvider'
+import { ClosePositionDialog } from '@/features/positions/ClosePositionDialog'
 import { recordLiveValues } from '@/features/positions/liveSamples'
 import { useLiveEvents } from '@/features/live/useLiveEvents'
 import { api } from '@/lib/api'
-import type { Session } from '@/lib/types'
+import type { Position, Session } from '@/lib/types'
 
 /** Where the browser keeps the reader's choice of the folded sidebar (⌘B), beside the theme's `wata.theme`. */
 const SIDEBAR_COLLAPSED_KEY = 'wata.sidebar.collapsed'
@@ -30,6 +33,7 @@ const SIDEBAR_COLLAPSED_KEY = 'wata.sidebar.collapsed'
  * ioiti-ui's shell (the sidebar, the top bar with the trail of where the page is, the page) with what
  * is WATA's in it: the states the operator must not miss, summed up in one control, the live pill, the
  * palette, the bell, the operator's menu (the look, the keys, signing out), and the sidebar's badges.
+ * On a phone, one bar at the foot of the page holds them all, the menu with them.
  */
 export function AppShell() {
   return (
@@ -57,22 +61,27 @@ function Shell() {
   const { logout } = useAuth()
   const healthQuery = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 15_000 })
   // Shared with the dashboard, which refreshes it more often; a pause or a
-  // resume is also announced by a live event, which refreshes it at once. While
-  // a position is open its live value is read as often as the dashboard reads it.
+  // resume is also announced by a live event, which refreshes it at once.
   const overviewQuery = useQuery({
     queryKey: ['overview'],
     queryFn: api.overview,
-    refetchInterval: (query) => (query.state.data?.open_positions?.length ? 5_000 : 60_000),
+    refetchInterval: (query) => overviewEvery(query.state.data),
   })
   // The AI agent's state, for its entry's badge (a question waiting, its pause, what it does); its live events read
   // it again at once (liveEvents.ts).
-  const agentQuery = useQuery({ queryKey: ['agent'], queryFn: api.agent, staleTime: 10_000, refetchInterval: 60_000 })
+  const agentQuery = useQuery({ queryKey: ['agent'], queryFn: api.agent, staleTime: 10_000, refetchInterval: AGENT_EVERY_MS })
   // Every page's reading of the live values, kept for the lines of the open positions.
   useEffect(() => {
     if (overviewQuery.data) recordLiveValues(overviewQuery.data.open_positions ?? [])
   }, [overviewQuery.data])
   const live = useLiveEvents()
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [goingTo, setGoingTo] = useState(false)
+  // The close asked from the live pill. Held here, above both bars: a phone turned while it is confirmed, or on its way,
+  // draws the other bar, and the question stays with what the server answers. Gone with its position, once it is sold.
+  const [closing, setClosing] = useState<{ position: Position; asked: boolean } | null>(null)
+  const stillOpen = overviewQuery.data?.open_positions?.find((each) => each.position_id === closing?.position.position_id)
+  const livePill = <LivePill onClose={(position) => setClosing({ position, asked: true })} />
 
   // The menu itself is in navigation.ts, which the trail of the top bar reads too; its icons in menuIcons.tsx, its
   // badges in menuBadges.ts. Each entry a link: it can be opened in another tab as well as followed.
@@ -85,6 +94,16 @@ function Shell() {
     [badges],
   )
   const states = useMemo(() => stateItems({ health: healthQuery.data, session, live }), [healthQuery.data, session, live])
+  const operator = (
+    <UserMenu
+      name="Operator"
+      detail={operatorDetail(session)}
+      items={[{ label: 'Keyboard shortcuts', icon: <Keyboard />, shortcut: '?', onSelect: () => setShortcutsOpen(true) }]}
+      // The theme, the accent and the material: each browser's own (wata.theme…), nothing of them in config.json.
+      appearance
+      onSignOut={() => void logout()}
+    />
+  )
 
   return (
     <>
@@ -105,20 +124,34 @@ function Shell() {
         }
         topBarEnd={
           <>
-            <LivePill />
-            <CommandPalette />
+            {livePill}
+            <GoToButton onClick={() => setGoingTo(true)} />
             <EventsBell />
-            <UserMenu
-              name="Operator"
-              detail={operatorDetail(session)}
-              items={[{ label: 'Keyboard shortcuts', icon: <Keyboard />, shortcut: '?', onSelect: () => setShortcutsOpen(true) }]}
-              // The theme, the accent and the material: each browser's own (wata.theme…), nothing of them in config.json.
-              appearance
-              onSignOut={() => void logout()}
-            />
+            {operator}
           </>
         }
+        // On a phone, one bar under the thumb in place of the top bar and of the drawer: the states, the live result and
+        // the bell beside the page's name, each opening in it; pressed or drawn up, the menu, the operator's at its head.
+        phoneBar={{
+          end: (
+            <>
+              {livePill}
+              <EventsBell />
+            </>
+          ),
+          menuEnd: operator,
+          onSearch: () => setGoingTo(true),
+        }}
       />
+      {closing && (
+        <ClosePositionDialog
+          key={closing.position.position_id}
+          position={stillOpen ?? closing.position}
+          open={closing.asked && !!stillOpen}
+          onClose={() => setClosing((now) => (now === closing ? { ...closing, asked: false } : now))}
+        />
+      )}
+      <CommandPalette open={goingTo} onOpenChange={setGoingTo} />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </>
   )

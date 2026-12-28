@@ -18,15 +18,15 @@ import {
   PageHeader,
   Panel,
   QueryState,
-  UndoToast,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Pause, Play, Settings, Trash2 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
+import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
 import { api } from '@/lib/api'
 import type { AgentConversationListed } from '@/lib/types'
 
@@ -44,9 +44,9 @@ import {
   taskTone,
 } from './model'
 import { TaskForm } from './TaskForm'
-import { useAgentState } from './useConversation'
+import { AGENT_EVERY_MS, useAgentState } from './useConversation'
 
-const UNDO_MS = 8000
+const NONE: AgentConversationListed[] = []
 
 function columns(timezone: string, remove: (row: AgentConversationListed) => void): ColumnDef<AgentConversationListed>[] {
   return [
@@ -57,10 +57,12 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
       sortable: true,
       cell: ({ row }) => (
         <div className="min-w-0 max-w-[28rem] whitespace-normal">
-          <Link className="font-medium underline-offset-2 hover:underline" to={`/agent/${encodeURIComponent(row.id)}`}>{row.title}</Link>
+          <Link className="font-medium underline-offset-2 hover:underline" data-page-name="" to={`/agent/${encodeURIComponent(row.id)}`}>{row.title}</Link>
           {(row.task || askedBy(row.by)) && (
             <span className="ml-2 inline-flex gap-1 align-middle">
-              {row.task && <Badge variant="outline" tone={taskTone(row.task)}>{taskLabel(row.task)}</Badge>}
+              {row.task && (
+                <Badge variant="outline" tone={taskTone(row.task)} done={row.task.state === 'done'}>{taskLabel(row.task)}</Badge>
+              )}
               {row.task?.question && <Badge variant="outline" tone="warning">Asks you</Badge>}
               {/* A task Claude works on says so already. */}
               {askedBy(row.by) && !claudeWorks(row.task) && <Badge variant="outline">{askedBy(row.by)}</Badge>}
@@ -124,26 +126,19 @@ export function AgentActivityPage() {
     mutationFn: (paused: boolean) => api.pauseAgent(paused),
     invalidates: [['agent']],
   })
-  // Hidden at once, removed once the Undo's time is over: nothing is sent before. ``hidden`` is the removal
-  // still waiting: an Undo shows the row again. The toast calls the onDismiss of its last render.
-  const [hidden, setHidden] = useState<string | null>(null)
-  const [shown, setShown] = useState<AgentConversationListed | null>(null)
-  // The list read again however it ends; a failure said in a toast.
+  // The list read again however it ends; a failure said in a toast, the conversation back in the list.
   const remove = useAction({
     mutationFn: (id: string) => api.removeAgentConversation(id),
     invalidates: [['agent-conversations']],
     invalidatesOnFailure: [['agent-conversations']],
     failureTitle: 'Conversation not removed',
   })
-  const removeNow = remove.mutate
-  const startRemoval = useCallback((row: AgentConversationListed) => {
-    // A removal before it, its time cut short.
-    if (hidden && hidden !== row.id) removeNow(hidden)
-    setHidden(row.id)
-    setShown(row)
-  }, [hidden, removeNow])
-  const rows = useMemo(() => (list.data?.items ?? []).filter((item) => item.id !== hidden), [list.data, hidden])
-  const tableColumns = useMemo(() => columns(timezone, startRemoval), [timezone, startRemoval])
+  // Off the page at once, removed once the Undo's time is over: nothing is sent before.
+  const removal = useSessionRemoval<AgentConversationListed>({
+    title: (row) => `Conversation removed: ${row.title}`,
+    onRemove: (row) => remove.mutateAsync(row.id),
+  })
+  const tableColumns = useMemo(() => columns(timezone, removal.remove), [timezone, removal.remove])
   const data = state.data
 
   return (
@@ -165,7 +160,7 @@ export function AgentActivityPage() {
           </>
         }
       />
-      <QueryState query={state}>
+      <QueryState query={state} every={AGENT_EVERY_MS}>
         {(data) => (
           <>
             {!data.enabled && (
@@ -211,11 +206,13 @@ export function AgentActivityPage() {
                 </Columns>
                 <QueryState query={list}>
                   <AdvancedDataTable<AgentConversationListed>
+                    live
                     title="Conversations"
                     searchPlaceholder="Search a conversation…"
                     emptyTitle="No conversation yet"
                     emptyDescription="Ask the agent from a run, a script or the field above."
-                    data={rows}
+                    data={removal.kept(list.data?.items ?? NONE)}
+                    removal={removal}
                     columns={tableColumns}
                     getRowId={(row) => row.id}
                     defaultPageSize={20}
@@ -227,22 +224,6 @@ export function AgentActivityPage() {
           </>
         )}
       </QueryState>
-      {shown && (
-        <UndoToast
-          key={shown.id}
-          open
-          title="Conversation removed"
-          description={shown.title}
-          restoredMessage="Kept: nothing was removed"
-          duration={UNDO_MS}
-          onUndo={() => setHidden(null)}
-          // The countdown ran out, or the toast was closed; also called once an Undo has shown its message.
-          onDismiss={() => {
-            if (hidden === shown.id) removeNow(shown.id)
-            setShown(null)
-          }}
-        />
-      )}
     </>
   )
 }

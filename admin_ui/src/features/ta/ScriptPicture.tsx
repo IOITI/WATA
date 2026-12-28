@@ -2,8 +2,8 @@
 // its family, as LuxAlgo's Library draws its own (LuxAlgoPicture). And how the Indicators list takes a new one: a file
 // chosen, or an image dropped, on the table's thumbnail or a card's corner button.
 
-import { Button, cn, Hint } from 'ioiti-ui'
-import { ChartCandlestick, ImagePlus, LoaderCircle } from 'lucide-react'
+import { Button, cn, Hint, Loader } from 'ioiti-ui'
+import { ChartCandlestick, ImagePlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, ReactNode } from 'react'
 
@@ -110,8 +110,14 @@ export function PictureButton({ script, className }: { script: Pictured; classNa
           )}
         >
           <ScriptPicture script={script} />
-          <span className="absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-            {chooser.busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+          <span
+            className={cn(
+              'absolute inset-0 grid place-items-center bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
+              // Shown while the picture is sent, wherever the pointer went meanwhile.
+              chooser.busy && 'opacity-100',
+            )}
+          >
+            {chooser.busy ? <Loader size={16} aria-hidden className="text-inherit accent:text-inherit" /> : <ImagePlus className="size-4" aria-hidden />}
           </span>
         </button>
       </Hint>

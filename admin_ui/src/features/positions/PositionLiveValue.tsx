@@ -11,8 +11,9 @@ const STALE_AFTER_MS = 60_000
  * The performance, the unrealised profit or loss and the price the position
  * monitor last saw for an open position: the figures the operator watches,
  * so at the size of the rest of the row, not below it. Muted, and said stale
- * to a screen reader, once the monitor has said nothing for a minute; its age
- * is the server's clock, so never said to be in the future.
+ * to a screen reader, once the monitor has said nothing for a minute, or as
+ * soon as the page's own answers stop (what the QueryState around it says);
+ * its age is the server's clock, so never said to be in the future.
  */
 export function PositionLiveValue({ position, timeZone }: { position: Position; timeZone?: string }) {
   const now = useNow(1000)
@@ -20,7 +21,8 @@ export function PositionLiveValue({ position, timeZone }: { position: Position; 
     return <span className="text-muted-foreground">waiting for the monitor</span>
   }
   const observedAt = position.live_observed_at ? Date.parse(position.live_observed_at) : null
-  const stale = observedAt !== null && now - observedAt > STALE_AFTER_MS
+  // Said only where it is so: `false` would say "fresh" over the QueryState, which knows that the server stopped.
+  const stale = (observedAt !== null && now - observedAt > STALE_AFTER_MS) || undefined
   const unrealised = unrealisedProfitLoss(position)
   const currency = position.instrument_currency
 

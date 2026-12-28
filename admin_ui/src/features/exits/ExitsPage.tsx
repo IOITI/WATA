@@ -118,6 +118,7 @@ function ExitsContent({ exits }: { exits: Exits }) {
       </Panel>
 
       <Panel
+        expandable
         title="By hour of entry"
         description={`Profit and loss of the trades opened in each hour (${exits.timezone}).`}
         action={<ProfitLossLegend profit="Profit" loss="Loss" />}
@@ -129,6 +130,7 @@ function ExitsContent({ exits }: { exits: Exits }) {
       </Panel>
 
       <Panel
+        expandable
         title="By weekday and hour of entry"
         description={`Profit and loss of the trades opened in each hour of each weekday (${exits.timezone}), gains and losses each by size.`}
       >
@@ -202,6 +204,9 @@ function Breakdowns({ breakdowns }: { breakdowns: LiveBreakdowns }) {
   )
 }
 
+/** How often the exits are read again: what QueryState counts the answers by. */
+const EVERY_MS = 120_000
+
 export function ExitsPage() {
   const { timezone } = useSession()
   // The days, in the address (`?period=30`): the last 90 by default.
@@ -211,7 +216,7 @@ export function ExitsPage() {
   const exitsQuery = useQuery({
     queryKey: ['exits', params.from, params.to],
     queryFn: () => api.exits(params),
-    refetchInterval: 120_000,
+    refetchInterval: EVERY_MS,
     placeholderData: keepPreviousData,
   })
 
@@ -223,7 +228,7 @@ export function ExitsPage() {
         actions={<DateRangeFilter value={range} onChange={setRange} />}
       />
       {/* A new range keeps the previous figures in place, dimmed, until its own arrive. */}
-      <QueryState query={exitsQuery}>{(exits) => <ExitsContent exits={exits} />}</QueryState>
+      <QueryState query={exitsQuery} every={EVERY_MS}>{(exits) => <ExitsContent exits={exits} />}</QueryState>
     </>
   )
 }

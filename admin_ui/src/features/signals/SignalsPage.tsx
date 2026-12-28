@@ -3,11 +3,13 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Fold,
   formatDateTime,
   FormControl,
   FormDescription,
   FormItem,
   FormLabel,
+  Freshness,
   Input,
   PageHeader,
   Panel,
@@ -110,8 +112,9 @@ function SendSignal() {
     <div className="grid max-w-xl gap-4">
       <SelectMenu label="Signal" options={ACTION_OPTIONS} value={action} onChange={setAction} />
 
-      {opens && (
-        <>
+      {/* What an entry asks for: a close has none of it. */}
+      <Fold open={opens}>
+        <div className="grid gap-4">
           {indices.length === 0 ? (
             <Alert tone="warning">
               <AlertDescription>
@@ -140,8 +143,8 @@ function SendSignal() {
             </FormControl>
             <FormDescription>Scales the position size when confidence scaling is enabled.</FormDescription>
           </FormItem>
-        </>
-      )}
+        </div>
+      </Fold>
 
       <div>
         <Button
@@ -190,9 +193,12 @@ function SendSignal() {
   )
 }
 
+/** How often the latest signals are read again: what QueryState and Freshness count the answers by. */
+const EVERY_MS = 5_000
+
 export function SignalsPage() {
   const { timezone, actions_enabled: actionsEnabled } = useSession()
-  const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: 5_000 })
+  const signalsQuery = useQuery({ queryKey: ['signals'], queryFn: api.signals, refetchInterval: EVERY_MS })
   const notes = sourceNotes(signalsQuery.data?.webhook, timezone)
 
   return (
@@ -200,6 +206,7 @@ export function SignalsPage() {
       <PageHeader
         title="Signals"
         description="The web server keeps the latest signal per indice; the trader executes each one once."
+        actions={<Freshness query={signalsQuery} every={EVERY_MS} />}
       />
 
       <Panel bar title="Latest signal per indice" description={`Times are in ${timezone}.`} bodyClassName="pt-2">
@@ -210,11 +217,12 @@ export function SignalsPage() {
         ))}
         <QueryState
           query={signalsQuery}
+          every={EVERY_MS}
           isEmpty={({ items }) => items.length === 0}
           empty={<p className="py-6 text-center text-sm text-muted-foreground">No signal since the web server started.</p>}
         >
           {({ items: signals }) => (
-            <Table density="compact" className="min-w-[36rem]">
+            <Table aria-label="Latest signal per indice" density="compact" className="min-w-[36rem]">
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>Signal</TableHeaderCell>
@@ -225,7 +233,7 @@ export function SignalsPage() {
                   <TableHeaderCell>Reference</TableHeaderCell>
                 </TableRow>
               </TableHead>
-              <TableBody>
+              <TableBody live>
                 {signals.map((signal) => (
                   <TableRow key={signal.signal_uuid}>
                     <TableCell>

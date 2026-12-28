@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Hint } from 'ioiti-ui'
+import { Alert, AlertDescription, AlertTitle, Badge, Button, Checkbox, Fold, Hint, Views } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { RotateCw } from 'lucide-react'
 import { useState } from 'react'
@@ -175,14 +175,20 @@ export function RestartProgress({ plan, services }: { plan: RestartPlan; service
           {plan.steps.map((step) => (
             <li key={step.service} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium text-foreground">{names[step.service] ?? step.service}</span>
-              <Badge tone={STEP_TONE[step.state]} dot={step.state === 'restarting' || step.state === 'starting'}>
+              <Badge
+                tone={STEP_TONE[step.state]}
+                dot={step.state === 'restarting' || step.state === 'starting'}
+                done={step.state === 'ready'}
+              >
                 {STEP_LABEL[step.state]}
               </Badge>
               {step.detail && <span className="text-xs text-muted-foreground">{step.detail}</span>}
             </li>
           ))}
         </ol>
-        {!running && <p className="mt-2 text-xs">{planOutcome(plan, names)}</p>}
+        <Fold open={!running}>
+          <p className="pt-2 text-xs">{planOutcome(plan, names)}</p>
+        </Fold>
       </AlertDescription>
     </Alert>
   )
@@ -242,15 +248,21 @@ export function RestartAction({ ids, label }: { ids: string[]; label?: string })
   }
   return (
     <div className="space-y-2">
-      {created.length > 0 && !plan && (
-        <RestartButton
-          variant="primary"
-          label={label ?? (created.length === 1 ? `Restart the ${created[0].name.toLowerCase()}` : `Restart these ${created.length} services`)}
-          unavailable={restartUnavailable(state)}
-          onClick={() => setAsked(created.map((service) => service.id))}
-        />
-      )}
-      {plan && <RestartProgress plan={plan} services={state.services} />}
+      {/* The button gives way to the plan it asked for. */}
+      <Views value={plan ? 'plan' : 'ask'}>
+        {plan ? (
+          <RestartProgress plan={plan} services={state.services} />
+        ) : (
+          created.length > 0 && (
+            <RestartButton
+              variant="primary"
+              label={label ?? (created.length === 1 ? `Restart the ${created[0].name.toLowerCase()}` : `Restart these ${created.length} services`)}
+              unavailable={restartUnavailable(state)}
+              onClick={() => setAsked(created.map((service) => service.id))}
+            />
+          )
+        )}
+      </Views>
       <RestartDialog state={state} ids={asked} onClose={() => setAsked(null)} onStarted={(found) => setStarted(found.started_at)} />
     </div>
   )

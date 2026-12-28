@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider, ToastProvider } from 'ioiti-ui'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ReleaseContainer, ReleaseState } from '@/lib/types'
+import type { ReleaseApply, ReleaseContainer, ReleaseState } from '@/lib/types'
 
 import { ReleasePanel } from './ReleasePanel'
 
@@ -75,8 +75,10 @@ function serve() {
   )
 }
 
+let queryClient: QueryClient
+
 function renderPanel() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: '/system', element: <ReleasePanel timeZone="Europe/Paris" /> }], {
     initialEntries: ['/system'],
   })
@@ -153,22 +155,30 @@ describe('the release panel', () => {
     })
   })
 
-  it('shows an apply as it goes', async () => {
-    state = releaseState({
-      applying: {
-        id: 'x', kind: 'apply', by: 'admin (the System page)', force: false, version: '0.61.0', request: null,
-        started_at: '2026-10-29T12:00:00+00:00', done: false,
-        steps: [
-          { container: 'ta_engine1', role: 'ta_engine', before: 'wata-base:0.59.1', after: 'wata-base:0.61.0', state: 'ready', detail: 'its state written since its start', started_at: null },
-          { container: 'admin1', role: 'admin', before: 'wata-base:0.59.1', after: 'wata-base:0.61.0', state: 'recreating', detail: null, started_at: null },
-        ],
-      },
-    })
+  it('shows an apply as it goes, then what it came to in the same place', async () => {
+    const apply: ReleaseApply = {
+      id: 'x', kind: 'apply', by: 'admin (the System page)', force: false, version: '0.61.0', request: null,
+      started_at: '2026-10-29T12:00:00+00:00', done: false,
+      steps: [
+        { container: 'ta_engine1', role: 'ta_engine', before: 'wata-base:0.59.1', after: 'wata-base:0.61.0', state: 'ready', detail: 'its state written since its start', started_at: null },
+        { container: 'admin1', role: 'admin', before: 'wata-base:0.59.1', after: 'wata-base:0.61.0', state: 'recreating', detail: null, started_at: null },
+      ],
+    }
+    state = releaseState({ applying: apply })
     renderPanel()
 
-    expect(await screen.findByText(/Applying 0.61.0/)).toBeInTheDocument()
+    const said = await screen.findByText(/Applying 0.61.0/)
     expect(screen.getByText('Recreating')).toBeInTheDocument()
     for (const button of screen.getAllByRole('button', { name: /Apply/ })) expect(button).toBeDisabled()
+
+    const done: ReleaseApply = { ...apply, done: true, finished_at: '2026-10-29T12:01:00+00:00', steps: apply.steps.map((step) => ({ ...step, state: 'ready' })) }
+    state = releaseState({ applying: null, status: { ...releaseState().status, last: done } })
+    await act(() => queryClient.refetchQueries({ queryKey: ['release'] }))
+
+    // The same line, which now says how it ended.
+    await waitFor(() => expect(said).toHaveTextContent(/^Apply done/))
+    expect(said).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Recreating')).not.toBeInTheDocument())
   })
 
   it('says when the server has said nothing yet', async () => {

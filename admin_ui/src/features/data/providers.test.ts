@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CapitalSettings, DataProvider, DataProviders, JsonObject, PriceKeepStatus, RecorderSettings } from '@/lib/types'
+import type {
+  CapitalSettings,
+  DataProvider,
+  DataProviders,
+  JsonObject,
+  PriceCoverageDay,
+  PriceKeepStatus,
+  RecorderSettings,
+} from '@/lib/types'
 
 import {
   capitalDraft,
@@ -8,6 +16,7 @@ import {
   capitalSectionToSave,
   capitalWarnings,
   catalogItems,
+  fetchProgress,
   instrumentProblems,
   keepSentence,
   listedProviders,
@@ -207,6 +216,30 @@ describe('the Capital.com feed’s settings', () => {
     ).toBe(
       '10 written today, the last write failed (OSError: No space left on device): its quotes wait for the next, 3 lost, 3 too late for their day, last day finished 2026-11-18',
     )
+  })
+})
+
+describe('how far a download is', () => {
+  const progress = (states: Record<string, PriceCoverageDay['state']>, asked: { from?: string; to?: string }) =>
+    fetchProgress({
+      from: '2026-10-05', to: '2026-10-11',
+      days: Object.entries(states).map(([day, state]) => ({ day, state, hours: 0, hours_expected: 24 })),
+      fetch: { state: 'running', lines: [], ...asked },
+    })
+
+  it('counts the days of its period that need nothing more, the closed ones left out', () => {
+    const states = {
+      '2026-10-05': 'missing', '2026-10-06': 'ready', '2026-10-07': 'partial', '2026-10-08': 'unavailable',
+      '2026-10-09': 'incomplete', '2026-10-10': 'closed', '2026-10-11': 'closed',
+    } as const
+    expect(progress(states, { from: '2026-10-06', to: '2026-10-11' })).toEqual({ fetched: 3, days: 4 })
+  })
+
+  it('is not known of a period the days read do not hold, nor of one without a day', () => {
+    expect(progress({ '2026-10-05': 'ready' }, { from: '2026-09-01', to: '2026-10-05' })).toBeNull()
+    expect(progress({ '2026-10-05': 'ready' }, { from: '2026-10-05', to: '2026-10-12' })).toBeNull()
+    expect(progress({ '2026-10-10': 'closed' }, { from: '2026-10-10', to: '2026-10-10' })).toBeNull()
+    expect(progress({ '2026-10-05': 'ready' }, {})).toBeNull()
   })
 })
 

@@ -3,7 +3,7 @@
 // attempts folded under it, its star among the favourites, a basket to compare, put among the favourites
 // or remove what is chosen.
 
-import { AdvancedDataTable, Badge, Button, cn, formatDateTime, formatDay, formatNumber, formatPercent, Hint, SignedValue } from 'ioiti-ui'
+import { AdvancedDataTable, Badge, Button, cn, Disclosure, formatDateTime, formatDay, formatNumber, formatPercent, Hint, SignedValue } from 'ioiti-ui'
 import type { BadgeTone, CheckState, ColumnDef } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Columns3, Star, Trash2 } from 'lucide-react'
@@ -19,7 +19,7 @@ import type { BacktestRunListed } from '@/lib/types'
 
 import { collapseAttempts, comparable, failureLine, favouriteAction, isActive, sourceLabel, STATE_LABEL } from './model'
 import { StateBadge } from './parts'
-import { useHiddenRuns, useRemoveRuns } from './pending-removals-context'
+import { useRemoveRuns, useRunRemoval } from './pending-removals-context'
 import { useSetFavourites } from './useFavourites'
 import { VERDICT_RANK } from './verdict'
 import type { Judged } from './verdict'
@@ -44,7 +44,7 @@ export function VerdictCell({ run, judged, judges }: { run: BacktestRunListed; j
     return (
       <span className="text-xs whitespace-normal text-muted-foreground">
         {run.stress_of ? 'Stresses' : run.noise_of ? 'Moves the fills of' : 'Checks'}{' '}
-        <Link to={`/backtests/${judgedId}`} className="underline-offset-2 hover:underline">
+        <Link to={`/backtests/${judgedId}`} data-page-name={judges ? '' : undefined} className="underline-offset-2 hover:underline">
           {judges?.name ?? 'its run'}
         </Link>
       </span>
@@ -91,7 +91,7 @@ function runColumns(
         // Its floor in the table only: a card on a phone is narrower.
         <div className="max-w-96 whitespace-normal [td_&]:min-w-56">
           <FavouriteStar on={Boolean(row.favourite)} name={row.name} onToggle={() => toggleFavourite(row)} className="-ml-1 mr-1 align-[-0.4em]" />
-          <Link to={`/backtests/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+          <Link to={`/backtests/${row.id}`} data-page-name="" className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>
           {row.kind === 'sweep' && (
@@ -239,11 +239,8 @@ function Before({
 }) {
   if (runs.length === 0) return null
   return (
-    <details className="mt-1 text-xs">
-      <summary className="cursor-pointer text-muted-foreground">
-        The run{runs.length === 1 ? '' : 's'} before, made with older code
-      </summary>
-      <ul className="mt-1 flex flex-col gap-1">
+    <Disclosure className="mt-1 text-xs" summary={`The run${runs.length === 1 ? '' : 's'} before, made with older code`}>
+      <ul className="flex flex-col gap-1">
         {runs.map((run) => (
           <li key={run.id} className="flex flex-wrap items-baseline gap-x-2">
             <Link to={`/backtests/${run.id}`} className="underline-offset-2 hover:underline">
@@ -260,7 +257,7 @@ function Before({
       <Button variant="ghost" size="sm" className="mt-1" onClick={() => onRemove(runs)}>
         Remove {runs.length === 1 ? 'it' : 'them'}
       </Button>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -276,11 +273,8 @@ function Attempts({
 }) {
   if (attempts.length === 0) return null
   return (
-    <details className="mt-1 text-xs">
-      <summary className="cursor-pointer text-muted-foreground">
-        {attempts.length} earlier failed attempt{attempts.length === 1 ? '' : 's'}
-      </summary>
-      <ul className="mt-1 flex flex-col gap-1">
+    <Disclosure className="mt-1 text-xs" summary={`${attempts.length} earlier failed attempt${attempts.length === 1 ? '' : 's'}`}>
+      <ul className="flex flex-col gap-1">
         {attempts.map((attempt) => (
           <li key={attempt.id}>
             <Link to={`/backtests/${attempt.id}`} className="underline-offset-2 hover:underline">
@@ -295,7 +289,7 @@ function Attempts({
       <Button variant="ghost" size="sm" className="mt-1" onClick={() => onRemove(attempts)}>
         Remove them
       </Button>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -325,7 +319,8 @@ export function RunsTable({
 }) {
   const { timezone } = useSession()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const hidden = useHiddenRuns()
+  const removal = useRunRemoval()
+  const { hidden } = removal
   const removeRuns = useRemoveRuns()
   const { mutate: favour } = useSetFavourites()
   const toggleFavourite = useCallback((run: BacktestRunListed) => favour({ ids: [run.id], favourite: !run.favourite }), [favour])
@@ -370,6 +365,8 @@ export function RunsTable({
       data={shown}
       columns={columns}
       getRowId={(row) => row.id}
+      // A run removed fades and the others close up; one that Undo brings back is marked in its place.
+      removal={removal}
       defaultPageSize={10}
       rowLabel={runName}
       isRowSelectable={selectableRun}

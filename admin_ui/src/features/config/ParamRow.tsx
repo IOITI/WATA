@@ -1,4 +1,4 @@
-import { Badge, Button, cn, Hint, Section, Switch } from 'ioiti-ui'
+import { Badge, Button, cn, Fold, Hint, Section, Switch } from 'ioiti-ui'
 import { AlertTriangle, ChevronDown, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
@@ -187,13 +187,13 @@ const ACCESS_SAID: Record<string, { label: string; tone: 'neutral' | 'warning' }
 }
 
 /** Everything the catalog says of a parameter: what it changes, with what, what to watch, and who reads it. */
-function ParamDetails({ param, id }: { param: CatalogParam; id: string }) {
+function ParamDetails({ param }: { param: CatalogParam }) {
   const { catalog } = useConfigEditor()
   const names = serviceNames(catalog)
   const consumers = new Map(catalog.consumers.map((consumer) => [consumer.id, consumer]))
   const bounds = boundsSaid(param)
   return (
-    <div id={id} className="mt-3 space-y-3 rounded-lg border border-border/70 bg-surface-raised/30 p-3 text-xs leading-relaxed">
+    <div className="space-y-3 rounded-lg border border-border/70 bg-surface-raised/30 p-3 text-xs leading-relaxed">
       {param.effects.length > 0 && (
         <div>
           <p className="font-medium text-foreground">What it changes</p>
@@ -285,7 +285,7 @@ export function ParamRow({ param }: { param: CatalogParam }) {
     <div
       id={anchorOf(param.path)}
       className={cn(
-        'scroll-mt-24 rounded-xl border border-border/70 p-4 transition-shadow',
+        'scroll-mt-18 rounded-xl border border-border/70 p-4',
         unsaved.has(param.path) && 'border-warning/50',
       )}
     >
@@ -338,10 +338,14 @@ export function ParamRow({ param }: { param: CatalogParam }) {
           What it changes
         </Button>
       </div>
-      {open && <ParamDetails param={param} id={detailsId} />}
+      <Fold open={open} id={detailsId}>
+        <div className="pt-3">
+          <ParamDetails param={param} />
+        </div>
+      </Fold>
       {/* What the file held when the page opened, for a parameter changed since. */}
       {unsaved.has(param.path) && (
-        <p className="mt-2 text-xs text-muted-foreground">Saved value: {shownValue(valueOf(doc.config, param.path))}</p>
+        <p className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">Saved value: {shownValue(valueOf(doc.config, param.path))}</p>
       )}
     </div>
   )

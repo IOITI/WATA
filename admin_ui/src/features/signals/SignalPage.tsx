@@ -162,7 +162,8 @@ export function SignalPage() {
 
   if (isNotFound(query.error)) return <NotFoundState {...SIGNAL_NOT_FOUND} />
 
-  const name = trace ? traceName(trace, (value) => formatDateTime(value, timezone)) : 'Signal'
+  // Left out while it loads: a skeleton holds its place, and it fades in over it.
+  const name = trace && traceName(trace, (value) => formatDateTime(value, timezone))
   const sales = trace?.sold_for_it ?? []
   // Only the stretches it went through: a signal that never reached the trader has none of its own.
   const figures = trace ? traceFigures(trace).filter((figure) => figure.ms != null) : []
@@ -170,7 +171,7 @@ export function SignalPage() {
     <>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title={name}
+          title={name ?? (query.isError ? 'Signal' : undefined)}
           description={trace ? `${sourceSaid(trace)}: every moment recorded of it, from its bar to its position.` : undefined}
           actions={trace ? <WhereNext trace={trace} timeZone={timezone} /> : undefined}
         />

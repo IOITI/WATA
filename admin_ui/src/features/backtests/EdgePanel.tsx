@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, AlertDescription, Button, cn, formatNumber, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from 'ioiti-ui'
+import { Alert, AlertDescription, Button, cn, formatNumber, Panel, QueryState, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Views } from 'ioiti-ui'
 import { useState } from 'react'
 
 import { api } from '@/lib/api'
@@ -89,38 +89,40 @@ function EdgeTables({ edge }: { edge: BacktestEdge }) {
           </Button>
         ))}
       </div>
-      <Table density="dense" aria-label="Moves split">
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell scope="col">
-              {SPLITS.find((entry) => entry.id === split)?.label}
-            </TableHeaderCell>
-            <TableHeaderCell numeric scope="col">
-              Signals
-            </TableHeaderCell>
-            {edge.horizons.map((row) => (
-              <TableHeaderCell numeric key={row.minutes} scope="col">
-                {horizonLabel(row.minutes)}
+      <Views value={split} order={splits.map((entry) => entry.id)}>
+        <Table density="dense" aria-label="Moves split">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell scope="col">
+                {SPLITS.find((entry) => entry.id === split)?.label}
               </TableHeaderCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.label} className="border-border/50">
-              <TableHeaderCell scope="row">
-                {row.label}
+              <TableHeaderCell numeric scope="col">
+                Signals
               </TableHeaderCell>
-              <TableCell numeric>{formatNumber(row.signals)}</TableCell>
-              {row.moves.map((value, index) => (
-                <TableCell numeric key={edge.horizons[index].minutes}>
-                  <Move value={value} />
-                </TableCell>
+              {edge.horizons.map((row) => (
+                <TableHeaderCell numeric key={row.minutes} scope="col">
+                  {horizonLabel(row.minutes)}
+                </TableHeaderCell>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.label} className="border-border/50">
+                <TableHeaderCell scope="row">
+                  {row.label}
+                </TableHeaderCell>
+                <TableCell numeric>{formatNumber(row.signals)}</TableCell>
+                {row.moves.map((value, index) => (
+                  <TableCell numeric key={edge.horizons[index].minutes}>
+                    <Move value={value} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Views>
     </>
   )
 }
@@ -141,6 +143,7 @@ export function EdgePanel({ runId }: { runId: string }) {
   const verdict = edge ? edgeVerdict(edge) : null
   return (
     <Panel
+      expandable={edge !== null}
       title="Edge of the entries"
       description="How the asset moved after each entry signal, taken or not, in the signal's direction, in basis points of its price; beside moments drawn at random in the same hours of the same days. A trade's result also owes to the turbo, the stop and the day: this does not."
     >

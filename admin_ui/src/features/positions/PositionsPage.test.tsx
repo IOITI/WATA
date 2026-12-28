@@ -198,6 +198,33 @@ describe('the closed positions, paged by the server', () => {
   })
 })
 
+describe('the tabs', () => {
+  it("keep the rows of the one left under their own title until the chosen one's are there", async () => {
+    const user = userEvent.setup()
+    serve()
+    renderAt('/positions')
+    await screen.findByText(/KO 24000 SG/)
+
+    // The server takes its time over the closed ones.
+    const answer = fetch
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => held.then(() => answer(path))))
+    await user.click(screen.getByRole('link', { name: 'Closed' }))
+
+    expect(screen.getByRole('link', { name: 'Closed' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByText('Open positions')).toBeInTheDocument()
+    expect(screen.queryByText('Closed positions')).not.toBeInTheDocument()
+    expect(barriers()).toEqual([24000, 24010])
+
+    release()
+
+    expect(await screen.findByText('Closed positions')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Open positions')).not.toBeInTheDocument())
+    expect(barriers()).toHaveLength(20)
+  })
+})
+
 describe('the open positions', () => {
   it('come whole and are paged by the table: nothing is asked of the server for a search', async () => {
     const user = userEvent.setup()

@@ -3,8 +3,8 @@
 // editor, unsaved (saving it then makes a new version: nothing is lost).
 
 import { useQuery } from '@tanstack/react-query'
-import { Button, ErrorText, formatBytes, formatDateTime, Panel } from 'ioiti-ui'
-import { useState } from 'react'
+import { Button, ErrorText, Fold, formatBytes, formatDateTime, Panel, Views } from 'ioiti-ui'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { ClaudeBadge } from '@/components/status'
@@ -27,17 +27,24 @@ function Changes({ script, number }: { script: TaScriptSummary; number: number }
   const after = useQuery(version(number))
   const error = before.error ?? after.error
   if (error) return <ErrorText error={error} />
-  if (!before.data || !after.data) return <p className="text-sm text-muted-foreground">Reading both versions…</p>
-  if (before.data.source === after.data.source) return <p className="text-sm text-muted-foreground">The same text as version {number - 1}.</p>
+  const read = before.data && after.data ? { before: before.data.source, after: after.data.source } : null
   return (
-    <div className="flex flex-col gap-1.5">
-      {/* Over the two halves, which side is which. */}
-      <div className="grid grid-cols-2 gap-3 text-xs font-medium">
-        <p>Version {number - 1}</p>
-        <p>Version {number}</p>
-      </div>
-      <ScriptDiff className="h-96" before={before.data.source} after={after.data.source} />
-    </div>
+    <Views value={!read ? 'reading' : 'read'}>
+      {!read ? (
+        <p className="text-sm text-muted-foreground">Reading both versions…</p>
+      ) : read.before === read.after ? (
+        <p className="text-sm text-muted-foreground">The same text as version {number - 1}.</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {/* Over the two halves, which side is which. */}
+          <div className="grid grid-cols-2 gap-3 text-xs font-medium">
+            <p>Version {number - 1}</p>
+            <p>Version {number}</p>
+          </div>
+          <ScriptDiff className="h-96" before={read.before} after={read.after} />
+        </div>
+      )}
+    </Views>
   )
 }
 
@@ -64,6 +71,7 @@ function VersionEntry({
 }) {
   const { timezone } = useSession()
   const [showing, setShowing] = useState(false)
+  const changesId = useId()
   const [taking, setTaking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const restore = async () => {
@@ -111,7 +119,7 @@ function VersionEntry({
                   {rules.map((rule, index) => (
                     <span key={rule.id}>
                       {index > 0 && ', '}
-                      <Link to={rulePath(rule.id)} className="underline-offset-2 hover:underline">
+                      <Link to={rulePath(rule.id)} data-page-name="" className="underline-offset-2 hover:underline">
                         {rule.name}
                       </Link>
                     </span>
@@ -123,7 +131,7 @@ function VersionEntry({
         </div>
         <div className="flex flex-wrap gap-2">
           {number > 1 && (
-            <Button variant="ghost" size="sm" aria-expanded={showing} onClick={() => setShowing((open) => !open)}>
+            <Button variant="ghost" size="sm" aria-expanded={showing} aria-controls={changesId} onClick={() => setShowing((open) => !open)}>
               {showing ? 'Hide the changes' : `Changes from v${number - 1}`}
             </Button>
           )}
@@ -137,7 +145,9 @@ function VersionEntry({
           {error}
         </p>
       )}
-      {showing && <Changes script={script} number={number} />}
+      <Fold id={changesId} open={showing}>
+        <Changes script={script} number={number} />
+      </Fold>
     </li>
   )
 }

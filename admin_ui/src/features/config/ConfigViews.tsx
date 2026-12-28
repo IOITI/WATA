@@ -1,9 +1,9 @@
-import { Alert, AlertDescription, AnnotatedSection, Badge, cn, formatDateTime, Input, PageHeader, Panel, Tabs } from 'ioiti-ui'
+import { Alert, AlertDescription, AnnotatedSection, Badge, cn, formatDateTime, Input, PageHeader, Panel, Tabs, Views } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import type { MenuSection } from '@/components/navigation'
 import { NotFoundState } from '@/components/NotFoundState'
@@ -117,6 +117,7 @@ export function ConfigOverview() {
   const { catalog, draft, unsaved, doc } = useConfigEditor()
   const [query, setQuery] = useState('')
   const found = useMemo(() => searchParams(catalog, query), [catalog, query])
+  const searching = query.trim() !== ''
   const known = catalog.params.length
 
   return (
@@ -125,114 +126,99 @@ export function ConfigOverview() {
       view="parameters"
       description={`Every parameter of config.json (${known}), with what each changes and which services read it.`}
     >
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          aria-label="Search the parameters"
-          placeholder="Search: a name, a word of what it does, a key…"
-          className="pl-9"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      {query.trim() ? (
-        <SearchResults found={found} />
-      ) : (
-        <>
-          {sectionsOf(catalog).map(({ section, groups }) => (
-            <section key={section} aria-labelledby={`section-${section}`} className="space-y-3">
-              <SectionHeading section={section} id={`section-${section}`} />
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {groups.map((group) => {
-                  const params = catalog.params.filter((param) => param.group === group.id)
-                  const counts = groupCounts(params, draft, unsaved)
-                  return (
-                    <Link
-                      key={group.id}
-                      to={`/config/${group.id}`}
-                      // A card as a Panel is, glass under the glass material, which still shows the pointer over it.
-                      className="rounded-2xl border border-border/70 bg-surface/50 p-4 transition-colors hover:bg-surface-hover focus-ring dark:bg-surface/25 glass-card glass:hover:bg-surface-hover"
-                    >
-                      <p className="flex items-center gap-2 text-sm font-semibold">
-                        <GroupIcon group={group.id} className="text-text-secondary" />
-                        {group.title}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">{group.summary}</p>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        <Badge variant="outline">{counts.total} parameters</Badge>
-                        {counts.unsaved > 0 && <Badge tone="warning">{counts.unsaved} unsaved</Badge>}
-                        {counts.changedFromDefault > 0 && <Badge>{counts.changedFromDefault} not the default</Badge>}
-                        {counts.serverOnly > 0 && <Badge variant="outline">{counts.serverOnly} set on the server</Badge>}
-                        {counts.unused > 0 && <Badge variant="outline">{counts.unused} read by nothing</Badge>}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            </section>
-          ))}
-          {doc.unknown.length > 0 && (
-            <Panel
-              title="Keys WATA does not know"
-              description="In the file but read by no service: a typo, or a leftover of an earlier WATA. Nothing uses them."
-            >
-              <ul className="space-y-2 text-xs">
-                {doc.unknown.map((entry) => {
-                  const nearest = entry.nearest ? lookup(catalog, entry.nearest) : undefined
-                  return (
-                    <li key={entry.path}>
-                      <code className="break-all">{entry.path}</code>
-                      {nearest && (
-                        <span className="text-muted-foreground">
-                          {' '}
-                          — perhaps{' '}
-                          <Link to={hrefOf(nearest)} className="text-foreground underline underline-offset-2">
-                            {nearest.label}
-                          </Link>
-                          ?
-                        </span>
-                      )}
-                    </li>
-                  )
-                })}
+      <Input
+        aria-label="Search the parameters"
+        placeholder="Search: a name, a word of what it does, a key…"
+        leftIcon={<Search className="size-4" aria-hidden />}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      <Views value={searching ? 'found' : 'groups'}>
+        {searching ? (
+          <SearchResults found={found} />
+        ) : (
+          <div className="flex flex-col gap-6">
+            {sectionsOf(catalog).map(({ section, groups }) => (
+              <section key={section} aria-labelledby={`section-${section}`} className="space-y-3">
+                <SectionHeading section={section} id={`section-${section}`} />
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {groups.map((group) => {
+                    const params = catalog.params.filter((param) => param.group === group.id)
+                    const counts = groupCounts(params, draft, unsaved)
+                    return (
+                      <Link
+                        key={group.id}
+                        to={`/config/${group.id}`}
+                        // A card as a Panel is, glass under the glass material, which still shows the pointer over it.
+                        className="rounded-2xl border border-border/70 bg-surface/50 p-4 transition-colors hover:bg-surface-hover focus-ring dark:bg-surface/25 glass-card glass:hover:bg-surface-hover"
+                      >
+                        <p className="flex items-center gap-2 text-sm font-semibold">
+                          <GroupIcon group={group.id} className="text-text-secondary" />
+                          {group.title}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">{group.summary}</p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          <Badge variant="outline">{counts.total} parameters</Badge>
+                          {counts.unsaved > 0 && <Badge tone="warning">{counts.unsaved} unsaved</Badge>}
+                          {counts.changedFromDefault > 0 && <Badge>{counts.changedFromDefault} not the default</Badge>}
+                          {counts.serverOnly > 0 && <Badge variant="outline">{counts.serverOnly} set on the server</Badge>}
+                          {counts.unused > 0 && <Badge variant="outline">{counts.unused} read by nothing</Badge>}
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </section>
+            ))}
+            {doc.unknown.length > 0 && (
+              <Panel
+                title="Keys WATA does not know"
+                description="In the file but read by no service: a typo, or a leftover of an earlier WATA. Nothing uses them."
+              >
+                <ul className="space-y-2 text-xs">
+                  {doc.unknown.map((entry) => {
+                    const nearest = entry.nearest ? lookup(catalog, entry.nearest) : undefined
+                    return (
+                      <li key={entry.path}>
+                        <code className="break-all">{entry.path}</code>
+                        {nearest && (
+                          <span className="text-muted-foreground">
+                            {' '}
+                            — perhaps{' '}
+                            <Link to={hrefOf(nearest)} className="text-foreground underline underline-offset-2">
+                              {nearest.label}
+                            </Link>
+                            ?
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Panel>
+            )}
+            <Panel title="Settings kept elsewhere" description="What changes WATA's work without being in config.json.">
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {ELSEWHERE.map((entry) => (
+                  <li key={entry.label} className="text-xs">
+                    {entry.href ? (
+                      <Link to={entry.href} className="font-medium text-foreground underline-offset-2 hover:underline">
+                        {entry.label}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-foreground">{entry.label}</span>
+                    )}{' '}
+                    <span className="text-muted-foreground">({entry.where})</span>
+                    <p className="text-text-secondary">{entry.what}</p>
+                  </li>
+                ))}
               </ul>
             </Panel>
-          )}
-          <Panel title="Settings kept elsewhere" description="What changes WATA's work without being in config.json.">
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {ELSEWHERE.map((entry) => (
-                <li key={entry.label} className="text-xs">
-                  {entry.href ? (
-                    <Link to={entry.href} className="font-medium text-foreground underline-offset-2 hover:underline">
-                      {entry.label}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-foreground">{entry.label}</span>
-                  )}{' '}
-                  <span className="text-muted-foreground">({entry.where})</span>
-                  <p className="text-text-secondary">{entry.what}</p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </>
-      )}
+          </div>
+        )}
+      </Views>
     </ConfigFrame>
   )
-}
-
-/** Scrolls to the parameter the address names (#p-…) and marks it a moment. */
-function useScrollToParameter(): void {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!hash) return
-    const element = document.getElementById(decodeURIComponent(hash.slice(1)))
-    if (!element) return
-    element.scrollIntoView?.({ block: 'center' })
-    element.classList.add('ring-2', 'ring-warning/60')
-    const timer = window.setTimeout(() => element.classList.remove('ring-2', 'ring-warning/60'), 2500)
-    return () => window.clearTimeout(timer)
-  }, [hash])
 }
 
 /** The groups of parameters by section of the menu: down the side on a wide screen, across the top on a phone. */
@@ -293,7 +279,7 @@ function BlockView({ group, placed }: { group: string; placed: PlacedBlock }) {
   return (
     <AnnotatedSection
       id={blockAnchorOf(block.id)}
-      className="scroll-mt-24"
+      className="scroll-mt-18"
       title={
         <span className="inline-flex items-center gap-2">
           <BlockMark group={group} block={block.id} />
@@ -315,12 +301,14 @@ function BlockView({ group, placed }: { group: string; placed: PlacedBlock }) {
   )
 }
 
-/** One group of parameters, beside the list of groups: its blocks, each under its heading. */
+/**
+ * One group of parameters, beside the list of groups: its blocks, each under its heading. The one the address names
+ * (#p-…) is brought in sight and marked by the shell.
+ */
 export function ConfigGroupPage() {
   const { group: groupId } = useParams()
   const { catalog, formVersion } = useConfigEditor()
   const group = catalog.groups.find((candidate) => candidate.id === groupId)
-  useScrollToParameter()
 
   if (!group) {
     return (

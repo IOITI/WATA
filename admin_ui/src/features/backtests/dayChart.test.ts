@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { signal, trade } from '@/test/backtests'
 
-import { signalMarkers, signalMoment, tradeFocus, tradeMarkers } from './dayChart'
+import { dayPlayed, signalMarkers, signalMoment, tradeFocus, tradeMarkers } from './dayChart'
 
 /** A moment as the chart takes it: milliseconds. */
 const at = (iso: string) => Date.parse(iso)
@@ -56,5 +56,24 @@ describe('trades on the chart', () => {
     expect(tradeFocus(early, 300)).toEqual({ from: at('2026-10-14T06:00:00Z'), to: at('2026-10-14T06:25:00Z') })
     expect(tradeFocus(early)).toEqual({ from: at('2026-10-14T05:50:00Z'), to: at('2026-10-14T06:35:00Z') })
     expect(tradeFocus(trade({ entry: { ...trade().entry, filled_at: '' } }))).toBeNull()
+  })
+})
+
+describe('what the day plays again', () => {
+  const bars = ['06:00', '06:45', '07:30', '20:00'].map((time) => ({ t: at(`2026-10-14T${time}:00Z`) }))
+
+  it('is the day, from its first bar to its last', () => {
+    expect(dayPlayed(bars, null)).toEqual({ from: at('2026-10-14T06:00:00Z'), to: at('2026-10-14T20:00:00Z') })
+    expect(dayPlayed(bars.slice(0, 1), null)).toBeNull()
+    expect(dayPlayed([], null)).toBeNull()
+  })
+
+  it('is the trade the chart shows, kept within the day', () => {
+    // Bought at 06:51:04, sold at 07:07:10: a quarter of an hour either side, as it is brought into view.
+    expect(dayPlayed(bars, trade())).toEqual({ from: at('2026-10-14T06:36:04Z'), to: at('2026-10-14T07:22:10Z') })
+    const first = trade({ entry: { ...trade().entry, filled_at: '2026-10-14T06:05:00Z' }, exit: { ...trade().exit, filled_at: '2026-10-14T06:20:00Z' } })
+    expect(dayPlayed(bars, first)).toEqual({ from: at('2026-10-14T06:00:00Z'), to: at('2026-10-14T06:35:00Z') })
+    const elsewhere = trade({ entry: { ...trade().entry, filled_at: '2026-10-15T06:05:00Z' }, exit: { ...trade().exit, filled_at: '2026-10-15T06:20:00Z' } })
+    expect(dayPlayed(bars, elsewhere)).toEqual(dayPlayed(bars, null))
   })
 })

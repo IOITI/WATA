@@ -27,6 +27,9 @@ const REASONS: Record<PriceGap['reason'] | PriceStretch['reason'], string> = {
   frozen: 'Its quote frozen',
 }
 
+/** How many gaps its frame shows without scrolling. */
+const ROWS_SHOWN = 6
+
 interface GapsPanelProps {
   /** undefined while loading; null when the period is too long for the gaps to be worked out. */
   gaps: PriceGap[] | null | undefined
@@ -62,6 +65,8 @@ export function GapsPanel({ gaps: recorded, own, error, timeZone, hours = 'tradi
   return (
     <Panel
       bar={bar}
+      // More of them than its frame shows: large, it shows them all at once.
+      expandable={(gaps?.length ?? 0) > ROWS_SHOWN}
       title="Recording gaps"
       description={
         gaps && gaps.length > 0

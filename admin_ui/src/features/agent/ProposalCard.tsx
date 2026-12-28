@@ -13,11 +13,13 @@ import {
   Button,
   ChangeList,
   CodeBlock,
+  Fold,
   formatDateTime,
   Hint,
   Loader,
   QueryState,
   useDescribeError,
+  Views,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Check, Eye, FileCode2, FilePlus2, ListChecks, ListPlus, SlidersHorizontal, X, Zap } from 'lucide-react'
@@ -222,6 +224,31 @@ function RuleChange({ proposal, proposals }: { proposal: AgentProposal; proposal
   )
 }
 
+/** What became of a proposal once it was applied: where to find it, and when. */
+function Became({ proposal, result }: { proposal: AgentProposal; result: NonNullable<AgentProposal['result']> }) {
+  const { timezone } = useSession()
+  const { kind } = proposal
+  return (
+    <p className="text-sm text-text-secondary">
+      {kind === 'script' && (result.into_editor ? (
+        <>Put in the editor, unsaved: save it there as a new version, or not.</>
+      ) : (
+        <>Saved as <Link className="underline" to={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`}>version {result.version}</Link>, written by Claude.</>
+      ))}
+      {kind === 'rule' && <>The rule runs version {result.script_version} now.</>}
+      {kind === 'new_script' && (
+        <>Created as <Link className="underline" data-page-name="" to={`/ta/indicators/${encodeURIComponent(result.script_id ?? '')}`}>{result.name}</Link>, yours, its first version written by Claude.</>
+      )}
+      {kind === 'settings' && <SettingsSaved proposal={proposal} />}
+      {kind === 'action' && <>Done, through the page&apos;s own route, as its audit entry says.</>}
+      {kind === 'new_rule' && (
+        <>Created as <Link className="underline" data-page-name={result.rule_id ? '' : undefined} to={result.rule_id ? rulePath(result.rule_id) : '/ta/signals'}>{result.name}</Link>, {result.mode === 'shadow' ? 'in shadow' : 'off'}.</>
+      )}
+      {proposal.settled_at && <span className="text-muted-foreground"> {formatDateTime(proposal.settled_at, timezone, false)}.</span>}
+    </p>
+  )
+}
+
 export function ProposalCard({ conversationId, proposal, proposals, blockedReason, onApplied, intoEditor = false }: {
   conversationId: string
   proposal: AgentProposal
@@ -233,7 +260,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   /** Proposed on a draft reviewed: a script's change is put in the editor, unsaved, rather than saved. */
   intoEditor?: boolean
 }) {
-  const { timezone, config_edit_enabled: configEditable } = useSession()
+  const { config_edit_enabled: configEditable } = useSession()
   const describe = useDescribeError()
   const [shown, setShown] = useState(false)
   const [reviewing, setReviewing] = useState(false)
@@ -272,6 +299,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
   const { kind } = proposal
   const isScript = kind === 'script'
   const open = proposal.status === 'proposed'
+  const result = proposal.status === 'applied' ? proposal.result : null
   const applyLabel = isScript
     ? (intoEditor ? 'Put in the editor, unsaved' : `Save as version ${proposal.script!.base_version + 1}`)
     : kind === 'new_script' ? 'Create the script'
@@ -282,7 +310,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
 
   return (
     <section id={`proposal-${proposal.id}`} aria-label={`Proposal: ${proposal.title}`}
-      className="scroll-mt-14 space-y-3 rounded-xl border border-border bg-surface p-4 glass-card">
+      className="scroll-mt-10 space-y-3 rounded-xl border border-border bg-surface p-4 glass-card sm:scroll-mt-8">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -291,7 +319,7 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
               <>A new version of <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.script!.id)}`}>{proposal.script!.name}</Link></>
             )}
             {kind === 'rule' && (
-              <>A change to the rule <Link className="underline" to={rulePath(proposal.rule!.id)}>{proposal.rule!.name}</Link> ({proposal.rule!.mode})</>
+              <>A change to the rule <Link className="underline" data-page-name="" to={rulePath(proposal.rule!.id)}>{proposal.rule!.name}</Link> ({proposal.rule!.mode})</>
             )}
             {kind === 'settings' && <>A change of settings in config.json</>}
             {kind === 'action' && <>An action on live trading: {actionSaid(proposal.action!)}</>}
@@ -304,7 +332,8 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
           </p>
           <h4 className="text-sm font-semibold text-foreground">{proposal.title}</h4>
         </div>
-        <Badge variant="soft" tone={proposal.status === 'applied' ? 'success' : proposal.status === 'dismissed' ? 'neutral' : 'warning'}>
+        <Badge variant="soft" tone={proposal.status === 'applied' ? 'success' : proposal.status === 'dismissed' ? 'neutral' : 'warning'}
+          done={proposal.status === 'applied'}>
           {proposal.status === 'proposed' ? 'Proposed' : proposal.status === 'applied' ? 'Applied' : 'Dismissed'}
         </Badge>
       </header>
@@ -317,58 +346,49 @@ export function ProposalCard({ conversationId, proposal, proposals, blockedReaso
       )}
       {(kind === 'script' || kind === 'new_script') && (
         <div className="space-y-2">
-          <Button size="sm" variant="ghost" aria-expanded={shown} onClick={() => setShown((value) => !value)}>
+          <Button size="sm" variant="ghost" aria-expanded={shown} aria-controls={`change-${proposal.id}`}
+            onClick={() => setShown((value) => !value)}>
             {shown ? (isScript ? 'Hide the change' : 'Hide the script') : (isScript ? 'Show the change' : 'Show the script')}
           </Button>
-          {shown && (isScript ? <ScriptChange proposal={proposal} /> : <NewScript proposal={proposal} />)}
+          <Fold id={`change-${proposal.id}`} open={shown}>
+            {isScript ? <ScriptChange proposal={proposal} /> : <NewScript proposal={proposal} />}
+          </Fold>
         </div>
       )}
       {kind === 'rule' && <RuleChange proposal={proposal} proposals={proposals} />}
       {kind === 'settings' && <SettingsChange proposal={proposal} />}
       {kind === 'action' && <ActionProposal conversationId={conversationId} proposal={proposal} />}
       {kind === 'new_rule' && <NewRule proposal={proposal} proposals={proposals} />}
-      {proposal.status === 'applied' && proposal.result && (
-        <p className="text-sm text-text-secondary">
-          {kind === 'script' && (proposal.result.into_editor ? (
-            <>Put in the editor, unsaved: save it there as a new version, or not.</>
+      {/* What can be done with it, then what became of it in its place; nothing once dismissed. */}
+      <Fold open={open || !!result}>
+        <Views value={proposal.status}>
+          {result ? (
+            <Became proposal={proposal} result={result} />
           ) : (
-            <>Saved as <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.result.script_id ?? '')}`}>version {proposal.result.version}</Link>, written by Claude.</>
-          ))}
-          {kind === 'rule' && <>The rule runs version {proposal.result.script_version} now.</>}
-          {kind === 'new_script' && (
-            <>Created as <Link className="underline" to={`/ta/indicators/${encodeURIComponent(proposal.result.script_id ?? '')}`}>{proposal.result.name}</Link>, yours, its first version written by Claude.</>
-          )}
-          {kind === 'settings' && <SettingsSaved proposal={proposal} />}
-          {kind === 'action' && <>Done, through the page&apos;s own route, as its audit entry says.</>}
-          {kind === 'new_rule' && (
-            <>Created as <Link className="underline" to={proposal.result.rule_id ? rulePath(proposal.result.rule_id) : '/ta/signals'}>{proposal.result.name}</Link>, {proposal.result.mode === 'shadow' ? 'in shadow' : 'off'}.</>
-          )}
-          {proposal.settled_at && <span className="text-muted-foreground"> {formatDateTime(proposal.settled_at, timezone, false)}.</span>}
-        </p>
-      )}
-      {open && (
-        <div className="flex flex-wrap items-center gap-2">
-          {kind === 'action' ? null : kind === 'settings' ? (
-            <Hint content={configEditable ? undefined : 'Configuration editing is switched off (admin.config_edit_enabled): set it on the server to save from here.'}
-              wrap={!configEditable}>
-              <Button size="sm" leftIcon={<Eye className="size-3.5" />} disabled={!configEditable} onClick={review}>
-                Preview and save
+            <div className="flex flex-wrap items-center gap-2">
+              {kind === 'action' ? null : kind === 'settings' ? (
+                <Hint content={configEditable ? undefined : 'Configuration editing is switched off (admin.config_edit_enabled): set it on the server to save from here.'}
+                  wrap={!configEditable}>
+                  <Button size="sm" leftIcon={<Eye className="size-3.5" />} disabled={!configEditable} onClick={review}>
+                    Preview and save
+                  </Button>
+                </Hint>
+              ) : (
+                <Hint content={blockedReason ?? undefined} wrap={!!blockedReason}>
+                  <Button size="sm" leftIcon={<Check className="size-3.5" />} disabled={!!blockedReason} pending={settle.isPending && settle.variables === true}
+                    onClick={() => settle.mutate(true)}>
+                    {applyLabel}
+                  </Button>
+                </Hint>
+              )}
+              <Button size="sm" variant="ghost" leftIcon={<X className="size-3.5" />} pending={settle.isPending && settle.variables === false}
+                onClick={() => settle.mutate(false)}>
+                Dismiss
               </Button>
-            </Hint>
-          ) : (
-            <Hint content={blockedReason ?? undefined} wrap={!!blockedReason}>
-              <Button size="sm" leftIcon={<Check className="size-3.5" />} disabled={!!blockedReason} pending={settle.isPending && settle.variables === true}
-                onClick={() => settle.mutate(true)}>
-                {applyLabel}
-              </Button>
-            </Hint>
+            </div>
           )}
-          <Button size="sm" variant="ghost" leftIcon={<X className="size-3.5" />} pending={settle.isPending && settle.variables === false}
-            onClick={() => settle.mutate(false)}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+        </Views>
+      </Fold>
       {settle.error && (
         <Alert tone="danger" role="alert">
           <AlertDescription>

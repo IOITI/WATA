@@ -780,6 +780,30 @@ describe('the rule dialog, step by step', () => {
     expect(await within(dialog).findByRole('combobox', { name: 'Bars' })).toHaveValue('10S')
   })
 
+  it('asks for what the bars chosen need in the one place it has, typed without losing it', async () => {
+    const user = userEvent.setup()
+    rules = []
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'New rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New signal rule' })
+    await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+    const bars = await within(dialog).findByRole('combobox', { name: 'Bars' })
+    await user.selectOptions(bars, 'Range bars')
+    expect(within(dialog).getByRole('spinbutton', { name: 'Range, in steps of the price' })).toBeInTheDocument()
+
+    await user.selectOptions(bars, 'Other length…')
+    const length = within(dialog).getByRole('textbox', { name: 'Length of the bars' })
+    expect(within(dialog).queryByRole('spinbutton', { name: 'Range, in steps of the price' })).toBeNull()
+    await user.clear(length)
+    await user.type(length, '25s')
+    // The same field all along, and what these bars are said under it.
+    expect(within(dialog).getByRole('textbox', { name: 'Length of the bars' })).toBe(length)
+    expect(length).toHaveValue('25s')
+    expect(length).toHaveAccessibleDescription('Bars of 25 s.')
+    expect(within(dialog).getByText(/^25 s is no multiple of the ten seconds WATA records/)).toBeInTheDocument()
+  })
+
   it('opens an edit at its start, with nothing to save until something changes', async () => {
     const user = userEvent.setup()
     renderPage()

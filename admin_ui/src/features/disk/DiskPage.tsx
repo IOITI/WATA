@@ -29,6 +29,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TabPanel,
   Columns,
 } from 'ioiti-ui'
 import { useMemo, useState } from 'react'
@@ -201,7 +202,7 @@ function DaysPanel({ overview }: { overview: DiskOverview }) {
     critical_free_percent: overview.judged.thresholds?.critical_free_percent ?? 5,
   }
   return (
-    <Panel id="days" title="The last 14 days" description="The free space at each hourly sample, against the two levels; and what each group took at the end of each day.">
+    <Panel expandable id="days" title="The last 14 days" description="The free space at each hourly sample, against the two levels; and what each group took at the end of each day.">
       <Columns from="xl">
         <LineChart
           data={freePoints(overview.series)}
@@ -209,6 +210,9 @@ function DaysPanel({ overview }: { overview: DiskOverview }) {
           area
           references={levelReferences(system.total, thresholds)}
           zero
+          // Two weeks of hours: the stretch looked into is chosen in the strip under them.
+          overview
+          defaultSpan={null}
           timeZone={timezone}
           formatValue={gb}
           formatTick={gbTick}
@@ -255,6 +259,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
   const withAsked: DiskProjection | null = Object.keys(asked).length > 0 ? (askedQuery.data ?? null) : null
   const total = asSet?.total ?? 0
   const rows = asSet ? projectedRows(asSet, withAsked, horizon) : []
+  const horizons = overview.horizons.map((days) => ({ id: String(days), label: HORIZON_LABEL[days] ?? `${days} days` }))
   const atHorizon = (projection: DiskProjection | null | undefined) => projection?.horizons.find((one) => one.days === horizon)
 
   return (
@@ -318,7 +323,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
         {/* Held to the panel (a flex item grows to its content): on a phone its tabs scroll, as ioiti-ui's do. */}
         <Tabs
           className="min-w-0 max-w-full"
-          tabs={overview.horizons.map((days) => ({ id: String(days), label: HORIZON_LABEL[days] ?? `${days} days` }))}
+          tabs={horizons}
           value={String(horizon)}
           onChange={(id) => setHorizon(Number(id))}
           renderContent={false}
@@ -348,8 +353,9 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
               showLegend={Boolean(withAsked)}
               aria-label="Free space projected day by day"
             />
-            <div>
-              <p className="mb-2 text-sm">
+            {/* The figures at the horizon change with its tab; the chart is the same one, which goes to it. */}
+            <TabPanel tabs={horizons} value={String(horizon)} className="gap-2">
+              <p className="text-sm">
                 In {HORIZON_LABEL[horizon] ?? `${horizon} days`}: {formatBytes(atHorizon(asSet)?.available)} free as set now
                 {withAsked ? `, ${formatBytes(atHorizon(withAsked)?.available)} with the retentions tried` : ''}.
               </p>
@@ -381,7 +387,7 @@ function ProjectionPanel({ overview }: { overview: DiskOverview }) {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </TabPanel>
           </div>
         )}
       </QueryState>
@@ -508,8 +514,11 @@ function DetailsPanel({ overview }: { overview: DiskOverview }) {
   )
 }
 
+/** How often the disk is read again: what QueryState counts the answers by. */
+const EVERY_MS = 300_000
+
 export function DiskPage() {
-  const query = useQuery({ queryKey: ['disk'], queryFn: api.disk, refetchInterval: 300_000 })
+  const query = useQuery({ queryKey: ['disk'], queryFn: api.disk, refetchInterval: EVERY_MS })
   const overview = query.data
   return (
     <>
@@ -518,7 +527,7 @@ export function DiskPage() {
         description="The server's disk, sampled every hour on the host: what WATA's data takes of it, and where it goes."
         actions={overview && <StatusBadge status={LEVEL_STATUS[overview.judged.level]} label={LEVEL_LABEL[overview.judged.level]} />}
       />
-      <QueryState query={query}>
+      <QueryState query={query} every={EVERY_MS}>
         {(overview) => (
           <>
             {overview.judged.level === 'none' ? (

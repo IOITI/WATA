@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -10,6 +10,8 @@ import type {
   CapitalSettings,
   DataProvider,
   DukascopyProviderDetails,
+  PriceCoverageDay,
+  PriceFetchStatus,
   RecorderConfig,
   RecorderSettings,
   SaxoProviderDetails,
@@ -105,6 +107,7 @@ function capital(changes: Partial<CapitalProviderDetails> = {}): CapitalProvider
 interface Server {
   providers?: DataProvider[]
   saxoDetails?: SaxoProviderDetails
+  dukascopyDetails?: DukascopyProviderDetails
   capitalDetails?: CapitalProviderDetails
   config?: Partial<RecorderConfig>
   /** How the save of the recorder's section is answered. */
@@ -112,9 +115,21 @@ interface Server {
 }
 
 let requests: { method: string; path: string; body: unknown }[] = []
+/** The download the server tells of, and the days it has, as they are by now. */
+let download: PriceFetchStatus
+let days: PriceCoverageDay[]
 
-function serve({ providers, saxoDetails = saxo(), capitalDetails = capital(), config = {}, saved = { status: 200 } }: Server = {}) {
+function serve({
+  providers,
+  saxoDetails = saxo(),
+  dukascopyDetails = dukascopy(),
+  capitalDetails = capital(),
+  config = {},
+  saved = { status: 200 },
+}: Server = {}) {
   requests = []
+  download = { state: 'idle', lines: [] }
+  days = []
   const json = (body: unknown, status = 200) =>
     new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   vi.stubGlobal(
@@ -131,7 +146,7 @@ function serve({ providers, saxoDetails = saxo(), capitalDetails = capital(), co
         })
       }
       if (url.pathname === '/api/data/providers/saxo') return json(saxoDetails)
-      if (url.pathname === '/api/data/providers/dukascopy') return json(dukascopy())
+      if (url.pathname === '/api/data/providers/dukascopy') return json(dukascopyDetails)
       if (url.pathname === '/api/data/providers/capital') return json(capitalDetails)
       if (url.pathname === '/api/data/providers/capital/config') {
         if (method === 'PUT') return json({ revision: 'r2', backup: 'config.json.bak-20261012-123000', restart_required: true })
@@ -154,7 +169,7 @@ function serve({ providers, saxoDetails = saxo(), capitalDetails = capital(), co
       if (url.pathname === '/api/data/providers/dukascopy/coverage') {
         return json({
           from: '2026-06-15', to: '2026-10-12', label: url.searchParams.get('label') ?? 'us100', symbol: 'USATECHIDXUSD',
-          days: [], ready: { count: 0, first: null, last: null }, fetch: { state: 'idle', lines: [] },
+          days, ready: { count: 0, first: null, last: null }, fetch: download,
           keep: { enabled: false, days: 120, state: 'off', missing: 0, settled: 0, failures: 0, next_at: null, retain_days: 0, limits: { days: 730, retain_days: 3650 } },
         })
       }
@@ -187,6 +202,7 @@ function renderPage(address = '/data/providers', session: Session = SESSION) {
       </AuthContext.Provider>
     </QueryClientProvider>,
   )
+  return queryClient
 }
 
 const writes = () => requests.filter((request) => request.method !== 'GET')
@@ -314,6 +330,21 @@ describe('the price recorder’s settings', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('give the focus to the review, then to the settings again', async () => {
+    serve()
+    const { user, dialog } = await openSettings()
+    await user.click(within(dialog).getByRole('switch', { name: "Record Saxo's prices" }))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Review the changes' }))
+    expect(document.activeElement).toContainElement(within(dialog).getByRole('slider'))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Back to the settings' }))
+    // As they were left.
+    expect(document.activeElement).toContainElement(within(dialog).getByRole('switch', { name: "Record Saxo's prices" }))
+    expect(within(dialog).getByRole('switch', { name: "Record Saxo's prices" })).toBeChecked()
+    await waitFor(() => expect(within(dialog).queryByText('trade.config.price_recorder.enabled')).not.toBeInTheDocument())
+  })
+
   it('say what a retention deletes before it is saved', async () => {
     serve({ config: { section: { enabled: true } } })
     const { user, dialog } = await openSettings()
@@ -387,11 +418,20 @@ describe('the Saxo provider’s page', () => {
     renderPage('/data/providers/saxo')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Saxo Bank' })).toBeInTheDocument()
-    expect(screen.getByText('Kept').nextSibling).toHaveTextContent('6 months')
+    expect((await screen.findByText('Kept')).nextSibling).toHaveTextContent('6 months')
     expect(screen.getByText('UIC 4913 · CfdOnIndex')).toBeInTheDocument()
     expect(screen.getByText(/wataprices probe --uic/)).toBeInTheDocument()
     expect(trail().getByRole('link', { name: 'Providers' })).toHaveAttribute('href', '/data/providers')
     expect(trail().getByText('Saxo Bank').closest('[aria-current="page"]')).not.toBeNull()
+  })
+
+  it('is called by its name before it has answered', () => {
+    serve()
+    renderPage('/data/providers/saxo')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Saxo Bank' })).toBeInTheDocument()
+    expect(trail().getByText('Saxo Bank').closest('[aria-current="page"]')).not.toBeNull()
+    expect(screen.queryByText('Settings')).not.toBeInTheDocument()
   })
 
   it('says that a recorder switched on and silent must be started on the server, or restarted', async () => {
@@ -436,11 +476,36 @@ describe('the Dukascopy provider’s page', () => {
     renderPage('/data/providers/dukascopy')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Dukascopy' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View asset' })).toHaveAttribute('href', '/data/assets/dukascopy/us100')
+    expect(await screen.findByRole('link', { name: 'View asset' })).toHaveAttribute('href', '/data/assets/dukascopy/us100')
     expect(screen.getByText('Nothing fetched yet')).toBeInTheDocument()
     await waitFor(() => expect(requests.map((request) => request.path)).toContain('/api/data/providers/dukascopy/coverage?label=de40'))
     // The history kept up to date is asked for without a label, as every page asks for it.
     expect(requests.map((request) => request.path)).toContain('/api/data/providers/dukascopy/coverage')
+  })
+
+  it('says how far a download is, then that it ended, its lines kept', async () => {
+    serve({ dukascopyDetails: dukascopy({ instruments: dukascopy().instruments.slice(0, 1) }) })
+    const day = (name: string, state: PriceCoverageDay['state']) => ({ day: name, state, hours: 0, hours_expected: 24 })
+    const running: PriceFetchStatus = {
+      state: 'running', from: '2026-10-07', to: '2026-10-11', label: 'us100', started_at: '2026-10-12T10:00:00Z', lines: ['2026-10-07: 24 hours'],
+    }
+    download = running
+    // Before its period, a day it does not count; in it, a day the market was closed.
+    days = [day('2026-10-06', 'missing'), day('2026-10-07', 'ready'), day('2026-10-08', 'incomplete'), day('2026-10-09', 'missing'), day('2026-10-10', 'closed')]
+    const queryClient = renderPage('/data/providers/dukascopy')
+
+    const bar = await screen.findByRole('progressbar', { name: 'Downloading (07 Oct 2026 to 11 Oct 2026)' })
+    expect(bar).toHaveAttribute('aria-valuetext', '1 of 3 days fetched')
+    expect(screen.getByRole('button', { name: 'Stop the download' })).toBeInTheDocument()
+
+    download = { ...running, state: 'done', lines: [...running.lines, '2026-10-09: 24 hours'] }
+    days = days.map((each) => (each.state === 'closed' ? each : { ...each, state: 'ready' as const }))
+    await act(() => queryClient.invalidateQueries({ queryKey: ['history-coverage'] }))
+
+    expect(await screen.findByText('Downloaded', { selector: 'p' })).toHaveTextContent('Downloaded (07 Oct 2026 to 11 Oct 2026)')
+    expect(screen.getByText(/2026-10-09: 24 hours/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fetch these days' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/^Downloading/)).not.toBeInTheDocument())
   })
 
   it('adds an instrument and stops fetching another from its settings', async () => {
@@ -473,7 +538,7 @@ describe('the Capital.com provider’s page', () => {
     renderPage('/data/providers/capital')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Capital.com' })).toBeInTheDocument()
-    const stream = screen.getByText('The stream now').closest('section') ?? document.body
+    const stream = (await screen.findByText('The stream now')).closest('section') ?? document.body
     expect(within(stream).getByText('246 in the last minute')).toBeInTheDocument()
     expect(within(stream).getByText('Median 38 ms, 95 % under 95 ms, worst 140 ms')).toBeInTheDocument()
     expect(within(stream).getByText('12,000 sent through RabbitMQ')).toBeInTheDocument()
@@ -505,7 +570,7 @@ describe('the Capital.com provider’s page', () => {
     renderPage('/data/providers/capital')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Capital.com' })).toBeInTheDocument()
-    const stream = screen.getByText('The stream now').closest('section') ?? document.body
+    const stream = (await screen.findByText('The stream now')).closest('section') ?? document.body
     expect(within(stream).getByText('41,250 written today, last day finished 2026-10-11')).toBeInTheDocument()
     expect(screen.getByText('Every quote, every day kept')).toBeInTheDocument()
     const files = screen.getByText(/Every quote as the feed received it/).closest('section') ?? document.body

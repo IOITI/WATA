@@ -47,6 +47,8 @@ export function assetColumns(timeZone: string, flags: ReadonlyMap<string, string
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               to={assetHref(row)}
+              // Its page is called so: the name stands in its title while it is read.
+              data-page-name=""
               className="truncate font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
             >
               {row.name}

@@ -4,7 +4,7 @@
 // downloaded for pinets-cli or an agent: `pinets run <script> --data <bars>`.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, Checkbox, Combobox, ErrorText, Input, Panel, Select } from 'ioiti-ui'
+import { Button, Checkbox, Combobox, Disclosure, ErrorText, Fold, Input, ItemList, Panel, Select, Views } from 'ioiti-ui'
 import { ChartSpline, Download, Play } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -31,6 +31,8 @@ interface TestPanelProps {
   worker: PineWorkerClient | null
   scriptId: string | null
   scriptName: string
+  /** Told as a test starts. */
+  onStart?: () => void
   /** What a test that ran found, for the page to show; null when the last one failed. */
   onResult?: (result: TestDone | null) => void
 }
@@ -78,7 +80,7 @@ function fileName(name: string): string {
   return name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'script'
 }
 
-export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onResult }: TestPanelProps) {
+export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onStart, onResult }: TestPanelProps) {
   const { timezone } = useSession()
   const bars = useMemo(() => new WataBars(), [])
   const assetsQuery = useQuery({ queryKey: ['data-assets', 'all'], queryFn: () => api.dataAssets('all'), staleTime: 60_000 })
@@ -129,11 +131,13 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
       )
       return { day, ticker, timeframe: length.pine, candles, response }
     },
+    onMutate: () => onStart?.(),
     onSuccess: (done) => onResult?.(done.response.ok && done.response.op === 'run' ? { ...done, response: done.response } : null),
     onError: () => onResult?.(null),
   })
   const run = runMutation.data
   const response = run?.response
+  const changed = Object.keys(overrides).length
 
   return (
     <Panel
@@ -177,29 +181,31 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
             ]}
           />
         </label>
-        {barsKind === 'range' ? (
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-medium text-text-secondary">Range (R, in price steps)</span>
-            <Input
-              type="number"
-              min={1}
-              value={rangeTicks}
-              onChange={(event) => setRangeTicks(Number(event.target.value) || 1)}
-            />
-          </label>
-        ) : (
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="font-medium text-text-secondary">Price</span>
-            <Select
-              value={side}
-              onChange={(event) => setSide(event.target.value as PriceSide)}
-              options={[
-                { value: 'bid', label: 'Bid' },
-                { value: 'ask', label: 'Ask' },
-              ]}
-            />
-          </label>
-        )}
+        <Views value={barsKind}>
+          {barsKind === 'range' ? (
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-text-secondary">Range (R, in price steps)</span>
+              <Input
+                type="number"
+                min={1}
+                value={rangeTicks}
+                onChange={(event) => setRangeTicks(Number(event.target.value) || 1)}
+              />
+            </label>
+          ) : (
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-text-secondary">Price</span>
+              <Select
+                value={side}
+                onChange={(event) => setSide(event.target.value as PriceSide)}
+                options={[
+                  { value: 'bid', label: 'Bid' },
+                  { value: 'ask', label: 'Ask' },
+                ]}
+              />
+            </label>
+          )}
+        </Views>
       </div>
       <label className="flex flex-col gap-1 text-xs">
         <span className="font-medium text-text-secondary">Day</span>
@@ -207,11 +213,8 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
       </label>
 
       {inputs.length > 0 && (
-        <details className="rounded-lg border border-border px-3 py-2 text-xs">
-          <summary className="cursor-pointer font-medium">
-            Inputs{Object.keys(overrides).length > 0 ? ` (${Object.keys(overrides).length} changed)` : ''}
-          </summary>
-          <div className="mt-2 flex max-h-72 flex-col gap-2 overflow-auto">
+        <Disclosure variant="boxed" className="text-xs" summary={`Inputs${changed > 0 ? ` (${changed} changed)` : ''}`}>
+          <div className="flex max-h-72 flex-col gap-2 overflow-auto">
             {inputs.map((input) => {
               const title = input.title ?? input.name
               const current = title in overrides ? overrides[title] : input.defval
@@ -250,16 +253,16 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
                 </label>
               )
             })}
-            {Object.keys(overrides).length > 0 && (
+            <Fold open={changed > 0} className="flex shrink-0 flex-col">
               <Button variant="ghost" size="sm" onClick={() => setOverrides({})}>
                 Back to the script's values
               </Button>
-            )}
+            </Fold>
           </div>
-        </details>
+        </Disclosure>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <ItemList as="div" className="flex flex-wrap gap-2">
         <Button
           size="sm"
           leftIcon={<Play className="size-3.5" />}
@@ -301,16 +304,21 @@ export function TestPanel({ prepared, inputs, worker, scriptId, scriptName, onRe
             Download script
           </Button>
         )}
-      </div>
-      {!prepared && <p className="text-xs text-muted-foreground">The script runs once it compiles.</p>}
+      </ItemList>
+      {/* While a script is written it compiles, then does not, at each word. */}
+      <Fold open={!prepared}>
+        <p className="text-xs text-muted-foreground">The script runs once it compiles.</p>
+      </Fold>
 
       <ErrorText error={runMutation.error} />
       {response && !response.ok && <ErrorText error={response.error} className="whitespace-pre-wrap" />}
-      {response?.ok && response.op === 'run' && run && (
-        <p className="text-xs text-muted-foreground">
-          Ran on {response.bars} bars of {tickerText(run.ticker)} in {response.milliseconds} ms: what it found is under the editor.
-        </p>
-      )}
+      <Fold open={Boolean(response?.ok && response.op === 'run' && run)}>
+        {response?.ok && response.op === 'run' && run && (
+          <p className="text-xs text-muted-foreground">
+            Ran on {response.bars} bars of {tickerText(run.ticker)} in {response.milliseconds} ms: what it found is under the editor.
+          </p>
+        )}
+      </Fold>
     </Panel>
   )
 }

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readChartColours, ThemeProvider } from 'ioiti-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -75,6 +75,38 @@ describe('the result of a test', () => {
 
     const candles = seriesOf(theChart(), 'Candlestick')?.data as { time: number }[]
     expect(theChart().range).toEqual({ from: candles[0].time, to: candles[9].time })
+  })
+
+  it('reads an alert with its bar, by its line or by the chart, and plays the day again', async () => {
+    render(<TestResult run={DONE} scriptName="EMA" timeZone="Europe/Paris" />)
+    const chart = theChart()
+    // The alert is on the third bar of the day.
+    const time = seriesOf(chart, 'Candlestick')!.data[2].time
+    const alert = screen.getByRole('button', { name: /Long/ }).closest('li')!
+
+    act(() => chart.hover(time))
+    expect(alert).toHaveAttribute('data-lit')
+    act(() => chart.hover())
+    await waitFor(() => expect(alert).not.toHaveAttribute('data-lit'))
+
+    fireEvent.pointerOver(alert, { pointerType: 'mouse' })
+    expect(chart.crosshair?.time).toBe(time)
+    expect(screen.getByRole('group', { name: 'The day, played again' })).toBeInTheDocument()
+  })
+
+  it('shows another result whole, wherever the one before it was paused', () => {
+    const result = (run: TestDone) => <TestResult run={run} scriptName="EMA" timeZone="Europe/Paris" />
+    const { rerender } = render(result(DONE))
+    const handle = screen.getByRole('slider', { name: 'Moment' })
+    const whole = handle.getAttribute('aria-valuetext')
+    fireEvent.keyDown(handle, { key: 'Home' })
+    const paused = handle.getAttribute('aria-valuetext')
+    expect(paused).not.toBe(whole)
+    // Drawn again, it stays where it is; the same day run again is another result.
+    rerender(result(DONE))
+    expect(handle).toHaveAttribute('aria-valuetext', paused)
+    rerender(result({ ...DONE }))
+    expect(handle).toHaveAttribute('aria-valuetext', whole)
   })
 
   it('keeps its chart in another theme, which takes that theme\'s colours where it stands', async () => {

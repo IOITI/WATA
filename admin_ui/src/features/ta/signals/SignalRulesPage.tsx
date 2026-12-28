@@ -248,12 +248,12 @@ export function SignalRulesPage() {
           const updates = updatesOf(row)
           return (
             <div className="min-w-0 max-w-80 whitespace-normal">
-              <Link className="font-medium underline-offset-2 hover:underline" to={rulePath(row.id)}>
+              <Link className="font-medium underline-offset-2 hover:underline" data-page-name="" to={rulePath(row.id)}>
                 {row.name}
               </Link>
               {madeByClaude(row) && <ClaudeBadge className="ml-2" />}
               <p className="text-xs text-muted-foreground">
-                <Link className="underline-offset-2 hover:underline" to={`/ta/indicators/${row.script.id}`}>
+                <Link className="underline-offset-2 hover:underline" data-page-name={row.script_name ? '' : undefined} to={`/ta/indicators/${row.script.id}`}>
                   {row.script_name ?? 'deleted script'}
                 </Link>{' '}
                 v{row.script.version}

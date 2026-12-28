@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
-import { Tabs, Button, DateRangePicker, formatDay, PageHeader, Panel, QueryState, toIsoDay } from 'ioiti-ui'
+import { Tabs, Button, DateRangePicker, formatDay, PageHeader, Panel, QueryState, TabPanel, toIsoDay } from 'ioiti-ui'
 import type { DateRange } from 'ioiti-ui'
 import { RouterLink } from 'ioiti-ui/react-router'
 import { useCallback, useMemo, useState } from 'react'
@@ -13,7 +13,7 @@ import { daysBetween, instrumentLabel, todayIn } from '@/features/prices/chartDa
 import { parseView, periodPresets, viewParams, withPeriod } from '@/features/prices/view'
 import type { ChartView } from '@/features/prices/view'
 import { api, isNotFound } from '@/lib/api'
-import type { AssetDetails } from '@/lib/types'
+import type { AssetDetails, DataProviderId } from '@/lib/types'
 
 import { assetTicker, chartsPath } from '@/features/ta/chartLinks'
 import { tickerText } from '@/features/ta/engine/tickers'
@@ -107,42 +107,14 @@ function NotFound({ refused }: { refused: string }) {
   )
 }
 
-/**
- * One asset: its chart with all the ways to read it, the statistics of each
- * day and of the spread, what is missing from its data, WATA's trades on it,
- * and everything stored about it. The period, the bars and the tab are in
- * the address.
- */
-export function AssetPage() {
-  const { provider = '', key = '' } = useParams()
-  const ref = `${provider}/${key}`
-  const detailsQuery = useQuery({ queryKey: ['data-asset', ref], queryFn: () => api.asset(ref) })
-
-  if (isNotFound(detailsQuery.error)) {
-    return <NotFound refused={detailsQuery.error.message.endsWith('.') ? detailsQuery.error.message : `${detailsQuery.error.message}.`} />
-  }
-  return (
-    <QueryState query={detailsQuery}>
-      {(data) => <AssetView details={data} />}
-    </QueryState>
-  )
-}
-
-function AssetView({ details }: { details: AssetDetails }) {
-  const { timezone, backtests_enabled: downloads } = useSession()
-  const { asset } = details
+/** What an asset's address says, its period, its bars and its tab, and what writes them there. */
+function useAssetAddress(details: AssetDetails) {
+  const { timezone } = useSession()
   const [searchParams, setSearchParams] = useSearchParams()
-  const today = todayIn(timezone)
   // An asset opens on its last day with data, which is today for one quoted today.
   const anchor = details.last_day
   const view = useMemo(() => parseView(searchParams, anchor), [searchParams, anchor])
   const tab = parseTab(searchParams.get('tab'))
-  const name = instrumentLabel(asset)
-  // Saxo's recorder (an index under a turbo, what Saxo left without a quote), Dukascopy's files (days fetched),
-  // Capital.com's stream (followed live).
-  const recorded = asset.provider === 'saxo'
-  const downloaded = asset.provider === 'dukascopy'
-  const streamed = asset.provider === 'capital'
 
   const paramsFor = useCallback(
     (next: ChartView, nextTab: Tab) => {
@@ -157,6 +129,60 @@ function AssetView({ details }: { details: AssetDetails }) {
     (next: ChartView, nextTab: Tab = tab) => setSearchParams(paramsFor(next, nextTab), { replace: true }),
     [paramsFor, setSearchParams, tab],
   )
+  return { today: todayIn(timezone), anchor, view, tab, paramsFor, show }
+}
+
+/** The period shown, chosen in the page's header: its presets count back from the asset's last day. */
+function AssetPeriod({ details }: { details: AssetDetails }) {
+  const { view, anchor, today, show } = useAssetAddress(details)
+  return (
+    <PeriodFilter view={view} anchor={anchor} today={today} onChange={(from, to) => show(withPeriod(view, from, to))} />
+  )
+}
+
+/**
+ * One asset: its chart with all the ways to read it, the statistics of each
+ * day and of the spread, what is missing from its data, WATA's trades on it,
+ * and everything stored about it. The period, the bars and the tab are in
+ * the address.
+ */
+export function AssetPage() {
+  const { provider = '', key = '' } = useParams()
+  const ref = `${provider}/${key}`
+  const detailsQuery = useQuery({ queryKey: ['data-asset', ref], queryFn: () => api.asset(ref) })
+
+  if (isNotFound(detailsQuery.error)) {
+    return <NotFound refused={detailsQuery.error.message.endsWith('.') ? detailsQuery.error.message : `${detailsQuery.error.message}.`} />
+  }
+  const details = detailsQuery.data
+  const asset = details?.asset
+  // Known from the address: its own names only, "constructor" is one that every object has.
+  const providerLabel = Object.hasOwn(PROVIDER_LABELS, provider) ? PROVIDER_LABELS[provider as DataProviderId] : undefined
+  return (
+    <>
+      <PageHeader
+        // While it is read, the name of the row that led here.
+        title={asset ? instrumentLabel(asset) : detailsQuery.isError ? 'Asset' : undefined}
+        description={[providerLabel, asset?.description, asset?.symbol, asset?.currency].filter(Boolean).join(' · ')}
+        actions={details && <AssetPeriod details={details} />}
+      />
+      <QueryState query={detailsQuery}>
+        {(data) => <AssetView details={data} />}
+      </QueryState>
+    </>
+  )
+}
+
+function AssetView({ details }: { details: AssetDetails }) {
+  const { timezone, backtests_enabled: downloads } = useSession()
+  const { asset } = details
+  const { today, anchor, view, tab, paramsFor, show } = useAssetAddress(details)
+  // Saxo's recorder (an index under a turbo, what Saxo left without a quote), Dukascopy's files (days fetched),
+  // Capital.com's stream (followed live).
+  const recorded = asset.provider === 'saxo'
+  const downloaded = asset.provider === 'dukascopy'
+  const streamed = asset.provider === 'capital'
+
   // Each tab a link to the same period on it, which can be opened in another tab.
   const tabs = TABS.map((entry) => ({ ...entry, href: `?${paramsFor(view, parseTab(entry.id)).toString()}` }))
 
@@ -192,20 +218,6 @@ function AssetView({ details }: { details: AssetDetails }) {
 
   return (
     <>
-      <PageHeader
-        title={name}
-        description={[PROVIDER_LABELS[asset.provider], asset.description, asset.symbol, asset.currency]
-          .filter(Boolean)
-          .join(' · ')}
-        actions={
-          <PeriodFilter
-            view={view}
-            anchor={anchor}
-            today={today}
-            onChange={(from, to) => show(withPeriod(view, from, to))}
-          />
-        }
-      />
       <p className="-mt-3 text-xs text-muted-foreground">
         {anchor === today
           ? `Times are in ${timezone}.`
@@ -232,58 +244,60 @@ function AssetView({ details }: { details: AssetDetails }) {
         renderContent={false}
       />
 
-      {tab === 'chart' &&
-        (tooLong ? (
-          <Panel title="A shorter period">
-            <p className="text-sm text-muted-foreground">
-              The Dukascopy history is read {details.max_days.chart} days at a time at most: choose a shorter period above.
-            </p>
-          </Panel>
-        ) : (
-          <AssetChart
-            asset={asset}
-            index={index}
-            view={view}
-            onViewChange={(next) => show(next)}
-            live={live}
-            availability={availabilityOf(availabilityQuery.data, asset)}
-            coverage={
-              !downloaded ? undefined : (
-                <Panel
-                  title="Days fetched"
-                  description="Dukascopy's files are by day of UTC; a day is written once every one of its hours was fetched."
-                >
-                  {downloads ? (
-                    coverageQuery.data ? (
-                      <Coverage days={coverageQuery.data.days} />
+      <TabPanel tabs={tabs} value={tab}>
+        {tab === 'chart' &&
+          (tooLong ? (
+            <Panel title="A shorter period">
+              <p className="text-sm text-muted-foreground">
+                The Dukascopy history is read {details.max_days.chart} days at a time at most: choose a shorter period above.
+              </p>
+            </Panel>
+          ) : (
+            <AssetChart
+              asset={asset}
+              index={index}
+              view={view}
+              onViewChange={(next) => show(next)}
+              live={live}
+              availability={availabilityOf(availabilityQuery.data, asset)}
+              coverage={
+                !downloaded ? undefined : (
+                  <Panel
+                    title="Days fetched"
+                    description="Dukascopy's files are by day of UTC; a day is written once every one of its hours was fetched."
+                  >
+                    {downloads ? (
+                      coverageQuery.data ? (
+                        <Coverage days={coverageQuery.data.days} />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">Reading what was fetched…</p>
+                      )
                     ) : (
-                      <p className="text-sm text-muted-foreground">Reading what was fetched…</p>
-                    )
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Downloads are switched off in the configuration (<code>admin.backtests_enabled</code>).
-                    </p>
-                  )}
-                </Panel>
-              )
-            }
+                      <p className="text-sm text-muted-foreground">
+                        Downloads are switched off in the configuration (<code>admin.backtests_enabled</code>).
+                      </p>
+                    )}
+                  </Panel>
+                )
+              }
+            />
+          ))}
+        {tab === 'statistics' && (
+          <StatisticsTab asset={asset} from={view.from} to={view.to} limits={details.max_days} timeZone={timezone} />
+        )}
+        {tab === 'quality' && (
+          <QualityTab
+            asset={asset}
+            from={view.from}
+            to={view.to}
+            limits={details.max_days}
+            timeZone={timezone}
+            downloads={downloads}
           />
-        ))}
-      {tab === 'statistics' && (
-        <StatisticsTab asset={asset} from={view.from} to={view.to} limits={details.max_days} timeZone={timezone} />
-      )}
-      {tab === 'quality' && (
-        <QualityTab
-          asset={asset}
-          from={view.from}
-          to={view.to}
-          limits={details.max_days}
-          timeZone={timezone}
-          downloads={downloads}
-        />
-      )}
-      {tab === 'trades' && <TradesTab asset={asset} from={view.from} to={view.to} timeZone={timezone} />}
-      {tab === 'details' && <DetailsTab details={details} timeZone={timezone} />}
+        )}
+        {tab === 'trades' && <TradesTab asset={asset} from={view.from} to={view.to} timeZone={timezone} />}
+        {tab === 'details' && <DetailsTab details={details} timeZone={timezone} />}
+      </TabPanel>
     </>
   )
 }

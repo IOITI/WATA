@@ -50,7 +50,7 @@ export function DetailsTab({ details, timeZone }: { details: AssetDetails; timeZ
               <Row label="Issuer">{asset.issuer}</Row>
               <Row label="Underlying">
                 {details.index ? (
-                  <Link to={assetHref(details.index)} className="underline decoration-border underline-offset-2 hover:text-foreground">
+                  <Link to={assetHref(details.index)} data-page-name="" className="underline decoration-border underline-offset-2 hover:text-foreground">
                     {instrumentLabel(details.index)}
                   </Link>
                 ) : asset.underlying_uic ? (

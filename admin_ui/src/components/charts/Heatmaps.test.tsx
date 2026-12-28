@@ -124,7 +124,15 @@ describe('the days as a calendar', () => {
       <DayCalendar daily={[day('2026-08-04', 3, 1, 1)]} from="2026-07-26" to="2026-10-23" label="Each day" />,
     )
 
-    const labels = Array.from(container.querySelectorAll('svg text')).map((text) => text.textContent)
-    expect(labels).toEqual(['Aug', 'Sept', 'Oct', 'Mon', 'Wed', 'Fri'])
+    // The months from left to right and the weekdays from top to bottom, whichever the chart draws first.
+    const labels = Array.from(container.querySelectorAll('svg text'))
+    const read = (place: 'x' | 'y', words: string[]) =>
+      labels
+        .filter((text) => words.includes(text.textContent ?? '') === (place === 'y'))
+        .sort((a, b) => Number(a.getAttribute(place)) - Number(b.getAttribute(place)))
+        .map((text) => text.textContent)
+    const weekdays = ['Mon', 'Wed', 'Fri']
+    expect(read('y', weekdays)).toEqual(weekdays)
+    expect(read('x', weekdays)).toEqual(['Aug', 'Sept', 'Oct'])
   })
 })

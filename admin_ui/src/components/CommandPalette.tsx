@@ -21,17 +21,29 @@ import { REMEMBERED } from '@/lib/remembered'
 
 const PAGES = pageItems()
 
+/** What opens the palette in the top bar: the look of its icon buttons, as the bell's. */
+export function GoToButton({ onClick }: { onClick: () => void }) {
+  return (
+    <IconButton
+      label="Go to a page, run, rule, script or asset"
+      icon={<Search />}
+      hint={<span className="inline-flex items-center gap-2">Go to… <Kbd keys="mod+k" /></span>}
+      onClick={onClick}
+    />
+  )
+}
+
 /**
- * ⌘K (Ctrl+K) anywhere, or the top bar's button: go to a page, a run, a rule,
- * a script, an asset, a position or an order by name or number, or open the
- * list of one kind and search it alone. What the pages list is read only once
- * the palette is open, through the pages' own queries. The entries chosen last
- * are offered first, kept in this browser until the operator signs out. An
- * entry is followed through the application's router (ioiti-ui's RouterRoot).
+ * ⌘K (Ctrl+K) anywhere, the top bar's button, or "Go to a page…" in a phone's
+ * bar: go to a page, a run, a rule, a script, an asset, a position or an order
+ * by name or number, or open the list of one kind and search it alone. What the
+ * pages list is read only once the palette is open, through the pages' own
+ * queries. The entries chosen last are offered first, kept in this browser until
+ * the operator signs out. An entry is followed through the application's router
+ * (ioiti-ui's RouterRoot).
  */
-export function CommandPalette() {
+export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { backtests_enabled: backtestsEnabled } = useSession()
-  const [open, setOpen] = useState(false)
   // What is typed at the top: a list opened is searched by the palette alone.
   const [query, setQuery] = useState('')
   // A run whose removal waits for its Undo is not offered.
@@ -68,27 +80,18 @@ export function CommandPalette() {
   const failed = read.filter((entry) => entry.isError)
 
   return (
-    <>
-      {/* The top bar's icon buttons' look, as the bell's. */}
-      <IconButton
-        label="Go to a page, run, rule, script or asset"
-        icon={<Search />}
-        hint={<span className="inline-flex items-center gap-2">Go to… <Kbd keys="mod+k" /></span>}
-        onClick={() => setOpen(true)}
-      />
-      <SpotlightSearch
-        open={open}
-        onOpenChange={setOpen}
-        enableGlobalShortcut
-        remember={REMEMBERED.goTo}
-        items={items}
-        onQueryChange={(text, scope) => setQuery(scope ? '' : text)}
-        loading={loading}
-        error={failed.length > 0 ? 'Some of what the pages list could not be read.' : undefined}
-        onRetry={failed.length > 0 ? () => failed.forEach((entry) => void entry.refetch()) : undefined}
-        label="Go to"
-        placeholder="A page, a run, a rule, a script, an asset, a position's number…"
-      />
-    </>
+    <SpotlightSearch
+      open={open}
+      onOpenChange={onOpenChange}
+      enableGlobalShortcut
+      remember={REMEMBERED.goTo}
+      items={items}
+      onQueryChange={(text, scope) => setQuery(scope ? '' : text)}
+      loading={loading}
+      error={failed.length > 0 ? 'Some of what the pages list could not be read.' : undefined}
+      onRetry={failed.length > 0 ? () => failed.forEach((entry) => void entry.refetch()) : undefined}
+      label="Go to"
+      placeholder="A page, a run, a rule, a script, an asset, a position's number…"
+    />
   )
 }

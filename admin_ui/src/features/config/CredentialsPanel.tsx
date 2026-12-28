@@ -5,6 +5,9 @@ import {
   Badge,
   Button,
   ButtonLink,
+  CopyButton,
+  Disclosure,
+  Fold,
   formatDateTime,
   FormDescription,
   FormItem,
@@ -17,7 +20,7 @@ import {
   useDescribeError,
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
-import { Check, Copy, KeyRound, PlugZap, RotateCw, Send, Trash2 } from 'lucide-react'
+import { KeyRound, PlugZap, RotateCw, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -43,20 +46,6 @@ import {
   type SaxoEnvironment,
 } from './credentials'
 import { useConfigEditor } from './editor-context'
-
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      leftIcon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true))}
-    >
-      {copied ? 'Copied' : 'Copy'}
-    </Button>
-  )
-}
 
 /** Saxo's app object pasted as the portal copies it: its key and secret fill the fields, what does not fit is said. */
 function SaxoAppPaste({ environment, onRead }: {
@@ -338,17 +327,17 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
           </Button>
         )}
       </div>
-      {show.data && (
+      <Fold open={show.data !== undefined}>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <code className="break-all rounded-md border border-border bg-surface-raised/60 px-2 py-1 text-xs">
-              {show.data.url ?? show.data.path}
+              {show.data?.url ?? show.data?.path}
             </code>
-            <CopyButton text={show.data.url ?? show.data.path} />
+            <CopyButton value={show.data?.url ?? show.data?.path ?? ''} showLabel />
           </div>
-          {!show.data.url && <p className="text-xs text-muted-foreground">On your API domain (API_DOMAIN of .env).</p>}
+          {!show.data?.url && <p className="text-xs text-muted-foreground">On your API domain (API_DOMAIN of .env).</p>}
         </div>
-      )}
+      </Fold>
       {tryBot.data && (
         <Alert tone={tryBot.data.ok ? 'success' : 'danger'}>
           <AlertDescription>
@@ -383,14 +372,13 @@ function CredentialCard({ credential, names, timeZone, keysMissing }: {
           </AlertDescription>
         </Alert>
       )}
-      <details className="text-xs">
-        <summary className="cursor-pointer text-text-secondary">How to get it</summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-text-secondary">
+      <Disclosure className="text-xs" summary={<span className="font-normal">How to get it</span>}>
+        <ol className="list-decimal space-y-1 pl-5 text-text-secondary">
           {(HELPERS[credential.name] ?? []).map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
-      </details>
+      </Disclosure>
 
       <SetDialog credential={credential} open={editing} onClose={() => setEditing(false)} onSaved={(services) => {
         setEditing(false)

@@ -61,8 +61,8 @@ func TestAFaultInARunOrInWhatFollowsItLeavesTheLine(t *testing.T) {
 			return child, nil
 		},
 	})
-	var told atomic.Int64
-	runs.OnFinished(func(string, backtests.State, *pyjson.Object) error { told.Add(1); panic("no such hook") })
+	told := make(chan string, 10)
+	runs.OnFinished(func(id string, _ backtests.State, _ *pyjson.Object) error { told <- id; panic("no such hook") })
 	go runs.Work(t.Context())
 	var asked []string
 	for range 3 {
@@ -80,8 +80,16 @@ func TestAFaultInARunOrInWhatFollowsItLeavesTheLine(t *testing.T) {
 			t.Errorf("run %d is %v, %q (%v), and not failed for %q", i, status.Get("state"), status.Text("error"), err, why)
 		}
 	}
-	if told.Load() != 2 {
-		t.Errorf("%d runs were told of, not the 2 that a program made", told.Load())
+	// Those that a program made, and not the first. A run is told of after it has left the line: the last one maybe not yet.
+	for _, id := range asked[1:] {
+		select {
+		case got := <-told:
+			if got != id {
+				t.Errorf("run %s was told of, and not %s", got, id)
+			}
+		case <-time.After(20 * time.Second):
+			t.Fatalf("run %s was never told of", id)
+		}
 	}
 }
 

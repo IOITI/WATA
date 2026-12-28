@@ -33,6 +33,7 @@ beforeEach(() => {
       const url = new URL(path, 'http://admin.test')
       if (url.pathname === `/api/signals/${UUID}`) return json(trace)
       if (url.pathname === '/api/agent') return json({ enabled: false, model: 'claude-opus-5-5' })
+      if (url.pathname === '/api/signals/engine-500') return json({ detail: 'The journal cannot be read' }, 500)
       return json({ detail: 'Signal not found' }, 404)
     }),
   )
@@ -104,5 +105,12 @@ describe('the page of one signal', () => {
     renderAt('/signals/engine-404')
 
     expect(await screen.findByRole('heading', { name: 'No such signal' })).toBeInTheDocument()
+  })
+
+  it('that cannot be read has its title all the same, over what went wrong', async () => {
+    renderAt('/signals/engine-500')
+
+    expect(await screen.findByText('The journal cannot be read', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Signal' })).toBeInTheDocument()
   })
 })
