@@ -1,478 +1,306 @@
 package postgres_test
 
 import (
-	"fmt"
-	"math"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/IOITI/wata/internal/postgres"
-	"github.com/IOITI/wata/internal/postgres/postgrestest"
-	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 )
 
-func TestTheTradesTablesBesidePython(t *testing.T) {
-	setBeside(t, postgrestest.New, (*postgres.DB).CreateTables, func(b *beside) {
-		b.readPositions()
-		b.readDay()
-		b.readDays()
-		b.readRisk()
-		b.readRequests()
-		b.readBalances()
-		b.shown()
-	}, func(b *beside) {
-		oneOf(b,
-			b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition, b.recordPosition,
-			b.closePosition, b.closePosition, b.closePosition, b.closePosition, b.closedTogether,
-			b.keepStop, b.keepBest, b.keepBest, b.keepWorst, b.keepWorst, b.keepWorst, b.readPositions, b.readDay, b.readDays, b.keepToday,
-			b.recordLoss, b.pause, b.pause, b.pause, b.halfPaused, b.resume, b.readRisk,
-			b.recordOrder, b.recordExecution, b.recordExecution, b.recordRequest, b.recordRequest, b.triedAgain, b.triedAgain, b.readRequests,
-			b.recordDecision, b.recordDecision, b.replaceLiveValues, b.recordBalance, b.readBalances, b.beat, b.shown, b.shown, b.grownOld, b.endedOtherwise,
-		)()
-	})
+func TestAPositionIsKeptFromItsPurchaseToItsSale(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx := t.Context()
+	bought := time.Date(2026, 11, 18, 14, 10, 0, 250_000_000, time.UTC)
+	first := postgres.Position{
+		ID: "5001", Direction: "long", Amount: new(40), OpenPrice: new(5.05), OpenTotal: new(202.0), OpenedAt: bought, OrderID: "9001", Related: []string{"77", `é, "78"`},
+		Instrument: postgres.Instrument{Name: new(`“Turbo” 'x'`), Symbol: new("AB12C:xmil"), Currency: new("EUR"), UIC: new(41)},
+	}
+	again := first
+	again.Amount, again.Status = new(1), "Closed"
+	done(t, db.RecordPosition(ctx, first), db.RecordPosition(ctx, again), db.RecordPosition(ctx, postgres.Position{ID: "5002"}),
+		db.RecordPosition(ctx, postgres.Position{ID: "5003", Direction: "short", Status: "Closing"}))
+	open := func(want string) {
+		t.Helper()
+		held, err := db.OpenPositions(ctx)
+		gives(t, "the open positions", held, err, want)
+	}
+	open(`[{"ID":"5001","Direction":"long"},{"ID":"5002","Direction":""}]`)
+	const whole = `{"action": "long", "order_id": "9001", "position_id": "5001", "position_kind": "main", "instrument_uic": 41, "instrument_name": "“Turbo” 'x'", ` +
+		`"position_amount": 40, "position_status": "Open", "related_order_id": ["77", "é, \"78\""], "instrument_symbol": "AB12C:xmil", "execution_time_open": "2026-11-18T14:10:00.25Z", ` +
+		`"instrument_currency": "EUR", "position_open_price": 5.05, "position_total_open_price": 202}`
+	const (
+		bare    = `{"position_id": "5002", "position_kind": "main", "position_status": "Open", "related_order_id": []}`
+		selling = `{"action": "short", "position_id": "5003", "position_kind": "main", "position_status": "Closing", "related_order_id": []}`
+	)
+	holds(t, rows, "turbo_data_position", whole, bare, selling)
+
+	// The best only rises, the worst only falls, and never stands over 0.
+	best := func(want string) {
+		t.Helper()
+		reached, err := db.BestOf(ctx, "5001")
+		gives(t, "the best of a position", reached, err, want)
+	}
+	best("0")
+	done(t, db.KeepBest(ctx, "5001", -2))
+	best("-2")
+	done(t, db.KeepBest(ctx, "5001", 3.5), db.KeepBest(ctx, "5001", 1.25))
+	best("3.5")
+	done(t, db.KeepWorst(ctx, "5001", 2))
+	holds(t, rows, "position_worst", `{"updated_at": "now", "position_id": "5001", "worst_percent": 0}`)
+	write(t, rows, "UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
+	done(t, db.KeepWorst(ctx, "5001", -4.5), db.KeepWorst(ctx, "5001", -1))
+	holds(t, rows, "position_worst", `{"updated_at": "now", "position_id": "5001", "worst_percent": -4.5}`)
+
+	done(t, db.KeepStop(ctx, "5001", "79"), db.RecordClosure(ctx, "5001", postgres.Closure{
+		Price: new(4.7), Total: new(188.0), Profit: new(-14.0), Percent: new(-6.93), Reason: "Performance (Stoploss (-7%) hit at -6.93%)", At: bought.Add(time.Hour),
+	}), db.RecordClosure(ctx, "5004", postgres.Closure{Percent: new(1.0), At: bought})) // which has no row
+	open(`[{"ID":"5002","Direction":""}]`)
+	holds(t, rows, "turbo_data_position", bare, selling,
+		`{"action": "long", "order_id": "9001", "position_id": "5001", "position_kind": "main", "instrument_uic": 41, "instrument_name": "“Turbo” 'x'", `+
+			`"position_amount": 40, "position_status": "Closed", "related_order_id": ["79"], "instrument_symbol": "AB12C:xmil", "execution_time_open": "2026-11-18T14:10:00.25Z", `+
+			`"instrument_currency": "EUR", "position_open_price": 5.05, "execution_time_close": "2026-11-18T15:10:00.25Z", "position_close_price": 4.7, "position_profit_loss": -14, `+
+			`"position_close_reason": "Performance (Stoploss (-7%) hit at -6.93%)", "position_total_open_price": 202, "position_total_close_price": 188, `+
+			`"position_max_performance_percent": 3.5, "position_total_performance_percent": -6.93}`)
 }
 
-// grownOld makes what is written on both sides an old one's, so that a moment written again is seen to be.
-func (b *beside) grownOld() {
-	b.both("UPDATE position_worst SET updated_at = '2026-01-05T10:00:00Z'")
-	b.both("UPDATE account_balance_history SET recorded_at = '2026-01-05T10:00:00Z'")
-	b.both("UPDATE trade_risk_state SET value_time = '2026-01-05T10:00:00Z' WHERE key = 'entries_resumed_at'")
-}
-
-// endedOtherwise leaves some of the positions that have ended with another status than Closed, which no call does, and
-// reads all that counts the closed ones.
-func (b *beside) endedOtherwise() {
-	b.both("UPDATE turbo_data_position SET position_status = 'Closing' WHERE position_status = 'Closed' AND position_id ~ '[37]$'")
-	b.readDay()
-	b.readDays()
-	b.both("DELETE FROM trade_performance")
-	b.keepToday()
-	b.showsAll()
-}
-
-// laid makes the positions lie the same on both sides, in an order that no statement asks for. What a statement does not
-// order comes as its table lies, and a server puts a row that is written again in a hole it finds, at its own time: a sum of
-// profits would differ in its last bit, and the best that a day stood at by more.
-func (b *beside) laid() {
-	b.t.Helper()
-	b.both("CREATE INDEX IF NOT EXISTS laid ON turbo_data_position (md5(position_id))")
-	b.both("CLUSTER turbo_data_position USING laid")
-}
-
-const positions = "AsyncDbPositionManager."
-
-func (b *beside) recordPosition() {
-	p := postgres.Position{
-		ID: b.id("position"), Direction: oneOf(b, "long", "short", ""), Amount: orNone(b, 9, b.IntN(300)),
-		OpenPrice: orNone(b, 9, b.price()), OpenTotal: orNone(b, 9, b.price()*float64(b.IntN(300))),
-		Status: oneOf(b, "Open", "Open", "", "Closing"), OrderID: oneOf(b, b.id("order"), ""),
-		Related: oneOf(b, nil, []string{}, []string{"77", `é, "78"`}), Instrument: b.instrument(),
+// A day counts the positions closed on it, in the order in which they closed, whatever the order of their rows.
+func TestADayIsWhatItsTradesCameTo(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx, today := t.Context(), aDay()
+	reads := func(trades, percent, results, together, byDirection string) {
+		t.Helper()
+		count, err := db.TradesToday(ctx)
+		gives(t, "the trades opened today", count, err, trades)
+		result, err := db.PercentToday(ctx)
+		gives(t, "the day's result", result, err, percent)
+		each, err := db.ResultsToday(ctx)
+		gives(t, "the day's results", each, err, results)
+		all, parts, err := db.FiguresToday(ctx)
+		gives(t, "the day's figures", all, err, together)
+		gives(t, "the day's figures by direction", parts, err, byDirection)
 	}
-	opened := b.written(b.recently())
-	row := named(p.Instrument).Set("action", null(p.Direction)).Set("position_id", p.ID).Set("position_amount", p.Amount).Set(
-		"position_open_price", p.OpenPrice).Set("position_total_open_price", p.OpenTotal).Set("position_kind", "main").Set(
-		"execution_time_open", opened).Set("order_id", null(p.OrderID))
-	if p.Status != "" {
-		row.Set("position_status", p.Status)
-	}
-	if p.Related != nil {
-		row.Set("related_order_id", p.Related)
-	}
-	python := b.asked(positions+"insert_turbo_open_position_data", row)
-	var err error
-	if p.OpenedAt, err = read(opened, "execution_time_open"); err == nil {
-		err = b.db.RecordPosition(b.t.Context(), p)
-	}
-	b.same("a position's row", b.done(err), python)
-}
+	reads("0", "0", "[]", "[]", "[]")
 
-func (b *beside) closePosition() { b.closePositionAt(b.id("position"), b.written(b.recently())) }
-
-// closedTogether closes some of the positions there are at one moment of today, then reads all that has an order of theirs.
-func (b *beside) closedTogether() {
-	held := texts(b.t, b.rows[0], "SELECT position_id FROM turbo_data_position ORDER BY 1")
-	if len(held) == 0 {
-		return
-	}
-	at := new(pytime.ISO(pytime.DateOf(time.Now().UTC()).At(13, b.IntN(60), 0, time.UTC)))
-	for range 4 {
-		b.closePositionAt(oneOf(b, held...), at)
-	}
-	b.readDay()
-	b.readDays()
-	b.showsAll()
-}
-
-func (b *beside) closePositionAt(id string, closed *string) {
-	c := postgres.Closure{
-		Price: orNone(b, 12, b.price()), Total: orNone(b, 12, b.price()*31), Profit: orNone(b, 12, b.percent()*3),
-		Percent: orNone(b, 8, b.percent()), Reason: oneOf(b, "Stop-loss hit at -8.47 %", "SaxoAPI", "", strings.Repeat("é", 128)),
-	}
-	if b.IntN(8) == 0 && len(texts(b.t, b.rows[0], "SELECT position_id FROM turbo_data_position WHERE position_id = $1", id)) > 0 {
-		// Of a position without a row, the server refuses it or not by the plan it chose.
-		c.Reason = strings.Repeat("é", 129)
-	}
-	python := b.asked(positions+"update_turbo_position_data", id, pyjson.Obj(
-		"position_close_price", c.Price, "position_profit_loss", c.Profit, "position_total_close_price", c.Total, "position_status", "Closed",
-		"position_total_performance_percent", c.Percent, "position_close_reason", null(c.Reason), "execution_time_close", closed))
-	var err error
-	if c.At, err = read(closed, "execution_time_close"); err == nil {
-		err = b.db.RecordClosure(b.t.Context(), id, c)
-	}
-	b.same("a closure", b.done(err), python)
-}
-
-func (b *beside) keepStop() {
-	id, order := b.id("position"), b.id("order")
-	python := b.asked(positions+"update_turbo_position_data", id, pyjson.Obj("related_order_id", []string{order}))
-	b.same("a protective stop", b.done(b.db.KeepStop(b.t.Context(), id, order)), python)
-}
-
-func (b *beside) keepBest() {
-	id := b.id("position")
-	before, err := b.db.BestOf(b.t.Context(), id)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	percent := before + math.Abs(b.percent()) // the monitor writes none but a better one
-	python := b.asked(positions+"update_turbo_position_data", id, pyjson.Obj("position_max_performance_percent", percent))
-	b.same("the best result", b.done(b.db.KeepBest(b.t.Context(), id, percent)), python)
-	b.same("an older one that comes late", b.done(b.db.KeepBest(b.t.Context(), id, percent-1)), python)
-}
-
-func (b *beside) keepWorst() {
-	id, percent := b.id("position"), b.percent()
-	python := b.asked(positions+"lower_min_performance", id, percent)
-	b.same("the worst result", b.done(b.db.KeepWorst(b.t.Context(), id, percent)), python)
-}
-
-func (b *beside) readPositions() {
-	b.laid()
-	ctx := b.t.Context()
-	open, err := b.db.OpenPositions(ctx)
-	ids, both := []any{}, []any{}
-	for _, one := range open {
-		ids = append(ids, one.ID)
-		both = append(both, pyjson.Obj("position_id", one.ID, "action", null(one.Direction)))
-	}
-	b.same("the open positions", b.gave(both, err), b.asked(positions+"get_open_positions_ids_actions"))
-	b.same("the open positions' ids", b.gave(ids, err), b.asked(positions+"get_open_positions_ids"))
-	id := b.id("position")
-	best, err := b.db.BestOf(ctx, id)
-	b.same("the best of a position", b.gave(best, err), b.asked(positions+"get_max_position_percent", id))
-}
-
-func (b *beside) readDay() {
-	b.laid()
-	ctx := b.t.Context()
-	trades, err := b.db.TradesToday(ctx)
-	b.same("the trades of the day", b.gave(trades, err), b.asked(positions+"get_today_trade_count"))
-	percent, err := b.db.PercentToday(ctx)
-	b.same("the day's result", b.gave(percent, err), b.asked(positions+"get_percent_of_the_day"))
-	results, err := b.db.ResultsToday(ctx)
-	b.same("the day's results", b.gave(results, err), b.asked(positions+"get_today_closed_results"))
-
-	together, byDirection, err := b.db.FiguresToday(ctx)
-	general, detail := []any{}, []any{}
-	figures := func(o *pyjson.Object, f postgres.DayFigures) *pyjson.Object {
-		return o.Set("position_count", f.Trades).Set("avg_percent", f.Average).Set("max_percent", f.Highest).Set("min_percent", f.Lowest).Set("sum_profit", f.Profit)
-	}
-	for _, f := range together {
-		general = append(general, figures(pyjson.Obj("day_date", f.Day), f))
-	}
-	for _, f := range byDirection {
-		detail = append(detail, figures(pyjson.Obj("day_date", f.Day, "action", null(f.Direction)), f))
-	}
-	b.same("the day's figures", b.gave(pyjson.Obj("general", general, "detail_stats", detail), err), b.asked(positions+"get_stats_of_the_day"))
-}
-
-func (b *beside) readDays() {
-	b.laid()
-	ctx := b.t.Context()
-	days := 1 + b.IntN(9)
-	last, err := b.db.LastDays(ctx, days)
-	real, best, atBest := pyjson.Obj(), pyjson.Obj(), pyjson.Obj()
-	for _, one := range last {
-		day := one.Day.Format("2006/01/02")
-		real.Set(day, one.Real)
-		best.Set(day, one.Best)
-		atBest.Set(day, one.AtBest)
-	}
-	b.same("the last days", b.gave(real, err), b.asked(positions+"get_percent_of_last_n_days", days))
-	b.same("the last days, each sold at its best", b.gave(atBest, err), b.asked(positions+"get_theoretical_percent_of_last_n_days_on_max", days))
-	// Python has the best of a day in the order in which its table gives the trades: it is right once they are laid as they closed.
-	b.both("CREATE INDEX IF NOT EXISTS closed ON turbo_data_position (execution_time_close, position_id)")
-	b.both("CLUSTER turbo_data_position USING closed")
-	b.same("the last days at their best", b.gave(best, err), b.asked(positions+"get_best_percent_of_last_n_days", days))
-
-	from, to := pytime.DateOf(b.recently()), pytime.DateOf(b.recently())
-	closed, err := b.db.ClosedTrades(ctx, from, to)
-	trades := []any{}
-	for _, one := range closed {
-		trades = append(trades, pyjson.Obj("action", null(one.Direction), "position_id", one.PositionID, "performance_percent", one.Percent,
-			"max_performance_percent", one.Best, "profit_loss", one.Profit, "execution_time_close", one.ClosedAt))
-	}
-	b.same("the closed trades", b.gave(trades, err), b.asked(positions+"get_closed_trade_history", from, to))
-	profits, err := b.db.DailyProfits(ctx, to)
-	days2 := []any{}
-	for _, one := range profits {
-		days2 = append(days2, pyjson.Obj("day_date", one.Day, "sum_profit", one.Profit, "trade_count", one.Trades))
-	}
-	b.same("the days' profits", b.gave(days2, err), b.asked(positions+"get_daily_profit_history", to))
-}
-
-func (b *beside) keepToday() {
-	if b.IntN(4) == 0 { // so that the day is written again, once more is closed
-		b.both("DELETE FROM trade_performance")
-	}
-	b.laid()
-	python := b.asked("AsyncDbTradePerformanceManager.create_last_day_trade_performance_data")
-	b.same("the day kept", b.done(b.db.KeepToday(b.t.Context())), python)
-}
-
-const risk = "AsyncDbRiskStateManager."
-
-func (b *beside) recordLoss() {
-	at := b.recently()
-	b.same("a loss", b.done(b.db.RecordLoss(b.t.Context(), at)), b.asked(risk+"record_loss_timestamp", at))
-}
-
-func (b *beside) pause() {
-	ctx, at := b.t.Context(), b.recently()
-	switch b.IntN(4) {
-	case 0:
-		b.same("a pause", b.done(b.db.PauseEntries(ctx, at)), b.asked(risk+"pause_entries", at))
-	case 1:
-		b.same("the account guard's pause", b.done(b.db.PauseByAccountGuard(ctx, at)), b.asked(risk+"pause_entries_by_guard", at))
-	case 2:
-		b.pauseByEdge(b.recently())
-	default:
-		b.pauseByEdge(afterAnyResume())
-	}
-	b.readRisk()
-}
-
-func afterAnyResume() time.Time { return time.Now().Add(time.Minute) }
-
-func (b *beside) pauseByEdge(judged time.Time) {
-	at := b.recently()
-	paused, err := b.db.PauseByEdgeGuard(b.t.Context(), at, judged)
-	b.same("the edge guard's pause", b.gave(paused, err), b.asked(risk+"pause_entries_by_edge_guard", at, judged))
-}
-
-// halfPaused leaves who paused without the pause, which no call does, and has the edge guard pause again: when it had paused
-// before, the pause alone is written, and its name is there already.
-func (b *beside) halfPaused() {
-	if b.IntN(2) == 0 {
-		b.resume()
-		b.pauseByEdge(afterAnyResume())
-	}
-	b.both("DELETE FROM trade_risk_state WHERE key = 'entries_paused_since'")
-	b.pauseByEdge(afterAnyResume())
-	b.readRisk()
-}
-
-func (b *beside) resume() {
-	b.same("a resume", b.done(b.db.ResumeEntries(b.t.Context())), b.asked(risk+"resume_entries"))
-	b.readRisk()
-}
-
-func (b *beside) readRisk() {
-	state, err := b.db.RiskState(b.t.Context())
-	for call, at := range map[string]time.Time{
-		"get_last_loss_timestamp": state.LastLoss, "get_entries_paused_since": state.PausedSince, "get_entries_paused_by_guard": state.PausedByAccountGuard,
-		"get_entries_paused_by_edge_guard": state.PausedByEdgeGuard, "get_entries_resumed_at": state.ResumedAt,
+	at := func(days, hour, minute int) time.Time { return today.Add(days).At(hour, minute, 0, time.UTC) }
+	for _, p := range []struct {
+		id, direction, status string
+		opened, closed        time.Time
+		percent, best, profit any
+	}{
+		{"4", "short", "Closed", at(0, 14, 0), at(0, 15, 0), nil, nil, nil}, // whose result is not known
+		{"3", "long", "Closed", at(0, 14, 0), at(0, 15, 0), 2.0, 3.0, 4.5},
+		{"2", "short", "Closed", at(0, 0, 0), at(0, 14, 30), -5.0, 1.0, -11.25},
+		{"1", "long", "Closed", at(-1, 23, 0), at(0, 0, 0), 10.0, 12.0, 20.0},
+		{"0", "long", "Closed", at(-1, 14, 0), at(0, 0, 0).Add(-time.Microsecond), -10.0, 5.0, -8.0},
+		{"00", "long", "Closed", at(-1, 14, 0), at(-1, 15, 0), -20.0, 0.0, -30.0},
+		{"longer ago", "short", "Closed", at(-9, 14, 0), at(-9, 15, 0), 50.0, 60.0, 99.0},
+		{"being sold", "long", "Closing", at(0, 14, 0), at(0, 16, 0), 70.0, 70.0, 70.0},
+		{"held", "long", "Open", at(0, 14, 0), time.Time{}, nil, 8.0, nil},
 	} {
-		b.same(call, b.gave(at, err), b.asked(risk+call))
+		var closed any
+		if !p.closed.IsZero() {
+			closed = p.closed
+		}
+		write(t, rows, `INSERT INTO turbo_data_position (position_id, action, position_status, execution_time_open, execution_time_close, position_total_performance_percent,
+			position_max_performance_percent, position_profit_loss) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, p.id, p.direction, p.status, p.opened, closed, p.percent, p.best, p.profit)
 	}
+	// 1.10 x 0.95 x 1.02, and one that counts for nothing.
+	day := today.Format("2006/01/02")
+	reads("5", "6.59", "[10,-5,2,0]",
+		`[{"Day":"`+day+`","Direction":"","Trades":4,"Average":2.3333333333333335,"Highest":10,"Lowest":-5,"Profit":13.25}]`,
+		`[{"Day":"`+day+`","Direction":"long","Trades":2,"Average":6,"Highest":10,"Lowest":2,"Profit":24.5},`+
+			`{"Day":"`+day+`","Direction":"short","Trades":2,"Average":-5,"Highest":-5,"Lowest":-5,"Profit":-11.25}]`)
+
+	last, err := db.LastDays(ctx, 3)
+	if err != nil || len(last) != 3 {
+		t.Fatalf("the last days: %+v, %v", last, err)
+	}
+	for i, want := range []postgres.DayPercents{
+		{Day: today, Real: 6.59, Best: 10, AtBest: 16.51},     // 1.12 x 1.01 x 1.03
+		{Day: today.Add(-1), Real: -28, Best: -20, AtBest: 5}, // which never rose above its first sale
+		{Day: today.Add(-2)},
+	} {
+		if last[i] != want {
+			t.Errorf("%d days ago: %+v, and not %+v", i, last[i], want)
+		}
+	}
+
+	closed, err := db.ClosedTrades(ctx, today.Add(-1), today)
+	order := ""
+	for _, one := range closed {
+		order += one.PositionID + " "
+	}
+	if err != nil || order != "00 0 1 2 3 4 " {
+		t.Errorf("closed from yesterday on: %s, %v", order, err)
+	}
+	closed, err = db.ClosedTrades(ctx, today.Add(-9), today.Add(-2))
+	gives(t, "closed longer ago", closed, err, `[{"PositionID":"longer ago","Direction":"short","Percent":50,"Best":60,"Profit":99,"ClosedAt":"`+at(-9, 15, 0).Format(time.RFC3339)+`"}]`)
+	profits, err := db.DailyProfits(ctx, today.Add(-1))
+	if err != nil || len(profits) != 2 || profits[0].Day != today.Add(-9) || *profits[0].Profit != 99 || profits[1].Day != today.Add(-1) || *profits[1].Profit != -38 || profits[1].Trades != 2 {
+		t.Errorf("the days' profits until yesterday: %+v, %v", profits, err)
+	}
+	if profits, err = db.DailyProfits(ctx, today); err != nil || len(profits) != 3 || profits[2].Day != today || *profits[2].Profit != 13.25 || profits[2].Trades != 4 {
+		t.Errorf("the days' profits until today: %+v, %v", profits, err)
+	}
+
+	// What the day came to is written once, for good.
+	done(t, db.KeepToday(ctx))
+	write(t, rows, "UPDATE turbo_data_position SET position_status = 'Closed' WHERE position_id = 'being sold'")
+	done(t, db.KeepToday(ctx))
+	holds(t, rows, "trade_performance", `{"date_day": "`+today.String()+`", "perf_day_real": 6.59, "money_made_real": 13.25, "trade_number_real": 4}`)
 }
 
-func (b *beside) recordOrder() {
+func TestEntriesArePausedOnceAndResumed(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx, at := t.Context(), time.Date(2026, 11, 18, 14, 0, 0, 0, time.UTC)
+	state := func(want string) {
+		t.Helper()
+		kept, err := db.RiskState(ctx)
+		gives(t, "what the services share", kept, err, want)
+	}
+	const never = `"0001-01-01T00:00:00Z"`
+	edge := func(judged time.Time, want bool) {
+		t.Helper()
+		if paused, err := db.PauseByEdgeGuard(ctx, at.Add(time.Hour), judged); err != nil || paused != want {
+			t.Errorf("the edge guard paused: %t, and not %t (%v)", paused, want, err)
+		}
+	}
+	state(`{"LastLoss":` + never + `,"PausedSince":` + never + `,"PausedByAccountGuard":` + never + `,"PausedByEdgeGuard":` + never + `,"ResumedAt":` + never + `}`)
+
+	// The operator's pause keeps the moment it began, and is never taken for the edge guard's; the last loss replaces the one before.
+	done(t, db.RecordLoss(ctx, at), db.RecordLoss(ctx, at.Add(-time.Minute)), db.PauseEntries(ctx, at), db.PauseEntries(ctx, at.Add(time.Minute)))
+	edge(at.Add(9*time.Hour), false)
+	state(`{"LastLoss":"2026-11-18T13:59:00Z","PausedSince":"2026-11-18T14:00:00Z","PausedByAccountGuard":` + never + `,"PausedByEdgeGuard":` + never + `,"ResumedAt":` + never + `}`)
+	done(t, db.ResumeEntries(ctx))
+	state(`{"LastLoss":"2026-11-18T13:59:00Z","PausedSince":` + never + `,"PausedByAccountGuard":` + never + `,"PausedByEdgeGuard":` + never + `,"ResumedAt":"now"}`)
+
+	done(t, db.PauseByAccountGuard(ctx, at), db.PauseByAccountGuard(ctx, at.Add(time.Minute)))
+	state(`{"LastLoss":"2026-11-18T13:59:00Z","PausedSince":"2026-11-18T14:00:00Z","PausedByAccountGuard":"2026-11-18T14:00:00Z","PausedByEdgeGuard":` + never + `,"ResumedAt":"now"}`)
+	done(t, db.ResumeEntries(ctx))
+
+	// A judgement that began before the operator resumed does not pause again.
+	edge(time.Now().Add(-time.Minute), false)
+	write(t, rows, "UPDATE trade_risk_state SET value_time = $1 WHERE key = 'entries_resumed_at'", at)
+	edge(at.Add(-time.Microsecond), false)
+	edge(at, true)
+	edge(at, false)
+	state(`{"LastLoss":"2026-11-18T13:59:00Z","PausedSince":"2026-11-18T15:00:00Z","PausedByAccountGuard":` + never + `,"PausedByEdgeGuard":"2026-11-18T15:00:00Z","ResumedAt":"2026-11-18T14:00:00Z"}`)
+	done(t, db.ResumeEntries(ctx))
+	state(`{"LastLoss":"2026-11-18T13:59:00Z","PausedSince":` + never + `,"PausedByAccountGuard":` + never + `,"PausedByEdgeGuard":` + never + `,"ResumedAt":"now"}`)
+}
+
+func TestAnOrderIsKeptWithWhatBecameOfIt(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx, sent := t.Context(), time.Date(2026, 11, 18, 14, 10, 0, 0, time.UTC)
 	o := postgres.Order{
-		ID: b.id("order"), Direction: oneOf(b, "long", "short", ""), Side: oneOf(b, "Buy", "Sell"), Kind: oneOf(b, "main", "close"), Type: "Market",
-		Amount: orNone(b, 9, b.IntN(300)), PositionID: oneOf(b, b.id("position"), ""), Instrument: b.instrument(),
-		Price: orNone(b, 5, b.price()), Cost: orNone(b, 3, b.price()/10),
+		ID: "9001", Direction: "short", Side: "Buy", Kind: "main", Type: "Market", Amount: new(40), SentAt: sent, PositionID: "5001", Price: new(5.05), Cost: new(1.5),
+		Instrument: postgres.Instrument{Name: new("A turbo"), Symbol: new("AB12C:xmil"), Currency: new("EUR"), UIC: new(41)},
 	}
-	python := named(o.Instrument).Set("action", null(o.Direction)).Set("buy_sell", o.Side).Set("order_id", o.ID).Set("order_amount", o.Amount).Set(
-		"order_type", o.Type).Set("order_kind", o.Kind).Set("related_order_id", []string{}).Set("position_id", null(o.PositionID)).Set("instrument_price", o.Price)
-	if o.Cost != nil || b.IntN(2) == 0 {
-		python.Set("order_cost", o.Cost)
+	again := o
+	again.Amount = new(1)
+	done(t, db.RecordOrder(ctx, o), db.RecordOrder(ctx, again), db.RecordOrder(ctx, postgres.Order{ID: "9002"}))
+	holds(t, rows, "turbo_data_order", `{"order_id": "9002", "related_order_id": []}`,
+		`{"action": "short", "buy_sell": "Buy", "order_id": "9001", "order_cost": 1.5, "order_kind": "main", "order_time": "2026-11-18T14:10:00Z", "order_type": "Market", "position_id": "5001", `+
+			`"order_amount": 40, "instrument_uic": 41, "instrument_name": "A turbo", "instrument_price": 5.05, "related_order_id": [], "instrument_symbol": "AB12C:xmil", "instrument_currency": "EUR"}`)
+
+	// Written once Saxo has it, then with its outcome, whichever comes first: an outcome is never written over.
+	accepted := postgres.OrderExecution{OrderID: "9001", Purpose: "open", SentAt: sent, AcceptedAt: sent.Add(260 * time.Millisecond), RecordedBy: "trader"}
+	ended := accepted
+	ended.PositionID, ended.ConfirmedAt, ended.Lookups, ended.Outcome = "5001", sent.Add(time.Second), 2, "confirmed"
+	gaveUp := postgres.OrderExecution{OrderID: "9002", Purpose: "close", GaveUpAt: sent.Add(time.Minute), Lookups: 9, Outcome: "gave_up", CancelAccepted: new(false), Detail: "Not among Saxo’s", RecordedBy: "position_monitor"}
+	late := postgres.OrderExecution{OrderID: "9002", Purpose: "close", SentAt: sent, RecordedBy: "position_monitor"}
+	cancelled := postgres.OrderExecution{OrderID: "9003", Purpose: "open", SentAt: sent, AcceptedAt: sent.Add(time.Second), RecordedBy: "trader"}
+	done(t, db.RecordExecution(ctx, accepted), db.RecordExecution(ctx, ended), db.RecordExecution(ctx, accepted), db.RecordExecution(ctx, gaveUp), db.RecordExecution(ctx, late), db.RecordExecution(ctx, cancelled))
+	cancelled.GaveUpAt, cancelled.Lookups, cancelled.Outcome, cancelled.CancelAccepted, cancelled.Detail = sent.Add(11*time.Second), 5, "gave_up", new(true), "Cancelled"
+	done(t, db.RecordExecution(ctx, cancelled))
+	holds(t, rows, "order_execution",
+		`{"lookups": 2, "outcome": "confirmed", "purpose": "open", "sent_at": "2026-11-18T14:10:00Z", "order_id": "9001", "accepted_at": "2026-11-18T14:10:00.26Z", "position_id": "5001", `+
+			`"recorded_by": "trader", "confirmed_at": "2026-11-18T14:10:01Z"}`,
+		`{"detail": "Not among Saxo’s", "lookups": 9, "outcome": "gave_up", "purpose": "close", "order_id": "9002", "gave_up_at": "2026-11-18T14:11:00Z", "recorded_by": "position_monitor", "cancel_accepted": false}`,
+		`{"detail": "Cancelled", "lookups": 5, "outcome": "gave_up", "purpose": "open", "sent_at": "2026-11-18T14:10:00Z", "order_id": "9003", "gave_up_at": "2026-11-18T14:10:11Z", `+
+			`"accepted_at": "2026-11-18T14:10:01Z", "recorded_by": "trader", "cancel_accepted": true}`)
+
+	request := func(id, purpose, outcome, order, position, reason string, later time.Duration) {
+		t.Helper()
+		done(t, db.RecordRequest(ctx, postgres.OrderRequest{ID: id, RequestedAt: sent.Add(later), AnsweredAt: sent.Add(later), Operation: "place", Purpose: purpose, Outcome: outcome, OrderID: order,
+			PositionID: position, SignalUUID: "of " + id, Direction: "long", Reason: reason}))
 	}
-	var err error
-	if at := b.recently(); b.IntN(2) == 0 { // a sale's: the moment itself
-		o.SentAt = at
-		python.Set("order_submit_time", at)
-	} else {
-		sent := b.written(at)
-		python.Set("order_submit_time", sent)
-		o.SentAt, err = read(sent, "order_submit_time")
+	request("a", "close", "accepted", "1", "5001", "Take-profit", 0)
+	request("b", "close", "accepted", "2", "5001", "Stop-loss", time.Second) // written before one that was asked before it
+	request("c", "close", "accepted", "3", "5001", "Trailing stop", time.Millisecond)
+	request("d", "close", "refused", "", "5001", "End of day", time.Minute)
+	request("e", "stop", "accepted", "4", "5001", "Protective", time.Minute)
+	request("f", "close", "accepted", "5", "5002", "", 0)
+	request("g", "close", "accepted", "6", "5003", "Not asked for", 0)
+	request("h", "open", "accepted", "7", "", "A signal", 0)
+	request("i", "open", "refused", "8", "", "A signal", 0)
+	// A purchase is written as it leaves, then with its answer, which nothing changes.
+	leaves := postgres.OrderRequest{ID: "j", RequestedAt: sent.Add(-time.Hour), Operation: "place", Purpose: "close", PositionID: "5004", Side: "Buy", Outcome: "no_answer", Body: new("{}"),
+		RecordedBy: "trader", SignalUUID: "one", Direction: "long", Reason: "A signal", AssetType: "MiniFuture", Amount: new(40.0), OrderType: "Market", PriceSeen: new(5.05), Instrument: o.Instrument}
+	answered := leaves
+	answered.AnsweredAt, answered.Outcome, answered.OrderID, answered.Answer = sent, "refused", "9", new(`{"é": 1}`)
+	answered.HTTPStatus, answered.ErrorCode, answered.ErrorMessage, answered.Side = new(400), new("InsufficientFunds"), "Not enough", "Sell"
+	done(t, db.RecordRequest(ctx, leaves), db.RecordRequest(ctx, answered), db.RecordRequest(ctx, leaves))
+	if kept := texts(t, rows, "SELECT jsonb_strip_nulls(to_jsonb(r))::text FROM order_request r WHERE request_id = 'j'"); timeless(kept[0]) != `{"action": "long", "amount": 40, "reason": "A signal", "outcome": "refused", "purpose": "close", `+
+		`"buy_sell": "Buy", "order_id": "9", "operation": "place", "asset_type": "MiniFuture", "error_code": "InsufficientFunds", "order_type": "Market", "price_seen": 5.05, "request_id": "j", `+
+		`"answered_at": "2026-11-18T14:10:00Z", "http_status": 400, "position_id": "5004", "recorded_by": "trader", "signal_uuid": "one", "request_body": "{}", "requested_at": "2026-11-18T13:10:00Z", `+
+		`"error_message": "Not enough", "response_body": "{\"é\": 1}", "instrument_uic": 41, "instrument_name": "A turbo", "instrument_symbol": "AB12C:xmil", "instrument_currency": "EUR"}` {
+		t.Errorf("the request answered: %s", kept)
 	}
-	theirs := b.asked("AsyncDbOrderManager.insert_turbo_order_data", python)
-	if err == nil {
-		err = b.db.RecordOrder(b.t.Context(), o)
-	}
-	b.same("an order", b.done(err), theirs)
+	reasons, err := db.SaleReasons(ctx, []string{"5001", "5002", "5009"})
+	gives(t, "why the positions were sold", reasons, err, `{"5001":"Stop-loss"}`)
+	bought, err := db.Purchases(ctx, []string{"1", "7", "8", "99"})
+	gives(t, "what the orders bought", bought, err, `{"7":{"Direction":"long","SignalUUID":"of h","RequestedAt":"2026-11-18T14:10:00Z"}}`)
+	reasons, err = db.SaleReasons(ctx, nil)
+	gives(t, "why no position was sold", reasons, err, `{}`)
+	bought, err = db.Purchases(ctx, nil)
+	gives(t, "what no order bought", bought, err, `{}`)
 }
 
-// perhaps is a moment, or none.
-func (b *beside) perhaps() time.Time {
-	if b.IntN(3) == 0 {
-		return time.Time{}
+func TestWhatTheTraderDecidedIsKeptOnce(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx, at := t.Context(), time.Date(2026, 11, 18, 14, 10, 0, 0, time.UTC)
+	taken := postgres.Decision{
+		SignalUUID: "one", Action: "long", Index: "us100", Confidence: new(0.75), SignalAt: at.Add(-time.Second), ReceivedAt: at, AlertAt: at.Add(-500 * time.Millisecond), DecidedAt: at.Add(time.Second),
+		Outcome: "executed", PositionID: "5001", OrderID: "9001",
 	}
-	return b.recently()
+	again := taken
+	again.Outcome, again.AlertAt = "refused", at
+	done(t, db.RecordDecision(ctx, taken), db.RecordDecision(ctx, again),
+		db.RecordDecision(ctx, postgres.Decision{SignalUUID: "two", Action: "close-position", DecidedAt: at.Add(time.Minute), Outcome: "refused", Reason: "Breaking trading rule: é"}),
+		db.RecordDecision(ctx, postgres.Decision{SignalUUID: "three", DecidedAt: at, Outcome: "ignored"}), db.RecordDecision(ctx, postgres.Decision{SignalUUID: "never decided"}))
+	holds(t, rows, "signal_alert_time", `{"signal_uuid": "one", "alert_timestamp": "2026-11-18T14:09:59.5Z"}`)
+	holds(t, rows, "signal_journal", `{"signal_uuid": "never decided"}`, `{"outcome": "ignored", "decided_at": "2026-11-18T14:10:00Z", "signal_uuid": "three"}`,
+		`{"action": "close-position", "reason": "Breaking trading rule: é", "outcome": "refused", "decided_at": "2026-11-18T14:11:00Z", "signal_uuid": "two"}`,
+		`{"action": "long", "indice": "us100", "outcome": "executed", "order_id": "9001", "confidence": 0.75, "decided_at": "2026-11-18T14:10:01Z", "position_id": "5001", "signal_uuid": "one", `+
+			`"signal_timestamp": "2026-11-18T14:09:59Z", "received_timestamp": "2026-11-18T14:10:00Z"}`)
+
+	last, err := db.LastDecisions(ctx, 2)
+	const none = `"0001-01-01T00:00:00Z"`
+	gives(t, "the last signals", last, err, `[{"SignalUUID":"","Action":"close-position","Index":"","Confidence":null,"SignalAt":`+none+`,"ReceivedAt":`+none+`,"AlertAt":`+none+
+		`,"DecidedAt":"2026-11-18T14:11:00Z","Outcome":"refused","Reason":"Breaking trading rule: é","PositionID":"","OrderID":""},`+
+		`{"SignalUUID":"","Action":"long","Index":"us100","Confidence":0.75,"SignalAt":`+none+`,"ReceivedAt":"2026-11-18T14:10:00Z","AlertAt":`+none+
+		`,"DecidedAt":"2026-11-18T14:10:01Z","Outcome":"executed","Reason":"","PositionID":"","OrderID":""}]`)
 }
 
-// recordExecution writes what is known of an order twice, as its service does, and in either order: with its outcome or
-// before it.
-func (b *beside) recordExecution() {
-	order := b.id("order")
-	b.recordExecutionOf(order)
-	b.recordExecutionOf(order)
-}
-
-func (b *beside) recordExecutionOf(order string) {
-	e := postgres.OrderExecution{
-		OrderID: order, Purpose: oneOf(b, "open", "close", "stop", ""), PositionID: oneOf(b, b.id("position"), ""),
-		SentAt: b.perhaps(), AcceptedAt: b.perhaps(), ConfirmedAt: b.perhaps(), GaveUpAt: b.perhaps(), Lookups: b.IntN(9),
-		Outcome: oneOf(b, "", "", "confirmed", "gave_up", "error"), CancelAccepted: orNone(b, 2, b.IntN(2) == 0),
-		Detail: oneOf(b, "", "Not among Saxo's closed positions", "é"), RecordedBy: oneOf(b, "trader", "position_monitor", ""),
+func TestTheHighestBalanceIsCountedFromAMoment(t *testing.T) {
+	db, rows := opened(t, (*postgres.DB).CreateTables)
+	ctx, day := t.Context(), pytime.NewDate(2026, 11, 18)
+	highest := func(since time.Time, want string) {
+		t.Helper()
+		value, err := db.HighestBalance(ctx, since)
+		gives(t, "the highest balance", value, err, want)
 	}
-	python := b.asked("AsyncDbOrderExecutionManager.record", pyjson.Obj(
-		"order_id", e.OrderID, "purpose", null(e.Purpose), "position_id", null(e.PositionID), "sent_at", e.SentAt, "accepted_at", e.AcceptedAt,
-		"confirmed_at", e.ConfirmedAt, "gave_up_at", e.GaveUpAt, "lookups", e.Lookups, "outcome", null(e.Outcome), "cancel_accepted", e.CancelAccepted,
-		"detail", null(e.Detail), "recorded_by", null(e.RecordedBy)))
-	b.same("what became of an order", b.done(b.db.RecordExecution(b.t.Context(), e)), python)
-}
-
-func (b *beside) recordRequest() { b.recordThisRequest(b.request()) }
-
-// triedAgain makes a sale's requests, or a purchase's, one after the other, and asks what became of it: the last one made is
-// not the last one written.
-func (b *beside) triedAgain() {
-	position, order, purpose := b.id("position"), b.id("order"), oneOf(b, "open", "close")
-	for range 3 {
-		r := b.request()
-		r.PositionID, r.OrderID, r.Purpose, r.Outcome = position, order, purpose, oneOf(b, "accepted", "accepted", "refused")
-		b.recordThisRequest(r)
-	}
-	b.whyAndWhat([]string{position}, []string{order})
-}
-
-// request is one with its answer, the only ones that Python writes: Go writes a purchase as it leaves too
-// (TestAPurchaseIsKnownWithoutItsAnswer).
-func (b *beside) request() postgres.OrderRequest {
-	r := postgres.OrderRequest{
-		ID: oneOf(b, b.id("request"), b.id("request")+b.id("")), RequestedAt: b.perhaps(), AnsweredAt: b.recently(), RecordedBy: oneOf(b, "trader", ""), Operation: oneOf(b, "place", "cancel"),
-		Purpose: oneOf(b, "open", "close", "close", "stop", ""), PositionID: oneOf(b, "position 1", "position 2", b.id("position"), ""), SignalUUID: oneOf(b, b.id("signal"), ""),
-		Direction: oneOf(b, "long", "short", ""), Reason: oneOf(b, "", "Take-profit hit", "Explicit Close (All)", "é"), Instrument: b.instrument(),
-		AssetType: oneOf(b, "MiniFuture", ""), Side: oneOf(b, "Buy", "Sell", ""), Amount: orNone(b, 5, float64(b.IntN(300))), OrderType: oneOf(b, "Market", ""),
-		PriceSeen: orNone(b, 5, b.price()), Outcome: oneOf(b, "accepted", "accepted", "refused", "no_answer", "error"), OrderID: oneOf(b, b.id("order"), ""),
-		HTTPStatus: orNone(b, 2, 400), ErrorCode: orNone(b, 2, oneOf(b, "InsufficientFunds", "")), ErrorMessage: oneOf(b, "Not owned", ""),
-		Body: orNone(b, 3, `{"Uic": 1}`), Answer: orNone(b, 3, oneOf(b, "", `{"OrderId": "5"}`)),
-	}
-	if b.IntN(40) == 0 {
-		r.Reason = "a \x00 PostgreSQL takes in no text"
-	}
-	return r
-}
-
-func (b *beside) recordThisRequest(r postgres.OrderRequest) {
-	python := b.asked("AsyncDbOrderRequestManager.record", named(r.Instrument).Set("request_id", r.ID).Set("requested_at", r.RequestedAt).Set(
-		"answered_at", r.AnsweredAt).Set("recorded_by", null(r.RecordedBy)).Set("operation", null(r.Operation)).Set("purpose", null(r.Purpose)).Set(
-		"position_id", null(r.PositionID)).Set("signal_uuid", null(r.SignalUUID)).Set("action", null(r.Direction)).Set("reason", null(r.Reason)).Set(
-		"asset_type", null(r.AssetType)).Set("buy_sell", null(r.Side)).Set("amount", r.Amount).Set("order_type", null(r.OrderType)).Set(
-		"price_seen", r.PriceSeen).Set("outcome", null(r.Outcome)).Set("order_id", null(r.OrderID)).Set("http_status", r.HTTPStatus).Set(
-		"error_code", r.ErrorCode).Set("error_message", null(r.ErrorMessage)).Set("request_body", r.Body).Set("response_body", r.Answer))
-	b.same("a request to Saxo", b.done(b.db.RecordRequest(b.t.Context(), r)), python)
-}
-
-// ids are several of them, or all there are.
-func (b *beside) ids(kind string) []string {
-	if b.IntN(2) == 0 {
-		ids := make([]string, pool(kind))
-		for i := range ids {
-			ids[i] = fmt.Sprintf("%s %d", kind, i)
-		}
-		return ids
-	}
-	ids := make([]string, b.IntN(12))
-	for i := range ids {
-		ids[i] = b.id(kind)
-	}
-	return ids
-}
-
-func (b *beside) readRequests() { b.whyAndWhat(b.ids("position"), b.ids("order")) }
-
-// whyAndWhat reads why positions were sold, and what orders bought.
-func (b *beside) whyAndWhat(sold, bought []string) {
-	ctx := b.t.Context()
-	reasons, err := b.db.SaleReasons(ctx, sold)
-	sameKeys(b, "why positions were sold", reasons, err, b.asked("AsyncDbOrderRequestManager.sale_reasons", sold), func(_, reason string) any { return reason })
-	purchases, err := b.db.Purchases(ctx, bought)
-	sameKeys(b, "what orders bought", purchases, err, b.asked("AsyncDbOrderRequestManager.purchases", bought), func(order string, p postgres.Purchase) any {
-		return pyjson.Obj("order_id", order, "action", null(p.Direction), "signal_uuid", null(p.SignalUUID), "requested_at", p.RequestedAt)
-	})
-}
-
-func (b *beside) recordDecision() {
-	d := postgres.Decision{
-		SignalUUID: b.id("signal"), Action: oneOf(b, "long", "short", "close-position", ""), Index: oneOf(b, "us100", ""), Confidence: orNone(b, 3, b.Float64()),
-		DecidedAt: b.perhaps(), Outcome: oneOf(b, "executed", "refused", "ignored"), Reason: oneOf(b, "", "Breaking trading rule: é"),
-		PositionID: oneOf(b, b.id("position"), ""), OrderID: oneOf(b, b.id("order"), ""),
-	}
-	signalAt, receivedAt, alertAt := b.written(b.recently()), b.written(b.recently()), b.written(b.recently())
-	python := b.asked("AsyncDbSignalJournalManager.record_decision", pyjson.Obj(
-		"signal_uuid", d.SignalUUID, "action", null(d.Action), "indice", null(d.Index), "confidence", d.Confidence, "signal_timestamp", signalAt,
-		"received_timestamp", receivedAt, "alert_timestamp", alertAt, "decided_at", d.DecidedAt, "outcome", d.Outcome, "reason", null(d.Reason),
-		"position_id", null(d.PositionID), "order_id", null(d.OrderID)))
-	var err, unread error
-	if d.SignalAt, err = read(signalAt, "signal_timestamp"); err == nil {
-		d.ReceivedAt, err = read(receivedAt, "received_timestamp")
-	}
-	if err == nil {
-		// As the trader gives it: the row is written, and what is wrong with the alert's moment is said after.
-		d.AlertAt, unread = read(alertAt, "alert_timestamp")
-		err = b.db.RecordDecision(b.t.Context(), d)
-	}
-	if err == nil {
-		err = unread
-	}
-	if err != nil && python.refused != "" && strings.HasPrefix(python.refused, "Unsupported datetime value for ") {
-		return // of two that cannot be read, the Python names the one its set gives first
-	}
-	b.same("what became of a signal", b.done(err), python)
-}
-
-func (b *beside) replaceLiveValues() {
-	values, python := []postgres.LiveValue{}, pyjson.Obj()
-	for _, id := range b.ids("position") {
-		if python.Has(id) {
-			continue
-		}
-		v := postgres.LiveValue{PositionID: id, Bid: b.price(), Percent: b.percent(), SeenAt: b.recently()}
-		values = append(values, v)
-		python.Set(id, []any{v.Bid, v.Percent, v.SeenAt})
-	}
-	b.same("the live values", b.done(b.db.ReplaceLiveValues(b.t.Context(), values)), b.asked("AsyncDbLiveValueManager.replace_live_values", python))
-}
-
-const balances = "AsyncDbBalanceHistoryManager."
-
-func (b *beside) recordBalance() {
-	day, value := pytime.DateOf(b.recently()), pynum.Round(1000+b.NormFloat64()*200, 2)
-	b.db.RecordBalance(b.t.Context(), day, value)
-	b.same("a balance", b.done(nil), b.asked(balances+"record_balance_safely", day, value))
-}
-
-func (b *beside) readBalances() {
-	since := b.perhaps()
-	if b.IntN(3) == 0 {
-		since = time.Now().Add(-time.Hour) // those of this run
-	}
-	highest, err := b.db.HighestBalance(b.t.Context(), since)
-	b.same("the highest balance", b.gave(highest, err), b.asked(balances+"highest_since", since))
+	highest(time.Time{}, "null")
+	db.RecordBalance(ctx, day.Add(-1), 1200.5)
+	write(t, rows, "UPDATE account_balance_history SET recorded_at = '2026-11-17T21:00:00Z'")
+	db.RecordBalance(ctx, day, 1300)
+	write(t, rows, "UPDATE account_balance_history SET recorded_at = '2026-11-18T09:00:00Z' WHERE date_day = '2026-11-18'")
+	db.RecordBalance(ctx, day, 1100) // later that day
+	holds(t, rows, "account_balance_history", `{"date_day": "2026-11-17", "recorded_at": "2026-11-17T21:00:00Z", "total_value": 1200.5}`, `{"date_day": "2026-11-18", "recorded_at": "now", "total_value": 1100}`)
+	highest(time.Time{}, "1200.5")
+	highest(time.Date(2026, 11, 17, 21, 0, 0, 0, time.UTC), "1200.5")
+	highest(time.Date(2026, 11, 17, 21, 0, 0, 1000, time.UTC), "1100")
+	highest(time.Now().Add(time.Hour), "null")
 }
