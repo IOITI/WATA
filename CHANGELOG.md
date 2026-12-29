@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.9.0 - Portfolios
+
+**Release date:** not released yet
+
+**One strategy asked to win on every kind of day ends up fitted to all of them.** Several of your configurations can now be read together on one account, to see whether a second one makes something of the days the first one loses.
+
+- **Backtests › Portfolios**: two to four configurations, each on its share of the account, put back each morning. The whole is set beside each of them alone, and first of all beside the best one: what it made, its worst fall, its losing sessions, and whether chance alone could make the difference.
+- **Do they lose on the same days?** What one made of the sessions the other lost, the entries that are the same, the time held the same way and opposite ways, by kind of session.
+- **One day limit for all of them**, if you give one. It is an approximation and says so.
+- **What would complement it?**, on a run's and a configuration's page: your other configurations, ranked by what they made of the sessions this one did not win. They are ranked on the earlier sessions alone, the later ones are shown beside, with how many were looked at. Near copies are set apart.
+- **A recurring failure leads there**: the last of the tests that fit a cause is now a link, on that cause's sessions.
+- **A portfolio can be an experiment's candidate**: its members are made again each evening on the days that follow, and it is judged against its best member alone.
+- **Claude and the AI agent** read them (`portfolio`) and keep their own (`portfolio_save`), each one counted as many tries as it was chosen among. The agent can propose one, which you keep or not. The Claude Desktop skill is to be installed again.
+- **What it would take to trade several for real** is written down, not built: [one account traded by several strategies](docs/design/several-strategies-on-one-account.md). It waits for you.
+
+**Going back to v1.8.0** is safe: the portfolios kept are left where they are, unread. Stop the forward checks of portfolios first, since v1.8.0 would take one for a run that is gone and end it.
+
+**On the live path:** nothing. Nothing is run for a portfolio but the evenings' forward checks, the backtests are what they were, and the runs made until now stay up to date.
+
 ## v1.8.0 - With and without
 
 **Release date:** not released yet

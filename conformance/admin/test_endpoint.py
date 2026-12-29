@@ -94,6 +94,7 @@ EMPTY = (
     ("turbo_model", {}, {"state": "idle", "measure": None}), ("rule_list", {}, {"rules": [], "shadow_rules_switch": True}),
     ("market_days", {"part": "table", "by": "gap"}, {"by": "gap", "typed_sessions": 0}), ("market_days", {}, {}), ("market_days", {"part": "today"}, {}),
     ("day_map", {"part": "notes"}, {"total": 0, "notes": []}), ("exp_get", {}, {"experiments": []}),
+    ("portfolio", {}, {"portfolios": []}),
     ("memory_list", {}, {"entries": [], "count": 0, "paused": None}), ("memory_read", {"names": ["range-ticks"]}, {"entries": [], "unknown": ["range-ticks"]}),
     ("turbo_model_measure", {"start_day": "2026-10-13", "end_day": "2026-10-14"}, {"asked": {"from": "2026-10-13", "to": "2026-10-14"}}),
 )
@@ -115,6 +116,8 @@ REFUSED = (
     ("exp_trials", {"experiment_id": "nothere", "trials": 1, "note": "n"}, NO_EXPERIMENT),
     ("backtest_start", {"experiment_id": "nothere", "request": {"from": "2026-10-13", "to": "2026-10-13"}}, NO_EXPERIMENT),
     ("backtest_derive", {"run_id": RUN, "kind": "stress", "experiment_id": "nothere"}, NO_EXPERIMENT),
+    ("portfolio", {"part": "one", "portfolio_id": "p0123abcd"}, "No portfolio p0123abcd"), ("portfolio", {"part": "all"}, "part is one of list, one, try, partners"),
+    ("portfolio_save", {"remove": "p0123abcd"}, "No portfolio p0123abcd"),
     ("job_wait", {"job_id": "000000000000", "seconds": 0}, "No job 000000000000: it was never made for you"),
     ("task_get", {}, NO_AGENT), ("task_new", {"goal": "Reach the goal", "backtests": 1, "hours": 1}, NO_AGENT), ("task_note", {"task_id": RUN, "text": "A note."}, NO_AGENT),
     ("task_take", {"task_id": RUN}, NO_AGENT), ("task_done", {"task_id": RUN, "conclusion": "Nothing."}, NO_AGENT),

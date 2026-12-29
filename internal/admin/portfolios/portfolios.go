@@ -262,6 +262,9 @@ func (s *Service) One(ctx context.Context, id string) (*pyjson.Object, error) {
 	}
 	entry := kept[at]
 	whole, err := s.Try(ctx, askedOf(entry))
+	if refuse.Is(err, refuse.NotFound) {
+		return nil, refuse.NotPossiblef("%s: this portfolio can no longer be read", err) // it is there, a member of its is not
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -85,8 +85,8 @@ func (p *Portfolio) apart(days []string) verdict.Check {
 func (p *Portfolio) smoother(days []string, best int) verdict.Check {
 	whole, alone := standing(p.Made(days)), standing(p.Members[best].made(days))
 	return verdict.Check{ID: "smoother", Label: "A smoother account", State: stateOf(whole.Drawdown > alone.Drawdown || whole.Drawdown == 0),
-		Detail: fmt.Sprintf("Worst fall %s %% and %d sessions lost, against %s %% and %d for %s alone.",
-			pynum.Fixed(whole.Drawdown, 2), whole.Lost, pynum.Fixed(alone.Drawdown, 2), alone.Lost, p.Members[best].Name)}
+		Detail: fmt.Sprintf("Worst fall %s %% and %d session%s lost, against %s %% and %d for %s alone.",
+			pynum.Fixed(whole.Drawdown, 2), whole.Lost, map[bool]string{false: "s"}[whole.Lost == 1], pynum.Fixed(alone.Drawdown, 2), alone.Lost, p.Members[best].Name)}
 }
 
 // worth is whether it makes less than its best member alone, more surely than chance would have it.

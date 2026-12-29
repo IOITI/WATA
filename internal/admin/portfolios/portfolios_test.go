@@ -235,7 +235,8 @@ func TestAFileThatCannotBeReadIsNotWrittenOver(t *testing.T) {
 // One whose configuration is gone stays in the list, which says why it cannot be read.
 func TestAPortfolioWhoseMemberIsGoneIsListed(t *testing.T) {
 	w := aWorld(t)
-	if _, err := w.service.Save(t.Context(), Asked{Name: "A", Members: half(calm, other)}, By{Maker: Claude, Via: "mac"}); err != nil {
+	made, err := w.service.Save(t.Context(), Asked{Name: "A", Members: half(calm, other)}, By{Maker: Claude, Via: "mac"})
+	if err != nil {
 		t.Fatal(err)
 	}
 	w.of = w.of[1:]
@@ -246,6 +247,9 @@ func TestAPortfolioWhoseMemberIsGoneIsListed(t *testing.T) {
 	if line := all.Objects("portfolios")[0]; line.Get("headline") != nil || !strings.Contains(line.Text("why_not"), calm) || line.Get("made_via") != "mac" {
 		t.Errorf("%v", line)
 	}
+	// It is there, so its page says why it cannot be read: a 404 would say that there is no such portfolio.
+	_, err = w.service.One(t.Context(), made.Text("id"))
+	w.refused(err, refuse.NotPossible, "can no longer be read")
 }
 
 // Choosing among candidates is as many tries of the experiment's family, one at least.
