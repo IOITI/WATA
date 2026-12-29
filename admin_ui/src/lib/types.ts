@@ -878,6 +878,8 @@ export interface MarketDays {
   outside: Record<string, number>
   matrix: MarketDayMatrix
   frequencies: MarketDayFrequencies
+  /** The days that hold notes, each with how many and for what; a note answered by a later one is left out. */
+  noted: Record<string, { notes: number; causes: DayCause[] }>
   settings: { revision: number; changed_at: string | null; minimum_days: number; custom_windows: boolean; thresholds_changed: string[] }
   lockbox: { from: string; to: string | null } | null
   backtests: boolean
@@ -1010,6 +1012,244 @@ export interface MarketDayDetail {
   earlier: string | null
   later: string | null
   thresholds: Record<string, number>
+}
+
+// ── what was noted of the days, and what recurs (`internal/admin/daynotes`, `internal/admin/causes`) ──
+
+/** What a day failed for, or worked by (`daynotes.Causes`). */
+export type DayCause =
+  | 'late_entry' | 'early_exit' | 'stop_tight' | 'stop_wide' | 'whipsaw' | 'against_trend' | 'gap' | 'release' | 'no_signal'
+  | 'overtrading' | 'spread' | 'unpriced' | 'knock_out' | 'streak' | 'deep_drawdown' | 'one_trade' | 'worked' | 'other'
+
+/** What was seen on a day, written once its result was known: never changed, answered by a later one. */
+export interface DayNote {
+  id: string
+  at: string
+  /** "operator", "claude:<token>" or "agent:<conversation>". */
+  by: string
+  /** Left out where the note is under its day. */
+  day?: string
+  window: string
+  causes: DayCause[]
+  text: string
+  runs: string[]
+  experiment: string | null
+  task: string | null
+  /** The strategy whose day it explains: "rule:<id>", "configuration:<id>" or "script:<id>". */
+  about?: string
+  /** The note of the same day it stands for. */
+  answers?: string
+}
+
+export interface DayNotes {
+  total: number
+  offset: number
+  notes: DayNote[]
+  next_offset: number | null
+  by_cause: Partial<Record<DayCause, number>>
+}
+
+export interface DayNoteBody {
+  day: string
+  asset?: string
+  window?: string
+  causes: DayCause[]
+  text: string
+  about?: string | null
+  answers?: string | null
+}
+
+export type StrategyKind = 'rule' | 'configuration' | 'script'
+
+/** What the causes of a day are counted for. */
+export interface DayStrategy {
+  /** Its kind and id: what `about` holds. */
+  strategy: string
+  kind: StrategyKind
+  id: string
+  name: string | null
+  /** A rule's. */
+  mode?: TaRuleMode
+}
+
+/** How many of how many: never one number without the other. */
+export interface CauseCount {
+  with: number
+  of: number
+}
+
+/** What a strategy ran, or was traded with, made otherwise, with the noted sessions on each side of it. */
+export interface CauseChange {
+  at: string
+  /** A rule's, the trading settings', a script's version; a rule taken live or out of it, which corrects nothing. */
+  kind: 'rule' | 'settings' | 'version' | 'live' | 'left_live'
+  correction: boolean
+  changes?: ({ what: string; before: unknown; after: unknown } & Record<string, unknown>)[]
+  version?: number
+  before: CauseCount
+  after: CauseCount
+  verdict: 'too_early' | 'not_seen_since' | 'still_there'
+}
+
+/** How many sessions meet what measures a cause, noted or not. */
+export interface CauseMeasured extends CauseCount {
+  /** Those of them noted with the cause too. */
+  both: number
+  /** Sessions that say nothing of it. */
+  unknown: number
+  said: string
+  /** The sessions with a trade sold ahead of a US release. */
+  sold_before?: number
+}
+
+export interface CauseRow {
+  cause: DayCause
+  sessions: number
+  /** The sessions somebody noted at all. */
+  noted: number
+  weeks: number
+  losing: number
+  losing_noted: number
+  first: string | null
+  last: string | null
+  /** What its sessions made one after the other; never added to another cause's. */
+  percent: number | null
+  worst: number | null
+  worst_day: string | null
+  recurring: boolean
+  since: CauseChange | null
+  /** Null for a cause that nothing measures. */
+  measured: CauseMeasured | null
+}
+
+export interface CausesCoverage {
+  sessions: number
+  noted: number
+  losing: number
+  losing_noted: number
+  winning: number
+  winning_noted: number
+  flat: number
+  flat_noted: number
+  untraded: number
+  /** The losing sessions nobody noted, the newest first. */
+  losing_without: string[]
+}
+
+/** What both answers say first: whose sessions these are, and how many of them somebody noted. */
+export interface CausesHead {
+  /** Null while nothing here has a result. */
+  strategy: DayStrategy | null
+  /** The configuration a rule's trades are checked against. */
+  linked: DayStrategy | null
+  asset: string
+  window: string
+  period: { from: string | null; to: string | null }
+  first: string | null
+  last: string | null
+  coverage: CausesCoverage
+  /** The sessions left out for being in the lock box. */
+  lockbox: number
+  /** A rule's real trades could not be read. */
+  unread: boolean
+  noted_without_result: string[]
+  /** The notes that name no strategy. */
+  unnamed: { notes: number; days: string[] }
+  means: { recurring: { sessions: number; weeks: number }; since: number }
+}
+
+export interface DayCauses extends CausesHead {
+  strategies: DayStrategy[]
+  rows: CauseRow[]
+}
+
+export interface CauseSession {
+  day: string
+  weekday: string
+  shape: DayShape | null
+  size: DaySize | null
+  gap: DayGap | null
+  release: boolean
+  percent: number
+  trades: number
+  source: 'real' | 'paper' | 'run'
+  run: string | null
+  /** The run has a page for that day. */
+  run_day: boolean
+  version: number | null
+  experiment: string | null
+  stale: boolean
+  partial: boolean
+  linked: { percent: number; trades: number; run: string | null } | null
+  notes: DayNote[]
+  noted: boolean
+  /** Null where nothing says it. */
+  measured: boolean | null
+}
+
+export interface CauseDay {
+  day: string
+  percent: number
+  trades: number
+  /** Somebody noted it, for whatever cause. */
+  looked: boolean
+  noted: boolean
+  measured: boolean | null
+}
+
+export type CauseTestId =
+  | 'limit' | 'two_parts' | 'exit_sweep' | 'bar_sizes' | 'partner' | 'caps_off' | 'hours' | 'releases' | 'max_spread'
+  | 'turbo_price' | 'availability' | 'script'
+
+export interface CauseTest {
+  id: CauseTestId
+  name: string
+  said: string
+  /** WATA has it. */
+  ready: boolean
+}
+
+export interface CauseExperiment {
+  id: string
+  title: string
+  family: string
+  about: string | null
+  candidate: string | null
+  verdict: ExperimentVerdict | null
+  opened_at: string
+  concluded_at: string | null
+  trials: number
+  /** The sessions noted once it was concluded. */
+  noted_since: CauseCount | null
+}
+
+/** One cause of a strategy. */
+export interface DayCauseWhole extends CausesHead {
+  cause: DayCause
+  row: CauseRow
+  /** Those noted for it, and those that only meet what measures it; the newest first. */
+  sessions: CauseSession[]
+  /** Every session with a result, the newest first. */
+  calendar: CauseDay[]
+  /** In the order of their moments. */
+  changes: CauseChange[]
+  kinds: { shape: Record<DayShape, CauseCount>; size: Record<DaySize, CauseCount> }
+  tests: CauseTest[]
+  /** The run a test starts from: the strategy's newest, or its linked configuration's. */
+  base: string | null
+  experiments: CauseExperiment[]
+}
+
+export interface OpenExperimentBody {
+  title: string
+  hypothesis: string
+  family: string
+  plan?: string | null
+  motivated_by: string[]
+  cause?: DayCause | null
+  about?: string | null
+  /** The family is another one, though its name is close to one that exists. */
+  new_family?: boolean
 }
 
 export interface MarketDayThreshold {
@@ -4732,6 +4972,9 @@ export interface Experiment {
   made_via?: string | null
   /** The days its idea came from: every run of it says its result without them. */
   motivated_by?: string[]
+  /** The cause it was opened to correct, and whose days that was noted on. */
+  cause?: DayCause
+  about?: string
   /** What it set itself to show, before any run. */
   criteria?: ExperimentCriterion[]
   /** The run its conclusion keeps, and how that run stood against the bar then. */
@@ -5077,7 +5320,7 @@ export interface AgentLastCall {
 }
 
 export interface AgentSubject {
-  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo'
+  kind: 'run' | 'script' | 'position' | 'signal' | 'day' | 'incident' | 'briefing' | 'rule' | 'change' | 'draft' | 'luxalgo' | 'cause'
   id: string
   label: string
   version?: number | null

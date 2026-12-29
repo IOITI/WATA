@@ -24,6 +24,7 @@ import {
   SESSIONS,
   twin,
 } from '@/test/marketDays'
+import { SignedIn } from '@/test/session'
 import { WithTrail } from '@/test/WithTrail'
 
 import { MarketDaysPage } from './MarketDaysPage'
@@ -62,6 +63,7 @@ beforeEach(() => {
       if (route === '/api/market-days/days/2026-11-03/alike') return json({ ...alike, day: '2026-11-03' })
       if (route === '/api/market-days/settings' && method === 'GET') return json(marketDaySettings())
       if (route === '/api/market-days/settings' && method === 'PUT') return saves ? saves() : json(marketDaySettings({ revision: 4 }))
+      if (route === '/api/market-days/notes') return json({ total: 0, offset: 0, notes: [], next_offset: null, by_cause: {} })
       if (route === '/api/market-days/calibration') return json(marketDayCalibration())
       if (route === '/api/market-days/recompute') return json({ asset: 'capital/US100', sessions: 5 }, 202)
       throw new Error(`Unexpected request: ${method} ${path}`)
@@ -83,8 +85,10 @@ function renderPage(at = '/market-days') {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[at]}>
         <WithTrail>
-          <MarketDaysPage />
-          <Address />
+          <SignedIn>
+            <MarketDaysPage />
+            <Address />
+          </SignedIn>
         </WithTrail>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -111,6 +115,16 @@ describe('the Market days page', () => {
     expect(screen.getByRole('link', { name: 'Earlier: October 2026' })).toHaveAttribute('href', '/market-days?month=2026-10')
     // The first request asks nothing the address does not say.
     expect(asked[0]).toMatchObject({ method: 'GET', path: '/api/market-days?by=shape' })
+  })
+
+  it('marks the sessions somebody noted, with what for', async () => {
+    answered = marketDays({ noted: { '2026-11-03': { notes: 2, causes: ['whipsaw', 'spread'] } } })
+    renderPage()
+
+    const tuesday = await screen.findByRole('link', { name: /^Tuesday 3 November 2026: .*2 notes: Whipsaw, Wide spread$/ })
+    expect(tuesday.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('link', { name: /^Monday 2 November 2026/ }).querySelector('svg')).toBeNull()
+    expect(screen.getByText('Somebody noted it: its panel has the notes')).toBeInTheDocument()
   })
 
   it('says how many sessions every cell of the matrix holds, and greys those with too few', async () => {

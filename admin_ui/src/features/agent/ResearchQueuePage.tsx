@@ -12,26 +12,20 @@ import {
   Button,
   ButtonLink,
   cn,
-  FormDescription,
-  FormItem,
-  FormLabel,
   formatDateTime,
   Hint,
-  Input,
   ItemList,
   PageHeader,
   Panel,
   QueryState,
-  Dialog,
   SortableList,
-  Textarea,
   useDescribeError,
   Views,
 } from 'ioiti-ui'
 import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Plus, RotateCcw, Trash2, UserCheck } from 'lucide-react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -39,20 +33,18 @@ import { useSession } from '@/features/auth/auth-context'
 import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
 import { RunPeekLink } from '@/features/backtests/RunPeek'
 import { ApiError, api } from '@/lib/api'
-import type { QueueDraft, QueueItem } from '@/lib/types'
+import type { QueueItem } from '@/lib/types'
 
 import { claudeBy } from './claudeWork'
+import { HypothesisDialog } from './HypothesisDialog'
 import {
   asYours,
   criteriaSaid,
-  draftProblem,
-  emptyDraft,
   filedBy,
   filedByTask,
   inGivenOrder,
   isYours,
   moveOf,
-  parseDays,
   QUEUE_STATE,
   sourceRun,
   splitQueue,
@@ -75,86 +67,6 @@ interface QueueChange {
 function errorText(error: Error | null, describe: (error: unknown) => string): string | null {
   if (error instanceof ApiError && error.status === 409) return `${error.message}.`
   return error ? describe(error) : null
-}
-
-/** A hypothesis of the operator's, filed last of theirs. */
-function NewHypothesisDialog({ onClose }: { onClose: () => void }) {
-  const id = useId()
-  const describe = useDescribeError()
-  const [draft, setDraft] = useState<QueueDraft>(emptyDraft)
-  const [days, setDays] = useState('')
-  const filled = { ...draft, motivated_by: parseDays(days) }
-  const problem = draftProblem(filled)
-  const save = useAction({
-    mutationFn: () => api.addHypothesis(filled),
-    invalidates: [['research-queue']],
-    failure: 'inline',
-    onSuccess: () => onClose(),
-  })
-  const change = (part: Partial<QueueDraft>) => setDraft((before) => ({ ...before, ...part }))
-  return (
-    <Dialog
-      open
-      onClose={save.isPending ? () => {} : onClose}
-      title="A hypothesis to try"
-      size="lg"
-      footer={
-        <>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={save.isPending}>
-            Cancel
-          </Button>
-          <Button size="sm" pending={save.isPending} disabled={!!problem} onClick={() => save.mutate()}>
-            File it
-          </Button>
-        </>
-      }
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!problem) save.mutate()
-        }}
-      >
-        <FormItem>
-          <FormLabel htmlFor={`${id}-title`}>Title</FormLabel>
-          <Input id={`${id}-title`} value={draft.title} maxLength={120} placeholder="e.g. No entry in the open's first ten minutes"
-            onChange={(event) => change({ title: event.target.value })} />
-        </FormItem>
-        <FormItem>
-          <FormLabel htmlFor={`${id}-hypothesis`}>The hypothesis</FormLabel>
-          <Textarea id={`${id}-hypothesis`} rows={4} value={draft.hypothesis} maxLength={2000}
-            placeholder="What the data could refute: a run can say it is wrong."
-            onChange={(event) => change({ hypothesis: event.target.value })} />
-        </FormItem>
-        <FormItem>
-          <FormLabel htmlFor={`${id}-family`}>Family of ideas</FormLabel>
-          <Input id={`${id}-family`} value={draft.family} maxLength={80} spellCheck={false} className="font-mono"
-            placeholder="e.g. kernel-avg-vwap" onChange={(event) => change({ family: event.target.value })} />
-          <FormDescription>
-            One the experiment journal knows when the idea is the same: every try of a family counts against its later runs.
-          </FormDescription>
-        </FormItem>
-        <FormItem>
-          <FormLabel htmlFor={`${id}-rationale`}>What it comes from (optional)</FormLabel>
-          <Textarea id={`${id}-rationale`} rows={3} value={draft.rationale ?? ''} maxLength={2000}
-            onChange={(event) => change({ rationale: event.target.value || null })} />
-        </FormItem>
-        <FormItem>
-          <FormLabel htmlFor={`${id}-days`}>The days it came from (optional)</FormLabel>
-          <Input id={`${id}-days`} value={days} spellCheck={false} placeholder="2026-11-11, 2026-11-12"
-            onChange={(event) => setDays(event.target.value)} />
-          <FormDescription>A run of it is also judged without them: a result that needs them is not believed.</FormDescription>
-        </FormItem>
-        {problem && filled.title && <p className="text-xs text-muted-foreground">{problem}</p>}
-        {save.error && (
-          <Alert tone="danger" role="alert">
-            <AlertDescription>{errorText(save.error, describe)}</AlertDescription>
-          </Alert>
-        )}
-      </form>
-    </Dialog>
-  )
 }
 
 /** Where a hypothesis came from, and what the autopilot made of it. */
@@ -413,7 +325,7 @@ export function ResearchQueuePage() {
           </div>
         )}
       </QueryState>
-      {adding && <NewHypothesisDialog onClose={() => setAdding(false)} />}
+      {adding && <HypothesisDialog onClose={() => setAdding(false)} />}
     </>
   )
 }

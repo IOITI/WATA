@@ -36,10 +36,12 @@ import {
 } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { useAddress, useAddressParam, useAddressRange } from 'ioiti-ui/react-router'
+import { StickyNote } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { todayIn } from '@/features/prices/chartData'
+import { notedLine } from '@/features/failures/failures'
 import { api } from '@/lib/api'
 import type { DayShape, MarketDayConfiguration, MarketDayReleaseFilter, MarketDays, MarketDaySession, MarketDayView } from '@/lib/types'
 
@@ -108,6 +110,7 @@ const KINDS = param.list(RELEASE_KINDS)
 function SessionCell({
   cell,
   session,
+  noted,
   named,
   letters,
   href,
@@ -117,6 +120,8 @@ function SessionCell({
 }: {
   cell: DayCell
   session: MarketDaySession
+  /** What was noted of it, or null. */
+  noted: string | null
   /** What each row is called: the configurations, and the live rules' own rows. */
   named: readonly MarketDayConfiguration[]
   letters: Record<string, string>
@@ -143,13 +148,14 @@ function SessionCell({
               {line}
             </span>
           ))}
+          {noted && <span className="block">{noted}</span>}
         </span>
       }
     >
       <Link
         to={href}
         aria-current={chosen ? 'true' : undefined}
-        aria-label={`${dayLabel(session.day)}: ${typed && kind ? kind : STATUS_LABELS[session.status]}${look ? `, ${lookLabel(look).toLowerCase()} after ${look.minutes} min` : ''}${best ? `. ${best.label}` : ''}${marked ? '. In the marked cell' : ''}`}
+        aria-label={`${dayLabel(session.day)}: ${typed && kind ? kind : STATUS_LABELS[session.status]}${look ? `, ${lookLabel(look).toLowerCase()} after ${look.minutes} min` : ''}${best ? `. ${best.label}` : ''}${noted ? `. ${noted}` : ''}${marked ? '. In the marked cell' : ''}`}
         className={cn(
           'flex min-h-14 w-full flex-col justify-between gap-1 rounded-md px-1.5 py-1 text-xs transition-opacity sm:min-h-[4.5rem] sm:px-2',
           typed && session.shape ? SHAPE_CELL[session.shape] : 'border border-dashed border-muted-foreground/60 text-muted-foreground',
@@ -161,11 +167,14 @@ function SessionCell({
       >
         <span className="flex items-start justify-between gap-1">
           <span className={cn('tabular-nums text-foreground', cell.today && 'font-semibold underline underline-offset-2')}>{cell.date}</span>
-          {best && (
-            <span className="rounded-sm bg-surface px-1 font-mono text-[11px] leading-4 text-foreground" aria-hidden>
-              {best.text}
-            </span>
-          )}
+          <span className="flex items-center gap-1">
+            {noted && <StickyNote aria-hidden className="size-3 text-foreground/70" />}
+            {best && (
+              <span className="rounded-sm bg-surface px-1 font-mono text-[11px] leading-4 text-foreground" aria-hidden>
+                {best.text}
+              </span>
+            )}
+          </span>
         </span>
         <span className="flex flex-col" aria-hidden>
           {typed && session.shape ? (
@@ -226,6 +235,10 @@ function Legend({ data, letters, rules }: { data: MarketDays; letters: Record<st
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-1.5 rounded-full bg-foreground" aria-hidden />
           US release scheduled
+        </li>
+        <li className="flex items-center gap-1.5">
+          <StickyNote aria-hidden className="size-3" />
+          Somebody noted it: its panel has the notes
         </li>
       </ul>
       <p>
@@ -364,6 +377,7 @@ function Calendar({
                   key={key}
                   cell={cell}
                   session={session}
+                  noted={notedLine(data.noted[session.day])}
                   named={named}
                   letters={letters}
                   href={hrefOf(session.day)}

@@ -606,6 +606,15 @@ describe('the AI agent', () => {
     expect(removed()).toHaveLength(1)
   })
 
+  it('fills in the task that notes the sessions of a strategy, and starts nothing by itself', async () => {
+    renderAt('/agent?note=rule%3A0123456789ab#new-task')
+
+    const goal = await screen.findByLabelText<HTMLTextAreaElement>(/goal/i)
+    expect(goal.value).toContain('Note on the day map the sessions of rule:0123456789ab')
+    expect(screen.getByLabelText(/^Backtests/)).toHaveValue('0')
+    expect(sent.filter((request) => request.method !== 'GET')).toEqual([])
+  })
+
   it('starts a research task with its goal and budget, and follows it from its conversation', async () => {
     const user = userEvent.setup()
     renderAt('/agent')

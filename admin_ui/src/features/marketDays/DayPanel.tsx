@@ -35,6 +35,7 @@ import { useState } from 'react'
 import type { MarketDayDetail, MarketDayRanked } from '@/lib/types'
 
 import { DayAlike } from './DayAlike'
+import { DayNotes } from './DayNotes'
 import { MarketDayChart } from './MarketDayChart'
 import {
   cityOf,
@@ -357,6 +358,7 @@ function Detail({
           </Views>
         </Section>
       )}
+      {detail.us !== 'closed' && <DayNotes key={detail.day} day={detail.day} asset={detail.asset} lockbox={detail.lockbox} />}
       <p className="text-xs text-muted-foreground">
         Times are {marketCity}'s, the market's own{detail.trading_timezone !== detail.market_timezone ? `; ${cityOf(detail.trading_timezone)}'s are in the hints` : ''}.
       </p>

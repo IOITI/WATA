@@ -4,7 +4,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
-import type { MarketDaysParams } from '@/lib/api'
+import type { CausesParams, MarketDaysParams } from '@/lib/api'
 
 export const MARKET_DAYS_KEY = ['backtests', 'market-days'] as const
 
@@ -40,6 +40,35 @@ export function marketDayAlikeQuery(
   return {
     queryKey: [...MARKET_DAYS_KEY, 'alike', day, params],
     queryFn: () => api.marketDayAlike(day, params),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  } as const
+}
+
+/** What was noted of a session. */
+export function marketDayNotesQuery(day: string) {
+  return {
+    queryKey: [...MARKET_DAYS_KEY, 'notes', day],
+    queryFn: () => api.marketDayNotes(day),
+    staleTime: 30_000,
+  } as const
+}
+
+/** The causes of a strategy's sessions, the live rule's unless one is named. */
+export function dayCausesQuery(params: CausesParams) {
+  return {
+    queryKey: [...MARKET_DAYS_KEY, 'causes', params],
+    queryFn: () => api.dayCauses(params),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  } as const
+}
+
+/** One cause of a strategy. */
+export function dayCauseQuery(cause: string, params: CausesParams) {
+  return {
+    queryKey: [...MARKET_DAYS_KEY, 'cause', cause, params],
+    queryFn: () => api.dayCause(cause, params),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   } as const

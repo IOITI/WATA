@@ -133,6 +133,7 @@ export function marketDays(changes: Partial<MarketDays> = {}): MarketDays {
     outside: { [NIGHTLY.id]: 2, [OTHER.id]: 0 },
     matrix: MATRIX,
     frequencies: { typed: 4, shapes: { trend_up: 1, trend_down: 1, reversal: 1, range: 1, mixed: 0 }, sizes: { quiet: 1, normal: 1, expansion: 2 } },
+    noted: {},
     settings: { revision: 0, changed_at: null, minimum_days: 5, custom_windows: false, thresholds_changed: [] },
     lockbox: null,
     backtests: true,

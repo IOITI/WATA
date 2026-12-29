@@ -377,7 +377,22 @@ func (s *Service) Cause(ctx context.Context, q CausesAsked, cause string) (*pyjs
 	return here.head().Set("cause", cause).Set("row", row.Object()).Set("sessions", sessions).Set("calendar", calendar).
 		Set("changes", causes.Line(here.sessions, cause, here.changes)).
 		Set("kinds", causes.Kinds(here.sessions, cause, daykind.Shapes, daykind.Sizes)).
-		Set("tests", causes.Fitting(cause)).Set("experiments", tried), nil
+		Set("tests", causes.Fitting(cause)).Set("base", here.base()).Set("experiments", tried), nil
+}
+
+// base is the run a test of the strategy starts from: its newest, or that of the configuration a rule is linked to.
+func (here *studied) base() any {
+	of := here.of
+	if here.linked != nil {
+		of = here.linked
+	}
+	newest := ""
+	if of != nil {
+		for _, run := range of.runs {
+			newest = max(newest, run.Text("run"))
+		}
+	}
+	return pyjson.TextOrNull(newest)
 }
 
 // said is a session as a cause's page has it.
@@ -419,7 +434,7 @@ func (s *Service) tried(here *studied, cause string) ([]*pyjson.Object, error) {
 			after = causes.After(here.sessions, cause, at).Object()
 		}
 		found = append(found, pyjson.Obj("id", e.ID, "title", e.Title, "family", e.Family, "about", pyjson.TextOrNull(e.About),
-			"verdict", pyjson.TextOrNull(e.Verdict), "opened_at", e.OpenedAt, "concluded_at", e.ConcludedAt, "trials", e.Trials,
+			"candidate", e.Candidate, "verdict", pyjson.TextOrNull(e.Verdict), "opened_at", e.OpenedAt, "concluded_at", e.ConcludedAt, "trials", e.Trials,
 			"noted_since", after))
 	}
 	return found, nil

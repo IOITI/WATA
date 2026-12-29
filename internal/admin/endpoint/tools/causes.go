@@ -95,7 +95,7 @@ func mapCause(found *pyjson.Object) *pyjson.Object {
 	}
 	return present(causesHead(found).Set("cause", found.Get("cause")).Set("row", causeRow(found.In("row"))).
 		Set("sessions", sessions).Set("sessions_left_out", left).Set("changes", changes).Set("changes_before", earlier).
-		Set("kinds", kinds).Set("tests_that_fit", found.Get("tests")).Set("experiments", found.Get("experiments")).
+		Set("kinds", kinds).Set("tests_that_fit", found.Get("tests")).Set("base", found.Get("base")).Set("experiments", found.Get("experiments")).
 		Set("note", "sessions, the newest first: those noted with the cause, and those that only meet what measures it (noted "+
 			"absent). An experiment on it names its cause and about, and the noted days in motivated_by."))
 }

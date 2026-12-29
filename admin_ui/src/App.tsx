@@ -74,6 +74,10 @@ const MonitorPage = lazy(() => import('@/features/ta/monitor/MonitorPage').then(
 const MarketDaysPage = lazy(() =>
   import('@/features/marketDays/MarketDaysPage').then((module) => ({ default: module.MarketDaysPage })),
 )
+const RecurringFailuresPage = lazy(() =>
+  import('@/features/failures/RecurringFailuresPage').then((module) => ({ default: module.RecurringFailuresPage })),
+)
+const CausePage = lazy(() => import('@/features/failures/CausePage').then((module) => ({ default: module.CausePage })))
 const BacktestRunPage = lazy(() => import('@/features/backtests/RunPage').then((module) => ({ default: module.RunPage })))
 const BacktestDayPage = lazy(() => import('@/features/backtests/DayPage').then((module) => ({ default: module.DayPage })))
 const BacktestComparePage = lazy(() =>
@@ -411,6 +415,22 @@ const router = createBrowserRouter(
             element={
               <ChartPage>
                 <MarketDaysPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="recurring-failures"
+            element={
+              <ChartPage>
+                <RecurringFailuresPage />
+              </ChartPage>
+            }
+          />
+          <Route
+            path="recurring-failures/:cause"
+            element={
+              <ChartPage>
+                <CausePage />
               </ChartPage>
             }
           />

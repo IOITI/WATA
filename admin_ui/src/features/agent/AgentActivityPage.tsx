@@ -23,10 +23,11 @@ import type { ColumnDef } from 'ioiti-ui'
 import { useAction } from 'ioiti-ui/react-query'
 import { Pause, Play, Settings, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useSession } from '@/features/auth/auth-context'
 import { useSessionRemoval } from '@/features/auth/useSessionRemoval'
+import { noteTaskGoal } from '@/features/failures/noteTask'
 import { api } from '@/lib/api'
 import type { AgentConversationListed } from '@/lib/types'
 
@@ -114,6 +115,9 @@ function columns(timezone: string, remove: (row: AgentConversationListed) => voi
 export function AgentActivityPage() {
   const { timezone } = useSession()
   const navigate = useNavigate()
+  // A strategy whose sessions nobody noted (Recurring failures): the task that notes them, filled in and not started.
+  const [params] = useSearchParams()
+  const noting = noteTaskGoal(params.get('note'))
   const state = useAgentState()
   const list = useQuery({
     queryKey: ['agent-conversations', 'all'],
@@ -200,8 +204,8 @@ export function AgentActivityPage() {
                   <Panel bar title="Ask" description="A conversation about anything WATA records. Attach runs, scripts, rules, positions, signals, days or files with the paperclip, or drop a file on the field.">
                     <AgentComposer onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
                   </Panel>
-                  <Panel title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">
-                    <TaskForm onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
+                  <Panel id="new-task" title="New research task" description="A goal it works on alone, request after request, within a budget: it goes on with the page closed.">
+                    <TaskForm key={noting ?? ''} initial={noting ? { goal: noting, backtests: 0 } : undefined} onStarted={(id) => navigate(`/agent/${encodeURIComponent(id)}`)} />
                   </Panel>
                 </Columns>
                 <QueryState query={list}>

@@ -203,12 +203,18 @@ func TestTheCausesOfAConfigurationAndOfItsScript(t *testing.T) {
 		{ID: "e00001", Title: "Another cause", Cause: "gap"},
 		{ID: "e00002", Title: "Another strategy", Cause: "whipsaw", About: theRule},
 		{ID: "e00003", Title: "Any strategy", Cause: "whipsaw"},
-		{ID: "e00004", Title: "This one", Cause: "whipsaw", About: theScript, Verdict: "kept", ConcludedAt: "2026-11-06T18:00:00Z"},
+		{ID: "e00004", Title: "This one", Cause: "whipsaw", About: theScript, Verdict: "kept", ConcludedAt: "2026-11-06T18:00:00Z",
+			Candidate: "20261112-080000-bbbbbb"},
 	}
 	page := theCause(t, s, theScript, "whipsaw")
 	tried := listedIn(page, "experiments")
-	if len(tried) != 2 || tried[0].Get("id") != "e00004" || said(tried[0].Get("noted_since")) != `{"with": 1, "of": 1}` || tried[1].Get("noted_since") != nil {
+	if len(tried) != 2 || tried[0].Get("id") != "e00004" || said(tried[0].Get("noted_since")) != `{"with": 1, "of": 1}` || tried[1].Get("noted_since") != nil ||
+		tried[0].Get("candidate") != "20261112-080000-bbbbbb" || tried[1].Get("candidate") != nil {
 		t.Errorf("%s", said(tried))
+	}
+	// A test starts from the newest run of the strategy, never from one on made-up turbos.
+	if base := page.Get("base"); base != "20261112-080000-bbbbbb" {
+		t.Errorf("from %v", base)
 	}
 	sessions := listedIn(page, "sessions")
 	if len(sessions) != 1 || sessions[0].Get("version") != 2 || sessions[0].Get("run") != "20261112-080000-bbbbbb" ||

@@ -22,14 +22,18 @@ import { useAgentState } from './useConversation'
 
 const MAX_GOAL = 8000
 
-export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
+export function TaskForm({ onStarted, initial }: {
+  onStarted: (id: string) => void
+  /** What another page fills it in with, the reader's to change before it starts. */
+  initial?: { goal: string; backtests: number }
+}) {
   const describe = useDescribeError()
   const state = useAgentState()
   const limits = state.data?.tasks
   const defaults = taskDefaults(limits)
-  const [goal, setGoal] = useState('')
+  const [goal, setGoal] = useState(initial?.goal ?? '')
   const [usd, setUsd] = useState<number | null>(defaults.usd)
-  const [backtests, setBacktests] = useState<number | null>(defaults.backtests)
+  const [backtests, setBacktests] = useState<number | null>(initial?.backtests ?? defaults.backtests)
   const [hours, setHours] = useState<number | null>(defaults.hours)
   const [chosen, setChosen] = useState<AgentChoice | null>(null)
   const [tell, setTell] = useState(false)
@@ -55,7 +59,7 @@ export function TaskForm({ onStarted }: { onStarted: (id: string) => void }) {
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); if (!why) start.mutate() }}>
       <Field label="Its goal">
-        <Textarea value={goal} maxLength={MAX_GOAL} rows={3} onChange={(event) => setGoal(event.target.value)}
+        <Textarea value={goal} maxLength={MAX_GOAL} rows={initial ? 10 : 3} onChange={(event) => setGoal(event.target.value)}
           placeholder="e.g. Find whether a slower fast line holds on the recorded days, with stress, and propose it if it does." />
       </Field>
       <Fold open={attachments.pending.length > 0}>

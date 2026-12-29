@@ -66,6 +66,11 @@ import type {
   ConfigRestored,
   ConfigSaved,
   DataAssets,
+  DayCauses,
+  DayCauseWhole,
+  DayNote,
+  DayNoteBody,
+  DayNotes,
   DataProviders,
   DiskCleanupId,
   DiskCleanups,
@@ -109,6 +114,7 @@ import type {
   MarketDayToday,
   McpState,
   McpToken,
+  OpenExperimentBody,
   OrdersPage,
   Overview,
   Page,
@@ -327,6 +333,14 @@ export interface MarketDaysParams {
   kinds?: readonly string[]
 }
 
+/** Whose days, and which. */
+export interface CausesParams {
+  strategy?: string | null
+  from?: string | null
+  to?: string | null
+  asset?: string | null
+}
+
 export interface PricePeriod {
   from: string
   to: string
@@ -384,6 +398,15 @@ export const api = {
   /** The thresholds the sessions kept would suggest, beside those in force. */
   marketDayCalibration: (params: { asset?: string; window?: string } = {}) =>
     request<MarketDayCalibration>('GET', `/api/market-days/calibration${query({ ...params })}`),
+  /** What was noted of one day, the oldest first: a hundred notes at most. */
+  marketDayNotes: (day: string) => request<DayNotes>('GET', `/api/market-days/notes${query({ from: day, to: day })}`),
+  /** The operator's own note of a day: never changed once written, answered by a later one. */
+  addDayNote: (body: DayNoteBody) => request<DayNote>('POST', '/api/market-days/notes', { body }),
+  /** What the notes say of a strategy's sessions, cause by cause; the live rule's unless one is named. */
+  dayCauses: (params: CausesParams = {}) => request<DayCauses>('GET', `/api/market-days/causes${query({ ...params })}`),
+  /** One cause of a strategy: its sessions, before and after each change, and what was tried against it. */
+  dayCause: (cause: string, params: CausesParams = {}) =>
+    request<DayCauseWhole>('GET', `/api/market-days/causes/${encodeURIComponent(cause)}${query({ ...params })}`),
   /** Sessions computed again from their bars, a few at a time. */
   recomputeMarketDays: (body: { asset?: string; from?: string; to?: string } = {}) =>
     request<{ asset: string; sessions: number }>('POST', '/api/market-days/recompute', { body }),
@@ -796,6 +819,8 @@ export const api = {
   /** Paused, every call of Claude's is refused until it is resumed; audited. */
   pauseMcp: (paused: boolean) => request<McpState['paused']>('PUT', '/api/mcp/paused', { body: { paused } }),
   experiments: () => request<Experiments>('GET', '/api/research/experiments'),
+  /** An experiment of the operator's: a hypothesis, before any run of it. */
+  openExperiment: (body: OpenExperimentBody) => request<{ id: string; family: string }>('POST', '/api/research/experiments', { body }),
   forwardChecks: () => request<ForwardChecks>('GET', '/api/research/forward'),
   forwardCheck: (id: string) => request<ForwardCheckWhole>('GET', `/api/research/forward/${encodeURIComponent(id)}`),
   startForwardCheck: (body: { experiment: string; candidate: string }) =>
