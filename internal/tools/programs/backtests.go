@@ -39,9 +39,12 @@ var sameAs = map[string]string{
 	// The Go in the Python's place: the same files for every run made by both (docs/go-port/README.md). Changed since then:
 	// what Upkeep says when a calendar nears its end, which no run asks.
 	"09445c9196deeabb": "c4722d13d251cc35",
-	// v1.5.0: orders may be sized to the day's loss. Without it, 300 runs made up of every kind (conformance/backtests.py, seed
-	// 2026) by v1.4.0's program and by this one left the same 3,340 files; none of the runs made before has it.
-	"08e0ff878cb32f20": "c4722d13d251cc35",
+	// v1.5.0: orders may be sized to the day's loss, and the Pine runner does the same with less work. Without the first, which
+	// none of the runs made before has, 300 runs made up of every kind (conformance/backtests.py, seed 2026) by v1.4.0's program
+	// and by this one left the same 3,340 files. With v1.4.0's runner and with this one, 300 made up of scripts, half of them of
+	// one long enough to be cut in pieces, left the same 2,697; and each answered the same, letter for letter, of the live
+	// script on fifteen recorded days.
+	"17c5f7eaf872c543": "c4722d13d251cc35",
 }
 
 // backtestsMadeWith is the fingerprint, from those of every file of the programs and from the runner's.

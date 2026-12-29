@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	// The fingerprint of the runs that are up to date, and the runner they were made with.
+	// The fingerprint of the runs that are up to date, and the runner that is built of today's sources.
 	ofToday       = "c4722d13d251cc35"
-	runnerOfToday = "3c7ac28d68052e33"
+	runnerOfToday = "dd567c330923c9f1"
 )
 
 // tree is what the programs of this folder are made of.
@@ -36,6 +36,22 @@ func TestTheRunsMadeBeforeAreStillOfToday(t *testing.T) {
 Every run made until now will be marked outdated in the console.
 - When the results change, and that is meant: write %[1]s in this test, and say it in the changelog.
 - When they are the same: add "%[1]s": "%[2]s" to sameAs, with how you know it.`, found, ofToday)
+	}
+}
+
+// The runner is no Go: what is built of it elsewhere is known here by its fingerprint alone.
+func TestTheRunnerThatIsBuiltIsTheOneKnown(t *testing.T) {
+	t.Chdir("../../..")
+	built, err := runnerDigest(runnerFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if built == "" {
+		t.Skip("no runner is built here")
+	}
+	if built != runnerOfToday {
+		t.Errorf(`the Pine runner built here is %s, and the one known is %s: build it again (npm run build:runner in admin_ui).
+Still another, it has changed: write %[1]s in this test, and see what the test of the runs made before says.`, built, runnerOfToday)
 	}
 }
 
