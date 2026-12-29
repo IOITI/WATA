@@ -377,10 +377,13 @@ func lastDay(first pytime.Date) pytime.Date {
 
 func notes(run *pyjson.Object) []string {
 	found := []string{}
+	owned := run.List("own_rules")
 	for _, one := range []struct {
 		held any
 		said string
 	}{
+		{slices.Contains(owned, any("two_parts")), "Its positions are sold in two parts, which WATA does not do"},
+		{slices.Contains(owned, any("limit")), "Its turbos are bought with a limit, which WATA does not do: how Saxo fills one is a model"},
 		{run.Get("stale"), "Made with older backtest code: its days may be traded otherwise today"},
 		{run.Get("forward_of"), "A forward check's run: the days after its candidate's, at the candidate's settings"},
 		{run.Get("calibrated_of"), "A run made again with what WATA's live trades measured"},

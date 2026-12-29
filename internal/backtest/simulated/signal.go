@@ -136,6 +136,7 @@ type Signal struct {
 	Detail     *pyjson.Object
 	Selection  []Candidate // what the trader looked at, when it bought nothing; nil when it did not look
 	Refusals   []RefusedOrder
+	Limit      *Limit // of its order, nil for one at the market
 }
 
 // Looked counts the turbos the trader looked at for an entry.
@@ -179,6 +180,9 @@ func (s *Signal) Object() *pyjson.Object {
 	}
 	if len(s.Refusals) > 0 {
 		said.Set("refused_for_funds", refusals(s.Refusals))
+	}
+	if s.Limit != nil {
+		said.Set("limit", s.Limit.Object())
 	}
 	return said
 }

@@ -11,6 +11,8 @@ import (
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/entrylimit"
+	"github.com/IOITI/wata/internal/rules/twoparts"
 )
 
 // Kind is what a setting may be given.
@@ -98,6 +100,11 @@ var Fields = []Field{
 		Source: "trade.rules.macro_news.events"},
 	{Name: "news_jolts", Group: Entries, Kind: Boolean, Label: "Around job openings (JOLTS)",
 		Source: "trade.rules.macro_news.events"},
+	{Name: "limit_reference", Group: Entries, Kind: Choice, Label: "Entries bought with a limit, counted from the ask, or from the ask the index says (off: at the market)", Choices: []string{entrylimit.Off, entrylimit.OnAsk, entrylimit.OnIndex}},
+	{Name: "limit_percent", Group: Entries, Kind: Number, Label: "The limit is this far over it (under it below 0)", Least: pynum.Whole(-10), Most: pynum.Whole(10), Unit: "%"},
+	{Name: "limit_wait_seconds", Group: Entries, Kind: Number, Label: "The order waits this long for it (0: filled at once or not at all)", Least: pynum.Whole(0), Most: pynum.Whole(entrylimit.LongestWait), Unit: "s"},
+	{Name: "limit_unfilled", Group: Entries, Kind: Choice, Label: "Not filled by then, it buys nothing, or at the market", Choices: []string{entrylimit.Nothing, entrylimit.Market}},
+	{Name: "limit_paid", Group: Entries, Kind: Choice, Label: "Filled, it pays the live price, or its limit", Choices: []string{entrylimit.Live, entrylimit.AtLimit}},
 	{Name: "no_entry_above_day_profit", Group: Day, Kind: Number, Label: "No new entry once the day is above", Least: pynum.Real(0.01), Most: pynum.Whole(10000), Unit: "%",
 		Source: "trade.rules.day_trading.dont_enter_trade_if_day_profit_is_more_than"},
 	{Name: "max_day_loss", Group: Day, Kind: Number, Label: "No new entry once the day is below", Least: pynum.Whole(-100), Most: pynum.Real(-0.01), Unit: "%",
@@ -120,6 +127,10 @@ var Fields = []Field{
 		Source: "trade.config.position_management.performance_thresholds.trailing_stop.activation_percent"},
 	{Name: "trailing_drawdown_percent", Group: Exits, Kind: Number, Label: "Fall from the best that sells", Least: pynum.Real(0.1), Most: pynum.Whole(1000), Unit: "%",
 		Source: "trade.config.position_management.performance_thresholds.trailing_stop.drawdown_percent"},
+	{Name: "first_target_percent", Group: Exits, Kind: Number, Label: "Sell a first part once the gain reaches (0: sold whole)", Least: pynum.Whole(0), Most: pynum.Whole(10000), Unit: "%"},
+	{Name: "first_share_percent", Group: Exits, Kind: Number, Label: "Share of the turbos sold first", Least: pynum.Whole(1), Most: pynum.Whole(99), Unit: "%"},
+	{Name: "rest_stop", Group: Exits, Kind: Choice, Label: "The stop of the rest then goes to the price paid, to a result, or stays", Choices: []string{twoparts.PricePaid, twoparts.AResult, twoparts.Unchanged}},
+	{Name: "rest_stop_percent", Group: Exits, Kind: Number, Label: "The result it goes to", Least: pynum.Whole(-100), Most: pynum.Whole(1000), Unit: "%"},
 	{Name: "news_flatten_minutes_before", Group: Exits, Kind: Integer, Label: "Sell what is held from this long before a release", Least: pynum.Whole(0), Most: pynum.Whole(120), Unit: "min",
 		Source: "trade.rules.macro_news.flatten_minutes_before"},
 	{Name: "wait_for_fresh_quote", Group: Exits, Kind: Boolean, Label: "Exits wait for the turbo's first quote after the purchase",

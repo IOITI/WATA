@@ -249,6 +249,9 @@ func (r *Runs) SetReference(id string) (*pyjson.Object, error) {
 	if request.Get("kind") != "run" || run.state() != Done {
 		return nil, refuse.NotPossiblef("Only a finished run can be a reference")
 	}
+	if err := untradable(r.identityOf(run).rules, "reference"); err != nil {
+		return nil, err
+	}
 	source := request.In("source")
 	owner := source.In("from_rule").Text("id")
 	if source.Get("kind") == journalSource && !pyjson.Truthy(request.Get("paper")) {

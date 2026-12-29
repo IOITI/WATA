@@ -2,12 +2,14 @@ package simulated
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/market"
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/twoparts"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -80,8 +82,12 @@ func (a *Account) look(p *position) {
 		result := rules.Result(p.opened, one.price)
 		// A bid still the one standing at the purchase is not judged.
 		judged := !a.settings.WaitForFreshQuote || p.fresh.Judged(one.price, p.openedAt, one.at)
+		if one.at < p.ready() {
+			p.seen(result) // its first part is being sold
+			continue
+		}
 		if judged {
-			if exit, sold := a.rules.Exits.Decide(result, &p.best, &a.result); sold {
+			if exit, sold := a.decide(p, one.price); sold {
 				a.exit(p, exit, one, one.price, exit.Reason)
 				return
 			}
@@ -98,11 +104,36 @@ func (a *Account) look(p *position) {
 		}
 		if judged {
 			p.seen(result)
+			if exit, reached := a.first(p, one.price); reached {
+				a.sellFirst(p, exit, one, one.price, exit.Reason)
+			}
 		}
 	}
 	if _, quoted := p.between.Last(); changed || !quoted {
 		a.noteQuote(p, place)
 	}
+}
+
+// decide says whether what is held of a position is sold at a bid, and why.
+func (a *Account) decide(p *position, bid float64) (rules.Exit, bool) {
+	if p.first == nil {
+		return a.rules.Exits.Decide(rules.Result(p.opened, bid), &p.best, &a.result)
+	}
+	return a.rules.TwoParts.Decide(&a.rules.Exits, p.parted(), bid, &p.best, &a.result)
+}
+
+// first says whether the first part of a position is sold at a bid.
+func (a *Account) first(p *position, bid float64) (rules.Exit, bool) {
+	if !a.rules.TwoParts.On() || p.first != nil || p.whole {
+		return rules.Exit{}, false
+	}
+	exit, reached := a.rules.TwoParts.Reached(rules.Result(p.opened, bid))
+	if reached && a.rules.TwoParts.First(p.units) == 0 {
+		p.whole = true
+		p.note("Its first target was reached: a single turbo is not sold in two parts")
+		return rules.Exit{}, false
+	}
+	return exit, reached
 }
 
 // aLook is a price the monitor looks at, and when. opening is the first of its ten seconds: a quote that was standing.
@@ -121,12 +152,14 @@ func looks(begins int64, opened, high, low, closed float64) [4]aLook {
 	return [4]aLook{{start, opened, true}, {end, first, false}, {end, second, false}, {end, closed, false}}
 }
 
+var stops = []string{rules.StopLoss, rules.Trailing, twoparts.RestStop}
+
 // exit sells a position on the price that decided it, the bid the monitor sees and sells on: a take-profit as a stop,
 // never a level no quote reached. A stop crossed inside the ten seconds may be asked to sell at its own price: the first
 // quote at or under it.
 func (a *Account) exit(p *position, exit rules.Exit, look aLook, bid float64, reason string) {
 	price := bid
-	if !look.opening && a.settings.StopFill != settings.WorstFill && (exit.Kind == rules.StopLoss || exit.Kind == rules.Trailing) {
+	if !look.opening && a.settings.StopFill != settings.WorstFill && slices.Contains(stops, exit.Kind) {
 		price = max(p.series.TickBelow(exit.Level(p.opened)), bid)
 	}
 	a.sell(p, sale{reason: "Performance (" + reason + ")", kind: exit.Kind}, look.at+a.fills.ExitTime(), price, price)
@@ -173,11 +206,17 @@ func (a *Account) judgedBetweenQuotes(p *position, begins int64, whole bool) boo
 		if unknown != "" {
 			continue
 		}
-		exit, sold := a.rules.Exits.Decide(rules.Result(p.opened, estimate.Bid), &p.best, &a.result)
-		if !sold {
+		if one.at < p.ready() {
 			continue
 		}
 		bid := pynum.Round(estimate.Bid, p.series.Decimals())
+		exit, sold := a.decide(p, estimate.Bid)
+		if !sold {
+			if first, reached := a.first(p, estimate.Bid); reached {
+				a.sellFirst(p, first, one, bid, estimate.Reason(first.Reason, a.settings.IndexEpic, one.at))
+			}
+			continue
+		}
 		a.exit(p, exit, one, bid, estimate.Reason(exit.Reason, a.settings.IndexEpic, one.at))
 		return true
 	}

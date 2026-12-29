@@ -3,6 +3,7 @@ package record
 import (
 	"testing"
 
+	"github.com/IOITI/wata/internal/admin/paired"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/research/experiments"
 )
@@ -23,7 +24,7 @@ func answer(fn string, given any) (any, error) {
 	case "sign":
 		wins, _ := pyjson.Whole(list(given)[0])
 		losses, _ := pyjson.Whole(list(given)[1])
-		return pyjson.OrNull(signTest(int(wins), int(losses))), nil
+		return pyjson.OrNull(paired.SignTest(int(wins), int(losses))), nil
 	case "record":
 		var all []*experiments.Experiment
 		for _, entry := range list(g.Get("experiments")) {

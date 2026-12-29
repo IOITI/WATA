@@ -15,8 +15,8 @@ func (t Test) Object() *pyjson.Object {
 }
 
 var (
-	limit = Test{"limit", "Entries with a limit", "Refuse the entry whose price ran away.", false}
-	parts = Test{"two_parts", "Exits in two parts", "Sell a first part at a first target, the rest protected.", false}
+	limit = Test{"limit", "Entries with a limit", "Refuse the entry whose price ran away.", true}
+	parts = Test{"two_parts", "Exits in two parts", "Sell a first part at a first target, the rest protected.", true}
 	exits = Test{"exit_sweep", "A sweep of the exits", "The stop by the target, with days held out.", true}
 	sizes = Test{"bar_sizes", "Other bar sizes", "The same run on smaller and larger bars.", true}
 	other = Test{"partner", "A partner in a portfolio", "A configuration that made money on those sessions.", false}

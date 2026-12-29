@@ -14,6 +14,13 @@ var BarsUnderData = Model{
 		"not recorded, so their bars are a guess. They can be read, not kept, until bars are built from every quote.",
 }
 
+// LimitFill is a purchase with a limit: WATA has never sent one.
+var LimitFill = Model{
+	"limit_fill", "A limit order's fill",
+	"WATA has never sent Saxo an order with a limit on a turbo, so how one is filled is not known. Here it is filled when a market " +
+		"order would have paid no more than the limit: at once, or at a later quote recorded while it waited.",
+}
+
 // Object is the model as a page and a tool have it.
 func (m Model) Object() *pyjson.Object { return pyjson.Obj("id", m.ID, "name", m.Name, "said", m.Said) }
 

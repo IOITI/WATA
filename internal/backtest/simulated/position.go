@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"github.com/IOITI/wata/internal/backtest/recorded"
+	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/twoparts"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -12,7 +14,7 @@ type position struct {
 	id         int
 	direction  turbo.Direction
 	series     *recorded.Series
-	units      int
+	units      int     // held: those bought, less a first part once it is sold
 	opened     float64 // the price paid
 	openedAt   float64
 	cost, fee  float64 // what it cost, its commission included; that commission
@@ -34,6 +36,10 @@ type position struct {
 	sale   *sale
 	orphan bool
 
+	// Its first part once it is sold, and whether it had none to sell at its first target.
+	first *Part
+	whole bool
+
 	notes []string
 	flags []string
 }
@@ -44,6 +50,30 @@ type sale struct {
 	reason, kind string
 	signal       int
 	since        float64
+}
+
+// secondSale is the least time between the two sales of a position, in seconds: Saxo takes one order a second.
+const secondSale = 1
+
+// ready is when the rest of a position may be sold: its first part being sold until then, the monitor does not judge it. At
+// once for a position held whole.
+func (p *position) ready() float64 {
+	if p.first == nil {
+		return 0
+	}
+	return p.first.At + secondSale
+}
+
+// made is what a position makes, its last turbos sold at a price.
+func (p *position) made(price float64) float64 {
+	if p.first == nil {
+		return rules.Result(p.opened, price)
+	}
+	return p.parted().Result(price)
+}
+
+func (p *position) parted() twoparts.Position {
+	return twoparts.Position{Sold: p.first.Units, Left: p.units, SoldAt: p.first.Price, Paid: p.opened}
 }
 
 // lastBid is what its turbo was last bid at, the price paid without a quote since.

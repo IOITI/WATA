@@ -40,6 +40,18 @@ func momentOrNil(value any) *float64 {
 	return &at
 }
 
+// bestOf is the best that a trade could have made whole: of one sold in two parts, what its first made and its rest at its
+// best.
+func bestOf(trade *pyjson.Object) float64 {
+	best := real(trade.Get("max_performance_percent"))
+	parts, units := trade.Objects("parts"), real(trade.Get("units"))
+	if len(parts) == 0 || units == 0 {
+		return best
+	}
+	first := real(parts[0].Get("units")) / units
+	return first*real(parts[0].Get("performance_percent")) + (1-first)*best
+}
+
 // daySequences are a run's tested days, each its trades in the order they were opened.
 func daySequences(runDays, trades []*pyjson.Object) [][]dayTrade {
 	var tested []string
@@ -57,7 +69,7 @@ func daySequences(runDays, trades []*pyjson.Object) [][]dayTrade {
 		if _, is := of[name]; !is || result == nil {
 			continue
 		}
-		of[name] = append(of[name], dayTrade{real(result), real(trade.Get("max_performance_percent")),
+		of[name] = append(of[name], dayTrade{real(result), bestOf(trade),
 			momentOrNil(object(trade.Get("entry")).Get("decided_at")), momentOrNil(object(trade.Get("exit")).Get("filled_at"))})
 	}
 	opened := func(t dayTrade) float64 {

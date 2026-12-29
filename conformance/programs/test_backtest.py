@@ -58,6 +58,21 @@ def test_what_a_run_leaves(runs, kept, kind):
         kept(backtests.left(folder))
 
 
+@pytest.mark.parametrize("kind", backtests.RULED)
+def test_what_a_run_leaves_with_a_rule_of_its_own(program, tmp_path, kept, kind):
+    """The exits in two parts and the entries with a limit, which no run made before has."""
+    drawn = [backtests.make(random.Random(f"{SEED}:{number}:{kind}"), str(tmp_path / str(number)), kind, program) for number in range(4)]
+    with ThreadPoolExecutor(3) as pool:
+        folders = list(pool.map(lambda one: backtests.ran(program, one), drawn))
+    acted = 0
+    for folder in folders:
+        kept(backtests.left(folder))
+        if "sweep" not in kind:
+            read = lambda name: json.load(open(os.path.join(folder, name), encoding="utf-8"))  # noqa: E731
+            acted += sum("parts" in trade for trade in read("trades.json")) if "parts" in kind else sum("limit" in signal for signal in read("signals.json"))
+    assert "sweep" in kind or acted, "neither rule ever acted"
+
+
 @pytest.mark.parametrize("kind", ("journal", "sweep", "modelled", "pine"))
 def test_what_a_run_leaves_from_a_database(program, place, tmp_path, kept, kind):
     if kind in SCRIPTS and not runs_scripts():

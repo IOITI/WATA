@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/IOITI/wata/internal/pyjson"
@@ -201,5 +202,38 @@ func TestOrdersSizedToTheDaysLossAreWrittenOnlyWhileTheyAre(t *testing.T) {
 	wrong, _ := object(`{"stop_overshoot_percent": 21}`)
 	if _, _, err := off.With(wrong); err == nil {
 		t.Error("an allowance of 21 points was taken")
+	}
+}
+
+// The rules that only a backtest has are written in its file while they are on, and read again from there.
+func TestTheRulesOfABacktestAloneAreWrittenOnlyWhileTheyAreOn(t *testing.T) {
+	plain := Default()
+	for _, field := range Fields {
+		if (strings.HasPrefix(field.Name, "limit_") || strings.HasPrefix(field.Name, "first_") || strings.HasPrefix(field.Name, "rest_")) &&
+			(plain.Object().Has(field.Name) || field.Source != "") {
+			t.Errorf("%s is written by a run without it, or said to be WATA's", field.Name)
+		}
+	}
+	for _, one := range []struct{ asked, written string }{
+		{`{"first_target_percent": 3}`, `"first_target_percent": 3, "first_share_percent": 50, "rest_stop": "price_paid", "turbo_min_price"`},
+		{`{"first_target_percent": 2.5, "first_share_percent": 30, "rest_stop": "result", "rest_stop_percent": -2}`,
+			`"first_target_percent": 2.5, "first_share_percent": 30, "rest_stop": "result", "rest_stop_percent": -2, "turbo_min_price"`},
+		{`{"limit_reference": "ask", "limit_percent": 0.5}`,
+			`"limit_reference": "ask", "limit_percent": 0.5, "limit_wait_seconds": 30, "limit_unfilled": "nothing", "limit_paid": "live", "no_entry_above`},
+	} {
+		asked, _ := object(one.asked)
+		changed, _, err := plain.With(asked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		file := said(changed.Object())
+		if !strings.Contains(file, one.written) {
+			t.Errorf("%s is written as %s", one.asked, file)
+		}
+		kept, _ := object(file)
+		again, err := Read(kept)
+		if err != nil || said(again.Object()) != file {
+			t.Errorf("read again, it is %s: %v", said(again.Object()), err)
+		}
 	}
 }

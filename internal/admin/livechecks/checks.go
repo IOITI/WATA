@@ -267,6 +267,9 @@ func (c *Checks) Link(ruleID, configuration string) (*pyjson.Object, error) {
 	if template == nil {
 		return nil, refuse.NotPossiblef("This configuration has no finished run of its own to set beside the rule")
 	}
+	if err := c.Runs.Untradable(template.Text("id"), "backtest to set beside its live trades"); err != nil {
+		return nil, err
+	}
 	strategy, err := c.strategyOf(rule, template.Text("id"))
 	if err != nil {
 		return nil, err
@@ -326,7 +329,7 @@ func (c *Checks) Candidates(ruleID string) ([]*pyjson.Object, error) {
 	found := []*pyjson.Object{}
 	for _, configuration := range order {
 		template := templateOf(groups[configuration])
-		if template == nil || template.In("source").Get("kind") != "pine" {
+		if template == nil || template.In("source").Get("kind") != "pine" || template.Has("own_rules") {
 			continue
 		}
 		strategy, err := c.strategyOf(rule, template.Text("id"))

@@ -9,6 +9,8 @@ paths:
   - "internal/admin/brief/**"
   - "internal/admin/record/**"
   - "internal/admin/paired/**"
+  - "internal/admin/trials/**"
+  - "internal/admin/twins/**"
   - "internal/admin/researchpages/**"
   - "internal/admin/verdict/**"
   - "conformance/admin/test_research.py"
@@ -49,6 +51,10 @@ What keeps a conclusion honest: its trials counted, its candidate judged on the 
   - **Tries**: each size is a trial of the experiment that is named, else of the open one its family is already counted in (`joins`), else of none: the family then deflates by its own number of sizes, which the page says. A concluded one takes no more. For Claude and the agent, N sizes are N of their backtests, one place among the runs waiting, and refused whole or taken whole (`guards.go`).
   - **Side by side** (`family.go`, `Compared`), on the days every finished size tested: the edge of the entries first, then bars, signals, trades, results, costs and the verdict; the size best on the earlier 70 % of the days and what it made on the later ones (`sweep.HeldOutFrom`, `verdict.PlateauOfGrid`); ranges and lengths of time are never set beside one another. **Are they the same trades** (`internal/admin/paired`, `Entries`): entries of one direction within five minutes or two of the longer bars, out of the smaller side's. By kind of session: `dayresults`, every cell with its count and tested together.
   - The nightly keeps the run a family is made from (`rests.on`), and a remake of it takes its family along.
+- **With and without a rule of the backtests' own** (since v1.8.0; `Runs.Switched` in `internal/admin/backtests/switched.go`, `internal/admin/twins`; `GET|POST /api/backtests/{id}/twins`, `GET …/twins/{twin}`; MCP `backtest_derive` kinds `two_parts` and `limit`, `backtest_result` part `twin`; `/backtests/<id>/twins/<twin>`, `admin_ui/src/features/backtests/{twins.ts,TwinPage.tsx,TwinsPanel.tsx}`; what the two rules do in a run is in `backtests.md`; admin1 alone).
+  - **A twin** is the run again with one rule put on (the settings asked), taken off (it had it), or, for a limit filled at the live price, every fill paid at the limit (`Harsher`): `switched_of` names the run, `switched` says the rule, which way and the settings. It is a configuration of its own, judged like any other, its other rule left as it was. One try of the experiment named or of the open one its run is counted in (`internal/admin/trials`, shared with the sizes); none for the harsher case, which chooses nothing.
+  - **Side by side** (`twins.Twins`, on `paired.BySignal`): each trade paired by its entry signal (the uuid WATA received it under, else the bar and the alert's title, else its moment and way). A day parts at the first signal that bought in one run and not in the other for another reason than the limit itself; from there nothing is paired, and those trades count in the day's difference alone. Two parts: `helped` and `cost` among the trades sold in two parts. A limit: the trades bought both ways, those it left out and what each made, what it paid less, and first of all the edge of the entries left out beside that of the kept ones (`edge.json`, before any exit). Then the days (`paired.Against`: better and worse, an exact sign test, a 90 % range of whole days drawn again, "too few" under 5), and everything again without the days of the experiment's idea.
+  - **WATA trades by neither rule**: `Runs.Untradable` refuses such a run as a rule's or the live reference (Edge Watch) and as a rule's linked configuration (`internal/admin/livechecks`), whose live trades never had those exits. `internal/admin/assumed` names what is a model (`limit_fill`), wherever such a run is shown.
 
 ## The loop kept going
 

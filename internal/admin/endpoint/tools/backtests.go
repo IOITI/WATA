@@ -61,6 +61,7 @@ type Backtests interface {
 	StateOf(id string) (*pyjson.Object, error)
 	Stress(id, kind string, by backtests.By) (*pyjson.Object, error)
 	Sweep(id string) (*pyjson.Object, error)
+	Switched(id string, rule backtests.OwnRule, asked *pyjson.Object, by backtests.By) (*pyjson.Object, error)
 	TurboModel() *pyjson.Object
 	WaitingOf(agent string) int
 	WithoutCaps(id string, by backtests.By) (*pyjson.Object, error)
@@ -84,10 +85,10 @@ const (
 
 var (
 	parts = []string{"summary", "edge", "breakdowns", "baseline", "sweep", "reconciliation", "model_check", "settings", "r_series",
-		"autopsy", "decomposition", "sizes"}
+		"autopsy", "decomposition", "sizes", "twin"}
 	tradeOrders = []string{"time", "worst", "best"}
 	fates       = []string{"executed", "refused", "failed", "unpriced", "closed", "ignored", "not_a_signal"}
-	derivedRuns = []string{"stress", "noise_stress", "cell", "neighbours", "model_check", "caps_off", barSizes}
+	derivedRuns = []string{"stress", "noise_stress", "cell", "neighbours", "model_check", "caps_off", barSizes, string(backtests.TwoParts), string(backtests.Limit)}
 	// The figures a run or a sweep's combination is told by in a list.
 	headlineFigures = []string{"total_percent", "trades", "win_rate", "worst_drawdown", "profit_factor", "expectancy", "sample"}
 )
@@ -133,7 +134,7 @@ func runLine(run *pyjson.Object) *pyjson.Object {
 	status, source := objectOf(run.Get("status")), objectOf(run.Get("source"))
 	said, _ := status.Get("error").(string)
 	tags := run.Get("tags")
-	return pyjson.Obj(
+	line := pyjson.Obj(
 		"id", run.Get("id"), "kind", run.Get("kind"), "name", run.Get("name"), "from", run.Get("from"), "to", run.Get("to"),
 		"source", pyjson.Obj("kind", source.Get("kind"), "script", source.Get("script")),
 		"turbos", run.Get("turbos"), "state", status.Get("state"), "error", orNone(pytext.Head(said, 600)),
@@ -146,6 +147,13 @@ func runLine(run *pyjson.Object) *pyjson.Object {
 		// evening.
 		"configuration", run.Get("configuration"), "nightly", run.Get("nightly"),
 	)
+	// A rule that WATA does not trade by, what its result rests on that nobody recorded, and the run it is the twin of.
+	for _, key := range []string{"own_rules", "assumed", "switched_of"} {
+		if value := run.Get(key); pyjson.Truthy(value) {
+			line.Set(key, value)
+		}
+	}
+	return line
 }
 
 func figuresLine(figures any) any {
@@ -242,6 +250,13 @@ func tradeLine(trade *pyjson.Object, candidates bool) *pyjson.Object {
 	// The turbos it could have bought, 20 of them: only when asked.
 	if candidates {
 		line.Set("candidates", entry.Get("candidates"))
+	}
+	// Only of a run with a rule of its own: the limit it was bought with, and its two sales.
+	if limit := entry.In("limit"); limit != nil {
+		line.Set("limit", limit)
+	}
+	if parts := trade.List("parts"); len(parts) > 0 {
+		line.Set("parts", parts)
 	}
 	return extend(line, pyjson.Obj("exit_at", exit.Get("filled_at"), "exit_bid", exit.Get("bid"), "exit_reason", exit.Get("reason"),
 		"exit_group", exit.Get("group"), "exit_asset_price", exit.Get("asset_price"),
@@ -543,6 +558,8 @@ func (r *Research) resultPart(ctx context.Context, runs Backtests, id, part, gro
 		return compacted(cmp.Or(found(made), note("No twin without the day's caps yet: backtest_derive kind caps_off makes one"))), nil
 	case "sizes":
 		return r.sizesOf(ctx, id)
+	case "twin":
+		return r.twinOf(id)
 	case "reconciliation":
 		reconciled, err := runs.Reconciliation(id)
 		if err != nil {
@@ -988,6 +1005,8 @@ func (r *Research) derive(ctx context.Context, a *pyjson.Object, kind string, co
 	switch kind {
 	case barSizes:
 		return r.otherSizes(ctx, a, withDraws, by, counted)
+	case string(backtests.TwoParts), string(backtests.Limit):
+		return r.twinned(a, backtests.OwnRule(kind), runs, by, withDraws, counted)
 	case "stress":
 		return another(times(days, 16), 0, "stress of "+id, func() (*pyjson.Object, error) { return runs.Stress(id, backtests.Fills, by) })
 	case "noise_stress":

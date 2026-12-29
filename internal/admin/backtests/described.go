@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/IOITI/wata/internal/admin/assumed"
 	"github.com/IOITI/wata/internal/admin/configurations"
 	"github.com/IOITI/wata/internal/pyjson"
 )
@@ -26,7 +27,10 @@ type keptGrid struct {
 
 // identity is what a run is of: its own configuration, "" for a day on paper or for settings that cannot be read, its
 // strategy, and the run it was made from, "" for none.
-type identity struct{ own, strategy, base string }
+type identity struct {
+	own, strategy, base string
+	rules               []OwnRule // those that only a backtest has
+}
 
 func newKnown() known {
 	return known{grids: map[string]keptGrid{}, identities: map[string]identity{}}
@@ -233,6 +237,13 @@ func (r *Runs) described(run folder, stands standing) *pyjson.Object {
 	if size := request.Get(sizesKey); pyjson.Truthy(size) {
 		of.Set(sizesKey, size)
 	}
+	if switched := request.In(switchedKey); switched.Len() > 0 {
+		of.Set(switchedOfKey, request.Get(switchedOfKey)).Set(switchedKey, switched)
+	}
+	if owned := r.identityOf(run).rules; len(owned) > 0 {
+		// WATA does not trade by them: whoever reads its result is told, and of what it rests on that nobody recorded.
+		of.Set("own_rules", namesOf(owned)).Set("assumed", assumed.Objects(assumedOf(owned)...))
+	}
 	if summary == nil {
 		return of
 	}
@@ -343,10 +354,12 @@ func (r *Runs) identityOf(run folder) identity {
 	}
 	request := run.request()
 	onPaper, own := pyjson.Truthy(request.Get("paper")), ""
-	if !onPaper {
+	var owned []OwnRule
+	if !onPaper { // a day on paper is traded as WATA trades
 		own, _ = configurations.ID(request, read(run.file(settingsFile)))
+		owned = OwnRulesOf(request, run.settings())
 	}
-	found = identity{own, configurations.StrategyID(request), configurations.BaseOf(request)}
+	found = identity{own, configurations.StrategyID(request), configurations.BaseOf(request), owned}
 	if request.Len() > 0 && (own != "" || onPaper) {
 		r.known.mu.Lock()
 		r.known.identities[run.id()] = found

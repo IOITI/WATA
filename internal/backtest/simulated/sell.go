@@ -10,6 +10,7 @@ import (
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/twoparts"
 	"github.com/IOITI/wata/internal/trades"
 	"github.com/IOITI/wata/internal/turbo"
 )
@@ -63,6 +64,9 @@ func (a *Account) fill(p *purchase, leftAsk float64) bool {
 		p.notes, p.flags = append(p.notes, frozen.notes...), append(p.flags, frozen.flags...)
 	}
 	p.price = pynum.Round(a.fills.Purchase(leftAsk, ask), 6)
+	if p.priced = ask; !a.fills.AtFill() {
+		p.priced = leftAsk
+	}
 	return true
 }
 
@@ -156,6 +160,7 @@ func (a *Account) close(p *position, sold sale, left float64) {
 	if p.sale != nil {
 		return
 	}
+	sold.since = max(sold.since, p.ready())
 	boundary := recorded.Boundary(sold.since)
 	quote, quoted := p.series.QuoteAt(boundary)
 	if p.orphan || !quoted {
@@ -208,7 +213,7 @@ func (a *Account) sellAtLast(p *position, place int) {
 		a.clock(sold.since), a.clock(at)))
 	p.flag(SoldAfterHole)
 	p.sale = nil
-	a.sell(p, sold, at, bid, bid)
+	a.sell(p, sold, max(at, p.ready()), bid, bid)
 }
 
 // requoted is when Saxo quotes a turbo again from one of its bars on, and its bid: the bar's open, unless it is the quote
@@ -249,25 +254,43 @@ func (a *Account) closeAtLast(p *position, reason string) {
 
 // onAQuote are the exits the monitor makes on the quote that decided them. Its sale before a release is by the clock,
 // between two quotes.
-var onAQuote = []string{rules.StopLoss, rules.TakeProfit, rules.Trailing, rules.DayTarget}
+var onAQuote = []string{rules.StopLoss, rules.TakeProfit, rules.Trailing, rules.DayTarget, twoparts.FirstTarget, twoparts.RestStop}
 
 // sell sells a position at a price, given the bid standing as its order left and the one it is filled at.
 func (a *Account) sell(p *position, sold sale, moment, leftBid, bid float64) {
-	decided := slices.Contains(onAQuote, sold.kind)
-	if slip := a.settings.ExitSlippage.Float(); slip != 0 && a.settings.Execution == settings.Fixed && (decided || sold.kind == FlatBeforeRelease) {
+	price := a.got(p, sold.kind, leftBid, bid)
+	a.settle(p, sold, moment, price, a.commission(float64(float64(p.units)*price)))
+}
+
+// got is the price a sale gets, given the bid standing as its order left and the one it is filled at.
+func (a *Account) got(p *position, kind string, leftBid, bid float64) float64 {
+	decided := slices.Contains(onAQuote, kind)
+	if slip := a.settings.ExitSlippage.Float(); slip != 0 && a.settings.Execution == settings.Fixed && (decided || kind == FlatBeforeRelease) {
 		// The monitor's exits fill a little under the bid that decided them.
 		bid = p.series.TickBelow(bid * (1 - slip/100))
 	}
-	price := pynum.Round(max(0, a.fills.Sale(leftBid, bid, decided)), 6)
-	a.settle(p, sold, moment, price, a.commission(float64(float64(p.units)*price)))
+	return pynum.Round(max(0, a.fills.Sale(leftBid, bid, decided)), 6)
+}
+
+// sellFirst sells the first part of a position at the price that reached its target, and goes on holding the rest. Its cash
+// is there at once. The trade is counted once, when the rest is sold: neither the day's result nor its rules move before.
+func (a *Account) sellFirst(p *position, exit rules.Exit, look aLook, bid float64, reason string) {
+	at := look.at + a.fills.ExitTime()
+	price := a.got(p, exit.Kind, bid, bid)
+	part := Part{Units: a.rules.TwoParts.First(p.units), At: at, Price: price, Reason: "Performance (" + reason + ")", Kind: exit.Kind}
+	part.Commission = a.commission(part.gross())
+	a.cash += part.gross() - part.Commission
+	p.units -= part.Units
+	p.first = &part
+	p.seen(rules.Result(p.opened, price))
 }
 
 // settle ends a position at a price, for a commission: 0 for a knock-out, which takes no order.
 func (a *Account) settle(p *position, sold sale, moment, price, fee float64) {
 	gross := float64(float64(p.units) * price)
 	a.cash += gross - fee
-	result := rules.Result(p.opened, price)
-	p.seen(result)
+	p.seen(rules.Result(p.opened, price))
+	result := p.made(price)
 	a.results = append(a.results, result)
 	a.result = rules.Compounded(a.results)
 	if result < 0 {
@@ -279,6 +302,12 @@ func (a *Account) settle(p *position, sold sale, moment, price, fee float64) {
 	if a.Quiet {
 		return
 	}
+	units, proceeds := p.units, gross-fee
+	var parts []Part
+	if first := p.first; first != nil {
+		parts = []Part{*first, {Units: p.units, At: moment, Price: price, Reason: sold.reason, Kind: sold.kind, Commission: fee}}
+		units, proceeds, fee = units+first.Units, proceeds+first.gross()-first.Commission, fee+first.Commission
+	}
 	a.Trades = append(a.Trades, &Trade{
 		ID: p.id, Day: pytime.DateOf(pytime.FromTimestamp(p.openedAt, a.rules.Entry.Trading)).String(), Direction: p.direction,
 		SignalID: p.signal, Confidence: p.confidence, ScalePercent: p.scale, Turbo: &p.series.Turbo, Entry: p.entry,
@@ -286,8 +315,8 @@ func (a *Account) settle(p *position, sold sale, moment, price, fee float64) {
 			FilledAt: recorded.UTC(moment), Bid: price, Reason: sold.reason, Group: trades.ExitGroup(sold.reason), Kind: sold.kind,
 			SignalID: sold.signal, AssetPrice: a.assetAt(moment),
 		},
-		Units: p.units, Cost: cents(p.cost), Proceeds: cents(gross - fee), Commission: cents(p.fee + fee),
-		Profit: cents(gross - fee - p.cost), Result: result, Best: cents(p.best), Worst: cents(*p.worst),
-		Held: pynum.RoundInt(moment - p.openedAt), DayBefore: p.dayBefore, CashAfter: cents(a.cash), Notes: p.notes, Flags: p.flags,
+		Units: units, Cost: cents(p.cost), Proceeds: cents(proceeds), Commission: cents(p.fee + fee),
+		Profit: cents(proceeds - p.cost), Result: result, Best: cents(p.best), Worst: cents(*p.worst),
+		Held: pynum.RoundInt(moment - p.openedAt), DayBefore: p.dayBefore, CashAfter: cents(a.cash), Notes: p.notes, Flags: p.flags, Parts: parts,
 	})
 }

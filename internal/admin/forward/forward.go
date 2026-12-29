@@ -553,7 +553,7 @@ func (c *Checks) Check(id string) (*pyjson.Object, error) {
 		cone = model.Object().Get("cone")
 	}
 	if days := entry.List("days"); len(days) > 0 {
-		against = record.Against(days, champion, record.Seed(id)).Object()
+		against = record.Against(days, champion, record.Seed(id))
 	}
 	return whole.Set("model", edgeguard.Parts(model, "usable", "why_not", "reference", "test", "horizon")).
 		Set("cone", cone).Set("against_live", against), nil

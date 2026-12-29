@@ -133,10 +133,14 @@ func labelOf(request *pyjson.Object) any {
 
 // familyOf is the run that a family began with, as it was first made: a run made again on newer code stays of the family.
 func (r *Runs) familyOf(run folder) string {
-	of := run.request().Text(sizesKey)
-	if of == "" {
-		of = run.id()
+	if of := run.request().Text(sizesKey); of != "" {
+		return r.firstMade(of)
 	}
+	return r.firstMade(run.id())
+}
+
+// firstMade is a run as it was made before it was made again on newer code, and again.
+func (r *Runs) firstMade(of string) string {
 	for range MostListed { // a chain that comes back on itself ends
 		before, err := r.folder(of)
 		if err != nil {

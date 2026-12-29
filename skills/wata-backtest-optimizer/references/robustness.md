@@ -54,11 +54,20 @@ Stop at the first one that fails: the ones after it would spend backtests on a c
 | Neighbours | `backtest_derive` kind `neighbours`, `parameter` the number that was chosen | 1 backtest each, a trial per value | part `sweep`: `plateau.knife_edge`, and the totals on each side of the candidate |
 | Stress | `backtest_derive` kind `stress` | 1 | the candidate's `stress` check, read again |
 | Bar sizes | `backtest_derive` kind `bar_sizes`, `sizes` such as `["R45", "R90"]` | 1 and one trial per size | part `sizes`: the edge of each, `choices`, `same_trades` |
+| Exits in two parts | `backtest_derive` kind `two_parts`, `changes` such as `{"first_target_percent": 6}` | 1, one trial | part `twin`: `helped` beside `cost`, then the days and the worst drawdown |
+| Entries with a limit | `backtest_derive` kind `limit`, `changes` such as `{"limit_percent": 0.5}` | 1, one trial | part `twin`: the `edge` of the entries left out beside that of the ones kept, then the trades |
+| A limit, the harsher case | the limit's run, kind `limit`, `changes` `{"limit_paid": "limit"}` | 1, no trial | does it hold with every fill paid at its limit? |
 | Fill noise | `backtest_derive` kind `noise_stress` | 1 | `result.noise`: `lowest` and `median` by level. A total that changes sign at 0.3 % rests on its fills |
 
 A variant made to test the candidate (a later start, a neighbour, later orders) is held to the brief's goal, not to the whole bar. Nothing is chosen on it: a variant that does better is another hypothesis.
 
 A brief of fewer than ten backtests cannot pay for them all: leave out the start from noon first, then the fill noise. A test left out is said, like a check that stays open.
+
+**Two parts and a limit.** Only for the failures they answer: winners given back (`early_exit`, `whipsaw`), a price that ran away before the purchase (`late_entry`, `spread`). Three things to know before proposing one:
+
+- WATA trades by neither today. A run with one is a study: it cannot be a rule's reference, nor be set beside live trades, and the operator is told so.
+- How a limit is filled is a model (`assumed` names it): WATA has never sent one. A result that only the kinder case holds is not kept.
+- Part `twin` pairs the trades by signal until the day parts ways, and counts the rest by day alone. Under 5 trades or days in a group, it says too little to choose.
 
 **Caps off.** Needed whenever a target, a loss cap, a breaker or a cooldown was changed, when the goal is itself a cap, and first of all when most days end on their first or second trade: the day's target then hides what the entries do.
 

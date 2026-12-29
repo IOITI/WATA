@@ -13,6 +13,9 @@ var exitGroups = []struct{ group, mark string }{
 	{"Trailing stop", "Trailing Stop"},
 	{"Daily profit target", "Daily profit target"},
 	{"Before a US release", "Flat before"},
+	// Of a backtest that sells in two parts (internal/rules/twoparts).
+	{"First target", "First target"},
+	{"Stop of the rest", "Stop of the rest"},
 	{"Operator (one position)", "Explicit Close (position"},
 	{"Signal or end of day", "Explicit Close"},
 	{"Closed at Saxo", "SaxoAPI"},

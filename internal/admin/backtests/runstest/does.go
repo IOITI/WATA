@@ -396,9 +396,12 @@ func offered(l *Living, given *pyjson.Object) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	came := []string{"size_to_day_loss", "stop_overshoot_percent"}
+	for _, rule := range backtests.OwnRules {
+		came = append(came, rule.Settings()...)
+	}
 	fields, _ := form.Get("fields").([]*pyjson.Object)
 	return form.Set("fields", slices.DeleteFunc(fields, func(one *pyjson.Object) bool {
-		name := one.Text("name")
-		return name == "size_to_day_loss" || name == "stop_overshoot_percent"
+		return slices.Contains(came, one.Text("name"))
 	})), nil
 }

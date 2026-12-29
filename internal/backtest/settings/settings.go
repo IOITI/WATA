@@ -14,6 +14,8 @@ import (
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/entrylimit"
+	"github.com/IOITI/wata/internal/rules/twoparts"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -65,6 +67,14 @@ type Settings struct {
 	NewsPPI, NewsRetail, NewsGDP, NewsJOLTS bool
 	NewsFlatten                             pynum.Number // from when what is held is sold before one; 0 to keep it
 
+	// Bought with a limit, LimitPercent over LimitReference ("off" for a market order). WATA sends no such order: only a
+	// backtest does.
+	LimitReference string
+	LimitPercent   pynum.Number
+	LimitWait      pynum.Number // seconds
+	LimitUnfilled  string
+	LimitPaid      string
+
 	// The day.
 	NoEntryAbove pynum.Number
 	MaxDayLoss   pynum.Number
@@ -85,6 +95,12 @@ type Settings struct {
 	IndexBetweenQuotes  bool
 	IndexEpic           string // the Capital.com instrument the monitor follows between quotes; "" for none
 	CloseOnRefusedEntry bool
+	// Sold in two parts: FirstShare percent of its turbos at FirstTarget, 0 for a position sold whole, then the rest, whose
+	// stop goes to RestStop. WATA has no such exit: only a backtest does.
+	FirstTarget pynum.Number
+	FirstShare  pynum.Number
+	RestStop    string
+	RestStopAt  pynum.Number
 
 	// The turbo bought.
 	MinPrice, MaxPrice pynum.Number
@@ -144,6 +160,10 @@ func Default() Settings {
 		NewsCPI:            true,
 		NewsNFP:            true,
 		NewsPCE:            true,
+		LimitReference:     entrylimit.Off,
+		LimitWait:          pynum.Whole(30),
+		LimitUnfilled:      entrylimit.Nothing,
+		LimitPaid:          entrylimit.Live,
 		NoEntryAbove:       pynum.Real(1.25),
 		MaxDayLoss:         pynum.Real(-25.0),
 		DayTarget:          pynum.Real(1.7),
@@ -153,6 +173,8 @@ func Default() Settings {
 		TakeProfit:         pynum.Whole(60),
 		TrailingActivation: pynum.Whole(5),
 		TrailingDrawdown:   pynum.Whole(8),
+		FirstShare:         pynum.Whole(50),
+		RestStop:           twoparts.PricePaid,
 		MinPrice:           pynum.Whole(4),
 		MaxPrice:           pynum.Whole(15),
 		MaxSpread:          pynum.Real(0.0),
@@ -212,6 +234,11 @@ var columns = []struct {
 	{"news_gdp", func(s *Settings) any { return &s.NewsGDP }},
 	{"news_jolts", func(s *Settings) any { return &s.NewsJOLTS }},
 	{"news_flatten_minutes_before", func(s *Settings) any { return &s.NewsFlatten }},
+	{"limit_reference", func(s *Settings) any { return &s.LimitReference }},
+	{"limit_percent", func(s *Settings) any { return &s.LimitPercent }},
+	{"limit_wait_seconds", func(s *Settings) any { return &s.LimitWait }},
+	{"limit_unfilled", func(s *Settings) any { return &s.LimitUnfilled }},
+	{"limit_paid", func(s *Settings) any { return &s.LimitPaid }},
 	{"no_entry_above_day_profit", func(s *Settings) any { return &s.NoEntryAbove }},
 	{"max_day_loss", func(s *Settings) any { return &s.MaxDayLoss }},
 	{"day_profit_target", func(s *Settings) any { return &s.DayTarget }},
@@ -227,6 +254,10 @@ var columns = []struct {
 	{"index_between_quotes", func(s *Settings) any { return &s.IndexBetweenQuotes }},
 	{"index_epic", func(s *Settings) any { return &s.IndexEpic }},
 	{"close_on_refused_entry", func(s *Settings) any { return &s.CloseOnRefusedEntry }},
+	{"first_target_percent", func(s *Settings) any { return &s.FirstTarget }},
+	{"first_share_percent", func(s *Settings) any { return &s.FirstShare }},
+	{"rest_stop", func(s *Settings) any { return &s.RestStop }},
+	{"rest_stop_percent", func(s *Settings) any { return &s.RestStopAt }},
 	{"turbo_min_price", func(s *Settings) any { return &s.MinPrice }},
 	{"turbo_max_price", func(s *Settings) any { return &s.MaxPrice }},
 	{"max_spread_percent", func(s *Settings) any { return &s.MaxSpread }},
@@ -262,7 +293,20 @@ var columns = []struct {
 var writtenWhen = map[string]func(*Settings) bool{
 	"size_to_day_loss":       func(s *Settings) bool { return s.SizeToDayLoss },
 	"stop_overshoot_percent": func(s *Settings) bool { return s.SizeToDayLoss },
+	"first_target_percent":   inTwoParts,
+	"first_share_percent":    inTwoParts,
+	"rest_stop":              inTwoParts,
+	"rest_stop_percent":      func(s *Settings) bool { return inTwoParts(s) && s.RestStop == twoparts.AResult },
+	"limit_reference":        withALimit,
+	"limit_percent":          withALimit,
+	"limit_wait_seconds":     withALimit,
+	"limit_unfilled":         withALimit,
+	"limit_paid":             withALimit,
 }
+
+func withALimit(s *Settings) bool { return s.LimitReference != entrylimit.Off }
+
+func inTwoParts(s *Settings) bool { return s.FirstTarget.Float() > 0 }
 
 // of is where the setting of that name is kept, nil when there is none.
 func (s *Settings) of(name string) any {
@@ -419,6 +463,8 @@ type Rules struct {
 	Size       rules.Size
 	DayLimit   rules.DayLimit
 	Exits      rules.Exits
+	TwoParts   twoparts.Rule
+	Limit      entrylimit.Rule
 	Retry      rules.FundsRetry
 	Preference turbo.Preference
 }
@@ -460,6 +506,9 @@ func (s *Settings) Rules() (*Rules, error) {
 			StopLoss: s.StopLoss, TakeProfit: s.TakeProfit, DayTarget: s.DayTarget,
 			Trailing: rules.TrailingStop{On: s.Trailing, Activation: s.TrailingActivation, Drawdown: s.TrailingDrawdown},
 		},
+		Limit: entrylimit.Rule{Reference: s.LimitReference, Percent: s.LimitPercent, Wait: s.LimitWait, Unfilled: s.LimitUnfilled,
+			Paid: s.LimitPaid},
+		TwoParts:   twoparts.Rule{Target: s.FirstTarget, Share: s.FirstShare, Stop: s.RestStop, StopAt: s.RestStopAt},
 		Retry:      rules.FundsRetry{Percent: s.FundsRetryPercent.Float(), Retries: whole(s.FundsRetries)},
 		Preference: turbo.Preference{MinPrice: s.MinPrice, MaxPrice: s.MaxPrice, MaxSpread: s.MaxSpread},
 	}, nil

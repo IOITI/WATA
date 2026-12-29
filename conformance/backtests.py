@@ -24,6 +24,8 @@ from conformance.kept import fingerprint
 
 EPIC, INDEX = "US100", 1
 KINDS = ("journal", "raised", "sweep", "stress", "noise", "modelled", "model_check", "measured", "long", "long_sweep", "pine", "pine_sweep")
+#: The two rules that only a backtest has, each alone, together and swept: apart, so that what the others draw stays as it was.
+RULED = ("parts", "limit", "parts_limit", "parts_sweep", "limit_sweep")
 
 SCRIPT = '''//@version=6
 indicator("Crosses", overlay = true)
@@ -351,6 +353,26 @@ def some_samples(draw):
     return samples
 
 
+def rules_of(draw, kind: str) -> dict:
+    """The settings of the exits in two parts, and of the entries with a limit, that a run of this kind has on."""
+    settings = {}
+    if "parts" in kind:
+        settings |= {"first_target_percent": draw.choice((0.4, 1.0, 2.5)), "first_share_percent": draw.choice((50, 25, 90)), "rest_stop": draw.choice(("price_paid", "unchanged", "result"))}
+        if settings["rest_stop"] == "result":
+            settings["rest_stop_percent"] = draw.choice((-1.0, 0.3))
+    if "limit" in kind:
+        settings |= {"limit_reference": draw.choice(("ask", "ask", "index")), "limit_percent": draw.choice((0.0, 0.2, -0.4)), "limit_wait_seconds": draw.choice((0, 30, 120)),
+                     "limit_unfilled": draw.choice(("nothing", "market")), "limit_paid": draw.choice(("live", "limit"))}
+    return settings
+
+
+def axes_of_rules(kind: str) -> list[dict]:
+    """The axes that sweep one of the two rules."""
+    if "parts" in kind:
+        return [{"kind": "setting", "name": "first_target_percent", "values": [0, 0.4, 1.5]}, {"kind": "setting", "name": "first_share_percent", "values": [30, 60]}]
+    return [{"kind": "setting", "name": "limit_percent", "values": [-0.3, 0, 0.5]}, {"kind": "setting", "name": "limit_wait_seconds", "values": [0, 60]}]
+
+
 # ── a run ──
 
 
@@ -366,6 +388,7 @@ def make(draw, folder: str, kind: str, program: str) -> Backtest:
         settings = dataclasses.replace(settings, trading_start_hour=0, trading_end_hour=24, risky_start_hour=23, risky_start_minute=50, closed_dates=(), allowed_indices=("us100",),
                                        max_signal_age_seconds=3600, min_confidence=0.0, max_trades_per_day=0, turbo_min_price=0, max_spread_percent=0.0, capital=draw.choice((100, 1000.0)),
                                        pause_below_balance_eur=0, pause_after_drawdown_percent=0)
+    ruled = kind in RULED
     first, count = draw.choice((date(2026, 11, 23), date(2026, 12, 7), date(2026, 10, 22), date(2026, 11, 2), date(2027, 1, 4))), {"long": 26, "long_sweep": 36}.get(kind) or draw.choice((1, 4, 6))
     # Three hours of session at least, so that the opening in New York falls in some of them.
     days = markets.some_days(draw, first, settings.timezone, count, hour=draw.choice((9, 14, 15)), minutes=20 if brief else draw.choice((60, 100)), level=25_000.0,
@@ -402,7 +425,7 @@ def make(draw, folder: str, kind: str, program: str) -> Backtest:
         if draw.random() < 0.7:
             keep["positions.json"] = positions_of(draw, keep["journal.json"])
     if "sweep" in kind:
-        request["sweep"] = {"axes": axes_of(draw, script), "held_out": draw.choice((0.2, 0.3, 0.5, None)), "trials_before": draw.choice((None, 0, 30)),
+        request["sweep"] = {"axes": axes_of_rules(kind) if ruled else axes_of(draw, script), "held_out": draw.choice((0.2, 0.3, 0.5, None)), "trials_before": draw.choice((None, 0, 30)),
                             "walk_forward": draw.choice((None, {"train_days": 2, "test_days": 1}, {"train_days": 1, "test_days": 2}))}
     elif kind == "stress":
         request |= {"stress_of": "20261220-100000-aaaaaa", "baseline": None, "sweep": {"held_out": 0.3, "walk_forward": None, "trials_before": 0, "axes": [
@@ -423,7 +446,10 @@ def make(draw, folder: str, kind: str, program: str) -> Backtest:
         keep["day_kinds.json"] = draw.choice((types_of(draw, days),) * 6 + ([], {"days": 3}))
     if settings.execution == "measured":
         keep["execution.json"] = {"from": "2026-09-20", "to": "2026-12-20", "samples": some_samples(draw)}
-    keep |= {"request.json": request, "settings.json": {"settings": settings.to_dict(), "changed": {}, "live_before": {}}}
+    chosen = settings.to_dict()
+    if ruled:
+        chosen |= rules_of(draw, kind)
+    keep |= {"request.json": request, "settings.json": {"settings": chosen, "changed": {}, "live_before": {}}}
     for name, content in keep.items():
         with open(os.path.join(run, name), "w", encoding="utf-8") as out_file:
             json.dump(content, out_file)

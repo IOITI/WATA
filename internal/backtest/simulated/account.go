@@ -11,6 +11,7 @@ import (
 	"github.com/IOITI/wata/internal/pynum"
 	"github.com/IOITI/wata/internal/pytime"
 	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/rules/entrylimit"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -193,7 +194,7 @@ func (a *Account) recordedShare() (float64, bool) {
 func (a *Account) serve(coming []Event) []Event {
 	if next := &coming[0]; next.ArrivedAt >= a.freeAt {
 		a.watch(next.ArrivedAt)
-		a.handle(next, next.ArrivedAt)
+		a.handle(next, next.ArrivedAt, coming[1:])
 		return coming[1:]
 	}
 	free := a.freeAt
@@ -218,16 +219,17 @@ func (a *Account) serve(coming []Event) []Event {
 	for i := range read {
 		decided := max(read[i].ArrivedAt, a.freeAt)
 		a.watch(decided)
-		a.handle(&read[i], decided)
+		a.handle(&read[i], decided, coming[count:])
 	}
 	return coming[count:]
 }
 
-func (a *Account) handle(event *Event, decided float64) {
+// handle gives a signal to the trader, those to come after it being known: a newer one ends what waits.
+func (a *Account) handle(event *Event, decided float64, coming []Event) {
 	side, closing := closes(event.Action)
 	switch {
 	case Enters(event.Action):
-		a.enter(event, decided)
+		a.enter(event, decided, coming)
 	case closing:
 		a.closeSide(event, side, decided)
 	default:
@@ -291,7 +293,7 @@ func (a *Account) value(worth float64) float64 {
 }
 
 // enter is an entry: refused, failed, or a turbo bought.
-func (a *Account) enter(event *Event, decided float64) {
+func (a *Account) enter(event *Event, decided float64, coming []Event) {
 	direction := turbo.Direction(event.Action)
 	if refused := a.refusal(event, direction, decided); refused != nil {
 		a.freeAt = decided
@@ -318,7 +320,7 @@ func (a *Account) enter(event *Event, decided float64) {
 	purchase := purchase{decided: decided, chosenAt: chosenAt, left: chosenAt, choice: choice}
 	if choice.failed == nil {
 		purchase.scale = a.rules.Size.Scale(a.minuteOf(chosenAt), event.Confidence)
-		choice.failed = a.order(&purchase)
+		choice.failed = a.order(&purchase, following(event, coming))
 	}
 	if failed := choice.failed; failed != nil {
 		if reserve {
@@ -330,12 +332,14 @@ func (a *Account) enter(event *Event, decided float64) {
 		}
 		signal := a.note(event, decided, failed.fate, failed.rule, failed.reason)
 		signal.Sold, signal.Looked, signal.Selection, signal.Refusals = sold, choice.looked(), choice.candidates, failed.refusals
+		signal.Limit = purchase.limit
 		a.freeAt = max(purchase.left, a.freeAt)
 		return
 	}
 	bought := a.open(event, direction, &purchase)
 	signal := a.note(event, decided, Executed, "", "")
 	signal.TradeID, signal.Sold, signal.Looked, signal.Refusals = bought.id, sold, choice.looked(), purchase.refusals
+	signal.Limit = purchase.limit
 	a.freeAt = purchase.filledAt
 	if !reserve {
 		return
@@ -523,6 +527,8 @@ type purchase struct {
 	units    int
 	quote    recorded.Quote // standing at the fill
 	price    float64
+	priced   float64 // the quote that price was made from
+	limit    *Limit  // of an order with one
 	cost     float64 // without its commission
 	fee      float64
 	notes    []string
@@ -533,20 +539,44 @@ type purchase struct {
 // order sends a purchase, and says what it failed on.
 //
 // It is sized on the ask standing as the turbo was chosen, and may cost more at the price it fills at: Saxo refuses an
-// order the cash does not cover, and WATA sends it again with fewer turbos (rules.FundsRetry).
-func (a *Account) order(p *purchase) *failure {
+// order the cash does not cover, and WATA sends it again with fewer turbos (rules.FundsRetry). One with a limit is sized on
+// it, and waits for it until next comes.
+func (a *Account) order(p *purchase, next *Event) *failure {
+	if !a.rules.Limit.On() {
+		return a.send(p, p.choice.ask, next)
+	}
+	p.limit = a.limited(p)
+	failed := a.send(p, p.limit.Price, next)
+	if failed == nil || failed.rule != entrylimit.NotReached || p.limit.Ended != entrylimit.RanOut || a.rules.Limit.Unfilled != entrylimit.Market {
+		return failed
+	}
+	// The wait is over: at the market, on the ask standing now.
+	p.limit.Then = entrylimit.Market
+	quote, quoted := p.choice.series.QuoteAt(recorded.Boundary(p.left))
+	if !quoted || !quote.HasAsk() {
+		return &failure{fate: Failed, rule: OrderRejected, reason: failed.reason + "; not quoted when a market order was to follow", refusals: p.refusals}
+	}
+	return a.send(p, quote.Ask, next)
+}
+
+// send sends a purchase sized on an ask, or on the limit it may not pass.
+func (a *Account) send(p *purchase, ask float64, next *Event) *failure {
+	waits := p.limit != nil && p.limit.Then == ""
 	left := a.left(p)
-	paid, held := a.units(p, p.choice.ask, left)
+	paid, held := a.units(p, ask, left)
 	if paid <= 0 {
 		return &failure{fate: Failed, rule: InsufficientFunds,
-			reason: "InsufficientFundsException: Insufficient funds @ " + pynum.Repr(p.choice.ask)}
+			reason: "InsufficientFundsException: Insufficient funds @ " + pynum.Repr(ask)}
 	}
 	if held <= 0 {
-		return &failure{fate: Failed, rule: rules.NoRoomToday, reason: rules.KindNoRoom + ": " + a.rules.DayLimit.NoRoom(left, p.choice.ask)}
+		return &failure{fate: Failed, rule: rules.NoRoomToday, reason: rules.KindNoRoom + ": " + a.rules.DayLimit.NoRoom(left, ask)}
 	}
 	p.units = held
 	retry := a.rules.Retry
-	leftAsk := p.choice.ask
+	leftAsk := ask
+	if waits {
+		leftAsk = p.choice.ask
+	}
 	for {
 		p.filledAt = p.left + a.fills.OrderTime()
 		filled := a.fill(p, leftAsk)
@@ -555,15 +585,19 @@ func (a *Account) order(p *purchase) *failure {
 			return &failure{fate: Failed, rule: OrderRejected,
 				reason: "Order rejected: the turbo was not quoted when the order arrived", refusals: p.refusals}
 		}
-		p.cost = float64(float64(p.units) * p.price)
+		price := p.price
+		if waits {
+			price = ask // what an order with a limit may cost
+		}
+		p.cost = float64(float64(p.units) * price)
 		p.fee = a.commission(p.cost)
 		if p.cost+p.fee <= a.cash+1e-9 {
 			break
 		}
-		p.refusals = append(p.refusals, RefusedOrder{p.units, p.price, p.cost + p.fee})
+		p.refusals = append(p.refusals, RefusedOrder{p.units, price, p.cost + p.fee})
 		attempt, fewer := len(p.refusals), 0
 		if retry.On() && attempt <= retry.Retries {
-			_, sized := a.units(p, rules.SizingAsk(p.choice.ask, retry.Margin(attempt)), left)
+			_, sized := a.units(p, rules.SizingAsk(ask, retry.Margin(attempt)), left)
 			fewer = rules.NextAmount(p.units, sized)
 		}
 		if fewer <= 0 {
@@ -575,6 +609,11 @@ func (a *Account) order(p *purchase) *failure {
 		}
 		// Saxo's refusal came back as the order would have been filled: the next one leaves then, on the ask standing then.
 		p.units, leftAsk = fewer, p.quote.Ask
+	}
+	if waits {
+		if failed := a.await(p, next); failed != nil {
+			return failed
+		}
 	}
 	if len(p.refusals) > 0 {
 		p.notes = slices.Insert(p.notes, 0, boughtAfter(p.refusals, a.cash, retry.Margin(len(p.refusals))))
@@ -644,7 +683,7 @@ func (a *Account) open(event *Event, direction turbo.Direction, p *purchase) *po
 		entry: Entry{
 			DecidedAt: recorded.UTC(p.decided), SelectedAt: recorded.UTC(p.chosenAt), FilledAt: recorded.UTC(p.filledAt),
 			OpenedAt: p.filledAt, Ask: p.quote.Ask, Bid: p.quote.Bid, SelectedAsk: p.choice.ask, SelectedBid: p.choice.bid,
-			Price: p.price, AssetPrice: a.assetAt(p.filledAt), Candidates: p.choice.candidates, Refusals: p.refusals,
+			Price: p.price, AssetPrice: a.assetAt(p.filledAt), Candidates: p.choice.candidates, Refusals: p.refusals, Limit: p.limit,
 		},
 		cursor: p.choice.series.From(recorded.Boundary(p.filledAt)), notes: p.notes, flags: p.flags,
 	}

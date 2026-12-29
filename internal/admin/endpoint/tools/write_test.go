@@ -45,6 +45,9 @@ type asking struct {
 	checked any
 	twins   []string
 	checks  []string
+	// What was asked of a rule put on or taken off, and as what it was made.
+	switched []string
+	as       string
 
 	experiment string // the experiment the run was asked for
 }
@@ -110,6 +113,11 @@ func (l *asking) Decomposition(string) (*pyjson.Object, error) {
 func (l *asking) WithoutCaps(id string, _ backtests.By) (*pyjson.Object, error) {
 	l.twins = append(l.twins, id)
 	return pyjson.Obj("id", "20261019-220000-abcdef", "kind", "run"), nil
+}
+
+func (l *asking) Switched(id string, rule backtests.OwnRule, asked *pyjson.Object, _ backtests.By) (*pyjson.Object, error) {
+	l.switched = append(l.switched, id+" "+string(rule)+" "+string(pyjson.MustMarshal(asked, pyjson.Style{})))
+	return pyjson.Obj("id", "20261019-240000-abcdef", "kind", "run", "request", pyjson.Obj("switched", pyjson.Obj("rule", string(rule), "as", l.as))), nil
 }
 
 func (l *asking) ModelCheck(id string, _ backtests.By) (*pyjson.Object, error) {

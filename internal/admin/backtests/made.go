@@ -27,10 +27,12 @@ import (
 // What a run says of what it was made for, for whoever made it from another. Such a run is of its own kind: it is no trial
 // of the experiment journal, and most are never judged themselves.
 const (
-	nightlyKey    = "nightly"    // a configuration's nightly run: {"configuration"}
-	forwardKey    = "forward"    // a forward check's: {"check"}, its candidate under forward_of
-	calibratedKey = "calibrated" // made again with what WATA's live trades measured: {"rule", "values"}, of calibrated_of
-	sizesKey      = "sizes_of"   // the run it is another bar size of: a strategy of its own, judged as any
+	nightlyKey    = "nightly"     // a configuration's nightly run: {"configuration"}
+	forwardKey    = "forward"     // a forward check's: {"check"}, its candidate under forward_of
+	calibratedKey = "calibrated"  // made again with what WATA's live trades measured: {"rule", "values"}, of calibrated_of
+	sizesKey      = "sizes_of"    // the run it is another bar size of: a strategy of its own, judged as any
+	switchedOfKey = "switched_of" // the run it is the twin of, one rule of its own put on or off: a strategy of its own too
+	switchedKey   = "switched"    // what it changed of that one: {"rule", "as", "values"}
 )
 
 // ownAlone are what a run made from another never takes of it: who asked for it, and what it was made for. It is an
@@ -38,7 +40,7 @@ const (
 // own again, nor a configuration's nightly run, which the next one replaces.
 var ownAlone = []string{
 	"made_by", "made_via", "experiment", "lockbox", "paper", "favourite", "remade_from", nightlyKey, forwardKey, "forward_of",
-	calibratedKey, "calibrated_of", "decomposes", sizesKey,
+	calibratedKey, "calibrated_of", "decomposes", sizesKey, switchedOfKey, switchedKey,
 }
 
 // derived is what a run made from another keeps of its request, more keys being left out.

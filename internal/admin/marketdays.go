@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/causes"
 	"github.com/IOITI/wata/internal/admin/marketdays"
 	"github.com/IOITI/wata/internal/admin/rulehistory"
+	"github.com/IOITI/wata/internal/admin/twins"
 	"github.com/IOITI/wata/internal/backtest/settings"
 	"github.com/IOITI/wata/internal/capital"
 	"github.com/IOITI/wata/internal/history"
@@ -65,6 +66,8 @@ func (c *console) marketDays() {
 		Folder: c.Prices, Label: c.feedLabel, Kinds: service.KindsBetween,
 	}
 	c.add(barsizes.Pages{Sizes: c.sizes, On: c.BacktestsOn})
+	c.twins = &twins.Service{Runs: c.runs, Journal: c.journal}
+	c.add(twins.Pages{Twins: c.twins, On: c.BacktestsOn})
 }
 
 // feedLabel is what the Capital.com feed keeps an instrument's files under, "" for one it does not follow.

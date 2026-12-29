@@ -220,8 +220,11 @@ func (b *Backtests) rests(all []*listed) rests {
 			}
 		}
 		// The other bar sizes of a run are set beside it: a family without its base says nothing.
-		if base := run.Text("sizes_of"); base != "" {
-			found.bases[base] = true
+		// So are its twins, with and without a rule of its own.
+		for _, key := range []string{"sizes_of", "switched_of"} {
+			if base := run.Text(key); base != "" {
+				found.bases[base] = true
+			}
 		}
 	}
 	for _, run := range b.Runs.References().All() {

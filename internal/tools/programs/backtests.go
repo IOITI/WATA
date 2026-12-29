@@ -19,7 +19,8 @@ var decides = []string{
 	"internal/backtest", "internal/backtest/edge", "internal/backtest/figures", "internal/backtest/modelled",
 	"internal/backtest/reconciliation", "internal/backtest/recorded", "internal/backtest/regimes", "internal/backtest/robustness",
 	"internal/backtest/settings", "internal/backtest/simulated", "internal/backtest/sweep",
-	"internal/bars", "internal/history", "internal/market", "internal/rules", "internal/trades", "internal/turbo",
+	"internal/bars", "internal/history", "internal/market", "internal/rules", "internal/rules/entrylimit", "internal/rules/twoparts",
+	"internal/trades", "internal/turbo",
 	"internal/pine", "internal/pine/replay", "internal/pine/runner",
 	"internal/pynum", "internal/pyrand", "internal/pytime",
 }
@@ -45,6 +46,10 @@ var sameAs = map[string]string{
 	// one long enough to be cut in pieces, left the same 2,697; and each answered the same, letter for letter, of the live
 	// script on fifteen recorded days.
 	"17c5f7eaf872c543": "c4722d13d251cc35",
+	// v1.8.0: a run may sell in two parts and buy with a limit. Without either, which none of the runs made before has, 600
+	// runs made up of every kind (conformance/backtests.py, 300 of seed 2026 and 300 of seed 1229) by v1.7.0's program and by
+	// this one left the same 5,984 files, byte for byte.
+	"2b5f49d2189dac76": "c4722d13d251cc35",
 }
 
 // backtestsMadeWith is the fingerprint, from those of every file of the programs and from the runner's.

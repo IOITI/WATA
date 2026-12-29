@@ -4,6 +4,8 @@ import (
 	"github.com/IOITI/wata/internal/backtest/recorded"
 	"github.com/IOITI/wata/internal/pyjson"
 	"github.com/IOITI/wata/internal/pynum"
+	"github.com/IOITI/wata/internal/rules"
+	"github.com/IOITI/wata/internal/trades"
 	"github.com/IOITI/wata/internal/turbo"
 )
 
@@ -56,6 +58,8 @@ type Trade struct {
 	CashAfter    float64
 	Notes        []string
 	Flags        []string
+	// Both sales of one sold in two parts, in their order: Exit is the last. Nil for one sold whole.
+	Parts []Part
 
 	// How long after the US open it was bought, in minutes, and the part of the session that is: the run's to say.
 	AfterOpen   int
@@ -72,6 +76,7 @@ type Entry struct {
 	AssetPrice                      *float64
 	Candidates                      []Candidate
 	Refusals                        []RefusedOrder
+	Limit                           *Limit // nil for one at the market
 }
 
 // Exit is how it was sold.
@@ -85,6 +90,26 @@ type Exit struct {
 	AssetPrice *float64
 }
 
+// Part is one of the two sales of a trade sold in two parts.
+type Part struct {
+	Units      int
+	At         float64
+	Price      float64
+	Reason     string
+	Kind       string
+	Commission float64
+}
+
+func (p *Part) gross() float64 { return float64(float64(p.Units) * p.Price) }
+
+// object is the part of a trade whose turbos were bought at a price, as trades.json has it.
+func (p *Part) object(opened float64) *pyjson.Object {
+	return pyjson.Obj(
+		"units", p.Units, "filled_at", recorded.UTC(p.At), "bid", p.Price, "reason", p.Reason, "group", trades.ExitGroup(p.Reason),
+		"kind", p.Kind, "performance_percent", rules.Result(opened, p.Price), "commission", cents(p.Commission),
+	)
+}
+
 // Object is the trade as trades.json has it.
 func (t *Trade) Object() *pyjson.Object {
 	entry := pyjson.Obj(
@@ -95,7 +120,10 @@ func (t *Trade) Object() *pyjson.Object {
 	if len(t.Entry.Refusals) > 0 {
 		entry.Set("refused_for_funds", refusals(t.Entry.Refusals))
 	}
-	return pyjson.Obj(
+	if t.Entry.Limit != nil {
+		entry.Set("limit", t.Entry.Limit.Object())
+	}
+	kept := pyjson.Obj(
 		"id", t.ID, "day", t.Day, "direction", string(t.Direction), "signal_id", idOrNull(t.SignalID),
 		"confidence", pyjson.OrNull(t.Confidence), "scale_percent", t.ScalePercent, "turbo", t.Turbo.Object(), "entry", entry,
 		"exit", pyjson.Obj(
@@ -107,6 +135,14 @@ func (t *Trade) Object() *pyjson.Object {
 		"holding_seconds", t.Held, "day_percent_before", t.DayBefore, "cash_after", t.CashAfter, "notes", t.Notes, "flags", t.Flags,
 		"minutes_after_open", t.AfterOpen, "session_part", t.SessionPart,
 	)
+	if t.Parts != nil {
+		parts := make([]*pyjson.Object, len(t.Parts))
+		for i := range t.Parts {
+			parts[i] = t.Parts[i].object(t.Entry.Price)
+		}
+		kept.Set("parts", parts)
+	}
+	return kept
 }
 
 // Status is what a day of a run was.

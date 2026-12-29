@@ -98,6 +98,13 @@ func (r *Runs) Edge(id string) (any, error) {
 	return found, err
 }
 
+// Moves are how the asset moved after each entry signal of a run, taken or not; none for a run that measured none.
+func (r *Runs) Moves(id string) ([]*pyjson.Object, error) {
+	found, err := r.result(id, edgeFile)
+	edge, _ := found.(*pyjson.Object)
+	return edge.Objects("signals"), err
+}
+
 // Reconciliation sets a replay of the signals WATA received beside its real positions; nil for any other run.
 func (r *Runs) Reconciliation(id string) (any, error) { return r.result(id, reconciliationFile) }
 
