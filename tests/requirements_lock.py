@@ -4,9 +4,7 @@ Is an environment exactly what ``requirements.txt`` names?
     pip freeze > installed.txt
     python tests/requirements_lock.py requirements.txt installed.txt
 
-Exits with 1 and says what differs when it is not. It only needs Python: CI
-runs it where no library is installed, on what an image answers to
-``pip freeze``.
+Exits with 1 and says what differs when it is not. It only needs Python.
 """
 
 import os

@@ -2,8 +2,8 @@ package recordedtest
 
 import "github.com/IOITI/wata/internal/backtest/recorded"
 
-// Walk is an asset made up as a walk (conformance/reference/edges.py): a letter for each ten seconds, how many tenths it
-// went from the bar before, "m" for none, or "." when it was not quoted.
+// Walk is an asset made up as a walk: a letter for each ten seconds, how many tenths it went from the bar before, "m" for
+// none, or "." when it was not quoted.
 type Walk struct {
 	Start  int64  `json:"start"`
 	Tenths int    `json:"tenths"` // its price before the first bar

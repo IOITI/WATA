@@ -23,8 +23,7 @@ import (
 	"github.com/IOITI/wata/internal/turbo"
 )
 
-// scripted is WATA's web server or its watchlist manager, which answers what is written for it once it took its time:
-// Scripted in conformance/reference/trader.py.
+// scripted is WATA's web server or its watchlist manager, which answers what is written for it once it took its time.
 type scripted struct {
 	stage *brokertest.Stage
 	left  []*pyjson.Object

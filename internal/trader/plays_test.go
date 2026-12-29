@@ -31,7 +31,7 @@ import (
 )
 
 // floor is the trader's outside in a play: Saxo, the watchlist and the search answer what they answered Python at the same
-// moment, the rows are made up. conformance/reference/trader.py is the same in Python.
+// moment, the rows are made up.
 type floor struct {
 	*brokertest.Stage
 	broker.Days // never asked: the report is another's (internal/broker)

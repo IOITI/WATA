@@ -101,7 +101,7 @@ func dayOrNull(value *pytime.Date) any {
 	return value.String()
 }
 
-// theApp are the routes of conformance/reference/web.py.
+// theApp are the routes that the requests of the kept answers were made to.
 func theApp(t *testing.T) *Server {
 	s := NewServer(slog.New(slog.DiscardHandler), nil)
 	s.Get("/texts", func(_ *http.Request, in *texts) (any, error) {

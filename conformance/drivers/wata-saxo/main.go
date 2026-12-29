@@ -1,8 +1,8 @@
 //go:build conformance
 
 // Command wata-saxo is what WATA's services do with Saxo, asked for over HTTP, one thing at a time: the login, the client
-// and the stream put together as the trader and the position monitor put them. saxo.py, beside, is the same in Python, and
-// says what is asked and answered. It exists for the tests alone, and in no program that can reach Saxo.
+// and the stream put together as the trader and the position monitor put them (conformance/services/test_saxo.py). It exists
+// for the tests alone, and in no program that can reach Saxo.
 package main
 
 import (

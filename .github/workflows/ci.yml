@@ -6,9 +6,8 @@ on:
   pull_request:
 
 jobs:
-  # What the image, the compose file, the scripts of a deploy and these workflows say of one another; and the Python, which
-  # goes no further, as it was ported (docs/go-port/README.md). Its own tests, and the answers the Go was held to, are
-  # python.yml's: they run when it changes.
+  # What the image, the compose file, the scripts of a deploy and these workflows say of one another; and the libraries that the
+  # tests from outside are given.
   files:
     runs-on: ubuntu-latest
 
@@ -20,16 +19,19 @@ jobs:
       with:
         python-version: '3.14'
 
-    - name: Every Python file is as it was ported
-      run: python -m conformance.ledger check
-
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install --only-binary=:all: -r requirements.txt
 
+    - name: requirements.txt is the whole environment
+      run: |
+        pip check
+        pip freeze > installed.txt
+        python tests/requirements_lock.py requirements.txt installed.txt
+
     - name: The files of a deploy agree
-      run: PYTHONPATH=./:src/ pytest tests/test_deploy_compose.py tests/test_requirements.py tests/test_go_port.py
+      run: pytest tests/
 
   # The image, built as the server builds it, and what a deploy rests on, on a real Docker. A whole server is deployed by
   # deploy.yml, when something of a deploy changes.
@@ -249,7 +251,7 @@ jobs:
         docker rm -f backup-db
         docker network rm backup-check
 
-  # The Go, held to the answers that are kept of the Python (internal/reference).
+  # The Go, held to the answers that are kept beside each package (internal/reference).
   go:
     runs-on: ubuntu-latest
 
@@ -269,8 +271,8 @@ jobs:
     - name: Test
       run: |
         go test -race ./...
-        # What is built for the outside tests alone, and must never reach the world.
-        go test -tags conformance -run 'BuiltForTheTests' ./internal/capital ./internal/telegram ./internal/saxo ./internal/history/fetch
+        # What is built for the outside tests alone, and must never reach the world; and the AI agent's requests, over HTTP.
+        go test -race -tags conformance -run 'BuiltForTheTests|OverHTTP' ./internal/capital ./internal/telegram ./internal/saxo ./internal/history/fetch ./internal/admin/agent/loop
 
   go-lint:
     runs-on: ubuntu-latest
@@ -322,26 +324,6 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    # The Python's own calls are made beside the Go's, on the same rows (internal/postgres/postgrestest).
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.14'
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install --only-binary=:all: -r requirements.txt
-
-    - name: PostgreSQL and RabbitMQ through the Python's code
-      env:
-        WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
-        WATA_TEST_RABBITMQ: wata:wata@localhost
-        # A missing address fails here instead of skipping the tests.
-        WATA_TEST_REQUIRE_LIVE: '1'
-      run: |
-        PYTHONPATH=./:src/ pytest -vv tests/test_infrastructure_live.py
-
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
@@ -355,28 +337,29 @@ jobs:
         sudo apt-get install -y --no-install-recommends postgresql-16
         /usr/lib/postgresql/16/bin/postgres --version
 
-    - name: And through the Go's
+    - name: PostgreSQL and RabbitMQ for real
       env:
         WATA_TEST_POSTGRES_DSN: postgresql://wata:wata@localhost:5432/wata
         WATA_TEST_RABBITMQ: wata:wata@localhost
+        # A missing address fails here instead of skipping the tests.
         WATA_TEST_REQUIRE_LIVE: '1'
         # For the tests that make servers of theirs: one that waits for another, copies of it.
         WATA_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
       run: go test -count=1 ./internal/...
 
   # WATA looked at from outside (conformance/README.md): each service; the console, the programs it starts and the server's
-  # own, beside the Python's. Each part has a database and a queue of its own.
-  side-by-side:
+  # own. Each part has a database and a queue of its own.
+  outside:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         part:
-        - conformance/services/test_[a-p]*.py --runtime go
-        - conformance/services/test_[q-z]*.py --runtime go
+        - conformance/services/test_[a-p]*.py
+        - conformance/services/test_[q-z]*.py
         - conformance/admin
-        - conformance/programs conformance/test_agent_core.py
+        - conformance/programs
 
     services:
       postgres:
@@ -430,7 +413,7 @@ jobs:
         cache: npm
         cache-dependency-path: admin_ui/package-lock.json
 
-    # What the backtests and the studies run the Pine scripts with, whichever language they are in.
+    # What the backtests and the studies run the Pine scripts with.
     - name: Build the Pine runner and the checker
       working-directory: admin_ui
       run: npm ci && npm run build:runner && npm run build:checker

@@ -8,7 +8,7 @@ import (
 	"github.com/IOITI/wata/internal/reference"
 )
 
-// What each day of some trades risked, whole and held short, as Python says it: conformance/reference/day_risk.py.
+// What each day of some trades risked, whole and held short, as Python says it.
 func TestADayRisksWhatPythonSays(t *testing.T) {
 	reference.Each(t, "days", func(c struct{ Trades, Settings, Whole, Short string }) error {
 		read, err := pyjson.UnmarshalString(c.Trades)

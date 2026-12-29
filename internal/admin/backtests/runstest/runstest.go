@@ -2,8 +2,6 @@
 // own, with what asks it for runs by itself (the days on paper, the configurations made again each evening) in some; what is
 // done to them one step after the other, what each step gives, all that is heard of them meanwhile, and every file after it.
 // Its programs are stand-ins that end when a step says so, and WATA's database is what a step fills it with.
-//
-// conformance/reference/console_runs.py is the same in Python.
 package runstest
 
 import (

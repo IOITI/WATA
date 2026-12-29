@@ -6,8 +6,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/backtests/runstest"
 )
 
-// The configurations made again each evening, as Python made them, then with the days on paper beside them:
-// conformance/reference/console_evenings.py.
+// The configurations made again each evening, as Python made them, then with the days on paper beside them.
 func TestAConfigurationIsMadeAgainAsPythonHasIt(t *testing.T) {
 	of := runstest.WorldOf(t)
 	for _, subject := range []string{

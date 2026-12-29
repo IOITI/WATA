@@ -29,8 +29,8 @@ import (
 	"github.com/IOITI/wata/internal/rules"
 )
 
-// The questions are stories (conformance/reference/engine.py): what Python's engine asked of the outside in a minute or so
-// of some trouble, what it was answered, and when, to the microsecond. This engine must ask the same.
+// The questions are stories: what Python's engine asked of the outside in a minute or so of some trouble, what it was
+// answered, and when, to the microsecond. This engine must ask the same.
 
 // line is something asked of the outside: its moment, what it is, with what, how long the answer took, and the answer.
 type line struct {
