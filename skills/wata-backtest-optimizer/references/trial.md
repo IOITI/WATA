@@ -27,6 +27,8 @@
 }
 ```
 
+When it corrects a cause that recurs, add `cause` (one of the day map's) and `about` (the strategy whose days those are, as `day_map` part `causes` names it): the cause's page then lists what was tried against it, and whether it came back. `motivated_by` takes 20 days at most: the newest noted ones.
+
 - `family`: the one that exists when the idea is the same. A name close to it is refused: take the existing one, or say `new_family` true when it really is another idea. The answer gives its trials so far and how its kept conclusions held: a family that keeps failing on later days needs a better reason than one more filter.
 - `motivated_by`: every day the idea was drawn from: the failing ones, and the passing ones that showed the same mechanism. The result is judged without them. Days looked at only to check the idea are named in `plan`.
 - `criteria`: six at most, set now. `worst_drawdown` is 0 or below, so "no deeper than 15 %" is `at_least` −15. It is measured from one day's end to another's: a run that fell 12 % inside a day and came back shows 0. On a run, these are measured: `total_percent`, `trades`, `days`, `win_rate`, `profit_factor`, `worst_drawdown`, `sharpe`, `beaten`, `edge_t`, `family_deflated`.

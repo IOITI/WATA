@@ -2,8 +2,8 @@ package tools
 
 // The day map, for Claude and the AI agent: a session's kind with every backtest configuration's result on it, best
 // first, and what each day risked on its way; every configuration on one kind of day, with whether choosing by that kind
-// held on later sessions; the sessions like one with their best and worst; and the notes kept on the days, which
-// day_map_note adds to. Only the notes are stored: the results are the runs' own, worked out again as runs are made.
+// held on later sessions; the sessions like one with their best and worst; the notes kept on the days, which
+// day_map_note adds to; and what those notes say recurs for one strategy. Only the notes are stored: the results are the runs' own, worked out again as runs are made.
 //
 // Nothing here says a configuration fits a kind of day: a table by kind is a selection like any other, and its answer
 // says on how many sessions it rests and whether it held on the later ones.
@@ -36,6 +36,9 @@ type MarketDays interface {
 	Similar(ctx context.Context, day pytime.Date, asset, window string) (*pyjson.Object, error)
 	DayNotes(q daynotes.Query) (*pyjson.Object, error)
 	AddNote(ctx context.Context, q marketdays.NoteAsked) (*pyjson.Object, error)
+	Causes(ctx context.Context, q marketdays.CausesAsked) (*pyjson.Object, error)
+	Cause(ctx context.Context, q marketdays.CausesAsked, cause string) (*pyjson.Object, error)
+	StrategyName(ctx context.Context, strategy string) (string, error)
 }
 
 const (
@@ -49,7 +52,7 @@ const (
 	twinNotes = 10
 )
 
-var dayMapParts = []string{"day", "kind", "similar", "notes"}
+var dayMapParts = []string{"day", "kind", "similar", "notes", "causes"}
 
 func marketUnavailable() error {
 	return refuse.NotPossiblef("The market days are not available on this admin")
@@ -129,7 +132,7 @@ func mapResult(entry *pyjson.Object, asset any) *pyjson.Object {
 }
 
 func noteLine(note *pyjson.Object) *pyjson.Object {
-	return present(picked(note, []string{"id", "at", "by", "day", "window", "causes", "text", "runs", "experiment", "task"}))
+	return present(picked(note, []string{"id", "at", "by", "day", "window", "causes", "text", "runs", "experiment", "task", "about", "answers"}))
 }
 
 // fitting are the first of the notes that hold in room characters, one at least.
@@ -346,6 +349,8 @@ func (r *Research) dayMap(ctx context.Context, a *pyjson.Object) (any, error) {
 			return nil, err
 		}
 		return compacted(notesPage(page)), nil
+	case "causes":
+		return r.causes(ctx, marketdays.CausesAsked{Strategy: a.Text("about"), Asset: asset, First: day(a, "start_day"), Last: day(a, "end_day")}, a.Text("cause"))
 	case "kind":
 		kinds, err := found.ByKind(ctx, marketdays.KindAsked{Shape: a.Text("shape"), Size: a.Text("size"), Gap: a.Text("gap"),
 			Before: a.Text("before"), First: day(a, "start_day"), Last: day(a, "end_day"), Asset: asset, Window: window})
@@ -408,7 +413,8 @@ func (r *Research) dayMapNote(ctx context.Context, a *pyjson.Object) (any, error
 		return found
 	}
 	note, err := r.MarketDays.AddNote(ctx, marketdays.NoteAsked{Note: daynotes.Note{By: noteBy(ctx), Day: of, Window: a.Text("window"),
-		Causes: texts("causes"), Text: a.Text("text"), Runs: texts("runs"), Experiment: a.Text("experiment_id"), Task: a.Text("task_id")}})
+		Causes: texts("causes"), Text: a.Text("text"), Runs: texts("runs"), Experiment: a.Text("experiment_id"), Task: a.Text("task_id"),
+		About: a.Text("about"), Answers: a.Text("answers")}})
 	if ofNoSession(err, of) {
 		return nil, noSession(of)
 	} else if err != nil {

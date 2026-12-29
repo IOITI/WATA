@@ -82,7 +82,7 @@ func (c *console) aiAgent(around *routines.Routines, kept *memory.Store) (*conve
 		Uploads:  uploads.New(filepath.Join(c.Agent, "uploads"), unixNow, c.log.Secrets.Redact),
 		Provider: api, Tools: tools, Proposals: made,
 		Scripts: c.scripts, Rule: c.rules.Rule, Verdicts: c.verdicts,
-		Position: c.position, Journal: c.journalOf, Key: c.claudeKey, Redact: c.log.Secrets.Redact,
+		Position: c.position, Journal: c.journalOf, StrategyName: c.market.StrategyName, Key: c.claudeKey, Redact: c.log.Secrets.Redact,
 		Publish: c.hub.Publish, Log: c.as("agent.service"), LoopLog: c.as("agent.loop"),
 	}
 	if c.BacktestsOn {

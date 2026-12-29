@@ -121,6 +121,19 @@ func theStrategy(followed []*strategy, asked string) (*strategy, error) {
 	}[kind], id)
 }
 
+// StrategyName is the name of a strategy whose days can be noted; an unknown rule, configuration or script is refused.
+func (s *Service) StrategyName(ctx context.Context, asked string) (string, error) {
+	followed, err := s.followed(ctx)
+	if err != nil {
+		return "", err
+	}
+	one, err := theStrategy(followed, asked)
+	if err != nil || one == nil {
+		return "", err
+	}
+	return pytext.Str(one.name), nil
+}
+
 // CausesAsked is the strategy whose causes are asked, over a period.
 type CausesAsked struct {
 	Strategy, Asset string // "" for the live rule, and for the first index

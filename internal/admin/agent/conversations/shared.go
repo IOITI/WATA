@@ -190,6 +190,10 @@ func (a *Agent) shared(r reader, conversation string, subject *pyjson.Object) (s
 		text = prompts.Subject("a change, to review before it is saved:", label, dumped(subject.Get("change"), spacedStyle))
 	case kindDraft:
 		text, err = a.sharedDraft(r, conversation, subject)
+	case kindCause:
+		strategy, cause, _ := strings.Cut(id, "/")
+		text, err = r.read("day_map", pyjson.Obj("part", "causes", "about", strategy, "cause", cause))
+		text = prompts.Subject("a cause noted on a strategy's sessions,", named, text)
 	case kindRule:
 		var listed *loop.Answer
 		if listed, err = r.call("rule_list", &pyjson.Object{}); err == nil {

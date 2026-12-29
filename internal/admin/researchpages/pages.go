@@ -59,6 +59,9 @@ type Pages struct {
 	Journal *experiments.Journal
 	Forward *forward.Checks // nil while backtests are switched off
 
+	// StrategyName refuses a strategy that no day can be noted for (marketdays.Service).
+	StrategyName func(ctx context.Context, strategy string) (string, error)
+
 	Desk *operator.Desk
 }
 
@@ -70,6 +73,7 @@ func (p *Pages) Routes(doors operator.Doors) {
 	in.Post("/api/mcp/tokens/{token_id}/revoke", p.revoke)
 	in.Put("/api/mcp/paused", p.pause)
 	in.Get("/api/research/experiments", p.experiments)
+	in.Post("/api/research/experiments", p.open, http.StatusCreated)
 	in.Put("/api/research/lockbox", p.lockbox)
 }
 
@@ -215,6 +219,44 @@ func (p *Pages) experiments(_ *http.Request, _ *struct{}) (any, error) {
 	}
 	return pyjson.Obj("experiments", listed, "families", trials, "track_record", record.Of(found, checks).Object(),
 		"forward", running, "lockbox", boxed(p.Journal.LockBox())), nil
+}
+
+type opening struct {
+	Body struct {
+		Title       string   `json:"title" min_length:"1" max_length:"200"`
+		Hypothesis  string   `json:"hypothesis" min_length:"1" max_length:"2000"`
+		Family      string   `json:"family" min_length:"1" max_length:"80"`
+		Plan        string   `json:"plan" max_length:"2000" default:""`
+		MotivatedBy []string `json:"motivated_by" max_length:"20" default:"[]"`
+		Criteria    []any    `json:"criteria" max_length:"6" default:"[]"`
+		Cause       string   `json:"cause" max_length:"24" default:""`
+		About       string   `json:"about" max_length:"40" default:""`
+		NewFamily   bool     `json:"new_family" default:"false"`
+	} `body:"json"`
+}
+
+// open opens an experiment of the operator's, under the same checks as Claude's.
+func (p *Pages) open(r *http.Request, in *opening) (any, error) {
+	said, operator := &in.Body, "operator"
+	days := make([]any, len(said.MotivatedBy))
+	for i, day := range said.MotivatedBy {
+		days[i] = day
+	}
+	asked := experiments.Opening{Title: said.Title, Hypothesis: said.Hypothesis, Family: said.Family, Plan: said.Plan, MadeBy: &operator,
+		MotivatedBy: days, Criteria: said.Criteria, Cause: said.Cause, About: said.About}
+	if err := record.MayOpen(p.Journal, asked, said.NewFamily); err != nil {
+		return nil, err
+	}
+	if asked.About != "" && p.StrategyName != nil {
+		if _, err := p.StrategyName(r.Context(), asked.About); err != nil {
+			return nil, err
+		}
+	}
+	opened, err := p.Journal.New(asked)
+	if err != nil {
+		return nil, err
+	}
+	return pyjson.Obj("id", opened.Get("experiment"), "family", opened.Get("family")), nil
 }
 
 func boxed(box *experiments.LockBox) any {

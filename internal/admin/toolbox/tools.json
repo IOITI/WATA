@@ -960,7 +960,7 @@
  {
   "name": "day_map",
   "title": "The day map: which configurations did best on which days",
-  "description": "The day map: what kind of day a session was and which backtest configurations did best and worst on\nit (not those made again by caps_off), each by the newest of its runs that tested that day, a forward check's too,\nwith its experiment. Results are points of the turbo, the session's trades compounded; lowest how low the day went at\na close, drawdown its deepest fall from its own high, to_cap how far lowest stood above the run's max_day_loss,\none_trade a day up only thanks to its best trade; turbos modelled, or bars_of another index history, where a result\ndoes not rest on recorded turbos and the live feed's index: leave those out when refused.\npart day (day, window): the session's type and what was known at its open, each configuration's result ranked with\nwhat it risked, and the notes on it.\npart kind (shape, size, gap, before: any together; start_day, end_day): every configuration on the sessions of that\nkind (n, mean, median, up, worst, lowest, drawdown) and check: ranked on the earlier 60 % of those sessions, judged on\nthe later 40 % (its_later_rank, rank_correlation; too_few under the fewest sessions).\npart similar (day): the sessions most like it, as a whole and by how it started, each with its best and worst.\npart notes (start_day, end_day or day, cause): what was noted on the days, by whom.\nA kind is known after the close: a strategy per kind is a hypothesis until it holds on later sessions it was not\nchosen on (check); always say n. Lock-box sessions have no result.",
+  "description": "The day map: what kind of day a session was and which backtest configurations did best and worst on\nit (not those made again by caps_off), each by the newest of its runs that tested that day, a forward check's too,\nwith its experiment. Results are points of the turbo, the session's trades compounded; lowest how low the day went at\na close, drawdown its deepest fall from its own high, to_cap how far lowest stood above the run's max_day_loss,\none_trade a day up only thanks to its best trade; turbos modelled, or bars_of another index history, where a result\ndoes not rest on recorded turbos and the live feed's index: leave those out when refused.\npart day (day, window): the session's type and what was known at its open, each configuration's result ranked with\nwhat it risked, and the notes on it.\npart kind (shape, size, gap, before: any together; start_day, end_day): every configuration on the sessions of that\nkind (n, mean, median, up, worst, lowest, drawdown) and check: ranked on the earlier 60 % of those sessions, judged on\nthe later 40 % (its_later_rank, rank_correlation; too_few under the fewest sessions).\npart similar (day): the sessions most like it, as a whole and by how it started, each with its best and worst.\npart notes (start_day, end_day or day, cause): what was noted on the days, by whom.\npart causes (about: rule:<id>, configuration:<id> or script:<id>, the live rule when left out; start_day, end_day): what\nrecurs for one strategy. coverage first: how many of its sessions, and of the losing ones, somebody noted. Then each cause:\nsessions with it of those noted, weeks, their result compounded, what measures it on every session whether noted or not\n(with, of, both), recurring (4 sessions in 3 weeks or more), and before and after the last change of the strategy. With\ncause: that cause's sessions with their notes, each change, the kinds of session, the experiments tried against it.\nA kind is known after the close: a strategy per kind is a hypothesis until it holds on later sessions it was not\nchosen on (check); always say n. Lock-box sessions have no result.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1047,6 +1047,11 @@
      "default": 0,
      "title": "Offset",
      "type": "integer"
+    },
+    "about": {
+     "default": "",
+     "title": "About",
+     "type": "string"
     }
    },
    "title": "day_mapArguments"
@@ -1060,7 +1065,7 @@
  {
   "name": "day_map_note",
   "title": "Keep a note on a day of the day map",
-  "description": "Keep a note on a session of the day map: why it failed or worked for a strategy, read by Claude\nand WATA's AI agent later. causes: one to five of late_entry, early_exit, stop_tight, stop_wide, whipsaw, against_trend, gap, release, no_signal, overtrading, spread, unpriced, knock_out, streak, deep_drawdown, one_trade, worked, other. text: what was seen, in a few sentences, with\nwhat it rests on (2,000 characters; nothing shaped like a secret). window: day, before_us or us. runs: the backtests\nit was seen on (up to 10), experiment_id, task_id: the experiment or research task it belongs to. Never changed nor\nremoved: a note that turns out wrong is answered by a later one. Not on a lock-box day. A note is an observation, not\na finding: a finding is an experiment's conclusion.",
+  "description": "Keep a note on a session of the day map: why it failed or worked for a strategy, read by Claude\nand WATA's AI agent later. causes: one to five of late_entry, early_exit, stop_tight, stop_wide, whipsaw, against_trend, gap, release, no_signal, overtrading, spread, unpriced, knock_out, streak, deep_drawdown, one_trade, worked, other. text: what was seen, in a few sentences, with\nwhat it rests on (2,000 characters; nothing shaped like a secret). window: day, before_us or us. runs: the backtests\nit was seen on (up to 10), experiment_id, task_id: the experiment or research task it belongs to. about: the strategy\nthe note explains, rule:<id>, configuration:<id> or script:<id>: without it, a note counts for a strategy only when all\nits runs are of one configuration. Never changed nor removed: a note that turns out wrong is answered by a later one of\nthe same day (answers: its id), which then stands for it. Not on a lock-box day. A note is an observation, not\na finding: a finding is an experiment's conclusion.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1109,6 +1114,16 @@
      "default": "",
      "title": "Task Id",
      "type": "string"
+    },
+    "about": {
+     "default": "",
+     "title": "About",
+     "type": "string"
+    },
+    "answers": {
+     "default": "",
+     "title": "Answers",
+     "type": "string"
     }
    },
    "required": [
@@ -1129,7 +1144,7 @@
  {
   "name": "exp_new",
   "title": "Open an experiment",
-  "description": "Open an experiment before running anything: a title, a hypothesis the data can refute, and its family\n(the idea it belongs to: experiments of one idea share a family, and every run's figures are corrected with\nevery trial of the family). A name like an existing family's is refused unless new_family is true. plan: what\nwill be run. motivated_by: the days the idea came from (YYYY-MM-DD): every run says its result without them,\nand one that needs them is not believed. criteria: what it must show, set now, before any run, each\n{figure, bound: at_least|at_most, value}, figure one of total_percent, trades, days, win_rate, profit_factor,\nworst_drawdown, sharpe (from 20 days), beaten, edge_t, family_deflated; or a sweep's held_out_percent,\nwalk_forward_percent, pbo, deflated_sharpe, which a run has when it was made from one of its combinations\n(backtest_derive kind cell). Checked on the candidate at exp_conclude. task_id: the research task Claude works\non that it belongs to (its end then names it). Gives the experiment's id, which every backtest_start and\nbacktest_derive names, and its family's record so far.",
+  "description": "Open an experiment before running anything: a title, a hypothesis the data can refute, and its family\n(the idea it belongs to: experiments of one idea share a family, and every run's figures are corrected with\nevery trial of the family). A name like an existing family's is refused unless new_family is true. plan: what\nwill be run. motivated_by: the days the idea came from (YYYY-MM-DD): every run says its result without them,\nand one that needs them is not believed. criteria: what it must show, set now, before any run, each\n{figure, bound: at_least|at_most, value}, figure one of total_percent, trades, days, win_rate, profit_factor,\nworst_drawdown, sharpe (from 20 days), beaten, edge_t, family_deflated; or a sweep's held_out_percent,\nwalk_forward_percent, pbo, deflated_sharpe, which a run has when it was made from one of its combinations\n(backtest_derive kind cell). Checked on the candidate at exp_conclude. cause: what it means to correct, one of the\ncauses the days are noted for (day_map part causes), and about: the strategy whose days those are (rule:<id>,\nconfiguration:<id> or script:<id>). task_id: the research task Claude works\non that it belongs to (its end then names it). Gives the experiment's id, which every backtest_start and\nbacktest_derive names, and its family's record so far.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1189,6 +1204,16 @@
     "task_id": {
      "default": "",
      "title": "Task Id",
+     "type": "string"
+    },
+    "cause": {
+     "default": "",
+     "title": "Cause",
+     "type": "string"
+    },
+    "about": {
+     "default": "",
+     "title": "About",
      "type": "string"
     }
    },

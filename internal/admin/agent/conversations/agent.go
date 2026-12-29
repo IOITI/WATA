@@ -135,6 +135,8 @@ type Config struct {
 	Journal  func(ctx context.Context, day pytime.Date) ([]*pyjson.Object, error)
 	// LuxAlgo is one of its Library's indicators, nil when it has none of that slug. Nil while its tools are off.
 	LuxAlgo func(ctx context.Context, slug string) (*pyjson.Object, error)
+	// StrategyName names a strategy whose days are noted, and refuses one that is not there.
+	StrategyName func(ctx context.Context, strategy string) (string, error)
 	// Brief is what a research task is told of the research so far, at its first request.
 	Brief func(ctx context.Context, meta *pyjson.Object) (string, error)
 	// Key opens the Claude API key, empty when none is set: asked, never kept.

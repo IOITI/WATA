@@ -12,6 +12,7 @@ import (
 	"github.com/IOITI/wata/internal/admin/agent/store"
 	"github.com/IOITI/wata/internal/admin/agent/transcript"
 	"github.com/IOITI/wata/internal/admin/agent/uploads"
+	"github.com/IOITI/wata/internal/admin/daynotes"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/pine"
 	"github.com/IOITI/wata/internal/pyjson"
@@ -33,13 +34,14 @@ const (
 	kindChange   = "change"
 	kindDraft    = "draft"
 	kindLuxAlgo  = "luxalgo"
+	kindCause    = "cause" // of a strategy's sessions: <strategy>/<cause>
 	kindFile     = "file"
 )
 
 var (
 	subjectKinds = []string{kindRun, kindScript, kindPosition, kindSignal, kindDay, kindIncident, kindBriefing, kindRule,
-		kindChange, kindDraft, kindLuxAlgo}
-	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo}
+		kindChange, kindDraft, kindLuxAlgo, kindCause}
+	attachable = []string{kindRun, kindScript, kindRule, kindPosition, kindSignal, kindDay, kindIncident, kindLuxAlgo, kindCause}
 )
 
 // As Python's patterns read them, \d being any digit, but for a last line end, which its $ lets through.
@@ -125,6 +127,8 @@ func (a *Agent) subject(ctx context.Context, subject *pyjson.Object) (*pyjson.Ob
 	switch kind {
 	case kindLuxAlgo:
 		return a.luxalgoSubject(ctx, id)
+	case kindCause:
+		return a.causeSubject(ctx, id)
 	case kindRun, kindScript, kindRule:
 		stored, err := a.storedSubject(kind, id, subject.Get("version"))
 		if err == nil && kind == kindRun && subject.Get("day") != nil {
@@ -217,6 +221,22 @@ func (a *Agent) luxalgoSubject(ctx context.Context, slug string) (*pyjson.Object
 		name = pytext.Str(said)
 	}
 	return pyjson.Obj("kind", kindLuxAlgo, "id", slug, "label", "LuxAlgo's "+name), nil
+}
+
+// causeSubject is a cause that the days of a strategy are noted for.
+func (a *Agent) causeSubject(ctx context.Context, id string) (*pyjson.Object, error) {
+	strategy, cause, _ := strings.Cut(id, "/")
+	if !daynotes.IsAbout(strategy) || !slices.Contains(daynotes.Causes, cause) {
+		return nil, refuse.Invalidf("A cause is named with its strategy: rule:<id>/<cause>, configuration:<id>/<cause> or script:<id>/<cause>")
+	}
+	if a.StrategyName == nil {
+		return nil, refuse.NotPossiblef("The market days are not available on this admin")
+	}
+	name, err := a.StrategyName(ctx, strategy)
+	if err != nil {
+		return nil, err
+	}
+	return pyjson.Obj("kind", kindCause, "id", id, "label", strings.ReplaceAll(cause, "_", " ")+", "+name), nil
 }
 
 func (a *Agent) storedSubject(kind, id string, version any) (*pyjson.Object, error) {

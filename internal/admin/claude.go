@@ -55,7 +55,7 @@ func (c *console) claudes() {
 	pages := &researchpages.Pages{
 		Enabled: c.EndpointOn, Pause: c.pause, Tokens: c.tokens, Limits: c.Endpoint, Calls: c.calls,
 		Scripts: c.claudesResearch.Scripts, Rules: c.claudesResearch.Rules.Rules, Studies: c.studies,
-		Backtests: c.runs, Journal: c.journal, Desk: c.desk,
+		Backtests: c.runs, Journal: c.journal, StrategyName: c.market.StrategyName, Desk: c.desk,
 	}
 	if c.BacktestsOn {
 		pages.Forward = c.forward

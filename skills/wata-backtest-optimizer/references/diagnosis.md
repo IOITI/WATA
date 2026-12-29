@@ -88,7 +88,7 @@ Group the failing days by cause, then look for what they shared **that was known
 
 A filter that would have silenced as many good trades as bad ones is not a hypothesis worth a backtest.
 
-One failing day alone names no cause to chase. Look for the same mechanism on the days that passed, in their `risk.lowest_within`: a day saved by its next trade had it too. Found on two others, it is a cause; found nowhere else, it is noted.
+One failing day alone names no cause to chase. `day_map(part="causes", about)` says how often each cause was noted on the strategy's other sessions, and what measures it there. Look for the same mechanism on the days that passed, in their `risk.lowest_within`: a day saved by its next trade had it too. Found on two others, it is a cause; found nowhere else, it is noted.
 
 ## 6. What the map says
 
@@ -99,6 +99,6 @@ One failing day alone names no cause to chase. Look for the same mechanism on th
 
 ## 7. A question about one day
 
-"Pourquoi ce jour n'atteint pas l'objectif", "what happened on 11 December": no task, no backtest, one answer. In order: `backtest_days` of the whole run, the day's chart, the run's trades, one zoom on the hours that made or lost the day, `day_map` part `day` for what was already noted on it, then your own `day_map_note`.
+"Pourquoi ce jour n'atteint pas l'objectif", "what happened on 11 December": no task, no backtest, one answer. In order: `backtest_days` of the whole run, the day's chart, the run's trades, one zoom on the hours that made or lost the day, `day_map` part `day` for what was already noted on it, then your own `day_map_note`, `about` the run's configuration.
 
 Answer with: the day against the goal, when one is known; each trade, when it was made and what it did; why the day went there; the other days of the run that did the same, or that none did, since one day proves nothing. Then offer to iterate, asking for the backtests and the hours.

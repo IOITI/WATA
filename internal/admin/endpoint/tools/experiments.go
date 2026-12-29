@@ -7,16 +7,13 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/IOITI/wata/internal/admin/endpoint"
 	"github.com/IOITI/wata/internal/admin/record"
 	"github.com/IOITI/wata/internal/admin/refuse"
 	"github.com/IOITI/wata/internal/admin/verdict"
 	"github.com/IOITI/wata/internal/pyjson"
-	"github.com/IOITI/wata/internal/pytext"
 	"github.com/IOITI/wata/internal/research/experiments"
 )
 
@@ -87,45 +84,22 @@ func (r *Research) experimentTools() []endpoint.Tool {
 }
 
 func (r *Research) expNew(ctx context.Context, a *pyjson.Object) (any, error) {
-	title, hypothesis, family := a.Text("title"), a.Text("hypothesis"), a.Text("family")
-	figures := verdict.CriteriaFigures()
-	for _, one := range listOf(a.Get("criteria")) {
-		if criterion, is := one.(*pyjson.Object); is {
-			figure := criterion.Get("figure")
-			if said, is := figure.(string); !is || !slices.Contains(figures, said) {
-				return nil, refuse.NotPossiblef("%s is not a figure criteria take: one of %s", pytext.ReprOf(figure), strings.Join(figures, ", "))
-			}
-		}
-	}
-	families, err := r.Journal.Families()
-	if err != nil {
+	maker, task := claude, a.Text("task_id")
+	opening := experiments.Opening{Title: a.Text("title"), Hypothesis: a.Text("hypothesis"), Family: a.Text("family"), Plan: a.Text("plan"),
+		MadeBy: &maker, MadeVia: madeVia(ctx), MotivatedBy: a.Get("motivated_by"), Criteria: a.Get("criteria"), Task: task,
+		Cause: a.Text("cause"), About: a.Text("about")}
+	if err := record.MayOpen(r.Journal, opening, a.Get("new_family") == true); err != nil {
 		return nil, err
 	}
-	names := make([]string, len(families))
-	for i, one := range families {
-		names[i] = one.Name
-	}
-	newFamily, _ := a.Get("new_family").(bool)
-	if closed := experiments.CloseFamily(pytext.Strip(family), names); closed != "" && !newFamily {
-		trials, listed := int64(0), []string{}
-		for i, one := range families {
-			if one.Name == closed {
-				trials = one.Trials
-			}
-			if i < 12 {
-				listed = append(listed, fmt.Sprintf("%s (%d)", one.Name, one.Trials))
-			}
+	if opening.About != "" && r.MarketDays != nil {
+		if _, err := r.MarketDays.StrategyName(ctx, opening.About); err != nil {
+			return nil, err
 		}
-		return nil, refuse.NotPossiblef("%s looks like the family %s (%d trials): open it in %s, or say new_family true for "+
-			"another idea. Families: %s", pytext.Repr(family), pytext.Repr(closed), trials, pytext.Repr(closed), strings.Join(listed, ", "))
 	}
-	task := a.Text("task_id")
 	if err := r.claudes(ctx, task); err != nil {
 		return nil, err
 	}
-	maker := claude
-	opened, err := r.Journal.New(experiments.Opening{Title: title, Hypothesis: hypothesis, Family: family, Plan: a.Text("plan"),
-		MadeBy: &maker, MadeVia: madeVia(ctx), MotivatedBy: a.Get("motivated_by"), Criteria: a.Get("criteria"), Task: task})
+	opened, err := r.Journal.New(opening)
 	if err != nil {
 		return nil, err
 	}

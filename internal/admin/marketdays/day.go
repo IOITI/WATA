@@ -661,11 +661,7 @@ func (s *Service) AddNote(ctx context.Context, q NoteAsked) (*pyjson.Object, err
 		return nil, refuse.NotPossiblef("A day of the lock box is never noted: its results are kept for a candidate's last check")
 	}
 	if daynotes.IsAbout(q.About) {
-		followed, err := s.followed(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := theStrategy(followed, q.About); err != nil {
+		if _, err := s.StrategyName(ctx, q.About); err != nil {
 			return nil, err
 		}
 	}
